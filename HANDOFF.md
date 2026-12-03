@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-03 15:03 PST — consolidation merged; one-time transfer still pending (Platform → Worlds)
+
+- Playground PR #67 merged at `e3f4a19530c3e12ff165b035ba41822dc4c1aa24` after all three CI gates passed on exact head `c505219c5b0aaad0140973455a0d88cfe3f5e4e7`. Phase gate [47220570611](https://github.com/SacredRebel/playground-app/actions/runs/47220570611), isolated Supabase [47220570887](https://github.com/SacredRebel/playground-app/actions/runs/47220570887), Rust [47220570813](https://github.com/SacredRebel/playground-app/actions/runs/47220570813). Main-only deployment/live acceptance not established. Main gained planning documentation only before merge; the tested code was not rewritten.
+- The source archive remains intact. Destination still has no app. Current execution environment cannot resolve github.com via git and has no git-lfs executable; GitHub text/contents access is not a substitute for LFS object upload. Use an authorized git/LFS-capable checkout for the move, retaining source hashes, pinned missing authoring files in the note below, and the full inventory. Public redistribution approval for dressed avatars/accessories and unresolved asset rights are still required. Do not upload uncleared binaries to the public repository.
+- Next: the designated transfer owner completes ORGANIZE-PROMPT Step 2, using the existing archive MOVE-LIST plus the source-closure corrections below. Verify materialized LFS objects, independent build/typecheck/tests and actual desktop/mobile Sanctuary plus at least one other world. Keep archive until move evidence and destination merge are verified. Only then write the formal Move done handoff and begin Claude's application/Blender improvements. If the founder delegates the transfer to Claude, use the same one-time move, not a second competing branch.
+- No new application code, deployment, hosted database changes, or financial activation were performed in this check.
+
 ## 2026-12-03 — founder-directed asset-only preparation (Platform → Worlds owner)
 
 **Start after the verified one-time move; no application code or binary copies have been introduced.** Scope: two existing Higher Self V5 dressed characters and one beautiful, walkable Sanctuary; retain the existing seven environments in the transfer inventory without expanding them. Playground owns the portable generic body/rig/motion and passport. Lemuria owns community linen, jewellery and Sanctuary art; do not duplicate the generic runtime or create another identity. Only authorized source/assets in public repository. 
