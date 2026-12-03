@@ -1,8 +1,8 @@
-# Move plan: playground-app → lemuria-worlds
+# Move inventory: playground-app → lemuria-worlds (input for the one-time move)
 
 **Status: draft inventory, 3 December 2026.**
 
-The authoritative list will be `MOVE-LIST.md` on the `archive/lemuria-worlds` branch, which the Platform lane creates during Step 1 of the consolidation brief. Until that branch exists, nothing is moved: the copies on the stacked PRs may not be the newest versions.
+This is an input for Mark's GPT agent, which does the one-time move (ORGANIZE-PROMPT Step 2). The authoritative list will be `MOVE-LIST.md` on the `archive/lemuria-worlds` branch, which the Platform lane creates during Step 1 of the consolidation brief. Until that branch exists, nothing is moved: the copies on the stacked PRs may not be the newest versions.
 
 This draft exists so the move can start the moment the archive branch lands. It was built from an import graph, not by hand:
 - **Source:** `review/lemuria-unified-private-beta` @ `a485d6b` (PR #58, the newest unified candidate).

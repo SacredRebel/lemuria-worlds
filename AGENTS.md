@@ -41,7 +41,7 @@ This app never copies Playground's mission, steward-review, XP or ledger code. I
    - No token sale, swap, transfer or reward code here.
    - XP never converts to tokens.
 6. **Assets.**
-   - Use only original or properly licensed assets. Record each one in `docs/ASSET-LICENSES.md` with its source and licence.
+   - Use only original or properly licensed assets. Record each one in `assets/LICENSES.md` with its source and licence.
    - Provide low-poly levels of detail that run on phones.
    - One asset per branch. Each PR includes the exported GLB and screenshots.
    - `.blend`, `.glb`, textures, audio and video go in Git LFS (`.gitattributes`).
@@ -51,12 +51,20 @@ This app never copies Playground's mission, steward-review, XP or ledger code. I
    - UI PRs include screenshots at 390 px and at desktop width.
    - Test output goes in the PR, not in `docs/`.
 
-## Files this repo keeps
-- `AGENTS.md`: these rules
-- `docs/STATUS.md`: where things stand and the current task batch
-- `docs/BLOCKERS.md`: only things a person must do, with exact click paths
-- `HANDOFF.md`: notes from other lanes
-- `docs/MOVE-PLAN.md`: what comes over from `playground-app`
-- `docs/ASSET-LICENSES.md`: the asset register
+## Ownership
+Mark's GPT agent does the **one-time move** from `playground-app` (ORGANIZE-PROMPT Step 2) into the layout below, and writes `HANDOFF.md`: "Move done at <sha>". **From then on Mark's Claude owns this repo.** Until then, Mark's Claude changes nothing here except `docs/STATUS.md`, `docs/BLOCKERS.md` and `docs/design/move-inventory.md`.
+
+## Layout (from playground-app `docs/prompts/ORGANIZE-PROMPT.md`)
+- `community/lemuria.card.json`: Lemuria's community card.
+- `app/`: Vite, React, TS and three/R3F. Inside `src/`:
+  - `worlds/`, `game/`, `builder/`, `avatar-pack/` and `theme/`;
+  - `plugs/`: `playground-auth.ts`, `community-card.ts` and `missions.ts`, the only links to Playground;
+  - `shared/`: generic code copied from playground-app. Each file is headed "copied from playground-app@<sha>".
+- `assets/`:
+  - `source/`: `.blend` and raw files (LFS);
+  - `export/`: GLBs and textures the app loads (LFS);
+  - `LICENSES.md`: the source and licence of every asset.
+- `docs/`: `STATUS.md`, `BLOCKERS.md`, `MOVE-LOG.md`, and `design/` for game design, world specs, the Sanctuary kit and Black Mountain phases.
+- `HANDOFF.md`: notes between lanes, newest first.
 
 Keep no other status reports and no evidence dumps.

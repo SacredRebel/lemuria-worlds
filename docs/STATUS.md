@@ -2,44 +2,48 @@
 
 **Updated:** 3 December 2026 (PST).
 
-**Where it stands:** the repository is set up, with rules, an LFS config, a move plan and an asset register. There is no app code yet. Nothing is deployed.
+**Where it stands:**
+- The repository is set up: rules, the LFS config in the organize-prompt layout, an asset register and a move inventory.
+- There is no app code yet. Nothing is deployed.
+- The Lemuria code still lives in `playground-app`, spread over stacked draft PRs.
 
-The Lemuria code still lives in `playground-app`, spread over stacked draft PRs. The Platform lane is consolidating it (brief Step 1) and will put Lemuria's part on `archive/lemuria-worlds` with a `MOVE-LIST.md`. This lane moves it from there.
+## Sequence
+1. **Mark's GPT, Platform lane:** consolidates `playground-app` and puts Lemuria's part on `archive/lemuria-worlds` with `MOVE-LIST.md` (ORGANIZE-PROMPT Step 1).
+2. **Mark's GPT:** does the one-time move into this repo (Step 2) and writes "Move done at <sha>" in `HANDOFF.md`.
+3. **Mark's Claude:** owns this repo from then on and works the batch below.
 
-## Next batch (in order)
-- [x] **W1 Set up the repo:** `AGENTS.md`, `docs/STATUS.md`, `docs/BLOCKERS.md`, `HANDOFF.md`, `.gitattributes` (LFS), `.gitignore`, `docs/MOVE-PLAN.md`, `docs/ASSET-LICENSES.md`.
-- [ ] **W2 App scaffold:**
-  - Vite, React, TypeScript, Tailwind and three / React Three Fiber, on the same versions as playground-app so the moved code builds unchanged;
-  - a CI workflow that runs `npm ci`, `tsc --noEmit`, `vitest run` and `npm run build` on every PR;
-  - an empty landing page labelled "Lemuria worlds (preview)".
-  - **Needs** a session with npm registry access (not available in the current cloud sandbox) or CI.
-- [ ] **W3 Move the worlds** from `archive/lemuria-worlds` in this order, one PR at a time:
-  1. Sanctuary;
-  2. seven-worlds gallery;
-  3. World Portal and Activity Studio;
-  4. Future Earth and Build Future Earth;
-  5. Black Mountain (proposal).
-  - Take the files from `MOVE-LIST.md`, not from the old PRs.
-  - Each PR: build, tests and screenshots at 390 px and desktop.
-  - **Blocked on** the Platform lane's archive branch.
-- [ ] **W4 Sign in with Playground client:** a session from Playground's Supabase Auth through the public URL and anon key only, a return URL allow-list, and no tokens in URLs. **Blocked on** the Platform lane's `docs/design/community-plugs.md` and on BLOCKERS P1 and P4.
-- [ ] **W5 Lemuria shell:**
-  - Lemuria's own header, look and "Back to Playground" link;
-  - the shadcn primitives copied in;
-  - no platform navigation.
-- [ ] **W6 Missions plug:** world stations link to Playground's mission pages for missions linked to Lemuria's node. Verified progress is read through the plug, never computed here. Bring over PR #62's Lemuria parts:
+## Next batch (Mark's Claude, starts after "Move done")
+- [x] **W0 Set up the repo:**
+  - `AGENTS.md`, `.gitattributes`, `.gitignore`;
+  - `assets/LICENSES.md`, `docs/design/move-inventory.md`;
+  - `docs/STATUS.md`, `docs/BLOCKERS.md`, `HANDOFF.md`.
+- [ ] **W1 Verify the move:**
+  - On the move commit: `npm ci`, `npx tsc --noEmit`, the tests and `npm run build` pass.
+  - The Sanctuary and the seven worlds load, with screenshots at 390 px and desktop.
+  - `docs/MOVE-LOG.md` matches `docs/design/move-inventory.md`. List any file left behind or brought by mistake, and fix it in one PR.
+- [ ] **W2 Plugs:**
+  - **`app/src/plugs/playground-auth.ts`:** Sign in with Playground using Playground's public Supabase URL and anon key only, a return-URL allow-list, and no tokens in URLs.
+  - **`missions.ts`:** world stations link to Playground's mission pages for missions linked to Lemuria's node. Verified progress is read, never computed here.
+  - **`community-card.ts`:** reads `community/lemuria.card.json`.
+  - **Needs** the Platform lane's `docs/design/community-plugs.md`, and BLOCKERS P1 and P4 before a live test.
+- [ ] **W3 PR #62's Lemuria half**, from `playground-app` branch `feat/regenerative-bridge` @ `4a25472`:
   - the seven-world learning paths;
-  - the restoration, building and community-design activities;
-  - the Black Mountain conceptual twin panel.
-- [ ] **W7 Asset licences:** record the source and licence of the `seven-worlds` and `detail` GLBs before they are merged here. Until then they stay on the archive branch.
-- [ ] **W8 Blender pipeline:**
-  - `blender/` source files in LFS;
-  - an export script that writes GLB plus phone LODs and checks triangle and texture budgets;
-  - one asset per branch, with an exported GLB and screenshots in the PR.
-  - **Needs** the `.blend` files (BLOCKERS M1).
-- [ ] **W9 Deploy:** a Vercel preview, then production, from `main` only, once P1 is done. Smoke-test the deployed URL at 390 px and desktop.
-- [ ] **W10 Proposal audit:** every Black Mountain and Future Earth screen says proposal, not surveyed and not acquired. No on-site missions.
+  - the restoration, regenerative-building and community-design activities;
+  - the Black Mountain conceptual twin panel;
+  - the `/regenerate` page, re-pointed at the missions plug.
+- [ ] **W4 Asset licences:** write the source and licence of every set in `assets/LICENSES.md`. The `seven-worlds` and `detail` GLBs have none recorded; they stay out of `main` until they do (BLOCKERS M2 and P6).
+- [ ] **W5 Blender pipeline, starting with the Sanctuary kit:**
+  - `assets/source/sanctuary-kit/*.blend` in LFS;
+  - `app/scripts/export-kit` writes GLB plus phone LODs and fails on triangle or texture budget overruns;
+  - one asset per branch, with the GLB and screenshots in the PR.
+  - **Needs** BLOCKERS M1.
+- [ ] **W6 Proposal and respect audit:**
+  - every Black Mountain and Future Earth screen says proposal, not surveyed and not acquired;
+  - no on-site missions;
+  - no depiction of real ceremonies or nations;
+  - demo data says Demo.
+- [ ] **W7 Deploy:** from `main` only, after Paul's P2 decision and P1. Smoke-test the deployed URL at 390 px and desktop; the exact URL and results go in the PR.
 
 ## Not in this lane
-- Platform work: the globe, nodes, missions engine, steward review, World Builder tool and passport.
+- Platform work: the globe, nodes, missions engine, steward review, the World Builder tool and the passport.
 - lemuria.life, including the member dashboard that will open this app after 12 December.

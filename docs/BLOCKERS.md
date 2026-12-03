@@ -5,7 +5,7 @@ Never paste keys, passwords or emails into this repo, PRs, issues or chat. It is
 ## For Paul
 
 ### P1 Vercel project for lemuria-worlds
-**Do this after** W2 (the app scaffold) is merged, so the first deploy has something to build.
+**Do this after** you have decided P2 and the move PR has merged, so the first deploy has something to build. Per the organize prompt, nobody sets up hosting before your decision.
 1. vercel.com → your team → **Add New… → Project** → Import `SacredRebel/lemuria-worlds`.
 2. **Framework preset:** Vite. **Build command:** `npm run build`. **Output directory:** `dist`. **Production branch:** `main`.
 3. **Settings → Git → Git LFS:** turn it **on**. The 3D assets are in LFS; without this the deploy serves pointer files instead of models.
@@ -35,14 +35,14 @@ The first move adds about 12 MB of GLBs, and the Blender sources will add more.
 3. No broad wildcards. Do not change the Site URL; it stays Playground's.
 
 ### P5 Protect `main` (optional, recommended)
-**Do this after** W2 adds CI.
+**Do this after** the move adds CI.
 1. GitHub → `lemuria-worlds` → **Settings → Branches → Add branch ruleset**: target `main`.
 2. Turn on **Require a pull request before merging** and **Require status checks to pass**, and select the `ci` check.
 3. Leave "Require approvals" off so agents can still merge green PRs themselves, as the brief allows.
 
 ### P6 AI-generated asset terms
 Some sanctuary and world assets were made with fal.
-- Tell Mark which account generated them and point to that provider's output-licence terms. They are recorded in `docs/ASSET-LICENSES.md` before those assets are merged here.
+- Tell Mark which account generated them and point to that provider's output-licence terms. They are recorded in `assets/LICENSES.md` before those assets are merged here.
 - If you don't know, say so. Those assets then stay out until they are replaced with original Blender work.
 
 ## For Mark
