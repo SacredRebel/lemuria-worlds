@@ -35,6 +35,28 @@ jobs:
           test -f app/index.html
           git lfs fsck
           test -d assets/export
-          # This workflow is not standalone app/browser certification.
-          echo "Full browser, model licence and build acceptance must be added before merge."
-          exit 1
+          test -f app/scripts/transfer-browser.mjs
+          test -f app/scripts/verify-transfer-assets.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - working-directory: app
+        run: npm ci
+      - working-directory: app
+        run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      - working-directory: app
+        run: node scripts/verify-transfer-assets.mjs
+      - working-directory: app
+        run: npm run build
+      - working-directory: app
+        run: npx playwright install --with-deps chromium
+      - working-directory: app
+        run: node scripts/transfer-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worlds-browser-screenshots
+          path: app/artifacts/
+          if-no-files-found: warn
