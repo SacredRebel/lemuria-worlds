@@ -3,7 +3,7 @@ import master from '../sanctuary/data/manifest.json';
 import {canWalk as walkable,type SanctuaryManifest,type Collider} from '../sanctuary/sanctuary';
 export type Gate={x:number;z:number;to:string};
 export type SevenWorld={id:string;title:string;description:string;category:string;model:string;spawn:{x:number;z:number};bound:number;colliders:({kind:string;x:number;z:number;r?:number;w?:number;d?:number})[];portals:Gate[];triangles:number;tabletopScale:number};
-const masterManifest=master as SanctuaryManifest;
+const masterManifest=master as unknown as SanctuaryManifest;
 export const sevenWorlds:SevenWorld[]=original.worlds.map(w=>w.id==='lemurian-sanctuary'?{...w,model:'/worlds/lemurian-sanctuary/sanctuary.glb',spawn:masterManifest.spawn,colliders:masterManifest.colliders,triangles:master.stats.triangles}:w);
 export function xrManifest(w:SevenWorld):SanctuaryManifest{
  const bounds=w.id==='lemurian-sanctuary'?masterManifest.bounds:{minX:-w.bound,maxX:w.bound,minZ:-w.bound,maxZ:w.bound};

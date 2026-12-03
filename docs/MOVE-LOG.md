@@ -1,262 +1,284 @@
-# W-01 move log — incomplete; do not delete archive
+# W-01 move log
 
-Source: `SacredRebel/playground-app@53bf145996a7ff2b6dd6574c32231d8b2b1644ac` (`archive/lemuria-worlds`). First source-only batch: existing text from the public source preserved except relative imports relocated to destination layout. No binary release, full application shell, auth, build, browser acceptance or ownership transfer claimed. No copied platform database, mission engine, secrets, private documents, generic realtime/XR engine or base avatar binaries. Source archive and original heads remain intact.
+**Source:** `SacredRebel/playground-app@53bf145996a7ff2b6dd6574c32231d8b2b1644ac` (`archive/lemuria-worlds`), plus the V5 avatar recipe from `431d1b16b97c69ade6636a4bb6f054affb04c088` (`avatar-pilot.mjs` cc3a16c…, `higher-self-motion.mjs` 9d14d69…).
 
-| Source path | Destination or disposition | Source blob / edit |
-|---|---|---|
-| `assets-src/higher-self/README.md` | Pending — source/dependency/provenance review | — |
-| `assets-src/higher-self/__pycache__/import_to_blender.cpython-313.pyc` | Excluded — historical cache/evidence; retained in source | — |
-| `assets-src/higher-self/__pycache__/linen_wardrobe.cpython-313.pyc` | Excluded — historical cache/evidence; retained in source | — |
-| `assets-src/higher-self/higher-self-feminine-linen.png` | Blocked — rights/LFS; retained in source | — |
-| `assets-src/higher-self/higher-self-masculine-linen.png` | Blocked — rights/LFS; retained in source | — |
-| `assets-src/higher-self/import_to_blender.py` | Pending — source/dependency/provenance review | — |
-| `assets-src/higher-self/linen_wardrobe.py` | Pending — source/dependency/provenance review | — |
-| `docs/design/GLOBAL-FUTURE-EARTH.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/IMMERSIVE-WORLD.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/INTEGRATED-JOURNEY.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/LEMURIA-CLEAN-PORTAL-UX.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/LEMURIA-SOCIAL-WORLD.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/MEMBER-DASHBOARD.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/MEMBER-WORLD-LIBRARY.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/SPATIAL-XR-PILOT.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/UNIFIED-UX.md` | Pending — source/dependency/provenance review | — |
-| `docs/design/XR-TRACKING-ACCEPTANCE.md` | Pending — source/dependency/provenance review | — |
-| `docs/launch/COMBINED-REVIEW-2026-12-02.md` | Pending — source/dependency/provenance review | — |
-| `docs/launch/PRIVATE-BETA-RUNBOOK.md` | Pending — source/dependency/provenance review | — |
-| `docs/launch/private-beta.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/masterplan/REGISTRATION-HANDOFF.md` | Pending — source/dependency/provenance review | — |
-| `docs/masterplan/geo-intake-template.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/masterplan/geo-source-intake.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/masterplan/spatial-concept-graph.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/masterplan/spatial-web-pilot.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/regenerate/README.md` | Pending — source/dependency/provenance review | — |
-| `docs/regenerate/evidence/desktop-1366-bmr-onsite-blocked.png` | Excluded — historical cache/evidence; retained in source | — |
-| `docs/regenerate/evidence/desktop-1366-bmr-twin.png` | Excluded — historical cache/evidence; retained in source | — |
-| `docs/regenerate/evidence/desktop-1366-living-gardens.png` | Excluded — historical cache/evidence; retained in source | — |
-| `docs/regenerate/evidence/local-test-run-2026-12-03.txt` | Excluded — historical cache/evidence; retained in source | — |
-| `docs/regenerate/evidence/mobile-390-full.png` | Excluded — historical cache/evidence; retained in source | — |
-| `docs/regenerate/evidence/world-builder-design-review.png` | Excluded — historical cache/evidence; retained in source | — |
-| `docs/world-builder/FAL-SANCTUARY-PILOT.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/FOUNDER-DIRECTION-AND-EXECUTION.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/ORIGINAL-ASSET-LIBRARY.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/SANCTUARY-MODULAR-KIT.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/SANCTUARY-PRODUCTION-V2.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/SANCTUARY-UNIFIED-REVIEW.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/SEVEN-WORLDS-AR.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/SEVEN-WORLDS-UNIFIED-XR.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/WORLD-001-ASSET-PILOT.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/WORLD-ARCHITECTURE-DETAIL-PASS.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-builder/project-mission-map.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-PILOT.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V2.json` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V2.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V3-PILOT.json` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V3.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V4-VERIFIED.json` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V4.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V5.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/CONTINUITY.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/GAME-DESIGN.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/GAME-FIRST-BETA.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/GUIDED-GAME-BETA.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/MASTER-INTEGRATOR.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/MULTIPLAYER-FORWARD-UPGRADE.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/PRIVATE-SANCTUARY-BETA.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/README.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/SEVEN-WORLD-MULTIPLAYER.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/SUPABASE-HANDOFF.md` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/interface-catalog.v1.json` | Pending — source/dependency/provenance review | — |
-| `docs/world-regeneration-game/source-manifest.v1.json` | Pending — source/dependency/provenance review | — |
-| `public/assets/avatars/higher-self/LICENSE.md` | Pending — source/dependency/provenance review | — |
-| `public/assets/avatars/higher-self/higher-self-feminine.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/assets/avatars/higher-self/higher-self-masculine.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/assets/avatars/lemuria/LICENSE.md` | Pending — source/dependency/provenance review | — |
-| `public/assets/avatars/lemuria/cuff.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/assets/avatars/lemuria/manifest.json` | Pending — source/dependency/provenance review | — |
-| `public/assets/avatars/lemuria/pendant.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/assets/lemuria/garden-v1.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/assets/lemuria/temple-v1.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/detail/black-mountain-ranch.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/detail/community-circle.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/detail/future-earth.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/detail/house-of-wisdom.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/detail/living-gardens.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/detail/manifest.json` | Pending — source/dependency/provenance review | — |
-| `public/worlds/detail/water-sanctuary.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/black-mountain-ranch.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/community-circle.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/future-earth.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/house-of-wisdom.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/lemurian-sanctuary.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/living-gardens.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/landmarks/manifest.json` | Pending — source/dependency/provenance review | — |
-| `public/worlds/landmarks/water-sanctuary.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/lemurian-sanctuary/ar-preview.svg` | Pending — source/dependency/provenance review | — |
-| `public/worlds/lemurian-sanctuary/manifest.json` | `app/src/worlds/sanctuary/data/manifest.json` | `3c11157042f6065a7328a8cf3a5935d6e29a9a9e`; unchanged |
-| `public/worlds/lemurian-sanctuary/sanctuary.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/arrival-gate.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/community-circle.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/future-gateway.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/living-garden.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/manifest.json` | Pending — source/dependency/provenance review | — |
-| `public/worlds/sanctuary-kit/oak-grove.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/path-network.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/sanctuary-pavilion.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/source-sanctuary.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/source-world-manifest.json` | Pending — source/dependency/provenance review | — |
-| `public/worlds/sanctuary-kit/understory.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/water-basin.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/sanctuary-kit/wisdom-gateway.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/seven-worlds/black-mountain-ranch.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/seven-worlds/community-circle.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/seven-worlds/future-earth.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/seven-worlds/house-of-wisdom.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/seven-worlds/living-gardens.glb` | Blocked — rights/LFS; retained in source | — |
-| `public/worlds/seven-worlds/manifest.json` | Pending — source/dependency/provenance review | — |
-| `public/worlds/seven-worlds/water-sanctuary.glb` | Blocked — rights/LFS; retained in source | — |
-| `scripts/build-higher-self-avatars.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/build-lemurian-sanctuary.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/build-seven-worlds.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/build-world-detail.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/gallery-architecture-qa.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/generate-lemuria-assets.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/phase1-browser.mjs` | Pending — extract community-specific portion; generic stays platform | — |
-| `scripts/seven-worlds-visual-evidence.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/test-higher-self-v4-browser.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/test-local-gallery-multiplayer-browser.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/test-local-sanctuary-beta.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/test-local-sanctuary-browser.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/test-local-seven-world-network.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/validate-sanctuary-production.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/validate-world-landmarks.mjs` | Pending — source/dependency/provenance review | — |
-| `scripts/world-landmark-generator.mjs` | Pending — source/dependency/provenance review | — |
-| `src/App.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/DraftWalk.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/LemuriaSidebar.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/MenuDrawer.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/ProjectContributionStatus.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/ProjectMissionGuidance.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/RegenerationJourney.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/SectionNav.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/UniversalHeader.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/WorldAssetImport.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/WorldLibrary.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/WorldTemplates.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/avatar/HumanAvatarImport.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/spatial/ActivityPlayer.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/Character.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/components/spatial/CooperativeWorld.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/FutureEarthExplorer.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/GameArrival.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/GameObjective.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/GardenPlots.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/GlobalWorldWalk.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/LemuriaSanctuary.tsx` | `app/src/worlds/sanctuary/LemuriaSanctuary.tsx` | `2e66ab4e3f4c0d69920f097ab07bb760f6309b56`; unchanged |
-| `src/components/spatial/RegenerationStations.tsx` | `app/src/game/RegenerationStations.tsx` | `41080aef8e1d51833dfe942bc33c9b11dd67c025`; relative imports only |
-| `src/components/spatial/RegionLandscape.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/RichWorldModel.tsx` | `app/src/worlds/seven-worlds/RichWorldModel.tsx` | `eea54ec43d652ad57943806cfb732dcc86c6dd08`; unchanged |
-| `src/components/spatial/SanctuaryAssetScene.tsx` | `app/src/worlds/sanctuary/SanctuaryAssetScene.tsx` | `ff7102aea6af756d015c1678d165d6dc5c09b384`; unchanged |
-| `src/components/spatial/SanctuaryCampaign.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/SanctuaryCourtyard.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/SanctuaryJourney.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/SanctuaryQuickLook.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/SanctuaryXRStage.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/SevenWorlds.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/TerrainImportPanel.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/WorldAtmosphere.tsx` | `app/src/worlds/seven-worlds/WorldAtmosphere.tsx` | `293ea80035ce19dd9f85c7febb5eef2c2de419aa`; unchanged |
-| `src/components/spatial/WorldCompositionExport.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/WorldCraft.tsx` | Pending — source/dependency/provenance review | — |
-| `src/components/spatial/WorldDiscovery.tsx` | `app/src/worlds/seven-worlds/WorldDiscovery.tsx` | `388651b80a92f4f3ad5424374579570afeb53d2d`; relative imports only |
-| `src/components/spatial/WorldNavigationMap.tsx` | `app/src/worlds/seven-worlds/WorldNavigationMap.tsx` | `33f8885f7d18dce9310b7ac9dcc4059e61702047`; relative imports only |
-| `src/components/spatial/XRLabel.tsx` | Pending — source/dependency/provenance review | — |
-| `src/data/bmr-masterplan.v1.json` | Pending — source/dependency/provenance review | — |
-| `src/data/future-earth-world.v1.json` | Pending — source/dependency/provenance review | — |
-| `src/data/higher-self-avatars.v1.json` | Pending — source/dependency/provenance review | — |
-| `src/data/seven-worlds.v1.json` | `app/src/worlds/seven-worlds/data/seven-worlds.v1.json` | `85eb147d4925355d3c37dcc3486a1707257dc5e8`; unchanged |
-| `src/data/world-detail.v1.json` | `app/src/worlds/seven-worlds/data/world-detail.v1.json` | `2e46a0290f26555242ad7c62397fa62621b5adb2`; unchanged |
-| `src/hooks/useApprovedWorld.ts` | Pending — source/dependency/provenance review | — |
-| `src/hooks/useCooperativeWorld.ts` | Pending — source/dependency/provenance review | — |
-| `src/hooks/useProjectMissionRecords.ts` | Pending — source/dependency/provenance review | — |
-| `src/index.css` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/asset-production.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/avatar-style.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/bmr-twin.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/community-planning.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/concept-journey.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/cooperative-world.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/field-missions.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/gallery-route.ts` | `app/src/worlds/seven-worlds/gallery-route.ts` | `cebe7eb715796855a156a70799e62f73433822d9`; relative imports only |
-| `src/lib/playground/game-start.ts` | `app/src/game/game-start.ts` | `5c42e4acff60590314cb2928a55353e8d6f3cb0c`; unchanged |
-| `src/lib/playground/garden-challenge.ts` | `app/src/game/garden-challenge.ts` | `3d8b813bb8f484489a45ffcae55f8a09bc97474e`; unchanged |
-| `src/lib/playground/global-world.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/higher-self-dress.mjs` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/higher-self.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/masterplan-links.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/member-dashboard.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/navigation.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/play-entry.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/project-guidance.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/sanctuary-campaign.ts` | `app/src/game/sanctuary-campaign.ts` | `c8197de2f2b60632e87b4fe92d6ecfc41675b596`; unchanged |
-| `src/lib/playground/sanctuary-gathering.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/sanctuary-movement.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/sanctuary-tabletop.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/sanctuary-xr.ts` | Pending — source/dependency/provenance review | — |
-| `src/lib/playground/sanctuary.ts` | `app/src/worlds/sanctuary/sanctuary.ts` | `9e1a2e316d862af3795405a55721689f52daf5f7`; unchanged |
-| `src/lib/playground/seven-world-network.ts` | `app/src/worlds/seven-worlds/seven-world-network.ts` | `b30b492a7cf4d2d6e088ca124cbc0e11de7fbe92`; relative imports only |
-| `src/lib/playground/seven-worlds.ts` | `app/src/worlds/seven-worlds/seven-worlds.ts` | `601d1f51f4e02cf50e333821d1f127a2b1dc8aa2`; relative imports only |
-| `src/lib/playground/stock-avatars.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/stock-preset.d.mts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/stock-preset.mjs` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/world-activities.ts` | `app/src/game/world-activities.ts` | `f0fe5f4cfa4310d863a64a5ef715c965e1b89fb6`; unchanged |
-| `src/lib/playground/world-asset.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/world-builder.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/world-detail.ts` | `app/src/worlds/seven-worlds/world-detail.ts` | `30e6ee3c534ad322f76da649116e403e38df02f8`; relative imports only |
-| `src/lib/playground/world-library.ts` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/lib/playground/world-templates.ts` | Pending — source/dependency/provenance review | — |
-| `src/pages/Account.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/ActivityStudio.tsx` | Pending — source/dependency/provenance review | — |
-| `src/pages/AssetStudio.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/CommunityDesign.tsx` | Pending — source/dependency/provenance review | — |
-| `src/pages/Connect.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/HigherSelf.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/Home.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/MemberDashboard.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/SpatialJourney.tsx` | Pending — source/dependency/provenance review | — |
-| `src/pages/WorldBuilder.tsx` | Pending — extract community-specific portion; generic stays platform | — |
-| `src/pages/WorldPortal.tsx` | Pending — source/dependency/provenance review | — |
-| `src/pages/Worlds.tsx` | Pending — source/dependency/provenance review | — |
-| `supabase/schema-drafts/connect-network.sql` | Pending — extract community-specific portion; generic stays platform | — |
-| `supabase/schema-drafts/social-world.sql` | Pending — extract community-specific portion; generic stays platform | — |
-| `supabase/schema-drafts/world-builder-records.sql` | Pending — extract community-specific portion; generic stays platform | — |
-| `supabase/schema-drafts/world-drafts.sql` | Pending — extract community-specific portion; generic stays platform | — |
-| `tests/community-planning.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/concept-journey.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/concept-registration.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/cooperative-world.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/gallery-route.test.ts` | `app/tests/gallery-route.test.ts` | `2434d05bbd5383a9e9b0502938a30e8612c402e1`; relative imports only |
-| `tests/game-start.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/garden-challenge.test.ts` | `app/tests/garden-challenge.test.ts` | `8660863c5795761e3a86bba0013db71063a902f7`; relative imports only |
-| `tests/global-world.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/higher-self-avatars.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/play-entry.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/sanctuary-gathering.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/sanctuary-movement.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/sanctuary-tabletop.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/sanctuary-unified.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/sanctuary-xr.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/seven-world-network.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/seven-worlds.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/world-activities.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/world-detail.test.ts` | Pending — source/dependency/provenance review | — |
-| `tests/world-templates.test.ts` | Pending — source/dependency/provenance review | — |
-| `package.json` | `app/package.json` | `95934dea641189d60377850b0a8896f2d9925ac4`; unchanged |
-| `package-lock.json` | `app/package-lock.json` | `e73bad09f96a6dafac5ae5cf58a702c520dc1409`; unchanged |
-| `vitest.config.ts` | `app/vitest.config.ts` | `75d6e448e8544979439ad3639a0998044b386f95`; unchanged |
+**Method:** the app's import graph was computed from the new Lemuria entry (`app/src/main.tsx`) with an esbuild metafile. Every reached file was copied, and only its relative imports were rewritten, by script. Files edited beyond that are listed below.
 
-## Additional source closure, recorded in existing HANDOFF.md
-Pending: pinned V5 avatar-pilot and higher-self-motion from 431d1b16b97c69ade6636a4bb6f054affb04c088; stock avatar manifest and MIT notice; rebuild-sanctuary-kit.mjs, source-sanctuary-generator.mjs, build-lemuria-accessories.mjs. Preserve generators, not duplicate binary stock models. Never publish dressed models or unlicensed world assets until cleared.
+## What happened to each archive path (245 rows)
+- 112 Moved
+- 43 Pending
+- 33 Generated by `npm run assets`
+- 30 Not moved
+- 19 Excluded
+- 4 Stays in Playground
+- 2 Generated at build by linen_wardrobe.py from pinned MIT textures
+- 1 Superseded
+- 1 Replaced by `app/scripts/assets/build-avatars.mjs`
 
-## Gates outstanding
-- Resolve all pending/extract rows and link all assets with licence, LFS object SHA and actual bytes; `git lfs fsck` from fresh checkout. Never substitute a pointer or fake model.
-- Standalone app routes, original game and browser interaction integration, all tests (including existing binary tests), typecheck/build, desktop/mobile browser screenshots. No live auth or mission verification until A3 contract and approved hosting. Keep missing capabilities visibly disabled, no fake live data.
-- Confirm all seven worlds accounted for, all unresolved paths retained safely; merge only after full W-01 acceptance and owner clearance; then record final handoff. No archive deletion before verified destination.
+## Edited beyond import paths (Lemuria-specific rewrites)
+- `src/App.tsx`, `src/theme/PageHeader.tsx`: Lemuria routes and header. Platform pages show "This page is on Playground".
+- `src/plugs/identity.tsx` (was `contexts/IdentityContext.tsx`): read-only Playground session and profile, through the sign-in plug.
+- `src/shared/client.ts`: `backend` is null. Lemuria does not call Playground's data API; platform-backed features show their offline preview.
+- `src/shared/hooks/useVerifiedProgress.ts`, `src/builder/useProjectMissionRecords.ts`: return nothing instead of reading the missions engine.
+- `src/multiplayer/useSocialWorld.ts`: the online transport is Supabase Realtime private broadcast instead of the undeployed `playground_world_action` RPC. Adds 10 Hz movement updates, per-sender rate limiting and public aliases.
+- `src/worlds/sanctuary/SanctuaryJourney.tsx`, `src/worlds/seven-worlds/SevenWorlds.tsx`, `src/worlds/future-earth/GlobalWorldWalk.tsx`: online gating through `onlineRoomsAvailable`; other travelers interpolated with `RemoteTraveler`.
+- `src/worlds/black-mountain/bmr-twin.ts`, `src/game/world-paths.ts`, `src/game/MissionLinks.tsx`: mission titles come from a 48-row snapshot (`src/game/mission-titles.v3.json`), not the 200-mission catalog. Links go to Playground.
+- `src/game/concept-journey.ts`: `fieldPath` returns null (field kits are on Playground).
+- `src/builder/project-guidance.ts`, `src/builder/community-systems.ts`: read the titles snapshot.
+- `src/avatar-pack/avatar-pilot.d.mts`: V5 type declarations (13 clips).
+- New files: `src/plugs/*`, `src/multiplayer/{netcode.ts,realtime.ts,RemoteTraveler.tsx}`, `src/avatar-pack/{wardrobe.ts,LemurianAvatarBootstrap.tsx,AvatarStudio.tsx}`, `src/pages/{LemuriaHome,SignIn}.tsx`, `src/shared/land-permissions.ts` (copied from playground-app@4a25472), `app/scripts/assets/*`, `app/scripts/browser-check.mjs`, tests `multiplayer-netcode`, `plugs`, `world-paths`.
+
+## Models: generated, not copied
+`npm run assets` rebuilds every model into `assets/export/` (git-ignored). Each generator was checked against the archived binaries:
+- **Byte-identical:** sanctuary-kit pieces (except two), world detail ×6, landmarks ×7, temple, garden, and both V5 dressed avatars (blobs d20fa34…, d7d52a7…, which proves the avatar recipe). Both linen textures (e38f806…, 7288f71…) are also byte-identical.
+- **Same geometry, last-digit float differences from V8 maths:** textured Sanctuary (18 of 772,242 floats differ by up to 3e-15), seven worlds ×6 (4 bytes of JSON), and the kit's oak-grove and understory.
+- **Lemurian linen avatars** (new, no jewellery): masculine blob a2579a3…, feminine 49196a9…, each with 13 clips and 80 joints.
+
+## Archive rows
+| Old path | New location or disposition |
+|---|---|
+| `assets-src/higher-self/README.md` | `assets/source/higher-self/README.md` |
+| `assets-src/higher-self/__pycache__/import_to_blender.cpython-313.pyc` | Excluded: cache |
+| `assets-src/higher-self/__pycache__/linen_wardrobe.cpython-313.pyc` | Excluded: cache |
+| `assets-src/higher-self/higher-self-feminine-linen.png` | Generated at build by linen_wardrobe.py from pinned MIT textures (verified identical) |
+| `assets-src/higher-self/higher-self-masculine-linen.png` | Generated at build by linen_wardrobe.py from pinned MIT textures (verified identical) |
+| `assets-src/higher-self/import_to_blender.py` | `assets/source/higher-self/import_to_blender.py` |
+| `assets-src/higher-self/linen_wardrobe.py` | `assets/source/higher-self/linen_wardrobe.py` |
+| `docs/design/GLOBAL-FUTURE-EARTH.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/IMMERSIVE-WORLD.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/INTEGRATED-JOURNEY.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/LEMURIA-CLEAN-PORTAL-UX.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/LEMURIA-SOCIAL-WORLD.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/MEMBER-DASHBOARD.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/MEMBER-WORLD-LIBRARY.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/SPATIAL-XR-PILOT.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/UNIFIED-UX.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/design/XR-TRACKING-ACCEPTANCE.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/launch/COMBINED-REVIEW-2026-12-02.md` | Excluded: platform launch record |
+| `docs/launch/PRIVATE-BETA-RUNBOOK.md` | Excluded: platform launch record |
+| `docs/launch/private-beta.v1.json` | Excluded: platform launch record |
+| `docs/masterplan/REGISTRATION-HANDOFF.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/masterplan/geo-intake-template.v1.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/masterplan/geo-source-intake.v1.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/masterplan/spatial-concept-graph.v1.json` | `app/src/game/data/spatial-concept-graph.v1.json` |
+| `docs/masterplan/spatial-web-pilot.v1.json` | `app/src/game/data/spatial-web-pilot.v1.json` |
+| `docs/regenerate/README.md` | Superseded: `/regenerate` page and plugs in this repo |
+| `docs/regenerate/evidence/desktop-1366-bmr-onsite-blocked.png` | Excluded: evidence record (test output belongs in PRs) |
+| `docs/regenerate/evidence/desktop-1366-bmr-twin.png` | Excluded: evidence record (test output belongs in PRs) |
+| `docs/regenerate/evidence/desktop-1366-living-gardens.png` | Excluded: evidence record (test output belongs in PRs) |
+| `docs/regenerate/evidence/local-test-run-2026-12-03.txt` | Excluded: evidence record (test output belongs in PRs) |
+| `docs/regenerate/evidence/mobile-390-full.png` | Excluded: evidence record (test output belongs in PRs) |
+| `docs/regenerate/evidence/world-builder-design-review.png` | Excluded: evidence record (test output belongs in PRs) |
+| `docs/world-builder/FAL-SANCTUARY-PILOT.v1.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/FOUNDER-DIRECTION-AND-EXECUTION.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/ORIGINAL-ASSET-LIBRARY.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/SANCTUARY-MODULAR-KIT.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/SANCTUARY-PRODUCTION-V2.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/SANCTUARY-UNIFIED-REVIEW.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/SEVEN-WORLDS-AR.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/SEVEN-WORLDS-UNIFIED-XR.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/WORLD-001-ASSET-PILOT.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/WORLD-ARCHITECTURE-DETAIL-PASS.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-builder/project-mission-map.v1.json` | `app/src/builder/data/project-mission-map.v1.json` |
+| `docs/world-regeneration-game/AVATAR-PILOT.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V2.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V2.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V3-PILOT.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V3.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V4-VERIFIED.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V4.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V5.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/CONTINUITY.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/GAME-DESIGN.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/GAME-FIRST-BETA.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/GUIDED-GAME-BETA.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/MASTER-INTEGRATOR.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/MULTIPLAYER-FORWARD-UPGRADE.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/PRIVATE-SANCTUARY-BETA.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/README.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/SEVEN-WORLD-MULTIPLAYER.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/SUPABASE-HANDOFF.md` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/interface-catalog.v1.json` | Pending: design doc review for the public repo (may name private sources) |
+| `docs/world-regeneration-game/source-manifest.v1.json` | Pending: design doc review for the public repo (may name private sources) |
+| `public/assets/avatars/higher-self/LICENSE.md` | Excluded: contains jewellery; replaced by generated linen-only avatars |
+| `public/assets/avatars/higher-self/higher-self-feminine.glb` | Excluded: contains jewellery; replaced by generated linen-only avatars |
+| `public/assets/avatars/higher-self/higher-self-masculine.glb` | Excluded: contains jewellery; replaced by generated linen-only avatars |
+| `public/assets/avatars/lemuria/LICENSE.md` | Excluded: pendant/cuff await owner approval for public redistribution |
+| `public/assets/avatars/lemuria/cuff.glb` | Excluded: pendant/cuff await owner approval for public redistribution |
+| `public/assets/avatars/lemuria/manifest.json` | Excluded: pendant/cuff await owner approval for public redistribution |
+| `public/assets/avatars/lemuria/pendant.glb` | Excluded: pendant/cuff await owner approval for public redistribution |
+| `public/assets/lemuria/garden-v1.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/assets/lemuria/temple-v1.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/detail/black-mountain-ranch.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/detail/community-circle.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/detail/future-earth.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/detail/house-of-wisdom.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/detail/living-gardens.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/detail/manifest.json` | `assets/export/worlds/detail/manifest.json` |
+| `public/worlds/detail/water-sanctuary.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/black-mountain-ranch.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/community-circle.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/future-earth.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/house-of-wisdom.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/lemurian-sanctuary.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/living-gardens.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/landmarks/manifest.json` | `assets/export/worlds/landmarks/manifest.json` |
+| `public/worlds/landmarks/water-sanctuary.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/lemurian-sanctuary/ar-preview.svg` | `assets/export/worlds/lemurian-sanctuary/ar-preview.svg` |
+| `public/worlds/lemurian-sanctuary/manifest.json` | `app/src/worlds/sanctuary/data/manifest.json` |
+| `public/worlds/lemurian-sanctuary/sanctuary.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/arrival-gate.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/community-circle.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/future-gateway.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/living-garden.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/manifest.json` | `assets/export/worlds/sanctuary-kit/manifest.json` |
+| `public/worlds/sanctuary-kit/oak-grove.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/path-network.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/sanctuary-pavilion.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/source-sanctuary.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/source-world-manifest.json` | `assets/export/worlds/sanctuary-kit/source-world-manifest.json` |
+| `public/worlds/sanctuary-kit/understory.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/water-basin.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/sanctuary-kit/wisdom-gateway.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/seven-worlds/black-mountain-ranch.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/seven-worlds/community-circle.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/seven-worlds/future-earth.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/seven-worlds/house-of-wisdom.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/seven-worlds/living-gardens.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `public/worlds/seven-worlds/manifest.json` | `assets/export/worlds/seven-worlds/manifest.json` |
+| `public/worlds/seven-worlds/water-sanctuary.glb` | Generated by `npm run assets` (generator verified to reproduce it) |
+| `scripts/build-higher-self-avatars.mjs` | Replaced by `app/scripts/assets/build-avatars.mjs` (linen only, no jewellery) |
+| `scripts/build-lemurian-sanctuary.mjs` | `app/scripts/assets/build-lemurian-sanctuary.mjs` (output paths moved to assets/export) |
+| `scripts/build-seven-worlds.mjs` | `app/scripts/assets/build-seven-worlds.mjs` (output paths moved to assets/export) |
+| `scripts/build-world-detail.mjs` | `app/scripts/assets/build-world-detail.mjs` (output paths moved to assets/export) |
+| `scripts/gallery-architecture-qa.mjs` | Not moved: test, evidence or platform script |
+| `scripts/generate-lemuria-assets.mjs` | `app/scripts/assets/generate-lemuria-assets.mjs` (output paths moved to assets/export) |
+| `scripts/phase1-browser.mjs` | Not moved: test, evidence or platform script |
+| `scripts/seven-worlds-visual-evidence.mjs` | Excluded: evidence record (test output belongs in PRs) |
+| `scripts/test-higher-self-v4-browser.mjs` | Not moved: test, evidence or platform script |
+| `scripts/test-local-gallery-multiplayer-browser.mjs` | Not moved: test, evidence or platform script |
+| `scripts/test-local-sanctuary-beta.mjs` | Not moved: test, evidence or platform script |
+| `scripts/test-local-sanctuary-browser.mjs` | Not moved: test, evidence or platform script |
+| `scripts/test-local-seven-world-network.mjs` | Not moved: test, evidence or platform script |
+| `scripts/validate-sanctuary-production.mjs` | Not moved: test, evidence or platform script |
+| `scripts/validate-world-landmarks.mjs` | Not moved: test, evidence or platform script |
+| `scripts/world-landmark-generator.mjs` | `app/scripts/assets/world-landmark-generator.mjs` (output paths moved to assets/export) |
+| `src/App.tsx` | `app/src/App.tsx` |
+| `src/components/DraftWalk.tsx` | `app/src/builder/DraftWalk.tsx` |
+| `src/components/LemuriaSidebar.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/components/MenuDrawer.tsx` | `app/src/theme/MenuDrawer.tsx` |
+| `src/components/ProjectContributionStatus.tsx` | `app/src/builder/ProjectContributionStatus.tsx` |
+| `src/components/ProjectMissionGuidance.tsx` | `app/src/builder/ProjectMissionGuidance.tsx` |
+| `src/components/RegenerationJourney.tsx` | `app/src/game/RegenerationJourney.tsx` |
+| `src/components/SectionNav.tsx` | `app/src/theme/SectionNav.tsx` |
+| `src/components/UniversalHeader.tsx` | `app/src/theme/UniversalHeader.tsx` |
+| `src/components/WorldAssetImport.tsx` | `app/src/builder/WorldAssetImport.tsx` |
+| `src/components/WorldLibrary.tsx` | `app/src/builder/WorldLibrary.tsx` |
+| `src/components/WorldTemplates.tsx` | `app/src/builder/WorldTemplates.tsx` |
+| `src/components/avatar/HumanAvatarImport.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/components/spatial/ActivityPlayer.tsx` | `app/src/game/ActivityPlayer.tsx` |
+| `src/components/spatial/Character.tsx` | `app/src/avatar-pack/Character.tsx` |
+| `src/components/spatial/CooperativeWorld.tsx` | `app/src/game/CooperativeWorld.tsx` |
+| `src/components/spatial/FutureEarthExplorer.tsx` | `app/src/worlds/future-earth/FutureEarthExplorer.tsx` |
+| `src/components/spatial/GameArrival.tsx` | `app/src/game/GameArrival.tsx` |
+| `src/components/spatial/GameObjective.tsx` | `app/src/game/GameObjective.tsx` |
+| `src/components/spatial/GardenPlots.tsx` | `app/src/game/GardenPlots.tsx` |
+| `src/components/spatial/GlobalWorldWalk.tsx` | `app/src/worlds/future-earth/GlobalWorldWalk.tsx` |
+| `src/components/spatial/LemuriaSanctuary.tsx` | `app/src/worlds/sanctuary/LemuriaSanctuary.tsx` |
+| `src/components/spatial/RegenerationStations.tsx` | `app/src/game/RegenerationStations.tsx` |
+| `src/components/spatial/RegionLandscape.tsx` | `app/src/worlds/seven-worlds/RegionLandscape.tsx` |
+| `src/components/spatial/RichWorldModel.tsx` | `app/src/worlds/seven-worlds/RichWorldModel.tsx` |
+| `src/components/spatial/SanctuaryAssetScene.tsx` | `app/src/worlds/sanctuary/SanctuaryAssetScene.tsx` |
+| `src/components/spatial/SanctuaryCampaign.tsx` | `app/src/worlds/sanctuary/SanctuaryCampaign.tsx` |
+| `src/components/spatial/SanctuaryCourtyard.tsx` | `app/src/worlds/sanctuary/SanctuaryCourtyard.tsx` |
+| `src/components/spatial/SanctuaryJourney.tsx` | `app/src/worlds/sanctuary/SanctuaryJourney.tsx` |
+| `src/components/spatial/SanctuaryQuickLook.tsx` | `app/src/worlds/sanctuary/SanctuaryQuickLook.tsx` |
+| `src/components/spatial/SanctuaryXRStage.tsx` | `app/src/worlds/sanctuary/SanctuaryXRStage.tsx` |
+| `src/components/spatial/SevenWorlds.tsx` | `app/src/worlds/seven-worlds/SevenWorlds.tsx` |
+| `src/components/spatial/TerrainImportPanel.tsx` | `app/src/worlds/seven-worlds/TerrainImportPanel.tsx` |
+| `src/components/spatial/WorldAtmosphere.tsx` | `app/src/worlds/seven-worlds/WorldAtmosphere.tsx` |
+| `src/components/spatial/WorldCompositionExport.tsx` | `app/src/worlds/seven-worlds/WorldCompositionExport.tsx` |
+| `src/components/spatial/WorldCraft.tsx` | `app/src/worlds/seven-worlds/WorldCraft.tsx` |
+| `src/components/spatial/WorldDiscovery.tsx` | `app/src/worlds/seven-worlds/WorldDiscovery.tsx` |
+| `src/components/spatial/WorldNavigationMap.tsx` | `app/src/worlds/seven-worlds/WorldNavigationMap.tsx` |
+| `src/components/spatial/XRLabel.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/data/bmr-masterplan.v1.json` | `app/src/worlds/black-mountain/data/bmr-masterplan.v1.json` |
+| `src/data/future-earth-world.v1.json` | `app/src/worlds/future-earth/data/future-earth-world.v1.json` |
+| `src/data/higher-self-avatars.v1.json` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/data/seven-worlds.v1.json` | `app/src/worlds/seven-worlds/data/seven-worlds.v1.json` |
+| `src/data/world-detail.v1.json` | `app/src/worlds/seven-worlds/data/world-detail.v1.json` |
+| `src/hooks/useApprovedWorld.ts` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/hooks/useCooperativeWorld.ts` | `app/src/game/useCooperativeWorld.ts` |
+| `src/hooks/useProjectMissionRecords.ts` | `app/src/builder/useProjectMissionRecords.ts` |
+| `src/index.css` | `app/src/theme/index.css` |
+| `src/lib/playground/asset-production.ts` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/lib/playground/avatar-style.ts` | `app/src/avatar-pack/avatar-style.ts` |
+| `src/lib/playground/bmr-twin.ts` | `app/src/worlds/black-mountain/bmr-twin.ts` |
+| `src/lib/playground/community-planning.ts` | `app/src/builder/community-planning.ts` |
+| `src/lib/playground/concept-journey.ts` | `app/src/game/concept-journey.ts` |
+| `src/lib/playground/cooperative-world.ts` | `app/src/game/cooperative-world.ts` |
+| `src/lib/playground/field-missions.ts` | `app/src/game/field-missions.ts` |
+| `src/lib/playground/gallery-route.ts` | `app/src/worlds/seven-worlds/gallery-route.ts` |
+| `src/lib/playground/game-start.ts` | `app/src/game/game-start.ts` |
+| `src/lib/playground/garden-challenge.ts` | `app/src/game/garden-challenge.ts` |
+| `src/lib/playground/global-world.ts` | `app/src/worlds/future-earth/global-world.ts` |
+| `src/lib/playground/higher-self-dress.mjs` | `app/scripts/assets/higher-self-dress.mjs` (accessories optional) |
+| `src/lib/playground/higher-self.ts` | `app/src/avatar-pack/higher-self.ts` |
+| `src/lib/playground/masterplan-links.ts` | `app/src/game/masterplan-links.ts` |
+| `src/lib/playground/member-dashboard.ts` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/lib/playground/navigation.ts` | `app/src/shared/navigation.ts` |
+| `src/lib/playground/play-entry.ts` | `app/src/game/play-entry.ts` |
+| `src/lib/playground/project-guidance.ts` | `app/src/builder/project-guidance.ts` |
+| `src/lib/playground/sanctuary-campaign.ts` | `app/src/game/sanctuary-campaign.ts` |
+| `src/lib/playground/sanctuary-gathering.ts` | `app/src/worlds/sanctuary/sanctuary-gathering.ts` |
+| `src/lib/playground/sanctuary-movement.ts` | `app/src/worlds/sanctuary/sanctuary-movement.ts` |
+| `src/lib/playground/sanctuary-tabletop.ts` | `app/src/worlds/sanctuary/sanctuary-tabletop.ts` |
+| `src/lib/playground/sanctuary-xr.ts` | `app/src/worlds/sanctuary/sanctuary-xr.ts` |
+| `src/lib/playground/sanctuary.ts` | `app/src/worlds/sanctuary/sanctuary.ts` |
+| `src/lib/playground/seven-world-network.ts` | `app/src/worlds/seven-worlds/seven-world-network.ts` |
+| `src/lib/playground/seven-worlds.ts` | `app/src/worlds/seven-worlds/seven-worlds.ts` |
+| `src/lib/playground/stock-avatars.ts` | `app/src/avatar-pack/stock-avatars.ts` |
+| `src/lib/playground/stock-preset.d.mts` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/lib/playground/stock-preset.mjs` | `app/src/avatar-pack/stock-preset.mjs` |
+| `src/lib/playground/world-activities.ts` | `app/src/game/world-activities.ts` |
+| `src/lib/playground/world-asset.ts` | `app/src/builder/world-asset.ts` |
+| `src/lib/playground/world-builder.ts` | `app/src/builder/world-builder.ts` |
+| `src/lib/playground/world-detail.ts` | `app/src/worlds/seven-worlds/world-detail.ts` |
+| `src/lib/playground/world-library.ts` | `app/src/shared/world-library.ts` |
+| `src/lib/playground/world-templates.ts` | `app/src/builder/world-templates.ts` |
+| `src/pages/Account.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/ActivityStudio.tsx` | `app/src/game/ActivityStudio.tsx` |
+| `src/pages/AssetStudio.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/CommunityDesign.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/Connect.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/HigherSelf.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/Home.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/MemberDashboard.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/SpatialJourney.tsx` | Not moved: not reached from any Lemuria route (platform, XR or unused) |
+| `src/pages/WorldBuilder.tsx` | `app/src/builder/WorldBuilder.tsx` |
+| `src/pages/WorldPortal.tsx` | `app/src/game/WorldPortal.tsx` |
+| `src/pages/Worlds.tsx` | `app/src/worlds/Worlds.tsx` |
+| `supabase/schema-drafts/connect-network.sql` | Stays in Playground: database schema (not copied) |
+| `supabase/schema-drafts/social-world.sql` | Stays in Playground: database schema (not copied) |
+| `supabase/schema-drafts/world-builder-records.sql` | Stays in Playground: database schema (not copied) |
+| `supabase/schema-drafts/world-drafts.sql` | Stays in Playground: database schema (not copied) |
+| `tests/community-planning.test.ts` | `app/tests/community-planning.test.ts` |
+| `tests/concept-journey.test.ts` | `app/tests/concept-journey.test.ts` |
+| `tests/concept-registration.test.ts` | Not moved: tests platform code or database (../scripts/lib/concept-registration.mjs) |
+| `tests/cooperative-world.test.ts` | `app/tests/cooperative-world.test.ts` |
+| `tests/gallery-route.test.ts` | `app/tests/gallery-route.test.ts` |
+| `tests/game-start.test.ts` | Not moved: tests platform code or database (../src/lib/playground/member-dashboard) |
+| `tests/garden-challenge.test.ts` | `app/tests/garden-challenge.test.ts` |
+| `tests/global-world.test.ts` | `app/tests/global-world.test.ts` |
+| `tests/higher-self-avatars.test.ts` | Not moved: tests platform code or database (../src/data/higher-self-avatars.v1.json) |
+| `tests/play-entry.test.ts` | Not moved: tests platform code or database (../src/lib/playground/member-dashboard) |
+| `tests/sanctuary-gathering.test.ts` | `app/tests/sanctuary-gathering.test.ts` |
+| `tests/sanctuary-movement.test.ts` | `app/tests/sanctuary-movement.test.ts` |
+| `tests/sanctuary-tabletop.test.ts` | `app/tests/sanctuary-tabletop.test.ts` |
+| `tests/sanctuary-unified.test.ts` | `app/tests/sanctuary-unified.test.ts` |
+| `tests/sanctuary-xr.test.ts` | `app/tests/sanctuary-xr.test.ts` |
+| `tests/seven-world-network.test.ts` | `app/tests/seven-world-network.test.ts` |
+| `tests/seven-worlds.test.ts` | `app/tests/seven-worlds.test.ts` |
+| `tests/world-activities.test.ts` | Not moved: tests platform code or database (../docs/missions/mission-seed.v3.json) |
+| `tests/world-detail.test.ts` | `app/tests/world-detail.test.ts` |
+| `tests/world-templates.test.ts` | `app/tests/world-templates.test.ts` |
