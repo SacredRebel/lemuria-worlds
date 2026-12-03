@@ -1,0 +1,15 @@
+export type Point={x:number;z:number};
+export type Collider=({kind:'circle';r:number}|{kind:'box';w:number;d:number})&Point;
+export type SanctuaryManifest={schema:string;id:string;provenance:string;spawn:Point;bounds:{minX:number;maxX:number;minZ:number;maxZ:number};colliders:Collider[];portals:(Point&{id:string;title:string;category:string})[];gathering:(Point&{id:string;radius:number;capacityTarget:number})[];lighting:{hemisphere:{sky:string;ground:string;intensity:number};sun:{position:[number,number,number];intensity:number}}};
+export const PLAYER_RADIUS=.35;
+export function canWalk(m:SanctuaryManifest,p:Point){
+ const r=PLAYER_RADIUS,b=m.bounds;
+ return Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=b.minX+r&&p.x<=b.maxX-r&&p.z>=b.minZ+r&&p.z<=b.maxZ-r&&!m.colliders.some(c=>c.kind==='circle'?Math.hypot(p.x-c.x,p.z-c.z)<c.r+r:Math.abs(p.x-c.x)<c.w/2+r&&Math.abs(p.z-c.z)<c.d/2+r);
+}
+export function walk(m:SanctuaryManifest,p:Point,dx:number,dz:number):Point{
+ if(!Number.isFinite(dx)||!Number.isFinite(dz))return p;
+ const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));let q=p;
+ for(let i=0;i<n;i++){const x={x:q.x+dx/n,z:q.z};if(canWalk(m,x))q=x;const z={x:q.x,z:q.z+dz/n};if(canWalk(m,z))q=z;}return q;
+}
+export function nearbyPortal(m:SanctuaryManifest,p:Point){return m.portals.find(a=>Math.hypot(a.x-p.x,a.z-p.z)<1.7)}
+export const sanctuaryRoot='/worlds/lemurian-sanctuary/';
