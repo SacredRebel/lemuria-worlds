@@ -1,3 +1,9 @@
+# W-01 transfer in progress (3 December)
+
+Roadmap PR #2 merged. Source-only first batch is on `worlds/W-01-transfer`: 24 existing source/test/config files, community card and the path-by-path MOVE-LOG. Source archive pinned and retained. New preflight workflow runs typecheck and original navigation/garden tests; full-transfer job deliberately remains red until the real application, licensed LFS assets and full build/browser gates are present. No app deployment or ownership handoff yet. See MOVE-LOG and HANDOFF for pending asset and source closure.
+
+---
+
 # Status: Lemuria worlds lane
 
 **Updated:** 3 December 2026 (PST).
