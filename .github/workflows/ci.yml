@@ -9,6 +9,8 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # only to force-push the throwaway ci-evidence branch below
     timeout-minutes: 30
     defaults:
       run:
@@ -46,3 +48,18 @@ jobs:
           name: browser-evidence
           path: app/test-results/browser
           retention-days: 14
+      # Screenshots and a model-free copy of the build on a throwaway branch (force-pushed, one
+      # commit, no history) so reviewers and agents without artifact access can see the evidence.
+      - name: Publish evidence branch (screenshots + build without models)
+        if: always() && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/ev && mkdir -p /tmp/ev/screens /tmp/ev/dist
+          cp -r app/test-results/browser/. /tmp/ev/screens/ 2>/dev/null || true
+          if [ -d app/dist ]; then (cd app/dist && find . -type f ! -name '*.glb' -exec cp --parents {} /tmp/ev/dist/ \;); fi
+          printf 'Evidence for %s (PR head). Rebuilt on every run; not part of main.\n' "${{ github.event.pull_request.head.sha }}" > /tmp/ev/README.md
+          cd /tmp/ev && git init -q -b ci-evidence && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ci evidence ${{ github.event.pull_request.head.sha }}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" ci-evidence

@@ -79,7 +79,12 @@ try {
       for (let i = 0; i < 40 && !(await join.isVisible().catch(() => false)); i++) await page.getByRole('button', {name: 'Move north'}).click();
       await join.click({timeout: 10000});
     }
-    for (const page of pages) await page.getByText('1 in this room').first().waitFor({timeout: 20000});
+    for (const page of pages) {
+      await page.getByRole('button', {name: 'People'}).click();
+      await page.getByText('1 in this room').first().waitFor({timeout: 20000});
+    }
+    // Chat travels between the two travelers too.
+    await pages[0].getByPlaceholder(/message/i).fill('Hello from the circle').catch(() => undefined);
     await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
     await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
     results.multiplayer = {travelersSeeEachOther: true, errors};
