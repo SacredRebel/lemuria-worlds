@@ -4,6 +4,13 @@ Never paste keys, passwords or emails into this repo, PRs, issues or chat. It is
 
 ## For Paul
 
+### P6 Live data so Lemuria's missions appear (Supabase project `prxxjicrzhfosqggqtup`)
+Checked read-only on 3 December 2026: 200 missions, all `draft`; no community nodes; no mission links; no accounts. Until these steps are done, stations truthfully show "no missions linked yet".
+1. **Invite test accounts:** Authentication → Users → **Invite user**. Sign-up stays invite-only.
+2. **Email code:** Authentication → Emails → Templates → Magic Link: include `{{ .Token }}` so invitees get a 6-digit code. Code and password sign-in need no redirect URL, so P4 is only needed if a link-based flow is added later.
+3. **Lemuria node:** an admin creates node `lemuria` (`node_type` community, status verified, `public_opt_in`, `consent_confirmed` and `verification_confirmed` true). Do this only after the community card is approved.
+4. **Publish and link missions:** a steward publishes reviewed missions with capacity and an end date. An admin links each one with `public.set_community_mission('lemuria', <id>, <version>, true)`. Categories soil, water, education, community, biodiversity and technology show at the matching world.
+
 ### P1 Vercel project for lemuria-worlds
 **Do this after** you have decided P2 and the move PR has merged, so the first deploy has something to build. Per the organize prompt, nobody sets up hosting before your decision.
 1. vercel.com → your team → **Add New… → Project** → Import `SacredRebel/lemuria-worlds`.

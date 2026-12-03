@@ -7,6 +7,19 @@
 - There is no app code yet. Nothing is deployed.
 - The Lemuria code still lives in `playground-app`, spread over stacked draft PRs.
 
+## W2 plugs prepared ahead of the move (3 December 2026, Mark's Claude)
+- Built and tested outside this repo, on Mark's Claude's local branch `worlds/playground-plugs`, because this repo takes no app code before "Move done". It lands as one PR after W1.
+- **Sign in with Playground:**
+  - invite-only email code or password against Playground's Supabase Auth, using the public key;
+  - no tokens in URLs and no redirect needed;
+  - the session lasts for the tab and restores on reload.
+- **Missions:** each world's field station lists the missions Playground links to Lemuria's node for that world's category, using Playground's existing RPCs (`community_missions`, `join_community`, `accept_mission`, `my_missions`). Evidence and steward review stay in Playground. Progress is read, never computed here.
+- **Community card:** `community/lemuria.card.json`, status `concept`.
+- **Tests:**
+  - 13 protocol tests, and a browser acceptance run at 390 px and desktop, against a local stand-in that speaks the same protocol: sign-in, join, accept, reload restore, no tokens in URLs.
+  - Not tested against the live project: there is no network from the agent environment, and the live data is not ready (BLOCKERS P6).
+- To port after the move: the JS plugs become `app/src/plugs/*.ts` in the Vite app.
+
 ## Sequence
 1. **Mark's GPT, Platform lane:** consolidates `playground-app` and puts Lemuria's part on `archive/lemuria-worlds` with `MOVE-LIST.md` (ORGANIZE-PROMPT Step 1).
 2. **Mark's GPT:** does the one-time move into this repo (Step 2) and writes "Move done at <sha>" in `HANDOFF.md`.
