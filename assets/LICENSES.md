@@ -1,16 +1,20 @@
 # Asset register
 
-Every asset in this repo needs a row here before it is merged: source, licence and who made it.
+Every model served by Lemuria Worlds is **built from source** by `npm run assets` (`app/scripts/assets/build-all.mjs`). No model binary is committed to this public repository; CI fails if one is.
 
-The statuses below were read from the manifests on playground-app `review/lemuria-unified-private-beta` @ `a485d6b`. They are rechecked when each asset moves.
+Each generator was checked against the archived playground-app binaries at `53bf145`; the results are in `docs/MOVE-LOG.md`.
 
-| Asset set (playground-app path) | Source | Licence recorded there | Status |
+| Output (served from `assets/export/`) | Made from | Licence | Status |
 |---|---|---|---|
-| `public/worlds/lemurian-sanctuary/` | Original procedural project geometry | "Original procedural project geometry; no third-party assets" | Recheck on move |
-| `public/worlds/sanctuary-kit/` | Original procedural geometry built from a source world manifest | "Original project procedural geometry; no external assets or new license grant" | Recheck on move |
-| `public/worlds/seven-worlds/` (6 GLBs) | Not stated in the manifest | **None recorded** | Blocked until the source and licence are written down |
-| `public/worlds/detail/` (6 GLBs) | Manifest has a provenance field only | **None recorded** | Blocked until the source and licence are written down |
-| `public/assets/avatars/lemuria/` | See its `LICENSE.md` | In folder | Recheck on move |
-| Human base avatars (Rocketbox) | Microsoft Rocketbox | `public/assets/rocketbox-license.txt` | Stay in Playground (passport base avatar) |
-| Any fal-generated or AI-generated asset | Provider and account owner | **Needs the provider's terms and the account owner** | Ask Paul (BLOCKERS.md) |
-| Blender sources (`.blend`) | Not in any repo yet | — | Ask Mark for the files (BLOCKERS.md) |
+| `worlds/lemurian-sanctuary/sanctuary.glb` (textured concept v2) | `build-lemurian-sanctuary.mjs`, project-authored procedural code | Project original | Built in CI |
+| `worlds/sanctuary-kit/*.glb` (10 modules and source) | `source-sanctuary-generator.mjs` → `rebuild-sanctuary-kit.mjs` | Project original | Built in CI |
+| `worlds/seven-worlds/*.glb` (6) | `build-seven-worlds.mjs` from the kit modules | Project original | Built in CI |
+| `worlds/detail/*.glb` (6) | `build-world-detail.mjs` | Project original | Built in CI |
+| `worlds/landmarks/*.glb` (7) | `world-landmark-generator.mjs` | Project original | Built in CI |
+| `assets/lemuria/{temple,garden}-v1.glb` | `generate-lemuria-assets.mjs` | Project original | Built in CI |
+| `assets/avatars/lemurian-linen-{feminine,masculine}.glb` | Body, face, skin, hair, rig and shape keys: Microsoft Rocketbox Female_Adult_07 and Male_Adult_04, as converted by react-ai-voice-avatar@fc1398c (sha256 pinned in `app/src/avatar-pack/data/stock-human-avatars.v1.json`). Linen colour and weave: `assets/source/higher-self/linen_wardrobe.py`. Motion (13 clips): `avatar-pilot.mjs` + `higher-self-motion.mjs` | Rocketbox: MIT, Copyright (c) 2020 Microsoft (full text: `assets/export/assets/rocketbox-license.txt`, also embedded in each GLB). Linen and motion: project original | Built in CI. Generic characters, not a likeness of anyone. |
+| Pendant and cuff (`build-lemuria-accessories.mjs`) | Project-original procedural geometry | **Owner must confirm public redistribution** | **Not in this repo** (BLOCKERS P6) |
+| Dressed V5 avatars with jewellery | As above, plus the pendant and cuff | Blocked with the accessories | **Not in this repo** |
+| `public/lovable-uploads/*.png`, any fal-generated file | Unknown | Unknown | **Not in this repo** |
+
+**Project original** means geometry and textures written by the Lemuria / Playground project's own code. Publishing that code here, in the public repository Paul created for the move, publishes what it generates. Paul confirms in BLOCKERS P6 that this is intended.
