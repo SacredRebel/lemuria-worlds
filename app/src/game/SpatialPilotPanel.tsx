@@ -1,0 +1,8 @@
+import {useState} from 'react';
+import {Button} from '../shared/ui/button';
+import {pilotGraph,exportPilotJson} from './spatial-read';
+export function SpatialPilotPanel(){
+ const [expanded,setExpanded]=useState(false),[note,setNote]=useState('');const graph=pilotGraph();
+ function download(){const url=URL.createObjectURL(new Blob([exportPilotJson()],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='bmr-spatial-pilot.v1.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNote('Concept JSON export requested.')}
+ return <section className="rounded-2xl border bg-card p-4 space-y-3" aria-labelledby="spatial-pilot-title"><h2 id="spatial-pilot-title" className="font-semibold">Spatial Web interoperability pilot</h2><p className="text-sm text-muted-foreground">Local concept dataset · {graph.entities.length} entities · {graph.relationships.length} relationships. No surveyed coordinates, member data, token authority or connected external provider.</p><div className="flex flex-wrap gap-2"><Button variant="outline" aria-expanded={expanded} aria-controls="spatial-pilot-entities" onClick={()=>setExpanded(x=>!x)}>{expanded?'Hide':'Explore'} pilot entities</Button><Button variant="outline" onClick={download}>Export concept JSON</Button></div>{expanded&&<ul id="spatial-pilot-entities" className="space-y-2 text-sm">{graph.entities.map(e=><li key={e.id} className="rounded-lg border p-2"><strong>{e.name}</strong><span className="block text-xs text-muted-foreground">{e.type.replace(/_/g,' ')}</span></li>)}</ul>}<p role="status" className="text-sm">{note}</p></section>
+}

@@ -1,5 +1,5 @@
 {
-  "name": "vite_react_shadcn_ts",
+  "name": "lemuria-worlds",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test": "vitest run --config vitest.config.ts"
+    "test": "vitest run --config vitest.config.ts",
+    "assets": "node scripts/assets/build-all.mjs",
+    "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
+    "check:browser": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

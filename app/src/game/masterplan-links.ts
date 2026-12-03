@@ -1,0 +1,26 @@
+// Public draft titles only; no personal data or reward amounts. Canonical detail remains in the mission adapter.
+export const relatedMissionTitles: Record<string,string> = {
+  "land-04": "Submit a licensed design contribution",
+  "land-08": "Document an authorized site walk",
+  "land-20": "Create an accessibility-focused community layout",
+  "community-05": "Mentor a peer",
+  "community-11": "Create an accessible event plan",
+  "land-09": "Prepare a site accessibility concept",
+  "soil-01": "Document a soil baseline",
+  "soil-03": "Plant a suitable food garden",
+  "community-04": "Support a community garden",
+  "media-01": "Produce an original photo story",
+  "media-02": "Make a short educational film",
+  "technology-12": "Document an approved API contract",
+  "education-03": "Translate an approved learning resource",
+  "education-04": "Create an original tutorial",
+  "education-05": "Document consented local knowledge",
+  "biodiversity-01": "Record native species",
+  "biodiversity-06": "Assist authorized restoration",
+  "water-01": "Observe your watershed",
+  "energy-01": "Household energy audit",
+  "land-14": "Map public transportation connections",
+  "network-01": "Introduce a consenting steward",
+  "network-05": "Onboard a consenting project",
+  "community-03": "Prepare a shared meal"
+};

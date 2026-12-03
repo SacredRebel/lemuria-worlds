@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "id": "black-mountain-ranch",
+  "status": "concept_proposed_not_acquired",
+  "title": "Black Mountain Ranch — living masterplan",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Lemuria Life Network Masterplan - Additional Design Prompts Layering Development.docx",
+      "scope": "Three physical phases; first ten homes; pods; detailed program. Historical resort/theme park language superseded in public presentation by founder's land-first sanctuary direction."
+    },
+    {
+      "id": "S2",
+      "title": "Black_Mountain_Lemuria_Masterplan_Visual_Deck.pdf",
+      "scope": "pp. 2–8: terrain-first logic, program, phases and spatial model milestones."
+    },
+    {
+      "id": "S3",
+      "title": "Black_Mountain_Lemuria_Turquoise_Emerald_Visual_Deck.pdf",
+      "scope": "pp. 15–17: technology, color direction, geolocated model sequence."
+    },
+    {
+      "id": "S4",
+      "title": "BMR - Parcel Map - Zoning - 3.pdf",
+      "scope": "Sheet 1: July 1978 recorded map 26 PM 93; stated gross area 776.27 acres within its border. Partial historic record, not the complete ranch or verified current zoning."
+    },
+    {
+      "id": "S5",
+      "title": "Black_Mountain_Lemuria_Vision_Impact_Brief.pdf",
+      "scope": "Place, experience, platform; flagship demonstration and replication."
+    }
+  ],
+  "phases": [
+    {
+      "id": "foundation",
+      "number": 1,
+      "title": "Foundation",
+      "timing": "Years 1–2 in historical masterplan; conditional",
+      "summary": "Acquire and assess the land, establish infrastructure and design the first ten landscape-integrated residences.",
+      "deliverables": [
+        "Acquisition and title/parcel due diligence",
+        "Survey, site constraints and entitlement review",
+        "Existing access and infrastructure baseline",
+        "Ten residence concepts close to existing services",
+        "Initial healing and community activation"
+      ],
+      "gate": "Control of land, verified boundaries, financing, permissions and applicable approvals; no construction claimed.",
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "expansion",
+      "number": 2,
+      "title": "Expansion",
+      "timing": "Historical pre-Olympics intent; no committed date",
+      "summary": "Expand residential, agriculture, wellness and creative facilities through carefully located development clusters.",
+      "deliverables": [
+        "Assess two proposed pods, four to six sites each as planning interpretation requiring confirmation",
+        "Additional residences and shared amenities",
+        "Majestic Studios and farm-integrated creative spaces",
+        "Wellness and hospitality concepts",
+        "Food, water, energy and access systems"
+      ],
+      "gate": "Phase 1 evidence, site-specific entitlement and capacity assessment, approved design and financing.",
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "destination",
+      "number": 3,
+      "title": "Mature regenerative ecosystem",
+      "timing": "Historical post-Olympics intent; no committed date",
+      "summary": "Integrate the complete sanctuary, learning, culture, media, infrastructure and community network; document replicable lessons.",
+      "deliverables": [
+        "Complete approved residential and wellness program",
+        "Culture and education spaces subject to collaboration and permission",
+        "Regenerative agriculture and resilient infrastructure",
+        "Community and partner facilities",
+        "Verified operational lessons for other Lemuria communities"
+      ],
+      "gate": "Approved phased buildout, demonstrated operations, environmental and cultural review; no claim of existing facilities.",
+      "sources": [
+        "S1",
+        "S2",
+        "S5"
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "residences",
+      "title": "Residences and founding estates",
+      "theme": "Living",
+      "phases": [
+        1,
+        2,
+        3
+      ],
+      "description": "Ten initial residence concepts, later expansion; natural materials, landscape integration and dark-sky sensitivity.",
+      "missions": [
+        "land-04",
+        "land-08",
+        "land-20"
+      ],
+      "source": "S1"
+    },
+    {
+      "id": "wellness",
+      "title": "Retreat and wellness sanctuary",
+      "theme": "Wellbeing",
+      "phases": [
+        1,
+        2,
+        3
+      ],
+      "description": "Healing, contemplative and gathering concepts in harmony with nature; no medical efficacy or approved capacity claim.",
+      "missions": [
+        "community-05",
+        "community-11",
+        "land-09"
+      ],
+      "source": "S1"
+    },
+    {
+      "id": "agriculture",
+      "title": "Regenerative agriculture and food",
+      "theme": "Land",
+      "phases": [
+        1,
+        2,
+        3
+      ],
+      "description": "Permaculture, orchards, food security, medicinal herb cultivation concepts and farm-integrated community spaces.",
+      "missions": [
+        "soil-01",
+        "soil-03",
+        "community-04"
+      ],
+      "source": "S1"
+    },
+    {
+      "id": "media",
+      "title": "Majestic Studios and creative farms",
+      "theme": "Creativity",
+      "phases": [
+        2,
+        3
+      ],
+      "description": "Farm-style media and production concept, aligned to landscape and preservation of trees; no confirmed facility.",
+      "missions": [
+        "media-01",
+        "media-02",
+        "technology-12"
+      ],
+      "source": "S1"
+    },
+    {
+      "id": "culture",
+      "title": "Culture, wisdom and learning",
+      "theme": "Learning",
+      "phases": [
+        2,
+        3
+      ],
+      "description": "Proposed wisdom center, Temple of the White Buffalo and dome concepts; Indigenous collaboration and permissions required, no endorsement implied.",
+      "missions": [
+        "education-03",
+        "education-04",
+        "education-05"
+      ],
+      "source": "S1"
+    },
+    {
+      "id": "habitat",
+      "title": "Wildlands and restoration",
+      "theme": "Ecology",
+      "phases": [
+        1,
+        2,
+        3
+      ],
+      "description": "Conservation, habitat, trails and restoration; low-impact land-first approach, species-specific plans require expert review.",
+      "missions": [
+        "biodiversity-01",
+        "biodiversity-06",
+        "water-01"
+      ],
+      "source": "S2"
+    },
+    {
+      "id": "infrastructure",
+      "title": "Energy, water and resilient infrastructure",
+      "theme": "Systems",
+      "phases": [
+        1,
+        2,
+        3
+      ],
+      "description": "Proposed decentralized energy, water, storage and protected digital infrastructure; performance and redundancy targets unverified.",
+      "missions": [
+        "water-01",
+        "energy-01",
+        "land-14"
+      ],
+      "source": "S1"
+    },
+    {
+      "id": "partners",
+      "title": "Community and aligned partner spaces",
+      "theme": "Network",
+      "phases": [
+        2,
+        3
+      ],
+      "description": "Proposed worker, volunteer and partner facilities; no occupancy, affiliation or commitment asserted.",
+      "missions": [
+        "network-01",
+        "network-05",
+        "community-03"
+      ],
+      "source": "S1"
+    }
+  ],
+  "layers": [
+    {
+      "id": "terrain",
+      "title": "Terrain and parcels",
+      "status": "source_required",
+      "description": "Validated parcel IDs, boundary geometry, CRS, elevation model and accuracy metadata."
+    },
+    {
+      "id": "existing",
+      "title": "Existing assets and circulation",
+      "status": "source_required",
+      "description": "Surveyed roads, trails, water features, wells, structures and services; keep sensitive assets private."
+    },
+    {
+      "id": "constraints",
+      "title": "Ecological and regulatory constraints",
+      "status": "source_required",
+      "description": "Slope, wildfire, habitat, hydrology, access, current zoning and easements with provenance."
+    },
+    {
+      "id": "program",
+      "title": "Concept program and phase layers",
+      "status": "concept_ready",
+      "description": "Phase selector and non-geographic program cards; no surveyed positions or approved building pads."
+    },
+    {
+      "id": "massing",
+      "title": "Building massing and design",
+      "status": "source_required",
+      "description": "Approved pad concepts, dimensions and licensed design models; separate existing vs proposed geometry."
+    },
+    {
+      "id": "immersive",
+      "title": "AR / VR and digital twin",
+      "status": "source_required",
+      "description": "Georeferenced viewer, calibrated AR viewpoints, accessible 2D fallback and licensed VR models."
+    }
+  ],
+  "disclaimer": "Programmatic concept, not a surveyed, engineered, entitled or acquired property. Phase overlays are not geographic. No on-site mission access, token reward entitlement or construction commitment."
+}

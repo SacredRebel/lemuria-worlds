@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {voiceGain} from '../src/multiplayer/social-world';
+describe('local voice distance',()=>{it('bounds attenuation and silences distant or invalid positions',()=>{expect(voiceGain(0)).toBe(1);expect(voiceGain(1)).toBe(1);expect(voiceGain(2.5)).toBe(.5);expect(voiceGain(4)).toBe(0);expect(voiceGain(10)).toBe(0);expect(voiceGain(NaN)).toBe(0);expect(voiceGain(Infinity)).toBe(0)})});

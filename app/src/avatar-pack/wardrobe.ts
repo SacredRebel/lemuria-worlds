@@ -1,0 +1,30 @@
+// Lemuria's avatar pack: natural linen looks on Playground's portable human body.
+// Body, face and rig: Microsoft Rocketbox (MIT). Linen pass and motion: original Lemuria work.
+// Jewellery is not included until the project owner approves its public redistribution.
+export const lemurianLooks = [
+  {id: 'feminine', label: 'Lemurian linen · feminine', url: '/assets/avatars/lemurian-linen-feminine.glb'},
+  {id: 'masculine', label: 'Lemurian linen · masculine', url: '/assets/avatars/lemurian-linen-masculine.glb'},
+] as const;
+export type LookId = typeof lemurianLooks[number]['id'];
+export const avatarClips = ['Idle', 'Walk', 'Run', 'Wave', 'HeartGreeting', 'Meditation', 'Dance', 'Sit', 'Speak', 'Gesture', 'Listen', 'Smile', 'Blink'] as const;
+
+const KEY = 'lemuria-look-v1';
+export function isLook(v: unknown): v is LookId {
+  return lemurianLooks.some((l) => l.id === v);
+}
+export function readLook(): LookId {
+  try { const v = localStorage.getItem(KEY); return isLook(v) ? v : 'feminine'; } catch { return 'feminine'; }
+}
+export function saveLook(id: LookId) {
+  try { localStorage.setItem(KEY, id); } catch { /* storage unavailable: choice lasts for this visit */ }
+}
+export async function fetchLook(id: LookId, signal?: AbortSignal): Promise<File> {
+  const look = lemurianLooks.find((l) => l.id === id);
+  if (!look) throw Error('Unknown look');
+  const res = await fetch(look.url, {signal});
+  if (!res.ok) throw Error('Avatar model unavailable');
+  const bytes = await res.arrayBuffer();
+  const head = new Uint32Array(bytes.slice(0, 4));
+  if (head[0] !== 0x46546c67) throw Error('Avatar file is not a GLB (is Git LFS enabled on this deployment?)');
+  return new File([bytes], look.url.split('/').pop()!, {type: 'model/gltf-binary'});
+}

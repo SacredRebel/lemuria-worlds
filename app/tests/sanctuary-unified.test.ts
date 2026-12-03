@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {canWalk,type SanctuaryManifest} from '../src/worlds/sanctuary/sanctuary';
+const root='../assets/export/worlds/';
+const m=JSON.parse(readFileSync(root+'lemurian-sanctuary/manifest.json','utf8')) as SanctuaryManifest;
+const kit=JSON.parse(readFileSync(root+'sanctuary-kit/manifest.json','utf8'));
+function glb(path:string){const b=readFileSync(path);expect(b.toString('ascii',0,4)).toBe('glTF');expect(b.readUInt32LE(4)).toBe(2);expect(b.readUInt32LE(8)).toBe(b.length);const len=b.readUInt32LE(12);expect(b.readUInt32LE(16)).toBe(0x4e4f534a);expect(20+len).toBeLessThanOrEqual(b.length);const j=JSON.parse(b.toString('utf8',20,20+len));expect(j.asset.version).toBe('2.0');expect(j.buffers.every((v:{uri?:string})=>!v.uri)).toBe(true);expect((j.images??[]).every((v:{uri?:string})=>!v.uri)).toBe(true);return {b,j};}
+describe('unified sanctuary asset gate',()=>{
+ it('preserves the original kit provenance alongside the upgraded full model',()=>{glb(root+'lemurian-sanctuary/sanctuary.glb');const {b}=glb(root+'sanctuary-kit/source-sanctuary.glb');const hash=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');expect(hash).toBe(kit.sourceBlob);expect(b.equals(readFileSync(root+'lemurian-sanctuary/sanctuary.glb'))).toBe(false);expect(kit.units).toBe('meters');});
+ it('validates all ten modules, declared sizes and embedded textures',()=>{expect(kit.assets).toHaveLength(10);expect(new Set(kit.assets.map((a:{id:string})=>a.id)).size).toBe(10);for(const a of kit.assets){expect(a.file).toMatch(/^[a-z-]+\.glb$/);const {b,j}=glb(root+'sanctuary-kit/'+a.file);expect(b.length).toBe(a.bytes);expect(a.vertices).toBeLessThanOrEqual(50000);expect(j.meshes.length).toBeGreaterThan(0);expect(j.textures.length).toBeGreaterThan(0);}});
+ it('connects arrival to every portal and gathering zone through sampled collision-free paths',()=>{expect(canWalk(m,m.spawn)).toBe(true);const q=[m.spawn],seen=new Set([m.spawn.x+','+m.spawn.z]);for(let i=0;i<q.length;i++){const p=q[i];for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const n={x:p.x+dx,z:p.z+dz},key=n.x+','+n.z;if(!seen.has(key)&&canWalk(m,n)&&canWalk(m,{x:p.x+dx/2,z:p.z+dz/2})){seen.add(key);q.push(n)}}}for(const p of m.portals)expect(q.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<1.7),p.id).toBe(true);for(const p of m.gathering)expect(q.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<p.radius),p.id).toBe(true);});
+});

@@ -1,0 +1,166 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-light: #FDFDFB;
+  --bg-dark:  #1A1F2C;
+  --gold:     #D8B36A;
+  --gold-alt: #EACC88;
+  --text-light: #111;
+  --text-dark:  #EEE;
+
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 44 63% 63%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 222.2 84% 4.9%;
+  --radius: 0.5rem;
+  --sidebar-background: 0 0% 98%;
+  --sidebar-foreground: 240 5.3% 26.1%;
+  --sidebar-primary: 240 5.9% 10%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 240 4.8% 95.9%;
+  --sidebar-accent-foreground: 240 5.9% 10%;
+  --sidebar-border: 220 13% 91%;
+  --sidebar-ring: 217.2 91.2% 59.8%;
+}
+
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 44 63% 63%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 212.7 26.8% 83.9%;
+  --sidebar-background: 240 5.9% 10%;
+  --sidebar-foreground: 240 4.8% 95.9%;
+  --sidebar-primary: 224.3 76.3% 48%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 240 3.7% 15.9%;
+  --sidebar-accent-foreground: 240 4.8% 95.9%;
+  --sidebar-border: 240 3.7% 15.9%;
+  --sidebar-ring: 217.2 91.2% 59.8%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground m-0 p-0;
+    font-family: 'Inter', sans-serif;
+    transition: background-color 0.5s ease-in-out !important;
+    background-color: #FDFCF9 !important;
+  }
+
+  body.dark {
+    background-color: #0A0E14 !important;
+  }
+  
+  /* Special handling for home page globe */
+  body.home-page {
+    overflow: hidden;
+  }
+  
+  /* Globe container backgrounds */
+  .globe-container {
+    background: radial-gradient(circle at center, #FDFCF9 0%, #F8F5F0 40%, #F2EDE3 80%, #E8E0D0 100%);
+    transition: background 0.5s ease-in-out;
+  }
+  
+  .globe-container.dark {
+    background: radial-gradient(circle at center, #0A0E14 0%, #1A1F2C 30%, #242938 60%, #1A1F2C 90%, #0A0E14 100%);
+  }
+}
+
+.story-link {
+  @apply relative inline-block after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-0.5 after:bottom-0 after:left-0 after:bg-primary after:origin-bottom-right after:transition-transform after:duration-300 hover:after:scale-x-100 hover:after:origin-bottom-left;
+}
+
+.hover-scale {
+  @apply transition-transform duration-200 hover:scale-105;
+}
+
+.pulse {
+  @apply animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite];
+}
+
+/* Grid pattern for project canvas */
+.bg-grid-pattern {
+  background-image: 
+    linear-gradient(rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Voice agent golden button */
+.voice-agent-button {
+  background: linear-gradient(135deg, #D8B36A 0%, #EACC88 50%, #D8B36A 100%);
+  box-shadow: 
+    0 8px 32px rgba(216, 179, 106, 0.4),
+    0 2px 16px rgba(216, 179, 106, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.voice-agent-button:hover {
+  background: linear-gradient(135deg, #EACC88 0%, #F0D699 50%, #EACC88 100%);
+  box-shadow: 
+    0 12px 40px rgba(216, 179, 106, 0.5),
+    0 4px 20px rgba(216, 179, 106, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+/* Calm, accessible Lemurian workspace. */
+.lemuria-app-shell{min-height:100dvh}
+.lemuria-workspace{min-width:0}
+.lemuria-sidebar{position:fixed;inset:0 auto 0 0;width:224px;z-index:45;flex-direction:column;padding:16px 12px;overflow-y:auto;background:linear-gradient(150deg,#163e35,#102d2c);color:#f4f0e5;border-right:1px solid #527a69}
+.lemuria-side-link{display:flex;align-items:center;gap:11px;min-height:46px;padding:10px 12px;border:1px solid transparent;border-radius:12px;font-size:14px;color:#e3eee6}
+.lemuria-side-link:hover,.lemuria-side-link.is-active{background:#285f57;border-color:#5b9483;color:white}
+.lemuria-side-link:focus-visible{outline:2px solid #e3c689;outline-offset:2px}
+.lemuria-portal-hero{background:radial-gradient(ellipse at 90% 0,#38786b 0,transparent 55%),#173e36;color:#fff9ed;border:1px solid #4d7a69}
+@media(min-width:1024px){.lemuria-workspace{margin-left:224px}.lemuria-topbar{left:248px}}
+@media(prefers-reduced-motion:reduce){.lemuria-app-shell *{scroll-behavior:auto!important}}
+
+/* World-first viewport: no overlay navigation, explicitly entered, exit always visible. */
+.immersive-portal-shell{position:fixed;inset:0;z-index:60;overflow:auto;background:hsl(var(--background));padding:12px 16px 32px;overscroll-behavior:contain}
+.immersive-world{max-width:1600px;margin:auto}
+
+.immersive-world [aria-label='World social controls']{max-width:100%}
+@media(min-width:1024px){.immersive-world>div:nth-child(2)>div:nth-child(2){max-height:82dvh;overflow:auto}}
+
+/* Optional WebXR DOM overlay: leave camera surface visible and tappable. */
+.xr-overlay-root:xr-overlay { background: transparent !important; border: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; pointer-events: none; }
+.xr-overlay-root:xr-overlay > * { pointer-events: auto; background: rgba(15, 36, 30, .9); color: #fff4d9; padding: 6px; border-radius: 8px; }
+.xr-overlay-root:xr-overlay button { color: #173e36; background: #f4e4bd; }

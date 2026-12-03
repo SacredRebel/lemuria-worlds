@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "status": "concept_only",
+  "note": "Candidate discovery, not site assignment or verified physical progress.",
+  "projects": [
+    {
+      "entityId": "program:residences",
+      "zone": "residences",
+      "discoveryCategories": [
+        "land"
+      ],
+      "linkedMissions": [
+        {
+          "id": "land-04",
+          "version": 1,
+          "stage": "Design"
+        },
+        {
+          "id": "land-08",
+          "version": 1,
+          "stage": "Research"
+        },
+        {
+          "id": "land-20",
+          "version": 1,
+          "stage": "Design"
+        }
+      ]
+    },
+    {
+      "entityId": "program:wellness",
+      "zone": "wellness",
+      "discoveryCategories": [
+        "community"
+      ],
+      "linkedMissions": [
+        {
+          "id": "community-05",
+          "version": 1,
+          "stage": "Resources"
+        },
+        {
+          "id": "community-11",
+          "version": 1,
+          "stage": "Design"
+        },
+        {
+          "id": "land-09",
+          "version": 1,
+          "stage": "Design"
+        }
+      ]
+    },
+    {
+      "entityId": "program:agriculture",
+      "zone": "agriculture",
+      "discoveryCategories": [
+        "soil"
+      ],
+      "linkedMissions": [
+        {
+          "id": "soil-01",
+          "version": 1,
+          "stage": "Research"
+        },
+        {
+          "id": "soil-03",
+          "version": 1,
+          "stage": "Implementation"
+        },
+        {
+          "id": "community-04",
+          "version": 1,
+          "stage": "Implementation"
+        }
+      ]
+    },
+    {
+      "entityId": "program:habitat",
+      "zone": "habitat",
+      "discoveryCategories": [
+        "biodiversity"
+      ],
+      "linkedMissions": [
+        {
+          "id": "biodiversity-01",
+          "version": 1,
+          "stage": "Research"
+        },
+        {
+          "id": "biodiversity-06",
+          "version": 1,
+          "stage": "Implementation"
+        },
+        {
+          "id": "water-01",
+          "version": 1,
+          "stage": "Research"
+        }
+      ]
+    },
+    {
+      "entityId": "program:infrastructure",
+      "zone": "infrastructure",
+      "discoveryCategories": [
+        "water",
+        "energy",
+        "technology"
+      ],
+      "linkedMissions": [
+        {
+          "id": "water-01",
+          "version": 1,
+          "stage": "Research"
+        },
+        {
+          "id": "energy-01",
+          "version": 1,
+          "stage": "Research"
+        },
+        {
+          "id": "land-14",
+          "version": 1,
+          "stage": "Research"
+        }
+      ]
+    },
+    {
+      "entityId": "program:media",
+      "zone": "media",
+      "discoveryCategories": [
+        "media"
+      ],
+      "linkedMissions": [
+        {
+          "id": "media-01",
+          "version": 1,
+          "stage": "Design"
+        },
+        {
+          "id": "media-02",
+          "version": 1,
+          "stage": "Design"
+        },
+        {
+          "id": "technology-12",
+          "version": 1,
+          "stage": "Design"
+        }
+      ]
+    },
+    {
+      "entityId": "program:partners",
+      "zone": "partners",
+      "discoveryCategories": [
+        "network"
+      ],
+      "linkedMissions": [
+        {
+          "id": "network-01",
+          "version": 1,
+          "stage": "Resources"
+        },
+        {
+          "id": "network-05",
+          "version": 1,
+          "stage": "Resources"
+        },
+        {
+          "id": "community-03",
+          "version": 1,
+          "stage": "Resources"
+        }
+      ]
+    },
+    {
+      "entityId": "program:culture",
+      "zone": "culture",
+      "discoveryCategories": [
+        "education"
+      ],
+      "linkedMissions": [
+        {
+          "id": "education-03",
+          "version": 1,
+          "stage": "Resources"
+        },
+        {
+          "id": "education-04",
+          "version": 1,
+          "stage": "Resources"
+        },
+        {
+          "id": "education-05",
+          "version": 1,
+          "stage": "Research"
+        }
+      ]
+    }
+  ]
+}

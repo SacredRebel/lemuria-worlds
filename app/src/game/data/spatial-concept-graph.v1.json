@@ -1,0 +1,478 @@
+{
+  "schemaVersion": 1,
+  "format": "lemuria-concept-graph-v1",
+  "compliance": "not an HSML implementation or certification",
+  "status": "proposed",
+  "entities": [
+    {
+      "id": "bmr",
+      "type": "place_concept",
+      "name": "Black Mountain Ranch",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "phase:foundation",
+      "type": "development_phase",
+      "name": "Foundation",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "phase:expansion",
+      "type": "development_phase",
+      "name": "Expansion",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "phase:destination",
+      "type": "development_phase",
+      "name": "Mature regenerative ecosystem",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:residences",
+      "type": "program_concept",
+      "name": "Residences and founding estates",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:wellness",
+      "type": "program_concept",
+      "name": "Retreat and wellness sanctuary",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:agriculture",
+      "type": "program_concept",
+      "name": "Regenerative agriculture and food",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:media",
+      "type": "program_concept",
+      "name": "Majestic Studios and creative farms",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:culture",
+      "type": "program_concept",
+      "name": "Culture, wisdom and learning",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:habitat",
+      "type": "program_concept",
+      "name": "Wildlands and restoration",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:infrastructure",
+      "type": "program_concept",
+      "name": "Energy, water and resilient infrastructure",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:partners",
+      "type": "program_concept",
+      "name": "Community and aligned partner spaces",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "mission:land-04",
+      "type": "mission_reference",
+      "name": "Submit a licensed design contribution",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:land-08",
+      "type": "mission_reference",
+      "name": "Document an authorized site walk",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:land-20",
+      "type": "mission_reference",
+      "name": "Create an accessibility-focused community layout",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:community-05",
+      "type": "mission_reference",
+      "name": "Mentor a peer",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:community-11",
+      "type": "mission_reference",
+      "name": "Create an accessible event plan",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:land-09",
+      "type": "mission_reference",
+      "name": "Prepare a site accessibility concept",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:soil-01",
+      "type": "mission_reference",
+      "name": "Document a soil baseline",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:soil-03",
+      "type": "mission_reference",
+      "name": "Plant a suitable food garden",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:community-04",
+      "type": "mission_reference",
+      "name": "Support a community garden",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:media-01",
+      "type": "mission_reference",
+      "name": "Produce an original photo story",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:media-02",
+      "type": "mission_reference",
+      "name": "Make a short educational film",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:technology-12",
+      "type": "mission_reference",
+      "name": "Document an approved API contract",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:education-03",
+      "type": "mission_reference",
+      "name": "Translate an approved learning resource",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:education-04",
+      "type": "mission_reference",
+      "name": "Create an original tutorial",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:education-05",
+      "type": "mission_reference",
+      "name": "Document consented local knowledge",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:biodiversity-01",
+      "type": "mission_reference",
+      "name": "Record native species",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:biodiversity-06",
+      "type": "mission_reference",
+      "name": "Assist authorized restoration",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:water-01",
+      "type": "mission_reference",
+      "name": "Observe your watershed",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:energy-01",
+      "type": "mission_reference",
+      "name": "Household energy audit",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:land-14",
+      "type": "mission_reference",
+      "name": "Map public transportation connections",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:network-01",
+      "type": "mission_reference",
+      "name": "Introduce a consenting steward",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:network-05",
+      "type": "mission_reference",
+      "name": "Onboard a consenting project",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:community-03",
+      "type": "mission_reference",
+      "name": "Prepare a shared meal",
+      "source": "mission-seed.v3"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "bmr",
+      "relation": "has_proposed_phase",
+      "to": "phase:foundation"
+    },
+    {
+      "from": "bmr",
+      "relation": "has_proposed_phase",
+      "to": "phase:expansion"
+    },
+    {
+      "from": "bmr",
+      "relation": "has_proposed_phase",
+      "to": "phase:destination"
+    },
+    {
+      "from": "phase:foundation",
+      "relation": "includes_concept",
+      "to": "program:residences"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:residences"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:residences"
+    },
+    {
+      "from": "program:residences",
+      "relation": "related_draft_mission",
+      "to": "mission:land-04"
+    },
+    {
+      "from": "program:residences",
+      "relation": "related_draft_mission",
+      "to": "mission:land-08"
+    },
+    {
+      "from": "program:residences",
+      "relation": "related_draft_mission",
+      "to": "mission:land-20"
+    },
+    {
+      "from": "phase:foundation",
+      "relation": "includes_concept",
+      "to": "program:wellness"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:wellness"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:wellness"
+    },
+    {
+      "from": "program:wellness",
+      "relation": "related_draft_mission",
+      "to": "mission:community-05"
+    },
+    {
+      "from": "program:wellness",
+      "relation": "related_draft_mission",
+      "to": "mission:community-11"
+    },
+    {
+      "from": "program:wellness",
+      "relation": "related_draft_mission",
+      "to": "mission:land-09"
+    },
+    {
+      "from": "phase:foundation",
+      "relation": "includes_concept",
+      "to": "program:agriculture"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:agriculture"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:agriculture"
+    },
+    {
+      "from": "program:agriculture",
+      "relation": "related_draft_mission",
+      "to": "mission:soil-01"
+    },
+    {
+      "from": "program:agriculture",
+      "relation": "related_draft_mission",
+      "to": "mission:soil-03"
+    },
+    {
+      "from": "program:agriculture",
+      "relation": "related_draft_mission",
+      "to": "mission:community-04"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:media"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:media"
+    },
+    {
+      "from": "program:media",
+      "relation": "related_draft_mission",
+      "to": "mission:media-01"
+    },
+    {
+      "from": "program:media",
+      "relation": "related_draft_mission",
+      "to": "mission:media-02"
+    },
+    {
+      "from": "program:media",
+      "relation": "related_draft_mission",
+      "to": "mission:technology-12"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:culture"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:culture"
+    },
+    {
+      "from": "program:culture",
+      "relation": "related_draft_mission",
+      "to": "mission:education-03"
+    },
+    {
+      "from": "program:culture",
+      "relation": "related_draft_mission",
+      "to": "mission:education-04"
+    },
+    {
+      "from": "program:culture",
+      "relation": "related_draft_mission",
+      "to": "mission:education-05"
+    },
+    {
+      "from": "phase:foundation",
+      "relation": "includes_concept",
+      "to": "program:habitat"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:habitat"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:habitat"
+    },
+    {
+      "from": "program:habitat",
+      "relation": "related_draft_mission",
+      "to": "mission:biodiversity-01"
+    },
+    {
+      "from": "program:habitat",
+      "relation": "related_draft_mission",
+      "to": "mission:biodiversity-06"
+    },
+    {
+      "from": "program:habitat",
+      "relation": "related_draft_mission",
+      "to": "mission:water-01"
+    },
+    {
+      "from": "phase:foundation",
+      "relation": "includes_concept",
+      "to": "program:infrastructure"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:infrastructure"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:infrastructure"
+    },
+    {
+      "from": "program:infrastructure",
+      "relation": "related_draft_mission",
+      "to": "mission:water-01"
+    },
+    {
+      "from": "program:infrastructure",
+      "relation": "related_draft_mission",
+      "to": "mission:energy-01"
+    },
+    {
+      "from": "program:infrastructure",
+      "relation": "related_draft_mission",
+      "to": "mission:land-14"
+    },
+    {
+      "from": "phase:expansion",
+      "relation": "includes_concept",
+      "to": "program:partners"
+    },
+    {
+      "from": "phase:destination",
+      "relation": "includes_concept",
+      "to": "program:partners"
+    },
+    {
+      "from": "program:partners",
+      "relation": "related_draft_mission",
+      "to": "mission:network-01"
+    },
+    {
+      "from": "program:partners",
+      "relation": "related_draft_mission",
+      "to": "mission:network-05"
+    },
+    {
+      "from": "program:partners",
+      "relation": "related_draft_mission",
+      "to": "mission:community-03"
+    }
+  ],
+  "restrictions": [
+    "No geographic or as-built claim",
+    "No private identity or evidence",
+    "No automatic rewards",
+    "No vendor endpoint or compliance claim"
+  ]
+}

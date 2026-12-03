@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "title": "Lemuria: Future Earth",
+  "worldId": "black-mountain-ranch",
+  "status": "concept_only_not_georeferenced",
+  "coordinateSystem": "local glTF Y-up presentation meters, not geographic",
+  "roles": [
+    "Guardian",
+    "Grower",
+    "Builder",
+    "Engineer",
+    "Guide",
+    "Storyteller",
+    "Connector"
+  ],
+  "portals": [
+    {
+      "id": "residences",
+      "entityId": "program:residences",
+      "title": "Hearth of Living",
+      "geometryNode": "phase1_residences_initial_01",
+      "modelPhase": 1,
+      "role": "Builder",
+      "story": "Design low-impact homes, accessible spaces and human-scale settlements.",
+      "localPositionMeters": [
+        -0.55625,
+        0.09414,
+        0.10248
+      ],
+      "missionIds": [
+        "land-04",
+        "land-08",
+        "land-20"
+      ]
+    },
+    {
+      "id": "wellness",
+      "entityId": "program:wellness",
+      "title": "Sanctuary of Being",
+      "geometryNode": "phase1_wellness",
+      "modelPhase": 1,
+      "role": "Guide",
+      "story": "Practice care, listening, accessibility and community wellbeing.",
+      "localPositionMeters": [
+        -0.15625,
+        0.08058,
+        0.18303
+      ],
+      "missionIds": [
+        "community-05",
+        "community-11",
+        "land-09"
+      ]
+    },
+    {
+      "id": "agriculture",
+      "entityId": "program:agriculture",
+      "title": "Garden of Abundance",
+      "geometryNode": "phase1_agriculture",
+      "modelPhase": 1,
+      "role": "Grower",
+      "story": "Explore living soil, food forests, seeds and local food resilience.",
+      "localPositionMeters": [
+        -0.41125,
+        0.1174,
+        0.24234
+      ],
+      "missionIds": [
+        "soil-01",
+        "soil-03",
+        "community-04"
+      ]
+    },
+    {
+      "id": "habitat",
+      "entityId": "program:habitat",
+      "title": "Guardians of the Wild",
+      "geometryNode": "phase1_habitat",
+      "modelPhase": 1,
+      "role": "Guardian",
+      "story": "Learn to observe and protect biodiversity and watersheds.",
+      "localPositionMeters": [
+        0.61198,
+        0.30906,
+        -0.00257
+      ],
+      "missionIds": [
+        "biodiversity-01",
+        "biodiversity-06",
+        "water-01"
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "entityId": "program:infrastructure",
+      "title": "Living Systems",
+      "geometryNode": "phase1_infrastructure",
+      "modelPhase": 1,
+      "role": "Engineer",
+      "story": "Explore regenerative water, clean energy, reuse and resilient infrastructure.",
+      "localPositionMeters": [
+        0.03219,
+        0.08264,
+        0.15906
+      ],
+      "missionIds": [
+        "water-01",
+        "energy-01",
+        "land-14"
+      ]
+    },
+    {
+      "id": "media",
+      "entityId": "program:media",
+      "title": "House of Story",
+      "geometryNode": "phase2_media",
+      "modelPhase": 2,
+      "role": "Storyteller",
+      "story": "Tell consented stories of regeneration through film, art and open learning.",
+      "localPositionMeters": [
+        0.17812,
+        0.08739,
+        0.24314
+      ],
+      "missionIds": [
+        "media-01",
+        "media-02",
+        "technology-12"
+      ]
+    },
+    {
+      "id": "partners",
+      "entityId": "program:partners",
+      "title": "Circle of Community",
+      "geometryNode": "phase2_partners",
+      "modelPhase": 2,
+      "role": "Connector",
+      "story": "Build relationships through consent, collaboration and shared work.",
+      "localPositionMeters": [
+        0.44375,
+        0.18394,
+        0.09613
+      ],
+      "missionIds": [
+        "network-01",
+        "network-05",
+        "community-03"
+      ]
+    },
+    {
+      "id": "culture",
+      "entityId": "program:culture",
+      "title": "House of Wisdom",
+      "geometryNode": "phase3_culture",
+      "modelPhase": 3,
+      "role": "Guide",
+      "story": "Learn and share knowledge respectfully with permission and cultural context.",
+      "localPositionMeters": [
+        0.33125,
+        0.25993,
+        -0.08284
+      ],
+      "missionIds": [
+        "education-03",
+        "education-04",
+        "education-05"
+      ]
+    }
+  ]
+}
