@@ -104,30 +104,65 @@ try {
   }
 
   // Multiplayer: two travelers in one browser meet in the Community Circle local room and chat.
+  // Do not force clicks: verify the actual visible state after each user interaction.
   {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
     const errors = [];
-    const pages = [await open(context, '/sanctuary', 'mp-a', errors), await open(context, '/sanctuary', 'mp-b', errors)];
-    for (const page of pages) {
+    const pages = [];
+    const diagnostics = [];
+    const panel = page => page.getByRole('complementary', {name: 'World social controls'});
+    async function clickControl(page, locator) {
       await page.bringToFront();
-      await page.getByRole('button', {name: 'Meet travelers at the Community Circle'}).click();
-      await page.getByRole('button', {name: 'Join local social preview'}).click({timeout: 15000});
-      await page.getByRole('button', {name: 'People'}).click({force: true});
+      await locator.waitFor({state: 'visible', timeout: 30000});
+      await locator.evaluate(el => el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'}));
+      await locator.click({timeout: 30000});
     }
-    for (const page of pages) await page.getByText('1 in this room').first().waitFor({timeout: 20000});
-    await pages[0].getByRole('button', {name: 'Chat'}).click({force: true});
-    await pages[1].getByRole('button', {name: 'Chat'}).click({force: true});
-    await pages[0].getByLabel('World message').fill('Hello from the circle');
-    await pages[0].getByRole('button', {name: 'Send message'}).click({force: true});
-    await pages[1].getByText('Hello from the circle').first().waitFor({timeout: 15000});
-    await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
-    await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
-    await pages[1].setViewportSize({width: 390, height: 844});
-    await pages[1].waitForTimeout(800);
-    await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
-    results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, errors};
-    results.errors.push(...errors);
-    await context.close();
+    async function inspectRoom(page, label) {
+      const state = await panel(page).innerText({timeout: 5000}).catch(() => 'Panel unavailable');
+      diagnostics.push({label, state: state.slice(0, 1600)});
+    }
+    try {
+      pages.push(await open(context, '/sanctuary', 'mp-a', errors));
+      pages.push(await open(context, '/sanctuary', 'mp-b', errors));
+      for (const [i, page] of pages.entries()) {
+        await clickControl(page, page.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
+        await clickControl(page, panel(page).getByRole('button', {name: 'Join local social preview'}));
+        await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
+        await panel(page).getByText('Local preview · same browser only', {exact: true}).waitFor({timeout: 15000});
+        const people = panel(page).getByRole('button', {name: 'People', exact: true});
+        await clickControl(page, people);
+        await page.waitForFunction(() => document.querySelector('[aria-label="Social panel views"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
+        await inspectRoom(page, 'joined-' + i);
+      }
+      for (const [i, page] of pages.entries()) {
+        await page.bringToFront();
+        await panel(page).getByText('1 nearby · 1 in this room', {exact: true}).waitFor({timeout: 30000});
+        await inspectRoom(page, 'peer-confirmed-' + i);
+      }
+      for (const page of pages) {
+        const chat = panel(page).getByRole('button', {name: 'Chat', exact: true});
+        await clickControl(page, chat);
+        assert.equal(await chat.getAttribute('aria-pressed'), 'true');
+        await panel(page).getByLabel('World message').waitFor();
+      }
+      await pages[0].bringToFront();
+      await panel(pages[0]).getByLabel('World message').fill('Hello from the circle');
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
+      await panel(pages[1]).getByRole('log').getByText('Hello from the circle', {exact: true}).waitFor({timeout: 30000});
+      await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
+      await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
+      await pages[1].setViewportSize({width: 390, height: 844});
+      await checkOverflow(pages[1], 'mobile multiplayer');
+      await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
+      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, diagnostics, errors};
+    } catch (e) {
+      for (const [i, page] of pages.entries()) await inspectRoom(page, 'failure-' + i);
+      results.multiplayerDiagnostics = diagnostics;
+      results.errors.push('multiplayer failed: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      results.errors.push(...errors);
+      await context.close();
+    }
   }
 
   // Every gallery world: wait for real geometry, follow collision-aware directions and
