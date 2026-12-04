@@ -1,0 +1,182 @@
+{
+  "living-gardens": {
+    "title": "Soil observation terrace",
+    "detail": "Inspect the garden beds and prepare a soil baseline.",
+    "mission": "soil-01",
+    "point": {
+      "x": -8,
+      "z": 10
+    },
+    "gathering": {
+      "x": 0,
+      "z": 27
+    },
+    "sky": "#dcebd3",
+    "ground": "#778d53",
+    "sun": "#fff0bc",
+    "fog": "#c3d6b5",
+    "intensity": 2.2,
+    "terrain": [
+      0.23,
+      0.36,
+      0.14
+    ],
+    "accent": [
+      0.53,
+      0.62,
+      0.22
+    ],
+    "height": 1.15,
+    "style": "orchard"
+  },
+  "water-sanctuary": {
+    "title": "Watershed observation point",
+    "detail": "Observe the basin and learn to document a watershed without inventing water quality.",
+    "mission": "water-01",
+    "point": {
+      "x": -4,
+      "z": 11
+    },
+    "gathering": {
+      "x": 0,
+      "z": 27
+    },
+    "sky": "#d6f0ed",
+    "ground": "#597e70",
+    "sun": "#e7f7ff",
+    "fog": "#a8cdd0",
+    "intensity": 1.85,
+    "terrain": [
+      0.21,
+      0.36,
+      0.25
+    ],
+    "accent": [
+      0.08,
+      0.43,
+      0.4
+    ],
+    "height": 0.65,
+    "style": "wetland"
+  },
+  "house-of-wisdom": {
+    "title": "Learning terrace",
+    "detail": "Discover the study spaces and explore an approved learning resource.",
+    "mission": "education-03",
+    "point": {
+      "x": 0,
+      "z": 8
+    },
+    "gathering": {
+      "x": 0,
+      "z": 28
+    },
+    "sky": "#f0e1cb",
+    "ground": "#93866a",
+    "sun": "#ffe1b5",
+    "fog": "#d6c7ad",
+    "intensity": 2.1,
+    "terrain": [
+      0.42,
+      0.35,
+      0.23
+    ],
+    "accent": [
+      0.65,
+      0.53,
+      0.33
+    ],
+    "height": 1.6,
+    "style": "stone"
+  },
+  "community-circle": {
+    "title": "Community gathering station",
+    "detail": "Meet fellow travelers and prepare a consented community garden activity.",
+    "mission": "community-04",
+    "point": {
+      "x": 0,
+      "z": 2
+    },
+    "gathering": {
+      "x": 0,
+      "z": 27
+    },
+    "sky": "#f3dbca",
+    "ground": "#727e5a",
+    "sun": "#ffcc99",
+    "fog": "#dac6ba",
+    "intensity": 1.9,
+    "terrain": [
+      0.24,
+      0.36,
+      0.18
+    ],
+    "accent": [
+      0.59,
+      0.4,
+      0.24
+    ],
+    "height": 1.35,
+    "style": "meadow"
+  },
+  "black-mountain-ranch": {
+    "title": "Ranch soil and habitat concept",
+    "detail": "Observe illustrative land-use zones and prepare a soil mission only with permission. This is not surveyed terrain.",
+    "mission": "soil-01",
+    "point": {
+      "x": -5,
+      "z": 10
+    },
+    "gathering": {
+      "x": 0,
+      "z": 27
+    },
+    "sky": "#f6e4ce",
+    "ground": "#927a56",
+    "sun": "#ffdfae",
+    "fog": "#d0bea3",
+    "intensity": 2.45,
+    "terrain": [
+      0.43,
+      0.35,
+      0.22
+    ],
+    "accent": [
+      0.35,
+      0.44,
+      0.24
+    ],
+    "height": 2.2,
+    "style": "sage"
+  },
+  "future-earth": {
+    "title": "Regenerative village field station",
+    "detail": "Explore the proposed village pattern and plan a consented community contribution.",
+    "mission": "community-04",
+    "point": {
+      "x": 0,
+      "z": 8
+    },
+    "gathering": {
+      "x": 0,
+      "z": 28
+    },
+    "sky": "#dbeef4",
+    "ground": "#6d8f78",
+    "sun": "#fff8d9",
+    "fog": "#b4d6cc",
+    "intensity": 2.15,
+    "terrain": [
+      0.19,
+      0.35,
+      0.23
+    ],
+    "accent": [
+      0.23,
+      0.48,
+      0.39
+    ],
+    "height": 1.5,
+    "style": "windbreak"
+  }
+}

@@ -1,0 +1,75 @@
+// Lemuria Worlds — the Lemuria community's 3D worlds, opened from Playground's community card.
+import {BrowserRouter, Navigate, Route, Routes, useLocation} from 'react-router-dom';
+import {Toaster} from './shared/ui/toaster';
+import {TooltipProvider} from './shared/ui/tooltip';
+import {ThemeProvider} from './theme/ThemeContext';
+import {SettingsProvider} from './shared/contexts/SettingsContext';
+import {AvatarProvider} from './avatar-pack/AvatarContext';
+import {IdentityProvider} from './plugs/identity';
+import {HumanAvatarProvider} from './avatar-pack/HumanAvatarContext';
+import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
+import {PageHeader} from './theme/PageHeader';
+import SanctuaryJourney from './worlds/sanctuary/SanctuaryJourney';
+import {SevenWorlds} from './worlds/seven-worlds/SevenWorlds';
+import WorldPortal from './game/WorldPortal';
+import ActivityStudio from './game/ActivityStudio';
+import Worlds from './worlds/Worlds';
+import WorldBuilder, {BuildFutureEarth} from './builder/WorldBuilder';
+import RegenerativeBridge from './game/RegenerativeBridge';
+import LemuriaHome from './pages/LemuriaHome';
+import AvatarStudio from './avatar-pack/AvatarStudio';
+import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
+import {plugConfig} from './plugs/playground-auth';
+
+function Gallery() {
+  return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
+}
+
+/** Platform pages (missions, progress, wallet, dashboard) live on Playground, not here. */
+function OnPlayground() {
+  const {pathname, search} = useLocation();
+  const origin = plugConfig?.playgroundOrigin;
+  return <main className="min-h-screen bg-background"><PageHeader/>
+    <div className="mx-auto max-w-md space-y-3 px-4 pt-28">
+      <h1 className="text-2xl font-semibold">This page is on Playground</h1>
+      <p className="text-sm">Missions, evidence, steward review, progress and your account are part of Playground, the shared platform.</p>
+      {origin ? <a className="underline" href={origin + pathname + search}>Open it on Playground</a> : <p className="text-sm text-muted-foreground">Playground's address is not configured for this deployment.</p>}
+    </div>
+  </main>;
+}
+
+export function AppRoutes() {
+  return <Routes>
+    <Route path="/" element={<LemuriaHome/>}/>
+    <Route path="/sanctuary" element={<SanctuaryJourney/>}/>
+    <Route path="/worlds" element={<Gallery/>}/>
+    <Route path="/worlds/future-earth" element={<Worlds/>}/>
+    <Route path="/worlds/black-mountain" element={<Worlds/>}/>
+    <Route path="/portal" element={<WorldPortal/>}/>
+    <Route path="/activities" element={<ActivityStudio/>}/>
+    <Route path="/regenerate" element={<RegenerativeBridge/>}/>
+    <Route path="/avatar" element={<AvatarStudio/>}/>
+    <Route path="/builder" element={<WorldBuilder/>}/>
+    <Route path="/build-future-earth" element={<BuildFutureEarth/>}/>
+    <Route path="/sign-in" element={<SignIn/>}/>
+    <Route path="/auth/callback" element={<AuthCallback/>}/>
+    <Route path="/account" element={<AccountPage/>}/>
+    {/* Old Playground paths of these worlds keep working. */}
+    <Route path="/worlds/lemurian-sanctuary" element={<Navigate to="/sanctuary" replace/>}/>
+    <Route path="/worlds/gallery" element={<Navigate to="/worlds" replace/>}/>
+    <Route path="/world-portal" element={<Navigate to="/portal" replace/>}/>
+    <Route path="/play" element={<Navigate to="/portal" replace/>}/>
+    <Route path="/activity-studio" element={<Navigate to="/activities" replace/>}/>
+    <Route path="/world-builder" element={<WorldBuilder/>}/>
+    <Route path="/higher-self" element={<Navigate to="/avatar" replace/>}/>
+    <Route path="*" element={<OnPlayground/>}/>
+  </Routes>;
+}
+
+export default function App() {
+  return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><HumanAvatarProvider>
+    <TooltipProvider><Toaster/>
+      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/></BrowserRouter>
+    </TooltipProvider>
+  </HumanAvatarProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
+}

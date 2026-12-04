@@ -1,0 +1,55 @@
+{
+  "schema": "lemuria-landmarks/v1",
+  "provenance": "Original generated exterior concept scenery; preserves navigation",
+  "worlds": [
+    {
+      "id": "lemurian-sanctuary",
+      "triangles": 10944,
+      "drawCalls": 7,
+      "bytes": 1187388,
+      "sha": "890af460b6f20d0ad51f7fabd2ce9cb59f0c401c"
+    },
+    {
+      "id": "living-gardens",
+      "triangles": 3264,
+      "drawCalls": 6,
+      "bytes": 357248,
+      "sha": "18a5018c262a2f758e898d6922b174752addf879"
+    },
+    {
+      "id": "water-sanctuary",
+      "triangles": 3768,
+      "drawCalls": 6,
+      "bytes": 411704,
+      "sha": "bac714798d9e51d81868c8a559402c053996614c"
+    },
+    {
+      "id": "house-of-wisdom",
+      "triangles": 4292,
+      "drawCalls": 4,
+      "bytes": 466752,
+      "sha": "365e17245604693bcd4cee52f996e57d2fb4042b"
+    },
+    {
+      "id": "community-circle",
+      "triangles": 2696,
+      "drawCalls": 4,
+      "bytes": 294476,
+      "sha": "1eaca99e4c754fb387f599b6359acf8f438fb123"
+    },
+    {
+      "id": "black-mountain-ranch",
+      "triangles": 1428,
+      "drawCalls": 8,
+      "bytes": 160396,
+      "sha": "d966efcfcc28f6fd0679b73ac4a6d16ab21b0846"
+    },
+    {
+      "id": "future-earth",
+      "triangles": 8576,
+      "drawCalls": 8,
+      "bytes": 932392,
+      "sha": "79cac771401a33f72481a46592fcc0464e910b0e"
+    }
+  ]
+}

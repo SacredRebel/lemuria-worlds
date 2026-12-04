@@ -1,0 +1,2 @@
+import catalog from '../game/mission-titles.v3.json';import plan from './data/project-mission-map.v1.json';
+export function projectGuidance(entityId:string){const p=plan.projects.find(z=>z.entityId===entityId);if(!p)return null;return{...p,linked:p.linkedMissions.flatMap(l=>{const m=catalog.missions.find(x=>x.id===l.id&&x.version===l.version);return m?[{...l,title:m.title,permissions:m.requiredPermissions}]:[]}),suggestedCount:catalog.missions.filter(m=>p.discoveryCategories.includes(m.category)).length}}

@@ -4,7 +4,7 @@ Never paste keys, passwords or emails into this repo, PRs, issues or chat. It is
 
 ## For Paul
 
-### P6 Live data so Lemuria's missions appear (Supabase project `prxxjicrzhfosqggqtup`)
+### P8 Live data so Lemuria's missions appear (Supabase project `prxxjicrzhfosqggqtup`)
 Checked read-only on 3 December 2026: 200 missions, all `draft`; no community nodes; no mission links; no accounts. Until these steps are done, stations truthfully show "no missions linked yet".
 1. **Invite test accounts:** Authentication → Users → **Invite user**. Sign-up stays invite-only.
 2. **Email code:** Authentication → Emails → Templates → Magic Link: include `{{ .Token }}` so invitees get a 6-digit code. Code and password sign-in need no redirect URL, so P4 is only needed if a link-based flow is added later.
@@ -12,25 +12,22 @@ Checked read-only on 3 December 2026: 200 missions, all `draft`; no community no
 4. **Publish and link missions:** a steward publishes reviewed missions with capacity and an end date. An admin links each one with `public.set_community_mission('lemuria', <id>, <version>, true)`. Categories soil, water, education, community, biodiversity and technology show at the matching world.
 
 ### P1 Vercel project for lemuria-worlds
-**Do this after** you have decided P2 and the move PR has merged, so the first deploy has something to build. Per the organize prompt, nobody sets up hosting before your decision.
-1. vercel.com → your team → **Add New… → Project** → Import `SacredRebel/lemuria-worlds`.
-2. **Framework preset:** Vite. **Build command:** `npm run build`. **Output directory:** `dist`. **Production branch:** `main`.
-3. **Settings → Git → Git LFS:** turn it **on**. The 3D assets are in LFS; without this the deploy serves pointer files instead of models.
-4. **Settings → Environment Variables**, for Production and Preview:
-   - `VITE_PLAYGROUND_SUPABASE_URL` = the Project URL of `prxxjicrzhfosqggqtup`. Find it in Supabase Dashboard → that project → **Project Settings → Data API**.
-   - `VITE_PLAYGROUND_SUPABASE_ANON_KEY` = that project's **publishable / anon** key, from **Project Settings → API Keys**.
-   - Never use the service-role or secret key here.
-5. Optional: **Settings → Domains** → add e.g. `worlds.lemuria.life`, then add the DNS record Vercel shows at your DNS provider.
-6. Post the production URL in `HANDOFF.md` (or tell Mark). It is needed for P4.
+**Do this after** you have decided P2 and P6 and the move PR (#3) has merged. Per the organize prompt, nobody sets up hosting before your decision.
+1. vercel.com → your team → **Add New… → Project** → Import `SacredRebel/lemuria-worlds`. **Root directory:** `app`.
+2. **Framework preset:** Vite. **Install command:** `npm ci && pip3 install numpy pillow`. **Build command:** `npm run assets && npm run build`. **Output directory:** `dist`. **Production branch:** `main`.
+   - `npm run assets` builds every 3D model from source in a few seconds and downloads the two pinned Rocketbox bodies from GitHub (hash-checked). Git LFS is **not** needed.
+3. **Settings → Environment Variables**, for Production and Preview:
+   - `VITE_PLAYGROUND_SUPABASE_URL` = the Project URL of `prxxjicrzhfosqggqtup`, from Supabase Dashboard → **Project Settings → Data API**.
+   - `VITE_PLAYGROUND_SUPABASE_ANON_KEY` = that project's **publishable / anon** key, from **Project Settings → API Keys**. Never the service-role or secret key.
+   - `VITE_PLAYGROUND_ORIGIN` = Playground's production address (e.g. `https://playground-app.vercel.app`). It powers "Back to Playground" and the mission links.
+   - `VITE_SOCIAL_WORLD_BETA` must remain unset/false until P7 and separate security acceptance. Do not enable the retired Realtime flag.
+4. Optional: **Settings → Domains** → add e.g. `worlds.lemuria.life`, then add the DNS record Vercel shows.
+5. Post the production URL in `HANDOFF.md` (or tell Mark). It is needed for P4.
 
-### P2 Confirm the repo stays public
-`lemuria-worlds` is public. That lets Vercel's free plan deploy commits from any author, which avoids the private-repo author rule noted in ECOSYSTEM.md. It also means anyone can read:
-- the Black Mountain *proposal* data (zones, phases, concept layout);
-- the GLB models;
-- the Blender sources.
-Reply "public is fine" or "make it private". If private, decide whose Vercel account deploys it.
+### P2 — Resolved: public repository
+The founder confirmed continued public visibility on 3 December 2026. [Approval record](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Public visibility does not authorize confidential documents, personal data or uncleared material.
 
-### P3 Git LFS quota
+### P3 Git LFS quota (no longer needed for the move)
 The first move adds about 12 MB of GLBs, and the Blender sources will add more.
 - Check: GitHub → **SacredRebel account → Settings → Billing and plans → Git LFS** (storage and bandwidth used).
 - Buying extra LFS data is a paid service: only with your yes. This lane will not buy it.
@@ -47,10 +44,14 @@ The first move adds about 12 MB of GLBs, and the Blender sources will add more.
 2. Turn on **Require a pull request before merging** and **Require status checks to pass**, and select the `ci` check.
 3. Leave "Require approvals" off so agents can still merge green PRs themselves, as the brief allows.
 
-### P6 AI-generated asset terms
-Some sanctuary and world assets were made with fal.
-- Tell Mark which account generated them and point to that provider's output-licence terms. They are recorded in `assets/LICENSES.md` before those assets are merged here.
-- If you don't know, say so. Those assets then stay out until they are replaced with original Blender work.
+### P6 — Resolved for the existing generated runtime asset set
+Founder approval recorded 3 December 2026: public redistribution of original generated environments and the licensed jewellery-free linen avatars; build-time source generation instead of LFS for reproducible runtime assets; and synthetic gameplay screenshot publication through the existing PNG-only CI gate. [Approval record](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Actions repository variable `LEMURIA_PUBLIC_EVIDENCE_APPROVED=true` was created successfully. Preserve the pinned upstream MIT notices, hash verification and generated-asset checks. Other approved non-generated binary authoring sources still use Git LFS. No approval for pendant/cuff jewellery, dressed V5 originals with jewellery, confidential documents, personal data or other unreviewed assets. Do not delete the source archive. Full CI and visual acceptance remain mandatory.
+
+### P7 Online multiplayer — separate security acceptance, disabled
+Do not apply the retired `docs/design/realtime-rooms-policy.sql` or enable `VITE_SOCIAL_WORLD_BETA`. W-01 uses local same-browser preview; the online path delegates to Playground's restored `playground_world_action` RPC. The platform security owner must verify the exact forward migration, authenticated room membership, outsider rejection, moderation, rate limits, reconnect, and independent two-account acceptance before any hosted rollout. No hosted database mutation is part of W-01.
+
+### P9 Restricted archive preservation
+All 43 design-document source blobs were located and individually dispositioned in MOVE-LOG as archive-only. The source archive remains intact; it is not an approved confidential storage destination. Before any archive deletion, verify a restricted durable copy of the originals accessible only to authorized integration owners and confirm necessary design continuity. No private originals are republished in this repository.
 
 ## For Mark
 
@@ -59,5 +60,5 @@ Put the `.blend` files for the sanctuary, the seven worlds and any outfits or je
 - attach them in chat; or
 - commit them to a `worlds/blender-sources` branch with Git LFS installed (`git lfs install` first).
 
-### M2 Sources of the `seven-worlds` and `detail` GLBs
-Say how each set was made: procedural code, Blender by hand, fal or another tool. Their manifests record no licence.
+### M2 (resolved 3 Dec)
+The `seven-worlds` and `detail` GLBs are generated by `build-seven-worlds.mjs` and `build-world-detail.mjs`, verified against the archived files.

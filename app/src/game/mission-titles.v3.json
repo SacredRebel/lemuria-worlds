@@ -1,0 +1,389 @@
+{
+ "note": "Titles snapshot from Playground mission catalog seed v3 (3 Dec 2026). Live status, acceptance, evidence and review happen only on Playground.",
+ "missions": [
+  {
+   "id": "biodiversity-01",
+   "version": 1,
+   "title": "Record native species",
+   "category": "biodiversity",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "biodiversity-03",
+   "version": 1,
+   "title": "Plant suitable native habitat",
+   "category": "biodiversity",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "biodiversity-06",
+   "version": 1,
+   "title": "Assist authorized restoration",
+   "category": "biodiversity",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "biodiversity-07",
+   "version": 1,
+   "title": "Record pollinator observations",
+   "category": "biodiversity",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "biodiversity-15",
+   "version": 1,
+   "title": "Monitor a restored plot",
+   "category": "biodiversity",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-01",
+   "version": 1,
+   "title": "Host an accessible community circle",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-02",
+   "version": 1,
+   "title": "Organize a volunteer day",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-03",
+   "version": 1,
+   "title": "Prepare a shared meal",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-04",
+   "version": 1,
+   "title": "Support a community garden",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Written permission from garden steward or landholder for task and visit."
+  },
+  {
+   "id": "community-05",
+   "version": 1,
+   "title": "Mentor a peer",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-06",
+   "version": 1,
+   "title": "Coordinate an approved local event",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-09",
+   "version": 1,
+   "title": "Organize a skill-sharing session",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-11",
+   "version": 1,
+   "title": "Create an accessible event plan",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "community-19",
+   "version": 1,
+   "title": "Create a community accessibility audit",
+   "category": "community",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "education-01",
+   "version": 1,
+   "title": "Complete a learning module",
+   "category": "education",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "education-03",
+   "version": 1,
+   "title": "Translate an approved learning resource",
+   "category": "education",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Rights-holder authorization or compatible license; reviewer consent."
+  },
+  {
+   "id": "education-04",
+   "version": 1,
+   "title": "Create an original tutorial",
+   "category": "education",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "education-05",
+   "version": 1,
+   "title": "Document consented local knowledge",
+   "category": "education",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "education-07",
+   "version": 1,
+   "title": "Summarize a verified regenerative resource",
+   "category": "education",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "education-11",
+   "version": 1,
+   "title": "Build a learning pathway for beginners",
+   "category": "education",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "education-20",
+   "version": 1,
+   "title": "Organize an approved learning workshop",
+   "category": "education",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "energy-01",
+   "version": 1,
+   "title": "Household energy audit",
+   "category": "energy",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "energy-05",
+   "version": 1,
+   "title": "Support an approved solar project",
+   "category": "energy",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-04",
+   "version": 1,
+   "title": "Submit a licensed design contribution",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-08",
+   "version": 1,
+   "title": "Document an authorized site walk",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-09",
+   "version": 1,
+   "title": "Prepare a site accessibility concept",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-10",
+   "version": 1,
+   "title": "Research locally suitable building materials",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-12",
+   "version": 1,
+   "title": "Create a water infrastructure concept checklist",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-13",
+   "version": 1,
+   "title": "Compare passive design strategies",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-14",
+   "version": 1,
+   "title": "Map public transportation connections",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-15",
+   "version": 1,
+   "title": "Prepare a community garden site concept",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "land-20",
+   "version": 1,
+   "title": "Create an accessibility-focused community layout",
+   "category": "land",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "media-01",
+   "version": 1,
+   "title": "Produce an original photo story",
+   "category": "media",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "media-02",
+   "version": 1,
+   "title": "Make a short educational film",
+   "category": "media",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "network-01",
+   "version": 1,
+   "title": "Introduce a consenting steward",
+   "category": "network",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "network-05",
+   "version": 1,
+   "title": "Onboard a consenting project",
+   "category": "network",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "soil-01",
+   "version": 1,
+   "title": "Document a soil baseline",
+   "category": "soil",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "soil-03",
+   "version": 1,
+   "title": "Plant a suitable food garden",
+   "category": "soil",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "soil-07",
+   "version": 1,
+   "title": "Create a garden rotation plan",
+   "category": "soil",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "soil-08",
+   "version": 1,
+   "title": "Mulch an approved garden bed",
+   "category": "soil",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "soil-11",
+   "version": 1,
+   "title": "Map a community food garden",
+   "category": "soil",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "soil-19",
+   "version": 1,
+   "title": "Plan a food forest concept",
+   "category": "soil",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "technology-12",
+   "version": 1,
+   "title": "Document an approved API contract",
+   "category": "technology",
+   "regionScope": "remote",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "water-01",
+   "version": 1,
+   "title": "Observe your watershed",
+   "category": "water",
+   "regionScope": "local_or_remote_as_applicable",
+   "requiredPermissions": "Public access or explicit landholder permission."
+  },
+  {
+   "id": "water-07",
+   "version": 1,
+   "title": "Record a rain gauge reading",
+   "category": "water",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "water-08",
+   "version": 1,
+   "title": "Create a water conservation checklist",
+   "category": "water",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "water-11",
+   "version": 1,
+   "title": "Create a drought-tolerant planting plan",
+   "category": "water",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  },
+  {
+   "id": "water-19",
+   "version": 1,
+   "title": "Plan a permitted rain garden",
+   "category": "water",
+   "regionScope": "local",
+   "requiredPermissions": "Obtain applicable owner, participant, rights-holder and regulatory permissions before acting."
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # AGENTS.md — read this first (every AI agent, every session)
 
-This is **Lemuria Worlds** (`SacredRebel/lemuria-worlds`, **public**). It holds Lemuria's 3D: the Lemurian Sanctuary, the seven Lemuria worlds, the World Portal game screen, the World Regeneration Game, Black Mountain worlds and phases (as a **proposal**), Future Earth and Build Future Earth, Lemuria's avatar outfits and jewellery, and the Blender source and GLB assets (in Git LFS). It is opened from the Lemuria dashboard.
+This is **Lemuria Worlds** (`SacredRebel/lemuria-worlds`, **public**). It holds Lemuria's 3D: the Lemurian Sanctuary, the seven Lemuria worlds, the World Portal game screen, the World Regeneration Game, Black Mountain worlds and phases (as a **proposal**), Future Earth and Build Future Earth, Lemuria's avatar outfits and jewellery, and the Blender source and GLB assets (approved source generation for reproducible runtime assets; Git LFS for other approved binaries). It is opened from the Lemuria dashboard.
 
 **Architecture:** `SacredRebel/playground-app` → `docs/ECOSYSTEM.md` (decided by Paul, 3 December 2026). It wins over every other doc, this one included.
 
@@ -44,7 +44,7 @@ This app never copies Playground's mission, steward-review, XP or ledger code. I
    - Use only original or properly licensed assets. Record each one in `assets/LICENSES.md` with its source and licence.
    - Provide low-poly levels of detail that run on phones.
    - One asset per branch. Each PR includes the exported GLB and screenshots.
-   - `.blend`, `.glb`, textures, audio and video go in Git LFS (`.gitattributes`).
+   - Founder-approved W-01 exception (3 December 2026): the existing reproducible runtime GLBs and textures are generated at build time from the pinned, licensed sources, not committed as binary duplicates. See [the recorded approval](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Other approved non-generated binaries (including editable `.blend` sources) retain the Git LFS requirement; do not introduce them while the current binary guard is active without reviewed asset-policy changes. Confidential documents, personal data and uncleared jewellery remain excluded. Synthetic gameplay screenshots may be published through the screenshot-only CI artifact gate. No expansion of publication rights is implied.
 7. **No new paid services or accounts** without Paul's yes.
 8. **Done means shown.**
    - Every PR lists what changed, the commands run and their results, and what is not done.
@@ -62,7 +62,7 @@ Mark's GPT agent does the **one-time move** from `playground-app` (ORGANIZE-PROM
   - `shared/`: generic code copied from playground-app. Each file is headed "copied from playground-app@<sha>".
 - `assets/`:
   - `source/`: `.blend` and raw files (LFS);
-  - `export/`: GLBs and textures the app loads (LFS);
+  - `export/`: generated runtime GLBs and textures (ignored output; approved reproducible source-generation exception; other approved binaries use LFS);
   - `LICENSES.md`: the source and licence of every asset.
 - `docs/`: `STATUS.md`, `BLOCKERS.md`, `MOVE-LOG.md`, and `design/` for game design, world specs, the Sanctuary kit and Black Mountain phases.
 - `HANDOFF.md`: notes between lanes, newest first.

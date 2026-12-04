@@ -1,0 +1,6 @@
+-- RETIRED PROPOSAL. DO NOT APPLY.
+-- W-01 restores Playground's server-authorized playground_world_action RPC instead of raw broadcast.
+-- No Realtime policies or hosted database mutations are required by this transfer.
+-- Review archived platform PR #65, test exact fresh/upgrade paths and obtain owner approval first.
+-- If any earlier permissive broadcast policy was installed, have the authorized platform owner
+-- inspect and review its removal separately. Do not change hosted policies from this repository.

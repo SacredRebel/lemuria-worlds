@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest';import {footprintBlocks} from '../src/builder/world-footprints';import {stepWorld} from '../src/shared/world-library';import type {Piece} from '../src/builder/world-builder';
+const p:Piece={id:'temple',kind:'temple',x:0,z:0,rotation:90,scale:1};
+describe('authored-scale collision proxy',()=>{it('rotates long footprint and respects scaling',()=>{const f={width:10,depth:2};expect(footprintBlocks(p,{x:0,z:4},f)).toBe(true);expect(footprintBlocks(p,{x:4,z:0},f)).toBe(false);expect(footprintBlocks({...p,scale:2},{x:0,z:8},f)).toBe(true)});it('blocks crossing a narrow proxy even when endpoint is clear',()=>{expect(stepWorld({x:-3,z:0},6,0,[p],{temple:{width:10,depth:2}})).toEqual({x:-3,z:0})})});

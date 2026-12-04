@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "format": "lemuria-concept-graph-v1",
+  "compliance": "not an HSML implementation or certification",
+  "status": "proposed",
+  "entities": [
+    {
+      "id": "bmr",
+      "type": "place_concept",
+      "name": "Black Mountain Ranch",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "phase:foundation",
+      "type": "development_phase",
+      "name": "Foundation",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "program:habitat",
+      "type": "program_concept",
+      "name": "Wildlands and restoration",
+      "geometry": null,
+      "source": "masterplan.v1"
+    },
+    {
+      "id": "mission:biodiversity-01",
+      "type": "mission_reference",
+      "name": "Record native species",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:biodiversity-06",
+      "type": "mission_reference",
+      "name": "Assist authorized restoration",
+      "source": "mission-seed.v3"
+    },
+    {
+      "id": "mission:water-01",
+      "type": "mission_reference",
+      "name": "Observe your watershed",
+      "source": "mission-seed.v3"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "bmr",
+      "relation": "has_proposed_phase",
+      "to": "phase:foundation"
+    },
+    {
+      "from": "phase:foundation",
+      "relation": "includes_concept",
+      "to": "program:habitat"
+    },
+    {
+      "from": "program:habitat",
+      "relation": "related_draft_mission",
+      "to": "mission:biodiversity-01"
+    },
+    {
+      "from": "program:habitat",
+      "relation": "related_draft_mission",
+      "to": "mission:biodiversity-06"
+    },
+    {
+      "from": "program:habitat",
+      "relation": "related_draft_mission",
+      "to": "mission:water-01"
+    }
+  ],
+  "restrictions": [
+    "No geographic or as-built claim",
+    "No private identity or evidence",
+    "No automatic rewards",
+    "No vendor endpoint or compliance claim",
+    "Synthetic or concept-only exchange; no control operations"
+  ]
+}

@@ -1,0 +1,30 @@
+import {describe,it,expect} from 'vitest';
+import {readPilotGlb,buildHumanPilot,pilotClipNames,higherSelfClipNames,conversationClipNames,animatedBoneNames} from '../src/avatar-pack/avatar-pilot.mjs';
+// Synthetic Rocketbox-shaped rig (80 joints + mesh + Bip01 root). No stock bytes, no network.
+const faceNames=['viseme_sil','viseme_PP','viseme_FF','viseme_TH','viseme_DD','viseme_kk','viseme_CH','viseme_SS','viseme_nn','viseme_RR','viseme_aa','viseme_E','viseme_I','viseme_O','viseme_U','browDownLeft','browDownRight','browInnerUp','browOuterUpLeft','browOuterUpRight','cheekPuff','cheekSquintLeft','cheekSquintRight','eyeBlinkLeft','eyeBlinkRight','eyeLookDownLeft','eyeLookDownRight','eyeLookInLeft','eyeLookInRight','eyeLookOutLeft','eyeLookOutRight','eyeLookUpLeft','eyeLookUpRight','eyeSquintLeft','eyeSquintRight','eyeWideLeft','eyeWideRight','jawForward','jawLeft','jawOpen','jawRight','mouthClose','mouthDimpleLeft','mouthDimpleRight','mouthFrownLeft','mouthFrownRight','mouthFunnel','mouthLeft','mouthLowerDownLeft','mouthLowerDownRight','mouthPressLeft','mouthPressRight','mouthPucker','mouthRight','mouthRollLower','mouthRollUpper','mouthShrugLower','mouthShrugUpper','mouthSmileLeft','mouthSmileRight','mouthStretchLeft','mouthStretchRight','mouthUpperUpLeft','mouthUpperUpRight','noseSneerLeft','noseSneerRight','tongueOut'];
+type Node={name:string;translation:number[];children?:number[];mesh?:number;skin?:number;scale?:number[]};
+function fixture(){
+ const nodes:Node[]=[];const add=(name:string,translation:number[],parent?:number)=>{const i=nodes.push({name,translation})-1;if(parent!==undefined)(nodes[parent].children??=[]).push(i);return i};
+ const hips=add('Hips',[0,0,0]),spine=add('Spine',[0,10,0],hips);
+ for(const [s,x] of [['Left',1],['Right',-1]] as const){const up=add(s+'UpLeg',[8*x,-10,0],spine),leg=add(s+'Leg',[0,-36,0],up),foot=add(s+'Foot',[0,-36,0],leg);add(s+'ToeBase',[0,-6,12],foot)}
+ const s1=add('Spine1',[0,14,0],spine),s2=add('Spine2',[0,14,0],s1),neck=add('Neck',[0,18,0],s2),head=add('Head',[0,6,0],neck);
+ for(const [s,x] of [['Left',1],['Right',-1]] as const){
+  const sh=add(s+'Shoulder',[5*x,-4,0],neck),arm=add(s+'Arm',[9*x,-9,0],sh),fore=add(s+'ForeArm',[18*x,-18,0],arm),hand=add(s+'Hand',[17*x,-17,0],fore);
+  const fingers:[string,number[]][]=[['Index',[6*x,-6,2.5]],['Middle',[6*x,-6,0.5]],['Pinky',[5*x,-5,-3]],['Ring',[5.5*x,-5.5,-1.2]],['Thumb',[2*x,-2,3.5]]];
+  for(const [f,t] of fingers){let p=hand;for(let j=1;j<=3;j++)p=add(s+'Hand'+f+j,j===1?t:[2*x,-2,0],p)}
+ }
+ while(nodes.length<80)add('Bip01 Face'+nodes.length,[0,1,0],head);
+ nodes.push({name:'body',translation:[0,0,0],mesh:0,skin:0});
+ nodes.push({name:'Bip01',translation:[0,0.9,0],scale:[.01,.01,.01],children:[80,hips]});
+ const doc={asset:{version:'2.0'},scene:0,scenes:[{nodes:[81]}],nodes,skins:[{joints:Array.from({length:80},(_,i)=>i)}],meshes:[{extras:{targetNames:faceNames}}],buffers:[{byteLength:4}],bufferViews:[],accessors:[]};
+ const json=JSON.stringify(doc),len=(json.length+3)&~3,b=new Uint8Array(28+len+4),v=new DataView(b.buffer);
+ v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,b.length,true);v.setUint32(12,len,true);v.setUint32(16,0x4e4f534a,true);b.fill(32,20,20+len);b.set(new TextEncoder().encode(json),20);v.setUint32(20+len,4,true);v.setUint32(24+len,0x004e4942,true);return b;
+}
+type Meta={asset:{copyright:string;extras:{rocketboxLicense:string;lemuriaPilot:string}};animations:{name:string;extras:{loop:boolean};samplers:{input:number;output:number}[];channels:{target:{path:string;node:number};sampler:number}[]}[];nodes:{name:string}[];accessors:{bufferView:number;count:number;type:string}[];bufferViews:{byteOffset:number;byteLength:number}[];buffers:{byteLength:number}[]};
+describe('stock rig animation GLB authoring',()=>{
+ it('keeps the ten original clips first, adds three conversation clips, embedded license and bounded aligned buffer views',()=>{const out=buildHumanPilot(fixture());const {doc,bin}=readPilotGlb(out);const d=doc as Meta;expect(d.animations.map(a=>a.name)).toEqual([...higherSelfClipNames]);expect(d.animations.slice(0,10).map(a=>a.name)).toEqual([...pilotClipNames]);expect(d.animations).toHaveLength(13);expect(conversationClipNames).toEqual(['Gesture','Listen','HeartGreeting']);expect(d.asset.extras.rocketboxLicense).toContain('Copyright (c) 2020 Microsoft');expect(d.buffers[0].byteLength).toBe(bin.length);for(const b of d.bufferViews){expect(b.byteOffset%4).toBe(0);expect(b.byteOffset+b.byteLength).toBeLessThanOrEqual(bin.length)}for(const a of d.animations)for(const s of a.samplers){expect(d.accessors[s.input].count).toBeGreaterThan(1);expect(d.accessors[s.output].count).toBeGreaterThan(1)}});
+ it('animates the full body (spine chain, shoulders, hands, fingers, feet) and stays inside the 512 accessor import budget',()=>{const {doc}=readPilotGlb(buildHumanPilot(fixture()));const d=doc as Meta;expect(animatedBoneNames).toHaveLength(51);expect(d.accessors.length).toBeLessThanOrEqual(512);for(const a of d.animations){const targets=new Set(a.channels.filter(c=>c.target.path==='rotation').map(c=>d.nodes[c.target.node].name));for(const n of animatedBoneNames)expect(targets.has(n)).toBe(true);expect(a.channels.some(c=>c.target.path==='weights')).toBe(true)}});
+ it('marks looping clips for the runtime',()=>{const {doc}=readPilotGlb(buildHumanPilot(fixture()));const loops=Object.fromEntries((doc as Meta).animations.map(a=>[a.name,a.extras.loop]));expect(loops).toMatchObject({Idle:true,Walk:true,Run:true,Meditation:true,Speak:true,Gesture:true,Listen:true,Sit:false,Wave:false,HeartGreeting:false})});
+ it('rejects malformed and already animated stock files',()=>{expect(()=>buildHumanPilot(new Uint8Array(8))).toThrow();expect(()=>buildHumanPilot(buildHumanPilot(fixture()))).toThrow()});
+ it('keeps source bytes immutable and produces deterministic output',()=>{const b=fixture(),copy=b.slice();expect(buildHumanPilot(b)).toEqual(buildHumanPilot(b));expect(b).toEqual(copy)});
+});
