@@ -20,7 +20,7 @@ Checked read-only on 3 December 2026: 200 missions, all `draft`; no community no
    - `VITE_PLAYGROUND_SUPABASE_URL` = the Project URL of `prxxjicrzhfosqggqtup`, from Supabase Dashboard → **Project Settings → Data API**.
    - `VITE_PLAYGROUND_SUPABASE_ANON_KEY` = that project's **publishable / anon** key, from **Project Settings → API Keys**. Never the service-role or secret key.
    - `VITE_PLAYGROUND_ORIGIN` = Playground's production address (e.g. `https://playground-app.vercel.app`). It powers "Back to Playground" and the mission links.
-   - `VITE_LEMURIA_REALTIME` = `true` **only after P7**. Leave it unset until then.
+   - `VITE_SOCIAL_WORLD_BETA` must remain unset/false until P7 and separate security acceptance. Do not enable the retired Realtime flag.
 4. Optional: **Settings → Domains** → add e.g. `worlds.lemuria.life`, then add the DNS record Vercel shows.
 5. Post the production URL in `HANDOFF.md` (or tell Mark). It is needed for P4.
 
@@ -53,21 +53,15 @@ Everything the worlds show is built from code in this public repo:
 - the Sanctuary, kit, seven worlds, detail layers, landmarks, temple and garden come from the project's own generators;
 - the two Lemurian linen avatars are pinned MIT Rocketbox bodies plus Lemuria's linen and motion code.
 
-**Reply "publish generated assets: yes"**, or say what to hold back.
+**Reply "publish generated assets: yes"**, or say what to hold back. Explicitly approve the source-generation exception to the Git LFS architecture for reproducible runtime assets, or require materialized LFS and `git lfs fsck` before W-01 acceptance. If approving publication, authorize screenshot-only CI evidence via the repository variable `LEMURIA_PUBLIC_EVIDENCE_APPROVED=true`. These are separate decisions; no approval is inferred.
 
 The pendant and cuff (the jewellery) are **not** included. Their licence note asks for your approval before public redistribution. To approve them, reply "jewellery: yes". They can then be added back to the avatars in one PR.
 
-### P7 Turn on online multiplayer (Realtime private rooms)
-Same-browser rooms already work. Online rooms between people need one database change on Playground's project, which only you approve.
-1. Read `docs/design/realtime-rooms-policy.sql`. It has two policies on `realtime.messages`:
-   - only signed-in accounts;
-   - only topics named `lemuria-world:*`;
-   - broadcast only;
-   - nothing stored.
-2. Test it on a disposable Supabase branch first: Dashboard → project → **Branches → Create branch**, then run the SQL in that branch's SQL editor. Rollback lines are in the file.
-3. If it passes, apply it to the main project (SQL editor or a reviewed migration).
-4. Dashboard → **Realtime → Settings**: check whether anything else uses public channels. If nothing does, turn **Allow public access** off so private channels are enforced.
-5. Set `VITE_LEMURIA_REALTIME=true` in Vercel (P1) and redeploy.
+### P7 Online multiplayer — separate security acceptance, disabled
+Do not apply the retired `docs/design/realtime-rooms-policy.sql` or enable `VITE_SOCIAL_WORLD_BETA`. W-01 uses local same-browser preview; the online path delegates to Playground's restored `playground_world_action` RPC. The platform security owner must verify the exact forward migration, authenticated room membership, outsider rejection, moderation, rate limits, reconnect, and independent two-account acceptance before any hosted rollout. No hosted database mutation is part of W-01.
+
+### P9 Restricted archive preservation
+All 43 design-document source blobs were located and individually dispositioned in MOVE-LOG as archive-only. The source archive remains intact; it is not an approved confidential storage destination. Before any archive deletion, verify a restricted durable copy of the originals accessible only to authorized integration owners and confirm necessary design continuity. No private originals are republished in this repository.
 
 ## For Mark
 
