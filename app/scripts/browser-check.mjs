@@ -49,9 +49,12 @@ async function observeClip(page, model, clip) {
 }
 async function observeAvatar(page, model) {
   const canvas = page.locator('canvas');
-  assert.equal(await canvas.count(), 1);
+  // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
+  await canvas.first().waitFor({state: 'visible', timeout: 60000});
+  assert.equal(await canvas.count(), 1, `${page.url()} must render exactly one avatar canvas`);
   await canvas.scrollIntoViewIfNeeded();
   await page.waitForFunction(model => document.querySelector('canvas')?.dataset.renderedAvatar === model, model, {timeout: 60000});
+  assert.equal(await canvas.count(), 1, `${page.url()} must retain exactly one rendered avatar canvas`);
   return canvas;
 }
 async function checkOverflow(page, label) {
