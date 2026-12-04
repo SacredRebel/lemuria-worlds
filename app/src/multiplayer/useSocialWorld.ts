@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
-import {onlineRoomsAvailable,openRealtimeRoom,realtimeEnabled} from './realtime';
-import {createLimiter,publicAlias,shouldAnnounce} from './netcode';
+import {onlineRoomsAvailable} from './realtime';
+import {useAuthorizedWorld} from './useAuthorizedWorld';
+import {shouldAnnounce} from './netcode';
 import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,type ChatScope,type RoomEvent,type Peer} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
 import {useIdentity} from '../plugs/identity';
@@ -8,14 +9,14 @@ import {useIdentity} from '../plugs/identity';
 type Line={id:string;name:string;text:string;scope:ChatScope;at:number};
 type Send=(e:RoomEvent)=>void;
 export function useSocialWorld(room:string,position:Position,enabled:boolean,online:boolean){
- const {session,profile}=useIdentity();const uid=session?.user.id;
+ const {session}=useIdentity();const uid=session?.user.id;const remote=useAuthorizedWorld(room,position,enabled&&online,uid);
  const [id]=useState(()=>crypto.randomUUID()),[peers,setPeers]=useState<Peer[]>([]),[lines,setLines]=useState<Line[]>([]),[status,setStatus]=useState('Solo'),[blocked,setBlocked]=useState<string[]>([]);
  const [invite,setInvite]=useState<string|null>(null),[partner,setPartner]=useState<string|null>(null),[voiceStatus,setVoiceStatus]=useState('Voice off');
  const [muted,setMuted]=useState(false),[connected,setConnected]=useState(false);const incomingChat=useRef(new Map<string,number>());
  const send=useRef<Send|null>(null),latest=useRef(position),peersRef=useRef<Peer[]>([]),blocks=useRef<string[]>([]),lastChat=useRef(0);
  const pc=useRef<RTCPeerConnection|null>(null),stream=useRef<MediaStream|null>(null),audio=useRef<HTMLAudioElement|null>(null),target=useRef<string|null>(null),pending=useRef<string|null>(null),invitedAt=useRef(0),generation=useRef(0),ice=useRef<RTCIceCandidateInit[]>([]);
  latest.current=position;blocks.current=blocked;
- const alias=online&&uid?publicAlias(profile?.display_name,'Traveler '+id.slice(0,4)):'Traveler '+id.slice(0,4);
+ const alias='Traveler '+id.slice(0,4);
  const lastSent=useRef(0),lastPos=useRef<Position|null>(null);
  function voiceEvent(to:string,signal:Extract<RoomEvent,{kind:'voice'}>['signal']){send.current?.({kind:'voice',id,to,signal})}
  function stopVoice(notify=true){offerRef.current=null;setCanConnect(false);const other=target.current||pending.current;if(other&&notify)voiceEvent(other,{type:'end'});generation.current++;target.current=null;pending.current=null;invitedAt.current=0;ice.current=[];pc.current?.close();pc.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(audio.current){audio.current.pause();audio.current.srcObject=null;audio.current=null}setPartner(null);setInvite(null);setMuted(false);setVoiceStatus('Voice off')}
@@ -54,14 +55,9 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  };
  useEffect(()=>{
   setConnected(false);incomingChat.current.clear();setPeers([]);peersRef.current=[];setLines([]);setBlocked([]);blocks.current=[];setCanConnect(false);offerRef.current=null;stopVoice(false);
-  if(!enabled){setStatus('Solo');return}
+  if(!enabled||online){setStatus('Solo');return}
   let alive=true,cleanup=()=>{};const announce=()=>{lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current})};
-  if(online){
-   if(!onlineRoomsAvailable(Boolean(uid))){setStatus(realtimeEnabled?'Sign in with Playground to join online rooms':'Online rooms are not enabled on this deployment');return}
-   const limit=createLimiter();
-   const r=openRealtimeRoom(room,payload=>{if(!alive)return;const sender=(payload as {id?:unknown}|null)?.id;if(typeof sender==='string'&&!limit(sender,Date.now()))return;receive.current(payload)},st=>{if(!alive)return;setConnected(st==='online');setStatus(st==='online'?'Online room · signed-in travelers':st==='refused'?'Online room refused: realtime access is not enabled for your account':st==='connecting'?'Connecting to online room':'Online room closed');if(st==='online')announce()});
-   send.current=e=>r.send(e);cleanup=()=>r.close();
-  }else{
+  {
    if(typeof BroadcastChannel==='undefined'){setStatus('Local room unsupported');return}
    const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive)receive.current(e.data)};send.current=e=>bus.postMessage(e);setConnected(true);setStatus('Local preview · same browser only');announce();cleanup=()=>bus.close();
   }
@@ -72,5 +68,6 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;lastChat.current=Date.now();send.current({kind:'chat',id,text:clean,scope});setLines(v=>[...v,{id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}
  function block(other:string){blocks.current=[...blocks.current,other];setBlocked(blocks.current);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(p=>p.id!==other));if(target.current===other||pending.current===other)stopVoice()}
  function toggleMute(){const tracks=stream.current?.getAudioTracks();if(!tracks?.length)return;const next=tracks.some(t=>t.enabled);tracks.forEach(t=>{t.enabled=!next});setMuted(next)}
+ if(online)return remote;
  return {peers,lines,status,alias,chat,block,report:(_id:string,_reason:string)=>false,position,voiceAvailable:true,invite,partner,voiceStatus,muted,toggleMute,connected,requestVoice,acceptVoice,connectVoice,canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:peers.filter(p=>nearby(position,p)),onlineAvailable:onlineRoomsAvailable(Boolean(uid))};
 }
