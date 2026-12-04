@@ -122,9 +122,9 @@ try {
       diagnostics.push({label, state: state.slice(0, 1600)});
     }
     try {
-      pages.push(await open(context, '/sanctuary', 'mp-a', errors));
-      pages.push(await open(context, '/sanctuary', 'mp-b', errors));
-      for (const [i, page] of pages.entries()) {
+      for (const [i, label] of ['mp-a','mp-b'].entries()) {
+        const page = await open(context, '/sanctuary', label, errors);
+        pages.push(page);
         await clickControl(page, page.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
         await clickControl(page, panel(page).getByRole('button', {name: 'Join local social preview'}));
         await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
@@ -182,12 +182,15 @@ try {
       await canvas.screenshot({path: join(out, tag + '-' + world.id + '-arrival.png')});
       const position = page.getByLabel('World position');
       const before = await position.textContent();
-      const destination = page.getByLabel('Navigation destination');
+      const navigation = page.getByRole('region', {name: 'World navigation map', exact: true});
+      assert.equal(await navigation.count(), 1, world.id + ' must have one navigation map');
+      const destination = navigation.getByRole('combobox', {name: 'Navigation destination', exact: true});
+      assert.equal(await destination.count(), 1, world.id + ' must have one destination control');
       const options = await destination.locator('option').evaluateAll(nodes => nodes.map(n => n.value));
       const target = options.includes('station') ? 'station' : options.find(v => v.startsWith('gate:'));
       assert.ok(target, world.id + ' has no destination');
       await destination.selectOption(target);
-      const guidance = page.getByLabel('Route guidance');
+      const guidance = navigation.getByRole('status', {name: 'Route guidance', exact: true});
       let steps = 0;
       for (; steps < 150; steps++) {
         const instruction = await guidance.textContent();
