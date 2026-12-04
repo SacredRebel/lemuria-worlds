@@ -24,12 +24,8 @@ Checked read-only on 3 December 2026: 200 missions, all `draft`; no community no
 4. Optional: **Settings → Domains** → add e.g. `worlds.lemuria.life`, then add the DNS record Vercel shows.
 5. Post the production URL in `HANDOFF.md` (or tell Mark). It is needed for P4.
 
-### P2 Confirm the repo stays public
-`lemuria-worlds` is public. That lets Vercel's free plan deploy commits from any author, which avoids the private-repo author rule noted in ECOSYSTEM.md. It also means anyone can read:
-- the Black Mountain *proposal* data (zones, phases, concept layout);
-- the GLB models;
-- the Blender sources.
-Reply "public is fine" or "make it private". If private, decide whose Vercel account deploys it.
+### P2 — Resolved: public repository
+The founder confirmed continued public visibility on 3 December 2026. [Approval record](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Public visibility does not authorize confidential documents, personal data or uncleared material.
 
 ### P3 Git LFS quota (no longer needed for the move)
 The first move adds about 12 MB of GLBs, and the Blender sources will add more.
@@ -48,14 +44,8 @@ The first move adds about 12 MB of GLBs, and the Blender sources will add more.
 2. Turn on **Require a pull request before merging** and **Require status checks to pass**, and select the `ci` check.
 3. Leave "Require approvals" off so agents can still merge green PRs themselves, as the brief allows.
 
-### P6 Publishing the generated models and avatars
-Everything the worlds show is built from code in this public repo:
-- the Sanctuary, kit, seven worlds, detail layers, landmarks, temple and garden come from the project's own generators;
-- the two Lemurian linen avatars are pinned MIT Rocketbox bodies plus Lemuria's linen and motion code.
-
-**Reply "publish generated assets: yes"**, or say what to hold back. Explicitly approve the source-generation exception to the Git LFS architecture for reproducible runtime assets, or require materialized LFS and `git lfs fsck` before W-01 acceptance. If approving publication, authorize screenshot-only CI evidence via the repository variable `LEMURIA_PUBLIC_EVIDENCE_APPROVED=true`. These are separate decisions; no approval is inferred.
-
-The pendant and cuff (the jewellery) are **not** included. Their licence note asks for your approval before public redistribution. To approve them, reply "jewellery: yes". They can then be added back to the avatars in one PR.
+### P6 — Resolved for the existing generated runtime asset set
+Founder approval recorded 3 December 2026: public redistribution of original generated environments and the licensed jewellery-free linen avatars; build-time source generation instead of LFS for reproducible runtime assets; and synthetic gameplay screenshot publication through the existing PNG-only CI gate. [Approval record](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Actions repository variable `LEMURIA_PUBLIC_EVIDENCE_APPROVED=true` was created successfully. Preserve the pinned upstream MIT notices, hash verification and generated-asset checks. Other approved non-generated binary authoring sources still use Git LFS. No approval for pendant/cuff jewellery, dressed V5 originals with jewellery, confidential documents, personal data or other unreviewed assets. Do not delete the source archive. Full CI and visual acceptance remain mandatory.
 
 ### P7 Online multiplayer — separate security acceptance, disabled
 Do not apply the retired `docs/design/realtime-rooms-policy.sql` or enable `VITE_SOCIAL_WORLD_BETA`. W-01 uses local same-browser preview; the online path delegates to Playground's restored `playground_world_action` RPC. The platform security owner must verify the exact forward migration, authenticated room membership, outsider rejection, moderation, rate limits, reconnect, and independent two-account acceptance before any hosted rollout. No hosted database mutation is part of W-01.
