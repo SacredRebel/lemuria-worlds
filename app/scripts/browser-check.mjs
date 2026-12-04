@@ -57,15 +57,57 @@ async function observeAvatar(page, model) {
   assert.equal(await canvas.count(), 1, `${page.url()} must retain exactly one rendered avatar canvas`);
   return canvas;
 }
+async function waitChecked(locator, label) {
+  const input = await locator.elementHandle();
+  await locator.page().waitForFunction(el => el.checked, input, {timeout: 30000})
+    .catch(() => { throw Error(label + ' was not shown as selected'); });
+}
 async function checkOverflow(page, label) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 2, label + ' horizontal overflow');
 }
 
 
+// WebGL context loss: every context the page creates is observed. R3F disposes an unmounted
+// Canvas by calling forceContextLoss() after its element has left the document (route change,
+// world portal); that is intentional renderer disposal. A loss while the canvas is still in the
+// document is a genuine rendering failure. three.js logs "Context Lost." for both, so that one
+// log line is only accepted when an observed detached disposal accounts for it.
+const THREE_CONTEXT_LOST = 'THREE.WebGLRenderer: Context Lost.';
+const contextLoss = new WeakMap();
+results.rendererDisposals = [];
+function watchWebGLContexts() {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    const ctx = getContext.call(this, type, ...rest);
+    if (ctx && /webgl/i.test(String(type)) && !this.__lemuriaContextWatch) {
+      this.__lemuriaContextWatch = true;
+      this.addEventListener('webglcontextlost', () => {
+        window.__lemuriaContextLost?.({attached: this.isConnected, path: location.pathname + location.search});
+      });
+    }
+    return ctx;
+  };
+}
+// Reconcile three's loss logs with observed disposals before a page is closed.
+function settleContextLoss(page) {
+  const state = contextLoss.get(page);
+  if (state && state.logs > state.intentional) state.errors.push(`${state.label} unobserved WebGL context loss (${state.logs} logged, ${state.intentional} intentional disposals)`);
+}
+
 async function open(context, path, label, errors) {
   const page = await context.newPage();
+  const loss = {label, errors, logs: 0, intentional: 0};
+  contextLoss.set(page, loss);
+  await page.exposeFunction('__lemuriaContextLost', ({attached, path: at}) => {
+    if (attached) errors.push(`${label} genuine WebGL context loss on a rendered canvas at ${at}`);
+    else { loss.intentional++; results.rendererDisposals.push({label, path: at}); }
+  });
+  await page.addInitScript(watchWebGLContexts);
   page.on('pageerror', (e) => errors.push(label + ' pageerror: ' + e.message));
-  page.on('console', (m) => { if ((m.type() === 'error' || /shader error|shader compilation|context lost/i.test(m.text())) && !ignorable(m.text())) errors.push(label + ' console: ' + m.text().slice(0, 300)); });
+  page.on('console', (m) => {
+    if (m.text() === THREE_CONTEXT_LOST) { loss.logs++; return; }
+    if ((m.type() === 'error' || /shader error|shader compilation|context lost/i.test(m.text())) && !ignorable(m.text())) errors.push(label + ' console: ' + m.text().slice(0, 300));
+  });
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); if (/\.glb(?:\?|$)/i.test(r.url()) && !/model\/gltf-binary|application\/octet-stream/i.test(r.headers()['content-type'] ?? '')) errors.push(label + ' invalid GLB response'); });
   page.on('requestfailed', (r) => { if (!/ERR_ABORTED/.test(r.failure()?.errorText ?? '')) errors.push(label + ' request failed: ' + new URL(r.url()).pathname); });
   await page.goto('http://localhost:4173' + path, {waitUntil: 'networkidle', timeout: 60000});
@@ -85,6 +127,7 @@ try {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       const heading = (await page.locator('h1, h2').first().textContent().catch(() => ''))?.trim().slice(0, 80);
       await page.screenshot({path: join(out, `${tag}-${name}.png`), fullPage: false});
+      settleContextLoss(page);
       results.pages.push({tag, name, path, ms: Date.now() - t, canvases, overflow, heading, errors});
       results.errors.push(...errors);
       await page.close();
@@ -102,8 +145,11 @@ try {
     const playback = [], parity = [];
     for (const id of avatarNames) {
       const model = 'lemurian-linen-' + id + '.glb';
-      await page.getByLabel('Lemurian linen · ' + id).check();
-      await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 60000});
+      const choice = page.getByLabel('Lemurian linen · ' + id);
+      await choice.click();
+      await status.filter({hasText: model}).waitFor({timeout: 60000});
+      assert.ok(await choice.isChecked(), id + ' valid look did not remain selected');
+      await observeAvatar(page, model);
       assert.match(await status.textContent(), /13 clips/);
       for (const clip of clips) {
         const button = page.getByRole('button', {name: clip, exact: true});
@@ -132,13 +178,30 @@ try {
     const male = page.getByLabel('Lemurian linen · masculine');
     const femaleUrl = '**/assets/avatars/lemurian-linen-feminine.glb';
     const stored = () => page.evaluate(() => localStorage.getItem('lemuria-look-v1'));
-    await page.route(femaleUrl, route => route.fulfill({status: 200, contentType: 'model/gltf-binary', body: 'invalid GLB'}));
-    await female.check();
+    // Hold the invalid response until the pending choice is visibly selected, then release it and
+    // wait for the rollback. Reading the radio once raced the rollback (main CI 47254458492).
+    let invalidRequests = 0, releaseInvalid;
+    const invalidHeld = new Promise(resolve => { releaseInvalid = resolve; });
+    await page.route(femaleUrl, async route => { invalidRequests++; await invalidHeld; await route.fulfill({status: 200, contentType: 'model/gltf-binary', body: 'invalid GLB'}); });
+    await female.click();
+    await waitChecked(female, 'pending feminine selection');
+    releaseInvalid();
     await page.getByText('Avatar file is not a GLB', {exact: false}).waitFor({timeout: 30000});
+    await waitChecked(male, 'rolled-back masculine selection');
+    assert.ok(!(await female.isChecked()), 'invalid feminine model must not stay selected');
     assert.equal(await stored(), 'masculine');
-    assert.ok(await male.isChecked());
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor();
+    assert.ok(invalidRequests > 0, 'invalid GLB was actually requested');
+    await observeAvatar(page, 'lemurian-linen-masculine.glb');
     await page.unroute(femaleUrl);
+    await female.click();
+    await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
+    await observeAvatar(page, 'lemurian-linen-feminine.glb');
+    await waitChecked(female, 'recovered feminine selection');
+    assert.equal(await stored(), 'feminine');
+    await male.click();
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    await observeAvatar(page, 'lemurian-linen-masculine.glb');
     // A slow earlier selection must not win over the newer successful choice.
     let release, started;
     const held = new Promise(resolve => { release = resolve; });
@@ -147,17 +210,19 @@ try {
       started(); await held;
       await route.continue().catch(() => {}); // the superseded fetch is intentionally aborted
     });
-    await female.check();
+    await female.click();
     await seen;
-    await male.check();
+    await male.click();
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
     release();
     await page.unroute(femaleUrl);
+    await waitChecked(male, 'newer masculine selection');
     assert.equal(await stored(), 'masculine');
     await page.reload({waitUntil: 'networkidle'});
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
     assert.ok(await male.isChecked());
-    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, staleSelectionRejected: true, clipsSelected: clips, playback, parity, errors};
+    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, recoveredValidSelection: true, staleSelectionRejected: true, clipsSelected: clips, playback, parity, errors};
+    settleContextLoss(page);
     results.errors.push(...errors);
     await context.close();
   }
@@ -219,6 +284,7 @@ try {
       results.multiplayerDiagnostics = diagnostics;
       results.errors.push('multiplayer failed: ' + (e instanceof Error ? e.message : String(e)));
     } finally {
+      pages.forEach(settleContextLoss);
       results.errors.push(...errors);
       await context.close();
     }
@@ -231,7 +297,7 @@ try {
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w === 390, hasTouch: w === 390, deviceScaleFactor: 1});
     for (const world of worlds) {
       const errors = [];
-      let page;
+      let page, portal = null;
       try {
       page = await open(context, '/worlds?world=' + world.id, tag + ' ' + world.id, errors);
       await page.getByRole('button', {name: 'Open 3D viewer'}).click();
@@ -289,13 +355,22 @@ try {
       } else {
         const next = worlds.find(v => v.id === target.slice(5));
         assert.ok(next);
+        const disposedBefore = contextLoss.get(page).intentional;
         await page.getByRole('button', {name: 'Enter nearby portal', exact: true}).click();
         await page.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + next.title}).waitFor({timeout: 60000});
+        // The next world must render with its own live renderer, and the previous world's renderer
+        // must be released as an intentional (detached) disposal, not lost while on screen.
+        const arrival = await observeAvatar(page, 'lemurian-linen-feminine.glb');
+        await arrival.screenshot({path: join(out, tag + '-' + world.id + '-portal-' + next.id + '.png')});
+        for (let i = 0; i < 50 && contextLoss.get(page).intentional === disposedBefore; i++) await page.waitForTimeout(200);
+        assert.ok(contextLoss.get(page).intentional > disposedBefore, world.id + ' portal did not release the previous renderer');
+        portal = {to: next.id, previousRendererDisposed: true, nextRendererRendering: true};
       }
-      results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, errors});
+      results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, portal, errors});
       } catch(e) {
         results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)));
       } finally {
+        if (page) settleContextLoss(page);
         results.errors.push(...errors);
         await page?.close();
       }

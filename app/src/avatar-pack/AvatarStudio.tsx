@@ -1,6 +1,7 @@
 import {Suspense, useRef, useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
+import {Link} from 'react-router-dom';
 import {PageHeader} from '../theme/PageHeader';
 import {Button} from '../shared/ui/button';
 import {Character} from './Character';
@@ -11,19 +12,20 @@ import {avatarClips, lemurianLooks, readLook, type LookId} from './wardrobe';
 
 export default function AvatarStudio() {
   const {model, loading, error, loadLook} = useHumanAvatar();
-  const [look, setLook] = useState<LookId>(readLook);
+  const [pendingLook, setPendingLook] = useState<LookId | null>(null);
+  // The provider's accepted model is authoritative, including bootstrap and rollback.
+  const acceptedLook = lemurianLooks.find(l => l.url.split('/').pop() === model?.name)?.id;
+  const look = pendingLook ?? acceptedLook ?? readLook();
   const [clip, setClip] = useState<PilotClip>('Idle');
   const [notice, setNotice] = useState('');
   const selection = useRef(0);
-  const lastAccepted = useRef<LookId>(readLook());
   async function choose(id: LookId) {
     const request = ++selection.current;
-    setLook(id); setNotice('Loading ' + id + ' look…');
+    setPendingLook(id); setNotice('Loading ' + id + ' look…');
     const accepted = await loadLook(id);
-    if (accepted) lastAccepted.current = id;
     if (request !== selection.current) return;
-    if (accepted) setNotice('Your traveler will enter every world in this look.');
-    else { setLook(lastAccepted.current); setNotice('Look not changed.'); }
+    setPendingLook(null);
+    setNotice(accepted ? 'Your traveler will enter every world in this look.' : 'Look not changed.');
   }
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-24 pt-24">
@@ -58,7 +60,7 @@ export default function AvatarStudio() {
             </div>
           </fieldset>
           <p className="text-xs text-muted-foreground">Generic characters, not a likeness of any member. Body, face and rig: Microsoft Rocketbox (MIT). Linen and motion: original Lemuria work. Jewellery is waiting for the owner's redistribution approval.</p>
-          <Button asChild className="w-full"><a href="/sanctuary">Walk into the Sanctuary</a></Button>
+          <Button asChild className="w-full"><Link to="/sanctuary">Walk into the Sanctuary</Link></Button>
         </aside>
       </section>
     </div>
