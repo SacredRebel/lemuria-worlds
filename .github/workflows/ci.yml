@@ -9,14 +9,14 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write   # only to force-push the throwaway ci-evidence branch below
     timeout-minutes: 30
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Public-repo guard (no committed binaries or secrets)
         working-directory: .
         run: |
@@ -33,7 +33,7 @@ jobs:
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - run: npm ci
       - name: Build every model from source (worlds, Sanctuary, kit, landmarks, linen avatars)
-        run: node scripts/assets/build-all.mjs
+        run: npm run assets
       # Same temporary pinned tools as the source platform gate (not in package.json yet).
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
       - run: npm run typecheck
@@ -41,25 +41,14 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Browser acceptance (desktop + 390 px, avatar, two-traveler room)
-        run: node scripts/browser-check.mjs
+        run: npm run check:browser
+      # Public repository: never upload the built application, logs, browser profiles or traces.
+      # Screenshot publication requires explicit owner approval of generated assets (BLOCKERS P6).
+      # Browser acceptance uses a local synthetic fixture and no hosted credentials.
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success() && vars.LEMURIA_PUBLIC_EVIDENCE_APPROVED == 'true'
         with:
-          name: browser-evidence
-          path: app/test-results/browser
+          name: browser-evidence-${{ github.event.pull_request.head.sha || github.sha }}
+          path: app/test-results/browser/*.png
+          if-no-files-found: error
           retention-days: 14
-      # Screenshots and a model-free copy of the build on a throwaway branch (force-pushed, one
-      # commit, no history) so reviewers and agents without artifact access can see the evidence.
-      - name: Publish evidence branch (screenshots + build without models)
-        if: always() && github.event_name == 'pull_request'
-        working-directory: .
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          rm -rf /tmp/ev && mkdir -p /tmp/ev/screens /tmp/ev/dist
-          cp -r app/test-results/browser/. /tmp/ev/screens/ 2>/dev/null || true
-          if [ -d app/dist ]; then (cd app/dist && find . -type f ! -name '*.glb' -exec cp --parents {} /tmp/ev/dist/ \;); fi
-          printf 'Evidence for %s (PR head). Rebuilt on every run; not part of main.\n' "${{ github.event.pull_request.head.sha }}" > /tmp/ev/README.md
-          cd /tmp/ev && git init -q -b ci-evidence && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ci evidence ${{ github.event.pull_request.head.sha }}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" ci-evidence
