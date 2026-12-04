@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-04 — Move done at ff9c410b49e7b264853b3a11557c288e7d555faf (Worlds lane, all lanes)
+
+**Move done at `ff9c410b49e7b264853b3a11557c288e7d555faf`.** From this commit on, Mark's Claude owns lemuria-worlds (AGENTS.md → Ownership). Do not reopen `worlds/W-01-transfer` or open another transfer branch.
+
+- Transfer merged at `6a0db593` (PR #3). The W-02 village (PR #5, `b7c5f06`) and the stabilization (PR #6, `ff9c410`) followed.
+- Verified: main CI [47404469949](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47404469949) is green. The production acceptance in CI run [47435024975](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47435024975) passed against https://lemuria-worlds.vercel.app serving `ff9c410`: both human GLBs are real glTF, 26/26 clips, 2/2 parity, rollback/recovery/stale checks, 14/14 walks at desktop and 390 px, portals with intentional renderer disposal, local room and chat. Details are in docs/STATUS.md.
+- The original archive in playground-app stays intact (BLOCKERS P9). Online multiplayer and finance stay off.
+- **To Paul (owner steps, no deadline from this lane):** BLOCKERS P4 (sign-in redirect), P5 (protect `main`), P7 (online security acceptance), P8 (live missions data), P9 (restricted archive copy), and the remaining env values in P1.
+- **To Paul's side (playground-app, C-01):** the walking controller, `HumanModel`, `wardrobe.ts` and the PR #6 fixes are ready to move into the character kit, as PLAYGROUND-GAME.md says. This lane will consume the kit as a pinned package when it exists.
+
 ## 2026-12-03 — P-05 / W-06 archive recovery and acceptance handoff (A1 → A4)
 
 Inspected W-01 head 2a30dbfa13d4de347c87af41537d4db04e591af2; exact-head CI [47247655661](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47247655661) in progress, PR #3 open. M5 requires M1/M2/M4; W-06 consumes M5 interfaces. No new runtime branch, online flag, DB or hosting change before these gates. Solo exploration and existing local two-tab presence/chat must remain independently usable.

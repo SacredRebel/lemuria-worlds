@@ -11,8 +11,9 @@ Checked read-only on 3 December 2026: 200 missions, all `draft`; no community no
 3. **Lemuria node:** an admin creates node `lemuria` (`node_type` community, status verified, `public_opt_in`, `consent_confirmed` and `verification_confirmed` true). Do this only after the community card is approved.
 4. **Publish and link missions:** a steward publishes reviewed missions with capacity and an end date. An admin links each one with `public.set_community_mission('lemuria', <id>, <version>, true)`. Categories soil, water, education, community, biodiversity and technology show at the matching world.
 
-### P1 Vercel project for lemuria-worlds
-**Do this after** you have decided P2 and P6 and the move PR (#3) has merged. Per the organize prompt, nobody sets up hosting before your decision.
+### P1 Vercel project for lemuria-worlds: project live; remaining steps 3 to 5
+**Done:** the project exists in Paul's Vercel team and serves `main` at https://lemuria-worlds.vercel.app. The install and build commands now come from the repo's `vercel.json`, so steps 1 and 2 below are historical. Its avatar build is verified by the CI `production` job (4 December 2026).
+**Still open (owner only):** step 3 (sign-in env values; this lane cannot see whether they are set), the optional step 4 (custom domain) and step 5 (any custom URL).
 1. vercel.com → your team → **Add New… → Project** → Import `SacredRebel/lemuria-worlds`. **Root directory:** `app`.
 2. **Framework preset:** Vite. **Install command:** `npm ci && pip3 install numpy pillow`. **Build command:** `npm run assets && npm run build`. **Output directory:** `dist`. **Production branch:** `main`.
    - `npm run assets` builds every 3D model from source in a few seconds and downloads the two pinned Rocketbox bodies from GitHub (hash-checked). Git LFS is **not** needed.
@@ -27,7 +28,7 @@ Checked read-only on 3 December 2026: 200 missions, all `draft`; no community no
 ### P2 — Resolved: public repository
 The founder confirmed continued public visibility on 3 December 2026. [Approval record](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Public visibility does not authorize confidential documents, personal data or uncleared material.
 
-### P3 Git LFS quota (no longer needed for the move)
+### P3 Git LFS quota (not needed: runtime models are generated at build time; only for future `.blend` sources)
 The first move adds about 12 MB of GLBs, and the Blender sources will add more.
 - Check: GitHub → **SacredRebel account → Settings → Billing and plans → Git LFS** (storage and bandwidth used).
 - Buying extra LFS data is a paid service: only with your yes. This lane will not buy it.
