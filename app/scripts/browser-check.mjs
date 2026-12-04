@@ -102,8 +102,11 @@ try {
     const playback = [], parity = [];
     for (const id of avatarNames) {
       const model = 'lemurian-linen-' + id + '.glb';
-      await page.getByLabel('Lemurian linen · ' + id).check();
-      await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 60000});
+      const choice = page.getByLabel('Lemurian linen · ' + id);
+      await choice.click();
+      await status.filter({hasText: model}).waitFor({timeout: 60000});
+      assert.ok(await choice.isChecked(), id + ' valid look did not remain selected');
+      await observeAvatar(page, model);
       assert.match(await status.textContent(), /13 clips/);
       for (const clip of clips) {
         const button = page.getByRole('button', {name: clip, exact: true});
@@ -132,13 +135,25 @@ try {
     const male = page.getByLabel('Lemurian linen · masculine');
     const femaleUrl = '**/assets/avatars/lemurian-linen-feminine.glb';
     const stored = () => page.evaluate(() => localStorage.getItem('lemuria-look-v1'));
-    await page.route(femaleUrl, route => route.fulfill({status: 200, contentType: 'model/gltf-binary', body: 'invalid GLB'}));
-    await female.check();
+    let invalidRequests = 0;
+    await page.route(femaleUrl, route => { invalidRequests++; return route.fulfill({status: 200, contentType: 'model/gltf-binary', body: 'invalid GLB'}); });
+    // click permits intentional rollback; check() requires the radio to stay checked.
+    await female.click();
     await page.getByText('Avatar file is not a GLB', {exact: false}).waitFor({timeout: 30000});
     assert.equal(await stored(), 'masculine');
     assert.ok(await male.isChecked());
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor();
+    assert.ok(invalidRequests > 0, 'invalid GLB was actually requested');
+    await observeAvatar(page, 'lemurian-linen-masculine.glb');
     await page.unroute(femaleUrl);
+    await female.click();
+    await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
+    await observeAvatar(page, 'lemurian-linen-feminine.glb');
+    assert.ok(await female.isChecked());
+    assert.equal(await stored(), 'feminine');
+    await male.click();
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    await observeAvatar(page, 'lemurian-linen-masculine.glb');
     // A slow earlier selection must not win over the newer successful choice.
     let release, started;
     const held = new Promise(resolve => { release = resolve; });
@@ -147,9 +162,9 @@ try {
       started(); await held;
       await route.continue().catch(() => {}); // the superseded fetch is intentionally aborted
     });
-    await female.check();
+    await female.click();
     await seen;
-    await male.check();
+    await male.click();
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
     release();
     await page.unroute(femaleUrl);
@@ -157,7 +172,7 @@ try {
     await page.reload({waitUntil: 'networkidle'});
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
     assert.ok(await male.isChecked());
-    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, staleSelectionRejected: true, clipsSelected: clips, playback, parity, errors};
+    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, recoveredValidSelection: true, staleSelectionRejected: true, clipsSelected: clips, playback, parity, errors};
     results.errors.push(...errors);
     await context.close();
   }
