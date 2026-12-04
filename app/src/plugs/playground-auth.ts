@@ -10,7 +10,17 @@ export function readPlugConfig(env: Record<string, string | undefined>): PlugCon
   const publicKey = env.VITE_PLAYGROUND_SUPABASE_ANON_KEY?.trim();
   if (!url || !publicKey) return null;
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) throw Error('VITE_PLAYGROUND_SUPABASE_URL must be an https://<ref>.supabase.co URL');
-  if (/service_role|secret/i.test(publicKey)) throw Error('Only the publishable key may be used in the browser');
+  // Legacy Supabase keys are JWTs: the privileged role is base64url-encoded,
+  // so searching the raw string for "service_role" cannot detect a secret key.
+  // This checks key type only; Supabase verifies signatures and authorization.
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publicKey)) {
+    try {
+      const parts = publicKey.split('.');
+      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) throw Error();
+      const claims = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (claims?.role !== 'anon') throw Error();
+    } catch { throw Error('Only the publishable key may be used in the browser'); }
+  }
   const origin = env.VITE_PLAYGROUND_ORIGIN?.trim() || null;
   if (origin && !/^https:\/\/[a-z0-9.-]+$/.test(origin)) throw Error('VITE_PLAYGROUND_ORIGIN must be an https origin');
   return {url, publicKey, playgroundOrigin: origin};

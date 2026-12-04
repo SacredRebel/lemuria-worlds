@@ -12,6 +12,21 @@ describe('Sign in with Playground plug', () => {
     expect(() => readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: 'https://abcd.supabase.co', VITE_PLAYGROUND_SUPABASE_ANON_KEY: 'k', VITE_PLAYGROUND_ORIGIN: 'javascript:alert(1)'})).toThrow();
   });
 
+  it('rejects encoded privileged and malformed keys before creating a client', () => {
+    const config = (key: string) => readPlugConfig({
+      VITE_PLAYGROUND_SUPABASE_URL: 'https://abcd.supabase.co',
+      VITE_PLAYGROUND_SUPABASE_ANON_KEY: key,
+    });
+    const jwt = (role: string) => 'eyJhbGciOiJIUzI1NiJ9.' +
+      btoa(JSON.stringify({role})).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_') + '.fixture';
+    expect(config(jwt('anon'))?.publicKey).toBe(jwt('anon'));
+    expect(() => config(jwt('service_role'))).toThrow(/publishable key/);
+    expect(() => config(jwt('authenticated'))).toThrow(/publishable key/);
+    expect(() => config('not-a-key')).toThrow(/publishable key/);
+    expect(() => config('sb_publishable_')).toThrow(/publishable key/);
+    expect(() => config('a.invalid.c')).toThrow(/publishable key/);
+  });
+
   it('only returns to same-origin paths after sign-in', () => {
     expect(safeReturnPath('/sanctuary')).toBe('/sanctuary');
     expect(safeReturnPath('//evil.example')).toBe('/');
