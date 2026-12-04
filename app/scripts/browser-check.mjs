@@ -159,7 +159,7 @@ try {
         if (instruction.includes('within interaction range')) break;
         const direction = instruction.match(/Follow the path (north|south|east|west)/)?.[1];
         assert.ok(direction, world.id + ' guidance: ' + instruction);
-        const button = page.getByRole('button', {name: direction, exact: true});
+        const button = page.getByRole('button', {name: direction[0].toUpperCase() + direction.slice(1), exact: true});
         const previous = await position.textContent();
         if (w === 390) await button.tap(); else await button.click();
         await page.waitForFunction(({previous}) => document.querySelector('[aria-label="World position"]')?.textContent !== previous, {previous}, {timeout: 5000});
