@@ -177,6 +177,9 @@ try {
       assert.equal(await stage.getAttribute('data-hud'),'full');
       await portalPage.getByRole('button',{name:'Exit world',exact:true}).click();
       await portalPage.getByRole('heading',{name:'Choose your Higher Self'}).waitFor();
+      await portalPage.getByRole('button',{name:'Resume Journey',exact:true}).click({timeout:60000});
+      await observeAvatar(portalPage,'lemurian-linen-feminine.glb');
+      assert.equal(await stage.getAttribute('data-hud'),'full');
       (results.portalHud??=[]).push({tag,dimensions,frameIntervalMedianMs:frameMs[Math.floor(frameMs.length/2)],frameIntervalP95Ms:frameMs[Math.floor(frameMs.length*.95)],softwareRendering:true,waterActivityProgressed:true});
     } catch(e) {
       results.errors.push(tag+' flagship HUD failed: '+(e instanceof Error?e.message:String(e)));
