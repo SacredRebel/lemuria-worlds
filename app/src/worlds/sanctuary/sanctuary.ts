@@ -1,7 +1,8 @@
 export type Point={x:number;z:number};
 export type Collider=({kind:'circle';r:number}|{kind:'box';w:number;d:number})&Point;
+export type SanctuarySeat=Point&{id:string;label:string;facing:number;pose:'Sit'|'Meditation'};
 export type VillageDistrict=Point&{id:string;label:string;description:string};
-export type SanctuaryManifest={schema:string;id:string;provenance:string;spawn:Point;bounds:{minX:number;maxX:number;minZ:number;maxZ:number};colliders:Collider[];districts?:VillageDistrict[];portals:(Point&{id:string;title:string;category:string})[];gathering:(Point&{id:string;radius:number;capacityTarget:number})[];lighting:{hemisphere:{sky:string;ground:string;intensity:number};sun:{position:[number,number,number];intensity:number}}};
+export type SanctuaryManifest={schema:string;id:string;provenance:string;spawn:Point;bounds:{minX:number;maxX:number;minZ:number;maxZ:number};colliders:Collider[];districts?:VillageDistrict[];seats?:SanctuarySeat[];portals:(Point&{id:string;title:string;category:string})[];gathering:(Point&{id:string;radius:number;capacityTarget:number})[];lighting:{hemisphere:{sky:string;ground:string;intensity:number};sun:{position:[number,number,number];intensity:number}}};
 export const PLAYER_RADIUS=.35;
 export function canWalk(m:SanctuaryManifest,p:Point){
  const r=PLAYER_RADIUS,b=m.bounds;

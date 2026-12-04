@@ -1,0 +1,6 @@
+[{"id":"arrival","eye":[1.2,2.6,30.5],"target":[0,1.4,14],"mobile":true},
+ {"id":"aerial","eye":[0,34,48],"target":[0,0,2]},
+ {"id":"plaza","eye":[0,1.7,22.8],"target":[0,1.2,8],"mobile":true},
+ {"id":"pergola","eye":[0,1.7,1.5],"target":[0,1.8,-12]},
+ {"id":"orchard","eye":[-5,1.7,-11],"target":[-14,1.8,-12]},
+ {"id":"cedar-lane","eye":[-4,2.2,26],"target":[-18,1.5,20]}]
