@@ -87,7 +87,7 @@ All 43 former pending design records were located at the pinned source commit; t
 | `docs/world-regeneration-game/AVATAR-STUDIO-V2.json` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob d19de838a4a8eab44e4d3fed7f426d6434233bab |
 | `docs/world-regeneration-game/AVATAR-STUDIO-V2.md` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob 676f2770d572ccce39539be27a340c215e7a5e0d |
 | `docs/world-regeneration-game/AVATAR-STUDIO-V3-PILOT.json` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob 725089eabd262540eee6076bf76792e0ea290f75 |
-| `docs/world-regeneration-game/AVATAR-STUDIO-V3.md` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob e71df0759b91ac7549c58bf1dba1dcd2e3415c7b |
+| `docs/world-regeneration-game/AVATAR-STUDIO-V3.md` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob e71df0759b91ac7549c58bf1dba1dbd2e3415c7b |
 | `docs/world-regeneration-game/AVATAR-STUDIO-V4-VERIFIED.json` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob f6bf6da43b4da9402ba76bb7f87e56fe5a25c1f5 |
 | `docs/world-regeneration-game/AVATAR-STUDIO-V4.md` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob ff809cb0c12b96b8f3caa93db7936f2b13eddc10 |
 | `docs/world-regeneration-game/AVATAR-STUDIO-V5.md` | Archive-only: asset/authoring history; retain until asset owner clears relevant materials; source blob 7e748724fba6cb60b2cd4ab9f6906502f3065940 |
