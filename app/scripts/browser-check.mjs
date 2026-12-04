@@ -40,6 +40,20 @@ function validateAvatar(id) {
   for (const clip of gltf.animations) assert.ok(clip.channels.length && clip.samplers.length, clip.name);
   return {id, clips: gltf.animations.map(a => a.name), bytes: bytes.length};
 }
+async function observeClip(page, model, clip) {
+  await page.waitForFunction(({model,clip}) => {
+    const c = document.querySelector('canvas');
+    return c?.dataset.renderedAvatar === model && c.dataset.renderedClip === clip &&
+      Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
+  }, {model,clip}, {timeout: 30000});
+}
+async function observeAvatar(page, model) {
+  const canvas = page.locator('canvas');
+  assert.equal(await canvas.count(), 1);
+  await canvas.scrollIntoViewIfNeeded();
+  await page.waitForFunction(model => document.querySelector('canvas')?.dataset.renderedAvatar === model, model, {timeout: 60000});
+  return canvas;
+}
 async function checkOverflow(page, label) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 2, label + ' horizontal overflow');
 }
@@ -82,7 +96,9 @@ try {
     const page = await open(context, '/avatar', 'avatar', errors);
     const status = page.getByTestId('avatar-loaded-model');
     await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
+    const playback = [], parity = [];
     for (const id of avatarNames) {
+      const model = 'lemurian-linen-' + id + '.glb';
       await page.getByLabel('Lemurian linen · ' + id).check();
       await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 60000});
       assert.match(await status.textContent(), /13 clips/);
@@ -90,13 +106,23 @@ try {
         const button = page.getByRole('button', {name: clip, exact: true});
         await button.click();
         assert.equal(await button.getAttribute('aria-pressed'), 'true');
+        await observeClip(page, model, clip);
+        playback.push({id,clip,poseChanged:true});
       }
       await page.getByRole('button', {name: 'Wave', exact: true}).click();
-      await page.waitForTimeout(750);
+      await observeClip(page, model, 'Wave');
       await page.getByTestId('avatar-stage').screenshot({path: join(out, 'desktop-avatar-' + id + '.png')});
       await page.reload({waitUntil: 'networkidle'});
       await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 60000});
       assert.ok(await page.getByLabel('Lemurian linen · ' + id).isChecked());
+      await observeAvatar(page, model);
+      await page.getByRole('link', {name: 'Walk into the Sanctuary'}).click();
+      await page.waitForURL('**/sanctuary');
+      const worldCanvas = await observeAvatar(page, model);
+      await worldCanvas.screenshot({path: join(out, 'desktop-sanctuary-avatar-' + id + '.png')});
+      parity.push({id,studio:model,sanctuary:await worldCanvas.getAttribute('data-rendered-avatar')});
+      await page.goto('http://localhost:4173/avatar', {waitUntil:'networkidle'});
+      await status.filter({hasText:model}).waitFor({timeout:60000});
     }
     // Failed download must leave the last successfully loaded look intact.
     const female = page.getByLabel('Lemurian linen · feminine');
@@ -128,7 +154,7 @@ try {
     await page.reload({waitUntil: 'networkidle'});
     await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
     assert.ok(await male.isChecked());
-    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, staleSelectionRejected: true, clipsSelected: clips, errors};
+    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, staleSelectionRejected: true, clipsSelected: clips, playback, parity, errors};
     results.errors.push(...errors);
     await context.close();
   }
@@ -202,20 +228,31 @@ try {
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w === 390, hasTouch: w === 390, deviceScaleFactor: 1});
     for (const world of worlds) {
       const errors = [];
-      const page = await open(context, '/worlds?world=' + world.id, tag + ' ' + world.id, errors);
+      let page;
+      try {
+      page = await open(context, '/worlds?world=' + world.id, tag + ' ' + world.id, errors);
       await page.getByRole('button', {name: 'Open 3D viewer'}).click();
       await page.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + world.title}).waitFor({timeout: 60000});
-      const canvas = page.locator('canvas');
-      assert.equal(await canvas.count(), 1);
-      await canvas.scrollIntoViewIfNeeded();
+      const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await page.waitForTimeout(700);
+      const renderedStart = await canvas.evaluate(el => ({x:Number(el.dataset.renderedX),z:Number(el.dataset.renderedZ),frames:Number(el.dataset.renderedWalkFrames)}));
       await canvas.screenshot({path: join(out, tag + '-' + world.id + '-arrival.png')});
       const position = page.getByLabel('World position');
       const before = await position.textContent();
-      const navigation = page.getByRole('region', {name: 'World navigation map', exact: true});
-      assert.equal(await navigation.count(), 1, world.id + ' must have one navigation map');
-      const destination = navigation.getByRole('combobox', {name: 'Navigation destination', exact: true});
+      const roleMap = page.getByRole('region', {name: 'World navigation map', exact: true});
+      const navigation = page.locator('section[aria-label="World navigation map"]');
+      const mapDiagnostic = await page.evaluate(() => Array.from(document.querySelectorAll('[aria-label="World navigation map"]')).map(el => ({
+        tag: el.tagName, role: el.getAttribute('role'), id: el.id, selects: el.querySelectorAll('select').length, visible: el.getClientRects().length > 0
+      })));
+      const roleCount = await roleMap.count();
+      console.log(JSON.stringify({world: world.id, viewport: tag, mapDiagnostic, roleCount}));
+      assert.equal(mapDiagnostic.length, 1, world.id + ' must have one DOM navigation map: ' + JSON.stringify(mapDiagnostic));
+      assert.equal(await navigation.count(), 1, world.id + ' must have one map section');
+      await navigation.waitFor({state: 'visible'});
+      const destination = navigation.locator('select');
       assert.equal(await destination.count(), 1, world.id + ' must have one destination control');
+      assert.equal(await destination.evaluate(el => Array.from(el.labels ?? []).map(label => label.textContent.trim()).join(' ')), 'Navigation destination');
+      await destination.waitFor({state: 'visible'});
       const options = await destination.locator('option').evaluateAll(nodes => nodes.map(n => n.value));
       const target = options.includes('station') ? 'station' : options.find(v => v.startsWith('gate:'));
       assert.ok(target, world.id + ' has no destination');
@@ -236,7 +273,12 @@ try {
       assert.match(await guidance.textContent(), /within interaction range/);
       await checkOverflow(page, tag + ' ' + world.id);
       await canvas.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      await page.waitForFunction(start => {
+        const d = document.querySelector('canvas')?.dataset;
+        return d && Math.hypot(Number(d.renderedX)-start.x, Number(d.renderedZ)-start.z) > .1 && Number(d.renderedWalkFrames) > start.frames;
+      }, renderedStart, {timeout:30000});
+      const renderedEnd = await canvas.evaluate(el => ({x:Number(el.dataset.renderedX),z:Number(el.dataset.renderedZ),frames:Number(el.dataset.renderedWalkFrames)}));
+      assert.ok(Math.hypot(renderedEnd.x-renderedStart.x,renderedEnd.z-renderedStart.z) > .1, world.id + ' rendered avatar did not move');
       await canvas.screenshot({path: join(out, tag + '-' + world.id + '-walk.png')});
       if (target === 'station') {
         await page.getByRole('button', {name: 'Inspect field station', exact: true}).click();
@@ -247,9 +289,13 @@ try {
         await page.getByRole('button', {name: 'Enter nearby portal', exact: true}).click();
         await page.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + next.title}).waitFor({timeout: 60000});
       }
-      results.walks.push({tag, world: world.id, steps, target, errors});
-      results.errors.push(...errors);
-      await page.close();
+      results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, errors});
+      } catch(e) {
+        results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)));
+      } finally {
+        results.errors.push(...errors);
+        await page?.close();
+      }
     }
     await context.close();
   }
@@ -261,5 +307,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || !results.multiplayer || results.walks?.length !== 14;
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14;
 process.exit(bad ? 1 : 0);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, Vector3, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -21,6 +21,8 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
   const active = useRef<AnimationAction | null>(null);
   const gait = useRef({ phase: 0, stride: 0 });
   const swing = useMemo(() => new Quaternion(), []);
+  const canvas = useThree(state => state.gl.domElement);
+  const observed = useRef({clip: '', pose: '', changed: false, walkFrames: 0});
 
   const prepared = useMemo(() => {
     if (!model) return null;
@@ -54,18 +56,22 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       const clip = model.gltf.animations.find(candidate => pattern.test(candidate.name));
       return clip ? mixer.clipAction(clip) : null;
     }
-    return { object, mixer, limbs, chest, morphs, actions, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
+    const poseBones: Bone[] = [], poseMeshes: Mesh[] = [];
+    object.traverse(node => { if (node instanceof Bone) poseBones.push(node); if (node instanceof Mesh && node.morphTargetInfluences) poseMeshes.push(node); });
+    return { object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
   }, [model]);
 
   useEffect(() => {
     active.current = null;
     gait.current = { phase: 0, stride: 0 };
+    observed.current = {clip: '', pose: '', changed: false, walkFrames: 0};
     return () => {
+      for (const key of ['renderedAvatar','renderedClip','renderedClipTime','renderedPoseChanged','renderedWalkFrames','renderedX','renderedZ']) delete canvas.dataset[key];
       if (!prepared) return;
       prepared.mixer.stopAllAction();
       prepared.mixer.uncacheRoot(prepared.object);
     };
-  }, [prepared]);
+  }, [prepared, canvas]);
 
   useFrame(({ clock }, delta) => {
     const group = root.current;
@@ -110,6 +116,24 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       const breath = Math.sin(clock.elapsedTime * 2.2) * 0.012;
       bone.quaternion.copy(rest).multiply(swing.setFromAxisAngle(pitch, breath + gait.current.stride * 0.12));
     }
+    // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
+    const sample = observed.current, clip = next?.getClip().name ?? '';
+    if (sample.clip !== clip) { sample.clip = clip; sample.pose = ''; sample.changed = false; }
+    if (next && next.getEffectiveWeight() > .5 && !sample.changed) {
+      const values = prepared.poseBones.flatMap(b => [...b.position.toArray(), ...b.quaternion.toArray(), ...b.scale.toArray()]);
+      for (const mesh of prepared.poseMeshes) values.push(...(mesh.morphTargetInfluences ?? []));
+      const pose = values.map(value => value.toFixed(4)).join(',');
+      if (sample.pose && pose !== sample.pose) sample.changed = true;
+      sample.pose = pose;
+    }
+    if (moving && next && /^(walk|run)$/i.test(clip) && next.time > 0) sample.walkFrames++;
+    canvas.dataset.renderedAvatar = model?.name ?? '';
+    canvas.dataset.renderedClip = clip;
+    canvas.dataset.renderedClipTime = String(next?.time ?? 0);
+    canvas.dataset.renderedPoseChanged = String(sample.changed);
+    canvas.dataset.renderedWalkFrames = String(sample.walkFrames);
+    canvas.dataset.renderedX = group.position.x.toFixed(3);
+    canvas.dataset.renderedZ = group.position.z.toFixed(3);
   });
 
   return prepared ? <group ref={root} position={initial.current}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:[1,1,1]}><primitive object={prepared.object} dispose={null} /></group></group> : null;
