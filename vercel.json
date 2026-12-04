@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd app && npm ci",
+  "buildCommand": "cd app && (python3 -m pip install --quiet --user numpy==2.2.6 pillow==11.3.0 || echo 'pip unavailable: avatars will be skipped') && npm run build:site",
+  "outputDirectory": "app/dist",
+  "rewrites": [{ "source": "/((?!.*\.[a-z0-9]+$).*)", "destination": "/index.html" }]
+}

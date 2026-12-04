@@ -22,7 +22,7 @@ export async function buildAvatars({cache, out, app, repo}) {
   writeFileSync(join(tex, 'm006_body_color.png'), bodyTexture(src('masculine'), 'm006_body_color'));
   writeFileSync(join(tex, 'f007_body_color.png'), bodyTexture(src('feminine'), 'f007_body_color'));
   process.stdout.write('Linen textures … ');
-  execFileSync('python3', ['-I', join(repo, 'assets/source/higher-self/linen_wardrobe.py'), join(tex, 'm006_body_color.png'), join(tex, 'f007_body_color.png'), tex], {stdio: ['ignore', 'ignore', 'inherit']});
+  execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-I', join(repo, 'assets/source/higher-self/linen_wardrobe.py'), join(tex, 'm006_body_color.png'), join(tex, 'f007_body_color.png'), tex], {stdio: ['ignore', 'ignore', 'inherit']});
   console.log('ok');
   const dir = join(out, 'assets/avatars'); mkdirSync(dir, {recursive: true});
   for (const id of Object.keys(higherSelfVariants)) {
