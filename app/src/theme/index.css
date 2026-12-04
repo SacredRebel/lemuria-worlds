@@ -194,7 +194,7 @@
 .world-hud-mode{top:184px}
 .world-hud-portrait{display:none}
 .world-hud-map{top:154px}
-.world-hud-focus{top:auto;bottom:100px;max-width:128px;font-size:12px}
+.world-hud-focus{top:262px;bottom:auto;max-width:128px;font-size:12px}
 .world-hud-controls,.world-hud-social{left:12px;right:12px;width:auto;top:auto;bottom:96px;max-height:52dvh}
 }
 @media(max-height:560px){
@@ -208,3 +208,7 @@
 .xr-overlay-root:xr-overlay { background: transparent !important; border: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; pointer-events: none; }
 .xr-overlay-root:xr-overlay > * { pointer-events: auto; background: rgba(15, 36, 30, .9); color: #fff4d9; padding: 6px; border-radius: 8px; }
 .xr-overlay-root:xr-overlay button { color: #173e36; background: #f4e4bd; }
+
+/* Compact landscape still has an unobstructed mode recovery button and movement. */
+@media(max-height:560px){.world-hud-session{display:none}.world-hud-mode{top:146px}.world-hud-map{top:146px}.world-hud-movement{bottom:86px}.immersive-world[data-hud='minimal'] .world-hud-mode,.immersive-world[data-hud='cinematic'] .world-hud-mode{top:12px}}
+.immersive-world [hidden]{display:none!important}
