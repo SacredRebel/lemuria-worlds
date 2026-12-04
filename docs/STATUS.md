@@ -1,55 +1,17 @@
-# W-01 transfer in progress (3 December)
+# Status: Lemuria Worlds — W-01 transfer in progress (3 December 2026 PST)
 
-Roadmap PR #2 merged. Source-only first batch is on `worlds/W-01-transfer`: 24 existing source/test/config files, community card and the path-by-path MOVE-LOG. Source archive pinned and retained. New preflight workflow runs typecheck and original navigation/garden tests; full-transfer job deliberately remains red until the real application, licensed LFS assets and full build/browser gates are present. No app deployment or ownership handoff yet. See MOVE-LOG and HANDOFF for pending asset and source closure.
+**Active draft:** PR #3, `worlds/W-01-transfer`. Playground PR #67 merged; original archive remains intact. No release, hosting, database change or ownership handoff.
 
----
+## Verified / open
+- At inspected head `be3619a691dde86063f4580fbb08ef9b72dbc14b`, the independent application and source-generation pipeline exist. MOVE-LOG accounts for all 245 original paths: 112 moved, 35 generated incl. textures, 43 pending public design-document review, 55 other dispositions. Ledger claims reproduction of assets, not a completed public-rights audit.
+- CI run [47234262941](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47234262941) passed npm ci, source generation, typecheck, npm test, build, Chromium installation; browser step was still running at inspection. Test tools are temporarily installed after npm ci, not lockfile dependencies.
+- W-01 acceptance changes on `a132642266c513ceafbc358ea2f1dcbd1e3cdcd5`: read-only CI token, no automatic public evidence branch or dist export; screenshot-only upload requires explicit owner approval via repo variable `LEMURIA_PUBLIC_EVIDENCE_APPROVED=true`. Enhanced browser script requires all seven gallery worlds at both desktop and 390px, actual position changes and destination interaction, strict asset/renderer errors, both avatar files/13 clip names, selection and reload. New run [47234711057](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47234711057) was in progress; no new passing browser evidence claimed.
+- Current checkout environment still cannot resolve github.com and has no git-lfs executable; CI is the available execution path. No LFS fsck performed. Generated-asset approach is an exception to ECOSYSTEM.md / AGENTS.md until Paul explicitly approves or materialized LFS is restored; retained LFS attributes are not proof of compliance.
+- 43 pending design documents must be reviewed for public disclosure, resolved per path and preserved in source archive where excluded. Jewellery/dressed V5 assets withheld; only linen-only variants built. Actual Blender originals and public redistribution approval remain open. Do not mark move complete, merge, delete archive or write the completion marker before gates resolve.
+- Old CI runs still use previous workflow (automatic public evidence branch); owner should cancel those running attempts and inspect any existing evidence branch before authorizing screenshots.
 
-# Status: Lemuria worlds lane
-
-**Updated:** 3 December 2026 (PST).
-
-**Where it stands:**
-- The repository is set up: rules, the LFS config in the organize-prompt layout, an asset register and a move inventory.
-- There is no app code yet. Nothing is deployed.
-- The Lemuria code still lives in `playground-app`, spread over stacked draft PRs.
-
-## Sequence
-1. **Mark's GPT, Platform lane:** consolidates `playground-app` and puts Lemuria's part on `archive/lemuria-worlds` with `MOVE-LIST.md` (ORGANIZE-PROMPT Step 1).
-2. **Mark's GPT:** does the one-time move into this repo (Step 2) and writes "Move done at <sha>" in `HANDOFF.md`.
-3. **Mark's Claude:** owns this repo from then on and works the batch below.
-
-## Next batch (Mark's Claude, starts after "Move done")
-- [x] **W0 Set up the repo:**
-  - `AGENTS.md`, `.gitattributes`, `.gitignore`;
-  - `assets/LICENSES.md`, `docs/design/move-inventory.md`;
-  - `docs/STATUS.md`, `docs/BLOCKERS.md`, `HANDOFF.md`.
-- [ ] **W1 Verify the move:**
-  - On the move commit: `npm ci`, `npx tsc --noEmit`, the tests and `npm run build` pass.
-  - The Sanctuary and the seven worlds load, with screenshots at 390 px and desktop.
-  - `docs/MOVE-LOG.md` matches `docs/design/move-inventory.md`. List any file left behind or brought by mistake, and fix it in one PR.
-- [ ] **W2 Plugs:**
-  - **`app/src/plugs/playground-auth.ts`:** Sign in with Playground using Playground's public Supabase URL and anon key only, a return-URL allow-list, and no tokens in URLs.
-  - **`missions.ts`:** world stations link to Playground's mission pages for missions linked to Lemuria's node. Verified progress is read, never computed here.
-  - **`community-card.ts`:** reads `community/lemuria.card.json`.
-  - **Needs** the Platform lane's `docs/design/community-plugs.md`, and BLOCKERS P1 and P4 before a live test.
-- [ ] **W3 PR #62's Lemuria half**, from `playground-app` branch `feat/regenerative-bridge` @ `4a25472`:
-  - the seven-world learning paths;
-  - the restoration, regenerative-building and community-design activities;
-  - the Black Mountain conceptual twin panel;
-  - the `/regenerate` page, re-pointed at the missions plug.
-- [ ] **W4 Asset licences:** write the source and licence of every set in `assets/LICENSES.md`. The `seven-worlds` and `detail` GLBs have none recorded; they stay out of `main` until they do (BLOCKERS M2 and P6).
-- [ ] **W5 Blender pipeline, starting with the Sanctuary kit:**
-  - `assets/source/sanctuary-kit/*.blend` in LFS;
-  - `app/scripts/export-kit` writes GLB plus phone LODs and fails on triangle or texture budget overruns;
-  - one asset per branch, with the GLB and screenshots in the PR.
-  - **Needs** BLOCKERS M1.
-- [ ] **W6 Proposal and respect audit:**
-  - every Black Mountain and Future Earth screen says proposal, not surveyed and not acquired;
-  - no on-site missions;
-  - no depiction of real ceremonies or nations;
-  - demo data says Demo.
-- [ ] **W7 Deploy:** from `main` only, after Paul's P2 decision and P1. Smoke-test the deployed URL at 390 px and desktop; the exact URL and results go in the PR.
-
-## Not in this lane
-- Platform work: the globe, nodes, missions engine, steward review, the World Builder tool and the passport.
-- lemuria.life, including the member dashboard that will open this app after 12 December.
+## Next
+1. Verify exact head with complete CI and review actual screenshots after P6 approval; fix failures, verify genuine avatar animations and Sanctuary/other world navigation.
+2. Resolve P2/P6 and the LFS architecture decision; review remaining inventory and document legitimate exclusions. Preserve archive until approved, verified transfer is merged.
+3. Record successful transfer SHA in HANDOFF.md under the agreed convention; only then Mark Claude owns the application.
+4. W-02/W-03 and later tasks follow docs/ROADMAP.md; shared identity/mission plugs and online multiplayer remain gated. No site merge before 12 December. Financial activation remains off.
