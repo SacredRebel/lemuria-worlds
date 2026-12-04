@@ -304,8 +304,17 @@ try {
       } else {
         const next = worlds.find(v => v.id === target.slice(5));
         assert.ok(next);
+        const originalCanvas = await canvas.elementHandle();
+        assert.ok(originalCanvas, 'portal requires an existing renderer');
         await page.getByRole('button', {name: 'Enter nearby portal', exact: true}).click();
         await page.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + next.title}).waitFor({timeout: 60000});
+        await observeAvatar(page, 'lemurian-linen-feminine.glb');
+        assert.ok(await originalCanvas.evaluate(el => el.isConnected && el === document.querySelector('canvas')), 'portal replaced the active WebGL canvas');
+        await page.waitForFunction(spawn => {
+          const d = document.querySelector('canvas')?.dataset;
+          return d && Math.hypot(Number(d.renderedX)-spawn.x, Number(d.renderedZ)-spawn.z) < .1 && Number(d.renderedClipTime)>0;
+        }, next.spawn, {timeout:30000});
+        await originalCanvas.dispose();
       }
       results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, errors});
       } catch(e) {
