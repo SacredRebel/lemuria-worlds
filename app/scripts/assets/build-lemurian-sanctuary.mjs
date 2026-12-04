@@ -1,4 +1,5 @@
-// copied from playground-app@53bf145996a7ff2b6dd6574c32231d8b2b1644ac (scripts/build-lemurian-sanctuary.mjs); output paths moved to assets/export
+// copied from playground-app@82c0dcdc72fc5caed218a84fd3e76dacb4b616f6 (scripts/build-lemurian-sanctuary.mjs, PR #70); output paths moved to assets/export
+// Quantize runtime-dependent math before encoding coordinates, normals and texture bytes.
 const precision = value => Number(value.toFixed(9));
 const sin = angle => precision(Math.sin(angle));
 const cos = angle => precision(Math.cos(angle));
@@ -12,17 +13,17 @@ function buildSanctuary(){
  const mat=(name,c,r=0.9,metal=0)=>{const k=j.materials.length;j.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...c,1],roughnessFactor:r,metallicFactor:metal}});return k};
  const m={earth:mat("Ochre meadow",[.33,.27,.15]),grass:mat("Dry sage meadow",[.22,.30,.13]),path:mat("Compacted limestone",[.69,.57,.40]),stone:mat("Honed sandstone",[.64,.49,.32]),light:mat("Lime plaster",[.82,.73,.57]),wood:mat("Oiled cedar",[.30,.15,.065]),roof:mat("Weathered cedar",[.38,.23,.12]),water:mat("Still turquoise water",[.035,.27,.24],.20),gold:mat("Brushed bronze",[.55,.35,.12],.48,.45),leaf:mat("Oak foliage",[.085,.19,.075]),leaf2:mat("Sunlit foliage",[.20,.32,.095]),shrub:mat("Sage foliage",[.27,.40,.25]),soil:mat("Mulched growing bed",[.23,.12,.055]),rock:mat("Weathered boulder",[.38,.34,.27])};
  const batches=new Map(); const treeColliders=[];
- function tri(zone,material,a,b,c){let k=zone+"|"+material,v=batches.get(k);if(!v){v={zone,material,p:[],n:[]};batches.set(k,v)}let u=b.map((x,i)=>x-a[i]),w=c.map((x,i)=>x-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n);if(l<1e-8)return;n=n.map(x=>x/l);v.p.push(...a,...b,...c);v.n.push(...n,...n,...n);triangles++}
+ function tri(zone,material,a,b,c){let k=zone+"|"+material,v=batches.get(k);if(!v){v={zone,material,p:[],n:[]};batches.set(k,v)}let u=b.map((x,i)=>x-a[i]),w=c.map((x,i)=>x-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=lengthOf(...n);if(l<1e-8)return;n=n.map(x=>x/l);v.p.push(...a,...b,...c);v.n.push(...n,...n,...n);triangles++}
  function quad(g,m,a,b,c,d){tri(g,m,a,b,c);tri(g,m,a,c,d)}
- function box(g,m,x,y,z,w,h,d,angle=0){let co=Math.cos(angle),si=Math.sin(angle),p=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([a,b,c])=>[x+a*w/2*co+c*d/2*si,y+b*h/2,z-a*w/2*si+c*d/2*co]);for(const f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])quad(g,m,...f.map(i=>p[i]))}
- function lathe(g,m,x,z,profile,n=24){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;for(let k=0;k<profile.length-1;k++){let [r,y]=profile[k],[s,h]=profile[k+1];quad(g,m,[x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+s*Math.cos(a),h,z+s*Math.sin(a)],[x+s*Math.cos(b),h,z+s*Math.sin(b)],[x+r*Math.cos(b),y,z+r*Math.sin(b)])}}}
- function disk(g,m,x,z,r,y,n=32){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;tri(g,m,[x,y,z],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+r*Math.cos(a),y,z+r*Math.sin(a)])}}
- function ring(g,m,x,z,r,s,y,n=48){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;quad(g,m,[x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+s*Math.cos(b),y,z+s*Math.sin(b)],[x+s*Math.cos(a),y,z+s*Math.sin(a)])}}
- function ell(g,m,x,y,z,a,b,c,n=9,l=5){const p=(i,k)=>{let t=i*2*Math.PI/n,f=k*Math.PI/l;return [x+a*Math.sin(f)*Math.cos(t),y+b*Math.cos(f),z+c*Math.sin(f)*Math.sin(t)]};for(let i=0;i<n;i++)for(let k=0;k<l;k++)quad(g,m,p(i,k),p(i+1,k),p(i+1,k+1),p(i,k+1))}
- function path(g,x,z,a,b,w){let dx=a-x,dz=b-z,L=Math.hypot(dx,dz);box(g,m.path,(x+a)/2,.018,(z+b)/2,w,.036,L,Math.atan2(dx,dz))}
- const centers=[{id:"arrival",x:0,z:24},{id:"pavilion",x:0,z:-13},{id:"gardens",x:-20,z:0},{id:"water",x:20,z:0},{id:"circle",x:0,z:8},{id:"wisdom",x:-19,z:-19},{id:"future",x:20,z:-19}];
+ function box(g,m,x,y,z,w,h,d,angle=0){let co=cos(angle),si=sin(angle),p=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([a,b,c])=>[x+a*w/2*co+c*d/2*si,y+b*h/2,z-a*w/2*si+c*d/2*co]);for(const f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])quad(g,m,...f.map(i=>p[i]))}
+ function lathe(g,m,x,z,profile,n=24){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;for(let k=0;k<profile.length-1;k++){let [r,y]=profile[k],[s,h]=profile[k+1];quad(g,m,[x+r*cos(a),y,z+r*sin(a)],[x+s*cos(a),h,z+s*sin(a)],[x+s*cos(b),h,z+s*sin(b)],[x+r*cos(b),y,z+r*sin(b)])}}}
+ function disk(g,m,x,z,r,y,n=32){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;tri(g,m,[x,y,z],[x+r*cos(b),y,z+r*sin(b)],[x+r*cos(a),y,z+r*sin(a)])}}
+ function ring(g,m,x,z,r,s,y,n=48){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;quad(g,m,[x+r*cos(a),y,z+r*sin(a)],[x+r*cos(b),y,z+r*sin(b)],[x+s*cos(b),y,z+s*sin(b)],[x+s*cos(a),y,z+s*sin(a)])}}
+ function ell(g,m,x,y,z,a,b,c,n=9,l=5){const p=(i,k)=>{let t=i*2*Math.PI/n,f=k*Math.PI/l;return [x+a*sin(f)*cos(t),y+b*cos(f),z+c*sin(f)*sin(t)]};for(let i=0;i<n;i++)for(let k=0;k<l;k++)quad(g,m,p(i,k),p(i+1,k),p(i+1,k+1),p(i,k+1))}
+ function path(g,x,z,a,b,w){let dx=a-x,dz=b-z,L=lengthOf(dx,dz);box(g,m.path,(x+a)/2,.018,(z+b)/2,w,.036,L,angleOf(dx,dz))}
+
  // Walkable central clearing; surrounding land rises beyond the safe play boundary.
- const height=(x,z)=>{let d=Math.max(Math.abs(x),Math.abs(z));return d<32?0:Math.pow((d-32)/20,1.5)*(2.2+1.1*Math.sin(x*.14)*Math.cos(z*.16))};
+ const height=(x,z)=>{let d=Math.max(Math.abs(x),Math.abs(z));return d<32?0:power((d-32)/20,1.5)*(2.2+1.1*sin(x*.14)*cos(z*.16))};
  for(let x=-52;x<52;x+=2)for(let z=-52;z<52;z+=2){let p=(a,b)=>[a,height(a,b)-.025,b];quad("Terrain",rand()<.23?m.earth:m.grass,p(x,z),p(x,z+2),p(x+2,z+2),p(x+2,z))}
  path("Paths",0,25,0,-13,3.6);path("Paths",-20,0,20,0,3.2);path("Paths",-20,0,-19,-19,2.8);path("Paths",20,0,20,-19,2.8);path("Paths",-19,-19,0,-13,2.8);path("Paths",20,-19,0,-13,2.8);
  // Entrance: grounded stone piers, timber lintel.
@@ -30,14 +31,14 @@ function buildSanctuary(){
  box("Arrival",m.wood,0,3,24,6.6,.5,.6);
  // Open circular sanctuary, 12 columns and ribbed low conical roof, open central oculus.
  disk("Sanctuary",m.path,0,-13,7.4,.055,64);ring("Sanctuary",m.gold,0,-13,5.7,5.77,.064);
- for(let i=0;i<12;i++){let a=i*Math.PI/6,x=6.2*Math.cos(a),z=-13+6.2*Math.sin(a);lathe("Sanctuary",m.stone,x,z,[[.42,.05],[.42,.30],[.25,.33],[.25,3.15],[.38,3.25]],12);let b=a+Math.PI/12;box("Sanctuary",m.wood,6.05*Math.cos(b),3.27,-13+6.05*Math.sin(b),.30,.30,3.25,-b)}
+ for(let i=0;i<12;i++){let a=i*Math.PI/6,x=6.2*cos(a),z=-13+6.2*sin(a);lathe("Sanctuary",m.stone,x,z,[[.42,.05],[.42,.30],[.25,.33],[.25,3.15],[.38,3.25]],12);let b=a+Math.PI/12;box("Sanctuary",m.wood,6.05*cos(b),3.27,-13+6.05*sin(b),.30,.30,3.25,-b)}
  lathe("Sanctuary",m.roof,0,-13,[[7.6,3.38],[6.8,3.78],[4.7,4.65],[2.1,5.43],[1.95,5.46]],64);
  lathe("Sanctuary",m.wood,0,-13,[[1.95,5.34],[1.85,5.28],[4.7,4.46],[7.6,3.27]],64);
- for(let i=0;i<24;i++){let a=i*Math.PI/12;box("Sanctuary",m.wood,6.9*Math.cos(a),3.53,-13+6.9*Math.sin(a),.13,.12,1.6,Math.PI/2-a)}
- for(let i=0;i<6;i++){let a=i*Math.PI/3;ring("Sanctuary",m.gold,1.22*Math.cos(a),-13+1.22*Math.sin(a),1.22,1.27,.066,32)}
+ for(let i=0;i<24;i++){let a=i*Math.PI/12;box("Sanctuary",m.wood,6.9*cos(a),3.53,-13+6.9*sin(a),.13,.12,1.6,Math.PI/2-a)}
+ for(let i=0;i<6;i++){let a=i*Math.PI/3;ring("Sanctuary",m.gold,1.22*cos(a),-13+1.22*sin(a),1.22,1.27,.066,32)}
  // Community circle with four clear entrance gaps.
  disk("Community",m.path,0,8,5.7,.045);ring("Community",m.gold,0,8,4.35,4.42,.055);
- for(let i=0;i<12;i++){if(i%3===0)continue;let a=i*Math.PI/6;box("Community",m.stone,4.5*Math.cos(a),.25,8+4.5*Math.sin(a),2,.45,.70,Math.PI/2-a)}
+ for(let i=0;i<12;i++){if(i%3===0)continue;let a=i*Math.PI/6;box("Community",m.stone,4.5*cos(a),.25,8+4.5*sin(a),2,.45,.70,Math.PI/2-a)}
  disk("Community",m.stone,0,8,1.25,.07);
  // Garden beds set back from walking cross.
  for(let i=0;i<4;i++)for(let s of [-1,1]){let x=-25+i*3.1,z=s*4.1;box("Gardens",m.wood,x,.22,z,2.5,.44,3.1);box("Gardens",m.soil,x,.45,z,2.32,.05,2.9);for(let a=0;a<3;a++)for(let b=0;b<3;b++)ell("Gardens",a%2?m.leaf2:m.shrub,x-.7+a*.7,.65+rand()*.18,z-.85+b*.85,.29,.30,.30,6,4)}
@@ -45,7 +46,7 @@ function buildSanctuary(){
  disk("Water",m.path,20,0,6.6,.045);lathe("Water",m.stone,20,0,[[5,.03],[5,.32],[4.5,.32],[4.5,.06]],48);disk("Water",m.water,20,0,4.49,.095,64);
  // Modest recirculating fountain within existing pond collision envelope.
  lathe("Water",m.stone,20,0,[[.72,.10],[.72,.28],[.35,.32],[.26,.85],[.50,.88],[.50,.99],[.36,1.01]],24);disk("Water",m.water,20,0,.35,1.02,24);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let k=0;k<8;k++){const point=(t,side)=>[20+Math.cos(a)*(.33+1.05*t)+Math.sin(a)*side,1.02+.45*Math.sin(Math.PI*t)-.9*t,Math.sin(a)*(.33+1.05*t)-Math.cos(a)*side];quad("Water",m.water,point(k/8,-.025),point((k+1)/8,-.025),point((k+1)/8,.025),point(k/8,.025))}}
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let k=0;k<8;k++){const point=(t,side)=>[20+cos(a)*(.33+1.05*t)+sin(a)*side,1.02+.45*sin(Math.PI*t)-.9*t,sin(a)*(.33+1.05*t)-cos(a)*side];quad("Water",m.water,point(k/8,-.025),point((k+1)/8,-.025),point((k+1)/8,.025),point(k/8,.025))}}
  // Wisdom and Future portal courts.
  for(const [id,x,z] of [["Wisdom",-19,-19],["Future",20,-19]]){disk(id,m.path,x,z,4,.045);for(let a of [-1,1]){box(id,m.stone,x+a*1.6,1.2,z-1.1,.7,2.4,.8);box(id,m.gold,x+a*1.6,2.45,z-1.1,.8,.16,.9)}box(id,m.wood,x,2.7,z-1.1,4.1,.42,.7);ring(id,m.gold,x,z,2.0,2.08,.056)}
  // Village lanes branch off the existing cross so the temple and portals stay walkable.
@@ -107,8 +108,8 @@ function buildSanctuary(){
   box(village,m.gold,x+.75,1.02,z,.45,.18,.45);
  }
  // Mature oaks around outer edges, no trunks on primary walkways.
- for(let i=0;i<38;i++){let a=i*2*Math.PI/38+(rand()-.5)*.10,r=29+rand()*7,x=r*Math.cos(a),z=r*Math.sin(a),y=height(x,z),h=2.6+rand()*1.7;treeColliders.push({kind:"circle",x,z,r:.38});lathe("Oak grove",m.wood,x,z,[[.38,y],[.24,y+h]],9);for(let k=0;k<5;k++){let q=k*2.4+rand(),rad=1.1+rand();ell("Oak grove",k%2?m.leaf:m.leaf2,x+Math.cos(q)*rad,y+h+.9+rand(),z+Math.sin(q)*rad,1.6+rand(),1.15+rand()*.6,1.6+rand(),8,5)}}
- for(let i=0;i<100;i++){let a=rand()*Math.PI*2,r=32+rand()*14,x=r*Math.cos(a),z=r*Math.sin(a),y=height(x,z);ell("Understory",i%4?m.shrub:m.rock,x,y+.28,z,.35+rand()*.7,.3+rand()*.4,.35+rand()*.7,7,4)}
+ for(let i=0;i<38;i++){let a=i*2*Math.PI/38+(rand()-.5)*.10,r=29+rand()*7,x=r*cos(a),z=r*sin(a),y=height(x,z),h=2.6+rand()*1.7;treeColliders.push({kind:"circle",x,z,r:.38});lathe("Oak grove",m.wood,x,z,[[.38,y],[.24,y+h]],9);for(let k=0;k<5;k++){let q=k*2.4+rand(),rad=1.1+rand();ell("Oak grove",k%2?m.leaf:m.leaf2,x+cos(q)*rad,y+h+.9+rand(),z+sin(q)*rad,1.6+rand(),1.15+rand()*.6,1.6+rand(),8,5)}}
+ for(let i=0;i<100;i++){let a=rand()*Math.PI*2,r=32+rand()*14,x=r*cos(a),z=r*sin(a),y=height(x,z);ell("Understory",i%4?m.shrub:m.rock,x,y+.28,z,.35+rand()*.7,.3+rand()*.4,.35+rand()*.7,7,4)}
  // Batched non-indexed float geometry, with matching normals and explicit bounds.
  function acc(values,position){let a=new Float32Array(values),b=new Uint8Array(a.buffer),view=j.bufferViews.length;j.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length,target:34962});parts.push(b);bytes+=b.length;let k=j.accessors.length,o={bufferView:view,componentType:5126,count:a.length/3,type:"VEC3"};if(position){o.min=[Infinity,Infinity,Infinity];o.max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<a.length;i++){let k=i%3;o.min[k]=Math.min(o.min[k],a[i]);o.max[k]=Math.max(o.max[k],a[i])}}j.accessors.push(o);return k}
  const zoneNodes=new Map();
@@ -118,15 +119,15 @@ function buildSanctuary(){
  const concat=arrays=>{let b=new Uint8Array(arrays.reduce((n,a)=>n+a.length,0)),p=0;for(const a of arrays){b.set(a,p);p+=a.length}return b};
  const be=n=>new Uint8Array([n>>>24,n>>>16,n>>>8,n]);
  const png=(kind,cat)=>{const w=64,raw=new Uint8Array(w*(1+w*3));const tau=2*Math.PI;
-  const height=(x,y)=>{const a=tau*x/w,b=tau*y/w;const grain=Math.sin(a*7+b*5)*Math.cos(a*11-b*8)*.09;
-   if(cat==="timber")return .5+.17*Math.sin(a*11+.8*Math.sin(b*2))+.07*Math.sin(a*23+b)+grain;
-   if(cat==="water")return .5+.18*Math.sin(a*3+b*2)+.12*Math.cos(a*5-b*4);
-   if(cat==="vegetation")return .5+.15*Math.sin(a*9+b*5)*Math.cos(b*8-a*3)+grain;
-   if(cat==="soil")return .5+.18*Math.cos(a*13+b*9)*Math.sin(b*17-a*5)+grain;
-   return .5+.12*Math.sin(a*4+b*2)+.08*Math.cos(a*9-b*3)+grain};
-  const byte=v=>Math.max(0,Math.min(255,Math.round(v)));
+  const height=(x,y)=>{const a=tau*x/w,b=tau*y/w;const grain=sin(a*7+b*5)*cos(a*11-b*8)*.09;
+   if(cat==="timber")return .5+.17*sin(a*11+.8*sin(b*2))+.07*sin(a*23+b)+grain;
+   if(cat==="water")return .5+.18*sin(a*3+b*2)+.12*cos(a*5-b*4);
+   if(cat==="vegetation")return .5+.15*sin(a*9+b*5)*cos(b*8-a*3)+grain;
+   if(cat==="soil")return .5+.18*cos(a*13+b*9)*sin(b*17-a*5)+grain;
+   return .5+.12*sin(a*4+b*2)+.08*cos(a*9-b*3)+grain};
+  const byte=v=>Math.max(0,Math.min(255,Math.round(precision(v))));
   for(let y=0;y<w;y++)for(let x=0;x<w;x++){const p=y*(1+w*3)+1+x*3,H=height(x,y);
-   if(kind==="normal"){const dx=(height(x+1,y)-height(x-1,y))*1.4,dy=(height(x,y+1)-height(x,y-1))*1.4,l=Math.hypot(dx,dy,1);raw.set([byte(127.5-dx/l*127.5),byte(127.5-dy/l*127.5),byte(127.5+127.5/l)],p)}
+   if(kind==="normal"){const dx=(height(x+1,y)-height(x-1,y))*1.4,dy=(height(x,y+1)-height(x,y-1))*1.4,l=lengthOf(dx,dy,1);raw.set([byte(127.5-dx/l*127.5),byte(127.5-dy/l*127.5),byte(127.5+127.5/l)],p)}
    else if(kind==="roughness")raw.set([255,byte(cat==="water"?180+H*60:185+H*65),255],p);
    else {const v=byte(205+H*45);raw.set(cat==="timber"?[v,byte(v*.94),byte(v*.84)]:cat==="vegetation"?[byte(v*.92),v,byte(v*.86)]:[v,v,v],p)}
   }
