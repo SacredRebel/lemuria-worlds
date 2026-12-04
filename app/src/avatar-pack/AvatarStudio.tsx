@@ -43,6 +43,7 @@ export default function AvatarStudio() {
               <input type="radio" name="look" checked={look === l.id} onChange={() => void choose(l.id)}/>{l.label}
             </label>)}
             <p role="status" className="text-xs text-muted-foreground">{loading ? 'Loading model…' : error || notice || (model ? 'Model ready' : 'Preparing your traveler…')}</p>
+            {model && !loading && !error && <p data-testid="avatar-loaded-model" className="text-xs text-muted-foreground">{model.name} · {model.animations.length} clips</p>}
           </fieldset>
           <fieldset className="rounded-xl border bg-card p-3">
             <legend className="px-1 text-sm font-medium">Movement</legend>
