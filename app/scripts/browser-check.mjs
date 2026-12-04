@@ -69,25 +69,42 @@ try {
     await context.close();
   }
 
-  // Multiplayer: two travelers in one browser meet in the Community Circle local room.
+  // Multiplayer: two travelers in one browser meet in the Community Circle local room and chat.
   {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
     const errors = [];
     const pages = [await open(context, '/sanctuary', 'mp-a', errors), await open(context, '/sanctuary', 'mp-b', errors)];
     for (const page of pages) {
-      const join = page.getByRole('button', {name: 'Join local social preview'});
-      for (let i = 0; i < 40 && !(await join.isVisible().catch(() => false)); i++) await page.getByRole('button', {name: 'Move north'}).click();
-      await join.click({timeout: 10000});
+      await page.bringToFront();
+      await page.getByRole('button', {name: 'Meet travelers at the Community Circle'}).click();
+      await page.getByRole('button', {name: 'Join local social preview'}).click({timeout: 15000});
+      await page.getByRole('button', {name: 'People'}).click({force: true});
     }
-    for (const page of pages) {
-      await page.getByRole('button', {name: 'People'}).click();
-      await page.getByText('1 in this room').first().waitFor({timeout: 20000});
-    }
-    // Chat travels between the two travelers too.
-    await pages[0].getByPlaceholder(/message/i).fill('Hello from the circle').catch(() => undefined);
+    for (const page of pages) await page.getByText('1 in this room').first().waitFor({timeout: 20000});
+    await pages[0].getByRole('button', {name: 'Chat'}).click({force: true});
+    await pages[1].getByRole('button', {name: 'Chat'}).click({force: true});
+    await pages[0].getByLabel('World message').fill('Hello from the circle');
+    await pages[0].getByRole('button', {name: 'Send message'}).click({force: true});
+    await pages[1].getByText('Hello from the circle').first().waitFor({timeout: 15000});
     await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
     await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
-    results.multiplayer = {travelersSeeEachOther: true, errors};
+    await pages[1].setViewportSize({width: 390, height: 844});
+    await pages[1].waitForTimeout(800);
+    await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
+    results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, errors};
+    results.errors.push(...errors);
+    await context.close();
+  }
+
+  // Seven worlds: open the 3D viewer.
+  for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
+    const context = await browser.newContext({viewport: {width: w, height: h}});
+    const errors = [];
+    const page = await open(context, '/worlds?world=living-gardens', tag + ' gallery-3d', errors);
+    await page.getByRole('button', {name: 'Open 3D viewer'}).click();
+    await page.waitForTimeout(6000);
+    results.gallery3d = {...(results.gallery3d ?? {}), [tag]: {canvases: await page.locator('canvas').count()}};
+    await page.screenshot({path: join(out, `${tag}-seven-worlds-3d.png`)});
     results.errors.push(...errors);
     await context.close();
   }
