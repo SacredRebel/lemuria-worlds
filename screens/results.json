@@ -1,0 +1,172 @@
+{
+  "pages": [
+    {
+      "tag": "desktop",
+      "name": "home",
+      "path": "/",
+      "ms": 1536,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Enter the worlds of Lemuria",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "sanctuary",
+      "path": "/sanctuary",
+      "ms": 9786,
+      "canvases": 1,
+      "overflow": 0,
+      "heading": "Lemurian Sanctuary",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "seven-worlds",
+      "path": "/worlds",
+      "ms": 8067,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Explore the seven concept worlds",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "avatar",
+      "path": "/avatar",
+      "ms": 5791,
+      "canvases": 1,
+      "overflow": 0,
+      "heading": "Your Lemurian traveler",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "portal",
+      "path": "/portal",
+      "ms": 6002,
+      "canvases": 1,
+      "overflow": 0,
+      "heading": "The World Portal",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "regenerate",
+      "path": "/regenerate",
+      "ms": 5158,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "From the seven worlds to real regeneration",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "black-mountain",
+      "path": "/worlds/black-mountain",
+      "ms": 4906,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Black Mountain Ranch",
+      "errors": []
+    },
+    {
+      "tag": "desktop",
+      "name": "future-earth",
+      "path": "/worlds/future-earth",
+      "ms": 4833,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Future Earth",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "home",
+      "path": "/",
+      "ms": 1284,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Enter the worlds of Lemuria",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "sanctuary",
+      "path": "/sanctuary",
+      "ms": 6067,
+      "canvases": 1,
+      "overflow": 0,
+      "heading": "Lemurian Sanctuary",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "seven-worlds",
+      "path": "/worlds",
+      "ms": 5684,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Explore the seven concept worlds",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "avatar",
+      "path": "/avatar",
+      "ms": 5472,
+      "canvases": 1,
+      "overflow": 0,
+      "heading": "Your Lemurian traveler",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "portal",
+      "path": "/portal",
+      "ms": 5431,
+      "canvases": 1,
+      "overflow": 0,
+      "heading": "The World Portal",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "regenerate",
+      "path": "/regenerate",
+      "ms": 4816,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "From the seven worlds to real regeneration",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "black-mountain",
+      "path": "/worlds/black-mountain",
+      "ms": 4787,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Black Mountain Ranch",
+      "errors": []
+    },
+    {
+      "tag": "mobile-390",
+      "name": "future-earth",
+      "path": "/worlds/future-earth",
+      "ms": 4765,
+      "canvases": 0,
+      "overflow": 0,
+      "heading": "Future Earth",
+      "errors": []
+    }
+  ],
+  "multiplayer": null,
+  "avatar": {
+    "loaded": true,
+    "errors": []
+  },
+  "errors": [
+    "check failed: locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByText('1 in this room').first() to be visible\n"
+  ]
+}
