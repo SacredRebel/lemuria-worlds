@@ -36,7 +36,7 @@ if(lemuriaKind<1.5){
  float grain=lnoise(vec3(lp.x*16.0,lp.y*1.4,lp.z*16.0));
  diffuseColor.rgb*=.68+.46*grain+.10*fine;
 }else if(lemuriaKind<3.5){
- float patch=lnoise(lp*.65);diffuseColor.rgb*=.75+.34*patch+.17*fine;
+ float patchN=lnoise(lp*.65);diffuseColor.rgb*=.75+.34*patchN+.17*fine;
 }else if(lemuriaKind<4.5){
  diffuseColor.rgb*=.77+.30*coarse+.13*fine;
 }else if(lemuriaKind<5.5){
