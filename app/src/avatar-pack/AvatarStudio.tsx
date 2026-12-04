@@ -1,4 +1,4 @@
-import {Suspense, useState} from 'react';
+import {Suspense, useRef, useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {PageHeader} from '../theme/PageHeader';
@@ -7,17 +7,23 @@ import {Character} from './Character';
 import {useHumanAvatar} from './HumanAvatarContext';
 import {defaultSelf} from './higher-self';
 import type {PilotClip} from './avatar-pilot.mjs';
-import {avatarClips, fetchLook, lemurianLooks, readLook, saveLook, type LookId} from './wardrobe';
+import {avatarClips, lemurianLooks, readLook, type LookId} from './wardrobe';
 
 export default function AvatarStudio() {
-  const {model, loading, error, importModel} = useHumanAvatar();
+  const {model, loading, error, loadLook} = useHumanAvatar();
   const [look, setLook] = useState<LookId>(readLook);
   const [clip, setClip] = useState<PilotClip>('Idle');
   const [notice, setNotice] = useState('');
+  const selection = useRef(0);
+  const lastAccepted = useRef<LookId>(readLook());
   async function choose(id: LookId) {
-    setLook(id); saveLook(id); setNotice('Loading ' + id + ' look…');
-    try { await importModel(await fetchLook(id)); setNotice('Your traveler will enter every world in this look.'); }
-    catch (e) { setNotice(e instanceof Error ? e.message : 'Could not load the look'); }
+    const request = ++selection.current;
+    setLook(id); setNotice('Loading ' + id + ' look…');
+    const accepted = await loadLook(id);
+    if (accepted) lastAccepted.current = id;
+    if (request !== selection.current) return;
+    if (accepted) setNotice('Your traveler will enter every world in this look.');
+    else { setLook(lastAccepted.current); setNotice('Look not changed.'); }
   }
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-24 pt-24">
@@ -43,7 +49,7 @@ export default function AvatarStudio() {
               <input type="radio" name="look" checked={look === l.id} onChange={() => void choose(l.id)}/>{l.label}
             </label>)}
             <p role="status" className="text-xs text-muted-foreground">{loading ? 'Loading model…' : error || notice || (model ? 'Model ready' : 'Preparing your traveler…')}</p>
-            {model && !loading && !error && <p data-testid="avatar-loaded-model" className="text-xs text-muted-foreground">{model.name} · {model.animations.length} clips</p>}
+            {model && !loading && <p data-testid="avatar-loaded-model" className="text-xs text-muted-foreground">{model.name} · {model.animations.length} clips</p>}
           </fieldset>
           <fieldset className="rounded-xl border bg-card p-3">
             <legend className="px-1 text-sm font-medium">Movement</legend>

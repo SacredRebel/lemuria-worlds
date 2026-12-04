@@ -98,7 +98,37 @@ try {
       await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 60000});
       assert.ok(await page.getByLabel('Lemurian linen · ' + id).isChecked());
     }
-    results.avatar = {loaded: true, restored: true, clipsSelected: clips, errors};
+    // Failed download must leave the last successfully loaded look intact.
+    const female = page.getByLabel('Lemurian linen · feminine');
+    const male = page.getByLabel('Lemurian linen · masculine');
+    const femaleUrl = '**/assets/avatars/lemurian-linen-feminine.glb';
+    const stored = () => page.evaluate(() => localStorage.getItem('lemuria-look-v1'));
+    await page.route(femaleUrl, route => route.fulfill({status: 200, contentType: 'model/gltf-binary', body: 'invalid GLB'}));
+    await female.check();
+    await page.getByText('Avatar file is not a GLB', {exact: false}).waitFor({timeout: 30000});
+    assert.equal(await stored(), 'masculine');
+    assert.ok(await male.isChecked());
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor();
+    await page.unroute(femaleUrl);
+    // A slow earlier selection must not win over the newer successful choice.
+    let release, started;
+    const held = new Promise(resolve => { release = resolve; });
+    const seen = new Promise(resolve => { started = resolve; });
+    await page.route(femaleUrl, async route => {
+      started(); await held;
+      await route.continue().catch(() => {}); // the superseded fetch is intentionally aborted
+    });
+    await female.check();
+    await seen;
+    await male.check();
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    release();
+    await page.unroute(femaleUrl);
+    assert.equal(await stored(), 'masculine');
+    await page.reload({waitUntil: 'networkidle'});
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    assert.ok(await male.isChecked());
+    results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, staleSelectionRejected: true, clipsSelected: clips, errors};
     results.errors.push(...errors);
     await context.close();
   }

@@ -6,8 +6,9 @@ import {defaultStockPreset,parseStockPreset,type StockPreset} from './stock-pres
 import type {PilotClip} from './avatar-pilot.mjs';
 import {downloadStockAvatar} from './stock-avatars';
 import {inspectAvatarGlb,MAX_AVATAR_BYTES} from './avatar-glb';
+import {fetchLook,saveLook,type LookId} from './wardrobe';
 type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string};
-type State={model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
+type State={model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId)=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
 const Context=createContext<State|undefined>(undefined);
 function disposeModel(m:Model|null){if(!m)return;const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
 export function HumanAvatarProvider({children}:{children:ReactNode}){
@@ -23,10 +24,21 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
  useEffect(()=>()=>{download.current?.abort();generation.current++;disposeModel(previous.current);previous.current=null},[]);
  async function importStock(id:string){
   download.current?.abort();const controller=new AbortController();download.current=controller;const request=++generation.current;setLoading(true);setError('');const timeout=setTimeout(()=>controller.abort(),30000);
-  try{const file=await downloadStockAvatar(id,controller.signal);if(request===generation.current)await importModel(file,id)}catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Stock model unavailable')}finally{clearTimeout(timeout);if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
+  try{const file=await downloadStockAvatar(id,controller.signal);if(request===generation.current)await parseModel(file,request,id)}catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Stock model unavailable')}finally{clearTimeout(timeout);if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
  }
- async function importModel(file:File,stockId?:string){
+ async function importModel(file:File){
+  download.current?.abort();const request=++generation.current;setLoading(true);setError('');await parseModel(file,request);
+ }
+ // Reserve the generation before fetching, not after. Bootstrap and studio share this transaction.
+ async function loadLook(id:LookId):Promise<boolean>{
+  download.current?.abort();const controller=new AbortController();download.current=controller;
   const request=++generation.current;setLoading(true);setError('');
+  try{const file=await fetchLook(id,controller.signal);if(request!==generation.current)return false;return await parseModel(file,request,undefined,id)}
+  catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Could not load the look');return false}
+  finally{if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
+ }
+ async function parseModel(file:File,request:number,stockId?:string,lookId?:LookId):Promise<boolean>{
+  if(request!==generation.current)return false;
   let candidate:Model|null=null;
   try{
    if(!file.name.toLowerCase().endsWith('.glb')||file.size>MAX_AVATAR_BYTES)throw Error('Choose a self-contained .glb file up to 20 MB.');
@@ -37,12 +49,14 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    let vertices=0,tooLarge=false;gltf.scene.traverse(o=>{if(o instanceof Mesh){vertices+=o.geometry.getAttribute('position')?.count??0;if('isSkinnedMesh'in o&&o.isSkinnedMesh)candidate!.rigged=true;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(mat)){if(v&&typeof v==='object'&&'isTexture'in v&&v.isTexture){const t=v as Texture;const image=t.image as {width?:number;height?:number}|undefined;if((image?.width??0)>4096||(image?.height??0)>4096)tooLarge=true}}}});
    const size=new Box3().setFromObject(gltf.scene).getSize(new Vector3());
    if(tooLarge||vertices<1||vertices>250000||!Number.isFinite(size.y)||size.y<0.001)throw Error('Model is too large or has invalid geometry.');
-   if(request!==generation.current){disposeModel(candidate);return}
+   if(request!==generation.current){disposeModel(candidate);return false}
    if(stockId)gltf.scene.traverse(o=>{if(o instanceof Mesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(mat instanceof MeshStandardMaterial)mat.metalness=0});
-   setModel(candidate);setPreset(stockId?defaultStockPreset(stockId):null);setPreviewAction('Idle');candidate=null;
-  }catch(e){disposeModel(candidate);if(request===generation.current)setError(e instanceof Error?e.message:'Could not load 3D model.')}
+   // Persist only the validated candidate from the current generation, atomically with model acceptance.
+   if(lookId)saveLook(lookId);
+   setModel(candidate);setPreset(stockId?defaultStockPreset(stockId):null);setPreviewAction('Idle');candidate=null;return true;
+  }catch(e){disposeModel(candidate);if(request===generation.current)setError(e instanceof Error?e.message:'Could not load 3D model.');return false}
   finally{if(request===generation.current)setLoading(false)}
  }
- return <Context.Provider value={{model:owner.current===uid?model:null,loading,error,importModel,importStock,clear,previewAction,setPreviewAction,stockPreset:owner.current===uid?stockPreset:null,setStockPreset}}>{children}</Context.Provider>
+ return <Context.Provider value={{model:owner.current===uid?model:null,loading,error,importModel,loadLook,importStock,clear,previewAction,setPreviewAction,stockPreset:owner.current===uid?stockPreset:null,setStockPreset}}>{children}</Context.Provider>
 }
 export function useHumanAvatar(){const c=useContext(Context);if(!c)throw Error('HumanAvatarProvider missing');return c}

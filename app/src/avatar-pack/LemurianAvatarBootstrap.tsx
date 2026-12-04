@@ -1,17 +1,14 @@
 import {useEffect, useRef} from 'react';
 import {useHumanAvatar} from './HumanAvatarContext';
-import {fetchLook, readLook} from './wardrobe';
+import {readLook} from './wardrobe';
 
-/** Loads the traveler's chosen Lemurian look once, so every world walks with the same avatar. */
+/** Bootstrap uses the same latest-request-wins loader as the studio. */
 export function LemurianAvatarBootstrap() {
-  const {model, loading, importModel} = useHumanAvatar();
-  const started = useRef(false);
+  const {model, loading, error, loadLook} = useHumanAvatar();
+  const load = useRef(loadLook);
+  load.current = loadLook;
   useEffect(() => {
-    if (model || loading || started.current) return;
-    started.current = true;
-    const c = new AbortController();
-    fetchLook(readLook(), c.signal).then((f) => importModel(f)).catch(() => { started.current = false; });
-    return () => c.abort();
-  }, [model, loading, importModel]);
+    if (!model && !loading && !error) void load.current(readLook());
+  }, [model, loading, error]);
   return null;
 }
