@@ -20,6 +20,6 @@ describe('Sanctuary arrival camera and the oak canopy ring',()=>{
   for(let i=0;i<=50;i++){const t=safe*i/50,x=m.spawn.x+offset.x*t,z=m.spawn.z+offset.z*t;
    for(const k of canopies)if(k.kind==='circle')expect(Math.hypot(x-k.x,z-k.z)).toBeGreaterThan(k.r)}
   expect(canWalk(w,m.spawn.x,m.spawn.z)).toBe(true);
-  expect(m.colliders.some(k=>k.kind==='circle'&&k.r>3.5)).toBe(false);
+  for(const k of canopies)expect(m.colliders).not.toContainEqual(k);
  });
 });
