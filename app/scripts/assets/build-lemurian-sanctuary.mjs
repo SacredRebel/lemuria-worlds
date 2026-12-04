@@ -1,4 +1,10 @@
 // copied from playground-app@53bf145996a7ff2b6dd6574c32231d8b2b1644ac (scripts/build-lemurian-sanctuary.mjs); output paths moved to assets/export
+const precision = value => Number(value.toFixed(9));
+const sin = angle => precision(Math.sin(angle));
+const cos = angle => precision(Math.cos(angle));
+const angleOf = (x,y) => precision(Math.atan2(x,y));
+const lengthOf = (...axes) => precision(Math.hypot(...axes));
+const power = (value,exponent) => precision(Math.pow(value,exponent));
 function buildSanctuary(){
  const j={asset:{version:"2.0",generator:"Lemuria Sanctuary textured concept v2"},scene:0,scenes:[{name:"Lemurian Sanctuary | concept",nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}]};
  const parts=[];let bytes=0,triangles=0,seed=82;
@@ -42,6 +48,64 @@ function buildSanctuary(){
  for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let k=0;k<8;k++){const point=(t,side)=>[20+Math.cos(a)*(.33+1.05*t)+Math.sin(a)*side,1.02+.45*Math.sin(Math.PI*t)-.9*t,Math.sin(a)*(.33+1.05*t)-Math.cos(a)*side];quad("Water",m.water,point(k/8,-.025),point((k+1)/8,-.025),point((k+1)/8,.025),point(k/8,.025))}}
  // Wisdom and Future portal courts.
  for(const [id,x,z] of [["Wisdom",-19,-19],["Future",20,-19]]){disk(id,m.path,x,z,4,.045);for(let a of [-1,1]){box(id,m.stone,x+a*1.6,1.2,z-1.1,.7,2.4,.8);box(id,m.gold,x+a*1.6,2.45,z-1.1,.8,.16,.9)}box(id,m.wood,x,2.7,z-1.1,4.1,.42,.7);ring(id,m.gold,x,z,2.0,2.08,.056)}
+ // Village lanes branch off the existing cross so the temple and portals stay walkable.
+ const districts=[
+  {id:"homesteads",label:"Cedar Lane",description:"Stone homes with shaded porches and small courtyard gardens.",x:-12,z:14},
+  {id:"market",label:"Market Square",description:"Covered stalls around a shared square for produce and craft exchange.",x:12,z:15},
+  {id:"workshops",label:"Craft Quarter",description:"An open workshop yard with benches, sheltered worktables and timber stores.",x:13,z:-12},
+  {id:"orchard",label:"Community Orchard",description:"A small grove of fruit trees and raised planting beds beside the learning path.",x:-11,z:-10},
+ ];
+ const villageColliders=[];
+ const village="Village";
+ function solid(material,x,y,z,w,h,d){
+  box(village,material,x,y,z,w,h,d);
+  villageColliders.push({kind:"box",x,z,w,d});
+ }
+ function shelter(x,z,w,d,h,open=false){
+  box(village,m.path,x,.05,z,w+.5,.10,d+.5);
+  if(open){
+   for(const dx of [-1,1])for(const dz of [-1,1])solid(m.wood,x+dx*(w/2-.2),h/2,z+dz*(d/2-.2),.28,h,.28);
+  }else{
+   solid(m.light,x,h/2,z,w,h,d);
+   box(village,m.stone,x,.20,z,w+.10,.40,d+.10);
+   box(village,m.wood,x,1,z+d/2+.03,.92,1.94,.12);
+   for(const dx of [-1,1])box(village,m.wood,x+dx*w*.31,h*.62,z+d/2+.035,.62,.66,.12);
+  }
+  const a=w/2+.30,b=d/2+.30,y=h+.05,ridge=y+w*.23;
+  const left=[x-a,y,z-b],right=[x+a,y,z-b],backLeft=[x-a,y,z+b],backRight=[x+a,y,z+b],top=[x,ridge,z-b],backTop=[x,ridge,z+b];
+  quad(village,m.roof,left,backLeft,backTop,top);
+  quad(village,m.roof,top,backTop,backRight,right);
+  tri(village,m.wood,left,top,right);
+  tri(village,m.wood,backRight,backTop,backLeft);
+ }
+ for(const [x,z,w] of [[-8,20,4.5],[-15,20,5],[-21,17,4.6],[-20,24,4.8]]){
+  shelter(x,z,w,4,2.6);
+  path("Paths",x,z+2.4,x,27,1.25);
+ }
+ path("Paths",0,14,-22,14,2.2);path("Paths",-22,14,-22,26,1.75);path("Paths",-22,26,0,26,1.75);
+ path("Paths",0,16,23,16,2.2);path("Paths",13,16,13,0,1.9);
+ disk(village,m.path,13,16,5,.045);
+ for(const [x,z] of [[9,20],[14,21],[19,19]]){
+  shelter(x,z,3.6,2.5,2.25,true);
+  solid(m.wood,x,.48,z-.35,2.75,.96,.65);
+  for(let i=0;i<3;i++)box(village,i%2?m.soil:m.stone,x+(i-1)*.78,1.06,z-.35,.5,.23,.48);
+ }
+ for(const [x,z] of [[11,-17],[17,-12]]){
+  shelter(x,z,5,4,2.7,true);
+  solid(m.wood,x,.55,z-.9,3.45,1.10,.75);
+  for(let i=0;i<4;i++)box(village,m.stone,x+(i-1.5)*.7,1.19,z-.9,.42,.18,.42);
+ }
+ path("Paths",13,0,13,-23,1.9);path("Paths",8,-8,19,-8,1.65);
+ path("Paths",-20,0,-11,-10,1.8);path("Paths",-11,-10,-13,-19,1.65);
+ for(const x of [-14,-9])for(const z of [-8,-13,-17]){
+  solid(m.wood,x,.95,z,.32,1.9,.32);
+  ell(village,m.leaf2,x,2.25,z,1.04,.86,1.04,6,4);
+  for(const dx of [-.53,.5])ell(village,m.gold,x+dx,2.05,z+.55,.13,.15,.13,5,3);
+ }
+ for(const [x,z] of [[-8,14],[8,16],[13,-7],[-11,-10]]){
+  box(village,m.stone,x+.75,.50,z,.23,1,.23);
+  box(village,m.gold,x+.75,1.02,z,.45,.18,.45);
+ }
  // Mature oaks around outer edges, no trunks on primary walkways.
  for(let i=0;i<38;i++){let a=i*2*Math.PI/38+(rand()-.5)*.10,r=29+rand()*7,x=r*Math.cos(a),z=r*Math.sin(a),y=height(x,z),h=2.6+rand()*1.7;treeColliders.push({kind:"circle",x,z,r:.38});lathe("Oak grove",m.wood,x,z,[[.38,y],[.24,y+h]],9);for(let k=0;k<5;k++){let q=k*2.4+rand(),rad=1.1+rand();ell("Oak grove",k%2?m.leaf:m.leaf2,x+Math.cos(q)*rad,y+h+.9+rand(),z+Math.sin(q)*rad,1.6+rand(),1.15+rand()*.6,1.6+rand(),8,5)}}
  for(let i=0;i<100;i++){let a=rand()*Math.PI*2,r=32+rand()*14,x=r*Math.cos(a),z=r*Math.sin(a),y=height(x,z);ell("Understory",i%4?m.shrub:m.rock,x,y+.28,z,.35+rand()*.7,.3+rand()*.4,.35+rand()*.7,7,4)}
@@ -85,7 +149,7 @@ function buildSanctuary(){
  }
  j.buffers[0].byteLength=bytes;
  const bin=new Uint8Array(bytes);let at=0;for(const p of parts){bin.set(p,at);at+=p.length}
- const manifest={schema:"lemuria-world-asset/v1",id:"lemurian-sanctuary",version:"0.2.0",provenance:"fictional concept; not surveyed or entitled land",units:"meters",up:"Y",spawn:{x:0,z:27},bounds:{minX:-27,maxX:27,minZ:-27,maxZ:28},portals:[{id:"soil",title:"Living Gardens",x:-20,z:0,category:"soil"},{id:"water",title:"Water Sanctuary",x:14,z:0,category:"water"},{id:"community",title:"Community Circle",x:0,z:8,category:"community"},{id:"wisdom",title:"House of Wisdom",x:-19,z:-16,category:"education"},{id:"technology",title:"Future Earth",x:20,z:-16,category:"technology"}],gathering:[{id:"sanctuary",x:0,z:-13,radius:4,capacityTarget:12},{id:"circle",x:0,z:8,radius:3,capacityTarget:8}],colliders:[...treeColliders,{kind:"circle",x:20,z:0,r:5.35},...[-2.6,2.6].map(x=>({kind:"box",x,z:24,w:1.18,d:1.18})),...Array.from({length:12},(_,i)=>({kind:"circle",x:6.2*Math.cos(i*Math.PI/6),z:-13+6.2*Math.sin(i*Math.PI/6),r:.45})),...Array.from({length:4},(_,i)=>[-1,1].map(s=>({kind:"box",x:-25+i*3.1,z:s*4.1,w:2.5,d:3.1}))).flat(),...Array.from({length:12},(_,i)=>i).filter(i=>i%3!==0).map(i=>({kind:"circle",x:4.5*Math.cos(i*Math.PI/6),z:8+4.5*Math.sin(i*Math.PI/6),r:1.1})),...[-19,20].flatMap(x=>[-1,1].map(s=>({kind:"box",x:x+s*1.6,z:-20.1,w:.8,d:.9})))],lighting:{hemisphere:{sky:"#fff0d9",ground:"#566647",intensity:1.5},sun:{position:[-22,35,14],intensity:2.1}},stats:{triangles,meshPrimitives:j.meshes.length,bufferBytes:bytes,embeddedTextures:j.images.length,textureResolution:64},license:"Original procedural project geometry; no third-party assets"};
+ const manifest={schema:"lemuria-world-asset/v1",id:"lemurian-sanctuary",version:"0.3.0",provenance:"fictional concept; not surveyed or entitled land",units:"meters",up:"Y",spawn:{x:0,z:27},bounds:{minX:-27,maxX:27,minZ:-27,maxZ:28},portals:[{id:"soil",title:"Living Gardens",x:-20,z:0,category:"soil"},{id:"water",title:"Water Sanctuary",x:14,z:0,category:"water"},{id:"community",title:"Community Circle",x:0,z:8,category:"community"},{id:"wisdom",title:"House of Wisdom",x:-19,z:-16,category:"education"},{id:"technology",title:"Future Earth",x:20,z:-16,category:"technology"}],gathering:[{id:"sanctuary",x:0,z:-13,radius:4,capacityTarget:12},{id:"circle",x:0,z:8,radius:3,capacityTarget:8}],districts,colliders:[...villageColliders,...treeColliders,{kind:"circle",x:20,z:0,r:5.35},...[-2.6,2.6].map(x=>({kind:"box",x,z:24,w:1.18,d:1.18})),...Array.from({length:12},(_,i)=>({kind:"circle",x:6.2*cos(i*Math.PI/6),z:-13+6.2*sin(i*Math.PI/6),r:.45})),...Array.from({length:4},(_,i)=>[-1,1].map(s=>({kind:"box",x:-25+i*3.1,z:s*4.1,w:2.5,d:3.1}))).flat(),...Array.from({length:12},(_,i)=>i).filter(i=>i%3!==0).map(i=>({kind:"circle",x:4.5*cos(i*Math.PI/6),z:8+4.5*sin(i*Math.PI/6),r:1.1})),...[-19,20].flatMap(x=>[-1,1].map(s=>({kind:"box",x:x+s*1.6,z:-20.1,w:.8,d:.9})))],lighting:{hemisphere:{sky:"#fff0d9",ground:"#566647",intensity:1.5},sun:{position:[-22,35,14],intensity:2.1}},stats:{triangles,meshPrimitives:j.meshes.length,bufferBytes:bytes,embeddedTextures:j.images.length,textureResolution:64},license:"Original procedural project geometry; no third-party assets"};
  const json=JSON.stringify(j),pad=(4-json.length%4)%4,total=12+8+json.length+pad+8+bin.length,glb=new Uint8Array(total),dv=new DataView(glb.buffer);dv.setUint32(0,0x46546c67,true);dv.setUint32(4,2,true);dv.setUint32(8,total,true);dv.setUint32(12,json.length+pad,true);dv.setUint32(16,0x4e4f534a,true);for(let i=0;i<json.length;i++)glb[20+i]=json.charCodeAt(i);glb.fill(32,20+json.length,20+json.length+pad);let o=20+json.length+pad;dv.setUint32(o,bin.length,true);dv.setUint32(o+4,0x004e4942,true);glb.set(bin,o+8);
  return {glb,manifest,j,bin};
 }

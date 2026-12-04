@@ -1,7 +1,7 @@
 {
   "schema": "lemuria-world-asset/v1",
   "id": "lemurian-sanctuary",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "provenance": "fictional concept; not surveyed or entitled land",
   "units": "meters",
   "up": "Y",
@@ -68,7 +68,282 @@
       "capacityTarget": 8
     }
   ],
+  "districts": [
+    {
+      "id": "homesteads",
+      "label": "Cedar Lane",
+      "description": "Stone homes with shaded porches and small courtyard gardens.",
+      "x": -12,
+      "z": 14
+    },
+    {
+      "id": "market",
+      "label": "Market Square",
+      "description": "Covered stalls around a shared square for produce and craft exchange.",
+      "x": 12,
+      "z": 15
+    },
+    {
+      "id": "workshops",
+      "label": "Craft Quarter",
+      "description": "An open workshop yard with benches, sheltered worktables and timber stores.",
+      "x": 13,
+      "z": -12
+    },
+    {
+      "id": "orchard",
+      "label": "Community Orchard",
+      "description": "A small grove of fruit trees and raised planting beds beside the learning path.",
+      "x": -11,
+      "z": -10
+    }
+  ],
   "colliders": [
+    {
+      "kind": "box",
+      "x": -8,
+      "z": 20,
+      "w": 4.5,
+      "d": 4
+    },
+    {
+      "kind": "box",
+      "x": -15,
+      "z": 20,
+      "w": 5,
+      "d": 4
+    },
+    {
+      "kind": "box",
+      "x": -21,
+      "z": 17,
+      "w": 4.6,
+      "d": 4
+    },
+    {
+      "kind": "box",
+      "x": -20,
+      "z": 24,
+      "w": 4.8,
+      "d": 4
+    },
+    {
+      "kind": "box",
+      "x": 7.4,
+      "z": 18.95,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 7.4,
+      "z": 21.05,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 10.6,
+      "z": 18.95,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 10.6,
+      "z": 21.05,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 9,
+      "z": 19.65,
+      "w": 2.75,
+      "d": 0.65
+    },
+    {
+      "kind": "box",
+      "x": 12.4,
+      "z": 19.95,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 12.4,
+      "z": 22.05,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 15.6,
+      "z": 19.95,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 15.6,
+      "z": 22.05,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 14,
+      "z": 20.65,
+      "w": 2.75,
+      "d": 0.65
+    },
+    {
+      "kind": "box",
+      "x": 17.4,
+      "z": 17.95,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 17.4,
+      "z": 20.05,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 20.6,
+      "z": 17.95,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 20.6,
+      "z": 20.05,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 19,
+      "z": 18.65,
+      "w": 2.75,
+      "d": 0.65
+    },
+    {
+      "kind": "box",
+      "x": 8.7,
+      "z": -18.8,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 8.7,
+      "z": -15.2,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 13.3,
+      "z": -18.8,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 13.3,
+      "z": -15.2,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 11,
+      "z": -17.9,
+      "w": 3.45,
+      "d": 0.75
+    },
+    {
+      "kind": "box",
+      "x": 14.7,
+      "z": -13.8,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 14.7,
+      "z": -10.2,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 19.3,
+      "z": -13.8,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 19.3,
+      "z": -10.2,
+      "w": 0.28,
+      "d": 0.28
+    },
+    {
+      "kind": "box",
+      "x": 17,
+      "z": -12.9,
+      "w": 3.45,
+      "d": 0.75
+    },
+    {
+      "kind": "box",
+      "x": -14,
+      "z": -8,
+      "w": 0.32,
+      "d": 0.32
+    },
+    {
+      "kind": "box",
+      "x": -14,
+      "z": -13,
+      "w": 0.32,
+      "d": 0.32
+    },
+    {
+      "kind": "box",
+      "x": -14,
+      "z": -17,
+      "w": 0.32,
+      "d": 0.32
+    },
+    {
+      "kind": "box",
+      "x": -9,
+      "z": -8,
+      "w": 0.32,
+      "d": 0.32
+    },
+    {
+      "kind": "box",
+      "x": -9,
+      "z": -13,
+      "w": 0.32,
+      "d": 0.32
+    },
+    {
+      "kind": "box",
+      "x": -9,
+      "z": -17,
+      "w": 0.32,
+      "d": 0.32
+    },
     {
       "kind": "circle",
       "x": 28.985256785692595,
@@ -538,9 +813,9 @@
     }
   },
   "stats": {
-    "triangles": 29848,
-    "meshPrimitives": 34,
-    "bufferBytes": 3088968,
+    "triangles": 31566,
+    "meshPrimitives": 42,
+    "bufferBytes": 3253896,
     "embeddedTextures": 18,
     "textureResolution": 64
   },
