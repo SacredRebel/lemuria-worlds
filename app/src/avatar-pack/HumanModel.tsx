@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, Vector3, type AnimationAction } from 'three';
+import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
@@ -70,6 +70,10 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       if (!prepared) return;
       prepared.mixer.stopAllAction();
       prepared.mixer.uncacheRoot(prepared.object);
+      // SkeletonUtils clones own their skeletons; geometry/materials remain provider-owned.
+      const skeletons = new Set<Skeleton>();
+      prepared.object.traverse(node => { if (node instanceof SkinnedMesh) skeletons.add(node.skeleton); });
+      skeletons.forEach(skeleton => skeleton.dispose());
     };
   }, [prepared, canvas]);
 
