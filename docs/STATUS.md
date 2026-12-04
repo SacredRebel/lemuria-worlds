@@ -10,6 +10,24 @@
 - 43 pending design documents must be reviewed for public disclosure, resolved per path and preserved in source archive where excluded. Jewellery/dressed V5 assets withheld; only linen-only variants built. Actual Blender originals and public redistribution approval remain open. Do not mark move complete, merge, delete archive or write the completion marker before gates resolve.
 - Old CI runs still use previous workflow (automatic public evidence branch); owner should cancel those running attempts and inspect any existing evidence branch before authorizing screenshots.
 
+## Latest repair
+- Browser run 47234711057 passed generation, typecheck, unit tests and build, but timed out waiting for one peer in the local Community Circle. Both avatars loaded and restored; 13 animation controls selected. All 22 route/viewport smoke captures had no page errors or horizontal overflow. The failed multiplayer stage prevented the 14 world-walk checks from executing.
+- Commit 900fb5d0036176f1ffc505cb700214c83a2d26ea replaces forced clicks with real scoped interactions, checks joined state and tab selection, verifies both peers and chat delivery, captures room diagnostics and continues the strict world-walk checks even if multiplayer fails. This is a candidate fix, not a passing run or proof of a transport defect.
+- Reconciled the three main documentation commits, preserving Claude's prepared W2 plugs and live mission blockers (renumbered P8 to avoid P6 asset approval conflict). No W2 app changes or hosted database writes.
+
+## W2 plugs prepared ahead of the move (3 December 2026, Mark's Claude)
+- Built and tested outside this repo, on Mark's Claude's local branch `worlds/playground-plugs`, because this repo takes no app code before "Move done". Port only after the verified W-01 handoff; reconcile with the existing Vite plugs.
+- **Sign in with Playground:**
+  - invite-only email code or password against Playground's Supabase Auth, using the public key;
+  - no tokens in URLs and no redirect needed;
+  - the session lasts for the tab and restores on reload.
+- **Missions:** each world's field station lists the missions Playground links to Lemuria's node for that world's category, using Playground's existing RPCs (`community_missions`, `join_community`, `accept_mission`, `my_missions`). Evidence and steward review stay in Playground. Progress is read, never computed here.
+- **Community card:** `community/lemuria.card.json`, status `concept`.
+- **Tests:**
+  - 13 protocol tests, and a browser acceptance run at 390 px and desktop, against a local stand-in that speaks the same protocol: sign-in, join, accept, reload restore, no tokens in URLs.
+  - Not tested against the live project: there is no network from the agent environment, and the live data is not ready (BLOCKERS P8).
+- To port after the move: the JS plugs become `app/src/plugs/*.ts` in the Vite app.
+
 ## Next
 1. Verify exact head with complete CI and review actual screenshots after P6 approval; fix failures, verify genuine avatar animations and Sanctuary/other world navigation.
 2. Resolve P2/P6 and the LFS architecture decision; review remaining inventory and document legitimate exclusions. Preserve archive until approved, verified transfer is merged.

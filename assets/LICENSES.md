@@ -17,4 +17,4 @@ Each generator was checked against the archived playground-app binaries at `53bf
 | Dressed V5 avatars with jewellery | As above, plus the pendant and cuff | Blocked with the accessories | **Not in this repo** |
 | `public/lovable-uploads/*.png`, any fal-generated file | Unknown | Unknown | **Not in this repo** |
 
-**Project original** means geometry and textures written by the Lemuria / Playground project's own code. Publishing that code here, in the public repository Paul created for the move, publishes what it generates. Paul confirms in BLOCKERS P6 that this is intended.
+**Project original** means geometry and textures written by the Lemuria / Playground project's own code. Publishing that code here, in the public repository Paul created for the move, publishes what it generates. Public redistribution and the source-generation exception remain subject to explicit owner approval (BLOCKERS P2/P6); do not interpret this register as that approval.
