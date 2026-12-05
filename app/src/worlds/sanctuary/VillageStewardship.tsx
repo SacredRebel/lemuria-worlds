@@ -12,6 +12,10 @@ export const villageTasks = [
 ] as const;
 
 const storageKey = 'lemuria:village-stewardship:v1';
+/** Whether the orchard route has been finished in this browser. */
+export function orchardComplete() {
+  try { return Number(localStorage.getItem(storageKey)) === villageTasks.length; } catch { return false; }
+}
 export const plantingStage = villageTasks.findIndex(task => task.action === 'Plant the seed') + 1;
 
 export function useVillageStewardship() {
