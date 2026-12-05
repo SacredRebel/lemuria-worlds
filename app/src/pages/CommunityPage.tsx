@@ -82,13 +82,13 @@ export default function CommunityPage() {
       </Section>
 
       <Section title="Community Circle" icon={<Compass className="h-5 w-5"/>}>
-        <p className="text-sm">Meet at the Community Circle in the Lemurian Sanctuary: see other travelers' looks and movement, chat, wave, and start voice only when both of you agree.</p>
+        <p className="text-sm">Meet at the Community Circle in the Lemurian Sanctuary: see other travelers' looks and movement, chat and wave in the same-browser preview. Voice remains off outside isolated local testing.</p>
         <p role="status" className="text-xs text-muted-foreground">{onlineRoomsStatus(signedIn)}</p>
         <Link className="underline" to="/sanctuary">Go to the Community Circle</Link>
       </Section>
 
       <Section title="Events" icon={<CalendarDays className="h-5 w-5"/>}>
-        <Empty>{EVENTS_CONTRACT ? 'No upcoming Lemuria events.' : 'No events to show. ' + eventsNotice}</Empty>
+        <Empty>{EVENTS_CONTRACT ? 'No upcoming Lemuria events.' : 'Events not connected. ' + eventsNotice}</Empty>
       </Section>
     </div>
   </main>;

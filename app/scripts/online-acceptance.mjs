@@ -29,6 +29,7 @@ if (!/^[a-z0-9:-]{1,64}$/.test(env.ACCEPT_ROOM)) { console.error('Invalid ACCEPT
 const sub = (token) => { try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub || null; } catch { return null; } };
 const users = {A: env.ACCEPT_TOKEN_A, B: env.ACCEPT_TOKEN_B, X: env.ACCEPT_TOKEN_X};
 const uids = Object.fromEntries(Object.entries(users).map(([k, t]) => [k, sub(t)]));
+if (Object.values(uids).some(u=>typeof u!=='string'||!u) || new Set(Object.values(uids)).size!==3) { console.error('Three distinct authenticated account tokens are required.'); process.exit(2); }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function act(who, action, data = {}, room = env.ACCEPT_ROOM) {

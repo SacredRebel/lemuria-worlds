@@ -316,7 +316,7 @@ try {
       // 6. Community
       await waitQuest('Open Meet and the community board');
       await page.getByRole('region', {name: 'Current journey objective'}).getByRole('button', {name: 'Open Meet', exact: true}).click();
-      await page.getByLabel('Published events').filter({hasText: 'No published events.'}).waitFor();
+      await page.getByLabel('Published events').filter({hasText: 'Events not connected.'}).waitFor();
       await shot('community-board');
       // 7. Real contribution: authorized missions come only from Playground
       await waitQuest('Open the real contribution board');
@@ -524,6 +524,7 @@ try {
       if (process.env.LEMURIA_PR_FEATURES !== 'skip') {
       // L-06: the other traveler's approved look and a supported gesture reach the second tab.
       await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+      await pages[1].setViewportSize({width: 1366, height: 900});
       const appearance = panel(pages[1]).locator('[aria-label^="Appearance of Traveler "]').first();
       await appearance.waitFor({timeout: 15000});
       const lookText = (await appearance.innerText()).trim();
@@ -533,10 +534,20 @@ try {
       await pages[1].waitForFunction(() => [...document.querySelectorAll('[aria-label^="Appearance of Traveler "]')].some(el => /· Waving$/.test(el.textContent || '')), null, {timeout: 15000});
       await pages[1].screenshot({path: join(out, 'desktop-multiplayer-gesture-b.png')});
       const gestureSeen = true;
+      const peerCard=panel(pages[1]).locator('article').first();
+      const selectPeer=peerCard.locator('button[aria-pressed]').first();
+      await clickControl(pages[1],selectPeer);
+      assert.equal(await selectPeer.getAttribute('aria-pressed'),'true');
+      await clickControl(pages[0],pages[0].getByRole('button',{name:'Move east',exact:true}));
+      await peerCard.getByText(/0\.8 world units/).waitFor({timeout:15000});
+      await pages[1].screenshot({path:join(out,'desktop-community-selected.png')});
+      await clickControl(pages[1],peerCard.getByRole('button',{name:'Block',exact:true}));
+      await panel(pages[1]).getByText('No other travelers here yet.',{exact:true}).waitFor({timeout:15000});
+      await clickControl(pages[0],panel(pages[0]).getByRole('button',{name:'Leave social room'}));
       await pages[1].setViewportSize({width: 390, height: 844});
       await checkOverflow(pages[1], 'mobile multiplayer');
       await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
-      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, remoteAppearance: lookText, gestureDelivered: gestureSeen, diagnostics, errors};
+      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, remoteAppearance: lookText, gestureDelivered: gestureSeen, movementObserved: true, travelerSelected: true, localBlock: true, diagnostics, errors};
       } else {
       results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, diagnostics, errors};
       }

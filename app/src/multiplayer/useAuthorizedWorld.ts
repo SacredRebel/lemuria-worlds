@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {playground as backend} from '../plugs/playground-auth';
 import {onlineRoomsAvailable} from './realtime';
-import {nearby,parseRoomEvent,type Peer,type ChatScope,type GestureName} from './social-world';
+import {nearby,parseRoomEvent,validId,type Peer,type ChatScope,type GestureName} from './social-world';
 import {createChatOutbox,mayLeaveAs,reconnectDelay} from './netcode';
 import type {Position} from '../avatar-pack/higher-self';
 type Line={id:string;name:string;text:string;scope:ChatScope;at:number};
@@ -11,7 +11,7 @@ function readSnapshot(v:unknown):Snapshot{
  if(!v||typeof v!=='object')throw Error('Invalid room response');
  const s=v as Snapshot;
  if(typeof s.alias!=='string'||s.alias.length>32||!s.position||!Number.isFinite(s.position.x)||!Number.isFinite(s.position.z)||Math.abs(s.position.x)>8||Math.abs(s.position.z)>7||!Array.isArray(s.peers)||!Array.isArray(s.lines))throw Error('Invalid room snapshot');
- return {alias:s.alias,position:s.position,peers:s.peers.slice(0,24).flatMap(p=>{const valid=parseRoomEvent({...p,kind:'position'});return valid?.kind==='position'&&Number.isFinite(p.seen)?[{id:valid.id,name:valid.name,x:valid.x,z:valid.z,seen:p.seen}]:[]}),lines:s.lines.slice(-80).flatMap(l=>{const valid=parseRoomEvent({...l,kind:'chat'});return valid?.kind==='chat'&&typeof l.name==='string'&&l.name.length<=32&&Number.isFinite(l.at)?[{id:valid.id,name:l.name,text:valid.text,scope:valid.scope??'nearby',at:l.at}]:[]})};
+ return {alias:s.alias,position:s.position,peers:s.peers.slice(0,24).flatMap(p=>{const valid=parseRoomEvent({...p,kind:'position'});return valid?.kind==='position'&&Number.isFinite(p.seen)?[{id:valid.id,name:valid.name,x:valid.x,z:valid.z,seen:p.seen}]:[]}),lines:s.lines.slice(-80).flatMap(l=>{return l&&validId(l.id)&&typeof l.name==='string'&&l.name.trim().length>0&&l.name.length<=32&&typeof l.text==='string'&&l.text.trim().length>0&&l.text.length<=280&&(l.scope==='nearby'||l.scope==='room')&&Number.isFinite(l.at)?[{id:l.id,name:l.name,text:l.text.trim(),scope:l.scope,at:l.at}]:[]})};
 }
 const EMPTY:Snapshot={alias:'Traveler',position:{x:0,z:0},peers:[],lines:[]};
 export function useAuthorizedWorld(room:string,position:Position,enabled:boolean,uid?:string){

@@ -93,8 +93,9 @@ describe('authorized Playground missions', () => {
       {id: 'water-01', version: 1, title: 'Observe your watershed', status: 'draft'},
       {id: 'bad id', version: 1, title: 'x', status: 'published'},
       {id: 'soil-02', version: 0, title: 'x', status: 'published'},
+      {id:'soil-03',version:1,title:'Expired',category:'soil',status:'published',endsAt:'2020-01-01T00:00:00Z'},
       null,
-    ]);
+    ], Date.parse('2026-12-05T00:00:00Z'));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({id: 'soil-01', steps: ['Choose a consented plot.'], safetyNotes: ['Obtain written permission.'], expectedMinutes: 30});
     expect(() => parseAuthorizedMissions({})).toThrow();

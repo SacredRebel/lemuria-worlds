@@ -38,16 +38,17 @@ export function ProgressLedger({campaign,orchardDone,verifiedXp,signedIn}:{campa
 }
 
 /** Community: the social features that exist today, and only events Playground actually publishes. */
-export function CommunityBoard({onMeet,onChat}:{onMeet:()=>void;onChat:()=>void}){
+export function CommunityBoard({onMeet,onChat,localCount,onlineConnected}:{onMeet:()=>void;onChat:()=>void;localCount?:number|null;onlineConnected?:boolean}){
  return <section aria-labelledby="community-board" className="space-y-2 rounded-xl border bg-card p-3">
   <h3 id="community-board" className="font-semibold">Community board</h3>
   <ul className="space-y-1 text-sm">
    <li><button type="button" className="underline" onClick={onMeet}>Meet travelers</button> · see who is in your room and connect.</li>
    <li><button type="button" className="underline" onClick={onChat}>Room chat</button> · message travelers in the same room.</li>
    <li><Link className="underline" to="/sanctuary">Community Circle gathering</Link> · a local preview between two tabs of this browser.</li>
-   <li>Shared online rooms open only to approved members when Playground enables them.</li>
+   <li><Link className="underline" to="/community">Your Lemuria membership and Playground account</Link> · check genuine membership, character card and verified progress.</li>
   </ul>
-  <div role="status" aria-label="Published events" className="rounded-lg bg-muted p-2 text-sm"><strong className="block">Published events</strong>No published events. Lemuria lists events only when Playground publishes them; none are invented here.</div>
+  <div role="status" aria-label="Published events" className="rounded-lg bg-muted p-2 text-sm"><strong className="block">Published events</strong>Events not connected. Published events will appear when the authorized Playground event contract is available.</div>
+  <div role="status" aria-label="Live Now" className="rounded-lg border p-2 text-sm"><strong className="block">Live Now</strong><p>{onlineConnected?'Authorized room connected; no verified live event feed.':'Live event feed unavailable.'}</p>{localCount!=null&&<p className="text-xs text-muted-foreground">{localCount} other traveler{localCount===1?'':'s'} in this browser preview · not an online audience.</p>}</div>
  </section>
 }
 
