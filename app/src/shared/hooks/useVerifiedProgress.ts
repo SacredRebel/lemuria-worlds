@@ -10,18 +10,21 @@ export function useVerifiedProgress(): {data: VerifiedProgress | null; error: st
   const {session} = useIdentity();
   const uid = session?.user.id ?? null;
   const [data, setData] = useState<VerifiedProgress | null>(null);
+  const [dataUid,setDataUid] = useState<string|null>(null);
+  const currentUid = useRef(uid); currentUid.current = uid;
   const [error, setError] = useState('');
   const generation = useRef(0);
   useEffect(() => {
     const token = ++generation.current;
-    setData(null); setError('');
+    setData(null); setDataUid(uid); setError('');
     if (!playground || !uid) return;
     void Promise.resolve(playground.rpc('get_progress')).then(({data: raw, error: e}) => {
-      if (token !== generation.current) return;
+      if (token !== generation.current || currentUid.current !== uid) return;
       const parsed = e ? null : parseProgress(raw);
-      setData(parsed); setError(parsed ? '' : 'Verified progress unavailable');
+      setData(parsed); setDataUid(uid); setError(parsed ? '' : 'Verified progress unavailable');
     }, () => { if (token === generation.current) setError('Verified progress unavailable'); });
     return () => { generation.current++; };
   }, [uid]);
-  return {data, error, connected: Boolean(playground && uid && data), signedIn: Boolean(session)};
+  const current = uid !== null && dataUid === uid;
+  return {data:current?data:null, error:current?error:'', connected: Boolean(playground && current && data), signedIn: Boolean(session)};
 }
