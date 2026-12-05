@@ -61,11 +61,13 @@ function Journey({m}:{m:SanctuaryManifest}){
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
  // Locomotion: keyboard (Shift runs), hold-to-move touch pad, Run toggle and guided walking all feed one
  // frame-rate independent integrator. React state commits at most ~30 times a second; the avatar smooths between.
- const loco=useRef<Locomotion>(restingLocomotion(m.spawn)),committed=useRef<Point>(m.spawn);
+ const loco=useRef<Locomotion>(restingLocomotion(m.spawn)),committed=useRef<Point>(m.spawn),walked=useRef(new WeakSet<Point>());
  const pad=useRef<{x:number;z:number;since:number;until?:number}|null>(null),runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
  const [pose,setPose]=useState<SeatAction|'Wave'|'HeartGreeting'|null>(null);
- useEffect(()=>{if(p!==committed.current){loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p]);
+ // Only a position set from outside the loop (teleport, return, rest) resets the walker. On slow frames this effect
+ // runs late, after the loop has committed a newer position; treating that as a teleport rolled the walk back.
+ useEffect(()=>{if(p!==committed.current&&!walked.current.has(p)){loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p]);
  useEffect(()=>{if(xr)return;const keys=new Set<string>();let last=0,commit=0,frame=0;
   const keyOf=(e:KeyboardEvent)=>e.key.length===1?e.key.toLowerCase():e.key;
   const down=(e:KeyboardEvent)=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,button,a,[contenteditable=true]'))return;const k=keyOf(e);if(k==='Shift'){keys.add(k);return}if(directions[k]){e.preventDefault();keys.add(k)}};
@@ -80,7 +82,7 @@ function Journey({m}:{m:SanctuaryManifest}){
    const before=loco.current;let next=stepLocomotion(m,before,input,dt);
    if(online)next={...next,position:clampBetaGathering(next.position)};
    loco.current=next;if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
-   const c=committed.current;if((next.position.x!==c.x||next.position.z!==c.z)&&(t-commit>=33||next.gait==='idle')){commit=t;committed.current=next.position;setP(next.position)}
+   const c=committed.current;if((next.position.x!==c.x||next.position.z!==c.z)&&(t-commit>=33||next.gait==='idle')){commit=t;committed.current=next.position;walked.current.add(next.position);setP(next.position)}
    frame=requestAnimationFrame(loop)};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);frame=requestAnimationFrame(loop);
   return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}},[m,xr,online]);
