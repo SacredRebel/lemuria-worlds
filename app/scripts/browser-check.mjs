@@ -100,6 +100,38 @@ function watchWebGLContexts() {
     return ctx;
   };
 }
+// Frame and geometry probe, independent of the app: counts WebGL draw calls and triangles per frame,
+// frame intervals, and bytes uploaded to buffers and textures. Works on any deployment, so the same
+// probe measures production (before) and the pull request build (after) on the same runner.
+function watchFrameStats() {
+  const s = {calls: 0, tris: 0, frames: [], perFrame: [], bufferBytes: 0, textureBytes: 0};
+  window.__lemuriaPerf = s;
+  const count = (mode, n, instances = 1) => { s.calls++; if (mode === 4) s.tris += n / 3 * instances; else if (mode === 5 || mode === 6) s.tris += Math.max(0, n - 2) * instances; };
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    if (!C) continue;
+    const P = C.prototype;
+    const de = P.drawElements; P.drawElements = function (m, c, t, o) { count(m, c); return de.call(this, m, c, t, o); };
+    const da = P.drawArrays; P.drawArrays = function (m, f, c) { count(m, c); return da.call(this, m, f, c); };
+    if (P.drawElementsInstanced) { const f = P.drawElementsInstanced; P.drawElementsInstanced = function (m, c, t, o, i) { count(m, c, i); return f.call(this, m, c, t, o, i); }; }
+    if (P.drawArraysInstanced) { const f = P.drawArraysInstanced; P.drawArraysInstanced = function (m, a, c, i) { count(m, c, i); return f.call(this, m, a, c, i); }; }
+    const bd = P.bufferData; P.bufferData = function (t, d) { s.bufferBytes += typeof d === 'number' ? d : d?.byteLength ?? 0; return bd.apply(this, arguments); };
+    const ti = P.texImage2D; P.texImage2D = function (...a) { const src = a[a.length - 1]; const w = a.length >= 9 ? a[3] : src?.width, h = a.length >= 9 ? a[4] : src?.height; if (w && h) s.textureBytes += w * h * 4; return ti.apply(this, a); };
+  }
+  let last = 0;
+  const tick = t => { if (last) { s.frames.push(t - last); s.perFrame.push([s.calls, s.tris]); } last = t; s.calls = 0; s.tris = 0; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+async function measure(page, ms) {
+  await page.evaluate(() => { const s = window.__lemuriaPerf; s.frames.length = 0; s.perFrame.length = 0; });
+  await page.waitForTimeout(ms);
+  return page.evaluate(() => {
+    const s = window.__lemuriaPerf, f = [...s.frames].sort((a, b) => a - b), at = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null;
+    const calls = s.perFrame.map(v => v[0]).sort((a, b) => a - b), tris = s.perFrame.map(v => v[1]).sort((a, b) => a - b);
+    const round = (v, d = 2) => v === null ? null : Number(v.toFixed(d));
+    return {frames: f.length, frameMsMedian: round(at(f, .5)), frameMsP95: round(at(f, .95)), drawCallsPerFrame: at(calls, .5), trianglesPerFrame: Math.round(at(tris, .5) ?? 0),
+      uploadedBufferMB: round(s.bufferBytes / 1048576), uploadedTextureMB: round(s.textureBytes / 1048576), jsHeapMB: performance.memory ? round(performance.memory.usedJSHeapSize / 1048576, 1) : null};
+  });
+}
 // Reconcile three's loss logs with observed disposals before a page is closed.
 function settleContextLoss(page) {
   const state = contextLoss.get(page);
@@ -115,6 +147,7 @@ async function open(context, path, label, errors) {
     else { loss.intentional++; results.rendererDisposals.push({label, path: at}); }
   });
   await page.addInitScript(watchWebGLContexts);
+  await page.addInitScript(watchFrameStats);
   page.on('pageerror', (e) => errors.push(label + ' pageerror: ' + e.message));
   page.on('console', (m) => {
     if (m.text() === THREE_CONTEXT_LOST) { loss.logs++; return; }
@@ -289,7 +322,8 @@ try {
       await page.waitForURL('**/sanctuary?quest=1');
       await observeAvatar(page, 'lemurian-linen-feminine.glb');
       for (const label of ['Cedar Lane', 'Market Square', 'Craft Quarter', 'Community Orchard']) {
-        const button = page.getByRole('button', {name: new RegExp('Guide me to ' + label + '$')});
+        // Scoped to the Journey section: the Village actions group has its own "Guide me to" button.
+        const button = page.getByRole('region', {name: 'Journey · Discovery'}).getByRole('button', {name: new RegExp('Guide me to ' + label + '$')});
         if ((await button.textContent()).startsWith('✓')) continue; // passed on the way to an earlier district
         await button.click();
         await page.waitForFunction(l => [...document.querySelectorAll('button')].some(b => b.textContent === '✓ Guide me to ' + l), label, {timeout: 60000});
@@ -469,6 +503,112 @@ try {
     await context.close();
   }
 
+  // Village gameplay in the Sanctuary at desktop and 390 px: frame/geometry probe (idle and walking),
+  // keyboard walk and run, hold-to-move touch pad, the guided stewardship quest through Cedar Lane,
+  // Market Square, Craft Quarter and the Community Orchard with its interactions, seating and gestures.
+  // On pull request runs against production, production predates the change set, so only the probe runs.
+  const villageFeatures = process.env.LEMURIA_PR_FEATURES !== 'skip';
+  results.performance = []; results.village = [];
+  const tasks = ['Collect a seed', 'Pick up compost', 'Borrow a watering can', 'Prepare the soil', 'Plant the seed', 'Water the seed'];
+  const escape = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [tag, viewport, mobile] of [['desktop', {width: 1280, height: 800}, false], ['mobile-390', {width: 390, height: 844}, true]]) {
+    const context = await browser.newContext({viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile});
+    const errors = [], label = tag + ' village';
+    const page = await open(context, '/sanctuary', label, errors);
+    const record = {tag, errors};
+    try {
+      const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
+      const pos = () => canvas.evaluate(el => ({x: Number(el.dataset.renderedX), z: Number(el.dataset.renderedZ), clip: el.dataset.renderedClip}));
+      const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      await page.waitForTimeout(1500);
+      results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
+      await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+      const before = await pos();
+      await page.keyboard.down('w');
+      const walking = await measure(page, 1500);
+      const afterWalk = await pos();
+      await page.keyboard.up('w');
+      results.performance.push({tag, phase: 'walking', ...walking});
+      record.keyboardWalk = {meters: Number(dist(before, afterWalk).toFixed(2))};
+      assert.ok(record.keyboardWalk.meters > 1, tag + ' keyboard walking did not move the explorer');
+      if (villageFeatures) {
+        const gait = page.getByTestId('explorer-gait');
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+        const runStart = await pos();
+        await page.keyboard.down('Shift'); await page.keyboard.down('w');
+        await gait.filter({hasText: 'Running'}).waitFor({timeout: 5000});
+        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Run', null, {timeout: 5000});
+        await page.waitForTimeout(1200);
+        const runEnd = await pos();
+        await page.keyboard.up('w'); await page.keyboard.up('Shift');
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+        record.run = {meters: Number(dist(runStart, runEnd).toFixed(2)), clip: 'Run'};
+        assert.ok(record.run.meters > record.keyboardWalk.meters, tag + ' running must cover more ground than walking');
+        // Hold-to-move pad with a real pointer, and a quick tap that takes one short step.
+        const south = page.getByRole('button', {name: 'Move south', exact: true});
+        await south.scrollIntoViewIfNeeded();
+        const box = await south.boundingBox();
+        const holdStart = await pos();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+        await page.waitForTimeout(1200); await page.mouse.up();
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+        const holdEnd = await pos();
+        await south.click();
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+        await page.waitForTimeout(400);
+        const tapEnd = await pos();
+        record.touchPad = {holdMeters: Number(dist(holdStart, holdEnd).toFixed(2)), tapMeters: Number(dist(holdEnd, tapEnd).toFixed(2))};
+        assert.ok(record.touchPad.holdMeters > 1.2, tag + ' holding a direction did not keep walking');
+        assert.ok(record.touchPad.tapMeters > .15 && record.touchPad.tapMeters < 1.2, tag + ' a quick tap should take one short step');
+        // Guided stewardship quest: actual walking to each district, then its interaction.
+        record.quest = [];
+        for (const [i, task] of tasks.entries()) {
+          const guide = page.getByRole('group', {name: 'Village actions'}).getByRole('button', {name: /^Guide me to /});
+          const place = (await guide.textContent()).replace('Guide me to ', '');
+          const start = await pos(), t = Date.now();
+          await guide.click();
+          await page.getByText(new RegExp('You.re at ' + escape(place) + '\\.')).waitFor({timeout: 60000});
+          await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
+          const end = await pos();
+          if (!record.quest.some(q => q.place === place)) await canvas.screenshot({path: join(out, tag + '-village-' + place.toLowerCase().replace(/[^a-z]+/g, '-') + '.png')});
+          await page.getByRole('button', {name: task, exact: true}).click();
+          await page.getByText(`${i + 1} / ${tasks.length} steps`).waitFor({timeout: 5000});
+          record.quest.push({task, place, walkedMeters: Number(dist(start, end).toFixed(1)), seconds: Number(((Date.now() - t) / 1000).toFixed(1))});
+        }
+        await page.getByText('Your orchard sapling has been planted and watered.').waitFor();
+        // Rest: sit on the orchard bench, then meditate in the Sanctuary, then a gesture.
+        const walkTo = async place => { await page.getByLabel('Walk to').selectOption({label: place}); await page.getByRole('button', {name: 'Go', exact: true}).click(); };
+        await walkTo('Orchard bench');
+        await page.getByRole('button', {name: 'Sit at the orchard bench', exact: true}).waitFor({timeout: 60000});
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
+        await page.getByRole('button', {name: 'Sit at the orchard bench', exact: true}).click();
+        await gait.filter({hasText: 'Sitting'}).waitFor({timeout: 5000});
+        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Sit', null, {timeout: 10000});
+        await canvas.screenshot({path: join(out, tag + '-village-sitting.png')});
+        await walkTo('Meditation cushion in the Sanctuary');
+        const meditate = page.getByRole('button', {name: 'Meditate at a meditation cushion in the Sanctuary', exact: true});
+        await meditate.waitFor({timeout: 60000});
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
+        await meditate.click();
+        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Meditation', null, {timeout: 10000});
+        await canvas.screenshot({path: join(out, tag + '-village-meditating.png')});
+        await page.getByRole('button', {name: 'Wave', exact: true}).click();
+        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Wave', null, {timeout: 10000});
+        record.rest = {sat: true, meditated: true, waved: true};
+        await checkOverflow(page, label);
+        await page.screenshot({path: join(out, tag + '-village-page.png'), fullPage: mobile});
+      }
+      results.village.push(record);
+    } catch (e) {
+      errors.push(label + ' failed: ' + (e instanceof Error ? e.message : String(e)));
+      results.village.push(record);
+    } finally {
+      settleContextLoss(page);
+      results.errors.push(...errors);
+      await context.close();
+    }
+  }
+
   // Multiplayer: two travelers in one browser meet in the Community Circle local room and chat.
   // Do not force clicks: verify the actual visible state after each user interaction.
   {
@@ -627,5 +767,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile));
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && v.touchPad && v.run))));
 process.exit(bad ? 1 : 0);
