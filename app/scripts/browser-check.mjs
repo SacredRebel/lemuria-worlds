@@ -530,7 +530,9 @@ try {
       await page.keyboard.up('w');
       results.performance.push({tag, phase: 'walking', ...walking});
       record.keyboardWalk = {meters: Number(dist(before, afterWalk).toFixed(2))};
-      assert.ok(record.keyboardWalk.meters > 1, tag + ' keyboard walking did not move the explorer');
+      // Deployed main before this change is frame-coupled under software rendering (PR production runs, where
+      // villageFeatures is off), so there it must only move; the frame-rate independent locomotion must walk > 1 m.
+      assert.ok(record.keyboardWalk.meters > (villageFeatures ? 1 : .2), tag + ' keyboard walking did not move the explorer');
       if (villageFeatures) {
         const gait = page.getByTestId('explorer-gait');
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});

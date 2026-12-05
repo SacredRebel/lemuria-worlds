@@ -8,7 +8,9 @@ export const WALK_SPEED = 2.2;   // m/s, an unhurried human walk
 export const RUN_SPEED = 4.6;    // m/s, a light jog
 export const ACCELERATION = 9;   // m/s^2 when speeding up or turning
 export const DECELERATION = 14;  // m/s^2 when releasing input: stops within ~0.2 m from a walk
-export const MAX_STEP = 0.1;     // s; longer frames (tab switches) are clamped, never teleport
+export const MAX_STEP = 0.1;     // s; a stall longer than MAX_FRAME (tab switch, GC pause) advances only this much, never teleports
+export const MAX_FRAME = 0.4;    // s; slower frames than this are treated as a stall, faster ones are real play
+export const SLICE = 1 / 30;     // s; slow frames (3-5 fps phones, software rendering) are integrated in slices this long
 
 export type Gait = 'idle' | 'walk' | 'run';
 export type MoveInput = {x: number; z: number; run: boolean};
@@ -21,8 +23,17 @@ export function gaitFor(speed: number): Gait {
   return speed > (WALK_SPEED + RUN_SPEED) / 2 ? 'run' : 'walk';
 }
 
+/** Advances by dt seconds of real time. Slow frames are integrated in SLICE steps so walking speed does not
+ * depend on frame rate; a stall longer than MAX_FRAME is clamped to MAX_STEP so the explorer never jumps. */
 export function stepLocomotion(m: SanctuaryManifest, s: Locomotion, input: MoveInput, dt: number): Locomotion {
-  const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), MAX_STEP) : 0;
+  const d = Number.isFinite(dt) ? Math.max(dt, 0) : 0;
+  let left = d > MAX_FRAME ? MAX_STEP : d, state = s;
+  if (left <= SLICE) return stepOnce(m, s, input, left);
+  while (left > 1e-9) { const t = Math.min(left, SLICE); state = stepOnce(m, state, input, t); left -= t; }
+  return state;
+}
+
+function stepOnce(m: SanctuaryManifest, s: Locomotion, input: MoveInput, t: number): Locomotion {
   let ix = Number.isFinite(input.x) ? input.x : 0, iz = Number.isFinite(input.z) ? input.z : 0;
   const length = Math.hypot(ix, iz);
   if (length > 1) { ix /= length; iz /= length; }

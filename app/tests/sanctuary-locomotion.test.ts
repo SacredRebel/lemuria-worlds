@@ -79,3 +79,17 @@ describe('Sanctuary performance budget',()=>{
   expect(readFileSync('../assets/export/worlds/lemurian-sanctuary/sanctuary.glb').length).toBeLessThan(3_500_000);
  });
 });
+
+describe('frame-rate independence', () => {
+  // Phones and software renderers can run at 3-5 fps; the explorer must still walk at walking pace.
+  it('covers the same ground at 5 fps as at 60 fps, and still clamps a stall', async () => {
+    const {stepLocomotion, restingLocomotion, MAX_STEP} = await import('../src/worlds/sanctuary/sanctuary-locomotion');
+    const open = {schema: 't', id: 't', provenance: 't', spawn: {x: 0, z: 0}, bounds: {minX: -100, maxX: 100, minZ: -100, maxZ: 100}, colliders: [], portals: [], gathering: [], lighting: {hemisphere: {sky: '#fff', ground: '#000', intensity: 1}, sun: {position: [0, 1, 0] as [number, number, number], intensity: 1}}};
+    const run = (fps: number, seconds: number) => { let s = restingLocomotion({x: 0, z: 0}); for (let i = 0; i < fps * seconds; i++) s = stepLocomotion(open, s, {x: 0, z: -1, run: false}, 1 / fps); return -s.position.z; };
+    const fast = run(60, 2), slow = run(5, 2);
+    expect(fast).toBeGreaterThan(3.5);
+    expect(Math.abs(fast - slow)).toBeLessThan(0.1);
+    const gap = -stepLocomotion(open, {position: {x: 0, z: 0}, velocity: {x: 0, z: -2.2}, gait: 'walk'}, {x: 0, z: -1, run: false}, 30).position.z;
+    expect(gap).toBeLessThanOrEqual(2.2 * MAX_STEP + 1e-9);
+  });
+});
