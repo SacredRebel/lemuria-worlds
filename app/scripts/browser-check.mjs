@@ -1,6 +1,8 @@
 // Browser acceptance for Lemuria Worlds: serves the built app, loads every world at 390 px and
 // desktop, checks the avatar model loads, and proves two travelers see each other in a room.
 // Usage (after `npm run assets && npm run build`): node scripts/browser-check.mjs
+// LEMURIA_BASE_URL=https://lemuria-worlds.vercel.app runs the same acceptance against a deployment
+// (no local server). Every asset check then goes over HTTP to that deployment.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize} from 'node:path';
@@ -12,7 +14,9 @@ const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
 mkdirSync(out, {recursive: true});
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain'};
-const server = createServer((req, res) => {
+const remote = process.env.LEMURIA_BASE_URL?.replace(/\/+$/, '');
+const base = remote || 'http://localhost:4173';
+const server = remote ? null : createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   let file = normalize(join(dist, decodeURIComponent(url.pathname)));
   if (!file.startsWith(dist + '/') || !existsSync(file) || statSync(file).isDirectory()) {
@@ -23,22 +27,30 @@ const server = createServer((req, res) => {
   res.end(readFileSync(file));
 }).listen(4173);
 
-const results = {pages: [], multiplayer: null, avatar: null, errors: []};
+const results = {base, pages: [], multiplayer: null, avatar: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const routes = [['home', '/'], ['sanctuary', '/sanctuary'], ['seven-worlds', '/worlds'], ['avatar', '/avatar'], ['portal', '/portal'], ['regenerate', '/regenerate'], ['black-mountain', '/worlds/black-mountain'], ['future-earth', '/worlds/future-earth'], ['builder', '/builder'], ['activities', '/activities'], ['build-future-earth', '/build-future-earth']];
 const ignorable = (t) => /GPU stall due to ReadPixels/i.test(t);
 const worlds = JSON.parse(readFileSync(join(app, 'src/worlds/seven-worlds/data/seven-worlds.v1.json'), 'utf8')).worlds;
 const clips = ['Idle','Walk','Run','Wave','HeartGreeting','Meditation','Dance','Sit','Speak','Gesture','Listen','Smile','Blink'];
 const avatarNames = ['feminine','masculine'];
-function validateAvatar(id) {
-  const bytes = readFileSync(join(dist, 'assets/avatars/lemurian-linen-' + id + '.glb'));
-  assert.equal(bytes.readUInt32LE(0), 0x46546c67); assert.equal(bytes.readUInt32LE(4), 2); assert.equal(bytes.readUInt32LE(8), bytes.length);
+// Download each human GLB exactly as the browser would and reject anything that is not a valid
+// binary glTF 2.0 human (an SPA fallback returns index.html with status 200).
+async function validateAvatar(id) {
+  const url = base + '/assets/avatars/lemurian-linen-' + id + '.glb';
+  const response = await fetch(url, {cache: 'no-store'});
+  assert.equal(response.status, 200, url + ' status');
+  const type = response.headers.get('content-type') ?? '';
+  assert.ok(!/text\/html/i.test(type), url + ' returned HTML (' + type + '), not a GLB');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  assert.ok(bytes.length > 20 && !/^\s*</.test(bytes.subarray(0, 64).toString('latin1')), url + ' body is HTML, not a GLB');
+  assert.equal(bytes.readUInt32LE(0), 0x46546c67, url + ' missing glTF magic'); assert.equal(bytes.readUInt32LE(4), 2); assert.equal(bytes.readUInt32LE(8), bytes.length);
   assert.equal(bytes.readUInt32LE(16), 0x4e4f534a);
   const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
   assert.deepEqual(gltf.animations.map(a => a.name).sort(), [...clips].sort());
   assert.ok(gltf.skins?.some(s => s.joints.length === 80), id + ' missing human rig');
   for (const clip of gltf.animations) assert.ok(clip.channels.length && clip.samplers.length, clip.name);
-  return {id, clips: gltf.animations.map(a => a.name), bytes: bytes.length};
+  return {id, url, contentType: type, clips: gltf.animations.map(a => a.name), bytes: bytes.length};
 }
 async function observeClip(page, model, clip) {
   await page.waitForFunction(({model,clip}) => {
@@ -110,12 +122,13 @@ async function open(context, path, label, errors) {
   });
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); if (/\.glb(?:\?|$)/i.test(r.url()) && !/model\/gltf-binary|application\/octet-stream/i.test(r.headers()['content-type'] ?? '')) errors.push(label + ' invalid GLB response'); });
   page.on('requestfailed', (r) => { if (!/ERR_ABORTED/.test(r.failure()?.errorText ?? '')) errors.push(label + ' request failed: ' + new URL(r.url()).pathname); });
-  await page.goto('http://localhost:4173' + path, {waitUntil: 'networkidle', timeout: 60000});
+  await page.goto(base + path, {waitUntil: 'networkidle', timeout: 60000});
   return page;
 }
 
 try {
-  results.avatarFiles = avatarNames.map(validateAvatar);
+  results.avatarFiles = [];
+  for (const id of avatarNames) results.avatarFiles.push(await validateAvatar(id));
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
     for (const [name, path] of routes) {
@@ -170,7 +183,7 @@ try {
       const worldCanvas = await observeAvatar(page, model);
       await worldCanvas.screenshot({path: join(out, 'desktop-sanctuary-avatar-' + id + '.png')});
       parity.push({id,studio:model,sanctuary:await worldCanvas.getAttribute('data-rendered-avatar')});
-      await page.goto('http://localhost:4173/avatar', {waitUntil:'networkidle'});
+      await page.goto(base + '/avatar', {waitUntil:'networkidle'});
       await status.filter({hasText:model}).waitFor({timeout:60000});
     }
     // Failed download must leave the last successfully loaded look intact.
@@ -381,7 +394,7 @@ try {
   results.errors.push('check failed: ' + (e instanceof Error ? e.message : String(e)));
 } finally {
   await browser.close();
-  server.close();
+  server?.close();
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
