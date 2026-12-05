@@ -5,6 +5,17 @@ import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 
 export type PlugConfig = {url: string; publicKey: string; playgroundOrigin: string | null};
 
+// Navigation is independently configurable; a guest return link must not require a database.
+export function readPlaygroundOrigin(env: Record<string, string | undefined>): string | null {
+  const raw = env.VITE_PLAYGROUND_ORIGIN?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' && parsed.origin === raw && !parsed.username && !parsed.password) return parsed.origin;
+  } catch { /* invalid origin */ }
+  throw Error('VITE_PLAYGROUND_ORIGIN must be an https origin');
+}
+export const playgroundOrigin = readPlaygroundOrigin(import.meta.env as Record<string, string | undefined>);
 export function readPlugConfig(env: Record<string, string | undefined>): PlugConfig | null {
   const url = env.VITE_PLAYGROUND_SUPABASE_URL?.trim();
   const publicKey = env.VITE_PLAYGROUND_SUPABASE_ANON_KEY?.trim();
@@ -21,8 +32,7 @@ export function readPlugConfig(env: Record<string, string | undefined>): PlugCon
       if (claims?.role !== 'anon') throw Error();
     } catch { throw Error('Only the publishable key may be used in the browser'); }
   }
-  const origin = env.VITE_PLAYGROUND_ORIGIN?.trim() || null;
-  if (origin && !/^https:\/\/[a-z0-9.-]+$/.test(origin)) throw Error('VITE_PLAYGROUND_ORIGIN must be an https origin');
+  const origin = readPlaygroundOrigin(env);
   return {url, publicKey, playgroundOrigin: origin};
 }
 

@@ -1,9 +1,9 @@
 // Plug 3 — Missions and contribution run on Playground's engine.
 // Lemuria never accepts, reviews or scores missions itself; it links to Playground's mission pages.
-import {plugConfig, playground} from './playground-auth';
+import {playgroundOrigin, playground} from './playground-auth';
 
 const missionId = /^[a-z]+-\d{2}$/;
-export function missionUrl(id: string, version = 1, origin: string | null = plugConfig?.playgroundOrigin ?? null): string | null {
+export function missionUrl(id: string, version = 1, origin: string | null = playgroundOrigin): string | null {
   if (!missionId.test(id) || !Number.isInteger(version) || version < 1) return null;
   if (!origin) return null;
   return `${origin}/missions/${id}?version=${version}`;

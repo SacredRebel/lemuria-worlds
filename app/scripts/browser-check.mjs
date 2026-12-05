@@ -129,6 +129,20 @@ async function open(context, path, label, errors) {
 try {
   results.avatarFiles = [];
   for (const id of avatarNames) results.avatarFiles.push(await validateAvatar(id));
+  if(process.env.LEMURIA_PR_FEATURES!=='skip'){
+    const context=await browser.newContext({viewport:{width:390,height:844}});
+    const errors=[];
+    const card={v:1,body:'aarav',colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
+    const hash='#character='+Buffer.from(JSON.stringify(card)).toString('base64url');
+    const page=await open(context,'/sanctuary'+hash,'portable body',errors);
+    await observeAvatar(page,'lemurian-linen-masculine.glb');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('lemuria-look-v1')),null,'incoming card must not persist as a local look');
+    await page.screenshot({path:join(out,'mobile-390-portable-body.png')});
+    settleContextLoss(page);
+    results.errors.push(...errors);
+    results.portableBody=true;
+    await context.close();
+  }
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
     for (const [name, path] of routes) {
@@ -337,10 +351,17 @@ try {
       await waitQuest('Keep regenerating');
       await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
       const back = page.getByRole('link', {name: 'Return to Playground', exact: true});
-      const href = await back.getAttribute('href');
-      await back.click();
-      if (href.startsWith('/')) await page.getByRole('heading', {name: 'This page is on Playground'}).waitFor({timeout: 30000});
-      else await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      let href = null;
+      if (await back.count()) {
+        href = await back.getAttribute('href');
+        assert.ok(href && href.startsWith('https://'), 'Return must be an approved external origin');
+        await back.click();
+        await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      } else {
+        await page.getByText(/Playground return is unavailable until its address is configured/).waitFor();
+        await page.getByRole('link',{name:'Back to Lemuria',exact:true}).click();
+        await page.getByRole('heading',{name:'Enter the worlds of Lemuria'}).waitFor();
+      }
       await shot('return-to-playground');
       results.journey = {chapters: 7, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
     } catch (e) {
