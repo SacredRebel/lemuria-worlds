@@ -27,3 +27,8 @@ export function onlineStatusText(flag: string | undefined, configured: boolean, 
   if (!signedIn) return 'Sign in with Playground and receive room access to join online rooms.';
   return 'Online rooms available to members with room access.';
 }
+
+/** Microphone access is only available in an explicitly enabled loopback test build. */
+export function localVoiceAllowed(hostname:string, flag:string|undefined):boolean {
+  return flag==='true' && ['localhost','127.0.0.1','[::1]'].includes(hostname);
+}
