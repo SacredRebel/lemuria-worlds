@@ -1,4 +1,4 @@
-# Status: Lemuria Worlds (4 December 2026 PST)
+# Status: Lemuria Worlds (5 December 2026 PST)
 
 **W-01 is complete. Move done at `ff9c410b49e7b264853b3a11557c288e7d555faf`.** Mark's Claude owns this repository from that commit on (AGENTS.md → Ownership). Live at https://lemuria-worlds.vercel.app (Vercel production of `main`).
 
@@ -26,6 +26,14 @@ CI run [47435024975](https://github.com/SacredRebel/lemuria-worlds/actions/runs/
 
 ## In progress: L-06 connected community (`worlds/L-06-community`)
 Community page, hardened sign-in, portable card, membership, missions and progress from Playground, remote looks and gestures, peer mute and honest reports in the local preview. Online rooms stay off behind the recorded security acceptance. Dependencies with owners and acceptance: HANDOFF.md, 4 December 2026 L-06 entry.
+
+**MW-05 local Community Circle (5 December 2026).** Branch reconciled with `main` at `0d794cc` (L-07 spatial XR merged); merge commit `14fb28f` branch CI [47571495558](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571495558) green including XR acceptance. Local preview changes at `447f842`, branch CI [47573293329](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47573293329) green: typecheck, 45 test files (193 passed, 1 skipped), build, browser and XR acceptance; screenshot artifact 15955557512.
+- Per-sender sequence numbers on every local event; replayed, duplicated and reordered deliveries are dropped. Chat keeps message-id dedup.
+- Local names come from the sender's random id, so a tab cannot pose under another name. People cards say "Local preview · this browser only"; online cards say "Authorized member · server-confirmed".
+- Departure: leaving or closing a tab sends a goodbye (`pagehide`), with nothing re-announced afterwards. A hidden tab shows as away for up to 70 s instead of flickering out. A silent tab expires after 6 s.
+- Blocks last for the page session through leave and rejoin, and reset on account change.
+- Two-tab browser evidence (desktop Chromium, local synthetic build): chat ordered both ways, a replayed and an unsequenced duplicate each shown once, wave and heart greeting delivered, movement observed both ways (0.8 and 1.6 world units), presence label, leave seen in 6 ms, rejoin, block survives rejoin, closed tab removed in 1.7 s. Consent voice with a fake device (not a real call) still passes.
+- Not done here: authenticated A/B/X, revocation, rate-limit and reconnect tests against a disposable backend. Neither the stack nor the server migration is reachable from this lane's environment. Online rooms and voice stay off. Reports from the local preview are not sent anywhere, and the UI says so.
 
 ## Not verified
 Physical phones and headsets, XR sessions, live sign-in with Playground (BLOCKERS P4/P8), online rooms and voice. The 390 px checks are a mobile browser viewport in Chromium, not a device.
