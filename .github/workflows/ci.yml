@@ -43,6 +43,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Browser acceptance (desktop + 390 px, avatar, two-traveler room)
         run: npm run check:browser
+      # L-07: real WorldXR/three.js/stage code against a scripted WebXR runtime (scripts/xr-emulator.js).
+      # Browser-verifiable only; physical headset and phone acceptance is a separate manual procedure.
+      # PR-only on purpose: the production job tests the already-deployed build.
+      - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
+        run: npm run check:xr
       # Public repository: never upload the built application, logs, browser profiles or traces.
       # Screenshot publication requires explicit owner approval of generated assets (BLOCKERS P6).
       # Browser acceptance uses a local synthetic fixture and no hosted credentials.
