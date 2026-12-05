@@ -656,8 +656,9 @@ try {
     const context = await voiceBrowser.newContext({viewport: {width: 1366, height: 900}, permissions: ['microphone']});
     await context.addInitScript(() => {
       const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-      window.__mics = []; window.__micMode = 'ok';
+      window.__mics = []; window.__micMode = 'ok'; window.__micRequests = 0;
       navigator.mediaDevices.getUserMedia = async (c) => {
+        window.__micRequests++;
         if (window.__micMode === 'deny') throw new DOMException('Simulated denial', 'NotAllowedError');
         if (window.__micMode === 'delay') await new Promise(r => setTimeout(r, 3000));
         const s = await real(c); window.__mics.push(s); return s;
@@ -682,14 +683,19 @@ try {
       const [a, b] = pages;
       const invite = async () => { await click(a, panel(a).getByRole('button', {name: 'Voice invite'}).first()); await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'})); };
       // 1. Consent on both ends, connect, mute/unmute, end.
+      assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
+      assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
       await invite();
+      assert.equal(await a.evaluate(()=>window.__micRequests),0,'inviter has not consented to mic yet');
       await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
       await status(a, 'Voice connected'); await status(b, 'Voice connected');
       assert.ok((await tracks(a)).some(t => t.state === 'live') && (await tracks(b)).some(t => t.state === 'live'), 'live microphone tracks');
       await click(a, panel(a).getByRole('button', {name: 'Mute', exact: true}));
-      assert.ok((await tracks(a)).filter(t => t.state === 'live').every(t => !t.enabled), 'muted track disabled');
+      const mutedTracks=(await tracks(a)).filter(t=>t.state==='live');
+      assert.ok(mutedTracks.length>0 && mutedTracks.every(t=>!t.enabled), 'muted live track disabled');
       await click(a, panel(a).getByRole('button', {name: 'Unmute', exact: true}));
-      assert.ok((await tracks(a)).filter(t => t.state === 'live').every(t => t.enabled), 'unmuted track enabled');
+      const unmutedTracks=(await tracks(a)).filter(t=>t.state==='live');
+      assert.ok(unmutedTracks.length>0 && unmutedTracks.every(t=>t.enabled), 'unmuted live track enabled');
       await a.screenshot({path: join(out, 'desktop-voice-connected-a.png')});
       await click(a, panel(a).getByRole('button', {name: 'End / decline voice'}));
       await status(a, 'Voice off'); await status(b, /^Voice (off|ended)$/);
@@ -706,17 +712,17 @@ try {
       await b.evaluate(() => { window.__micMode = 'delay'; window.__mics = []; });
       await invite();
       await click(b, panel(b).getByRole('button', {name: 'End / decline voice'}));
-      await b.waitForTimeout(3600);
-      assert.ok((await tracks(b)).every(t => t.state === 'ended'), 'late microphone released');
+      await b.waitForFunction(()=>window.__mics.length>0&&window.__mics.every(s=>s.getTracks().length>0&&s.getTracks().every(t=>t.readyState==='ended')),null,{timeout:15000});
       await status(b, /^(Voice off|Call cancelled)$/);
       voice.cancelledDuringPermission = true;
       // 4. Leaving the room ends voice and releases tracks.
       await b.evaluate(() => { window.__micMode = 'ok'; });
       await invite();
       await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
-      await status(a, 'Voice connected');
+      await status(a, 'Voice connected'); await status(b,'Voice connected');
       await click(b, panel(b).getByRole('button', {name: 'Leave social room'}));
       await a.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 15000});
+      await b.waitForFunction(()=>window.__mics.length>0&&window.__mics.every(s=>s.getTracks().every(t=>t.readyState==='ended')),null,{timeout:15000});
       voice.endsOnLeave = true;
       results.voice = {...voice, media: 'Chromium fake device; simulated denial; not a real call', errors};
     } catch (e) {
