@@ -1,7 +1,7 @@
 {
   "schema": "lemuria-world-asset/v1",
   "id": "lemurian-sanctuary",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "provenance": "fictional concept; not surveyed or entitled land",
   "units": "meters",
   "up": "Y",
@@ -553,6 +553,85 @@
     },
     {
       "kind": "circle",
+      "x": -2.45,
+      "z": 18.4,
+      "r": 0.88
+    },
+    {
+      "kind": "circle",
+      "x": 2.45,
+      "z": 18.4,
+      "r": 0.88
+    },
+    {
+      "kind": "box",
+      "x": -4.1,
+      "z": 20,
+      "w": 0.55,
+      "d": 2.3
+    },
+    {
+      "kind": "box",
+      "x": 4.1,
+      "z": 20,
+      "w": 0.55,
+      "d": 2.3
+    },
+    {
+      "kind": "circle",
+      "x": -4,
+      "z": 22.6,
+      "r": 0.68
+    },
+    {
+      "kind": "circle",
+      "x": 4,
+      "z": 22.6,
+      "r": 0.68
+    },
+    {
+      "kind": "circle",
+      "x": -3.5,
+      "z": 16.7,
+      "r": 0.68
+    },
+    {
+      "kind": "box",
+      "x": -4.2,
+      "z": 28.2,
+      "w": 0.42,
+      "d": 0.42
+    },
+    {
+      "kind": "box",
+      "x": 4.2,
+      "z": 28.2,
+      "w": 0.42,
+      "d": 0.42
+    },
+    {
+      "kind": "box",
+      "x": -3.55,
+      "z": 24.95,
+      "w": 0.42,
+      "d": 0.42
+    },
+    {
+      "kind": "box",
+      "x": 3.55,
+      "z": 24.95,
+      "w": 0.42,
+      "d": 0.42
+    },
+    {
+      "kind": "box",
+      "x": -3.3,
+      "z": 26.5,
+      "w": 1.25,
+      "d": 1.25
+    },
+    {
+      "kind": "circle",
       "x": 28.985256785692595,
       "z": 1.0433313776481727,
       "r": 0.38
@@ -1013,6 +1092,12 @@
     },
     {
       "kind": "circle",
+      "x": -3.5,
+      "z": 16.7,
+      "r": 1
+    },
+    {
+      "kind": "circle",
       "x": 28.985256785692595,
       "z": 1.0433313776481727,
       "r": 3.992835843
@@ -1345,6 +1430,20 @@
       "action": "Meditation",
       "x": 2.771281292,
       "z": -14.6
+    },
+    {
+      "id": "arrival-bench-west",
+      "label": "the arrival court bench",
+      "action": "Sit",
+      "x": -3.4,
+      "z": 20
+    },
+    {
+      "id": "arrival-bench-east",
+      "label": "the arrival court bench",
+      "action": "Sit",
+      "x": 3.4,
+      "z": 20
     }
   ],
   "lighting": {
@@ -1363,12 +1462,12 @@
     }
   },
   "stats": {
-    "triangles": 41354,
+    "triangles": 48988,
     "meshPrimitives": 18,
     "drawCalls": 18,
-    "vertices": 73909,
+    "vertices": 85061,
     "indexed": true,
-    "bufferBytes": 2738588,
+    "bufferBytes": 3096648,
     "embeddedTextures": 24,
     "textureResolution": 128
   },

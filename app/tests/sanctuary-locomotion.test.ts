@@ -70,6 +70,35 @@ describe('village navigation, destinations and seats',()=>{
  });
 });
 
+describe('arrival plaza (L-03)',()=>{
+ it('keeps a level, unobstructed walk from the forecourt through the gateway into the court',()=>{
+  expect(canWalk(m,m.spawn)).toBe(true);
+  // 4.0 m between the pier plinths; less the walker radius on each side, 3.3 m of it is walkable.
+  for(let x=-1.6;x<=1.6001;x+=.1)expect(canWalk(m,{x,z:24}),'gateway x='+x.toFixed(1)).toBe(true);
+  for(const x of [-1.6,0,1.6])expect(clearLine(m,{x,z:26.8},{x,z:22.2}),'straight line through the gate at x='+x).toBe(true);
+  expect(canWalk(m,{x:-2.45,z:24})).toBe(false);expect(canWalk(m,{x:2.45,z:24})).toBe(false);
+ });
+ it('leaves the main axis clear from arrival to the Community Circle, with the twin basins either side',()=>{
+  expect(clearLine(m,m.spawn,{x:0,z:13.5})).toBe(true);
+  for(const x of [-1.15,1.15])expect(clearLine(m,{x,z:23},{x,z:15}),'axis edge x='+x).toBe(true);
+  for(const x of [-2.45,2.45])expect(canWalk(m,{x,z:18.4}),'basin x='+x).toBe(false);
+  let s=restingLocomotion(m.spawn);s=run(s,{x:0,z:-1,run:false},3);
+  expect(s.position.z).toBeLessThan(m.spawn.z-WALK_SPEED*2);
+ });
+ it('offers both arrival benches, each reachable on foot and resolvable as the nearest seat',()=>{
+  for(const id of ['arrival-bench-west','arrival-bench-east']){
+   const s=m.seats!.find(v=>v.id===id)!;expect(s,id).toBeDefined();expect(s.action).toBe('Sit');
+   let st=restingLocomotion(m.spawn),path=planPath(m,m.spawn,s),t=0;
+   while(t<30&&(path.length||st.gait!=='idle')){const g=steer(st.position,path);path=g.path;st=stepLocomotion(m,st,g.input,1/30);t+=1/30}
+   expect(nearestSeat(m,st.position)?.id,id).toBe(id);
+  }
+ });
+ it('lets the explorer stand at the village map table and both lanes leave the court open',()=>{
+  expect(canWalk(m,{x:-2.3,z:26.5})).toBe(true);expect(canWalk(m,{x:-3.3,z:26.5})).toBe(false);
+  expect(clearLine(m,{x:2,z:16},{x:8,z:16})).toBe(true);expect(clearLine(m,{x:-1,z:14},{x:-8,z:14})).toBe(true);
+ });
+});
+
 describe('Sanctuary performance budget',()=>{
  it('stays within draw-call, triangle and download budgets',()=>{
   const stats=(m as unknown as {stats:{drawCalls:number;triangles:number;indexed:boolean}}).stats;
