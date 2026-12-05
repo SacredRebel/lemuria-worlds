@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {onlineRoomsAvailable} from './realtime';
+import {localVoiceAllowed} from './online-gate';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {shouldAnnounce,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
@@ -11,20 +12,20 @@ type Line={id:string;from?:string;name:string;text:string;scope:ChatScope;at:num
 type Send=(e:RoomEvent)=>void;
 export function useSocialWorld(room:string,position:Position,enabled:boolean,online:boolean){
  // Voice remains restricted to loopback testing pending independent acceptance.
- const voiceAvailable=typeof window!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
- const {session}=useIdentity();const uid=session?.user.id;const remote=useAuthorizedWorld(room,position,enabled&&online,uid);
+ const voiceAvailable=typeof window!=='undefined'&&localVoiceAllowed(window.location.hostname,import.meta.env.VITE_LOCAL_VOICE_TEST);
+ const {session}=useIdentity();const uid=session?.user.id;const scope=enabled&&!online?JSON.stringify([room,uid??null]):'';const [localScope,setLocalScope]=useState('');const visible=Boolean(scope&&scope===localScope);const remote=useAuthorizedWorld(room,position,enabled&&online,uid);
  const {model}=useHumanAvatar();const look:SharedLook|undefined=(sharedLooks as readonly unknown[]).includes(model?.lookId)?model!.lookId as SharedLook:undefined;const lookRef=useRef(look);lookRef.current=look;
  const limiter=useRef(createLimiter(30,20)),lastGesture=useRef(0);const [mutedPeers,setMutedPeers]=useState<string[]>([]),mutedRef=useRef<string[]>([]);mutedRef.current=mutedPeers;const [myGesture,setMyGesture]=useState<{name:GestureName;at:number}|null>(null);
  const [id]=useState(()=>crypto.randomUUID()),[peers,setPeers]=useState<Peer[]>([]),[lines,setLines]=useState<Line[]>([]),[status,setStatus]=useState('Solo'),[blocked,setBlocked]=useState<string[]>([]);
  const [invite,setInvite]=useState<string|null>(null),[partner,setPartner]=useState<string|null>(null),[voiceStatus,setVoiceStatus]=useState('Voice off');
  const [muted,setMuted]=useState(false),[connected,setConnected]=useState(false);const incomingChat=useRef(new Map<string,number>());
  const send=useRef<Send|null>(null),latest=useRef(position),peersRef=useRef<Peer[]>([]),blocks=useRef<string[]>([]),lastChat=useRef(0);
- const pc=useRef<RTCPeerConnection|null>(null),stream=useRef<MediaStream|null>(null),audio=useRef<HTMLAudioElement|null>(null),target=useRef<string|null>(null),pending=useRef<string|null>(null),invitedAt=useRef(0),generation=useRef(0),ice=useRef<RTCIceCandidateInit[]>([]);
+ const direction=useRef<'incoming'|'outgoing'|null>(null);const pc=useRef<RTCPeerConnection|null>(null),stream=useRef<MediaStream|null>(null),audio=useRef<HTMLAudioElement|null>(null),target=useRef<string|null>(null),pending=useRef<string|null>(null),invitedAt=useRef(0),generation=useRef(0),ice=useRef<RTCIceCandidateInit[]>([]);
  latest.current=position;blocks.current=blocked;
  const alias='Traveler '+id.slice(0,4);
  const lastSent=useRef(0),lastPos=useRef<Position|null>(null);
  function voiceEvent(to:string,signal:Extract<RoomEvent,{kind:'voice'}>['signal']){send.current?.({kind:'voice',id,to,signal})}
- function stopVoice(notify=true){offerRef.current=null;setCanConnect(false);const other=target.current||pending.current;if(other&&notify)voiceEvent(other,{type:'end'});generation.current++;target.current=null;pending.current=null;invitedAt.current=0;ice.current=[];pc.current?.close();pc.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(audio.current){audio.current.pause();audio.current.srcObject=null;audio.current=null}setPartner(null);setInvite(null);setMuted(false);setVoiceStatus('Voice off')}
+ function stopVoice(notify=true){offerRef.current=null;setCanConnect(false);const other=target.current||pending.current;if(other&&notify)voiceEvent(other,{type:'end'});generation.current++;direction.current=null;target.current=null;pending.current=null;invitedAt.current=0;ice.current=[];pc.current?.close();pc.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(audio.current){audio.current.pause();audio.current.srcObject=null;audio.current=null}setPartner(null);setInvite(null);setMuted(false);setVoiceStatus('Voice off')}
  async function prepare(other:string){
   if(!voiceAvailable||!enabled||online)throw Error('Voice is not approved for this deployment');
   if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw Error('Voice unavailable on this device');
@@ -34,8 +35,8 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   // Permission resolved after a cancel, leave, block or sign-out: release the microphone at once.
   if(token!==generation.current){mic.getTracks().forEach(t=>t.stop());throw Error('Call cancelled')}
   stream.current=mic;const conn=new RTCPeerConnection({iceServers:[]});pc.current=conn;mic.getTracks().forEach(t=>conn.addTrack(t,mic));
-  conn.onicecandidate=e=>{if(e.candidate&&target.current===other)voiceEvent(other,{type:'ice',candidate:e.candidate.toJSON()})};
-  conn.ontrack=e=>{if(token!==generation.current)return;const a=new Audio();a.srcObject=e.streams[0]??new MediaStream([e.track]);audio.current=a;const peer=peersRef.current.find(p=>p.id===other);a.volume=peer?voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z)):0;a.muted=mutedRef.current.includes(other);void a.play().catch(()=>setVoiceStatus('Audio playback blocked; reconnect to retry'))};
+  conn.onicecandidate=e=>{if(token===generation.current&&pc.current===conn&&e.candidate&&target.current===other)voiceEvent(other,{type:'ice',candidate:e.candidate.toJSON()})};
+  conn.ontrack=e=>{if(token!==generation.current)return;const a=new Audio();a.srcObject=e.streams[0]??new MediaStream([e.track]);audio.current=a;const peer=peersRef.current.find(p=>p.id===other);a.volume=peer?voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z)):0;a.muted=mutedRef.current.includes(other);void a.play().catch(()=>{if(token===generation.current&&audio.current===a)setVoiceStatus('Audio playback blocked; reconnect to retry')})};
   let lost=0;
   conn.onconnectionstatechange=()=>{if(token!==generation.current)return;const st=conn.connectionState;window.clearTimeout(lost);
    if(st==='failed'||st==='closed'){stopVoice();setVoiceStatus(st==='failed'?'Voice failed: no direct connection between these devices (no relay is configured)':'Voice ended');return}
@@ -44,21 +45,21 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
    setVoiceStatus(st==='connected'?'Voice connected':'Voice '+st)};
   return conn;
  }
- function requestVoice(other:string){if(!voiceAvailable||!enabled||online||!send.current||target.current||pending.current||!peersRef.current.some(p=>p.id===other&&nearby(latest.current,p))||blocks.current.includes(other))return;pending.current=other;invitedAt.current=Date.now();setPartner(other);setVoiceStatus('Invitation sent; waiting for consent');voiceEvent(other,{type:'invite'})}
- async function acceptVoice(){const other=pending.current;if(!other||target.current)return;setInvite(null);try{const conn=await prepare(other);const offer=await conn.createOffer();if(pc.current!==conn)return;await conn.setLocalDescription(offer);if(pc.current===conn)voiceEvent(other,{type:'offer',sdp:offer.sdp});}catch(err){if(target.current===other||pending.current===other){stopVoice();setVoiceStatus(voiceMessage(err))}}}
+ function requestVoice(other:string){if(!voiceAvailable||!enabled||online||!send.current||target.current||pending.current||!peersRef.current.some(p=>p.id===other&&nearby(latest.current,p))||blocks.current.includes(other))return;direction.current='outgoing';pending.current=other;invitedAt.current=Date.now();setPartner(other);setVoiceStatus('Invitation sent; waiting for consent');voiceEvent(other,{type:'invite'})}
+ async function acceptVoice(){const other=pending.current;if(!other||target.current||direction.current!=='incoming')return;setInvite(null);const preparing=prepare(other);const token=generation.current;try{const conn=await preparing;const offer=await conn.createOffer();if(pc.current!==conn)return;await conn.setLocalDescription(offer);if(pc.current===conn)voiceEvent(other,{type:'offer',sdp:offer.sdp});}catch(err){if(token===generation.current&&(target.current===other||pending.current===other)){stopVoice();setVoiceStatus(voiceMessage(err))}}}
  async function handleVoice(e:Extract<RoomEvent,{kind:'voice'}>){
   if(!voiceAvailable||!enabled||online||e.to!==id||blocks.current.includes(e.id))return;const s=e.signal;
-  if(s.type==='invite'){if(target.current||pending.current||!peersRef.current.some(p=>p.id===e.id&&nearby(latest.current,p)))return;pending.current=e.id;invitedAt.current=Date.now();setPartner(e.id);setInvite(e.id);setVoiceStatus('Voice invitation');return}
+  if(s.type==='invite'){if(target.current||!peersRef.current.some(p=>p.id===e.id&&nearby(latest.current,p)))return;if(pending.current){if(pending.current!==e.id||direction.current!=='outgoing'||id<e.id)return;stopVoice(false)}direction.current='incoming';pending.current=e.id;invitedAt.current=Date.now();setPartner(e.id);setInvite(e.id);setVoiceStatus('Voice invitation');return}
   if(e.id!==target.current&&e.id!==pending.current)return;
   if(s.type==='end'||s.type==='decline'){stopVoice(false);return}
   // The inviter must explicitly enable the microphone after the other party accepts.
-  if(s.type==='offer'&&s.sdp&&!pc.current){setVoiceStatus('Peer accepted — enable microphone to connect');offerRef.current={other:e.id,sdp:s.sdp};return}
+  if(s.type==='offer'&&s.sdp&&!pc.current&&direction.current==='outgoing'){setVoiceStatus('Peer accepted — enable microphone to connect');offerRef.current={other:e.id,sdp:s.sdp};return}
   if(s.type==='ice'&&s.candidate){if(ice.current.length>=64)return;if(pc.current?.remoteDescription)await pc.current.addIceCandidate(s.candidate);else ice.current.push(s.candidate);return}
-  if(s.type==='answer'&&s.sdp&&pc.current&&!pc.current.remoteDescription){const conn=pc.current;await conn.setRemoteDescription({type:'answer',sdp:s.sdp});if(pc.current!==conn)return;for(const c of ice.current.splice(0))if(pc.current===conn)await conn.addIceCandidate(c)}
+  if(s.type==='answer'&&s.sdp&&pc.current&&!pc.current.remoteDescription&&direction.current==='incoming'){const conn=pc.current;await conn.setRemoteDescription({type:'answer',sdp:s.sdp});if(pc.current!==conn)return;for(const c of ice.current.splice(0))if(pc.current===conn)await conn.addIceCandidate(c)}
  }
  const offerRef=useRef<{other:string;sdp:string}|null>(null);
  const [canConnect,setCanConnect]=useState(false);
- async function connectVoice(){const offer=offerRef.current;offerRef.current=null;setCanConnect(false);if(!offer||pending.current!==offer.other)return;try{const conn=await prepare(offer.other);await conn.setRemoteDescription({type:'offer',sdp:offer.sdp});for(const c of ice.current.splice(0))await conn.addIceCandidate(c);if(pc.current!==conn)return;const answer=await conn.createAnswer();if(pc.current!==conn)return;await conn.setLocalDescription(answer);if(pc.current===conn)voiceEvent(offer.other,{type:'answer',sdp:answer.sdp})}catch(err){if(target.current===offer.other||pending.current===offer.other){stopVoice();setVoiceStatus(voiceMessage(err))}}}
+ async function connectVoice(){const offer=offerRef.current;offerRef.current=null;setCanConnect(false);if(!offer||pending.current!==offer.other||direction.current!=='outgoing')return;const preparing=prepare(offer.other);const token=generation.current;try{const conn=await preparing;await conn.setRemoteDescription({type:'offer',sdp:offer.sdp});for(const c of ice.current.splice(0))await conn.addIceCandidate(c);if(pc.current!==conn)return;const answer=await conn.createAnswer();if(pc.current!==conn)return;await conn.setLocalDescription(answer);if(pc.current===conn)voiceEvent(offer.other,{type:'answer',sdp:answer.sdp})}catch(err){if(token===generation.current&&(target.current===offer.other||pending.current===offer.other)){stopVoice();setVoiceStatus(voiceMessage(err))}}}
  const receive=useRef<(v:unknown)=>void>(()=>{});
  receive.current=(raw)=>{const e=parseRoomEvent(raw);if(!e||e.id===id||blocks.current.includes(e.id)||!limiter.current(e.id,Date.now()))return;
   if(e.kind==='gesture'){const known=peersRef.current.find(x=>x.id===e.id);if(!known)return;const next=peersRef.current.map(x=>x.id===e.id?{...x,gesture:e.gesture,gestureAt:Date.now()}:x);peersRef.current=next;setPeers(next);return}
@@ -67,10 +68,10 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   else if(e.kind==='chat'){const p=peersRef.current.find(x=>x.id===e.id);const now=Date.now();
    // Logical dedup by message id: a duplicate delivery never shows twice. Sender id is kept for block/filter.
    if(p&&canDisplayChat(e.scope,latest.current,p)&&!incomingChat.current.has(e.mid)){incomingChat.current.set(e.mid,now);if(incomingChat.current.size>256)incomingChat.current.delete(incomingChat.current.keys().next().value!);setLines(v=>[...v,{id:e.mid,from:e.id,name:p.name,text:e.text,scope:e.scope??'nearby',at:now}].slice(-80))}}
-  else void handleVoice(e).then(()=>setCanConnect(Boolean(offerRef.current))).catch(()=>stopVoice());
+  else {const handling=handleVoice(e);const token=generation.current;void handling.then(()=>{if(token===generation.current)setCanConnect(Boolean(offerRef.current))}).catch(()=>{if(token===generation.current)stopVoice()})}
  };
  useEffect(()=>{
-  setConnected(false);incomingChat.current.clear();setMutedPeers([]);mutedRef.current=[];setMyGesture(null);limiter.current=createLimiter(30,20);setPeers([]);peersRef.current=[];setLines([]);setBlocked([]);blocks.current=[];setCanConnect(false);offerRef.current=null;stopVoice(false);
+  setLocalScope(scope);setConnected(false);incomingChat.current.clear();setMutedPeers([]);mutedRef.current=[];setMyGesture(null);limiter.current=createLimiter(30,20);setPeers([]);peersRef.current=[];setLines([]);setBlocked([]);blocks.current=[];setCanConnect(false);offerRef.current=null;stopVoice(false);
   if(!enabled||online){setStatus('Solo');return}
   let alive=true,cleanup=()=>{};const announce=()=>{lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current,...(lookRef.current?{look:lookRef.current}:{})})};
   {
@@ -89,5 +90,5 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  function mutePeer(other:string){const next=mutedRef.current.includes(other)?mutedRef.current.filter(x=>x!==other):[...mutedRef.current,other];mutedRef.current=next;setMutedPeers(next);if(audio.current&&(target.current===other))audio.current.muted=next.includes(other)}
  function toggleMute(){const tracks=stream.current?.getAudioTracks();if(!tracks?.length)return;const next=tracks.some(t=>t.enabled);tracks.forEach(t=>{t.enabled=!next});setMuted(next)}
  if(online)return remote;
- return {peers,lines,status,alias,chat,block,report:async(_id:string,_reason:string)=>false,reportsAvailable:false,gesture,gesturesAvailable:true,myGesture,mutedPeers,mutePeer,position,voiceAvailable,invite,partner,voiceStatus:voiceAvailable?voiceStatus:'Voice unavailable pending independent security acceptance',muted,toggleMute,connected,requestVoice,acceptVoice,connectVoice,canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:peers.filter(p=>nearby(position,p)),onlineAvailable:onlineRoomsAvailable(Boolean(uid))};
+ return {peers:visible?peers:[],lines:visible?lines:[],status:visible?status:'Solo',alias,chat,block,report:async(_id:string,_reason:string)=>false,reportsAvailable:false,gesture,gesturesAvailable:true,myGesture:visible?myGesture:null,mutedPeers:visible?mutedPeers:[],mutePeer,position,voiceAvailable:voiceAvailable&&visible,invite:visible?invite:null,partner:visible?partner:null,voiceStatus:voiceAvailable?(visible?voiceStatus:'Voice off'):'Voice unavailable pending independent security acceptance',muted:visible&&muted,toggleMute,connected:visible&&connected,requestVoice,acceptVoice,connectVoice,canConnect:visible&&canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:visible?peers.filter(p=>nearby(position,p)):[],onlineAvailable:onlineRoomsAvailable(Boolean(uid))};
 }
