@@ -1504,7 +1504,7 @@
   "cutaways": [
     {
       "id": "temple-roof",
-      "node": "Sanctuary / Temple roof cedar",
+      "material": "Temple roof cedar",
       "x": 0,
       "z": -13,
       "r": 7.6
