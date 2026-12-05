@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { playgroundHome } from '../../plugs/missions';
 import { Button } from '../../shared/ui/button';
 import type { Point, VillageDistrict } from './sanctuary';
 
@@ -27,24 +28,26 @@ export function useVillageStewardship() {
       return 0;
     }
   });
+  const [storageAvailable, setStorageAvailable] = useState(true);
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, String(completed));
     } catch {
-      // The player can still finish the route if storage is unavailable.
+      setStorageAvailable(false); // the route can still be finished
     }
   }, [completed]);
 
-  return { completed, advance: () => setCompleted(current => current === completed
+  return { completed, storageAvailable, advance: () => setCompleted(current => current === completed
     ? Math.min(current + 1, villageTasks.length)
     : current) };
 }
 
-export function VillageStewardship({ completed, advance, destination, position }: {
+export function VillageStewardship({ completed, advance, destination, position, storageAvailable }: {
   completed: number;
   advance: () => void;
   destination?: VillageDistrict;
   position: Point;
+  storageAvailable: boolean;
 }) {
   const task = villageTasks[completed];
   const inRange = destination && Math.hypot(destination.x - position.x, destination.z - position.z) < 2;
@@ -55,13 +58,21 @@ export function VillageStewardship({ completed, advance, destination, position }
         <h2 id="village-stewardship" className="font-semibold">Grow the community orchard</h2>
         <span className="text-sm text-muted-foreground">{completed} / {villageTasks.length} steps</span>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">Village practice · Progress saved in this browser</p>
+      <p className="mt-1 text-sm text-muted-foreground">Village practice · {storageAvailable ? 'Progress saved in this browser' : 'Browser storage is unavailable. Progress lasts until you leave this page.'}</p>
       {task && destination ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <p className="text-sm" aria-live="polite">{inRange ? `You’re at ${destination.label}.` : `Walk to the green marker at ${destination.label}.`}</p>
           <Button disabled={!inRange} onClick={advance}>{task.action}</Button>
         </div>
-      ) : !task && <p className="mt-3 text-sm font-medium" role="status">Your orchard sapling has been planted and watered.</p>}
+      ) : task ? (
+        <p className="mt-3 text-sm font-medium" role="status">This orchard step is unavailable in the current Sanctuary layout.</p>
+      ) : (
+        <div className="mt-3 space-y-3">
+          <p className="text-sm font-medium" role="status">Your orchard sapling has been planted and watered.</p>
+          <p className="text-sm text-muted-foreground">Village practice is complete. Browse soil restoration missions to find a real-world contribution. A steward must verify mission evidence before XP is awarded.</p>
+          <Button asChild variant="outline"><a href={playgroundHome + '/missions?category=soil'}>Browse soil restoration missions</a></Button>
+        </div>
+      )}
     </section>
   );
 }

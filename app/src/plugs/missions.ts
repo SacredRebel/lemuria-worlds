@@ -2,6 +2,9 @@
 // Lemuria never accepts, reviews or scores missions itself; it links to Playground's mission pages.
 import {plugConfig, playground} from './playground-auth';
 
+/** Playground's address: the configured origin, else the public deployment. */
+export const playgroundHome = plugConfig?.playgroundOrigin ?? 'https://playground-app-kappa-orpin.vercel.app';
+
 const missionId = /^[a-z]+-\d{2}$/;
 export function missionUrl(id: string, version = 1, origin: string | null = plugConfig?.playgroundOrigin ?? null): string | null {
   if (!missionId.test(id) || !Number.isInteger(version) || version < 1) return null;

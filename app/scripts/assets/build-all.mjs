@@ -35,6 +35,19 @@ step('Textured Sanctuary', () => node('build-lemurian-sanctuary.mjs'));
 step('Temple and garden', () => node('generate-lemuria-assets.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
 
+// World Portal artwork (Mark's, from the public playground-app repository), pinned by hash like the avatars.
+const art = 'https://raw.githubusercontent.com/SacredRebel/playground-app/31a82fede53f63a5cd89ab19a6483a09d63bab05/public/assets/lemuria/';
+mkdirSync(join(out, 'portal'), {recursive: true});
+for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd847198c13eb7b1424781abd5ecde5c72bb3e865fb803'], ['portal-traveler.webp', 'b785fd49a2ee7be4a7765b0dc2d4969078978424fc53b4a59096f89e4cac412c'], ['portal-earth.webp', '4b6acc8cfa8cc2bb9637e2efb20c1de94c1ca420936df1d33d6f212c32b8b874']]) {
+  const file = join(out, 'portal', name);
+  if (existsSync(file) && sha(readFileSync(file)) === hash) continue;
+  const res = await fetch(art + name);
+  if (!res.ok) throw Error('Download failed: ' + art + name);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name);
+  writeFileSync(file, bytes);
+}
+
 const stock = JSON.parse(readFileSync(join(app, 'src/avatar-pack/data/stock-human-avatars.v1.json'), 'utf8'));
 mkdirSync(cache, {recursive: true});
 for (const a of stock.assets) {

@@ -19,7 +19,7 @@ import RegenerativeBridge from './game/RegenerativeBridge';
 import LemuriaHome from './pages/LemuriaHome';
 import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
-import {plugConfig} from './plugs/playground-auth';
+import {playgroundHome} from './plugs/missions';
 
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
@@ -28,12 +28,11 @@ function Gallery() {
 /** Platform pages (missions, progress, wallet, dashboard) live on Playground, not here. */
 function OnPlayground() {
   const {pathname, search} = useLocation();
-  const origin = plugConfig?.playgroundOrigin;
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-md space-y-3 px-4 pt-28">
       <h1 className="text-2xl font-semibold">This page is on Playground</h1>
       <p className="text-sm">Missions, evidence, steward review, progress and your account are part of Playground, the shared platform.</p>
-      {origin ? <a className="underline" href={origin + pathname + search}>Open it on Playground</a> : <p className="text-sm text-muted-foreground">Playground's address is not configured for this deployment.</p>}
+      <a className="underline" href={playgroundHome + pathname + search}>Open it on Playground</a>
     </div>
   </main>;
 }
