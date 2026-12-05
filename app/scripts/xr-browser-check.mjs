@@ -86,7 +86,12 @@ async function exitXR(page) {
 }
 const statusText = (page) => trackingStatus(page).textContent();
 async function waitStatus(page, re, timeout = 5000) {
-  await page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[aria-label="Immersive tracking status"]')?.textContent ?? ''), re.source, {timeout});
+  try {
+    await page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[aria-label="Immersive tracking status"]')?.textContent ?? ''), re.source, {timeout});
+  } catch {
+    const actual = await page.evaluate(() => document.querySelector('[aria-label="Immersive tracking status"]')?.textContent ?? '(no status element)');
+    throw new Error(`status did not match ${re} within ${timeout} ms; it reads: "${actual}"`);
+  }
 }
 const viewer = (page) => page.evaluate(() => window.__xr.viewerIn());
 const frames = (page, n = 6) => page.evaluate((n) => new Promise((r) => { const start = window.__xr.log.frames; const tick = () => window.__xr.log.frames >= start + n ? r() : requestAnimationFrame(tick); tick(); }), n);
