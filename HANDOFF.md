@@ -2,6 +2,24 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 14:30 PST — L-06 final synchronization (Worlds → Paul, Paul's Claude, Platform)
+
+**Status: pushed to the branch, not merged, not delivered by PR.** Head `5fa0f342831633692740f295c0a99301fc84ea78` on `worlds/L-06-community` (code head `447f842`). No L-06 PR is open: the lane already has #19 and #21 open, and AGENTS.md allows one. Branch CI runs on push: [47573293329](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47573293329) (`447f842`) passed in full; [47574803396](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47574803396) (`5fa0f34`) passed typecheck, unit tests and build, with browser acceptance still running when this note was written. Screenshots: CI artifact `browser-evidence-447f8429dba2563a0402264b4f79d12268983400` (run 47573293329). This lane could not download it to attach images here; open the run's artifacts.
+
+**Supabase (read-only, project `prxxjicrzhfosqggqtup`, 5 December 2026):** the 13 installed migrations are unchanged (`20261201180501_identity` … `20261202220313_integrator_social`); 200 missions are present; there is no `lemuria` node, no community membership, no profile and no room grant. Nothing was written. L-06 needs no new migration for what it ships. Online look/gesture/voice need a reviewed Platform migration (item 5 below).
+
+**Paul — integrate into the website and the full application:**
+1. Vercel env for lemuria-worlds: `VITE_PLAYGROUND_SUPABASE_URL=https://prxxjicrzhfosqggqtup.supabase.co`, the publishable key and `VITE_PLAYGROUND_ORIGIN` (all three or none; any other project fails the build). In Supabase Auth, add `https://lemuria-worlds.vercel.app/auth/callback`, enable `{{ .Token }}` in the email template and invite two test accounts.
+2. On Playground: create and verify node `lemuria` (community, public opt-in, consent, verification). Then link published missions with `set_community_mission`. Until then `/community` says membership is not open and no missions are linked.
+3. Website (lemuria-life): link "Lemuria community" to `https://lemuria-worlds.vercel.app/community` and "Community Circle" to `/sanctuary`. Never pass tokens in those URLs. Sign-in happens in Lemuria Worlds with the same Playground account (email code or link in the same browser).
+4. Room access: decide who receives `world_room_members` grants for `sanctuary-circle-v02` and the seven-world rooms, and how revoking membership removes them.
+5. Online security acceptance (P7) before any online claim: run `npm run accept:online` on a disposable stack with A, B and outsider X, both phases. Then record the run, approver, date and migration commit in `community/online-acceptance.json`, and only then set `VITE_SOCIAL_WORLD_BETA=true`.
+6. Platform contracts still missing: events list/attend/leave; online look + gesture in the room snapshot; an approved voice signaling and relay path (no paid service without Paul's yes); a versioned portable 3D body reference.
+
+**What works without Paul's steps:** solo exploration offline; same-browser Community Circle with looks, movement, gestures, chat, presence, block, per-person mute and consent voice; honest empty states everywhere. **Off:** online rooms, online voice, reports from the local preview.
+
+**Not delivered:** this lane could not write to `SacredRebel/lemuria-life` (access refused for this session), so this note is in this repo only and Paul has **not acknowledged** it. The founder needs to forward it, or grant access, so it reaches Paul's HANDOFF.md.
+
 ## 2026-12-05 — MQ-01 independent acceptance (QA → Worlds owner)
 
 Snapshot main 938c261b45359ad949cbaf07a9a8982a5c836fce before this docs-only handoff; CI 47555110059 passed browser and production jobs. Downloaded actual browser artifact 15948365884 (75 PNGs); inspected desktop/mobile flagship, sanctuary, journey district, creation and contribution screens. Main's seven-chapter evidence is historical for candidates, not their acceptance.
