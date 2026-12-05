@@ -99,8 +99,13 @@ export function planPath(m: SanctuaryManifest, from: Point, to: Point, cell = 0.
     while (far + 1 < cells.length && clearLine(m, anchor, cells[far + 1])) far++;
     pulled.push(cells[far]); anchor = cells[far]; n = far + 1;
   }
-  const end = canWalk(m, to) && clearLine(m, anchor, to) ? to : null;
-  if (end) pulled[pulled.length - 1] = end;
+  // Finish exactly on the target when the body fits there. Replacing the last cell is only valid if the
+  // segment from the previous waypoint to the target is clear too; otherwise step on from the last cell.
+  if (canWalk(m, to)) {
+    const previous = pulled.length > 1 ? pulled[pulled.length - 2] : from;
+    if (clearLine(m, previous, to)) pulled[pulled.length - 1] = to;
+    else if (clearLine(m, anchor, to)) pulled.push(to);
+  }
   return pulled;
 }
 
