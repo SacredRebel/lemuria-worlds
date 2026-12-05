@@ -25,7 +25,7 @@ export function PageHeader(_props: {showMenu?: boolean}) {
         {links.map(([to, label]) => <Link key={to} to={to} aria-current={pathname.startsWith(to) ? 'page' : undefined} className={'rounded-full px-3 py-1 text-sm ' + (pathname.startsWith(to) ? 'bg-[#d5c38c] text-[#102d28]' : 'hover:bg-white/10')}>{label}</Link>)}
       </nav>
       <div className="ml-auto flex items-center gap-2 text-sm">
-        {back && <a className="hidden rounded-full border border-white/30 px-3 py-1 sm:inline" href={back}>Back to Playground</a>}
+        {back && <a className="hidden rounded-full border border-white/30 px-3 py-1 sm:inline" href={back} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer">Back to Playground</a>}
         {session ? <Link to="/account" className="rounded-full bg-white/10 px-3 py-1">{profile?.display_name || 'Signed in'}</Link>
           : <Link to={'/sign-in?next=' + encodeURIComponent(pathname)} className="rounded-full bg-[#d5c38c] px-3 py-1 text-[#102d28]">Sign in</Link>}
         <button className="rounded-md border border-white/30 px-2 py-1 md:hidden" aria-expanded={open} aria-controls="lemuria-mobile-nav" onClick={() => setOpen((v) => !v)}>Menu</button>
@@ -33,7 +33,7 @@ export function PageHeader(_props: {showMenu?: boolean}) {
     </div>
     {open && <nav id="lemuria-mobile-nav" aria-label="Lemuria worlds" className="grid gap-1 border-t border-white/10 p-3 md:hidden">
       {links.map(([to, label]) => <Link key={to} to={to} onClick={() => setOpen(false)} className="rounded-md px-3 py-2 hover:bg-white/10">{label}</Link>)}
-      {back && <a className="rounded-md px-3 py-2 hover:bg-white/10" href={back}>Back to Playground</a>}
+      {back && <a className="rounded-md px-3 py-2 hover:bg-white/10" href={back} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer">Back to Playground</a>}
     </nav>}
   </header>;
 }

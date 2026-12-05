@@ -172,7 +172,7 @@ try {
         assert.ok(iframe,'Missing world frame');
         const frame = await iframe.contentFrame();
         assert.ok(frame,'World frame unavailable');
-        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal');
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
         await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
         await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click({timeout:60000});
@@ -182,10 +182,18 @@ try {
         assert.ok(requests.length>0);
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked into HTTP request URL');
         await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         await frame.goto(base+'/portal',{waitUntil:'networkidle',timeout:60000});
         await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
-        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,fragmentAbsentFallback:true,requestCount:requests.length});
+        await frame.goto(base+'/portal#character=invalid!');
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await frame.goto(target);
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,fragmentAbsentFallback:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
       } catch(e) {errors.push(tag+' embedded portable body failed: '+(e instanceof Error?e.message:String(e)))}
       finally {results.errors.push(...errors);await context.close()}
     }

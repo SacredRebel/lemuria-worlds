@@ -29,11 +29,18 @@ function Gallery() {
 function OnPlayground() {
   const {pathname, search} = useLocation();
   const origin = playgroundOrigin;
+  // Forward only recognized navigation filters, never arbitrary URL credentials.
+  const filters = new URLSearchParams(search);
+  const safe = new URLSearchParams();
+  const category = filters.get("category"), version = filters.get("version");
+  if (category && /^[a-z0-9-]{1,64}$/.test(category)) safe.set("category",category);
+  if (version && /^[1-9][0-9]{0,8}$/.test(version)) safe.set("version",version);
+  const query = safe.toString();
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-md space-y-3 px-4 pt-28">
       <h1 className="text-2xl font-semibold">This page is on Playground</h1>
       <p className="text-sm">Missions, evidence, steward review, progress and your account are part of Playground, the shared platform.</p>
-      {origin ? <a className="underline" href={origin + pathname + search}>Open it on Playground</a> : <p className="text-sm text-muted-foreground">Playground's address is not configured for this deployment.</p>}
+      {origin ? <a className="underline" href={origin + pathname + (query ? "?" + query : "")} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer">Open it on Playground</a> : <p className="text-sm text-muted-foreground">Playground's address is not configured for this deployment.</p>}
     </div>
   </main>;
 }
