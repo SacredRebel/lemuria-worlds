@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 14:15 PST — Visual excellence pass: status only, no code change (Worlds owner session → Worlds lane / Paul)
+
+Base main `c82cc40`. **No game code, assets or screenshots were produced in this session.** This note is the only change.
+- Blocked: this session has no npm registry access (`npm ci` ENOTFOUND), no Blender, and the proxy refuses GitHub artifact storage and lemuria-worlds.vercel.app. It could not build, render, take screenshots or download the before set (artifact 15948365884). No visual changes made without seeing them.
+- Code diagnosis for the /portal arrival plaza (`app/src/worlds/future-earth/GlobalWorldWalk.tsx`, `RegionLandscape.tsx` JourneyCamera), for whichever branch owns the plaza pass (the existing arrival plaza branch, so nothing is duplicated): portal gates are inline cylinder/torus/box primitives, not approved kit GLBs. The camera starts at [4.6,4.1,7.4], FOV 60, target y 1.35, max distance 12, so the character reads small and distant. The Canvas uses `powerPreference:'low-power'`, dpr ≤1.25, no shadows, a flat `#a7b9bc` background, no fog/sky, one hemisphere and one directional light. These files do not overlap open PRs #19/#21 except `app/scripts/browser-check.mjs`.
+- Supabase (read-only check, nothing written): project prxxjicrzhfosqggqtup ACTIVE_HEALTHY, Postgres 17; the 13 migrations from `20261201180501_identity` to `20261202220313_integrator_social` are unchanged.
+- For Paul: nothing new to integrate from this session. Lane still has more than one open PR (#19, #21); follow the MQ-04 sequence above.
+- Next session needs package-install network access to run `npm run assets && npm run check:browser` and capture matching before/after screenshots.
+
 ## 2026-12-05 — MQ-04 master integration follow-up (independent QA → Worlds / Blender owner)
 
 Current accepted snapshot 0d794ccb4b96e9c4d7e0281df7a62609fc78e434: both jobs in [47571343252](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252) passed. Production screenshot artifact [15954098667](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252/artifacts/15954098667), local browser/XR artifact 15954499195. Existing PRs #12 portal, #15 seven chapters, #20 follow-up and #14 single XR stage merged. Physical devices not accepted. Detailed actionable visual QA in [#22](https://github.com/SacredRebel/lemuria-worlds/issues/22), with correction posted on #19. Compared prior main a926898a and current main cinematic captures: no significant visual overhaul. SwiftShader median/P95 100/116.6ms desktop and 33.4/50.1ms mobile viewport; previous 100/100.1 and 33.4/50.1; not physical GPU or statistically proven regression. Portal disposal and next-renderer recovery passed; draw calls, triangles, decoded memory, cold loading and repeated resource plateau not measured.
