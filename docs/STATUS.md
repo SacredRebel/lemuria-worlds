@@ -8,6 +8,18 @@
 | `6a0db593` | W-01 transfer from playground-app (PR #3) | Main CI 47252620019: build/tests green; the browser step logged the intentional renderer disposal as context loss (diagnosed and fixed in #6) |
 | `b7c5f06` | W-02 walkable village in the Sanctuary (PR #5) | Main CI 47254458492: the avatar rollback check raced (fixed in #6) |
 | `ff9c410` | Gameplay stabilization (PR #6): avatar rollback, renderer disposal classification, Vercel avatar build and 404s for missing assets | Main CI [47404469949](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47404469949) green; production acceptance below |
+| `7a318e2` | W-01 production verification (PR #7) | Main CI and production green |
+| `7f8285f` | Full-viewport World Portal HUD (PR #12) | Main CI and production green |
+| `5c08d04` | L-04 seven-chapter journey on the existing gameplay loop (PR #15) | Main CI and production green |
+| `938c261` | L-04 review fixes: camera tutorial, guided walk, published events (PR #20) | Main CI 47555110059 green |
+| `0d794cc` | L-07 spatial AR/VR on the single WorldXR engine, reconciled with L-04 (PR #14) | Main CI and production [47571343252](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252) green; acceptance below |
+
+## Acceptance of `0d794cc` (5 December 2026)
+- PR head `91008ec` CI [47569892599](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47569892599): typecheck, build, Vitest 41 files / 154 passed / 1 skipped.
+- Journey: all 7 chapters (arrival, garden restored, journey panel, village districts, creation saved, community board, contribution board, return to Playground) completed with real movement; 3 save-and-reload checks; no errors. The objective stays on screen at 390 px.
+- XR (mocked WebXR in Chromium): 10/10 scenarios — no-WebXR fallback, confirm-cancel, permission denied, interrupted init, stale session, VR lifecycle/comfort/exit, VR seated, AR placement at 390 px, AR without DOM overlay, VR teleport and portal travel back to browser gameplay.
+- Production job on main (same run 47571343252) after Vercel reported `0d794cc` deployed: full browser acceptance against https://lemuria-worlds.vercel.app, no errors, 7 chapters and save/reload repeated.
+- Screenshots: PNG artifacts of those runs (approved PNG gate); contact sheets inspected.
 
 ## Production acceptance of `ff9c410` (4 December 2026)
 CI run [47435024975](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47435024975), job `production`, ran the full browser acceptance against https://lemuria-worlds.vercel.app after Vercel reported `ff9c410` deployed. Result: no errors.
@@ -36,7 +48,9 @@ Community page, hardened sign-in, portable card, membership, missions and progre
 - Not done here: authenticated A/B/X, revocation, rate-limit and reconnect tests against a disposable backend. Neither the stack nor the server migration is reachable from this lane's environment. Online rooms and voice stay off. Reports from the local preview are not sent anywhere, and the UI says so.
 
 ## Not verified
-Physical phones and headsets, XR sessions, live sign-in with Playground (BLOCKERS P4/P8), online rooms and voice. The 390 px checks are a mobile browser viewport in Chromium, not a device.
+Physical phones and headsets (XR is verified only against a scripted WebXR session), live sign-in with Playground (BLOCKERS P4/P8), online rooms and voice. The 390 px checks are a mobile browser viewport in Chromium, not a device.
 
 ## Next
+Open in this lane: #19 village integration (flagship village, W-04 collisions, third-person follow camera) and #21 Playground stock body card; both must keep the journey and the 10 XR checks green. MQ-04 visual acceptance is tracked in issue #22.
+
 Follow docs/ROADMAP.md (W-02 onward) and playground-app `docs/architecture/PLAYGROUND-GAME.md`. The character kit moves to playground-app, and lemuria-worlds keeps Lemuria's own looks and worlds.

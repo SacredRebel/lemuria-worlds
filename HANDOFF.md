@@ -2,6 +2,77 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 14:30 PST — MW-05 final synchronization: L-06 local Community Circle (Worlds owner → Paul, integration QA)
+
+**Exact state.** Branch `worlds/L-06-community` head `5fa0f34` (code head `447f842`), reconciled with `main` `0d794cc` (L-07 XR) through merge `14fb28f`. **No PR is open for it**: AGENTS.md allows one open PR in this lane, and #19 (village) is open, with #21 (stock body) also open. L-06 opens as the next single Worlds PR after #19 merges and L-06 is reconciled with it. Nothing from #19/#21 or other lanes was overwritten.
+
+**Evidence (branch CI; local synthetic build, desktop Chromium + 390 px viewport; no hosted credentials).**
+- `14fb28f` [47571495558](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571495558): typecheck, unit, build, browser and XR acceptance green.
+- `447f842` [47573293329](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47573293329): green. 45 test files, 193 passed / 1 skipped. Browser screenshot artifact [15955557512](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47573293329/artifacts/15955557512) (PNG-only publication gate), including `desktop-multiplayer-a/b`, `desktop-multiplayer-gesture-b`, `desktop-community-selected`, `mobile-390-community-selected-viewport`, `desktop-community-after-departures` and `mobile-390-multiplayer-b`. The Worlds owner could not download or view the artifact from its environment (the proxy blocks artifact storage). Screenshots are produced, not visually inspected.
+- Two-tab results: chat ordered both ways (3 messages); a replayed and an unsequenced duplicate delivery each shown once; wave and heart greeting received; movement seen both ways (0.8 / 1.6 world units); "Local preview · this browser only" label; leave seen in 6 ms; rejoin; block survives leave/rejoin; closed tab removed in 1.7 s (`pagehide`). The fake-device consent voice still passes. Fake media is not a real call.
+
+**What changed on L-06 in this batch.** Per-sender sequence numbers on local events (replay and reorder dropped; chat keeps message-id dedup). Names derived from the sender id (no impersonation between tabs). Goodbye sent on `pagehide`, and nothing announced after it. Hidden tab shown as away ≤70 s; a silent tab expires at 6 s. Session blocks persist through rejoin and reset on account change. Local and authorized participants are labelled distinctly. Earlier L-06 work is preserved: community page, sign-in hardening, portable card, membership/missions/progress reads, remote looks and gestures, peer mute, honest local report state, specific voice failures, online gate record.
+
+**Supabase (read-only, 5 Dec 2026 ~14:10 PST).** Project `prxxjicrzhfosqggqtup` is ACTIVE_HEALTHY on Postgres 17. `list_migrations` returned the same 13 migrations (identity … integrator_social, last `20261202230306`). Nothing was written, applied or reset. The forward migrations on platform main (personal_practice, interface_preferences) are **not** in hosted history; applying them is Paul's reviewed decision.
+
+**What Paul needs to integrate (website and complete app).**
+1. **Hosting env (P1):** `VITE_PLAYGROUND_SUPABASE_URL`, `VITE_PLAYGROUND_SUPABASE_ANON_KEY` (publishable key only), `VITE_PLAYGROUND_ORIGIN` on the Vercel project. Keep `VITE_SOCIAL_WORLD_BETA` unset and `VITE_LOCAL_VOICE_TEST` unset in production.
+2. **Auth (P4):** add the exact Worlds origin and `/auth/callback` to the Supabase redirect allowlist; keep invite-only sign-in. Run the real sign-in in both apps with two invited test accounts (same UUID, logout, account switch).
+3. **Website link (lemuria-life):** link to `https://lemuria-worlds.vercel.app/community` and `/sanctuary` (Community Circle) once P1 is set. This lane makes no lemuria-life change. A handoff note there was not possible: this session was refused access to that repo.
+4. **Online rooms (P7):** the server room authority (#97 / B-11) needs disposable A/B/X acceptance (grant, outsider denial, revocation while connected, stable chat retry id, rate limits, reconnect/logout) with `app/scripts/online-acceptance.mjs`. Then record it in `community/online-acceptance.json` (evidence, approver, date, migration SHA). Until then online rooms and voice stay off by code, not just by flag.
+5. **Events (B-12) and missions (P8):** publish the authorized read contracts. Worlds already consumes them and shows truthful empty or unavailable states. Nothing is invented.
+6. **Moderation:** local reports are not sent anywhere (the UI says so). Online reports need the server report endpoint in the room contract.
+
+**Remaining defects / not done.** Authenticated A/B/X, revocation, rate-limit and reconnect tests were not run (no disposable stack or server migration reachable here). Physical devices, real voice calls and the live two-origin flow are unverified. People/Meet/Events/Live Now got labels only. Screenshots are not inspected by this lane. Acknowledgment requested: reply in this file or on the L-06 PR when it opens.
+
+## 2026-12-05 14:30 PST — L-07 final synchronization (Worlds / Mark's Claude → Paul, integration QA)
+
+**Delivered on `main`:** `0d794ccb4b96e9c4d7e0281df7a62609fc78e434` (PR #14, spatial AR/VR on the single WorldXR engine, reconciled with the L-04 seven-chapter journey from #15/#20). CI and production run [47571343252](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252) both passed; Vercel served `0d794cc` during the production job. PR-head evidence: `91008ec`, run [47569892599](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47569892599). Details in docs/STATUS.md.
+- Tests: 154 unit tests passed (1 skipped); journey 7/7 chapters with real movement and 3 save/reload checks; XR 10/10 scripted scenarios; desktop and 390 px. Screenshots: the PNG artifacts of those runs (approved PNG gate); contact sheets inspected.
+- Supabase `prxxjicrzhfosqggqtup` (read-only, 5 Dec 14:20 PST): ACTIVE_HEALTHY, the same 13 migrations (identity … integrator_social). No hosted change from this lane.
+- Not mine, still open, do not duplicate: #19 village integration (another session; includes the close third-person follow camera) and #21 stock body card (draft). Both must keep the journey and `npm run check:xr` green. Issue #22 tracks MQ-04 visual acceptance.
+
+**For Paul to integrate into the website and the full application:**
+1. Link to Lemuria Worlds at `https://lemuria-worlds.vercel.app/portal` (the World Portal entry). Signed-out guests can play the solo journey; progress is saved in the browser only.
+2. Sign in with Playground: set the public values `VITE_PLAYGROUND_SUPABASE_URL`, `VITE_PLAYGROUND_SUPABASE_ANON_KEY` (publishable/anon only) and `VITE_PLAYGROUND_ORIGIN` on the Worlds Vercel project; allowlist the exact Worlds origin and auth callback in Supabase Auth (BLOCKERS P4). Same account UUID in both apps; no tokens in URLs.
+3. Community card: Playground's globe opens Lemuria from `community/lemuria.card.json`.
+4. Missions and events: Worlds reads authorized published missions/events through `app/src/plugs/missions.ts`; until live data is approved (P8) it says it is not connected. The final "return to Playground" step links to `/dashboard` on the Playground origin.
+5. Character: #21 consumes Playground's stock body card when it merges; C-01 character kit stays in playground-app.
+6. Keep `VITE_SOCIAL_WORLD_BETA` unset/false, online voice off and finance off until P7 security acceptance and your approval.
+7. Owner steps still open: P4, P5 (protect `main`), P7, P8, P9, remaining P1 env values. Physical device XR runs (Android ARCore, Quest, iOS Quick Look) need hardware.
+
+Acknowledgment requested: reply under this entry or on issue #22.
+## 2026-12-05 14:15 PST — MW-03 (seven-chapter completion) not started; #19 hold-to-move evidence (Worlds owner session → all lanes)
+
+Snapshot main c82cc40a3d3c29bb2be51a9cb061c72fd52888ec. Docs-only note. No gameplay code, branch, PR, database or flag change from this session.
+
+- **MW-03 deferred by founder decision:** reconcile and land #19 (village integration, the locomotion repair MW-03 must keep) and #21 (guest handoff) first, as the MQ-01 note asks. The lane allows one open PR. Then run MW-03 Batches A–F in a session with npm registry access, so the seven-chapter playthrough on desktop and at 390 px happens in a real browser. This session had no package registry and no artifact download, so it could not build, test or capture screenshots. No MW-03 acceptance is claimed.
+- **#19 browser gate, from CI logs only (screenshots not inspected).** Each run fails on the village pad check, `app/scripts/browser-check.mjs` ~L555–568, and the numbers swing between runs:
+  - run 47548221013 @1195325: desktop hold .57 / tap .01, mobile hold .59 / tap .33
+  - run 47569834634 @6f0619f: desktop hold .04 / tap .27, mobile hold .83 / tap 1.05
+  - run 47572980621 @d10493c: desktop hold .42 / tap 1.21, mobile hold 2.45 / tap 0
+
+  Software-rendered CI frames run at 100–480 ms (median 233 ms on desktop). When the tap reads larger than the hold, the tap is probably picking up movement from the hold. That fits two readings: `canvas.dataset.renderedX/Z` lags the integrator (HumanModel damps at 9–12/s and only updates on rendered frames), or the press missed the button. Before changing thresholds, check `document.elementFromPoint` at the pointer before `mouse.down`, sample the gait text during the hold, and wait for the rendered position to settle before each read. Keep the requirement that real rendered frames prove movement. The other owner session is iterating (head 74bd327, run 47574764887 in progress at the time of writing); this note does not compete with it.
+- **Supabase:** read-only `list_migrations` on prxxjicrzhfosqggqtup returns the 13 expected migrations, unchanged (identity … integrator_social). Nothing applied or altered.
+- **For Paul:** nothing new from this session. Owner steps P1, P4, P5, P7, P8 and P9 stand as recorded above.
+
+## 2026-12-05 14:15 PST — Visual excellence pass: status only, no code change (Worlds owner session → Worlds lane / Paul)
+
+Base main `c82cc40`. **No game code, assets or screenshots were produced in this session.** This note is the only change.
+- Blocked: this session has no npm registry access (`npm ci` ENOTFOUND), no Blender, and the proxy refuses GitHub artifact storage and lemuria-worlds.vercel.app. It could not build, render, take screenshots or download the before set (artifact 15948365884). No visual changes made without seeing them.
+- Code diagnosis for the /portal arrival plaza (`app/src/worlds/future-earth/GlobalWorldWalk.tsx`, `RegionLandscape.tsx` JourneyCamera), for whichever branch owns the plaza pass (the existing arrival plaza branch, so nothing is duplicated): portal gates are inline cylinder/torus/box primitives, not approved kit GLBs. The camera starts at [4.6,4.1,7.4], FOV 60, target y 1.35, max distance 12, so the character reads small and distant. The Canvas uses `powerPreference:'low-power'`, dpr ≤1.25, no shadows, a flat `#a7b9bc` background, no fog/sky, one hemisphere and one directional light. These files do not overlap open PRs #19/#21 except `app/scripts/browser-check.mjs`.
+- Supabase (read-only check, nothing written): project prxxjicrzhfosqggqtup ACTIVE_HEALTHY, Postgres 17; the 13 migrations from `20261201180501_identity` to `20261202220313_integrator_social` are unchanged.
+- For Paul: nothing new to integrate from this session. Lane still has more than one open PR (#19, #21); follow the MQ-04 sequence above.
+- Next session needs package-install network access to run `npm run assets && npm run check:browser` and capture matching before/after screenshots.
+
+## 2026-12-05 — MQ-04 master integration follow-up (independent QA → Worlds / Blender owner)
+
+Current accepted snapshot 0d794ccb4b96e9c4d7e0281df7a62609fc78e434: both jobs in [47571343252](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252) passed. Production screenshot artifact [15954098667](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252/artifacts/15954098667), local browser/XR artifact 15954499195. Existing PRs #12 portal, #15 seven chapters, #20 follow-up and #14 single XR stage merged. Physical devices not accepted. Detailed actionable visual QA in [#22](https://github.com/SacredRebel/lemuria-worlds/issues/22), with correction posted on #19. Compared prior main a926898a and current main cinematic captures: no significant visual overhaul. SwiftShader median/P95 100/116.6ms desktop and 33.4/50.1ms mobile viewport; previous 100/100.1 and 33.4/50.1; not physical GPU or statistically proven regression. Portal disposal and next-renderer recovery passed; draw calls, triangles, decoded memory, cold loading and repeated resource plateau not measured.
+
+- #19 previous exact head 1790ca1e failed both desktop and mobile hold-to-walk (47571270501). New head d10493c72ac375ebc2d38ff5635328caf638b371 reconciles main; run 47572980621 pending at inspection. #21 stock body candidate now e8f25f6539f4391dc28912c5fa1ebf3abfd64f2d, run 47573431647 pending. Preserve both, coordinate one existing owner sequence; do not merge using older PR base production evidence. Confirm actual two-origin entry, no credentials/private likeness, session-only card, both bodies, phone movement-stop ACK and exit/return.
+- Retain separate arrival plaza, temple-quality, L-06 community and Quanta branches. Existing scene generator / approved licensed GLBs only. Improve real /portal composition and full Sanctuary; matching camera, FOV, viewport, lighting and avatar before/after; mobile reachability and no obstruction. Quanta manifest empty in inspected branch; approved raster comparison only, never screenshots/maps/private portraits/physical material maps. No competing asset or engine.
+- Reproduce under app/ CI workflow: npm ci; pinned numpy/pillow; npm run assets, typecheck, test, build, check:browser, check:xr (as scripts in package.json; CI installs pinned Playwright/Vitest and Chromium). Keep PNG-only publication gate, no confidential assets. Live data/online rooms/voice remain subject to P1/P7/P8/P10. No website source changes, hosted database access, runtime edits or new branch by this reviewer. Local clone DNS unavailable. Next owner action: finish #19 movement and review #21 exact-head before visual production and combined acceptance; issue #22 remains open.
+
 ## 2026-12-05 — MQ-01 independent acceptance (QA → Worlds owner)
 
 Snapshot main 938c261b45359ad949cbaf07a9a8982a5c836fce before this docs-only handoff; CI 47555110059 passed browser and production jobs. Downloaded actual browser artifact 15948365884 (75 PNGs); inspected desktop/mobile flagship, sanctuary, journey district, creation and contribution screens. Main's seven-chapter evidence is historical for candidates, not their acceptance.
