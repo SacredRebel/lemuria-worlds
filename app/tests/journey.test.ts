@@ -1,0 +1,117 @@
+import {describe, it, expect} from 'vitest';
+import {campaignActivities, courtyardGates, decodeCampaign, encodeCampaign, villageDistricts, type Campaign} from '../src/game/sanctuary-campaign';
+import {activityForGate, fieldNotes, gateForActivity, journeyChapters, nextPracticeGoal, practiceAchievements} from '../src/game/game-start';
+import {plots} from '../src/game/garden-challenge';
+import {parseAuthorizedMissions} from '../src/plugs/missions';
+import {canWalk, findPath, type SanctuaryManifest} from '../src/worlds/sanctuary/sanctuary';
+import manifest from '../src/worlds/sanctuary/data/manifest.json';
+
+const complete = (c: Campaign, id: string): Campaign => {
+  const a = campaignActivities.find(x => x.id === id)!;
+  return {...c, activities: {...c.activities, [id]: {round: a.rounds.length, attempts: a.rounds.length, feedback: '', complete: true}}};
+};
+
+describe('guided journey', () => {
+  it('reads old saves without a journey and rejects unknown or malformed journey data', () => {
+    const old = decodeCampaign(JSON.stringify({garden: {north: 2, middle: 1, south: 0}, activities: {water: {round: 3, attempts: 4}}}));
+    expect(old.garden).toEqual({north: 2, middle: 1, south: 0});
+    expect(old.activities.water.complete).toBe(true);
+    expect(old.journey).toEqual({moved: false, camera: false, interacted: false, social: false, contribution: false, gates: [], districts: []});
+    const bad = decodeCampaign(JSON.stringify({journey: {moved: 'yes', camera: 1, gates: ['water-temple', 'evil'], districts: ['orchard', 'orchard', '__proto__']}}));
+    expect(bad.journey.moved).toBe(false);
+    expect(bad.journey.camera).toBe(false);
+    expect(bad.journey.gates).toEqual(['water-temple']);
+    expect(bad.journey.districts).toEqual(['orchard']);
+    expect(decodeCampaign('x'.repeat(9000)).journey.gates).toEqual([]);
+  });
+
+  it('round-trips lessons and journey milestones without feedback text', () => {
+    let c = decodeCampaign(null);
+    c = complete(c, 'restore');
+    c.journey = {...c.journey, moved: true, gates: ['living-gardens'], districts: ['market']};
+    const raw = encodeCampaign(c);
+    expect(raw).not.toContain('feedback');
+    expect(decodeCampaign(raw)).toEqual(c);
+  });
+
+  it('walks the seven chapters in order and ends with replay goals', () => {
+    let c = decodeCampaign(null);
+    const ctx = {createdWorld: false};
+    expect(journeyChapters(c, ctx)).toHaveLength(7);
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 1, id: 'moved'});
+    c.journey = {...c.journey, moved: true, camera: true, interacted: true};
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 2, kind: 'gate', portalId: 'living-gardens'});
+    c.journey = {...c.journey, gates: [...courtyardGates], districts: [...villageDistricts]};
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, kind: 'garden', target: {x: plots[0].x, z: plots[0].z}});
+    c = {...c, garden: {north: 2, middle: 2, south: 2}};
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, activityId: 'water', portalId: 'water-temple'});
+    c = complete(complete(c, 'water'), 'community');
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 4, activityId: 'restore', portalId: 'wisdom-temple'});
+    c = complete(complete(c, 'restore'), 'build');
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 5, kind: 'link', href: '/world-builder?quest=1'});
+    expect(nextPracticeGoal(c, {createdWorld: true})).toMatchObject({chapter: 6, kind: 'social'});
+    c.journey = {...c.journey, social: true};
+    expect(nextPracticeGoal(c, {createdWorld: true})).toMatchObject({chapter: 7, kind: 'contribution'});
+    c.journey = {...c.journey, contribution: true};
+    expect(journeyChapters(c, {createdWorld: true}).every(ch => ch.done)).toBe(true);
+    expect(nextPracticeGoal(c, {createdWorld: true}).kind).toBe('complete');
+  });
+
+  it('teaches the House of Wisdom lessons first, then its own activity, on the same gate', () => {
+    let c = decodeCampaign(null);
+    expect(activityForGate('wisdom-temple', c)?.id).toBe('restore');
+    c = complete(c, 'restore');
+    expect(activityForGate('wisdom-temple', c)?.id).toBe('build');
+    c = complete(c, 'build');
+    expect(activityForGate('wisdom-temple', c)?.id).toBe('wisdom');
+    expect(activityForGate('water-temple', c)?.id).toBe('water');
+    expect(gateForActivity('build')).toBe('wisdom-temple');
+    expect(gateForActivity('community')).toBe('community-circle');
+  });
+
+  it('unlocks only approved, correct-answer field notes and keeps achievements simulated', () => {
+    let c = decodeCampaign(null);
+    expect(fieldNotes(c).map(n => n.id)).toEqual(['soil', 'water', 'biodiversity', 'architecture', 'community']);
+    expect(fieldNotes(c).some(n => n.unlocked)).toBe(false);
+    for (const id of ['garden', 'water', 'restore', 'build', 'community']) c = complete(c, id);
+    for (const note of fieldNotes(c)) {
+      const a = campaignActivities.find(x => x.id === note.activityId)!;
+      expect(note.unlocked).toBe(true);
+      expect(note.notes).toEqual(a.rounds.map(r => r.choices.find(x => x.correct)!.feedback));
+    }
+    const badges = practiceAchievements(c, false);
+    expect(badges.find(b => b.id === 'scholar')?.earned).toBe(true);
+    expect(badges.find(b => b.id === 'orchard')?.earned).toBe(false);
+    expect(JSON.stringify(badges)).not.toMatch(/\d+\s*XP|token/i);
+  });
+});
+
+describe('authorized Playground missions', () => {
+  it('shows only well-formed published missions and never drafts', () => {
+    const rows = parseAuthorizedMissions([
+      {id: 'soil-01', version: 1, title: 'Document a soil baseline', status: 'published', category: 'soil', steps: ['Choose a consented plot.'], evidenceRequirements: ['A dated log.'], safetyNotes: 'Obtain written permission.', requiredPermissions: 'Landholder permission.', expectedMinutes: 30, capacity: null, endsAt: '2027-01-01T00:00:00Z'},
+      {id: 'water-01', version: 1, title: 'Observe your watershed', status: 'draft'},
+      {id: 'bad id', version: 1, title: 'x', status: 'published'},
+      {id: 'soil-02', version: 0, title: 'x', status: 'published'},
+      null,
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({id: 'soil-01', steps: ['Choose a consented plot.'], safetyNotes: ['Obtain written permission.'], expectedMinutes: 30});
+    expect(() => parseAuthorizedMissions({})).toThrow();
+    expect(parseAuthorizedMissions([])).toEqual([]);
+  });
+});
+
+describe('village districts', () => {
+  const m = manifest as unknown as SanctuaryManifest;
+  it('matches the Sanctuary manifest and every district is reachable on foot from the arrival', () => {
+    expect(m.districts?.map(d => d.id).sort()).toEqual([...villageDistricts].sort());
+    for (const d of m.districts!) {
+      const path = findPath(m, m.spawn, d);
+      expect(path, d.id).not.toBeNull();
+      expect(path!.every(p => canWalk(m, p))).toBe(true);
+      const end = path!.at(-1)!;
+      expect(Math.hypot(end.x - d.x, end.z - d.z)).toBeLessThan(2);
+    }
+  });
+});

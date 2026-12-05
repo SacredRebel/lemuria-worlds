@@ -12,11 +12,13 @@ import {Character} from '../avatar-pack/Character';
 import {WorldCanvasBoundary} from '../worlds/seven-worlds/WorldCanvasBoundary';
 import {Button} from '../shared/ui/button';
 import {Input} from '../shared/ui/input';
-import {campaignKey} from './sanctuary-campaign';
+import {campaignKey,readCampaign} from './sanctuary-campaign';
+import {journeyChapters} from './game-start';
+import {readLibrary} from '../shared/world-library';
 import {readStarter,writeStarter,validStarter,canEnterStarter,type StarterChoice} from './play-entry';
 export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
  const {session,loading:identityLoading}=useIdentity();const {value,save,loading:selfLoading,error:selfError}=useHigherSelf();const {model,loading,error,importStock,clear}=useHumanAvatar();const [consent,setConsent]=useState(false);
- const scope=session?.user.id??'guest';const [choice,setChoice]=useState<StarterChoice|null>(()=>validStarter(model?.stockId)?model.stockId:null);const [remembered]=useState(()=>{try{return readStarter(localStorage,scope)}catch{return null}});const [hasJourney]=useState(()=>{try{return localStorage.getItem(campaignKey(scope))!==null}catch{return false}});const [name,setName]=useState<string|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');const displayName=name??value.name;
+ const scope=session?.user.id??'guest';const [choice,setChoice]=useState<StarterChoice|null>(()=>validStarter(model?.stockId)?model.stockId:null);const [remembered]=useState(()=>{try{return readStarter(localStorage,scope)}catch{return null}});const [hasJourney]=useState(()=>{try{return localStorage.getItem(campaignKey(scope))!==null}catch{return false}});const [chapters]=useState(()=>journeyChapters(readCampaign(campaignKey(scope)),{createdWorld:readLibrary(session?.user.id??'preview').length>0}));const [name,setName]=useState<string|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');const displayName=name??value.name;
  function choose(next:StarterChoice){setNotice('');setChoice(next);if(next==='stylized')clear();else if(model?.stockId!==next)void importStock(next)}
  const configured=Boolean(backend&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true');
  const ready=!identityLoading&&!selfLoading&&!loading&&!busy;const signedIn=Boolean(session);const privateReady=Boolean(model&&!model.stockId&&choice===null);const characterReady=privateReady||canEnterStarter(choice,model?.stockId,loading);const eligible=ready&&characterReady&&Boolean(displayName.trim());
@@ -34,6 +36,6 @@ export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
  <Button className="w-full" disabled={!eligible||!canRequestShared(signedIn,configured,consent)} onClick={()=>void enter('shared')}>Enter shared Lemuria</Button>
  <Button variant="outline" className="w-full" disabled={!eligible} onClick={()=>void enter('solo')}>{busy?'Saving…':hasJourney&&characterReady?'Resume Journey':'Enter Lemuria'}</Button>
  <p className="text-xs text-muted-foreground">{!configured?'Online beta is not enabled in this build. Solo play is available.':'Shared access requires an approved account and room; consent never grants membership. Solo play stays private unless you join a social preview.'}</p></div></div></div>
- <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-sm"><div className="rounded-lg border p-3"><strong>01 · Explore</strong><p className="text-muted-foreground">Walk the sanctuary and discover golden portals.</p></div><div className="rounded-lg border p-3"><strong>02 · Regenerate</strong><p className="text-muted-foreground">Plant and water three garden plots.</p></div><div className="rounded-lg border p-3"><strong>03 · Connect</strong><p className="text-muted-foreground">Meet approved travelers and plan a real mission.</p></div></div>
+ <section aria-label="Your first journey" className="space-y-2"><div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-medium">Your first journey · about 30 minutes</h3><span className="text-sm tabular-nums">{chapters.filter(c=>c.done).length}/7 chapters</span></div><ol className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4 lg:grid-cols-7">{chapters.map(c=><li key={c.id} className={'rounded-lg border p-2 '+(c.done?'bg-muted':'')}><strong className="block">{c.number} · {c.title}</strong><span className="text-xs text-muted-foreground">{c.done?'Complete':c.summary}</span></li>)}</ol><p className="text-xs text-muted-foreground">Practice progress is saved in this browser. Verified contribution happens only through reviewed missions on Playground.</p></section>
  </section>
 }
