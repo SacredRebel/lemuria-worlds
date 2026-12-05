@@ -524,6 +524,9 @@ try {
       const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
       const pos = () => canvas.evaluate(el => ({x: Number(el.dataset.renderedX), z: Number(el.dataset.renderedZ), clip: el.dataset.renderedClip}));
       const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      // Under software rendering the first frame after a release can land after "Standing" is read;
+      // wait until the rendered position stops changing before measuring.
+      const settled = async () => { let a = await pos(); for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); const b = await pos(); if (dist(a, b) < 1e-3) return b; a = b; } return a; };
       await page.waitForTimeout(1500);
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
@@ -554,15 +557,14 @@ try {
         const south = page.getByRole('button', {name: 'Move south', exact: true});
         await south.scrollIntoViewIfNeeded();
         const box = await south.boundingBox();
-        const holdStart = await pos();
+        const holdStart = await settled();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
         await page.waitForTimeout(1200); await page.mouse.up();
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
-        const holdEnd = await pos();
+        const holdEnd = await settled();
         await south.click();
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
-        await page.waitForTimeout(400);
-        const tapEnd = await pos();
+        const tapEnd = await settled();
         record.touchPad = {holdMeters: Number(dist(holdStart, holdEnd).toFixed(2)), tapMeters: Number(dist(holdEnd, tapEnd).toFixed(2))};
         assert.ok(record.touchPad.holdMeters > 1.2, tag + ' holding a direction did not keep walking');
         assert.ok(record.touchPad.tapMeters > .15 && record.touchPad.tapMeters < 1.2, tag + ' a quick tap should take one short step');
