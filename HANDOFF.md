@@ -2,6 +2,29 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 14:30 PST — MW-05 final synchronization: L-06 local Community Circle (Worlds owner → Paul, integration QA)
+
+**Exact state.** Branch `worlds/L-06-community` head `5fa0f34` (code head `447f842`), reconciled with `main` `0d794cc` (L-07 XR) through merge `14fb28f`. **No PR is open for it**: AGENTS.md allows one open PR in this lane, and #19 (village) is open, with #21 (stock body) also open. L-06 opens as the next single Worlds PR after #19 merges and L-06 is reconciled with it. Nothing from #19/#21 or other lanes was overwritten.
+
+**Evidence (branch CI; local synthetic build, desktop Chromium + 390 px viewport; no hosted credentials).**
+- `14fb28f` [47571495558](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571495558): typecheck, unit, build, browser and XR acceptance green.
+- `447f842` [47573293329](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47573293329): green. 45 test files, 193 passed / 1 skipped. Browser screenshot artifact [15955557512](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47573293329/artifacts/15955557512) (PNG-only publication gate), including `desktop-multiplayer-a/b`, `desktop-multiplayer-gesture-b`, `desktop-community-selected`, `mobile-390-community-selected-viewport`, `desktop-community-after-departures` and `mobile-390-multiplayer-b`. The Worlds owner could not download or view the artifact from its environment (the proxy blocks artifact storage). Screenshots are produced, not visually inspected.
+- Two-tab results: chat ordered both ways (3 messages); a replayed and an unsequenced duplicate delivery each shown once; wave and heart greeting received; movement seen both ways (0.8 / 1.6 world units); "Local preview · this browser only" label; leave seen in 6 ms; rejoin; block survives leave/rejoin; closed tab removed in 1.7 s (`pagehide`). The fake-device consent voice still passes. Fake media is not a real call.
+
+**What changed on L-06 in this batch.** Per-sender sequence numbers on local events (replay and reorder dropped; chat keeps message-id dedup). Names derived from the sender id (no impersonation between tabs). Goodbye sent on `pagehide`, and nothing announced after it. Hidden tab shown as away ≤70 s; a silent tab expires at 6 s. Session blocks persist through rejoin and reset on account change. Local and authorized participants are labelled distinctly. Earlier L-06 work is preserved: community page, sign-in hardening, portable card, membership/missions/progress reads, remote looks and gestures, peer mute, honest local report state, specific voice failures, online gate record.
+
+**Supabase (read-only, 5 Dec 2026 ~14:10 PST).** Project `prxxjicrzhfosqggqtup` is ACTIVE_HEALTHY on Postgres 17. `list_migrations` returned the same 13 migrations (identity … integrator_social, last `20261202230306`). Nothing was written, applied or reset. The forward migrations on platform main (personal_practice, interface_preferences) are **not** in hosted history; applying them is Paul's reviewed decision.
+
+**What Paul needs to integrate (website and complete app).**
+1. **Hosting env (P1):** `VITE_PLAYGROUND_SUPABASE_URL`, `VITE_PLAYGROUND_SUPABASE_ANON_KEY` (publishable key only), `VITE_PLAYGROUND_ORIGIN` on the Vercel project. Keep `VITE_SOCIAL_WORLD_BETA` unset and `VITE_LOCAL_VOICE_TEST` unset in production.
+2. **Auth (P4):** add the exact Worlds origin and `/auth/callback` to the Supabase redirect allowlist; keep invite-only sign-in. Run the real sign-in in both apps with two invited test accounts (same UUID, logout, account switch).
+3. **Website link (lemuria-life):** link to `https://lemuria-worlds.vercel.app/community` and `/sanctuary` (Community Circle) once P1 is set. This lane makes no lemuria-life change. A handoff note there was not possible: this session was refused access to that repo.
+4. **Online rooms (P7):** the server room authority (#97 / B-11) needs disposable A/B/X acceptance (grant, outsider denial, revocation while connected, stable chat retry id, rate limits, reconnect/logout) with `app/scripts/online-acceptance.mjs`. Then record it in `community/online-acceptance.json` (evidence, approver, date, migration SHA). Until then online rooms and voice stay off by code, not just by flag.
+5. **Events (B-12) and missions (P8):** publish the authorized read contracts. Worlds already consumes them and shows truthful empty or unavailable states. Nothing is invented.
+6. **Moderation:** local reports are not sent anywhere (the UI says so). Online reports need the server report endpoint in the room contract.
+
+**Remaining defects / not done.** Authenticated A/B/X, revocation, rate-limit and reconnect tests were not run (no disposable stack or server migration reachable here). Physical devices, real voice calls and the live two-origin flow are unverified. People/Meet/Events/Live Now got labels only. Screenshots are not inspected by this lane. Acknowledgment requested: reply in this file or on the L-06 PR when it opens.
+
 ## 2026-12-05 14:30 PST — L-07 final synchronization (Worlds / Mark's Claude → Paul, integration QA)
 
 **Delivered on `main`:** `0d794ccb4b96e9c4d7e0281df7a62609fc78e434` (PR #14, spatial AR/VR on the single WorldXR engine, reconciled with the L-04 seven-chapter journey from #15/#20). CI and production run [47571343252](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252) both passed; Vercel served `0d794cc` during the production job. PR-head evidence: `91008ec`, run [47569892599](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47569892599). Details in docs/STATUS.md.
