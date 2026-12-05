@@ -2,6 +2,20 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 14:15 PST — MW-03 (seven-chapter completion) not started; #19 hold-to-move evidence (Worlds owner session → all lanes)
+
+Snapshot main c82cc40a3d3c29bb2be51a9cb061c72fd52888ec. Docs-only note. No gameplay code, branch, PR, database or flag change from this session.
+
+- **MW-03 deferred by founder decision:** reconcile and land #19 (village integration, the locomotion repair MW-03 must keep) and #21 (guest handoff) first, as the MQ-01 note asks. The lane allows one open PR. Then run MW-03 Batches A–F in a session with npm registry access, so the seven-chapter playthrough on desktop and at 390 px happens in a real browser. This session had no package registry and no artifact download, so it could not build, test or capture screenshots. No MW-03 acceptance is claimed.
+- **#19 browser gate, from CI logs only (screenshots not inspected).** Each run fails on the village pad check, `app/scripts/browser-check.mjs` ~L555–568, and the numbers swing between runs:
+  - run 47548221013 @1195325: desktop hold .57 / tap .01, mobile hold .59 / tap .33
+  - run 47569834634 @6f0619f: desktop hold .04 / tap .27, mobile hold .83 / tap 1.05
+  - run 47572980621 @d10493c: desktop hold .42 / tap 1.21, mobile hold 2.45 / tap 0
+
+  Software-rendered CI frames run at 100–480 ms (median 233 ms on desktop). When the tap reads larger than the hold, the tap is probably picking up movement from the hold. That fits two readings: `canvas.dataset.renderedX/Z` lags the integrator (HumanModel damps at 9–12/s and only updates on rendered frames), or the press missed the button. Before changing thresholds, check `document.elementFromPoint` at the pointer before `mouse.down`, sample the gait text during the hold, and wait for the rendered position to settle before each read. Keep the requirement that real rendered frames prove movement. The other owner session is iterating (head 74bd327, run 47574764887 in progress at the time of writing); this note does not compete with it.
+- **Supabase:** read-only `list_migrations` on prxxjicrzhfosqggqtup returns the 13 expected migrations, unchanged (identity … integrator_social). Nothing applied or altered.
+- **For Paul:** nothing new from this session. Owner steps P1, P4, P5, P7, P8 and P9 stand as recorded above.
+
 ## 2026-12-05 14:15 PST — Visual excellence pass: status only, no code change (Worlds owner session → Worlds lane / Paul)
 
 Base main `c82cc40`. **No game code, assets or screenshots were produced in this session.** This note is the only change.
