@@ -9,10 +9,19 @@ export const gestures=['Wave','HeartGreeting','Gesture','Meditation','Dance','Si
 export type GestureName=typeof gestures[number];
 export const gestureLabels:Record<GestureName,string>={Wave:'Waving',HeartGreeting:'Heart greeting',Gesture:'Gesturing',Meditation:'Meditating',Dance:'Dancing',Sit:'Sitting'};
 export const GESTURE_MS=4000;
-export type Peer={id:string;name:string;x:number;z:number;seen:number;look?:SharedLook;gesture?:GestureName;gestureAt?:number};
-export type RoomEvent={kind:'position';id:string;name:string;x:number;z:number;look?:SharedLook}|{kind:'gesture';id:string;gesture:GestureName}|{kind:'leave';id:string}|{kind:'chat';id:string;mid:string;text:string;scope?:ChatScope}|{kind:'voice';id:string;to:string;signal:{type:'invite'|'decline'|'end'|'offer'|'answer'|'ice';sdp?:string;candidate?:RTCIceCandidateInit}};
+export type Peer={id:string;name:string;x:number;z:number;seen:number;look?:SharedLook;gesture?:GestureName;gestureAt?:number;away?:boolean};
+/** `seq` is the sender's monotonically increasing event counter (local preview only); used to drop replayed or reordered deliveries. */
+type Seq={seq?:number};
+export type RoomEvent=Seq&({kind:'position';id:string;name:string;x:number;z:number;look?:SharedLook;away?:boolean}|{kind:'gesture';id:string;gesture:GestureName}|{kind:'leave';id:string}|{kind:'chat';id:string;mid:string;text:string;scope?:ChatScope}|{kind:'voice';id:string;to:string;signal:{type:'invite'|'decline'|'end'|'offer'|'answer'|'ice';sdp?:string;candidate?:RTCIceCandidateInit}});
 export const validId=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9-]{8,64}$/i.test(v);
 export function parseRoomEvent(v:unknown):RoomEvent|null{
+ const e=parseRoomEventBody(v);if(!e)return null;
+ const r=v as Record<string,unknown>;
+ const seq=typeof r.seq==='number'&&Number.isSafeInteger(r.seq)&&r.seq>=0?r.seq:undefined;
+ const out:RoomEvent=e.kind==='position'&&r.away===true?{...e,away:true}:e;
+ return seq===undefined?out:{...out,seq};
+}
+function parseRoomEventBody(v:unknown):RoomEvent|null{
  if(!v||typeof v!=='object')return null;
  const e=v as Record<string,unknown>;
  if(!validId(e.id))return null;
@@ -59,4 +68,30 @@ export function micFailure(err:unknown):string{
 export function voiceMessage(err:unknown):string{
  const m=err instanceof Error?err.message:'';
  return m==='Call cancelled'?'Call cancelled':/^(Microphone|No microphone|The microphone|Voice unavailable)/.test(m)?m:'Voice could not connect — voice is off.';
+}
+
+/** Local preview names are derived from the sender's random id, so a same-browser tab cannot claim someone else's name. */
+export const localAlias=(id:string)=>'Traveler '+id.slice(0,4);
+
+/** A traveler who stops announcing disappears after STALE_MS; one who said the tab was hidden is kept as "away" for AWAY_MS. */
+export const STALE_MS=6000,AWAY_MS=90000;
+export function prunePeers(peers:Peer[],now:number):Peer[]{return peers.filter(p=>{const age=now-p.seen;return age>=0?age<(p.away?AWAY_MS:STALE_MS):true})}
+
+/**
+ * Per-sender ordering: accept an event only if its sequence number is newer than the last one seen from that sender.
+ * Events without a sequence (older clients) are accepted. The table is bounded; a forgotten sender starts afresh.
+ */
+export function createSequenceGuard(limit=256){
+ const last=new Map<string,number>();
+ return {
+  accept(sender:string,seq:number|undefined):boolean{
+   if(seq===undefined)return true;
+   const prev=last.get(sender);
+   if(prev!==undefined&&seq<=prev)return false;
+   last.delete(sender);last.set(sender,seq);
+   if(last.size>limit)last.delete(last.keys().next().value!);
+   return true;
+  },
+  clear(){last.clear()},
+ };
 }

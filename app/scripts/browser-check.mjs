@@ -492,6 +492,8 @@ try {
       const state = await panel(page).innerText({timeout: 5000}).catch(() => 'Panel unavailable');
       diagnostics.push({label, state: state.slice(0, 1600)});
     }
+    const roomCount = async (page, text, timeout = 15000) => panel(page).getByText(text, {exact: true}).waitFor({timeout});
+    const logTexts = page => panel(page).getByRole('log').locator('p').allInnerTexts();
     try {
       for (const [i, label] of ['mp-a','mp-b'].entries()) {
         const page = await open(context, '/sanctuary', label, errors);
@@ -520,6 +522,33 @@ try {
       await panel(pages[0]).getByLabel('World message').fill('Hello from the circle');
       await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
       await panel(pages[1]).getByRole('log').getByText('Hello from the circle', {exact: true}).waitFor({timeout: 30000});
+      const chatEvidence = {};
+      if (process.env.LEMURIA_PR_FEATURES !== 'skip') {
+        // L-06 MW-05: a second message keeps its order, a replayed and an unsequenced duplicate delivery of the same
+        // logical message never show twice, and a reply travels the other way.
+        await pages[1].evaluate(() => { const w = window; w.__lemuriaCapture = new BroadcastChannel('playground-world-v1:sanctuary-circle-v1'); w.__lemuriaCapture.onmessage = e => { if (e.data && e.data.kind === 'chat') w.__lemuriaLastChat = e.data; }; });
+        await pages[0].waitForTimeout(900);
+        await panel(pages[0]).getByLabel('World message').fill('Second hello');
+        await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
+        await panel(pages[1]).getByRole('log').getByText('Second hello', {exact: true}).waitFor({timeout: 15000});
+        const replayed = await pages[1].evaluate(async () => {
+          const w = window; const original = w.__lemuriaLastChat; if (!original || typeof original.seq !== 'number') return false;
+          const bus = new BroadcastChannel('playground-world-v1:sanctuary-circle-v1');
+          bus.postMessage(original); bus.postMessage(original);
+          const unsequenced = {...original}; delete unsequenced.seq; bus.postMessage(unsequenced);
+          await new Promise(r => setTimeout(r, 1500)); bus.close(); w.__lemuriaCapture.close(); return true;
+        });
+        assert.ok(replayed, 'captured the real chat event with a sequence number');
+        await pages[1].bringToFront();
+        await panel(pages[1]).getByLabel('World message').fill('Welcome, traveler');
+        await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Send message'}));
+        await panel(pages[0]).getByRole('log').getByText('Welcome, traveler', {exact: true}).waitFor({timeout: 15000});
+        const seenByB = await logTexts(pages[1]);
+        const seenByA = await logTexts(pages[0]);
+        assert.deepEqual(seenByB.filter(t => /hello|welcome/i.test(t)), ['Hello from the circle', 'Second hello', 'Welcome, traveler'], 'B sees each message once, in order');
+        assert.deepEqual(seenByA.filter(t => /hello|welcome/i.test(t)), ['Hello from the circle', 'Second hello', 'Welcome, traveler'], 'A sees each message once, in order');
+        Object.assign(chatEvidence, {orderedBothWays: true, duplicateDeliveriesShownOnce: true, seenByB});
+      }
       await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
       await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
       await pages[1].setViewportSize({width: 390, height: 844});
@@ -554,13 +583,53 @@ try {
         await pages[1].screenshot({path:join(out,'mobile-390-community-selected-viewport.png')});
         await pages[1].setViewportSize({width:1366,height:900});
       }
-      await clickControl(pages[1],peerCard.getByRole('button',{name:'Block',exact:true}));
+      // MW-05: local preview travelers are labelled as such, never as authenticated members.
+      const presence = (await panel(pages[1]).locator('[aria-label^="Presence of Traveler "]').first().innerText()).trim();
+      assert.equal(presence, 'Local preview · this browser only');
+      // A second supported greeting after the wave.
+      await pages[0].waitForTimeout(1300);
+      await clickControl(pages[0], panel(pages[0]).getByRole('group', {name: 'Gestures'}).getByRole('button', {name: 'Heart greeting', exact: true}));
+      await pages[1].bringToFront();
+      await pages[1].waitForFunction(() => [...document.querySelectorAll('[aria-label^="Appearance of Traveler "]')].some(el => /· Heart greeting$/.test(el.textContent || '')), null, {timeout: 15000});
+      // Synchronized movement both ways: B walks west, A sees the distance grow.
+      await clickControl(pages[1], pages[1].getByRole('button', {name: 'Move west', exact: true}));
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'People', exact: true}));
+      await panel(pages[0]).locator('article').first().getByText(/1\.6 world units/).waitFor({timeout: 15000});
+      // Departure: leaving sends a goodbye, so B sees it well before the 6 s stale timeout; rejoining reappears.
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Leave social room'}));
+      const leftAt = Date.now();
+      await pages[1].bringToFront();
+      await roomCount(pages[1], 'No other travelers here yet.', 4500);
+      const departureMs = Date.now() - leftAt;
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Join local social preview'}));
+      await pages[1].bringToFront();
+      await roomCount(pages[1], '1 nearby · 1 in this room');
+      await clickControl(pages[1],panel(pages[1]).locator('article').first().getByRole('button',{name:'Block',exact:true}));
       await panel(pages[1]).getByText('No other travelers here yet.',{exact:true}).waitFor({timeout:15000});
+      // A block lasts for the page session: leaving and rejoining the room does not bring the blocked traveler back.
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Leave social room'}));
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Join local social preview'}));
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+      await pages[1].waitForTimeout(3000);
+      await roomCount(pages[1], '0 nearby · 0 in this room', 2000);
+      // Closing a tab (no React cleanup) still announces the departure through pagehide.
+      const c = await open(context, '/sanctuary', 'mp-c', errors);
+      await clickControl(c, c.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
+      await clickControl(c, panel(c).getByRole('button', {name: 'Join local social preview'}));
+      await panel(c).getByText('Local preview · same browser only', {exact: true}).waitFor({timeout: 15000});
+      await pages[1].bringToFront();
+      await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
+      settleContextLoss(c);
+      await c.close({runBeforeUnload: true});
+      const closedAt = Date.now();
+      await roomCount(pages[1], 'No other travelers here yet.', 4500);
+      const tabCloseMs = Date.now() - closedAt;
+      await pages[1].screenshot({path: join(out, 'desktop-community-after-departures.png')});
       await clickControl(pages[0],panel(pages[0]).getByRole('button',{name:'Leave social room'}));
       await pages[1].setViewportSize({width: 390, height: 844});
       await checkOverflow(pages[1], 'mobile multiplayer');
       await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
-      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, remoteAppearance: lookText, gestureDelivered: gestureSeen, movementObserved: true, travelerSelected: true, localBlock: true, diagnostics, errors};
+      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, chat: chatEvidence, remoteAppearance: lookText, localPresenceLabel: presence, gestureDelivered: gestureSeen, greetingDelivered: true, movementObserved: true, movementBothWays: true, travelerSelected: true, departureMs, rejoined: true, localBlock: true, blockSurvivesRejoin: true, tabCloseMs, diagnostics, errors};
       } else {
       results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, diagnostics, errors};
       }
