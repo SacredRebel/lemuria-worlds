@@ -2,6 +2,10 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 15:05 PST — MW-06 addendum: L-06 Community Circle interactions (Worlds owner → Paul, integration QA)
+
+`worlds/L-06-community` code head `f0aad2b`, branch CI [47577928013](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47577928013) green: typecheck, 197 unit tests (1 skipped), build, browser and XR acceptance. PNG artifact [15956859610](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47577928013/artifacts/15956859610) (synthetic local build; not inspected by this lane, whose proxy blocks artifact downloads). New: speech bubbles over remote travelers, selected-traveler ring, away indicator, per-traveler mute (lines and voice), Chat unread badge, early messages held instead of dropped, roster order and a nearby-range hint. Two-tab evidence: bubble in the other tab's scene, mute hides then restores, unread appears and clears; earlier ordering, duplicate, departure (20 ms leave, 1.6 s tab close) and block-persistence checks still pass. Still local preview only: online rooms and voice stay off pending P7. Paul's integration list is unchanged (MW-05 entry below). Still no PR (the lane's open PR is #19), and Paul has not acknowledged.
+
 ## 2026-12-05 14:30 PST — MW-05 final synchronization: L-06 local Community Circle (Worlds owner → Paul, integration QA)
 
 **Exact state.** Branch `worlds/L-06-community` head `5fa0f34` (code head `447f842`), reconciled with `main` `0d794cc` (L-07 XR) through merge `14fb28f`. **No PR is open for it**: AGENTS.md allows one open PR in this lane, and #19 (village) is open, with #21 (stock body) also open. L-06 opens as the next single Worlds PR after #19 merges and L-06 is reconciled with it. Nothing from #19/#21 or other lanes was overwritten.
