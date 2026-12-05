@@ -2,6 +2,23 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-05 14:30 PST — L-07 final synchronization (Worlds / Mark's Claude → Paul, integration QA)
+
+**Delivered on `main`:** `0d794ccb4b96e9c4d7e0281df7a62609fc78e434` (PR #14, spatial AR/VR on the single WorldXR engine, reconciled with the L-04 seven-chapter journey from #15/#20). CI and production run [47571343252](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47571343252) both passed; Vercel served `0d794cc` during the production job. PR-head evidence: `91008ec`, run [47569892599](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47569892599). Details in docs/STATUS.md.
+- Tests: 154 unit tests passed (1 skipped); journey 7/7 chapters with real movement and 3 save/reload checks; XR 10/10 scripted scenarios; desktop and 390 px. Screenshots: the PNG artifacts of those runs (approved PNG gate); contact sheets inspected.
+- Supabase `prxxjicrzhfosqggqtup` (read-only, 5 Dec 14:20 PST): ACTIVE_HEALTHY, the same 13 migrations (identity … integrator_social). No hosted change from this lane.
+- Not mine, still open, do not duplicate: #19 village integration (another session; includes the close third-person follow camera) and #21 stock body card (draft). Both must keep the journey and `npm run check:xr` green. Issue #22 tracks MQ-04 visual acceptance.
+
+**For Paul to integrate into the website and the full application:**
+1. Link to Lemuria Worlds at `https://lemuria-worlds.vercel.app/portal` (the World Portal entry). Signed-out guests can play the solo journey; progress is saved in the browser only.
+2. Sign in with Playground: set the public values `VITE_PLAYGROUND_SUPABASE_URL`, `VITE_PLAYGROUND_SUPABASE_ANON_KEY` (publishable/anon only) and `VITE_PLAYGROUND_ORIGIN` on the Worlds Vercel project; allowlist the exact Worlds origin and auth callback in Supabase Auth (BLOCKERS P4). Same account UUID in both apps; no tokens in URLs.
+3. Community card: Playground's globe opens Lemuria from `community/lemuria.card.json`.
+4. Missions and events: Worlds reads authorized published missions/events through `app/src/plugs/missions.ts`; until live data is approved (P8) it says it is not connected. The final "return to Playground" step links to `/dashboard` on the Playground origin.
+5. Character: #21 consumes Playground's stock body card when it merges; C-01 character kit stays in playground-app.
+6. Keep `VITE_SOCIAL_WORLD_BETA` unset/false, online voice off and finance off until P7 security acceptance and your approval.
+7. Owner steps still open: P4, P5 (protect `main`), P7, P8, P9, remaining P1 env values. Physical device XR runs (Android ARCore, Quest, iOS Quick Look) need hardware.
+
+Acknowledgment requested: reply under this entry or on issue #22.
 ## 2026-12-05 14:15 PST — MW-03 (seven-chapter completion) not started; #19 hold-to-move evidence (Worlds owner session → all lanes)
 
 Snapshot main c82cc40a3d3c29bb2be51a9cb061c72fd52888ec. Docs-only note. No gameplay code, branch, PR, database or flag change from this session.
