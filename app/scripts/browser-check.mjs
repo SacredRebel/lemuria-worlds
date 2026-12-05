@@ -524,9 +524,10 @@ try {
       const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
       const pos = () => canvas.evaluate(el => ({x: Number(el.dataset.renderedX), z: Number(el.dataset.renderedZ), clip: el.dataset.renderedClip}));
       const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-      // Under software rendering the first frame after a release can land after "Standing" is read;
-      // wait until the rendered position stops changing before measuring.
-      const settled = async () => { let a = await pos(); for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); const b = await pos(); if (dist(a, b) < 1e-3) return b; a = b; } return a; };
+      // Under software rendering (frames up to ~1 s) the first frame after a release can land after "Standing" is
+      // read: wait three real animation frames, then until the rendered position is still for three checks in a row.
+      const frames = (n) => page.evaluate(n => new Promise(done => { let k = 0; const tick = () => (++k >= n ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), n);
+      const settled = async () => { await frames(3); let a = await pos(), still = 0; for (let i = 0; i < 80 && still < 3; i++) { await page.waitForTimeout(300); const b = await pos(); still = dist(a, b) < 1e-3 ? still + 1 : 0; a = b; } return a; };
       await page.waitForTimeout(1500);
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
