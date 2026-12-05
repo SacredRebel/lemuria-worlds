@@ -58,7 +58,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  useEffect(()=>{const host=sceneHost.current;if(!host)return;let intersects=true;const update=()=>setSceneVisible(intersects&&!document.hidden);const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{intersects=entries[0]?.isIntersecting??true;update()});observer?.observe(host);document.addEventListener('visibilitychange',update);update();return()=>{observer?.disconnect();document.removeEventListener('visibilitychange',update)}},[]);
  const {completed, advance}=useVillageStewardship();const districts=m.districts??[];const destination=districts.find(district=>district.id===villageTasks[completed]?.district);const orchard=districts.find(district=>district.id==='orchard');
  // Roofs over the explorer (e.g. the temple when meditating or on the orchard bench under its eave) are cut away.
- const roofCut=xr?'':(m.cutaways??[]).filter(c=>Math.hypot(displayed.x-c.x,displayed.z-c.z)<c.r+.6).map(c=>c.material).join('|');
+ const roofCut=xr?'':(m.cutaways??[]).filter(c=>Math.hypot(displayed.x-c.x,displayed.z-c.z)<c.r+.6).flatMap(c=>c.materials).join('|');
  // Journey chapter 2 (Discovery): districts reached on foot are saved to the existing campaign.
  const questKey=campaignKey(session?.user.id??'guest');const [districtsSeen,setDistrictsSeen]=useState<string[]>(()=>readCampaign(questKey).journey.districts);const [guideNote,setGuideNote]=useState('');
  const atDistrict=districts.find(d=>Math.hypot(d.x-p.x,d.z-p.z)<2);

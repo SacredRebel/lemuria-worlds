@@ -1492,8 +1492,8 @@
   },
   "stats": {
     "triangles": 40022,
-    "meshPrimitives": 19,
-    "drawCalls": 19,
+    "meshPrimitives": 20,
+    "drawCalls": 20,
     "vertices": 72438,
     "indexed": true,
     "bufferBytes": 2689408,
@@ -1504,7 +1504,10 @@
   "cutaways": [
     {
       "id": "temple-roof",
-      "material": "Temple roof cedar",
+      "materials": [
+        "Temple roof cedar",
+        "Temple ceiling cedar"
+      ],
       "x": 0,
       "z": -13,
       "r": 7.6
