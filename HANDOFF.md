@@ -3,6 +3,11 @@
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
 
+
+## 2026-12-05 — MQ-02 phone control integration
+
+Implementation `481df9047e90cb8dff6a280a8b9382c451214ea1` matches Playground #93 @78813063 `playground.world-input.v1`. Strict parent source and configured HTTPS origin, exact bounded message, sequence and retired visit rejection; local portal/Sanctuary walking input freeze, held keyboard/gamepad rearm, guide cancellation, renderer position capture, no ACK for active XR/online or unsupported routes. Fix immersive header return to external configured origin independent of auth. Separate isolated CI build with approved synthetic HTTPS host exercises actual renderer for both stock bodies, pause, stale/spoofed request rejection and fresh resume, screenshot PNGs through existing gate. New implementation and browser gate unverified until exact-head CI completes. Sanctuary guide/gamepad physical-device and real host acceptance remain outstanding; no hosted DB/website/publication change. Owner review required.
+
 ## 2026-12-05 — MQ-02 production checkpoint
 
 Prior exact head 696dc34c9a072b9be66fa03527aac99145ad9e3c CI 47574152429 passed. Preserve all main and candidate notes, reconcile documentation-only main 9d749ab33f27a643db4b81a507b4cb61835fb55f. Host #93 @78813063 now supplies the control-only phone handshake; child-side implementation and real combined acceptance remain gated.

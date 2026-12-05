@@ -48,6 +48,12 @@ jobs:
       # PR-only on purpose: the production job tests the already-deployed build.
       - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
         run: npm run check:xr
+      - name: Phone input acceptance (isolated configured origin, actual Worlds renderer)
+        env:
+          VITE_PLAYGROUND_ORIGIN: https://playground.example
+        run: |
+          npm run build -- --outDir dist-phone
+          node scripts/phone-input-check.mjs
       # Public repository: never upload the built application, logs, browser profiles or traces.
       # Screenshot publication requires explicit owner approval of generated assets (BLOCKERS P6).
       # Browser acceptance uses a local synthetic fixture and no hosted credentials.
