@@ -3,7 +3,8 @@ import {campaignActivities, courtyardGates, decodeCampaign, encodeCampaign, vill
 import {activityForGate, fieldNotes, gateForActivity, journeyChapters, nextPracticeGoal, practiceAchievements} from '../src/game/game-start';
 import {plots} from '../src/game/garden-challenge';
 import {parseAuthorizedMissions} from '../src/plugs/missions';
-import {canWalk, findPath, type SanctuaryManifest} from '../src/worlds/sanctuary/sanctuary';
+import {canWalk, type SanctuaryManifest} from '../src/worlds/sanctuary/sanctuary';
+import {planPath} from '../src/worlds/sanctuary/sanctuary-locomotion';
 import manifest from '../src/worlds/sanctuary/data/manifest.json';
 
 const complete = (c: Campaign, id: string): Campaign => {
@@ -107,10 +108,11 @@ describe('village districts', () => {
   it('matches the Sanctuary manifest and every district is reachable on foot from the arrival', () => {
     expect(m.districts?.map(d => d.id).sort()).toEqual([...villageDistricts].sort());
     for (const d of m.districts!) {
-      const path = findPath(m, m.spawn, d);
-      expect(path, d.id).not.toBeNull();
-      expect(path!.every(p => canWalk(m, p))).toBe(true);
-      const end = path!.at(-1)!;
+      // The same planner the in-world guide walks with.
+      const path = planPath(m, m.spawn, d);
+      expect(path.length, d.id).toBeGreaterThan(0);
+      expect(path.every(p => canWalk(m, p))).toBe(true);
+      const end = path.at(-1)!;
       expect(Math.hypot(end.x - d.x, end.z - d.z)).toBeLessThan(2);
     }
   });
