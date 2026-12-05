@@ -1,7 +1,7 @@
 {
   "schema": "lemuria-world-asset/v1",
   "id": "lemurian-sanctuary",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "provenance": "fictional concept; not surveyed or entitled land",
   "units": "meters",
   "up": "Y",
@@ -1492,13 +1492,22 @@
   },
   "stats": {
     "triangles": 40022,
-    "meshPrimitives": 18,
-    "drawCalls": 18,
+    "meshPrimitives": 19,
+    "drawCalls": 19,
     "vertices": 72438,
     "indexed": true,
     "bufferBytes": 2689408,
     "embeddedTextures": 24,
     "textureResolution": 128
   },
-  "license": "Original procedural project geometry; no third-party assets"
+  "license": "Original procedural project geometry; no third-party assets",
+  "cutaways": [
+    {
+      "id": "temple-roof",
+      "node": "Sanctuary / Temple roof cedar",
+      "x": 0,
+      "z": -13,
+      "r": 7.6
+    }
+  ]
 }
