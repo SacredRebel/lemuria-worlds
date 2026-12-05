@@ -458,6 +458,85 @@ try {
     }
     await context.close();
   }
+  // L-06 consent voice in the same-browser preview, with deterministic fake media (Chromium's
+  // fake device). This proves consent flow and track handling, not a real call between people.
+  {
+    const voiceBrowser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});
+    const context = await voiceBrowser.newContext({viewport: {width: 1366, height: 900}, permissions: ['microphone']});
+    await context.addInitScript(() => {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      window.__mics = []; window.__micMode = 'ok';
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        if (window.__micMode === 'deny') throw new DOMException('Simulated denial', 'NotAllowedError');
+        if (window.__micMode === 'delay') await new Promise(r => setTimeout(r, 3000));
+        const s = await real(c); window.__mics.push(s); return s;
+      };
+    });
+    const errors = [];
+    const pages = [];
+    const panel = page => page.getByRole('complementary', {name: 'World social controls'});
+    const click = async (page, locator) => { await page.bringToFront(); await locator.waitFor({state: 'visible', timeout: 30000}); await locator.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'})); await locator.click({timeout: 30000}); };
+    const status = (page, text) => panel(page).getByText(text, {exact: typeof text === 'string'}).first().waitFor({timeout: 30000});
+    const tracks = page => page.evaluate(() => window.__mics.map(s => s.getAudioTracks().map(t => ({state: t.readyState, enabled: t.enabled}))).flat());
+    const voice = {};
+    try {
+      for (const label of ['voice-a', 'voice-b']) {
+        const page = await open(context, '/sanctuary', label, errors);
+        pages.push(page);
+        await click(page, page.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
+        await click(page, panel(page).getByRole('button', {name: 'Join local social preview'}));
+        await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
+        await click(page, panel(page).getByRole('button', {name: 'People', exact: true}));
+      }
+      const [a, b] = pages;
+      const invite = async () => { await click(a, panel(a).getByRole('button', {name: 'Voice invite'}).first()); await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'})); };
+      // 1. Consent on both ends, connect, mute/unmute, end.
+      await invite();
+      await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
+      await status(a, 'Voice connected'); await status(b, 'Voice connected');
+      assert.ok((await tracks(a)).some(t => t.state === 'live') && (await tracks(b)).some(t => t.state === 'live'), 'live microphone tracks');
+      await click(a, panel(a).getByRole('button', {name: 'Mute', exact: true}));
+      assert.ok((await tracks(a)).filter(t => t.state === 'live').every(t => !t.enabled), 'muted track disabled');
+      await click(a, panel(a).getByRole('button', {name: 'Unmute', exact: true}));
+      assert.ok((await tracks(a)).filter(t => t.state === 'live').every(t => t.enabled), 'unmuted track enabled');
+      await a.screenshot({path: join(out, 'desktop-voice-connected-a.png')});
+      await click(a, panel(a).getByRole('button', {name: 'End / decline voice'}));
+      await status(a, 'Voice off'); await status(b, /^Voice (off|ended)$/);
+      await a.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 10000});
+      await b.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 10000});
+      voice.connectedMuteEnd = true;
+      // 2. Simulated permission denial is reported as such, not as a generic failure.
+      await b.evaluate(() => { window.__micMode = 'deny'; });
+      await invite();
+      await status(b, /^Microphone permission denied/);
+      await status(a, 'Voice off');
+      voice.denied = true;
+      // 3. Cancel while permission is pending: the late microphone is released at once.
+      await b.evaluate(() => { window.__micMode = 'delay'; window.__mics = []; });
+      await invite();
+      await click(b, panel(b).getByRole('button', {name: 'End / decline voice'}));
+      await b.waitForTimeout(3600);
+      assert.ok((await tracks(b)).every(t => t.state === 'ended'), 'late microphone released');
+      await status(b, /^(Voice off|Call cancelled)$/);
+      voice.cancelledDuringPermission = true;
+      // 4. Leaving the room ends voice and releases tracks.
+      await b.evaluate(() => { window.__micMode = 'ok'; });
+      await invite();
+      await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
+      await status(a, 'Voice connected');
+      await click(b, panel(b).getByRole('button', {name: 'Leave social room'}));
+      await a.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 15000});
+      voice.endsOnLeave = true;
+      results.voice = {...voice, media: 'Chromium fake device; simulated denial; not a real call', errors};
+    } catch (e) {
+      results.errors.push('voice failed: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      pages.forEach(settleContextLoss);
+      results.errors.push(...errors);
+      await context.close();
+      await voiceBrowser.close();
+    }
+  }
 } catch (e) {
   results.errors.push('check failed: ' + (e instanceof Error ? e.message : String(e)));
 } finally {
@@ -466,5 +545,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && results.portalHud?.length !== 2);
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || !results.voice || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && results.portalHud?.length !== 2);
 process.exit(bad ? 1 : 0);

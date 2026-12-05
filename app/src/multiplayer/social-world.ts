@@ -10,7 +10,7 @@ export type GestureName=typeof gestures[number];
 export const gestureLabels:Record<GestureName,string>={Wave:'Waving',HeartGreeting:'Heart greeting',Gesture:'Gesturing',Meditation:'Meditating',Dance:'Dancing',Sit:'Sitting'};
 export const GESTURE_MS=4000;
 export type Peer={id:string;name:string;x:number;z:number;seen:number;look?:SharedLook;gesture?:GestureName;gestureAt?:number};
-export type RoomEvent={kind:'position';id:string;name:string;x:number;z:number;look?:SharedLook}|{kind:'gesture';id:string;gesture:GestureName}|{kind:'leave';id:string}|{kind:'chat';id:string;text:string;scope?:ChatScope}|{kind:'voice';id:string;to:string;signal:{type:'invite'|'decline'|'end'|'offer'|'answer'|'ice';sdp?:string;candidate?:RTCIceCandidateInit}};
+export type RoomEvent={kind:'position';id:string;name:string;x:number;z:number;look?:SharedLook}|{kind:'gesture';id:string;gesture:GestureName}|{kind:'leave';id:string}|{kind:'chat';id:string;mid:string;text:string;scope?:ChatScope}|{kind:'voice';id:string;to:string;signal:{type:'invite'|'decline'|'end'|'offer'|'answer'|'ice';sdp?:string;candidate?:RTCIceCandidateInit}};
 export const validId=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9-]{8,64}$/i.test(v);
 export function parseRoomEvent(v:unknown):RoomEvent|null{
  if(!v||typeof v!=='object')return null;
@@ -19,7 +19,7 @@ export function parseRoomEvent(v:unknown):RoomEvent|null{
  if(e.kind==='leave')return {kind:'leave',id:e.id};
  if(e.kind==='position'&&typeof e.name==='string'&&e.name.trim().length>0&&e.name.length<=32&&typeof e.x==='number'&&Number.isFinite(e.x)&&Math.abs(e.x)<=8&&typeof e.z==='number'&&Number.isFinite(e.z)&&Math.abs(e.z)<=7)return {kind:'position',id:e.id,name:e.name,x:e.x,z:e.z,...((sharedLooks as readonly unknown[]).includes(e.look)?{look:e.look as SharedLook}:{})};
  if(e.kind==='gesture'&&(gestures as readonly unknown[]).includes(e.gesture))return {kind:'gesture',id:e.id,gesture:e.gesture as GestureName};
- if(e.kind==='chat'&&typeof e.text==='string'&&e.text.trim().length>0&&e.text.length<=280&&(e.scope===undefined||e.scope==='nearby'||e.scope==='room'))return {kind:'chat',id:e.id,text:e.text.trim(),...(e.scope?{scope:e.scope as ChatScope}:{})};
+ if(e.kind==='chat'&&typeof e.mid==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(e.mid)&&typeof e.text==='string'&&e.text.trim().length>0&&e.text.length<=280&&(e.scope===undefined||e.scope==='nearby'||e.scope==='room'))return {kind:'chat',id:e.id,mid:e.mid.toLowerCase(),text:e.text.trim(),...(e.scope?{scope:e.scope as ChatScope}:{})};
  if(e.kind==='voice'&&validId(e.to)&&e.signal&&typeof e.signal==='object'){
   const s=e.signal as Record<string,unknown>;
   if(s.type==='invite'||s.type==='decline'||s.type==='end')return {kind:'voice',id:e.id,to:e.to,signal:{type:s.type}};
@@ -46,4 +46,17 @@ export function lookPalette(look:SharedLook|undefined):{outfit:string;skin:strin
  if(look==='feminine')return {outfit:'#c9b48a',skin:'#b97a57',hair:'#33251d',label:'Lemurian linen · feminine'};
  if(look==='masculine')return {outfit:'#9c8a64',skin:'#9a6446',hair:'#2a1f18',label:'Lemurian linen · masculine'};
  return {outfit:'#41867c',skin:'#b97a57',hair:'#33251d',label:'Default traveler'};
+}
+
+/** Plain reasons a microphone request failed, so the UI never shows a generic "Voice off". */
+export function micFailure(err:unknown):string{
+ const name=err&&typeof err==='object'&&'name' in err?String((err as {name:unknown}).name):'';
+ if(name==='NotAllowedError'||name==='SecurityError'||name==='PermissionDeniedError')return 'Microphone permission denied — voice is off. Allow the microphone in your browser to try again.';
+ if(name==='NotFoundError'||name==='DevicesNotFoundError'||name==='OverconstrainedError')return 'No microphone found — voice is off.';
+ if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError')return 'The microphone is in use or unavailable — voice is off.';
+ return 'Voice unavailable on this device.';
+}
+export function voiceMessage(err:unknown):string{
+ const m=err instanceof Error?err.message:'';
+ return m==='Call cancelled'?'Call cancelled':/^(Microphone|No microphone|The microphone|Voice unavailable)/.test(m)?m:'Voice could not connect — voice is off.';
 }

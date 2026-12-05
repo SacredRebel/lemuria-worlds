@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {acceptancePassed, onlineAllowed, onlineAcceptance, REQUIRED_CHECKS} from '../src/multiplayer/online-gate';
-import {activeGesture, lookPalette, parseRoomEvent, GESTURE_MS} from '../src/multiplayer/social-world';
+import {activeGesture, lookPalette, micFailure, parseRoomEvent, voiceMessage, GESTURE_MS} from '../src/multiplayer/social-world';
 import {createChatOutbox, createLimiter, mayLeaveAs, reconnectDelay} from '../src/multiplayer/netcode';
 
 const id = 'traveler-a';
@@ -70,5 +70,19 @@ describe('chat retry, leave ownership, reconnect and flood limits', () => {
     const allow = createLimiter(3, 0);
     expect([1, 2, 3, 4].map(() => allow('a', 0))).toEqual([true, true, true, false]);
     expect(allow('b', 0)).toBe(true);
+  });
+});
+
+describe('voice failures are reported specifically', () => {
+  it('names denied, missing and busy microphones', () => {
+    expect(micFailure({name: 'NotAllowedError'})).toMatch(/permission denied/);
+    expect(micFailure({name: 'NotFoundError'})).toMatch(/No microphone/);
+    expect(micFailure({name: 'NotReadableError'})).toMatch(/in use/);
+    expect(micFailure(new Error('x'))).toBe('Voice unavailable on this device.');
+  });
+  it('keeps cancellation distinct and hides internal errors', () => {
+    expect(voiceMessage(new Error('Call cancelled'))).toBe('Call cancelled');
+    expect(voiceMessage(new Error(micFailure({name: 'NotAllowedError'})))).toMatch(/permission denied/);
+    expect(voiceMessage(new Error('InvalidStateError: sdp'))).toBe('Voice could not connect — voice is off.');
   });
 });

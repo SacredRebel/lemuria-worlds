@@ -3,11 +3,11 @@ import {onlineRoomsAvailable} from './realtime';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {shouldAnnounce,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
-import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
+import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
 import {useIdentity} from '../plugs/identity';
 
-type Line={id:string;name:string;text:string;scope:ChatScope;at:number};
+type Line={id:string;from?:string;name:string;text:string;scope:ChatScope;at:number};
 type Send=(e:RoomEvent)=>void;
 export function useSocialWorld(room:string,position:Position,enabled:boolean,online:boolean){
  const {session}=useIdentity();const uid=session?.user.id;const remote=useAuthorizedWorld(room,position,enabled&&online,uid);
@@ -26,16 +26,23 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  async function prepare(other:string){
   if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw Error('Voice unavailable on this device');
   const token=++generation.current;target.current=other;setPartner(other);setVoiceStatus('Requesting microphone');
-  const mic=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  let mic:MediaStream;
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:true,video:false})}catch(err){throw Error(token!==generation.current?'Call cancelled':micFailure(err))}
+  // Permission resolved after a cancel, leave, block or sign-out: release the microphone at once.
   if(token!==generation.current){mic.getTracks().forEach(t=>t.stop());throw Error('Call cancelled')}
   stream.current=mic;const conn=new RTCPeerConnection({iceServers:[]});pc.current=conn;mic.getTracks().forEach(t=>conn.addTrack(t,mic));
   conn.onicecandidate=e=>{if(e.candidate&&target.current===other)voiceEvent(other,{type:'ice',candidate:e.candidate.toJSON()})};
   conn.ontrack=e=>{if(token!==generation.current)return;const a=new Audio();a.srcObject=e.streams[0]??new MediaStream([e.track]);audio.current=a;const peer=peersRef.current.find(p=>p.id===other);a.volume=peer?voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z)):0;a.muted=mutedRef.current.includes(other);void a.play().catch(()=>setVoiceStatus('Audio playback blocked; reconnect to retry'))};
-  conn.onconnectionstatechange=()=>{if(token!==generation.current)return;if(conn.connectionState==='failed'||conn.connectionState==='closed'){stopVoice();setVoiceStatus('Voice failed; relay may be required');return}setVoiceStatus(conn.connectionState==='connected'?'Voice connected':'Voice '+conn.connectionState)};
+  let lost=0;
+  conn.onconnectionstatechange=()=>{if(token!==generation.current)return;const st=conn.connectionState;window.clearTimeout(lost);
+   if(st==='failed'||st==='closed'){stopVoice();setVoiceStatus(st==='failed'?'Voice failed: no direct connection between these devices (no relay is configured)':'Voice ended');return}
+   // A brief network drop can recover by itself; end the call if it does not within 6 seconds.
+   if(st==='disconnected'){setVoiceStatus('Voice interrupted — reconnecting');lost=window.setTimeout(()=>{if(token===generation.current&&conn.connectionState==='disconnected'){stopVoice();setVoiceStatus('Voice connection lost')}},6000);return}
+   setVoiceStatus(st==='connected'?'Voice connected':'Voice '+st)};
   return conn;
  }
  function requestVoice(other:string){if(!send.current||target.current||pending.current||!peersRef.current.some(p=>p.id===other&&nearby(latest.current,p))||blocks.current.includes(other))return;pending.current=other;invitedAt.current=Date.now();setPartner(other);setVoiceStatus('Invitation sent; waiting for consent');voiceEvent(other,{type:'invite'})}
- async function acceptVoice(){const other=pending.current;if(!other||target.current)return;setInvite(null);try{const conn=await prepare(other);const offer=await conn.createOffer();await conn.setLocalDescription(offer);if(pc.current===conn)voiceEvent(other,{type:'offer',sdp:offer.sdp});}catch{if(target.current===other)stopVoice();}}
+ async function acceptVoice(){const other=pending.current;if(!other||target.current)return;setInvite(null);try{const conn=await prepare(other);const offer=await conn.createOffer();if(pc.current!==conn)return;await conn.setLocalDescription(offer);if(pc.current===conn)voiceEvent(other,{type:'offer',sdp:offer.sdp});}catch(err){if(target.current===other||pending.current===other){stopVoice();setVoiceStatus(voiceMessage(err))}}}
  async function handleVoice(e:Extract<RoomEvent,{kind:'voice'}>){
   if(e.to!==id||blocks.current.includes(e.id))return;const s=e.signal;
   if(s.type==='invite'){if(target.current||pending.current||!peersRef.current.some(p=>p.id===e.id&&nearby(latest.current,p)))return;pending.current=e.id;invitedAt.current=Date.now();setPartner(e.id);setInvite(e.id);setVoiceStatus('Voice invitation');return}
@@ -44,17 +51,19 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   // The inviter must explicitly enable the microphone after the other party accepts.
   if(s.type==='offer'&&s.sdp&&!pc.current){setVoiceStatus('Peer accepted — enable microphone to connect');offerRef.current={other:e.id,sdp:s.sdp};return}
   if(s.type==='ice'&&s.candidate){if(ice.current.length>=64)return;if(pc.current?.remoteDescription)await pc.current.addIceCandidate(s.candidate);else ice.current.push(s.candidate);return}
-  if(s.type==='answer'&&s.sdp&&pc.current){await pc.current.setRemoteDescription({type:'answer',sdp:s.sdp});for(const c of ice.current.splice(0))await pc.current.addIceCandidate(c)}
+  if(s.type==='answer'&&s.sdp&&pc.current&&!pc.current.remoteDescription){const conn=pc.current;await conn.setRemoteDescription({type:'answer',sdp:s.sdp});if(pc.current!==conn)return;for(const c of ice.current.splice(0))if(pc.current===conn)await conn.addIceCandidate(c)}
  }
  const offerRef=useRef<{other:string;sdp:string}|null>(null);
  const [canConnect,setCanConnect]=useState(false);
- async function connectVoice(){const offer=offerRef.current;offerRef.current=null;setCanConnect(false);if(!offer||pending.current!==offer.other)return;try{const conn=await prepare(offer.other);await conn.setRemoteDescription({type:'offer',sdp:offer.sdp});for(const c of ice.current.splice(0))await conn.addIceCandidate(c);const answer=await conn.createAnswer();await conn.setLocalDescription(answer);if(pc.current===conn)voiceEvent(offer.other,{type:'answer',sdp:answer.sdp})}catch{if(target.current===offer.other)stopVoice()}}
+ async function connectVoice(){const offer=offerRef.current;offerRef.current=null;setCanConnect(false);if(!offer||pending.current!==offer.other)return;try{const conn=await prepare(offer.other);await conn.setRemoteDescription({type:'offer',sdp:offer.sdp});for(const c of ice.current.splice(0))await conn.addIceCandidate(c);if(pc.current!==conn)return;const answer=await conn.createAnswer();if(pc.current!==conn)return;await conn.setLocalDescription(answer);if(pc.current===conn)voiceEvent(offer.other,{type:'answer',sdp:answer.sdp})}catch(err){if(target.current===offer.other||pending.current===offer.other){stopVoice();setVoiceStatus(voiceMessage(err))}}}
  const receive=useRef<(v:unknown)=>void>(()=>{});
  receive.current=(raw)=>{const e=parseRoomEvent(raw);if(!e||e.id===id||blocks.current.includes(e.id)||!limiter.current(e.id,Date.now()))return;
   if(e.kind==='gesture'){const known=peersRef.current.find(x=>x.id===e.id);if(!known)return;const next=peersRef.current.map(x=>x.id===e.id?{...x,gesture:e.gesture,gestureAt:Date.now()}:x);peersRef.current=next;setPeers(next);return}
   if(e.kind==='position'){const prev=peersRef.current.find(x=>x.id===e.id);const p:Peer={id:e.id,name:e.name,x:e.x,z:e.z,seen:Date.now(),...(e.look?{look:e.look}:{}),...(prev?.gesture?{gesture:prev.gesture,gestureAt:prev.gestureAt}:{})};const next=[...peersRef.current.filter(x=>x.id!==p.id),p].slice(-24);peersRef.current=next;setPeers(next)}
   else if(e.kind==='leave'){peersRef.current=peersRef.current.filter(p=>p.id!==e.id);setPeers(peersRef.current);if(target.current===e.id||pending.current===e.id)stopVoice(false)}
-  else if(e.kind==='chat'){const p=peersRef.current.find(x=>x.id===e.id);const now=Date.now();if(p&&canDisplayChat(e.scope,latest.current,p)&&now-(incomingChat.current.get(e.id)??0)>=650){incomingChat.current.set(e.id,now);if(incomingChat.current.size>64)incomingChat.current.delete(incomingChat.current.keys().next().value!);setLines(v=>[...v,{id:e.id,name:p.name,text:e.text,scope:e.scope??'nearby',at:now}].slice(-80))}}
+  else if(e.kind==='chat'){const p=peersRef.current.find(x=>x.id===e.id);const now=Date.now();
+   // Logical dedup by message id: a duplicate delivery never shows twice. Sender id is kept for block/filter.
+   if(p&&canDisplayChat(e.scope,latest.current,p)&&!incomingChat.current.has(e.mid)){incomingChat.current.set(e.mid,now);if(incomingChat.current.size>256)incomingChat.current.delete(incomingChat.current.keys().next().value!);setLines(v=>[...v,{id:e.mid,from:e.id,name:p.name,text:e.text,scope:e.scope??'nearby',at:now}].slice(-80))}}
   else void handleVoice(e).then(()=>setCanConnect(Boolean(offerRef.current))).catch(()=>stopVoice());
  };
  useEffect(()=>{
@@ -71,8 +80,8 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  useEffect(()=>{if(!send.current)return;const now=Date.now();if(shouldAnnounce(now,lastSent.current,lastPos.current,position)){lastSent.current=now;lastPos.current={...position};send.current({kind:'position',id,name:alias,...position,...(lookRef.current?{look:lookRef.current}:{})})}},[position.x,position.z,alias,id]);
  // Announce a look change at once so others see the approved look the traveler actually loaded.
  useEffect(()=>{if(send.current)send.current({kind:'position',id,name:alias,...latest.current,...(look?{look}:{})})},[look,alias,id]);
- function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;lastChat.current=Date.now();send.current({kind:'chat',id,text:clean,scope});setLines(v=>[...v,{id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}
- function block(other:string){blocks.current=[...blocks.current,other];setBlocked(blocks.current);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(p=>p.id!==other));if(target.current===other||pending.current===other)stopVoice()}
+ function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;lastChat.current=Date.now();const mid=crypto.randomUUID();send.current({kind:'chat',id,mid,text:clean,scope});setLines(v=>[...v,{id:mid,from:id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}
+ function block(other:string){blocks.current=[...blocks.current,other];setBlocked(blocks.current);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(l=>l.from!==other));if(target.current===other||pending.current===other)stopVoice()}
  function gesture(name:GestureName){if(!send.current||Date.now()-lastGesture.current<1200)return false;lastGesture.current=Date.now();send.current({kind:'gesture',id,gesture:name});setMyGesture({name,at:Date.now()});return true}
  function mutePeer(other:string){const next=mutedRef.current.includes(other)?mutedRef.current.filter(x=>x!==other):[...mutedRef.current,other];mutedRef.current=next;setMutedPeers(next);if(audio.current&&(target.current===other))audio.current.muted=next.includes(other)}
  function toggleMute(){const tracks=stream.current?.getAudioTracks();if(!tracks?.length)return;const next=tracks.some(t=>t.enabled);tracks.forEach(t=>{t.enabled=!next});setMuted(next)}
