@@ -13,8 +13,15 @@ export function RegionLandscape({color,sanctuary=false}:{color:string;sanctuary?
  useEffect(()=>{const temp=new THREE.Object3D();trees.forEach((t,i)=>{temp.position.set(t.x,t.y+t.s*.65,t.z);temp.scale.set(.13*t.s,.9*t.s,.13*t.s);temp.updateMatrix();trunks.current?.setMatrixAt(i,temp.matrix);temp.position.set(t.x,t.y+t.s*1.6,t.z);temp.scale.set(.62*t.s,.92*t.s,.62*t.s);temp.updateMatrix();crowns.current?.setMatrixAt(i,temp.matrix)});if(trunks.current)trunks.current.instanceMatrix.needsUpdate=true;if(crowns.current)crowns.current.instanceMatrix.needsUpdate=true},[trees]);
  return <><mesh geometry={geometry}><meshStandardMaterial vertexColors roughness={.94}/></mesh>{!sanctuary&&<><mesh rotation={[-Math.PI/2,0,0]} position={[0,.012,0]}><circleGeometry args={[1.5,48]}/><meshStandardMaterial color="#b8b6a0" roughness={.88}/></mesh>{[-1,1].map(s=><mesh key={s} rotation={[-Math.PI/2,0,0]} position={[s*3.1,.016,0]}><planeGeometry args={[5.5,.36]}/><meshStandardMaterial color="#bcbda8" roughness={1}/></mesh>)}</>}<instancedMesh ref={trunks} args={[undefined,undefined,trees.length]}><cylinderGeometry args={[.32,.44,1.4,6]}/><meshStandardMaterial color="#6e6653" roughness={1}/></instancedMesh><instancedMesh ref={crowns} args={[undefined,undefined,trees.length]}><icosahedronGeometry args={[1,1]}/><meshStandardMaterial color="#627e6b" roughness={1}/></instancedMesh><mesh position={[0,.12,-13]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,48]}/><meshStandardMaterial color="#83afb9" roughness={.38} metalness={.12}/></mesh><fog attach="fog" args={sanctuary?['#bacdc4',16,43]:['#a7b9bc',23,58]}/></>
 }
-export function JourneyCamera({position,follow,immersive=false}:{position:Point;follow:boolean;immersive?:boolean}){
+export type CameraCommand={kind:'in'|'out'|'left'|'right'|'reset';n:number};
+export function JourneyCamera({position,follow,immersive=false,command}:{position:Point;follow:boolean;immersive?:boolean;command?:CameraCommand}){
  const controls=useRef<ComponentRef<typeof OrbitControls>>(null);
+ // HUD camera buttons: orbit or dolly around the current target, within the same limits as touch/mouse.
+ useEffect(()=>{const c=controls.current;if(!c||!command)return;const cam=c.object;const off=cam.position.clone().sub(c.target);const min=c.minDistance,max=c.maxDistance;
+  if(command.kind==='left'||command.kind==='right')off.applyAxisAngle(new THREE.Vector3(0,1,0),(command.kind==='left'?1:-1)*Math.PI/8);
+  else if(command.kind==='in'||command.kind==='out')off.setLength(Math.min(max,Math.max(min,off.length()*(command.kind==='in'?.8:1.25))));
+  else off.set(4.6,4.1,7.4).setLength(Math.min(max,Math.max(min,6)));
+  cam.position.copy(c.target).add(off);c.update()},[command]);
  const offset=useRef(new THREE.Vector3());
  const goal=useRef(new THREE.Vector3());
  useFrame(({camera},dt)=>{if(!controls.current)return;const c=controls.current;goal.current.set(follow?position.x:0,follow?(immersive?1.35:.85):0,follow?position.z:0);offset.current.copy(c.target);c.target.lerp(goal.current,1-Math.exp(-5*dt));offset.current.negate().add(c.target);camera.position.add(offset.current);c.update()});

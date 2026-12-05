@@ -12,6 +12,7 @@ import {PageHeader} from './theme/PageHeader';
 import SanctuaryJourney from './worlds/sanctuary/SanctuaryJourney';
 import {SevenWorlds} from './worlds/seven-worlds/SevenWorlds';
 import WorldPortal from './game/WorldPortal';
+import {ReturnToPortal} from './game/hud/ReturnToPortal';
 import ActivityStudio from './game/ActivityStudio';
 import Worlds from './worlds/Worlds';
 import WorldBuilder, {BuildFutureEarth} from './builder/WorldBuilder';
@@ -22,7 +23,7 @@ import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {plugConfig} from './plugs/playground-auth';
 
 function Gallery() {
-  return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
+  return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl space-y-4 px-4 pb-24 pt-24"><ReturnToPortal/><SevenWorlds/></div></main>;
 }
 
 /** Platform pages (missions, progress, wallet, dashboard) live on Playground, not here. */

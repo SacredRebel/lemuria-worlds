@@ -201,6 +201,126 @@ try {
       results.errors.push(...portalErrors);
       await portalPage?.close();
     }
+    // L-01: the layered World Portal. Enter from home, walk (stick, pad, auto-walk), interact, open and
+    // close panels while the world keeps rendering, pause walking while typing, travel to the full
+    // Sanctuary and a world, return to the saved journey, exit and see Resume Journey at home.
+    const l01Errors = [];
+    let gp;
+    const rendered = () => gp.evaluate(() => { const d = document.querySelector('.world-hud-canvas canvas')?.dataset ?? {}; return {x: Number(d.renderedX), z: Number(d.renderedZ), frames: Number(d.renderedWalkFrames), clipTime: Number(d.renderedClipTime)}; });
+    const hudPos = async () => { const t = await gp.getByRole('img', {name: /^Minimap: you are at /}).getAttribute('aria-label'); const [x, z] = t.replace('Minimap: you are at ', '').split(', ').map(Number); return {x, z}; };
+    const noPageScroll = async label => { await checkOverflow(gp, label); assert.ok(await gp.evaluate(() => document.scrollingElement.scrollHeight - innerHeight) <= 2, label + ' page scrolls during play'); };
+    try {
+      gp = await open(context, '/', tag + ' L-01 home', l01Errors);
+      await gp.getByRole('button', {name: 'Resume Journey · no saved journey', exact: true}).or(gp.getByRole('link', {name: 'Resume Journey', exact: true})).waitFor();
+      await gp.getByRole('link', {name: 'Enter Lemuria', exact: true}).click();
+      await gp.waitForURL(/\/portal\?enter=1$/);
+      const nameBox = gp.getByRole('textbox', {name: 'Starter character name'});
+      if (!(await nameBox.inputValue())) await nameBox.fill('Synthetic explorer');
+      await gp.getByRole('button', {name: /^(Enter Lemuria|Resume Journey)$/}).click({timeout: 60000});
+      const canvas = await observeAvatar(gp, 'lemurian-linen-feminine.glb');
+      const mounted = await canvas.elementHandle();
+      const stage = gp.locator('.immersive-world');
+      await gp.getByRole('img', {name: /^Live portrait of /}).first().waitFor({timeout: 30000}).catch(() => { if (tag === 'desktop') throw Error('Portrait from the live renderer never appeared'); });
+      await gp.locator('header[aria-label="Lemuria global navigation"]').waitFor();
+      await gp.getByRole('navigation', {name: 'World portal navigation'}).waitFor();
+      await gp.getByRole('group', {name: 'Gameplay controls'}).waitFor();
+      await gp.getByRole('group', {name: 'World movement'}).waitFor();
+      await gp.getByRole('region', {name: 'Minimap'}).waitFor();
+      await noPageScroll(tag + ' L-01 portal');
+      await gp.screenshot({path: join(out, tag + '-l01-portal-full.png')});
+      // Joystick: hold up (north) on the stick.
+      const start = await hudPos();
+      const box = await gp.getByRole('group', {name: 'World movement'}).boundingBox();
+      await gp.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await gp.mouse.down();
+      await gp.mouse.move(box.x + box.width / 2, box.y + 8, {steps: 4});
+      await gp.waitForTimeout(900);
+      await gp.mouse.up();
+      const afterStick = await hudPos();
+      assert.ok(start.z - afterStick.z > 1, `Joystick did not move north: ${JSON.stringify({start, afterStick})}`);
+      // Typing pauses walking: keys typed into search must not move the traveler.
+      await gp.getByRole('button', {name: 'HUD: Move south', exact: true}).click();
+      const beforeType = await hudPos();
+      if (tag === 'desktop') { await gp.getByRole('textbox', {name: 'Search Lemuria'}).click(); await gp.keyboard.type('water'); }
+      else { await gp.getByRole('button', {name: 'Search Lemuria', exact: true}).click(); await gp.getByRole('textbox', {name: 'Search query'}).fill('water'); await gp.keyboard.type('dd'); }
+      await gp.getByText(/Walking paused while (you type|a menu is open)/).first().waitFor();
+      await gp.waitForTimeout(400);
+      assert.deepEqual(await hudPos(), beforeType, 'Typing moved the traveler');
+      await gp.getByRole('list', {name: 'Search results'}).getByRole('button', {name: /Water sanctuary/}).click();
+      await gp.getByRole('region', {name: 'Selected destination'}).waitFor();
+      // The panel has closed: walking keys work again.
+      await gp.locator('body').click({position: {x: 5, y: Math.round(h / 2)}}).catch(() => {});
+      await gp.screenshot({path: join(out, tag + '-l01-destination.png')});
+      // Auto-walk to the selected destination and interact there.
+      await gp.getByRole('button', {name: 'Walk there', exact: true}).click();
+      await gp.getByRole('region', {name: 'Selected destination'}).getByText('You have arrived', {exact: true}).waitFor({timeout: 30000});
+      await gp.waitForTimeout(600);
+      const arrived = await rendered();
+      assert.ok(Math.hypot(arrived.x - 5, arrived.z + 4) < 1.6, 'Auto-walk did not reach the Water sanctuary: ' + JSON.stringify(arrived));
+      await gp.getByRole('button', {name: 'Interact', exact: true}).click();
+      await gp.getByRole('region', {name: 'Protect the watershed'}).waitFor();
+      await gp.getByRole('button', {name: 'Close controls', exact: true}).click();
+      // Panels: open and close while the renderer keeps drawing.
+      for (const [open, dialog] of [['Events', 'Events'], ['AR / VR', 'AR and VR'], ['Explore', 'Explore destinations']]) {
+        const before = (await rendered()).clipTime;
+        await gp.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: open, exact: true}).click();
+        const panel = gp.getByRole('dialog', {name: dialog});
+        await panel.waitFor();
+        if (open === 'Events') await panel.getByText('No events are published for Lemuria.', {exact: true}).waitFor();
+        await gp.waitForFunction(t => Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedClipTime) !== t, before, {timeout: 10000});
+        if (open === 'Explore') await gp.screenshot({path: join(out, tag + '-l01-explore-panel.png')});
+        await panel.getByRole('button', {name: 'Close panel', exact: true}).click();
+        await panel.waitFor({state: 'detached'});
+      }
+      await gp.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Meet', exact: true}).click();
+      await gp.getByRole('complementary', {name: 'World social controls'}).waitFor();
+      await gp.screenshot({path: join(out, tag + '-l01-meet-drawer.png')});
+      await gp.locator('.world-hud-social').getByRole('button', {name: 'Close panel', exact: true}).click();
+      for (const name of ['Rotate camera left', 'Zoom camera in', 'Reset camera']) await gp.getByRole('button', {name, exact: true}).click();
+      assert.equal(await gp.evaluate(el => el === document.querySelector('.world-hud-canvas canvas'), mounted), true, 'Panels remounted the renderer');
+      await noPageScroll(tag + ' L-01 after panels');
+      // Travel to the full Sanctuary and back to the saved journey.
+      const saved = await hudPos();
+      await gp.waitForTimeout(500);
+      await gp.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Explore', exact: true}).click();
+      await gp.getByRole('link', {name: 'Full-scale Sanctuary & village', exact: true}).click();
+      await gp.waitForURL(/\/sanctuary\?from=portal$/);
+      await gp.locator('canvas').first().waitFor({timeout: 60000});
+      await gp.getByRole('link', {name: 'Return to World Portal', exact: true}).click();
+      await gp.waitForURL(/\/portal/);
+      await stage.waitFor({timeout: 60000});
+      await observeAvatar(gp, 'lemurian-linen-feminine.glb');
+      const back = await hudPos();
+      assert.ok(Math.hypot(back.x - saved.x, back.z - saved.z) < 0.01, 'Journey position not restored: ' + JSON.stringify({saved, back}));
+      // Travel to one of the seven worlds and back.
+      const world = worlds[1];
+      await gp.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Explore', exact: true}).click();
+      await gp.getByRole('dialog', {name: 'Explore destinations'}).getByRole('link', {name: world.title, exact: true}).click();
+      await gp.waitForURL(new RegExp('/worlds\\?world=' + world.id + '&from=portal$'));
+      await gp.getByRole('link', {name: 'Return to World Portal', exact: true}).click();
+      await stage.waitFor({timeout: 60000});
+      await observeAvatar(gp, 'lemurian-linen-feminine.glb');
+      await gp.screenshot({path: join(out, tag + '-l01-returned.png')});
+      // Minimal and cinematic keep the same renderer; exit safely; home now offers Resume Journey.
+      await gp.getByRole('button', {name: 'Minimal HUD', exact: true}).click();
+      assert.equal(await stage.getAttribute('data-hud'), 'minimal');
+      await gp.screenshot({path: join(out, tag + '-l01-minimal.png')});
+      await gp.getByRole('button', {name: 'Cinematic mode', exact: true}).click();
+      await gp.screenshot({path: join(out, tag + '-l01-cinematic.png')});
+      await gp.getByRole('button', {name: 'Show interface', exact: true}).click();
+      await gp.getByRole('button', {name: 'Exit world', exact: true}).click();
+      await gp.getByRole('heading', {name: 'Choose your Higher Self'}).waitFor();
+      await gp.goto(base + '/', {waitUntil: 'networkidle'});
+      await gp.getByRole('link', {name: 'Resume Journey', exact: true}).waitFor();
+      await gp.screenshot({path: join(out, tag + '-l01-home-resume.png')});
+      (results.l01 ??= []).push({tag, joystick: {start, afterStick}, autoWalkArrived: arrived, journeyRestored: {saved, back}, travelled: ['sanctuary', world.id]});
+    } catch (e) {
+      results.errors.push(tag + ' L-01 portal failed: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      if (gp) settleContextLoss(gp);
+      results.errors.push(...l01Errors);
+      await gp?.close();
+    }
     await context.close();
   }
 
