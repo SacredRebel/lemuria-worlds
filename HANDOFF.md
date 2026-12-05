@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-04 — Character kit coordination from the flagship village pass (Worlds → Paul's side, C-01)
+
+What: the Sanctuary village gained locomotion, guided walking, seating and shadows **without changing the shared character code** (`Character`, `HumanModel`, `wardrobe.ts` untouched). Please consider these for the universal character kit:
+1. **Gait contract.** `app/src/worlds/sanctuary/sanctuary-locomotion.ts` is a pure, frame-rate independent integrator (walk 2.2 m/s, run 4.6 m/s, acceleration and deceleration, sliding collision) that outputs `idle | walk | run`. It drives the kit through the existing `animated` and `sprint` props and the standard Idle / Walk / Run clips. If the kit's walking controller adopts it, or an equivalent with the same gait names, worlds keep working.
+2. **Seat and gesture actions.** Seats use the standard `Sit` and `Meditation` clips via `worldAction`; gestures use `Wave` and `HeartGreeting`. Requested kit addition: a `facing` (yaw) prop so a seated character can face its bench.
+3. **Shadows.** The Sanctuary wraps the character in a `CastShadows` group because the kit does not set `castShadow`. Requested kit addition: a `castShadow` prop defaulting to true.
+Why: so the forthcoming kit stays compatible with Lemuria's worlds without a second avatar system. By when: before C-01 lands; until then this lane keeps the wrapper approach.
+
 ## 2026-12-04 — Move done at ff9c410b49e7b264853b3a11557c288e7d555faf (Worlds lane, all lanes)
 
 **Move done at `ff9c410b49e7b264853b3a11557c288e7d555faf`.** From this commit on, Mark's Claude owns lemuria-worlds (AGENTS.md → Ownership). Do not reopen `worlds/W-01-transfer` or open another transfer branch.
