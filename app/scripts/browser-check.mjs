@@ -576,7 +576,8 @@ try {
           const place = (await guide.textContent()).replace('Guide me to ', '');
           const start = await pos(), t = Date.now();
           await guide.click();
-          await page.getByText(new RegExp('You.re at ' + escape(place) + '\\.')).waitFor({timeout: 60000});
+          // The orchard step's own status (the Village guide separately names the nearest district).
+          await page.getByLabel('Orchard step status').filter({hasText: new RegExp('^At ' + escape(place) + ': ready to ')}).waitFor({timeout: 60000});
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
           const end = await pos();
           if (!record.quest.some(q => q.place === place)) await canvas.screenshot({path: join(out, tag + '-village-' + place.toLowerCase().replace(/[^a-z]+/g, '-') + '.png')});
