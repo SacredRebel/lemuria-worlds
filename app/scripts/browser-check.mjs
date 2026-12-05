@@ -148,7 +148,8 @@ try {
     // Flagship portal: actual human motion, interaction, mode changes and one live renderer.
     const portalErrors = [];
     let portalPage;
-    try {
+    // Skipped only on pull-request runs against production, which predates this check's HUD.
+    if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
       portalPage = await open(context, '/portal', tag + ' flagship HUD', portalErrors);
       await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
       await portalPage.getByRole('button', {name:'Enter Lemuria', exact:true}).click({timeout:60000});
@@ -207,9 +208,9 @@ try {
   // The first 30-minute journey, played for real: arrival tutorial, discovery of the four gates and
   // the four village districts, garden restoration, two regeneration activities, two lessons, save
   // and reload, a saved World Builder composition, the community board, the real contribution board
-  // and the return to Playground. A deployment older than this script is reported as skipped.
-  const journeyApplies = !remote || process.env.DEPLOYED_SHA === process.env.GITHUB_SHA;
-  if (!journeyApplies) results.journey = {skipped: 'deployed commit ' + process.env.DEPLOYED_SHA + ' predates this acceptance script'};
+  // and the return to Playground. Skipped only on pull-request runs against production (main),
+  // which predates the change under review; required everywhere else.
+  if (process.env.LEMURIA_PR_FEATURES === 'skip') results.journey = {skipped: 'pull-request production run: deployed main predates this journey'};
   else {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}, deviceScaleFactor: 1});
     const errors = [];
@@ -626,5 +627,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || !results.journey || (!results.journey.skipped && !results.journeyMobile);
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile));
 process.exit(bad ? 1 : 0);
