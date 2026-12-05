@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {acceptancePassed, onlineAllowed, onlineAcceptance, REQUIRED_CHECKS} from '../src/multiplayer/online-gate';
+import {acceptancePassed, onlineAllowed, onlineAcceptance, REQUIRED_CHECKS, localVoiceAllowed} from '../src/multiplayer/online-gate';
 import {activeGesture, lookPalette, micFailure, parseRoomEvent, voiceMessage, GESTURE_MS} from '../src/multiplayer/social-world';
 import {createChatOutbox, createLimiter, mayLeaveAs, reconnectDelay} from '../src/multiplayer/netcode';
 
@@ -84,5 +84,16 @@ describe('voice failures are reported specifically', () => {
     expect(voiceMessage(new Error('Call cancelled'))).toBe('Call cancelled');
     expect(voiceMessage(new Error(micFailure({name: 'NotAllowedError'})))).toMatch(/permission denied/);
     expect(voiceMessage(new Error('InvalidStateError: sdp'))).toBe('Voice could not connect — voice is off.');
+  });
+});
+
+describe('loopback microphone gate',()=>{
+  it('requires an explicit test build and loopback host',()=>{
+    expect(localVoiceAllowed('localhost','true')).toBe(true);
+    expect(localVoiceAllowed('127.0.0.1','true')).toBe(true);
+    expect(localVoiceAllowed('[::1]','true')).toBe(true);
+    expect(localVoiceAllowed('localhost',undefined)).toBe(false);
+    expect(localVoiceAllowed('lemuria-worlds.vercel.app','true')).toBe(false);
+    expect(localVoiceAllowed('localhost.example.com','true')).toBe(false);
   });
 });
