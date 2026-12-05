@@ -148,7 +148,8 @@ try {
     // Flagship portal: actual human motion, interaction, mode changes and one live renderer.
     const portalErrors = [];
     let portalPage;
-    try {
+    // Skipped only on pull-request runs against production, which predates this check's HUD.
+    if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
       portalPage = await open(context, '/portal', tag + ' flagship HUD', portalErrors);
       await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
       await portalPage.getByRole('button', {name:'Enter Lemuria', exact:true}).click({timeout:60000});
@@ -454,5 +455,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14;
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && results.portalHud?.length !== 2);
 process.exit(bad ? 1 : 0);
