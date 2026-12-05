@@ -543,11 +543,33 @@ try {
         await panel(pages[1]).getByLabel('World message').fill('Welcome, traveler');
         await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Send message'}));
         await panel(pages[0]).getByRole('log').getByText('Welcome, traveler', {exact: true}).waitFor({timeout: 15000});
+        // The reply also appears as a speech bubble above B's figure in A's scene.
+        await pages[0].locator('[aria-label^="Message from Traveler "]').filter({hasText: 'Welcome, traveler'}).first().waitFor({state: 'attached', timeout: 5000});
+        await pages[0].locator('canvas').first().evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+        await pages[0].waitForTimeout(400);
+        await pages[0].screenshot({path: join(out, 'desktop-community-chat-bubble.png')});
         const seenByB = await logTexts(pages[1]);
         const seenByA = await logTexts(pages[0]);
         assert.deepEqual(seenByB.filter(t => /hello|welcome/i.test(t)), ['Hello from the circle', 'Second hello', 'Welcome, traveler'], 'B sees each message once, in order');
         assert.deepEqual(seenByA.filter(t => /hello|welcome/i.test(t)), ['Hello from the circle', 'Second hello', 'Welcome, traveler'], 'A sees each message once, in order');
         Object.assign(chatEvidence, {orderedBothWays: true, duplicateDeliveriesShownOnce: true, seenByB});
+        // Per-traveler mute hides that traveler's lines without blocking; unmuting restores them and marks them unread.
+        await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+        await clickControl(pages[1], panel(pages[1]).locator('article').first().getByRole('button', {name: /^Mute Traveler /}));
+        await pages[0].bringToFront();
+        await panel(pages[0]).getByLabel('World message').fill('While muted');
+        await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
+        await panel(pages[0]).getByRole('log').getByText('While muted', {exact: true}).waitFor({timeout: 5000});
+        await pages[1].bringToFront();
+        await pages[1].waitForTimeout(1500);
+        assert.equal(await panel(pages[1]).locator('[data-unread]').count(), 0, 'a muted line is not counted as unread');
+        await clickControl(pages[1], panel(pages[1]).locator('article').first().getByRole('button', {name: /^Unmute Traveler /}));
+        await panel(pages[1]).locator('[data-unread="1"]').waitFor({timeout: 5000});
+        await pages[1].screenshot({path: join(out, 'desktop-community-unread.png')});
+        await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Chat', exact: true}));
+        await panel(pages[1]).getByRole('log').getByText('While muted', {exact: true}).waitFor({timeout: 5000});
+        assert.equal(await panel(pages[1]).locator('[data-unread]').count(), 0, 'reading the conversation clears unread');
+        Object.assign(chatEvidence, {speechBubble: true, muteHidesThenRestores: true, unreadBadge: true});
       }
       await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
       await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});

@@ -95,3 +95,31 @@ export function createSequenceGuard(limit=256){
   clear(){last.clear()},
  };
 }
+
+/** The speech bubble shown above a traveler: their most recent line, for BUBBLE_MS after it arrived. */
+export const BUBBLE_MS=6000;
+export function latestBubble(lines:readonly {from?:string;text:string;at:number}[],peer:string,now:number,ms=BUBBLE_MS):string|null{
+ for(let i=lines.length-1;i>=0;i--){const l=lines[i];if(l.from!==peer)continue;const age=now-l.at;return age>=0&&age<ms?l.text:null}
+ return null;
+}
+
+/** Messages from someone not yet in the room roster (their first position is still on its way) wait briefly instead of vanishing. */
+export function createPendingChats(maxPerSender=4,maxSenders=16,ttlMs=3000){
+ const held=new Map<string,{at:number;event:unknown}[]>();
+ return {
+  hold(sender:string,event:unknown,now:number){const list=(held.get(sender)??[]).filter(x=>now-x.at<ttlMs);if(list.length>=maxPerSender)return false;list.push({at:now,event});held.delete(sender);held.set(sender,list);if(held.size>maxSenders)held.delete(held.keys().next().value!);return true},
+  release(sender:string,now:number):unknown[]{const list=held.get(sender)??[];held.delete(sender);return list.filter(x=>now-x.at<ttlMs).map(x=>x.event)},
+  clear(){held.clear()},
+ };
+}
+
+/** Lines from other travelers that arrived after the conversation was last open. */
+export function unreadCount(lines:readonly {from?:string;name:string;at:number}[],seenAt:number,self?:string):number{
+ return lines.filter(l=>l.at>seenAt&&l.name!=='You'&&(self===undefined||l.from!==self)).length;
+}
+
+/** Roster order: active travelers nearest first, then those whose tab is in the background. */
+export function rosterOrder<T extends {x:number;z:number;away?:boolean}>(peers:readonly T[],at:{x:number;z:number}):T[]{
+ return [...peers].sort((a,b)=>Number(!!a.away)-Number(!!b.away)||Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
+}
+export function lastLineFrom<T extends {from?:string}>(lines:readonly T[],peer:string):T|null{for(let i=lines.length-1;i>=0;i--)if(lines[i].from===peer)return lines[i];return null}

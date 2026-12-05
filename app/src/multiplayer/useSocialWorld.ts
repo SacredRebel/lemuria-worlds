@@ -4,7 +4,7 @@ import {localVoiceAllowed} from './online-gate';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {shouldAnnounce,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
-import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
+import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
 import {useIdentity} from '../plugs/identity';
 
@@ -25,7 +25,7 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  const alias=localAlias(id);
  const lastSent=useRef(0),lastPos=useRef<Position|null>(null);
  // Every outgoing local event carries this tab's next sequence number; receivers drop replays and reordered deliveries.
- const seq=useRef(0),order=useRef(createSequenceGuard());
+ const seq=useRef(0),order=useRef(createSequenceGuard()),pendingChats=useRef(createPendingChats());
  // Blocks belong to the signed-in account (or guest) for this page session: leaving and rejoining the room keeps them.
  const blockOwner=useRef<string|null|undefined>(undefined);
  function voiceEvent(to:string,signal:Extract<RoomEvent,{kind:'voice'}>['signal']){send.current?.({kind:'voice',id,to,signal})}
@@ -64,18 +64,20 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  const offerRef=useRef<{other:string;sdp:string}|null>(null);
  const [canConnect,setCanConnect]=useState(false);
  async function connectVoice(){const offer=offerRef.current;offerRef.current=null;setCanConnect(false);if(!offer||pending.current!==offer.other||direction.current!=='outgoing')return;const preparing=prepare(offer.other);const token=generation.current;try{const conn=await preparing;await conn.setRemoteDescription({type:'offer',sdp:offer.sdp});for(const c of ice.current.splice(0))await conn.addIceCandidate(c);if(pc.current!==conn)return;const answer=await conn.createAnswer();if(pc.current!==conn)return;await conn.setLocalDescription(answer);if(pc.current===conn)voiceEvent(offer.other,{type:'answer',sdp:answer.sdp})}catch(err){if(token===generation.current&&(target.current===offer.other||pending.current===offer.other)){stopVoice();setVoiceStatus(voiceMessage(err))}}}
+ type ChatEvent=Extract<RoomEvent,{kind:'chat'}>;
+ function showChat(e:ChatEvent){const p=peersRef.current.find(x=>x.id===e.id);const now=Date.now();
+  // Logical dedup by message id: a duplicate delivery never shows twice. Sender id is kept for block, mute and bubbles.
+  if(p&&canDisplayChat(e.scope,latest.current,p)&&!incomingChat.current.has(e.mid)){incomingChat.current.set(e.mid,now);if(incomingChat.current.size>256)incomingChat.current.delete(incomingChat.current.keys().next().value!);setLines(v=>[...v,{id:e.mid,from:e.id,name:p.name,text:e.text,scope:e.scope??'nearby',at:now}].slice(-80))}}
  const receive=useRef<(v:unknown)=>void>(()=>{});
  receive.current=(raw)=>{const e=parseRoomEvent(raw);if(!e||e.id===id||blocks.current.includes(e.id)||!limiter.current(e.id,Date.now())||!order.current.accept(e.id,e.seq))return;
   if(e.kind==='gesture'){const known=peersRef.current.find(x=>x.id===e.id);if(!known)return;const next=peersRef.current.map(x=>x.id===e.id?{...x,gesture:e.gesture,gestureAt:Date.now()}:x);peersRef.current=next;setPeers(next);return}
-  if(e.kind==='position'){const prev=peersRef.current.find(x=>x.id===e.id);const p:Peer={id:e.id,name:localAlias(e.id),x:e.x,z:e.z,seen:Date.now(),...(e.look?{look:e.look}:{}),...(e.away?{away:true}:{}),...(prev?.gesture?{gesture:prev.gesture,gestureAt:prev.gestureAt}:{})};const next=[...peersRef.current.filter(x=>x.id!==p.id),p].slice(-24);peersRef.current=next;setPeers(next)}
-  else if(e.kind==='leave'){peersRef.current=peersRef.current.filter(p=>p.id!==e.id);setPeers(peersRef.current);if(target.current===e.id||pending.current===e.id)stopVoice(false)}
-  else if(e.kind==='chat'){const p=peersRef.current.find(x=>x.id===e.id);const now=Date.now();
-   // Logical dedup by message id: a duplicate delivery never shows twice. Sender id is kept for block/filter.
-   if(p&&canDisplayChat(e.scope,latest.current,p)&&!incomingChat.current.has(e.mid)){incomingChat.current.set(e.mid,now);if(incomingChat.current.size>256)incomingChat.current.delete(incomingChat.current.keys().next().value!);setLines(v=>[...v,{id:e.mid,from:e.id,name:p.name,text:e.text,scope:e.scope??'nearby',at:now}].slice(-80))}}
+  if(e.kind==='position'){const prev=peersRef.current.find(x=>x.id===e.id);const p:Peer={id:e.id,name:localAlias(e.id),x:e.x,z:e.z,seen:Date.now(),...(e.look?{look:e.look}:{}),...(e.away?{away:true}:{}),...(prev?.gesture?{gesture:prev.gesture,gestureAt:prev.gestureAt}:{})};const next=[...peersRef.current.filter(x=>x.id!==p.id),p].slice(-24);peersRef.current=next;setPeers(next);if(!prev)for(const held of pendingChats.current.release(e.id,Date.now()))showChat(held as ChatEvent)}
+  else if(e.kind==='leave'){pendingChats.current.release(e.id,0);peersRef.current=peersRef.current.filter(p=>p.id!==e.id);setPeers(peersRef.current);if(target.current===e.id||pending.current===e.id)stopVoice(false)}
+  else if(e.kind==='chat'){if(!peersRef.current.some(x=>x.id===e.id)){pendingChats.current.hold(e.id,e,Date.now());return}showChat(e)}
   else {const handling=handleVoice(e);const token=generation.current;void handling.then(()=>{if(token===generation.current)setCanConnect(Boolean(offerRef.current))}).catch(()=>{if(token===generation.current)stopVoice()})}
  };
  useEffect(()=>{
-  setLocalScope(scope);setConnected(false);incomingChat.current.clear();setMutedPeers([]);mutedRef.current=[];setMyGesture(null);limiter.current=createLimiter(30,20);setPeers([]);peersRef.current=[];setLines([]);order.current.clear();if(blockOwner.current!==(uid??null)){blockOwner.current=uid??null;setBlocked([]);blocks.current=[]}setCanConnect(false);offerRef.current=null;stopVoice(false);
+  setLocalScope(scope);setConnected(false);incomingChat.current.clear();setMutedPeers([]);mutedRef.current=[];setMyGesture(null);limiter.current=createLimiter(30,20);setPeers([]);peersRef.current=[];setLines([]);order.current.clear();pendingChats.current.clear();if(blockOwner.current!==(uid??null)){blockOwner.current=uid??null;setBlocked([]);blocks.current=[]}setCanConnect(false);offerRef.current=null;stopVoice(false);
   if(!enabled||online){setStatus('Solo');return}
   let alive=true,gone=false,cleanup=()=>{};const announce=()=>{if(gone)return;lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})};
   {
@@ -100,5 +102,6 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  function mutePeer(other:string){const next=mutedRef.current.includes(other)?mutedRef.current.filter(x=>x!==other):[...mutedRef.current,other];mutedRef.current=next;setMutedPeers(next);if(audio.current&&(target.current===other))audio.current.muted=next.includes(other)}
  function toggleMute(){const tracks=stream.current?.getAudioTracks();if(!tracks?.length)return;const next=tracks.some(t=>t.enabled);tracks.forEach(t=>{t.enabled=!next});setMuted(next)}
  if(online)return remote;
- return {peers:visible?peers:[],lines:visible?lines:[],status:visible?status:'Solo',alias,chat,block,report:async(_id:string,_reason:string)=>false,reportsAvailable:false,gesture,gesturesAvailable:true,myGesture:visible?myGesture:null,mutedPeers:visible?mutedPeers:[],mutePeer,position,voiceAvailable:voiceAvailable&&visible,invite:visible?invite:null,partner:visible?partner:null,voiceStatus:voiceAvailable?(visible?voiceStatus:'Voice off'):'Voice unavailable pending independent security acceptance',muted:visible&&muted,toggleMute,connected:visible&&connected,requestVoice,acceptVoice,connectVoice,canConnect:visible&&canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:visible?peers.filter(p=>nearby(position,p)):[],onlineAvailable:onlineRoomsAvailable(Boolean(uid))};
+ // A muted traveler's lines stay hidden (and their voice silent) until unmuted; blocking removes them entirely.
+ return {peers:visible?peers:[],lines:visible?lines.filter(l=>!l.from||!mutedPeers.includes(l.from)):[],status:visible?status:'Solo',alias,chat,block,report:async(_id:string,_reason:string)=>false,reportsAvailable:false,gesture,gesturesAvailable:true,myGesture:visible?myGesture:null,mutedPeers:visible?mutedPeers:[],mutePeer,position,voiceAvailable:voiceAvailable&&visible,invite:visible?invite:null,partner:visible?partner:null,voiceStatus:voiceAvailable?(visible?voiceStatus:'Voice off'):'Voice unavailable pending independent security acceptance',muted:visible&&muted,toggleMute,connected:visible&&connected,requestVoice,acceptVoice,connectVoice,canConnect:visible&&canConnect,stopVoice:()=>{offerRef.current=null;setCanConnect(false);stopVoice()},nearby:visible?peers.filter(p=>nearby(position,p)):[],onlineAvailable:onlineRoomsAvailable(Boolean(uid))};
 }

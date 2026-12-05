@@ -1,10 +1,11 @@
-import {useRef, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
+import {Html} from '@react-three/drei';
 import type {Group} from 'three';
 import {approach, heading, type Point} from './netcode';
 import {ProceduralCharacter} from '../avatar-pack/Character';
 import {defaultSelf} from '../avatar-pack/higher-self';
-import {activeGesture, lookPalette, type Peer} from './social-world';
+import {activeGesture, lookPalette, BUBBLE_MS, type Peer} from './social-world';
 
 /** Smoothly moves another traveler's figure toward their latest reported position. */
 export function RemoteTraveler({target, children}: {target: Point; children: ReactNode}) {
@@ -24,7 +25,18 @@ export function RemoteTraveler({target, children}: {target: Point; children: Rea
  * Another traveler's lightweight figure: the palette of their approved look (never member-supplied
  * colours, images or models) and a short animation for a supported gesture they sent.
  */
-export function RemoteFigure({peer}: {peer: Peer}) {
+export function RemoteFigure({peer, selected = false, line = null}: {peer: Peer; selected?: boolean; line?: {text: string; at: number} | null}) {
+  // Speech bubble: the traveler's latest line, shown for BUBBLE_MS after it arrived.
+  const [bubble, setBubble] = useState<string | null>(null);
+  const text = line?.text, at = line?.at;
+  useEffect(() => {
+    if (text === undefined || at === undefined) { setBubble(null); return; }
+    const left = BUBBLE_MS - (Date.now() - at);
+    if (left <= 0) { setBubble(null); return; }
+    setBubble(text);
+    const t = window.setTimeout(() => setBubble(null), left);
+    return () => window.clearTimeout(t);
+  }, [text, at]);
   const pose = useRef<Group>(null);
   const marker = useRef<Group>(null);
   const palette = lookPalette(peer.look);
@@ -41,6 +53,9 @@ export function RemoteFigure({peer}: {peer: Peer}) {
   });
   return <group>
     <group ref={pose}><ProceduralCharacter appearance={{...defaultSelf, name: peer.name, outfit: palette.outfit, skin: palette.skin, hair: palette.hair}} position={{x: 0, z: 0}} animated/></group>
+    {selected && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}><ringGeometry args={[0.42, 0.52, 40]}/><meshBasicMaterial color="#e6d4a1" transparent opacity={0.9} toneMapped={false}/></mesh>}
+    {peer.away && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}><circleGeometry args={[0.4, 32]}/><meshBasicMaterial color="#5b6b66" transparent opacity={0.35}/></mesh>}
+    {bubble && <Html position={[0, 2.85, 0]} center distanceFactor={12} zIndexRange={[20, 0]}><p role="note" aria-label={'Message from ' + peer.name} className="max-w-[180px] rounded-2xl border border-[#d8c79a] bg-[#fbf7ec] px-3 py-1.5 text-center text-xs leading-snug text-[#173b32] shadow-md break-words">{bubble}</p></Html>}
     <group ref={marker} position={[0, 2.1, 0]} visible={false}><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.16, 0.03, 8, 24]}/><meshBasicMaterial color="#f3d18a" toneMapped={false}/></mesh></group>
   </group>;
 }
