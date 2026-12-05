@@ -145,6 +145,63 @@ try {
       results.errors.push(...errors);
       await page.close();
     }
+    // Flagship portal: actual human motion, interaction, mode changes and one live renderer.
+    const portalErrors = [];
+    let portalPage;
+    // Skipped only on pull-request runs against production, which predates this check's HUD.
+    if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
+      portalPage = await open(context, '/portal', tag + ' flagship HUD', portalErrors);
+      await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
+      await portalPage.getByRole('button', {name:'Enter Lemuria', exact:true}).click({timeout:60000});
+      const canvas = await observeAvatar(portalPage, 'lemurian-linen-feminine.glb');
+      const mountedCanvas = await canvas.elementHandle();
+      const stage = portalPage.locator('.immersive-world');
+      assert.equal(await stage.getAttribute('data-hud'), 'full');
+      const dimensions = await canvas.evaluate(el => ({w:el.clientWidth,h:el.clientHeight,viewportW:innerWidth,viewportH:innerHeight}));
+      assert.ok(dimensions.w >= dimensions.viewportW-2 && dimensions.h >= dimensions.viewportH-2, 'Canvas must fill the viewport');
+      await checkOverflow(portalPage, tag + ' portal');
+      await portalPage.screenshot({path:join(out, tag+'-flagship-full.png')});
+      const initial = await canvas.evaluate(el=>({x:Number(el.dataset.renderedX),z:Number(el.dataset.renderedZ),frames:Number(el.dataset.renderedWalkFrames)}));
+      for (const direction of ['east','north','east','east','east','east','north','north','north']) {
+        await portalPage.getByRole('button',{name:'HUD: Move '+direction,exact:true}).click();
+      }
+      await portalPage.waitForFunction(start=>{
+        const d=document.querySelector('.world-hud-canvas canvas')?.dataset;
+        return d && Math.hypot(Number(d.renderedX)-start.x,Number(d.renderedZ)-start.z)>3 && Number(d.renderedWalkFrames)>start.frames;
+      },initial,{timeout:30000});
+      await portalPage.getByRole('button',{name:'Interact',exact:true}).click();
+      await portalPage.getByRole('region',{name:'Protect the watershed'}).waitFor();
+      await portalPage.getByRole('button',{name:'A permitted public viewpoint',exact:true}).click();
+      await portalPage.getByText('Simulation · 1 / 3 actions completed',{exact:true}).waitFor();
+      await portalPage.getByRole('button',{name:'Close controls',exact:true}).click();
+      await portalPage.getByRole('button',{name:'Minimal HUD',exact:true}).click();
+      assert.equal(await stage.getAttribute('data-hud'),'minimal');
+      await portalPage.screenshot({path:join(out,tag+'-flagship-minimal.png')});
+      await portalPage.getByRole('button',{name:'Cinematic mode',exact:true}).click();
+      assert.equal(await stage.getAttribute('data-hud'),'cinematic');
+      assert.equal(await portalPage.getByRole('navigation',{name:'World portal navigation'}).isVisible(),false);
+      assert.equal(await portalPage.evaluate(el=>el===document.querySelector('.world-hud-canvas canvas'),mountedCanvas),true,'HUD mode change remounted the renderer');
+      await portalPage.screenshot({path:join(out,tag+'-flagship-cinematic.png')});
+      const frameMs=await portalPage.evaluate(()=>new Promise(resolve=>{
+        const times=[];let previous=performance.now();
+        function sample(now){times.push(now-previous);previous=now;if(times.length<60)requestAnimationFrame(sample);else resolve(times.slice(1).sort((a,b)=>a-b))}
+        requestAnimationFrame(sample);
+      }));
+      await portalPage.getByRole('button',{name:'Show interface',exact:true}).click();
+      assert.equal(await stage.getAttribute('data-hud'),'full');
+      await portalPage.getByRole('button',{name:'Exit world',exact:true}).click();
+      await portalPage.getByRole('heading',{name:'Choose your Higher Self'}).waitFor();
+      await portalPage.getByRole('button',{name:'Resume Journey',exact:true}).click({timeout:60000});
+      await observeAvatar(portalPage,'lemurian-linen-feminine.glb');
+      assert.equal(await stage.getAttribute('data-hud'),'full');
+      (results.portalHud??=[]).push({tag,dimensions,frameIntervalMedianMs:frameMs[Math.floor(frameMs.length/2)],frameIntervalP95Ms:frameMs[Math.floor(frameMs.length*.95)],softwareRendering:true,waterActivityProgressed:true});
+    } catch(e) {
+      results.errors.push(tag+' flagship HUD failed: '+(e instanceof Error?e.message:String(e)));
+    } finally {
+      if(portalPage)settleContextLoss(portalPage);
+      results.errors.push(...portalErrors);
+      await portalPage?.close();
+    }
     await context.close();
   }
 
@@ -398,5 +455,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14;
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && results.portalHud?.length !== 2);
 process.exit(bad ? 1 : 0);

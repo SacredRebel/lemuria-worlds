@@ -71,6 +71,9 @@ jobs:
         working-directory: app
     env:
       LEMURIA_BASE_URL: https://lemuria-worlds.vercel.app
+      # On pull requests production is main, which predates the change set under review: run the
+      # existing checks only. After merge (push) production is this commit: require everything.
+      LEMURIA_PR_FEATURES: ${{ github.event_name == 'pull_request' && 'skip' || 'require' }}
       DEPLOYED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
       GH_TOKEN: ${{ github.token }}
     steps:
