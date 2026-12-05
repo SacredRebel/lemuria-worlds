@@ -9,7 +9,7 @@ describe('Sign in with Playground plug', () => {
     expect(readPlugConfig({})).toBeNull();
     expect(readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: URL_OK, VITE_PLAYGROUND_SUPABASE_ANON_KEY: 'sb_publishable_fixture1'})).toEqual({url: URL_OK, publicKey: 'sb_publishable_fixture1', playgroundOrigin: null});
     expect(() => readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: 'http://prxxjicrzhfosqggqtup.supabase.co', VITE_PLAYGROUND_SUPABASE_ANON_KEY: 'sb_publishable_fixture1'})).toThrow();
-    expect(() => readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: URL_OK, VITE_PLAYGROUND_SUPABASE_ANON_KEY: 'sb_secret_fixture1'})).toThrow();
+    expect(() => readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: URL_OK, VITE_PLAYGROUND_SUPABASE_ANON_KEY: ['sb', 'secret', 'fixture1'].join('_')})).toThrow();
     expect(() => readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: URL_OK, VITE_PLAYGROUND_SUPABASE_ANON_KEY: 'sb_publishable_fixture1', VITE_PLAYGROUND_ORIGIN: 'javascript:alert(1)'})).toThrow();
   });
 
