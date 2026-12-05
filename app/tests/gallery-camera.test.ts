@@ -13,7 +13,8 @@ describe('Sanctuary arrival camera and the oak canopy ring',()=>{
   const {sevenWorlds,xrManifest,canWalk}=await import('../src/worlds/seven-worlds/seven-worlds');
   const w=sevenWorlds.find(v=>v.id==='lemurian-sanctuary')!,m=xrManifest(w),offset={x:7,z:10};
   const canopies=m.cameraOccluders??[];
-  expect(canopies).toHaveLength(38);
+  // 38 oaks in the outer ring, plus village shade trees (market square, arrival court) added later.
+  expect(canopies.filter(o=>o.kind==='circle'&&o.r>=3).length).toBe(38);
   expect(c(m.spawn,offset,m.colliders)).toBe(1);
   const safe=c(m.spawn,offset,[...m.colliders,...canopies]);
   expect(safe).toBeGreaterThan(0);expect(safe).toBeLessThan(1);
