@@ -545,6 +545,15 @@ try {
       await clickControl(pages[0],pages[0].getByRole('button',{name:'Move east',exact:true}));
       await peerCard.getByText(/0\.8 world units/).waitFor({timeout:15000});
       await pages[1].screenshot({path:join(out,'desktop-community-selected.png')});
+      if (!remote) {
+        await pages[1].setViewportSize({width:390,height:844});
+        await clickControl(pages[1],pages[1].getByRole('button',{name:'Community Circle controls',exact:true}));
+        await peerCard.scrollIntoViewIfNeeded();
+        const bounds=await selectPeer.boundingBox();
+        assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844,'selected traveler control must fit the mobile viewport');
+        await pages[1].screenshot({path:join(out,'mobile-390-community-selected-viewport.png')});
+        await pages[1].setViewportSize({width:1366,height:900});
+      }
       await clickControl(pages[1],peerCard.getByRole('button',{name:'Block',exact:true}));
       await panel(pages[1]).getByText('No other travelers here yet.',{exact:true}).waitFor({timeout:15000});
       await clickControl(pages[0],panel(pages[0]).getByRole('button',{name:'Leave social room'}));
