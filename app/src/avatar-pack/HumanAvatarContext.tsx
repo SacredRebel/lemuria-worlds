@@ -7,7 +7,7 @@ import type {PilotClip} from './avatar-pilot.mjs';
 import {downloadStockAvatar} from './stock-avatars';
 import {inspectAvatarGlb,MAX_AVATAR_BYTES} from './avatar-glb';
 import {fetchLook,saveLook,type LookId} from './wardrobe';
-type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string};
+type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string;lookId?:LookId};
 type State={model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId)=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
 const Context=createContext<State|undefined>(undefined);
 function disposeModel(m:Model|null){if(!m)return;const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
@@ -45,7 +45,7 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    const bytes=await file.arrayBuffer();inspectAvatarGlb(bytes);
    const manager=new LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw Error('External model resources denied');return url});
    const gltf=await new GLTFLoader(manager).parseAsync(bytes,'');
-   candidate={gltf,name:file.name,rigged:false,animations:gltf.animations.map(a=>a.name),...(stockId?{pilotFile:file,stockId}:{})};
+   candidate={gltf,name:file.name,rigged:false,animations:gltf.animations.map(a=>a.name),...(stockId?{pilotFile:file,stockId}:{}),...(lookId&&!stockId?{lookId}:{})};
    let vertices=0,tooLarge=false;gltf.scene.traverse(o=>{if(o instanceof Mesh){vertices+=o.geometry.getAttribute('position')?.count??0;if('isSkinnedMesh'in o&&o.isSkinnedMesh)candidate!.rigged=true;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(mat)){if(v&&typeof v==='object'&&'isTexture'in v&&v.isTexture){const t=v as Texture;const image=t.image as {width?:number;height?:number}|undefined;if((image?.width??0)>4096||(image?.height??0)>4096)tooLarge=true}}}});
    const size=new Box3().setFromObject(gltf.scene).getSize(new Vector3());
    if(tooLarge||vertices<1||vertices>250000||!Number.isFinite(size.y)||size.y<0.001)throw Error('Model is too large or has invalid geometry.');

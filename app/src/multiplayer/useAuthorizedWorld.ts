@@ -2,7 +2,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {playground as backend} from '../plugs/playground-auth';
 import {onlineRoomsAvailable} from './realtime';
-import {nearby,parseRoomEvent,type Peer,type ChatScope} from './social-world';
+import {nearby,parseRoomEvent,type Peer,type ChatScope,type GestureName} from './social-world';
+import {createChatOutbox,mayLeaveAs,reconnectDelay} from './netcode';
 import type {Position} from '../avatar-pack/higher-self';
 type Line={id:string;name:string;text:string;scope:ChatScope;at:number};
 type Snapshot={alias:string;position:Position;peers:Peer[];lines:Line[]};
@@ -18,6 +19,7 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
  const scope=enabled&&available?room+':'+uid:'';
  const [responseScope,setResponseScope]=useState('');
  const [state,setState]=useState<Snapshot>(EMPTY),[status,setStatus]=useState('Online beta unavailable'),[connected,setConnected]=useState(false);
+ const outbox=useRef(createChatOutbox(()=>crypto.randomUUID())),failures=useRef(0),nextPoll=useRef(0);
  const latest=useRef(position), generation=useRef(0),inFlight=useRef<Promise<boolean>|null>(null),actionWaiting=useRef(false),leaving=useRef<Promise<void>|null>(null),last=useRef(0);
  latest.current=position;
  async function request(action:string,data:Record<string,unknown>,token:number){
@@ -26,14 +28,14 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
    const response=await backend.rpc('playground_world_action',{p_room:room,p_action:action,p_data:data});
    if(token!==generation.current)return false;
    if(response.error)throw Error('Room unavailable or request denied');
-   setState(readSnapshot(response.data));setResponseScope(scope);setConnected(true);setStatus('Authorized online beta · server-validated room');return true;
-  }catch{if(token===generation.current&&action==='poll'){setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access or network check required')}return false}
+   setState(readSnapshot(response.data));setResponseScope(scope);setConnected(true);failures.current=0;nextPoll.current=0;setStatus('Authorized online beta · server-validated room');return true;
+  }catch{if(token===generation.current&&action==='poll'){failures.current++;nextPoll.current=Date.now()+reconnectDelay(failures.current-1,Math.random());setConnected(false);setState(EMPTY);setStatus('Online room unavailable — access, session or network check required. Retrying.')}return false}
  }
  async function call(action:string,data:Record<string,unknown>){
   if(!enabled||!available||!backend||actionWaiting.current||leaving.current)return false;
   const token=generation.current;
   const isPoll=action==='poll';
-  if(isPoll&&(inFlight.current||Date.now()-last.current<250))return false;
+  if(isPoll&&(inFlight.current||Date.now()-last.current<250||Date.now()<nextPoll.current))return false;
   if(!isPoll)actionWaiting.current=true;
   try{
    if(!isPoll){
@@ -55,11 +57,11 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
  }
  const poll=useRef(()=>{});poll.current=()=>{void call('poll',{x:latest.current.x,z:latest.current.z})};
  useEffect(()=>{
-  generation.current++;inFlight.current=null;actionWaiting.current=false;last.current=0;setResponseScope('');setState(EMPTY);setConnected(false);setStatus('Online beta unavailable');
+  generation.current++;inFlight.current=null;actionWaiting.current=false;last.current=0;outbox.current.reset();failures.current=0;nextPoll.current=0;setResponseScope('');setState(EMPTY);setConnected(false);setStatus('Online beta unavailable');
   if(!enabled||!available||!backend)return;
   setStatus('Connecting to authorized room');poll.current();
   const timer=window.setInterval(()=>poll.current(),1200);
-  const reconnect=()=>poll.current();window.addEventListener('online',reconnect);
+  const reconnect=()=>{nextPoll.current=0;poll.current()};window.addEventListener('online',reconnect);
   const client=backend;
   return()=>{
    generation.current++;
@@ -69,7 +71,12 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
    inFlight.current=null;
    actionWaiting.current=false;
    // Finish any prior presence write before leaving, so it cannot re-add the player.
+   // The leave runs only if the same account is still signed in. After sign-out or an account switch the
+   // server expires the old presence (15 s); the next account must never send the previous one's leave.
+   const joinedAs=uid;
    const leave=Promise.all([outstanding,previousLeave]).then(async()=>{
+    const {data}=await client.auth.getSession();
+    if(!mayLeaveAs(joinedAs,data.session?.user.id))return;
     await client.rpc('playground_world_action',{p_room:room,p_action:'leave',p_data:{}});
    }).catch(()=>{});
    leaving.current=leave;
@@ -78,6 +85,7 @@ export function useAuthorizedWorld(room:string,position:Position,enabled:boolean
  },[room,enabled,available,uid]);
  const visible=scope&&responseScope===scope&&connected?state:EMPTY;
  return {...visible,status:scope&&responseScope!==scope&&connected?'Connecting to authorized room':status,connected:!!scope&&responseScope===scope&&connected,nearby:visible.peers.filter(p=>nearby(visible.position,p)),onlineAvailable:available,
- chat:(text:string,scope:ChatScope='nearby')=>call('chat',{id:crypto.randomUUID(),text,scope}),block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
- voiceStatus:'Online voice relay not configured',invite:null as string|null,partner:null as string|null,muted:false,canConnect:false,requestVoice:(_id:string)=>{},acceptVoice:async()=>{},connectVoice:async()=>{},stopVoice:()=>{},toggleMute:()=>{},voiceAvailable:false};
+ chat:async(text:string,scope:ChatScope='nearby')=>{const id=outbox.current.idFor(text,scope);const ok=await call('chat',{id,text:text.trim(),scope});outbox.current.settle(id,ok);return ok},block:(id:string)=>call('block',{target:id}),report:(id:string,reason:string)=>call('report',{target:id,reason}),
+ gesture:(_g:GestureName)=>false,gesturesAvailable:false,myGesture:null as {name:GestureName;at:number}|null,reportsAvailable:true,mutedPeers:[] as string[],mutePeer:(_id:string)=>{},
+ voiceStatus:'Online voice is not available: Playground has no approved voice signaling contract',invite:null as string|null,partner:null as string|null,muted:false,canConnect:false,requestVoice:(_id:string)=>{},acceptVoice:async()=>{},connectVoice:async()=>{},stopVoice:()=>{},toggleMute:()=>{},voiceAvailable:false};
 }

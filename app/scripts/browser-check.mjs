@@ -29,7 +29,7 @@ const server = remote ? null : createServer((req, res) => {
 
 const results = {base, pages: [], multiplayer: null, avatar: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const routes = [['home', '/'], ['sanctuary', '/sanctuary'], ['seven-worlds', '/worlds'], ['avatar', '/avatar'], ['portal', '/portal'], ['regenerate', '/regenerate'], ['black-mountain', '/worlds/black-mountain'], ['future-earth', '/worlds/future-earth'], ['builder', '/builder'], ['activities', '/activities'], ['build-future-earth', '/build-future-earth']];
+const routes = [['home', '/'], ['sanctuary', '/sanctuary'], ['seven-worlds', '/worlds'], ['avatar', '/avatar'], ['portal', '/portal'], ['regenerate', '/regenerate'], ['black-mountain', '/worlds/black-mountain'], ['future-earth', '/worlds/future-earth'], ['builder', '/builder'], ['activities', '/activities'], ['build-future-earth', '/build-future-earth'], ['community', '/community']];
 const ignorable = (t) => /GPU stall due to ReadPixels/i.test(t);
 const worlds = JSON.parse(readFileSync(join(app, 'src/worlds/seven-worlds/data/seven-worlds.v1.json'), 'utf8')).worlds;
 const clips = ['Idle','Walk','Run','Wave','HeartGreeting','Meditation','Dance','Sit','Speak','Gesture','Listen','Smile','Blink'];
@@ -345,10 +345,21 @@ try {
       await panel(pages[1]).getByRole('log').getByText('Hello from the circle', {exact: true}).waitFor({timeout: 30000});
       await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
       await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
+      // L-06: the other traveler's approved look and a supported gesture reach the second tab.
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+      const appearance = panel(pages[1]).locator('[aria-label^="Appearance of Traveler "]').first();
+      await appearance.waitFor({timeout: 15000});
+      const lookText = (await appearance.innerText()).trim();
+      assert.match(lookText, /^(Lemurian linen · (feminine|masculine)|Default traveler)$/);
+      await clickControl(pages[0], panel(pages[0]).getByRole('group', {name: 'Gestures'}).getByRole('button', {name: 'Waving', exact: true}));
+      await pages[1].bringToFront();
+      await pages[1].waitForFunction(() => [...document.querySelectorAll('[aria-label^="Appearance of Traveler "]')].some(el => /· Waving$/.test(el.textContent || '')), null, {timeout: 15000});
+      await pages[1].screenshot({path: join(out, 'desktop-multiplayer-gesture-b.png')});
+      const gestureSeen = true;
       await pages[1].setViewportSize({width: 390, height: 844});
       await checkOverflow(pages[1], 'mobile multiplayer');
       await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
-      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, diagnostics, errors};
+      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, remoteAppearance: lookText, gestureDelivered: gestureSeen, diagnostics, errors};
     } catch (e) {
       for (const [i, page] of pages.entries()) await inspectRoom(page, 'failure-' + i);
       results.multiplayerDiagnostics = diagnostics;

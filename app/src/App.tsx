@@ -19,6 +19,7 @@ import RegenerativeBridge from './game/RegenerativeBridge';
 import LemuriaHome from './pages/LemuriaHome';
 import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
+import CommunityPage from './pages/CommunityPage';
 import {plugConfig} from './plugs/playground-auth';
 
 function Gallery() {
@@ -54,6 +55,7 @@ export function AppRoutes() {
     <Route path="/sign-in" element={<SignIn/>}/>
     <Route path="/auth/callback" element={<AuthCallback/>}/>
     <Route path="/account" element={<AccountPage/>}/>
+    <Route path="/community" element={<CommunityPage/>}/>
     {/* Old Playground paths of these worlds keep working. */}
     <Route path="/worlds/lemurian-sanctuary" element={<Navigate to="/sanctuary" replace/>}/>
     <Route path="/worlds/gallery" element={<Navigate to="/worlds" replace/>}/>

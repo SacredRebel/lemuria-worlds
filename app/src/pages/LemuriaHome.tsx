@@ -2,7 +2,7 @@ import {Link} from 'react-router-dom';
 import {PageHeader} from '../theme/PageHeader';
 import {sevenWorlds} from '../worlds/seven-worlds/seven-worlds';
 import {cardLinks} from '../plugs/community-card';
-import {realtimeEnabled} from '../multiplayer/realtime';
+import {onlineRoomsStatus} from '../multiplayer/realtime';
 
 const doors = [
   {to: '/sanctuary', title: 'Lemurian Sanctuary', text: 'Walk the gardens, water basin and pavilion. Meet travelers in the gathering circles.'},
@@ -10,6 +10,7 @@ const doors = [
   {to: '/avatar', title: 'Your traveler', text: 'Choose a natural linen look and try 13 movements before you enter.'},
   {to: '/portal', title: 'World portal', text: 'The guided regeneration game: objectives, stations and field missions.'},
   {to: '/activities', title: 'Learning activities', text: 'Short simulations of gardening, water stewardship, restoration and design.'},
+  {to: '/community', title: 'Lemuria community', text: 'Your Playground character card, membership, linked missions, verified progress and the Community Circle.'},
   {to: '/regenerate', title: 'From play to real impact', text: 'How learning leads to approved missions, private evidence and independent review on Playground.'},
 ];
 
@@ -35,7 +36,7 @@ export default function LemuriaHome() {
         <h2 className="font-semibold">Worlds</h2>
         <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">{sevenWorlds.map((w) => <li key={w.id}><Link className="underline" to={'/worlds?world=' + w.id}>{w.title}</Link> · {w.category}</li>)}</ul>
       </section>
-      <p className="text-xs text-muted-foreground">Multiplayer: travelers in the same browser can meet now in a local preview. Online rooms {realtimeEnabled ? 'are enabled for signed-in Playground travelers' : 'open once Playground enables realtime access for this app'}.</p>
+      <p className="text-xs text-muted-foreground">Multiplayer: travelers in the same browser can meet now in a local preview. {onlineRoomsStatus(false)}</p>
     </div>
   </main>;
 }

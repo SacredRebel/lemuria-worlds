@@ -24,6 +24,9 @@ CI run [47435024975](https://github.com/SacredRebel/lemuria-worlds/actions/runs/
 - The original archive in playground-app stays intact until BLOCKERS P9 is done.
 - Black Mountain Ranch stays a proposal. Demo content is labelled as demo.
 
+## In progress: L-06 connected community (`worlds/L-06-community`)
+Community page, hardened sign-in, portable card, membership, missions and progress from Playground, remote looks and gestures, peer mute and honest reports in the local preview. Online rooms stay off behind the recorded security acceptance. Dependencies with owners and acceptance: HANDOFF.md, 4 December 2026 L-06 entry.
+
 ## Not verified
 Physical phones and headsets, XR sessions, live sign-in with Playground (BLOCKERS P4/P8), online rooms and voice. The 390 px checks are a mobile browser viewport in Chromium, not a device.
 

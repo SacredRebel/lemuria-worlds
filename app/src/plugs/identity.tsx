@@ -2,7 +2,7 @@
 // Profiles are read, never created or changed here; roles are not elevated by this app.
 import {createContext, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
 import type {Session} from '@supabase/supabase-js';
-import {playground} from './playground-auth';
+import {playground, signOutLocal} from './playground-auth';
 
 export type Profile = {id: string; display_name: string; avatar_url: string | null; region: string; public_opt_in: boolean};
 type Identity = {session: Session | null; profile: Profile | null; role: string | null; loading: boolean; error: string; refresh: () => Promise<void>; saveAvatar: (url: string | null) => Promise<void>; signOut: () => Promise<void>};
@@ -38,7 +38,8 @@ export function IdentityProvider({children}: {children: ReactNode}) {
   }
   useEffect(() => { void refresh(); }, [session?.user.id]);
   async function saveAvatar() { throw Error('Edit your Playground profile on Playground'); }
-  async function signOut() { await playground?.auth.signOut(); }
+  // Local sign-out: clear identity first so no in-flight response can repopulate it, then end this device's session.
+  async function signOut() { active.current = null; setProfile(null); setError(''); setSession(null); await signOutLocal(); }
   return <Context.Provider value={{session, profile, role: session ? 'participant' : null, loading, error, refresh, saveAvatar, signOut}}>{children}</Context.Provider>;
 }
 export function useIdentity() {

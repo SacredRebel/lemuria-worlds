@@ -1,0 +1,20 @@
+{
+  "schema": "lemuria-online-acceptance/v1",
+  "accepted": false,
+  "scope": "Authorized online rooms through Playground's playground_world_action RPC (presence, chat, block, report).",
+  "required": [
+    "two-independent-authenticated-accounts",
+    "unauthorized-outsider-denied",
+    "room-membership-enforced",
+    "server-owned-identity",
+    "access-revocation-while-connected",
+    "message-privacy",
+    "rate-limits",
+    "account-isolation",
+    "reconnect-room-switch-logout"
+  ],
+  "evidence": null,
+  "approvedBy": null,
+  "approvedAt": null,
+  "migration": null
+}
