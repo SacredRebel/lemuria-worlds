@@ -9,7 +9,7 @@ export const RUN_SPEED = 4.6;    // m/s, a light jog
 export const ACCELERATION = 9;   // m/s^2 when speeding up or turning
 export const DECELERATION = 14;  // m/s^2 when releasing input: stops within ~0.2 m from a walk
 export const MAX_STEP = 0.1;     // s; a stall longer than MAX_FRAME (tab switch, GC pause) advances only this much, never teleports
-export const MAX_FRAME = 0.4;    // s; slower frames than this are treated as a stall, faster ones are real play
+export const MAX_FRAME = 1;      // s; slower frames are a stall (hidden tabs pause rAF entirely); up to 1 s is real, if slow, play
 export const SLICE = 1 / 30;     // s; slow frames (3-5 fps phones, software rendering) are integrated in slices this long
 
 export type Gait = 'idle' | 'walk' | 'run';
