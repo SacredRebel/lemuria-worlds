@@ -74,7 +74,7 @@ export function voiceMessage(err:unknown):string{
 export const localAlias=(id:string)=>'Traveler '+id.slice(0,4);
 
 /** A traveler who stops announcing disappears after STALE_MS; one who said the tab was hidden is kept as "away" for AWAY_MS. */
-export const STALE_MS=6000,AWAY_MS=90000;
+export const STALE_MS=6000,AWAY_MS=70000;
 export function prunePeers(peers:Peer[],now:number):Peer[]{return peers.filter(p=>{const age=now-p.seen;return age>=0?age<(p.away?AWAY_MS:STALE_MS):true})}
 
 /**

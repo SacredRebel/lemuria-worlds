@@ -77,13 +77,14 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  useEffect(()=>{
   setLocalScope(scope);setConnected(false);incomingChat.current.clear();setMutedPeers([]);mutedRef.current=[];setMyGesture(null);limiter.current=createLimiter(30,20);setPeers([]);peersRef.current=[];setLines([]);order.current.clear();if(blockOwner.current!==(uid??null)){blockOwner.current=uid??null;setBlocked([]);blocks.current=[]}setCanConnect(false);offerRef.current=null;stopVoice(false);
   if(!enabled||online){setStatus('Solo');return}
-  let alive=true,cleanup=()=>{};const announce=()=>{lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})};
+  let alive=true,gone=false,cleanup=()=>{};const announce=()=>{if(gone)return;lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})};
   {
    if(typeof BroadcastChannel==='undefined'){setStatus('Local room unsupported');return}
    const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive)receive.current(e.data)};send.current=e=>bus.postMessage({...e,seq:++seq.current});setConnected(true);setStatus('Local preview · same browser only');announce();
    // A closed or reloaded tab never runs React cleanup: say goodbye on pagehide so others see the departure at once,
    // and tell others when this tab is hidden so a throttled background tab shows as away instead of flickering out.
-   const goodbye=()=>{send.current?.({kind:'leave',id})};const back=(e:PageTransitionEvent)=>{if(e.persisted)announce()};const visibility=()=>announce();
+   // Browsers fire visibilitychange after pagehide while unloading: once gone, say nothing more until restored.
+   const goodbye=()=>{if(gone)return;gone=true;send.current?.({kind:'leave',id})};const back=(e:PageTransitionEvent)=>{if(e.persisted){gone=false;announce()}};const visibility=()=>announce();
    window.addEventListener('pagehide',goodbye);window.addEventListener('pageshow',back);document.addEventListener('visibilitychange',visibility);
    cleanup=()=>{window.removeEventListener('pagehide',goodbye);window.removeEventListener('pageshow',back);document.removeEventListener('visibilitychange',visibility);bus.close()};
   }
