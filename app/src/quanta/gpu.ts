@@ -7,6 +7,8 @@ export interface QuantaGPU {
   draw(P: Float32Array, N: number, view: QuantaView): void;
   bench(P: Float32Array, N: number, OW: number, OH: number, view: QuantaView): number;
   sync(): void; read(w: number, h: number): Uint8Array;
+  /** True once the browser has taken the context away (memory pressure, driver reset): draw then produces nothing. */
+  lost(): boolean;
 }
 
 export function makeGPU(canvas: HTMLCanvasElement): QuantaGPU | null {
@@ -79,6 +81,7 @@ void main(){ vec4 a = texelFetch(t, ivec2(gl_FragCoord.xy), 0); float n = fract(
       resolveTo(0, 0, 1, 1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       return performance.now() - t0;
     },
+    lost: () => gl.isContextLost(),
     sync() { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); },
     read(w: number, h: number) { const b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; },
     renderer: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'WebGL2'; })()

@@ -28,14 +28,24 @@ export function fitView(img: { W: number; H: number }, w: number, h: number, mod
   return { ox: cx - w / 2 / k, oy: cy - h / 2 / k, k };
 }
 
-export function decodeQuanta(bytes: Uint8Array): QuantaImageData { return decode(bytes); }
+/** True when the bytes start with the Q2 header (a server that answers a missing file with an HTML page fails this). */
+export function isQuanta(bytes: Uint8Array): boolean { return bytes.length >= 8 && bytes[0] === 81 && bytes[1] === 50; }
+
+/** Decodes a complete .q2 file; throws if it is not one or holds no picture. */
+export function decodeQuanta(bytes: Uint8Array): QuantaImageData {
+  if (!isQuanta(bytes)) throw new Error('Not a Q2 file');
+  const img = decode(bytes);
+  if (!img.N || !img.W || !img.H) throw new Error('Q2 file holds no picture');
+  return img;
+}
 
 export interface PaintOptions { view?: QuantaView; count?: number; signal?: AbortSignal; fit?: 'contain' | 'cover' }
 
 /** Draws the first `count` quanta (all by default) into ctx's full canvas. Resolves when the picture is complete. */
 export function paintQuanta(ctx: CanvasRenderingContext2D, img: QuantaImageData, opts: PaintOptions = {}): Promise<'gpu' | 'cpu'> {
   const w = ctx.canvas.width, h = ctx.canvas.height, view = opts.view ?? fitView(img, w, h, opts.fit), N = Math.min(img.N, opts.count ?? img.N);
-  const gpu = sharedGPU();
+  let gpu = sharedGPU();
+  if (gpu?.lost()) { shared = null; gpu = null; } // fall back to the CPU for the rest of the page's life
   if (gpu && glCanvas && w <= gpu.maxSize && h <= gpu.maxSize) {
     if (glCanvas.width !== w || glCanvas.height !== h) { glCanvas.width = w; glCanvas.height = h; }
     gpu.draw(img.P, N, view);
@@ -64,19 +74,20 @@ export function paintQuanta(ctx: CanvasRenderingContext2D, img: QuantaImageData,
 export async function streamQuanta(url: string, onPartial: (img: QuantaImageData, done: boolean) => void, signal?: AbortSignal): Promise<QuantaImageData> {
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Quanta image ${url}: HTTP ${res.status}`);
-  if (!res.body) { const b = new Uint8Array(await res.arrayBuffer()); const img = decode(b); onPartial(img, true); return img; }
+  if (!res.body) { const img = decodeQuanta(new Uint8Array(await res.arrayBuffer())); onPartial(img, true); return img; }
   const reader = res.body.getReader(), parts: Uint8Array[] = []; let size = 0, shown = 0, last = 0;
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
     parts.push(value); size += value.length;
+    if (parts.length === 1 && size >= 2 && !(value[0] === 81 && value[1] === 50)) { await reader.cancel(); throw new Error(`Quanta image ${url}: not a Q2 file`); }
     const quanta = Math.floor((size - 8) / 10), now = performance.now();
     if (size > 8 && quanta >= Math.max(16, shown * 1.6) && now - last > 120) {
       const img = decode(join(parts, size)); shown = img.N; last = now; onPartial(img, false);
     }
   }
-  const img = decode(join(parts, size));
-  if (img.N === 0 || img.W === 0) throw new Error(`Quanta image ${url}: not a Q2 file`);
+  let img: QuantaImageData;
+  try { img = decodeQuanta(join(parts, size)); } catch (e) { throw new Error(`Quanta image ${url}: ${(e as Error).message}`); }
   onPartial(img, true);
   return img;
 }

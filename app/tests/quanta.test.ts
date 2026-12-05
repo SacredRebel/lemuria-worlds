@@ -2,12 +2,14 @@ import {describe, it, expect} from 'vitest';
 import {deflateSync} from 'node:zlib';
 import {encode, decode, render, NP} from '../src/quanta/codec.js';
 import {makeBand, fitQuanta, inlineExec} from '../src/quanta/fit.js';
-import {fitView} from '../src/quanta/paint';
+import {fitView, decodeQuanta, isQuanta, streamQuanta} from '../src/quanta/paint';
 // @ts-expect-error plain ES module build script
 import {readPng, resample} from '../scripts/assets/build-quanta.mjs';
 
-let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-function randomQuanta(N: number, W: number, H: number) {
+// Each call has its own seed, so adding a test never changes another test's inputs. The loss has small jumps where a
+// pixel crosses a quantum's 3.5-sigma cut-off, so finite-difference checks need inputs that avoid one (seed 11 does).
+function randomQuanta(N: number, W: number, H: number, s = 11) {
+  let seed = s; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const P = new Float32Array(N * NP);
   for (let i = 0; i < N; i++) { const o = i * NP; P.set([rnd() * W, rnd() * H, Math.log(0.5 + rnd() * 5), Math.log(0.5 + rnd() * 5), rnd() * 3, rnd(), rnd(), rnd(), rnd() * 2 - 1], o); }
   return P;
@@ -38,6 +40,28 @@ describe('Quanta format', () => {
       for (const f of [5, 6, 7]) expect(Math.abs(P[j! * NP + f] - d.P[i * NP + f])).toBeLessThan(.003);
       expect(Math.abs(P[j! * NP + 2] - d.P[i * NP + 2])).toBeLessThan(.015);
     }
+  });
+});
+
+describe('Quanta failure recovery', () => {
+  const good = encode(randomQuanta(30, 40, 30), 30, 40, 30);
+  it('rejects an HTML page served in place of a missing .q2 file', () => {
+    const html = new TextEncoder().encode('<!doctype html><html><body>index</body></html>');
+    expect(isQuanta(html)).toBe(false); expect(() => decodeQuanta(html)).toThrow('Not a Q2 file');
+  });
+  it('rejects a Q2 header that holds no picture', () => { expect(() => decodeQuanta(good.subarray(0, 8))).toThrow('no picture'); });
+  it('decodes a valid file', () => { expect(decodeQuanta(good).N).toBe(30); });
+  it('reports HTTP errors and non-Q2 bodies from a stream, and streams a good file to completion', async () => {
+    const real = globalThis.fetch, calls: boolean[] = [];
+    try {
+      globalThis.fetch = (async () => new Response('missing', {status: 404})) as typeof fetch;
+      await expect(streamQuanta('/quanta/x.q2', () => {})).rejects.toThrow('HTTP 404');
+      globalThis.fetch = (async () => new Response('<!doctype html>')) as typeof fetch;
+      await expect(streamQuanta('/quanta/x.q2', () => {})).rejects.toThrow('not a Q2 file');
+      globalThis.fetch = (async () => new Response(good)) as typeof fetch;
+      const img = await streamQuanta('/quanta/x.q2', (_q, d) => calls.push(d));
+      expect(img.N).toBe(30); expect(calls.at(-1)).toBe(true);
+    } finally { globalThis.fetch = real; }
   });
 });
 

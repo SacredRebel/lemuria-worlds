@@ -12,6 +12,7 @@ export interface QuantaTextureOptions {
   signal?: AbortSignal;
 }
 
+/** Rejects (and frees what it made) if the file is missing, not a Q2 file, or the signal aborts; load a conventional texture then. */
 export async function quantaTexture(src: string | Uint8Array, opts: QuantaTextureOptions = {}): Promise<THREE.CanvasTexture> {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas unavailable');
@@ -25,9 +26,14 @@ export async function quantaTexture(src: string | Uint8Array, opts: QuantaTextur
     await paintQuanta(ctx, img, { view: fitView(img, cw, ch, 'contain'), signal: opts.signal });
     tex.needsUpdate = true; opts.onUpdate?.(tex, done);
   };
-  if (typeof src !== 'string') { await paint(decodeQuanta(src), true); return tex; }
-  let chain = Promise.resolve();
-  const img = await streamQuanta(src, (q, d) => { if (!d) chain = chain.then(() => paint(q, false)); }, opts.signal);
-  await chain; await paint(img, true);
-  return tex;
+  try {
+    if (typeof src !== 'string') { await paint(decodeQuanta(src), true); return tex; }
+    let chain = Promise.resolve();
+    const img = await streamQuanta(src, (q, d) => { if (!d) chain = chain.then(() => paint(q, false)); }, opts.signal);
+    await chain; await paint(img, true);
+    return tex;
+  } catch (e) {
+    tex.dispose(); canvas.width = canvas.height = 0; // free the GPU copy and the canvas memory before reporting
+    throw e;
+  }
 }
