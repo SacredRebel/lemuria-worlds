@@ -205,6 +205,182 @@ try {
     await context.close();
   }
 
+  // The first 30-minute journey, played for real: arrival tutorial, discovery of the four gates and
+  // the four village districts, garden restoration, two regeneration activities, two lessons, save
+  // and reload, a saved World Builder composition, the community board, the real contribution board
+  // and the return to Playground. Skipped only on pull-request runs against production (main),
+  // which predates the change under review; required everywhere else.
+  if (process.env.LEMURIA_PR_FEATURES === 'skip') results.journey = {skipped: 'pull-request production run: deployed main predates this journey'};
+  else {
+    const context = await browser.newContext({viewport: {width: 1366, height: 900}, deviceScaleFactor: 1});
+    const errors = [];
+    let page;
+    const steps = [];
+    const shot = async (name) => { await page.screenshot({path: join(out, 'desktop-journey-' + name + '.png')}); steps.push(name); };
+    const quest = () => page.getByTestId('quest-title');
+    const waitQuest = async (text) => { await quest().filter({hasText: text}).waitFor({timeout: 30000}).catch(async () => { throw Error('Expected quest "' + text + '", saw "' + (await quest().textContent().catch(() => 'none')) + '"'); }); };
+    const move = async (direction, times = 1) => { for (let i = 0; i < times; i++) await page.getByRole('button', {name: 'HUD: Move ' + direction, exact: true}).click(); };
+    const interact = () => page.getByRole('button', {name: 'Interact', exact: true}).click();
+    const bodyHas = (text) => page.waitForFunction(t => document.body.textContent.includes(t), text, {timeout: 30000});
+    async function playActivity(title, answers) {
+      await interact();
+      const region = page.getByRole('region', {name: title});
+      await region.waitFor({timeout: 30000});
+      for (const [i, answer] of answers.entries()) {
+        await region.getByRole('button', {name: answer, exact: true}).click();
+        await region.getByText('Simulation · ' + (i + 1) + ' / ' + answers.length + ' actions completed', {exact: true}).waitFor();
+      }
+      await region.getByRole('heading', {name: 'Learning activity complete'}).waitFor();
+      await region.getByText('No verified XP, token, land access or physical project progress is awarded.').waitFor();
+      await region.getByRole('button', {name: 'Close activity', exact: true}).click();
+      await page.getByRole('button', {name: 'Close controls', exact: true}).click();
+    }
+    async function enter(resume) {
+      if (!resume) await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+      await page.getByRole('button', {name: resume ? 'Resume Journey' : 'Enter Lemuria', exact: true}).click({timeout: 60000});
+      await observeAvatar(page, 'lemurian-linen-feminine.glb');
+      await quest().waitFor({timeout: 30000});
+    }
+    try {
+      page = await open(context, '/portal', 'journey', errors);
+      // 1. Arrival
+      await enter(false);
+      await waitQuest('Take your first steps');
+      await shot('arrival');
+      await move('west');
+      await waitQuest('Try the camera');
+      await page.getByRole('button', {name: 'Camera', exact: true}).click();
+      await page.getByRole('button', {name: 'Camera', exact: true}).and(page.locator('[aria-pressed="false"]')).waitFor();
+      await waitQuest('Try the camera'); // a free view alone does not finish the step
+      await page.getByRole('button', {name: 'Camera', exact: true}).click();
+      await page.getByRole('button', {name: 'Camera', exact: true}).and(page.locator('[aria-pressed="true"]')).waitFor();
+      await waitQuest('Interact with the world');
+      // 3. Restoration: the garden challenge (the first interaction also completes the tutorial)
+      await move('west', 6);
+      await interact();
+      await page.getByTestId('world-feedback').waitFor();
+      await waitQuest('Find the Living gardens gate');
+      await interact();
+      await move('south');
+      await interact(); await interact();
+      await move('south', 2);
+      await interact(); await interact();
+      await bodyHas('Plots restored 3/3');
+      await shot('garden-restored');
+      // 2. Discovery of the gates and 4. Learning at the House of Wisdom
+      await move('east', 2); await move('north', 7);
+      await move('south', 8);
+      await playActivity('Plan an ecological restoration', ['Record which native species are already present', 'Join an authorized removal led by the land steward', 'Monitor survival at a defined follow-up date and submit evidence for review']);
+      await playActivity('Design a regenerative building', ['Orientation, shade and natural ventilation', 'Locally suitable, low-embodied-carbon materials checked by a qualified professional', 'Licensed design review, permits, landholder consent and funding']);
+      await move('south'); await move('east', 10); await move('north');
+      await playActivity('Organize the regeneration circle', ['Ask the steward for permission and an agreed task', 'Agree roles, safe tasks and available resources', 'Submit consented evidence and request review']);
+      await move('north', 8);
+      await playActivity('Protect the watershed', ['A permitted public viewpoint', 'Visible flow, vegetation, litter and date', 'Document it and contact the appropriate steward']);
+      await waitQuest('Walk the village districts · 0/4');
+      await page.getByRole('button', {name: 'Journey', exact: true}).click();
+      await page.getByLabel('Chapters complete').filter({hasText: '3/7'}).waitFor();
+      await page.getByRole('region', {name: 'Field notes'}).getByText('Biodiversity · unlocked').waitFor();
+      await shot('journey-panel');
+      await page.getByRole('button', {name: 'Close controls', exact: true}).click();
+      // Save and reload: practice progress persists for the guest scope.
+      await page.reload({waitUntil: 'networkidle'});
+      await page.getByText('3/7 chapters', {exact: true}).waitFor({timeout: 30000});
+      await enter(true);
+      await waitQuest('Walk the village districts · 0/4');
+      await bodyHas('Plots restored 3/3');
+      // 2. Discovery: the four village districts of the full Sanctuary
+      await page.getByRole('link', {name: 'Open the full Sanctuary'}).click();
+      await page.waitForURL('**/sanctuary?quest=1');
+      await observeAvatar(page, 'lemurian-linen-feminine.glb');
+      for (const label of ['Cedar Lane', 'Market Square', 'Craft Quarter', 'Community Orchard']) {
+        const button = page.getByRole('button', {name: new RegExp('Guide me to ' + label + '$')});
+        if ((await button.textContent()).startsWith('✓')) continue; // passed on the way to an earlier district
+        await button.click();
+        await page.waitForFunction(l => [...document.querySelectorAll('button')].some(b => b.textContent === '✓ Guide me to ' + l), label, {timeout: 60000});
+      }
+      await page.getByLabel('Village districts visited').filter({hasText: '4/4 districts'}).waitFor();
+      await page.getByText('All four districts discovered.', {exact: false}).waitFor();
+      await shot('village-districts');
+      await page.getByRole('link', {name: 'Return to the World Portal'}).click();
+      await page.waitForURL('**/portal');
+      await enter(true);
+      await waitQuest('Compose and save a world');
+      // 5. Creation: compose and save a world with the existing World Builder
+      await page.getByRole('link', {name: 'Open the World Builder'}).click();
+      await page.waitForURL('**/world-builder?quest=1');
+      await page.getByRole('complementary', {name: 'Journey creation step'}).waitFor();
+      await page.getByRole('button', {name: /^Start /}).first().click();
+      await page.getByRole('button', {name: 'Save on this device', exact: true}).click();
+      await page.getByText('Saved on this device.', {exact: true}).waitFor();
+      await shot('creation-saved');
+      await page.getByRole('complementary', {name: 'Journey creation step'}).getByRole('link', {name: 'Return to the World Portal'}).click();
+      await page.waitForURL('**/portal');
+      await enter(true);
+      // 6. Community
+      await waitQuest('Open Meet and the community board');
+      await page.getByRole('region', {name: 'Current journey objective'}).getByRole('button', {name: 'Open Meet', exact: true}).click();
+      await page.getByLabel('Published events').filter({hasText: remote ? /published event/ : 'No published events. This build is not connected to Playground.'}).waitFor();
+      await shot('community-board');
+      // 7. Real contribution: authorized missions come only from Playground
+      await waitQuest('Open the real contribution board');
+      await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
+      const missionStatus = page.getByLabel('Authorized missions status');
+      await page.waitForFunction(() => { const t = document.querySelector('[aria-label="Authorized missions status"]')?.textContent ?? ''; return t && !t.startsWith('Checking'); }, null, {timeout: 30000});
+      const missionText = await missionStatus.textContent();
+      if (!remote) assert.match(missionText, /not connected to Playground/);
+      await page.getByText('An independent steward, never yourself, reviews the evidence.').waitFor();
+      await waitQuest('Keep regenerating');
+      await shot('contribution-board');
+      await page.reload({waitUntil: 'networkidle'});
+      await page.getByText('7/7 chapters', {exact: true}).waitFor({timeout: 30000});
+      await enter(true);
+      await waitQuest('Keep regenerating');
+      await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
+      const back = page.getByRole('link', {name: 'Return to Playground', exact: true});
+      const href = await back.getAttribute('href');
+      await back.click();
+      if (href.startsWith('/')) await page.getByRole('heading', {name: 'This page is on Playground'}).waitFor({timeout: 30000});
+      else await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      await shot('return-to-playground');
+      results.journey = {chapters: 7, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
+    } catch (e) {
+      results.errors.push('journey failed: ' + (e instanceof Error ? e.message : String(e)));
+      if (page) await page.screenshot({path: join(out, 'desktop-journey-failure.png')}).catch(() => {});
+    } finally {
+      if (page) settleContextLoss(page);
+      results.errors.push(...errors);
+      await context.close();
+    }
+    // 390 px: the objective stays readable and the journey opens without overflow.
+    const mobile = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 1});
+    const mobileErrors = [];
+    let m;
+    try {
+      m = await open(mobile, '/portal', 'mobile-390 journey', mobileErrors);
+      await m.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+      await m.getByRole('button', {name: 'Enter Lemuria', exact: true}).click({timeout: 60000});
+      await observeAvatar(m, 'lemurian-linen-feminine.glb');
+      const card = m.getByRole('region', {name: 'Current journey objective'});
+      await card.waitFor();
+      const box = await card.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, 'Objective card must stay on screen at 390 px');
+      await m.getByRole('button', {name: 'HUD: Move west', exact: true}).tap();
+      await m.getByTestId('quest-title').filter({hasText: 'Try the camera'}).waitFor();
+      await checkOverflow(m, 'mobile journey');
+      await m.screenshot({path: join(out, 'mobile-390-journey-hud.png')});
+      await card.getByRole('button', {name: 'Journey', exact: true}).tap();
+      await m.getByRole('region', {name: 'Your first journey'}).waitFor();
+      await m.screenshot({path: join(out, 'mobile-390-journey-panel.png')});
+      results.journeyMobile = {objectiveOnScreen: true, box, errors: mobileErrors};
+    } catch (e) {
+      results.errors.push('mobile journey failed: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      if (m) settleContextLoss(m);
+      results.errors.push(...mobileErrors);
+      await mobile.close();
+    }
+  }
+
   // Verify both real model selections and persistence, not merely the radio state.
   {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
@@ -455,5 +631,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && results.portalHud?.length !== 2);
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile));
 process.exit(bad ? 1 : 0);
