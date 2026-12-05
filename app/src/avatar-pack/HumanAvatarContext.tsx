@@ -8,7 +8,7 @@ import {downloadStockAvatar} from './stock-avatars';
 import {inspectAvatarGlb,MAX_AVATAR_BYTES} from './avatar-glb';
 import {fetchLook,saveLook,type LookId} from './wardrobe';
 type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string};
-type State={model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId)=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
+type State={model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId,remember?:boolean)=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
 const Context=createContext<State|undefined>(undefined);
 function disposeModel(m:Model|null){if(!m)return;const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
 export function HumanAvatarProvider({children}:{children:ReactNode}){
@@ -30,10 +30,10 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
   download.current?.abort();const request=++generation.current;setLoading(true);setError('');await parseModel(file,request);
  }
  // Reserve the generation before fetching, not after. Bootstrap and studio share this transaction.
- async function loadLook(id:LookId):Promise<boolean>{
+ async function loadLook(id:LookId,remember=true):Promise<boolean>{
   download.current?.abort();const controller=new AbortController();download.current=controller;
   const request=++generation.current;setLoading(true);setError('');
-  try{const file=await fetchLook(id,controller.signal);if(request!==generation.current)return false;return await parseModel(file,request,undefined,id)}
+  try{const file=await fetchLook(id,controller.signal);if(request!==generation.current)return false;return await parseModel(file,request,undefined,remember?id:undefined)}
   catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Could not load the look');return false}
   finally{if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
  }

@@ -1,9 +1,14 @@
 import {describe, it, expect} from 'vitest';
-import {readPlugConfig, safeReturnPath} from '../src/plugs/playground-auth';
+import {readPlugConfig, readPlaygroundOrigin, safeReturnPath} from '../src/plugs/playground-auth';
 import {missionUrl} from '../src/plugs/missions';
 import {cardLinks, lemuriaCard} from '../src/plugs/community-card';
 
 describe('Sign in with Playground plug', () => {
+  it('allows navigation without enabling account data and rejects non-origin inputs', () => {
+    expect(readPlaygroundOrigin({VITE_PLAYGROUND_ORIGIN:'https://playground.example'})).toBe('https://playground.example');
+    expect(readPlugConfig({VITE_PLAYGROUND_ORIGIN:'https://playground.example'})).toBeNull();
+    for(const value of ['http://playground.example','https://playground.example/path','https://playground.example?x=1','https://user@playground.example','javascript:alert(1)'])expect(()=>readPlaygroundOrigin({VITE_PLAYGROUND_ORIGIN:value})).toThrow();
+  });
   it('needs only the public URL and publishable key, and refuses secrets', () => {
     expect(readPlugConfig({})).toBeNull();
     expect(readPlugConfig({VITE_PLAYGROUND_SUPABASE_URL: 'https://abcd.supabase.co', VITE_PLAYGROUND_SUPABASE_ANON_KEY: 'sb_publishable_x'})).toEqual({url: 'https://abcd.supabase.co', publicKey: 'sb_publishable_x', playgroundOrigin: null});

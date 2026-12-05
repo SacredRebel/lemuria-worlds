@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {useIdentity} from '../plugs/identity';
-import {plugConfig} from '../plugs/playground-auth';
+import {playgroundOrigin} from '../plugs/playground-auth';
 
 const links: [string, string][] = [
   ['/sanctuary', 'Sanctuary'],
@@ -17,7 +17,7 @@ export function PageHeader(_props: {showMenu?: boolean}) {
   const {session, profile} = useIdentity();
   const {pathname} = useLocation();
   const [open, setOpen] = useState(false);
-  const back = plugConfig?.playgroundOrigin;
+  const back = playgroundOrigin;
   return <header className="fixed inset-x-0 top-0 z-40 border-b border-[#d5c38c]/40 bg-[#102d28]/95 text-[#f1ead7] backdrop-blur">
     <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
       <Link to="/" className="font-semibold tracking-[0.2em]">LEMURIA</Link>
