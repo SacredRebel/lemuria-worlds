@@ -5,15 +5,27 @@ Never paste keys, passwords or emails into this repo, PRs, issues or chat. It is
 ## For Paul
 
 ### P8 Live data so Lemuria's missions appear (Supabase project `prxxjicrzhfosqggqtup`)
-Checked read-only on 3 December 2026: 200 missions, all `draft`; no community nodes; no mission links; no accounts. Until these steps are done, stations truthfully show "no missions linked yet".
+Re-checked read-only on 5 December 2026: 200 missions, all `draft`; `nodes` and `community_mission_links` empty. Since L-04 (PR #15) the World Portal's **Real contribution** board (chapter 7 of the journey) reads `public.community_missions('lemuria')` as anon and lists exactly what it returns: published, unexpired missions linked to a verified, opted-in community node. Today it truthfully says none are published. Nothing in this lane publishes, links or chooses missions.
 1. **Invite test accounts:** Authentication → Users → **Invite user**. Sign-up stays invite-only.
 2. **Email code:** Authentication → Emails → Templates → Magic Link: include `{{ .Token }}` so invitees get a 6-digit code. Code and password sign-in need no redirect URL, so P4 is only needed if a link-based flow is added later.
 3. **Lemuria node:** an admin creates node `lemuria` (`node_type` community, status verified, `public_opt_in`, `consent_confirmed` and `verification_confirmed` true). Do this only after the community card is approved.
-4. **Publish and link missions:** a steward publishes reviewed missions with capacity and an end date. An admin links each one with `public.set_community_mission('lemuria', <id>, <version>, true)`. Categories soil, water, education, community, biodiversity and technology show at the matching world.
+4. **Authorize missions one by one:** for each mission you individually approve, a steward reviews it, sets `capacity` and `ends_at`, and publishes it on Playground. Leave every other draft as draft. Suggested first candidates by chapter of the journey (your choice, not this lane's): one soil, one water and one community mission.
+5. **Link each published mission:** `select public.set_community_mission('lemuria', '<id>', <version>, true);` as an admin.
+6. **Check:** `select public.community_missions('lemuria');` must return only the missions you approved, each with `status` `published` and a future `endsAt`. Then open https://lemuria-worlds.vercel.app/portal → Missions: the board lists them with steps, evidence, permissions and safety, and links to `VITE_PLAYGROUND_ORIGIN/missions/<id>?version=<n>`.
+7. **Steward review stays on Playground:** before announcing a mission, confirm at least one independent steward (never the submitter) is available to review its evidence on Playground.
+
+### P10 Published community events for Lemuria (Playground backend, B-12)
+Lemuria's community board (chapter 6) already calls `public.community_events(p_node text)` and shows only what it returns. Until the function exists it says "Playground has not enabled community events yet"; it never invents events, attendance or RSVPs. Proposed contract for Playground to implement (Paul decides; reviewed migration in a disposable environment first, never applied directly to the hosted project):
+- **Function:** `public.community_events(p_node text) returns jsonb`, `stable`, `security definer`, `set search_path = ''`, `grant execute to anon, authenticated`. Same gate as `community_missions`: node exists, `status = 'verified'`, `node_type = 'community'`, `public_opt_in`, `consent_confirmed`, `verification_confirmed`.
+- **Rows:** only `status = 'published'` and `ends_at > now()`, ordered by `starts_at`, `limit 20`.
+- **Fields per event (camelCase JSON):** `id` (text/uuid), `title` (≤140), `summary` (≤400), `status` (`published`), `startsAt`, `endsAt` (ISO timestamps), `format` (`online` | `in_world` | `in_person`), `locationLabel` (general area only; never a street address or private parcel), `url` (Playground path `/events/<id>` for details and RSVP).
+- **Never returned:** organiser emails or phone numbers, attendee lists or counts, exact addresses, Black Mountain Ranch on-site events (no permission exists).
+- **Writes:** creating, publishing and RSVP stay on Playground under steward/admin roles with RLS; Lemuria only reads.
+- **Check:** `select public.community_events('lemuria');` returns `[]` or only published, future events; the Lemuria board then lists them with a "Details and RSVP on Playground" link.
 
 ### P1 Vercel project for lemuria-worlds: project live; remaining steps 3 to 5
 **Done:** the project exists in Paul's Vercel team and serves `main` at https://lemuria-worlds.vercel.app. The install and build commands now come from the repo's `vercel.json`, so steps 1 and 2 below are historical. Its avatar build is verified by the CI `production` job (4 December 2026).
-**Still open (owner only):** step 3 (sign-in env values; this lane cannot see whether they are set), the optional step 4 (custom domain) and step 5 (any custom URL).
+**Still open (owner only):** step 3 (sign-in env values; this lane cannot see whether they are set. Without them the journey's community and contribution boards say "This build is not connected to Playground"), the optional step 4 (custom domain) and step 5 (any custom URL).
 1. vercel.com → your team → **Add New… → Project** → Import `SacredRebel/lemuria-worlds`. **Root directory:** `app`.
 2. **Framework preset:** Vite. **Install command:** `npm ci && pip3 install numpy pillow`. **Build command:** `npm run assets && npm run build`. **Output directory:** `dist`. **Production branch:** `main`.
    - `npm run assets` builds every 3D model from source in a few seconds and downloads the two pinned Rocketbox bodies from GitHub (hash-checked). Git LFS is **not** needed.

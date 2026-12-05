@@ -1,6 +1,5 @@
 import {describe, it, expect} from 'vitest';
 import {canonicalMissionUrl, loadCommunity, parseCharacterCard, parseCommunityMissions, parseLemuriaNode, parseProgress, setMembership, type CommunityClient} from '../src/plugs/community';
-import {parseEvents, EVENTS_CONTRACT} from '../src/plugs/events';
 
 const NOW = Date.parse('2026-12-04T00:00:00Z');
 const mission = (over: Record<string, unknown> = {}) => ({id: 'soil-01', version: 2, title: 'Build a compost bay', category: 'soil', difficulty: 'easy', expectedMinutes: 60, xp: 40, status: 'published', rewardMode: 'xp_only', capacity: 20, endsAt: '2027-01-01T00:00:00Z', ...over});
@@ -94,9 +93,3 @@ describe('membership is authorized by Playground and never inferred from sign-in
   });
 });
 
-describe('events stay empty without a Playground contract', () => {
-  it('shows no invented events', () => {
-    expect(EVENTS_CONTRACT).toBeNull();
-    expect(parseEvents([{id: '11111111-2222-4333-8444-555555555555', title: 'Circle', startsAt: '2027-01-01T00:00:00Z', endsAt: '2027-01-01T01:00:00Z'}])).toEqual([]);
-  });
-});

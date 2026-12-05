@@ -251,6 +251,10 @@ try {
       await move('west');
       await waitQuest('Try the camera');
       await page.getByRole('button', {name: 'Camera', exact: true}).click();
+      await page.getByRole('button', {name: 'Camera', exact: true}).and(page.locator('[aria-pressed="false"]')).waitFor();
+      await waitQuest('Try the camera');
+      await page.getByRole('button', {name: 'Camera', exact: true}).click();
+      await page.getByRole('button', {name: 'Camera', exact: true}).and(page.locator('[aria-pressed="true"]')).waitFor();
       await waitQuest('Interact with the world');
       // 3. Restoration: the garden challenge (the first interaction also completes the tutorial)
       await move('west', 6);
@@ -316,7 +320,7 @@ try {
       // 6. Community
       await waitQuest('Open Meet and the community board');
       await page.getByRole('region', {name: 'Current journey objective'}).getByRole('button', {name: 'Open Meet', exact: true}).click();
-      await page.getByLabel('Published events').filter({hasText: 'Events not connected.'}).waitFor();
+      await page.getByLabel('Published events').filter({hasText: remote ? /published event/i : 'Published events not connected. This build is not connected to Playground.'}).waitFor();
       await shot('community-board');
       // 7. Real contribution: authorized missions come only from Playground
       await waitQuest('Open the real contribution board');

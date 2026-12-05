@@ -116,3 +116,22 @@ describe('village districts', () => {
     }
   });
 });
+
+describe('published Playground events', () => {
+  it('lists only published, unfinished, well-formed events, soonest first', async () => {
+    const {parsePublishedEvents} = await import('../src/plugs/community-card');
+    const now = Date.parse('2026-12-05T12:00:00Z');
+    const rows = parsePublishedEvents([
+      {id: 'b', title: 'Seed swap', status: 'published', startsAt: '2026-12-20T18:00:00Z', endsAt: '2026-12-20T20:00:00Z', format: 'in_person', url: '/events/b'},
+      {id: 'a', title: 'Circle in the Sanctuary', status: 'published', startsAt: '2026-12-10T18:00:00Z', endsAt: '2026-12-10T19:00:00Z', format: 'in_world', url: 'https://evil.example/x'},
+      {id: 'c', title: 'Draft gathering', status: 'draft', startsAt: '2026-12-10T18:00:00Z', endsAt: '2026-12-10T19:00:00Z', format: 'online'},
+      {id: 'd', title: 'Past', status: 'published', startsAt: '2026-11-01T18:00:00Z', endsAt: '2026-11-01T19:00:00Z', format: 'online'},
+      {id: 'e', title: 'Bad format', status: 'published', startsAt: '2026-12-10T18:00:00Z', endsAt: '2026-12-10T19:00:00Z', format: 'party'},
+      {id: 'f', title: 'Backwards', status: 'published', startsAt: '2026-12-10T19:00:00Z', endsAt: '2026-12-10T18:00:00Z', format: 'online'},
+    ], now);
+    expect(rows.map(r => r.id)).toEqual(['a', 'b']);
+    expect(rows[0].url).toBeNull();
+    expect(rows[1]).toMatchObject({url: '/events/b', locationLabel: 'Location shared on Playground'});
+    expect(() => parsePublishedEvents(null, now)).toThrow();
+  });
+});

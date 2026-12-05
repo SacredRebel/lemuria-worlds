@@ -9,7 +9,7 @@ import {useIdentity} from '../plugs/identity';
 import {useCommunity} from '../plugs/useCommunity';
 import {pathLabel} from '../plugs/community';
 import {lemuriaCard} from '../plugs/community-card';
-import {eventsNotice, EVENTS_CONTRACT} from '../plugs/events';
+import {PublishedEvents} from '../game/JourneyPanel';
 import {MissionAnchor} from '../game/MissionLinks';
 import {missionsNotice} from '../plugs/missions';
 import {onlineRoomsStatus} from '../multiplayer/realtime';
@@ -88,7 +88,7 @@ export default function CommunityPage() {
       </Section>
 
       <Section title="Events" icon={<CalendarDays className="h-5 w-5"/>}>
-        <Empty>{EVENTS_CONTRACT ? 'No upcoming Lemuria events.' : 'Events not connected. ' + eventsNotice}</Empty>
+        <PublishedEvents/>
       </Section>
     </div>
   </main>;
