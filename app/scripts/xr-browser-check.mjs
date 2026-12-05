@@ -93,6 +93,8 @@ async function waitStatus(page, re, timeout = 5000) {
     throw new Error(`status did not match ${re} within ${timeout} ms; it reads: "${actual}"`);
   }
 }
+// Arms the status wait before the action, so a briefly held one-off message cannot be missed on a slow renderer.
+async function statusAfter(page, re, action, timeout = 8000) { const seen = waitStatus(page, re, timeout); await action(); await seen; }
 const viewer = (page) => page.evaluate(() => window.__xr.viewerIn());
 const frames = (page, n = 6) => page.evaluate((n) => new Promise((r) => { const start = window.__xr.log.frames; const tick = () => window.__xr.log.frames >= start + n ? r() : requestAnimationFrame(tick); tick(); }), n);
 
@@ -184,9 +186,8 @@ await scenario('VR lifecycle, comfort, tracking and exit (desktop)', async (page
   assert.ok(Math.abs((await viewer(page)).yawDeg - (v0.yawDeg - 60)) < .01, 'second flick turns again');
   await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, 0, 0]}));
   // Re-centre (right stick press) restores the original facing.
-  await page.evaluate(() => window.__xr.updateInput(0, {buttons: [false, false, false, true]})); await frames(page, 4);
+  await statusAfter(page, /Re-centred/, async () => { await page.evaluate(() => window.__xr.updateInput(0, {buttons: [false, false, false, true]})); await frames(page, 4); });
   await page.evaluate(() => window.__xr.updateInput(0, {buttons: [false, false, false, false]}));
-  await waitStatus(page, /Re-centred/);
   assert.ok(Math.abs((await viewer(page)).yawDeg - v0.yawDeg) < .01, 're-centre restores facing');
   // The flat offset never chains: every space is derived from the base space.
   assert.ok((await log(page)).offsets.every((o) => Number.isFinite(o.x) && Number.isFinite(o.yawDeg)));
@@ -240,8 +241,7 @@ await scenario('AR placement, gestures, tracking recovery and cleanup (390 px)',
   await page.evaluate(() => window.__xr.setHit([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, .1, -.8, -1, 1])); await waitStatus(page, /Level surface found; select to place/);
   await page.evaluate(() => window.__xr.setInputs([{targetRayMode: 'screen', origin: {x: 0, y: 0, z: 0}, dir: {x: 0, y: -.6, z: -1}, axes: [0, 0]}]));
   await frames(page);
-  await page.evaluate(() => window.__xr.select(0));
-  await waitStatus(page, /Model placed/);
+  await statusAfter(page, /Model placed/, () => page.evaluate(() => window.__xr.select(0)));
   await page.screenshot({path: join(out, 'xr-ar-sanctuary-390.png')});
   // Two-finger pinch out scales up; twist rotates.
   const before = await page.getByText(/^AR scale 1:/).textContent();
