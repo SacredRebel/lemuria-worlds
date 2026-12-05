@@ -24,7 +24,7 @@ import {useVerifiedProgress} from '../../shared/hooks/useVerifiedProgress';
 import {EvolutionPanel} from '../../shared/spatial/EvolutionPanel';
 import {makeTabletopGlb} from './sanctuary-tabletop';
 import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from './sanctuary';
-import {restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
+import {heldSeconds,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
 import {nearestSeat,type SeatAction} from './sanctuary-seating';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import {addOnce,campaignKey,readCampaign,updateCampaign,villageDistricts} from '../../game/sanctuary-campaign';
@@ -69,24 +69,26 @@ function Journey({m}:{m:SanctuaryManifest}){
  useEffect(()=>{if(xr)return;const keys=new Set<string>();let last=0,commit=0,frame=0;
   const keyOf=(e:KeyboardEvent)=>e.key.length===1?e.key.toLowerCase():e.key;
   const down=(e:KeyboardEvent)=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,button,a,[contenteditable=true]'))return;const k=keyOf(e);if(k==='Shift'){keys.add(k);return}if(directions[k]){e.preventDefault();keys.add(k)}};
-  const up=(e:KeyboardEvent)=>keys.delete(keyOf(e));const clear=()=>{keys.clear();pad.current=null};
-  const loop=(t:number)=>{const dt=last?(t-last)/1000:0;last=t;
-   if(pad.current?.until!==undefined&&t>=pad.current.until)pad.current=null;
+  const up=(e:KeyboardEvent)=>keys.delete(keyOf(e));const clear=()=>{keys.clear();pad.current=null;last=0};
+  // A hidden tab pauses requestAnimationFrame; restart the clock so returning never replays the gap as movement.
+  const visibility=()=>{last=0};
+  const loop=(t:number)=>{const prev=last,dt=last?(t-last)/1000:0;last=t;
+   // The pad can be pressed and released between two slow frames: apply it for exactly the time it was held.
+   const h=pad.current,padTime=h?heldSeconds(h,prev,t):0;if(h?.until!==undefined&&t>=h.until)pad.current=null;
    let dx=0,dz=0;for(const k of keys){const d=directions[k];if(d){dx+=d[0];dz+=d[1]}}
-   if(pad.current){dx+=pad.current.x;dz+=pad.current.z}
-   let input={x:dx,z:dz,run:keys.has('Shift')||runRef.current};
-   if(dx||dz){if(guide.current.length){guide.current=[];setGuiding(false)}}
+   let input={x:dx+(padTime>0&&h?h.x:0),z:dz+(padTime>0&&h?h.z:0),run:keys.has('Shift')||runRef.current};
+   if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
    else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current};if(!g.path.length)setGuiding(false)}
-   const before=loco.current;let next=stepLocomotion(m,before,input,dt);
+   const before=loco.current;let next=padTime>0&&padTime<dt?stepLocomotion(m,stepLocomotion(m,before,input,padTime),{...input,x:dx,z:dz},dt-padTime):stepLocomotion(m,before,input,dt);
    if(online)next={...next,position:clampBetaGathering(next.position)};
    loco.current=next;if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
    const c=committed.current;if((next.position.x!==c.x||next.position.z!==c.z)&&(t-commit>=33||next.gait==='idle')){commit=t;committed.current=next.position;setP(next.position)}
    frame=requestAnimationFrame(loop)};
-  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);frame=requestAnimationFrame(loop);
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}},[m,xr,online]);
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',visibility);frame=requestAnimationFrame(loop);
+  return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',visibility)}},[m,xr,online]);
  // Hold to move; a quick tap still takes a short, deliberate step (about a quarter second of walking).
  const hold=(x:number,z:number)=>({onPointerDown:(e:ReactPointerEvent<HTMLButtonElement>)=>{try{e.currentTarget.setPointerCapture(e.pointerId)}catch{/* synthetic or already released pointer */}pad.current={x,z,since:performance.now()}},
-  onPointerUp:()=>{const h=pad.current;if(h&&performance.now()-h.since<250)h.until=h.since+250;else pad.current=null},
+  onPointerUp:()=>{const h=pad.current;if(h)h.until=Math.max(performance.now(),h.since+250)},
   onPointerCancel:()=>{pad.current=null},onContextMenu:(e:ReactMouseEvent)=>e.preventDefault(),
   onClick:(e:ReactMouseEvent)=>{if(e.detail===0)step(x,z)}});
  const toggleRun=()=>{runRef.current=!runRef.current;setRunning(runRef.current)};
