@@ -22,7 +22,7 @@ export function journeyChapters(c:Campaign,ctx:JourneyContext={createdWorld:fals
  const chapters:Omit<Chapter,'done'|'number'>[]=[
   {id:'arrival',title:'Arrival',summary:'Learn to move, look around and interact.',objectives:[
    {id:'moved',title:'Take your first steps',detail:'Walk with WASD or the arrow keys, the on-screen pad, or a gamepad stick.',done:j.moved,kind:'tutorial'},
-   {id:'camera',title:'Try the camera',detail:'Press Camera to switch between the follow view and a free view.',done:j.camera,kind:'tutorial'},
+   {id:'camera',title:'Try the camera',detail:'Press Camera for a free view you can drag around, then press it again to return to the follow view.',done:j.camera,kind:'tutorial'},
    {id:'interacted',title:'Interact with the world',detail:'Walk west to a garden plot and press E, Interact, or the gamepad A / Cross button.',done:j.interacted,kind:'tutorial',target:{x:plots[0].x,z:plots[0].z}},
   ]},
   {id:'discovery',title:'Discovery',summary:'Find the four gates of the Sanctuary courtyard and walk the four village districts.',objectives:[

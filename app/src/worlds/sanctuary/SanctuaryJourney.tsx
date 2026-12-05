@@ -92,7 +92,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  const toggleRun=()=>{runRef.current=!runRef.current;setRunning(runRef.current)};
  // One guide for the whole village: every "Guide me" and "Walk to" walks the explorer through the same locomotion.
  const stopGuide=()=>{guide.current=[];setGuiding(false)};
- const guideTo=(to:Point&{label?:string})=>{const path=planPath(m,loco.current.position,to);guide.current=path;setGuiding(path.length>0);setGuideNote(path.length?'Walking to '+(to.label??'your destination')+'…':'No clear path to '+(to.label??'there')+' from here. Walk closer and try again.')};
+ const guideTo=(to:Point&{label?:string})=>{const path=planPath(m,loco.current.position,to);guide.current=path;setGuiding(path.length>0);setGuideNote(path.length?'Walking to '+(to.label??'your destination')+'…':'No clear path to '+(to.label??'there')+' from here. Walk closer and try again.');if(path.length)document.querySelector('canvas')?.scrollIntoView({behavior:'smooth',block:'center'})};
  const seat=nearestSeat(m,p);
  // Every named place in the village, for the "Walk to" picker: districts, portals and rest spots.
  const places=useMemo(()=>{const seen=new Set<string>(),list:{label:string;x:number;z:number}[]=[];const add=(label:string,x:number,z:number)=>{if(!seen.has(label)){seen.add(label);list.push({label,x,z})}};
