@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Link} from 'react-router-dom';
@@ -15,10 +15,12 @@ import {Input} from '../shared/ui/input';
 import {campaignKey,readCampaign} from './sanctuary-campaign';
 import {journeyChapters} from './game-start';
 import {readLibrary} from '../shared/world-library';
-import {readStarter,writeStarter,validStarter,canEnterStarter,type StarterChoice} from './play-entry';
+import {readStarter,writeStarter,validStarter,canEnterStarter,settleStarter,type StarterChoice} from './play-entry';
 export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
  const {session,loading:identityLoading}=useIdentity();const {value,save,loading:selfLoading,error:selfError}=useHigherSelf();const {model,loading,error,importStock,clear}=useHumanAvatar();const [consent,setConsent]=useState(false);
  const scope=session?.user.id??'guest';const [choice,setChoice]=useState<StarterChoice|null>(()=>validStarter(model?.stockId)?model.stockId:null);const [remembered]=useState(()=>{try{return readStarter(localStorage,scope)}catch{return null}});const [hasJourney]=useState(()=>{try{return localStorage.getItem(campaignKey(scope))!==null}catch{return false}});const [chapters]=useState(()=>journeyChapters(readCampaign(campaignKey(scope)),{createdWorld:readLibrary(session?.user.id??'preview').length>0}));const [name,setName]=useState<string|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');const displayName=name??value.name;
+ // A failed switch keeps the previous body loaded: show that body as chosen so entry is not blocked (issue #8).
+ useEffect(()=>{const settled=settleStarter(choice,model?.stockId,loading,Boolean(error));if(settled!==choice)setChoice(settled)},[choice,model?.stockId,loading,error]);
  function choose(next:StarterChoice){setNotice('');setChoice(next);if(next==='stylized')clear();else if(model?.stockId!==next)void importStock(next)}
  const configured=Boolean(backend&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true');
  const ready=!identityLoading&&!selfLoading&&!loading&&!busy;const signedIn=Boolean(session);const privateReady=Boolean(model&&!model.stockId&&choice===null);const characterReady=privateReady||canEnterStarter(choice,model?.stockId,loading);const eligible=ready&&characterReady&&Boolean(displayName.trim());
