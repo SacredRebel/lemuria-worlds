@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
+import {bodyStep} from './body-step';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
@@ -69,7 +70,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     gait.current = { phase: 0, stride: 0 };
     observed.current = {clip: '', pose: '', changed: false, walkFrames: 0};
     return () => {
-      for (const key of ['renderedAvatar','renderedClip','renderedClipTime','renderedPoseChanged','renderedWalkFrames','renderedX','renderedZ']) delete canvas.dataset[key];
+      for (const key of ['renderedAvatar','renderedClip','renderedClipTime','renderedPoseChanged','renderedWalkFrames','renderedX','renderedZ','renderedAt']) delete canvas.dataset[key];
       if (!prepared) return;
       prepared.mixer.stopAllAction();
       prepared.mixer.uncacheRoot(prepared.object);
@@ -84,7 +85,11 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     const group = root.current;
     if (!group || !prepared) return;
     if(controlledInput&&isWorldInputPaused())return;
-    const dt = Math.min(delta, 0.05);
+    // Real elapsed time, so the body keeps up with the explorer and the walk/run clips play at true speed on slow
+    // frames (software rendering, 2-5 fps phones). Clamping every frame to 50 ms left the body metres behind the
+    // simulated position and played the clips at a tenth of their speed (sliding feet). A stall longer than
+    // STALL_FRAME (tab switch, GC pause) advances only STALL_STEP, matching the Sanctuary locomotion integrator.
+    const dt = bodyStep(delta);
     const dx = position.x - group.position.x;
     const dz = position.z - group.position.z;
     const moving = animated && Math.hypot(dx, dz) > 0.035;
@@ -143,6 +148,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     canvas.dataset.renderedWalkFrames = String(sample.walkFrames);
     canvas.dataset.renderedX = group.position.x.toFixed(3);
     canvas.dataset.renderedZ = group.position.z.toFixed(3);
+    canvas.dataset.renderedAt = performance.now().toFixed(1);
   });
 
   return prepared ? <group ref={root} position={initial.current}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:[1,1,1]}><primitive object={prepared.object} dispose={null} /></group></group> : null;

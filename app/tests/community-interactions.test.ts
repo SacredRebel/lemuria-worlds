@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {latestBubble, createPendingChats, unreadCount, rosterOrder, lastLineFrom, BUBBLE_MS} from '../src/multiplayer/social-world';
+import {latestBubble, createPendingChats, routeVoice, unreadCount, rosterOrder, lastLineFrom, BUBBLE_MS, type RoomEvent} from '../src/multiplayer/social-world';
 
 describe('Community Circle interactions', () => {
   const lines = [
@@ -41,5 +41,65 @@ describe('Community Circle interactions', () => {
   it('lists active travelers nearest first and background tabs last', () => {
     const order = rosterOrder([{id: 'far', x: 3, z: 0}, {id: 'away', x: 0.1, z: 0, away: true}, {id: 'near', x: 1, z: 0}], {x: 0, z: 0});
     expect(order.map(p => p.id)).toEqual(['near', 'far', 'away']);
+  });
+});
+
+describe('voice signals that overtake the sender announcement', () => {
+  type Voice = Extract<RoomEvent, {kind: 'voice'}>;
+  const me = 'me-0000001', a = 'a-00000001', other = 'o-00000001';
+  const v = (type: Voice['signal']['type'], to = me, from = a): Voice => ({kind: 'voice', id: from, to, signal: {type}});
+  // The receiver: route each signal (sender not yet in the roster unless `known`), dispatch what routes through,
+  // and on the sender's first position dispatch whatever is still held, as useSocialWorld does.
+  function run(steps: Array<{e?: unknown; at: number; known?: boolean; announce?: string; leave?: string}>, pending = createPendingChats()) {
+    const dispatched: string[] = [];
+    for (const s of steps) {
+      if (s.announce) { for (const h of pending.release(s.announce, s.at)) dispatched.push(describeHeld(h)); continue; }
+      if (s.leave) { pending.release(s.leave, 0); continue; }
+      const e = s.e as RoomEvent;
+      if (e.kind === 'chat') { pending.hold(e.id, e, s.at); continue; }
+      if (e.kind === 'voice' && routeVoice(pending, e, me, Boolean(s.known), s.at) === 'dispatch') dispatched.push(describeHeld(e));
+    }
+    return dispatched;
+  }
+  function describeHeld(h: unknown) { const e = h as RoomEvent; return e.kind === 'voice' ? `voice:${e.signal.type}:${e.id}` : e.kind === 'chat' ? `chat:${e.mid}` : e.kind; }
+
+  it('delivers an ordinary early invite once its sender is announced', () => {
+    expect(run([{e: v('invite'), at: 0}, {announce: a, at: 100}])).toEqual([`voice:invite:${a}`]);
+  });
+  it('never shows an invite that was cancelled before its sender was announced', () => {
+    expect(run([{e: v('invite'), at: 0}, {e: v('end'), at: 50}, {announce: a, at: 100}])).toEqual([`voice:end:${a}`]);
+  });
+  it('never shows an invite that was declined before its sender was announced', () => {
+    expect(run([{e: v('invite'), at: 0}, {e: v('decline'), at: 50}, {announce: a, at: 100}])).toEqual([`voice:decline:${a}`]);
+  });
+  it('a cancel followed by a fresh invite delivers only the fresh invite', () => {
+    expect(run([{e: v('invite'), at: 0}, {e: v('end'), at: 50}, {e: v('invite'), at: 60}, {announce: a, at: 100}]))
+      .toEqual([`voice:end:${a}`, `voice:invite:${a}`]);
+  });
+  it('invites addressed to other travelers cannot fill the queue and push out the one for this tab', () => {
+    const steps = [0, 1, 2, 3].map(i => ({e: v('invite', `x-0000000${i}`), at: i}));
+    expect(run([...steps, {e: v('invite'), at: 10}, {announce: a, at: 100}])).toEqual([`voice:invite:${a}`]);
+  });
+  it('a cancel keeps the sender\'s held chat lines', () => {
+    const chat = {kind: 'chat', id: a, mid: 'm1', text: 'hello'};
+    expect(run([{e: chat, at: 0}, {e: v('invite'), at: 5}, {e: v('end'), at: 50}, {announce: a, at: 100}]))
+      .toEqual([`voice:end:${a}`, 'chat:m1']);
+  });
+  it('a cancel does not restart the expiry of held chat lines', () => {
+    const chat = {kind: 'chat', id: a, mid: 'm1', text: 'hello'};
+    expect(run([{e: chat, at: 0}, {e: v('invite'), at: 2900}, {e: v('end'), at: 2950}, {announce: a, at: 3000}]))
+      .toEqual([`voice:end:${a}`]);
+  });
+  it('an invite held past its expiry is not delivered', () => {
+    expect(run([{e: v('invite'), at: 0}, {announce: a, at: 3000}])).toEqual([]);
+  });
+  it('a cancel sent to another traveler leaves this tab\'s held invite in place', () => {
+    expect(run([{e: v('invite'), at: 0}, {e: v('end', other), at: 50}, {announce: a, at: 100}])).toEqual([`voice:invite:${a}`]);
+  });
+  it('a sender who leaves before being announced delivers nothing later', () => {
+    expect(run([{e: v('invite'), at: 0}, {leave: a, at: 50}, {announce: a, at: 100}])).toEqual([]);
+  });
+  it('handles a known sender\'s invite at once', () => {
+    expect(run([{e: v('invite'), at: 0, known: true}])).toEqual([`voice:invite:${a}`]);
   });
 });
