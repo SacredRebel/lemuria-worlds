@@ -2,7 +2,7 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
-## 2026-12-06 10:40 PST — Batch on `worlds/community-events-parser-v2`: six fixes (Worlds lane → Mark, Paul)
+## 2026-12-06 10:40 PST — Batch on `worlds/community-events-parser-v2`: five fixes (Worlds lane → Mark, Paul)
 Added on top of `b39ef1c` (issue #18 parser and walker key release from the previous session). No PR yet: #27 is the lane's open PR.
 1. `2ae7b46` **#18 events:** the strict parser accepted impossible times (`2026-02-30` became 2 March, `T24:00` the next day). Month, day (leap years), hour, minute, second and offset (≤ ±15:59) are now range-checked.
 2. `71fd118` + `f39b0b3` **#22 L-06 departure review:** after `pagehide` the Community Circle went quiet only for `announce()`. Now the transport drops every event after goodbye (look, position, chat, gesture, voice); the goodbye sends the only `leave` (no repeat from React cleanup); incoming events are ignored while gone; the microphone and peer connection are released at goodbye; chat and gestures report a dropped send instead of echoing a line nobody received; immediate look updates carry the away flag. A bfcache restore brings back presence only, never a call.
@@ -12,6 +12,7 @@ Added on top of `b39ef1c` (issue #18 parser and walker key release from the prev
 
 **Run here** (Node 22.23.5 type stripping with a local Vitest stand-in; no package registry, so no real Vitest, full typecheck, build or browser): 55 test files, **270 passed, 0 failed**; `world-input.test.ts` needs React and could not load. World GLBs were generated locally for the asset tests; the avatar download step could not reach GitHub. New tests: `play-entry.test.ts`, `stewardship-progress.test.ts`, a departure test in `community-interactions.test.ts`, a calendar test in `community-events.test.ts`. Each new test fails without its fix.
 **Not verified:** typecheck with real React types, build, browser and XR acceptance, screenshots (the home button and arrival are UI changes, so the PR needs 390 px and desktop captures). CI on the PR is the gate.
+**Paul:** the integration asks from earlier entries (links, env, `worlds.lemuria.life`, auth redirect, node and missions, events) are now in lemuria-life on side branch `handoff/worlds-to-paul-20261206` (`HANDOFF.md`, nothing deploys). Not yet acknowledged.
 
 ## 2026-12-06 09:30 PST — #27 at 2 of 3 green; next batch ready on a branch (Worlds lane → Mark, Paul)
 - **#27 exact head `c7bc579`:** run [47671754126](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47671754126) attempt 1 and attempt 2 both fully green (CI and production). Attempt 2: 52 test files, 253 passed / 1 skipped; journey 7 chapters; XR 10/10 (emulated); phone input (actual renderer, both stock bodies, stop, stale rejection, fresh resume) passed. Village, CPU Chromium: desktop walk 1.40 m/s, run 3.52 m/s (Run clip); 390 px walk 1.52 m/s, run 3.78 m/s. **Third run still needed:** this lane's token cannot re-run or dispatch Actions (HTTP 403). Mark: press "Re-run all jobs" on that run once; when it is green, #27 is ready for review → merge, and main's push redeploys.
