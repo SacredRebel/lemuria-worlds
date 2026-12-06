@@ -3,8 +3,9 @@ import {Link} from 'react-router-dom';
 import {journeyChapters,fieldNotes,practiceAchievements,type JourneyContext} from './game-start';
 import type {Campaign} from './sanctuary-campaign';
 import {fetchAuthorizedMissions,missionUrl,type AuthorizedMission} from '../plugs/missions';
-import {fetchPublishedEvents,type EventsResult} from '../plugs/community-card';
 import {plugConfig} from '../plugs/playground-auth';
+import {fetchPublishedEvents,type EventsResult} from '../plugs/community-card';
+import {useIdentity} from '../plugs/identity';
 
 /** The seven chapters of the guided journey, with what is done and what is next. */
 export function JourneyPanel({campaign,context}:{campaign:Campaign;context:JourneyContext}){
@@ -39,26 +40,31 @@ export function ProgressLedger({campaign,orchardDone,verifiedXp,signedIn}:{campa
 }
 
 /** Community: the social features that exist today, and only events Playground actually publishes. */
-export function CommunityBoard({onMeet,onChat}:{onMeet:()=>void;onChat:()=>void}){
+export function CommunityBoard({onMeet,onChat,localCount,onlineConnected}:{onMeet:()=>void;onChat:()=>void;localCount?:number|null;onlineConnected?:boolean}){
  return <section aria-labelledby="community-board" className="space-y-2 rounded-xl border bg-card p-3">
   <h3 id="community-board" className="font-semibold">Community board</h3>
   <ul className="space-y-1 text-sm">
    <li><button type="button" className="underline" onClick={onMeet}>Meet travelers</button> · see who is in your room and connect.</li>
    <li><button type="button" className="underline" onClick={onChat}>Room chat</button> · message travelers in the same room.</li>
    <li><Link className="underline" to="/sanctuary">Community Circle gathering</Link> · a local preview between two tabs of this browser.</li>
-   <li>Shared online rooms open only to approved members when Playground enables them.</li>
+   <li><Link className="underline" to="/community">Your Lemuria membership and Playground account</Link> · check genuine membership, character card and verified progress.</li>
   </ul>
   <PublishedEvents/>
+  <div role="status" aria-label="Live Now" className="rounded-lg border p-2 text-sm"><strong className="block">Live Now</strong><p>{onlineConnected?'Authorized room connected; no verified live event feed.':'Live event feed unavailable.'}</p>{localCount!=null&&<p className="text-xs text-muted-foreground">{localCount} other traveler{localCount===1?'':'s'} in this browser preview · not an online audience.</p>}</div>
  </section>
 }
 
 type EventsLoad=EventsResult|{state:'loading'}|{state:'error';message:string};
 /** Only events Playground has published for Lemuria's node; never invented. */
-function PublishedEvents(){
+export function PublishedEvents(){
+ const {session}=useIdentity();
+ return <PublishedEventsForAccount key={session?.user.id??'guest'}/>;
+}
+function PublishedEventsForAccount(){
  const [load,setLoad]=useState<EventsLoad>({state:'loading'});
  useEffect(()=>{let alive=true;fetchPublishedEvents().then(r=>{if(alive)setLoad(r)},e=>{if(alive)setLoad({state:'error',message:e instanceof Error?e.message:'Playground events are unavailable'})});return()=>{alive=false}},[]);
  const origin=plugConfig?.playgroundOrigin;
- const message=load.state==='loading'?'Checking Playground for published events…':load.state==='unconfigured'?'No published events. This build is not connected to Playground.':load.state==='unavailable'?'No published events. Playground has not enabled community events yet.':load.state==='error'?'No published events shown. '+load.message+'.':load.events.length?load.events.length+' published event'+(load.events.length===1?'':'s')+' from Playground.':'No published events right now.';
+ const message=load.state==='loading'?'Checking Playground for published events…':load.state==='unconfigured'?'Published events not connected. This build is not connected to Playground.':load.state==='unavailable'?'Published events unavailable. Playground has not enabled community events yet.':load.state==='error'?'Published events unavailable. '+load.message+'.':load.events.length?load.events.length+' published event'+(load.events.length===1?'':'s')+' from Playground.':'No published events right now.';
  return <div className="space-y-2 rounded-lg bg-muted p-2 text-sm"><strong className="block">Published events</strong><p role="status" aria-label="Published events">{message}</p>
   {load.state==='ready'&&load.events.length>0&&<ul className="space-y-2">{load.events.map(e=><li key={e.id} className="rounded-md border bg-card p-2"><p className="font-medium">{e.title}</p><p className="text-xs text-muted-foreground">{new Date(e.startsAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})} · {e.format==='in_world'?'In the Lemuria world':e.format==='online'?'Online':'In person'} · {e.locationLabel}</p>{e.summary&&<p className="text-xs">{e.summary}</p>}{e.url&&origin&&<a className="text-xs underline" href={origin+e.url}>Details and RSVP on Playground</a>}</li>)}</ul>}
   <p className="text-xs text-muted-foreground">Events come only from Playground; Lemuria never creates or invents them.</p></div>
