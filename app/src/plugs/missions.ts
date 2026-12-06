@@ -1,13 +1,13 @@
 // Plug 3 — Missions and contribution run on Playground's engine.
 // Lemuria never accepts, reviews or scores missions itself; it links to Playground's mission pages.
-import {plugConfig, playground} from './playground-auth';
+import {playgroundOrigin, playground} from './playground-auth';
 
 import {canonicalMissionUrl} from './community';
 /** Playground's address: the configured origin, else the public deployment. */
-export const playgroundHome = plugConfig?.playgroundOrigin ?? 'https://playground-app-kappa-orpin.vercel.app';
+export const playgroundHome = playgroundOrigin ?? 'https://playground-app-kappa-orpin.vercel.app';
 
 const missionId = /^[a-z]+-\d{2}$/;
-export function missionUrl(id: string, version = 1, origin: string | null = plugConfig?.playgroundOrigin ?? null): string | null {
+export function missionUrl(id: string, version = 1, origin: string | null = playgroundOrigin): string | null {
   return canonicalMissionUrl(id, version, origin);
 }
 export const missionsNotice = 'Missions, evidence, steward review and verified XP happen on Playground. Nothing in Lemuria Worlds counts as verified contribution.';

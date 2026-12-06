@@ -7,7 +7,18 @@ import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import {ACCOUNT_CACHE_PREFIXES, FLOW_KEY, readPendingFlow, readPlugConfig, safeReturnPath, validCode, validEmail, type PendingFlow, type PlugConfig} from './auth-rules';
 
 export {readPlugConfig, safeReturnPath};
-export type {PlugConfig};
+export type {PlugConfig};// Navigation is independently configurable; a guest return link must not require a database.
+export function readPlaygroundOrigin(env: Record<string, string | undefined>): string | null {
+  const raw = env.VITE_PLAYGROUND_ORIGIN?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' && parsed.origin === raw && !parsed.username && !parsed.password) return parsed.origin;
+  } catch { /* invalid origin */ }
+  throw Error('VITE_PLAYGROUND_ORIGIN must be an https origin');
+}
+export const playgroundOrigin = readPlaygroundOrigin(import.meta.env as Record<string, string | undefined>);
+
 
 const env = import.meta.env as Record<string, string | undefined>;
 export const plugConfig = readPlugConfig(env, env.VITE_APP_ENV || (import.meta.env.DEV ? 'development' : 'preview'));

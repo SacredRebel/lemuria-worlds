@@ -21,8 +21,6 @@ import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import CommunityPage from './pages/CommunityPage';
-import {plugConfig} from './plugs/playground-auth';
-
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
@@ -30,11 +28,18 @@ function Gallery() {
 /** Platform pages (missions, progress, wallet, dashboard) live on Playground, not here. */
 function OnPlayground() {
   const {pathname, search} = useLocation();
+  // Forward only recognized navigation filters, never arbitrary URL credentials.
+  const filters = new URLSearchParams(search);
+  const safe = new URLSearchParams();
+  const category = filters.get("category"), version = filters.get("version");
+  if (category && /^[a-z0-9-]{1,64}$/.test(category)) safe.set("category",category);
+  if (version && /^[1-9][0-9]{0,8}$/.test(version)) safe.set("version",version);
+  const query = safe.toString();
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-md space-y-3 px-4 pt-28">
       <h1 className="text-2xl font-semibold">This page is on Playground</h1>
       <p className="text-sm">Missions, evidence, steward review, progress and your account are part of Playground, the shared platform.</p>
-      <a className="underline" href={playgroundHome + pathname + search}>Open it on Playground</a>
+      <a className="underline" href={playgroundHome + pathname + (query ? "?" + query : "")} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer">Open it on Playground</a>
     </div>
   </main>;
 }

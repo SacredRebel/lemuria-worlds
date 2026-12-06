@@ -1,3 +1,4 @@
+import {isWorldInputPaused} from '../plugs/world-input';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
@@ -9,11 +10,13 @@ import type { Position } from './higher-self';
 
 const pitch = new Vector3(1, 0, 0);
 
-export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle' }: {
+export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition }: {
   position?: Position;
   animated?: boolean;
   sprint?: boolean;
   worldAction?: PilotClip;
+  controlledInput?:boolean;
+  onRenderedPosition?:(p:Position)=>void;
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
@@ -80,6 +83,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
   useFrame(({ clock }, delta) => {
     const group = root.current;
     if (!group || !prepared) return;
+    if(controlledInput&&isWorldInputPaused())return;
     const dt = Math.min(delta, 0.05);
     const dx = position.x - group.position.x;
     const dz = position.z - group.position.z;
@@ -87,6 +91,7 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     const running = moving && sprint;
     group.position.x = MathUtils.damp(group.position.x, position.x, running ? 12 : 9, dt);
     group.position.z = MathUtils.damp(group.position.z, position.z, running ? 12 : 9, dt);
+    onRenderedPosition?.({x:group.position.x,z:group.position.z});
     if (moving) {
       const angle = Math.atan2(dx, dz) - group.rotation.y;
       group.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-14 * dt));

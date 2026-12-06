@@ -163,6 +163,75 @@ async function open(context, path, label, errors) {
 try {
   results.avatarFiles = [];
   for (const id of avatarNames) results.avatarFiles.push(await validateAvatar(id));
+  if(process.env.LEMURIA_PR_FEATURES!=='skip'){
+    const context=await browser.newContext({viewport:{width:390,height:844}});
+    const errors=[];
+    const card={v:1,body:'aarav',colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
+    const hash='#character='+Buffer.from(JSON.stringify(card)).toString('base64url');
+    const page=await open(context,'/sanctuary'+hash,'portable body',errors);
+    await observeAvatar(page,'lemurian-linen-masculine.glb');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('lemuria-look-v1')),null,'incoming card must not persist as a local look');
+    await page.screenshot({path:join(out,'mobile-390-portable-body.png')});
+    settleContextLoss(page);
+    results.errors.push(...errors);
+    results.portableBody=true;
+    await context.close();
+  }
+  // Cross-origin consumer gate: synthetic host, actual built Worlds portal.
+  // Does not substitute for acceptance with the real Playground host.
+  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip') {
+    results.embeddedPortableBodies = [];
+    for (const [body, look, saved, width, height, tag] of [
+      ['aarav','masculine','feminine',1366,900,'desktop'],
+      ['ananya','feminine','masculine',390,844,'mobile-390'],
+    ]) {
+      const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
+      const errors = [];
+      try {
+        const host = 'http://127.0.0.1:4174/';
+        const card = {v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
+        const encoded = Buffer.from(JSON.stringify(card)).toString('base64url');
+        const target = base + '/portal#character=' + encoded;
+        await context.addInitScript(({origin,saved})=>{
+          if(location.origin===origin && localStorage.getItem('lemuria-look-v1')===null)
+            localStorage.setItem('lemuria-look-v1',saved);
+        },{origin:base,saved});
+        const page = await context.newPage();
+        page.on('pageerror',e=>errors.push(tag+' embedded pageerror: '+e.message));
+        const requests = [];
+        page.on('request',r=>{if(new URL(r.url()).origin===base)requests.push(r.url())});
+        await page.route(host,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"><iframe title="Worlds" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe></body></html>'}));
+        await page.goto(host);
+        const iframe = await page.getByTitle('Worlds').elementHandle();
+        assert.ok(iframe,'Missing world frame');
+        const frame = await iframe.contentFrame();
+        assert.ok(frame,'World frame unavailable');
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
+        await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
+        await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click({timeout:60000});
+        await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        assert.equal(await frame.locator('canvas').count(),1);
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved,'Incoming card changed saved device look');
+        assert.ok(requests.length>0);
+        assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked into HTTP request URL');
+        await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.goto(base+'/portal',{waitUntil:'networkidle',timeout:60000});
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        await frame.goto(base+'/portal#character=invalid!');
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await frame.goto(target);
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,fragmentAbsentFallback:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
+      } catch(e) {errors.push(tag+' embedded portable body failed: '+(e instanceof Error?e.message:String(e)))}
+      finally {results.errors.push(...errors);await context.close()}
+    }
+  }
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
     for (const [name, path] of routes) {
@@ -372,10 +441,17 @@ try {
       await waitQuest('Keep regenerating');
       await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
       const back = page.getByRole('link', {name: 'Return to Playground', exact: true});
-      const href = await back.getAttribute('href');
-      await back.click();
-      if (href.startsWith('/')) await page.getByRole('heading', {name: 'This page is on Playground'}).waitFor({timeout: 30000});
-      else await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      let href = null;
+      if (await back.count()) {
+        href = await back.getAttribute('href');
+        assert.ok(href && href.startsWith('https://'), 'Return must be an approved external origin');
+        await back.click();
+        await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      } else {
+        await page.getByText(/Playground return is unavailable until its address is configured/).waitFor();
+        await page.getByRole('link',{name:'Back to Lemuria',exact:true}).click();
+        await page.getByRole('heading',{name:'Enter the worlds of Lemuria'}).waitFor();
+      }
       await shot('return-to-playground');
       results.journey = {chapters: 7, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
     } catch (e) {
