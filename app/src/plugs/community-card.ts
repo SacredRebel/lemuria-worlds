@@ -14,25 +14,71 @@ export function cardLinks(c: CommunityCard = lemuriaCard) {
 export type PublishedEvent = {id: string; title: string; summary: string; startsAt: string; endsAt: string; format: 'online' | 'in_world' | 'in_person'; locationLabel: string; url: string | null};
 export type EventsResult = {state: 'unconfigured'} | {state: 'unavailable'} | {state: 'ready'; events: PublishedEvent[]};
 
-const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
-const formats = ['online', 'in_world', 'in_person'] as const;
+/** True when `s` has no lone UTF-16 surrogate (ES2020 has no String#isWellFormed). */
+function wellFormed(s: string) {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) { const n = s.charCodeAt(i + 1); if (!(n >= 0xdc00 && n <= 0xdfff)) return false; i++; }
+    else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+/** Code points, the unit PostgreSQL's char_length counts, so a valid 140-emoji title is not cut to 70. */
+const codePoints = (s: string) => { let n = 0; for (const _ of s) n++; return n; };
 
-/** Keep only well-formed, published events that have not ended, soonest first. Anything else is dropped. */
+/** 'missing' for absent or blank text; 'invalid' for anything malformed or over the contract limit. Never truncates. */
+function text(v: unknown, max: number): string | 'missing' | 'invalid' {
+  if (v === undefined || v === null) return 'missing';
+  if (typeof v !== 'string' || !wellFormed(v)) return 'invalid';
+  const t = v.trim();
+  if (!t) return 'missing';
+  return codePoints(t) > max ? 'invalid' : t;
+}
+const formats = ['online', 'in_world', 'in_person'] as const;
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** ISO-8601 with an explicit zone (Z or ±hh:mm). A timestamp without one is read as local time, so it is refused. */
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})$/;
+/** Sortable instant with sub-millisecond digits kept, since PostgreSQL sends microseconds and Date drops them. */
+function instant(s: string): [number, number] | null {
+  if (!ISO.test(s)) return null;
+  const ms = Date.parse(s);
+  if (!Number.isFinite(ms)) return null;
+  const frac = /\.(\d+)/.exec(s)?.[1] ?? '';
+  return [ms, Number((frac.slice(3) + '000000').slice(0, 6))];
+}
+const cmp = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1] - b[1];
+
+/**
+ * Keep only well-formed, published events that have not ended, soonest first (ties by id). Anything else is dropped:
+ * malformed or duplicated ids, over-limit or broken text, zone-less or zero-length times, unknown formats.
+ * A link is kept only when it is exactly `/events/<the same id>`.
+ */
 export function parsePublishedEvents(data: unknown, now = Date.now()): PublishedEvent[] {
   if (!Array.isArray(data)) throw Error('Unexpected events response');
-  return data.slice(0, 50).flatMap((e): PublishedEvent[] => {
-    if (!e || typeof e !== 'object') return [];
+  const rows = data.slice(0, 50).flatMap((e): {ev: PublishedEvent; start: [number, number]}[] => {
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return [];
     const r = e as Record<string, unknown>;
-    const id = str(r.id, 64), title = str(r.title, 140), startsAt = str(r.startsAt, 40), endsAt = str(r.endsAt, 40);
-    const start = Date.parse(startsAt ?? ''), end = Date.parse(endsAt ?? '');
-    if (!id || !title || r.status !== 'published' || !Number.isFinite(start) || !Number.isFinite(end) || end < start || end <= now) return [];
+    if (r.status !== 'published' || typeof r.id !== 'string' || !ID.test(r.id)) return [];
+    const title = text(r.title, 140), summary = text(r.summary, 400), location = text(r.locationLabel, 80);
+    if (title === 'missing' || title === 'invalid' || summary === 'invalid' || location === 'invalid') return [];
+    if (typeof r.startsAt !== 'string' || typeof r.endsAt !== 'string') return [];
+    const start = instant(r.startsAt), end = instant(r.endsAt);
+    if (!start || !end || cmp(end, start) <= 0 || end[0] <= now) return [];
     const format = formats.find(f => f === r.format);
     if (!format) return [];
-    const path = str(r.url, 200);
-    return [{id, title, summary: str(r.summary, 400) ?? '', startsAt: startsAt!, endsAt: endsAt!, format,
-      locationLabel: str(r.locationLabel, 80) ?? (format === 'in_person' ? 'Location shared on Playground' : format === 'online' ? 'Online' : 'In the Lemuria world'),
-      url: path && /^\/events\/[A-Za-z0-9_-]+$/.test(path) ? path : null}];
-  }).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).slice(0, 20);
+    return [{start, ev: {id: r.id, title, summary: summary === 'missing' ? '' : summary, startsAt: r.startsAt, endsAt: r.endsAt, format,
+      locationLabel: location !== 'missing' ? location : format === 'in_person' ? 'Location shared on Playground' : format === 'online' ? 'Online' : 'In the Lemuria world',
+      url: r.url === `/events/${r.id}` ? r.url : null}}];
+  });
+  // An id sent twice is ambiguous (which copy is true?), so neither copy is shown.
+  const seen = new Map<string, number>();
+  for (const e of data.slice(0, 50)) {
+    const id = e && typeof e === 'object' ? (e as Record<string, unknown>).id : undefined;
+    if (typeof id === 'string') seen.set(id, (seen.get(id) ?? 0) + 1);
+  }
+  return rows.filter(({ev}) => seen.get(ev.id) === 1)
+    .sort((a, b) => cmp(a.start, b.start) || (a.ev.id < b.ev.id ? -1 : a.ev.id > b.ev.id ? 1 : 0))
+    .slice(0, 20).map(r => r.ev);
 }
 
 /** Events Playground publishes for Lemuria. "unavailable" until Playground ships `community_events`. */
