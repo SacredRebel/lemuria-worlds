@@ -60,7 +60,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  useEffect(()=>{const g=world.myGesture;if(!g)return;setWorldAction(g.name);const timer=window.setTimeout(()=>setWorldAction('Idle'),GESTURE_MS);return()=>window.clearTimeout(timer)},[world.myGesture]);
  useEffect(()=>{if(selected&&!peers.some(p=>p.id===selected))setSelected(null)},[selected,peers]);
  useEffect(()=>{setSelected(null)},[room,session?.user.id,shared,online]);
- const [journey,setJourney]=useState<JourneyLog>(initialCampaign.journey);const campaign={garden,activities:progress,journey};const [createdWorld]=useState(()=>sanctuary&&readLibrary(session?.user.id??'preview').length>0);const journeyContext={createdWorld};const [orchardDone]=useState(()=>sanctuary&&orchardComplete());
+ const [journey,setJourney]=useState<JourneyLog>(initialCampaign.journey);const campaign={garden,activities:progress,journey};const [createdWorld]=useState(()=>sanctuary&&readLibrary(session?.user.id??'preview').length>0);const journeyContext={createdWorld};const [orchardDone]=useState(()=>sanctuary&&orchardComplete(session?.user.id??'guest'));
  const [feedback,setFeedback]=useState(''),[board,setBoard]=useState<'community'|'contribution'>('community');
  const mark=(flag:'moved'|'camera'|'interacted'|'social'|'contribution')=>{if(sanctuary)setJourney(j=>j[flag]?j:({...j,[flag]:true} as JourneyLog))};
  useEffect(()=>{if(!feedback)return;const t=window.setTimeout(()=>setFeedback(''),4500);return()=>window.clearTimeout(t)},[feedback]);
