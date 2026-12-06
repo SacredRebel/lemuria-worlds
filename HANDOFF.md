@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-06 09:30 PST — #27 at 2 of 3 green; next batch ready on a branch (Worlds lane → Mark, Paul)
+- **#27 exact head `c7bc579`:** run [47671754126](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47671754126) attempt 1 and attempt 2 both fully green (CI and production). Attempt 2: 52 test files, 253 passed / 1 skipped; journey 7 chapters; XR 10/10 (emulated); phone input (actual renderer, both stock bodies, stop, stale rejection, fresh resume) passed. Village, CPU Chromium: desktop walk 1.40 m/s, run 3.52 m/s (Run clip); 390 px walk 1.52 m/s, run 3.78 m/s. **Third run still needed:** this lane's token cannot re-run or dispatch Actions (HTTP 403). Mark: press "Re-run all jobs" on that run once; when it is green, #27 is ready for review → merge, and main's push redeploys.
+- **Next batch, branch `worlds/community-events-parser-v2` (no PR until #27 merges; one open PR per lane):**
+  1. Issue #18 parser: limits counted in code points (PostgreSQL `char_length`), no surrogate splitting, over-limit or malformed text refused instead of truncated; zero-length events, malformed or duplicated ids, zone-less timestamps and links naming another event dropped; ties ordered by id, microsecond order kept. `app/tests/community-events.test.ts` adds the 6 strict and 3 Unicode regressions. Probe under Node 22 type stripping: 12/12 pass on the branch, 9 of them fail on `c7bc579`. Vitest, typecheck and browser acceptance not run yet (no package registry in this environment; CI is the gate).
+  2. Phone input recovery: the seven-world / Future Earth walker now releases held keys and sprint on `visibilitychange` and `pagehide`, as the Sanctuary walker already did.
+
 ## TOOL PLAN (Worlds lane, 5 December 2026 PST)
 
 Chosen from `SacredRebel/Tools-skills` (routing/ROUTER.md → topics: token-and-cost-management, world-building-3d-assets-and-characters with its workflow, web-3d-and-creative-coding, agent-team-for-devin-3d-pipeline, sacred-geometry-and-spatial-motion, coding-agents-and-skills, deep-development-and-agent-orchestration, browser-and-web-automation, evals-and-security). **Nothing is installed yet.** Each install needs Mark's yes, and each licence must be checked upstream first. Licences below come from the catalog; "unstated" means the catalog has none. Build-time tools never ship to the browser. Phones and machines without a graphics card come first: CI's Chromium renders on the CPU, which is the same as Paul's machine.
