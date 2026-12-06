@@ -68,14 +68,22 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  function showChat(e:ChatEvent){const p=peersRef.current.find(x=>x.id===e.id);const now=Date.now();
   // Logical dedup by message id: a duplicate delivery never shows twice. Sender id is kept for block, mute and bubbles.
   if(p&&canDisplayChat(e.scope,latest.current,p)&&!incomingChat.current.has(e.mid)){incomingChat.current.set(e.mid,now);if(incomingChat.current.size>256)incomingChat.current.delete(incomingChat.current.keys().next().value!);setLines(v=>[...v,{id:e.mid,from:e.id,name:p.name,text:e.text,scope:e.scope??'nearby',at:now}].slice(-80))}}
+ const announceRef=useRef<()=>void>(()=>{});
  const receive=useRef<(v:unknown)=>void>(()=>{});
  receive.current=(raw)=>{const e=parseRoomEvent(raw);if(!e||e.id===id||blocks.current.includes(e.id)||!limiter.current(e.id,Date.now())||!order.current.accept(e.id,e.seq))return;
   if(e.kind==='gesture'){const known=peersRef.current.find(x=>x.id===e.id);if(!known)return;const next=peersRef.current.map(x=>x.id===e.id?{...x,gesture:e.gesture,gestureAt:Date.now()}:x);peersRef.current=next;setPeers(next);return}
-  if(e.kind==='position'){const prev=peersRef.current.find(x=>x.id===e.id);const p:Peer={id:e.id,name:localAlias(e.id),x:e.x,z:e.z,seen:Date.now(),...(e.look?{look:e.look}:{}),...(e.away?{away:true}:{}),...(prev?.gesture?{gesture:prev.gesture,gestureAt:prev.gestureAt}:{})};const next=[...peersRef.current.filter(x=>x.id!==p.id),p].slice(-24);peersRef.current=next;setPeers(next);if(!prev)for(const held of pendingChats.current.release(e.id,Date.now()))showChat(held as ChatEvent)}
+  if(e.kind==='position'){const prev=peersRef.current.find(x=>x.id===e.id);const p:Peer={id:e.id,name:localAlias(e.id),x:e.x,z:e.z,seen:Date.now(),...(e.look?{look:e.look}:{}),...(e.away?{away:true}:{}),...(prev?.gesture?{gesture:prev.gesture,gestureAt:prev.gestureAt}:{})};const next=[...peersRef.current.filter(x=>x.id!==p.id),p].slice(-24);peersRef.current=next;setPeers(next);if(!prev){for(const held of pendingChats.current.release(e.id,Date.now())){const h=held as RoomEvent;if(h.kind==='chat')showChat(h);else if(h.kind==='voice')dispatchVoice(h)}
+   // Hello reply: answer a newcomer at once so it can see this traveler (and accept an invite from it) without
+   // waiting for the next periodic announcement, which a background tab may delay for seconds.
+   announceRef.current()}}
   else if(e.kind==='leave'){pendingChats.current.release(e.id,0);peersRef.current=peersRef.current.filter(p=>p.id!==e.id);setPeers(peersRef.current);if(target.current===e.id||pending.current===e.id)stopVoice(false)}
   else if(e.kind==='chat'){if(!peersRef.current.some(x=>x.id===e.id)){pendingChats.current.hold(e.id,e,Date.now());return}showChat(e)}
-  else {const handling=handleVoice(e);const token=generation.current;void handling.then(()=>{if(token===generation.current)setCanConnect(Boolean(offerRef.current))}).catch(()=>{if(token===generation.current)stopVoice()})}
+  // An invite can overtake its sender's first position announcement (the inviter saw this tab first): hold it
+  // briefly, like early chat lines, and handle it when the sender is announced instead of dropping it silently.
+  else if(e.signal.type==='invite'&&!peersRef.current.some(x=>x.id===e.id)){pendingChats.current.hold(e.id,e,Date.now())}
+  else dispatchVoice(e)
  };
+ function dispatchVoice(e:Extract<RoomEvent,{kind:'voice'}>){const handling=handleVoice(e);const token=generation.current;void handling.then(()=>{if(token===generation.current)setCanConnect(Boolean(offerRef.current))}).catch(()=>{if(token===generation.current)stopVoice()})}
  useEffect(()=>{
   setLocalScope(scope);setConnected(false);incomingChat.current.clear();setMutedPeers([]);mutedRef.current=[];setMyGesture(null);limiter.current=createLimiter(30,20);setPeers([]);peersRef.current=[];setLines([]);order.current.clear();pendingChats.current.clear();if(blockOwner.current!==(uid??null)){blockOwner.current=uid??null;setBlocked([]);blocks.current=[]}setCanConnect(false);offerRef.current=null;stopVoice(false);
   if(!enabled||online){setStatus('Solo');return}
@@ -90,8 +98,9 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
    window.addEventListener('pagehide',goodbye);window.addEventListener('pageshow',back);document.addEventListener('visibilitychange',visibility);
    cleanup=()=>{window.removeEventListener('pagehide',goodbye);window.removeEventListener('pageshow',back);document.removeEventListener('visibilitychange',visibility);bus.close()};
   }
+  announceRef.current=announce;
   const timer=window.setInterval(()=>{announce();const next=prunePeers(peersRef.current,Date.now());peersRef.current=next;setPeers(next);const other=target.current||pending.current;if(other){const peer=next.find(p=>p.id===other);if(!peer||!nearby(latest.current,peer)||(!target.current&&Date.now()-invitedAt.current>30000))stopVoice();else if(audio.current)audio.current.volume=voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z))}},1000);
-  return()=>{alive=false;send.current?.({kind:'leave',id});stopVoice();send.current=null;clearInterval(timer);cleanup()};
+  return()=>{alive=false;announceRef.current=()=>{};send.current?.({kind:'leave',id});stopVoice();send.current=null;clearInterval(timer);cleanup()};
  },[room,enabled,online,uid,id,alias]);
  useEffect(()=>{if(!send.current)return;const now=Date.now();if(shouldAnnounce(now,lastSent.current,lastPos.current,position)){lastSent.current=now;lastPos.current={...position};send.current({kind:'position',id,name:alias,...position,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})}},[position.x,position.z,alias,id]);
  // Announce a look change at once so others see the approved look the traveler actually loaded.

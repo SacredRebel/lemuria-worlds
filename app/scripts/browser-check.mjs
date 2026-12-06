@@ -610,7 +610,9 @@ try {
     const record = {tag, errors};
     try {
       const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
-      const pos = () => canvas.evaluate(el => ({x: Number(el.dataset.renderedX), z: Number(el.dataset.renderedZ), clip: el.dataset.renderedClip}));
+      const pos = () => canvas.evaluate(el => ({x: Number(el.dataset.renderedX), z: Number(el.dataset.renderedZ), clip: el.dataset.renderedClip, t: Number(el.dataset.renderedAt)}));
+      // Reported, not asserted: gait speed between two rendered frames using their own timestamps (renderedAt).
+      const speed = (a, b) => (a && b && b.t > a.t ? Number((dist(a, b) / ((b.t - a.t) / 1000)).toFixed(2)) : null);
       const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
       // Under software rendering (frames up to ~1 s) the first frame after a release can land after "Standing" is
       // read: wait three real animation frames, then until the rendered position is still for three checks in a row.
@@ -635,7 +637,7 @@ try {
         await page.keyboard.up('w');
       }
       results.performance.push({tag, phase: 'walking', ...walking});
-      record.keyboardWalk = {meters: Number(dist(before, afterWalk).toFixed(2))};
+      record.keyboardWalk = {meters: Number(dist(before, afterWalk).toFixed(2)), metersPerSecond: speed(before, afterWalk)};
       // Deployed main before this change is frame-coupled under software rendering (PR production runs, where
       // villageFeatures is off), so there it must only move; the frame-rate independent locomotion must walk > 1 m.
       assert.ok(record.keyboardWalk.meters > (villageFeatures ? 1 : .2), tag + ' keyboard walking did not move the explorer');
@@ -655,7 +657,7 @@ try {
           await page.keyboard.up('w'); await page.keyboard.up('Shift');
         }
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
-        record.run = {meters: Number(dist(runStart, runEnd).toFixed(2)), clip: 'Run'};
+        record.run = {meters: Number(dist(runStart, runEnd).toFixed(2)), metersPerSecond: speed(runStart, runEnd), clip: 'Run'};
         assert.ok(record.run.meters > record.keyboardWalk.meters, tag + ' running must cover more ground than walking');
         // Hold-to-move pad with a real pointer, and a quick tap that takes one short step.
         const south = page.getByRole('button', {name: 'Move south', exact: true});
@@ -1025,6 +1027,7 @@ try {
     const status = (page, text) => panel(page).getByText(text, {exact: typeof text === 'string'}).first().waitFor({timeout: 30000});
     const tracks = page => page.evaluate(() => window.__mics.map(s => s.getAudioTracks().map(t => ({state: t.readyState, enabled: t.enabled}))).flat());
     const voice = {};
+    let voiceStep = 'join';
     try {
       for (const label of ['voice-a', 'voice-b']) {
         const page = await open(context, '/sanctuary', label, errors);
@@ -1052,6 +1055,7 @@ try {
         await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'}));
       };
       // 1. Consent on both ends, connect, mute/unmute, end.
+      voiceStep = '1 consent, connect, mute, end';
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
       assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
       await invite();
@@ -1072,12 +1076,14 @@ try {
       await b.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 10000});
       voice.connectedMuteEnd = true;
       // 2. Simulated permission denial is reported as such, not as a generic failure.
+      voiceStep = '2 permission denied';
       await b.evaluate(() => { window.__micMode = 'deny'; });
       await invite();
       await status(b, /^Microphone permission denied/);
       await status(a, 'Voice off');
       voice.denied = true;
       // 3. Cancel while permission is pending: the late microphone is released at once.
+      voiceStep = '3 cancel during permission';
       await b.evaluate(() => { window.__micMode = 'delay'; window.__mics = []; });
       await invite();
       await b.waitForFunction(() => typeof window.__releaseMic === 'function', null, {timeout: 15000});
@@ -1090,6 +1096,7 @@ try {
       await status(b, /^(Voice off|Call cancelled)$/);
       voice.cancelledDuringPermission = true;
       // 4. Leaving the room ends voice and releases tracks.
+      voiceStep = '4 leave ends voice';
       await b.evaluate(() => { window.__micMode = 'ok'; });
       await invite();
       await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
@@ -1100,7 +1107,10 @@ try {
       voice.endsOnLeave = true;
       results.voice = {...voice, media: 'Chromium fake device; simulated denial; not a real call', errors};
     } catch (e) {
-      results.errors.push('voice failed: ' + (e instanceof Error ? e.message : String(e)));
+      // Name the step and what each tab's social panel said, so a failure is diagnosable from the log alone.
+      const states = await Promise.all(pages.map(p => panel(p).innerText({timeout: 2000}).then(t => t.replace(/\s+/g, ' ').slice(-400)).catch(() => 'unavailable')));
+      results.voiceFailure = {step: voiceStep, panels: states};
+      results.errors.push('voice failed at step ' + voiceStep + ': ' + (e instanceof Error ? e.message : String(e)));
     } finally {
       pages.forEach(settleContextLoss);
       results.errors.push(...errors);
