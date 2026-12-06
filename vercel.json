@@ -4,5 +4,16 @@
   "installCommand": "cd app && npm ci",
   "buildCommand": "cd app && sh scripts/vercel-build.sh",
   "outputDirectory": "app/dist",
-  "rewrites": [{ "source": "/((?!.*\\.[a-zA-Z0-9]+$).*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/((?!.*\\.[a-zA-Z0-9]+$).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  }
 }
