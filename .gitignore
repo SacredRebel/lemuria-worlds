@@ -13,7 +13,9 @@ dist/
 assets/export/**/*.glb
 assets/export/assets/avatars/
 assets/export/assets/lemuria/
+assets/export/portal/
 assets/export/worlds/sanctuary-kit/rebuilt-source/
 assets/export/worlds/lemurian-sanctuary/manifest.json
+assets/export/quanta/
 app/.cache/
 app/test-results/

@@ -51,6 +51,14 @@ This app never copies Playground's mission, steward-review, XP or ledger code. I
    - UI PRs include screenshots at 390 px and at desktop width.
    - Test output goes in the PR, not in `docs/`.
 
+## Images: Quanta (Mark's direction, 5 December 2026)
+Every raster picture this app shows is a **Quanta** `.q2` file: a few KB of fitted soft ellipses, drawn at the full resolution of whatever screen shows it (GPU when there is one, every CPU core when there isn't, coarse-first while it downloads).
+- **Use it for** backdrops, posters, world and place thumbnails, painted skies, illustrations and any picture loaded as a texture at runtime. Show it with `<QuantaImage src="/quanta/<id>.q2" alt="…">` in the DOM or `quantaTexture('/quanta/<id>.q2')` in three.js, both from `app/src/quanta`. Do not add PNG, JPEG or WebP pictures. Where a conventional picture already exists, pass it as `fallbackSrc` so it shows as a plain `<img>` if the `.q2` cannot be loaded; `quantaTexture` rejects in that case, so load the conventional texture then.
+- **Make it** by listing the picture in `assets/quanta.json` (`id`, `png` made by an earlier generator step or a pinned licensed source, `quanta`, `detail`, `iters`). `npm run assets` writes `assets/export/quanta/<id>.q2`, served at `/quanta/<id>.q2`. Record the source and licence of each picture in `assets/LICENSES.md`.
+- **Budgets:** draft 800 quanta at 128 px, high 2,500 at 256 px (default), ultra 6,000 at 384 px. Go larger only with a stated reason, and check the result on a phone at 390 px.
+- **Not for** vector icons and SVG; GLB geometry or the textures existing generators bake into GLBs (tiling material maps, normal and roughness data); member avatars or any personal image (never re-encode or store them); text, maps, diagrams or anything that must be exact (Quanta is lossy); test screenshots.
+- Tests: `app/tests/quanta.test.ts`. The standalone tool, with a live fitter and benchmarks, is in Mark's Claude artifacts ("Quanta image compressor").
+
 ## Ownership
 Mark's GPT agent does the **one-time move** from `playground-app` (ORGANIZE-PROMPT Step 2) into the layout below, and writes `HANDOFF.md`: "Move done at <sha>". **From then on Mark's Claude owns this repo.** Until then, Mark's Claude changes nothing here except `docs/STATUS.md`, `docs/BLOCKERS.md` and `docs/design/move-inventory.md`.
 
@@ -60,6 +68,7 @@ Mark's GPT agent does the **one-time move** from `playground-app` (ORGANIZE-PROM
   - `worlds/`, `game/`, `builder/`, `avatar-pack/` and `theme/`;
   - `plugs/`: `playground-auth.ts`, `community-card.ts` and `missions.ts`, the only links to Playground;
   - `shared/`: generic code copied from playground-app. Each file is headed "copied from playground-app@<sha>".
+  - `quanta/`: the Quanta image codec and renderers (original to this repo, not copied); see Images below.
 - `assets/`:
   - `source/`: `.blend` and raw files (LFS);
   - `export/`: generated runtime GLBs and textures (ignored output; approved reproducible source-generation exception; other approved binaries use LFS);

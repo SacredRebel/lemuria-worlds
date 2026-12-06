@@ -1,3 +1,4 @@
+import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
 import { useEffect, useRef } from 'react';
 
 export function useWorldGamepad(
@@ -14,9 +15,10 @@ export function useWorldGamepad(
     let nextStep = 0;
     let previousPad: number | null = null;
     let actionHeld = false;
+    let revision=worldInputRevision(),needsNeutral=isWorldInputPaused()||revision>0;
 
     function keydown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isWorldInputPaused() || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key.toLowerCase() !== 'e') return;
       if (event.target instanceof Element && event.target.closest('input,select,textarea,button,a,[contenteditable]')) return;
       event.preventDefault();
@@ -25,6 +27,8 @@ export function useWorldGamepad(
 
     function poll(now: number) {
       frame = requestAnimationFrame(poll);
+      if (revision!==worldInputRevision()){revision=worldInputRevision();needsNeutral=true;previousPad=null;actionHeld=false;nextStep=0;}
+      if (isWorldInputPaused())return;
       if (document.hidden || !document.hasFocus()) {
         previousPad = null;
         return;
@@ -42,16 +46,15 @@ export function useWorldGamepad(
       }
       const pressed = (index: number) => Boolean(pad.buttons[index]?.pressed);
       const action = pressed(0);
-      if (previousPad === pad.index && action && !actionHeld) controls.current.interact();
-      previousPad = pad.index;
-      actionHeld = action;
 
-      if (now < nextStep) return;
       const horizontal = Number(pressed(15)) - Number(pressed(14));
       const vertical = Number(pressed(13)) - Number(pressed(12));
       const x = horizontal || (Math.abs(pad.axes[0]) > 0.35 ? Math.sign(pad.axes[0]) : 0);
       const z = vertical || (Math.abs(pad.axes[1]) > 0.35 ? Math.sign(pad.axes[1]) : 0);
-      if (!x && !z) return;
+      if(needsNeutral){if(!x&&!z&&!action)needsNeutral=false;previousPad=pad.index;actionHeld=action;return;}
+      if(previousPad===pad.index&&action&&!actionHeld)controls.current.interact();
+      previousPad=pad.index;actionHeld=action;
+      if(now<nextStep||(!x&&!z))return;
       const distance = Math.hypot(x, z);
       controls.current.move(x / distance, z / distance);
       nextStep = now + 180;

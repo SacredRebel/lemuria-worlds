@@ -6,7 +6,7 @@ const angleOf = (x,y) => precision(Math.atan2(x,y));
 const lengthOf = (...axes) => precision(Math.hypot(...axes));
 const power = (value,exponent) => precision(Math.pow(value,exponent));
 function buildSanctuary(){
- const j={asset:{version:"2.0",generator:"Lemuria Sanctuary textured concept v3 (flagship village)"},scene:0,scenes:[{name:"Lemurian Sanctuary | concept",nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}]};
+ const j={asset:{version:"2.0",generator:"Lemuria Sanctuary textured concept v4 (flagship village, arrival plaza)"},scene:0,scenes:[{name:"Lemurian Sanctuary | concept",nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}]};
  const parts=[];let bytes=0,triangles=0,seed=82;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
  const mat=(name,c,r=0.9,metal=0)=>{const k=j.materials.length;j.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...c,1],roughnessFactor:r,metallicFactor:metal}});return k};
@@ -29,10 +29,21 @@ function buildSanctuary(){
  // Walkable central clearing; surrounding land rises beyond the safe play boundary.
  const height=(x,z)=>{let d=Math.max(Math.abs(x),Math.abs(z));return d<32?0:Math.pow((d-32)/20,1.5)*(2.2+1.1*Math.sin(x*.14)*Math.cos(z*.16))};
  for(let x=-52;x<52;x+=2)for(let z=-52;z<52;z+=2){let p=(a,b)=>[a,height(a,b)-.025,b];const v=.9+rand2()*.14;tint=[v,v*1.02,v*.97];quad("Terrain",rand()<.23?m.earth:m.grass,p(x,z),p(x,z+2),p(x+2,z+2),p(x+2,z))}tint=[1,1,1];
- path("Paths",0,25,0,-13,3.6);path("Paths",-20,0,20,0,3.2);path("Paths",-20,0,-19,-19,2.8);path("Paths",20,0,20,-19,2.8);path("Paths",-19,-19,0,-13,2.8);path("Paths",20,-19,0,-13,2.8);
- // Entrance: grounded stone piers, timber lintel.
- for(const x of [-2.6,2.6]){box("Arrival",m.stone,x,1.3,24,1,2.6,1);box("Arrival",m.light,x,2.65,24,1.18,.22,1.18)}
+ path("Paths",0,15.3,0,-13,3.6);path("Paths",-20,0,20,0,3.2);path("Paths",-20,0,-19,-19,2.8);path("Paths",20,0,20,-19,2.8);path("Paths",-19,-19,0,-13,2.8);path("Paths",20,-19,0,-13,2.8);
+ // Arrival gateway (L-03). Same pier footprint (1.18 m square at x = ±2.6, the walking colliders) and the
+ // same level opening (4.0 m between the plinths, 4.2 m between the pier shafts); 2.75 m headroom under the lintel. Plinth, two-stage pier with a
+ // plaster band and cap, a doubled cedar lintel with rafter ends and one restrained bronze roundel.
+ for(const x of [-2.6,2.6]){
+  box("Arrival",m.stone,x,.16,24,1.18,.32,1.18);
+  box("Arrival",m.stone,x,1.0,24,1.0,1.36,1.0);
+  box("Arrival",m.light,x,1.74,24,1.06,.12,1.06);
+  box("Arrival",m.stone,x,2.2,24,.92,.8,.92);
+  box("Arrival",m.light,x,2.65,24,1.18,.22,1.18);
+ }
  box("Arrival",m.wood,0,3,24,6.6,.5,.6);
+ box("Arrival",m.roof,0,3.36,24,6.0,.22,.42);
+ for(const x of [-3.05,-1.5,0,1.5,3.05])box("Arrival",m.wood,x,3.32,24,.16,.16,.9);
+ ell("Arrival",m.gold,0,3.0,24.33,.34,.34,.05,16,6);ell("Arrival",m.light,0,3.0,24.36,.2,.2,.03,12,4);
  // Open circular sanctuary, 12 columns and ribbed low conical roof, open central oculus.
  disk("Sanctuary",m.path,0,-13,7.4,.055,64);ring("Sanctuary",m.gold,0,-13,5.7,5.77,.064);
  for(let i=0;i<12;i++){let a=i*Math.PI/6,x=6.2*Math.cos(a),z=-13+6.2*Math.sin(a);lathe("Sanctuary",m.stone,x,z,[[.42,.05],[.42,.30],[.25,.33],[.25,3.15],[.38,3.25]],12);let b=a+Math.PI/12;box("Sanctuary",m.wood,6.05*Math.cos(b),3.27,-13+6.05*Math.sin(b),.30,.30,3.25,-b)}
@@ -119,8 +130,8 @@ function buildSanctuary(){
   if(i===0)commons(x,z,w,4,2.6);else{shelter(x,z,w,4,2.6);porch(x,z+2,w,i)}
   path("Paths",x,z+2.4,x,27,1.25);
  }
- path("Paths",0,14,-22,14,2.2);path("Paths",-22,14,-22,26,1.75);path("Paths",-22,26,0,26,1.75);
- path("Paths",0,16,23,16,2.2);path("Paths",13,16,13,0,1.9);
+ path("Paths",0,14,-22,14,2.2);path("Paths",-22,14,-22,26,1.75);path("Paths",-22,26,-4.5,26,1.75);
+ path("Paths",3.0,16,23,16,2.2);path("Paths",13,16,13,0,1.9);
  disk(village,m.path,13,16,5,.045);
  for(const [x,z] of [[9,20],[14,21],[19,19]]){
   shelter(x,z,3.6,2.5,2.25,true,m.linen);
@@ -169,33 +180,77 @@ function buildSanctuary(){
  box(village,m.wood,rx,.2,16,2.1,.1,2.3);box(village,m.stone,rx,.08,16,1.0,.16,2.0);
  for(const sz of [-1,1]){box(village,m.wood,rx,.86,16+sz*1.12,2.1,.08,.08);for(const sx of [-1,0,1])box(village,m.wood,rx+sx*.95,.5,16+sz*1.12,.08,.7,.08);villageColliders.push({kind:"box",x:rx,z:16+sz*1.12,w:2.1,d:.12})}
  for(let i=0;i<46;i++){const a=rand2()*Math.PI*2,r=5.05+rand2()*.45;const bx=20+r*Math.cos(a),bz=r*Math.sin(a);tint=[.9,.95+rand2()*.1,.85];tri("Water",m.leaf2,[bx-.03,.05,bz],[bx+.03,.05,bz],[bx+(rand2()-.5)*.2,.6+rand2()*.5,bz+(rand2()-.5)*.2])}tint=[1,1,1];
- // Arrival forecourt (recovered from W-04): paving inside the gateway, twin reflecting pools with
- // lilies, a bench facing each pool and bronze lanterns. No random draws, so both streams are unchanged.
- box("Arrival",m.stone,0,.03,20.4,8.6,.06,5.4);
- for(const s of [-1,1]){
-  const x=s*3.6;
-  box("Arrival",m.stone,x,.17,20.4,2.2,.34,3.6);box("Water",m.water,x,.345,20.4,1.86,.02,3.26);
-  villageColliders.push({kind:"box",x,z:20.4,w:2.2,d:3.6});
-  tint=[1,.82,.9];for(let k=0;k<3;k++)ell("Arrival",m.flower,x+s*.5,.37,19.4+k*1.0,.2,.03,.2,6,2);tint=[1,1,1];
-  box("Arrival",m.stone,x,.2,17.95,1.8,.4,.42);box("Arrival",m.wood,x,.43,17.95,1.9,.07,.5);
-  villageColliders.push({kind:"box",x,z:17.95,w:1.9,d:.5});seat(s<0?"plaza-west":"plaza-east","the reflecting pool bench","Sit",x,17.2);
-  for(const z of [17.6,22.9]){box("Arrival",m.stone,s*2.25,1.1,z,.16,2.2,.16);box("Arrival",m.gold,s*2.25,2.25,z,.34,.28,.34);villageColliders.push({kind:"box",x:s*2.25,z,w:.16,d:.16})}
+ // Arrival plaza (L-03). The main path, Cedar Lane and the market lane now stop at the paving edge, so
+ // nothing is drawn twice underneath it. A forecourt where travellers appear, the gateway, then an arrival court that
+ // meets the main axis, Cedar Lane (west, z 14) and the market lane (east, z 16). Level, flush paving
+ // throughout (no steps); existing materials only, so no draw calls or textures are added. Own random
+ // stream, so every established placement elsewhere stays exactly where it was.
+ let seed3=2603;const rand3=()=>((seed3=Math.imul(seed3,1664525)+1013904223|0)>>>0)/4294967296;
+ const court={x:0,z:20,r:5.1};
+ // Forecourt: 9.2 x 4.2 m of laid limestone with a sandstone kerb, flush with the meadow.
+ box(village,m.path,0,.05,26.5,9.2,.04,4.2);
+ for(const dz of [-2.1,2.1])box(village,m.stone,0,.06,26.5+dz,9.5,.04,.24);
+ for(const dx of [-4.6,4.6])box(village,m.stone,dx,.06,26.5,.24,.04,4.44);
+ // Arrival court: limestone disk, sandstone curb ring, inner bronze inlay and a radial stone compass.
+ disk(village,m.path,court.x,court.z,court.r,.052,48);
+ ring(village,m.stone,court.x,court.z,court.r,court.r+.26,.062,48);
+ ring(village,m.gold,court.x,court.z,2.25,2.31,.058,48);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?.55:.85;box(village,m.stone,court.x+Math.cos(a)*(1.42+r/2),.057,court.z+Math.sin(a)*(1.42+r/2),.1,.012,r,Math.PI/2-a)}
+ // Twin basins flank the main axis, leaving a clear 2.5 m walk from the gateway to the Community Circle
+ // (a single central basin stopped anyone walking straight ahead). Sandstone rims at seat height
+ // (0.45 m), still turquoise water (the existing ripple animation drives every water surface and
+ // respects reduced motion) and a low bronze bubbler in each.
+ for(const side of [-1,1]){const bx=court.x+side*2.45,bz=court.z-1.6;
+  lathe(village,m.stone,bx,bz,[[.82,.03],[.82,.40],[.88,.45],[.7,.47],[.68,.12]],28);
+  disk(village,m.water,bx,bz,.69,.36,28);
+  lathe(village,m.gold,bx,bz,[[.16,.36],[.14,.48],[.08,.55],[.03,.57]],10);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ell(village,m.water,bx+Math.cos(a)*.11,.57,bz+Math.sin(a)*.11,.035,.06,.035,5,3)}
+  villageColliders.push({kind:"circle",x:bx,z:bz,r:.88});
  }
- // Shaded cedar pergola with flowering vines over the main path, between the cross path and the temple ramp.
- for(const s of [-1,1]){
-  for(const z of [-2.2,-3.4,-4.6]){box("Sanctuary",m.wood,s*2.25,1.4,z,.2,2.8,.2);villageColliders.push({kind:"box",x:s*2.25,z,w:.2,d:.2})}
-  box("Sanctuary",m.wood,s*2.25,2.9,-3.4,.18,.2,2.8);
-  for(let k=0;k<5;k++){tint=k%2?[1,.8,.88]:[1,1,1];ell("Sanctuary",k%2?m.flower:m.shrub,s*2.25,3.1,-2.2-k*.6,.4,.2,.34,6,3)}tint=[1,1,1];
+ // Two curved sandstone benches facing the basin (seat 0.45 m, 0.45 m deep, with low backs).
+ for(const side of [-1,1]){
+  const cx=court.x+side*4.05;
+  for(let k=0;k<5;k++){const a=(k-2)*.11,x=court.x+side*4.05*Math.cos(a),z=court.z+4.05*Math.sin(a);box(village,m.stone,x,.22,z,.45,.44,.46,a*side);box(village,m.stone,x,.46,z,.5,.05,.48,a*side);box(village,m.light,x-side*.24,.47,z,.04,.04,.48,a*side);box(village,m.stone,x+side*.22,.72,z,.1,.5,.46,a*side)}
+  villageColliders.push({kind:"box",x:cx+side*.05,z:court.z,w:.55,d:2.3});
+  seat("arrival-bench-"+(side<0?"west":"east"),"the arrival court bench","Sit",court.x+side*3.4,court.z);
  }
- for(let k=0;k<7;k++)box("Sanctuary",m.wood,0,3.03,-2.0-k*.47,5.0,.09,.09);
+ // Planters: south pair flank the gateway (low flowering shrubs keep the arrival view open); the
+ // north-west planter carries a small flowering tree.
+ const planter=(x,z,tree)=>{
+  lathe(village,m.stone,x,z,[[.62,0],[.62,.55],[.68,.6],[.55,.6],[.55,.5]],20);disk(village,m.soil,x,z,.56,.5,20);
+  for(let k=0;k<5;k++){const a=k*1.26+rand3(),r=k?.3:0;tint=[.88+rand3()*.15,.95+rand3()*.1,.86];ell(village,k%2?m.shrub:m.leaf2,x+Math.cos(a)*r,.72+rand3()*.1,z+Math.sin(a)*r,.26,.22,.26,7,4)}
+  for(let k=0;k<12;k++){const a=rand3()*Math.PI*2,r=.15+rand3()*.4;tint=[[1,.75,.85],[1,.95,.6],[.85,.8,1],[1,1,1]][k%4];ell(village,m.flower,x+Math.cos(a)*r,.85+rand3()*.12,z+Math.sin(a)*r,.045,.035,.045,5,3)}
+  if(tree){lathe(village,m.wood,x,z,[[.11,.5],[.08,1.9],[.05,2.4]],8);for(let k=0;k<3;k++){const a=k*2.1,r=k?.35:0;tint=[.9+rand3()*.12,1,.9];ell(village,m.leaf2,x+Math.cos(a)*r,2.45+rand3()*.25,z+Math.sin(a)*r,.75,.55,.75,8,4)}for(let k=0;k<14;k++){const a=rand3()*Math.PI*2;tint=[1,.82,.9];ell(village,m.flower,x+Math.cos(a)*.75,2.2+rand3()*.6,z+Math.sin(a)*.75,.06,.05,.06,5,3)}cameraOccluders.push({kind:"circle",x,z,r:1.0})}
+  tint=[1,1,1];villageColliders.push({kind:"circle",x,z,r:.68});
+ };
+ planter(-4.0,22.6,false);planter(4.0,22.6,false);planter(-3.5,16.7,true);
+ // Lanterns: sandstone posts with plaster lamp housings and bronze caps, at the forecourt corners and
+ // flanking the gateway (kept clear of both village lanes).
+ for(const [x,z] of [[-4.2,28.2],[4.2,28.2],[-3.55,24.95],[3.55,24.95]]){box(village,m.stone,x,.1,z,.42,.2,.42);box(village,m.stone,x,.75,z,.2,1.3,.2);box(village,m.light,x,1.55,z,.3,.3,.3);box(village,m.gold,x,1.75,z,.4,.08,.4);villageColliders.push({kind:"box",x,z,w:.42,d:.42})}
+ // Village map table beside the forecourt: a 0.85 m cedar table (reachable seated or standing) carrying
+ // a 1:50 relief of the Sanctuary in stone, water, timber and bronze.
+ {const tx=-3.3,tz=26.5,s=1/50;
+  solid(m.wood,tx,.42,tz,1.25,.84,1.25);box(village,m.stone,tx,.86,tz,1.31,.04,1.31);
+  for(const [x,z,a,b,w] of pathSegs.filter(([x,z,a,b])=>Math.max(Math.abs(x),Math.abs(z),Math.abs(a),Math.abs(b))<30))box(village,m.path,tx+(x+a)/2*s,.885,tz+(z+b)/2*s,Math.max(.012,w*s),.006,Math.hypot(a-x,b-z)*s,Math.atan2(a-x,b-z));
+  disk(village,m.light,tx,tz-13*s,7.4*s,.89,16);ring(village,m.gold,tx,tz-13*s,7.4*s,8.2*s,.893,16);disk(village,m.water,tx+20*s,tz,4.5*s,.89,12);ring(village,m.stone,tx,tz+8*s,4.2*s,5*s,.89,12);disk(village,m.light,tx,tz+20*s,court.r*s,.889,12);
+  for(const d of districts)ell(village,m.roof,tx+d.x*s,.9,tz+d.z*s,.06,.025,.06,6,3);
+  ell(village,m.gold,tx,.9,tz+27*s,.035,.035,.035,6,3);}
+ // Climbing jasmine on the gateway piers and draped over the lintel ends; woven linen hangings.
+ for(const x of [-2.6,2.6]){const out=Math.sign(x);
+  for(const sz of [-.3,.32]){let px=x+out*.53,pz=24+sz;for(let k=0;k<22;k++){const y=.25+k*.135;px=x+out*(.52+rand3()*.04);pz+=(rand3()-.5)*.09;tint=[.82+rand3()*.22,.92+rand3()*.12,.84];ell("Arrival",k%3?m.leaf:m.leaf2,px,y,pz,.09+rand3()*.05,.07,.1+rand3()*.05,5,3);if(k%3===1){tint=[1,1,.95];ell("Arrival",m.flower,px+out*.06,y+.04,pz+(rand3()-.5)*.12,.03,.03,.03,4,2)}}}
+  for(let k=0;k<9;k++){tint=[.85+rand3()*.2,1,.85];ell("Arrival",m.leaf2,x+out*(.25+k*.09),3.18-k*.03,24+(rand3()-.5)*.55,.14,.08,.14,5,3)}
+  tint=[1,1,1];box("Arrival",m.linen,x-out*.0,1.85,24.52,.46,1.1,.03);box("Arrival",m.wood,x,2.42,24.53,.56,.05,.06);
+ }
+ ell("Arrival",m.gold,0,3.0,23.67,.34,.34,.05,16,6);
  // Meadow life: grass tufts and wildflowers, kept off paths, plazas and buildings.
- const plazas=[[0,-13,8.2],[0,8,6],[20,0,6.8],[13,16,5.2],[-19,-19,4.3],[20,-19,4.3],[0,24,2.5],[0,20.4,4.9]];
+ const plazas=[[0,-13,8.2],[0,8,6],[20,0,6.8],[13,16,5.2],[-19,-19,4.3],[20,-19,4.3],[court.x,court.z,court.r+.45],[-2.4,26.5,2.6],[2.4,26.5,2.6]];
  const onPath=(x,z)=>pathSegs.some(([ax,az,bx,bz,w])=>{const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)):0;return Math.hypot(x-ax-dx*t,z-az-dz*t)<w/2+.25});
  const blocked=(x,z)=>onPath(x,z)||plazas.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<r)||villageColliders.some(c=>c.kind==="circle"?Math.hypot(x-c.x,z-c.z)<c.r+.3:Math.abs(x-c.x)<c.w/2+.3&&Math.abs(z-c.z)<c.d/2+.3);
  for(let n=0,placed=0;n<5000&&placed<1100;n++){const x=(rand2()-.5)*58,z=(rand2()-.5)*58;if(blocked(x,z))continue;placed++;const h=.22+rand2()*.26;tint=[.85+rand2()*.25,.9+rand2()*.2,.8];for(let b=0;b<3;b++){const a=b*2.1+rand2(),ox=Math.cos(a)*.06,oz=Math.sin(a)*.06;tri("Meadow",m.leaf2,[x-oz,0,z+ox],[x+oz,0,z-ox],[x+ox*2.5+(rand2()-.5)*.08,h,z+oz*2.5+(rand2()-.5)*.08])}}
  for(let n=0,placed=0;n<3000&&placed<380;n++){const x=(rand2()-.5)*56,z=(rand2()-.5)*56;if(blocked(x,z))continue;placed++;const y=.18+rand2()*.14,s2=.05+rand2()*.03;tint=[[1,.75,.85],[1,.95,.6],[.85,.8,1],[1,1,1]][placed%4];quad("Meadow",m.flower,[x-s2,y,z],[x,y+.02,z-s2],[x+s2,y,z],[x,y+.02,z+s2])}
  tint=[1,1,1];
- for(const [x,z] of [[-8,14],[8,16],[13,-7],[-11,-10]]){
+ // The Cedar Lane post stands beside the lane, not in it, so the lane stays walkable end to end.
+ for(const [x,z] of [[-8,12.8],[8,16],[13,-7],[-11,-10]]){
   solid(m.stone,x+.75,.50,z,.23,1,.23);
   box(village,m.gold,x+.75,1.02,z,.45,.18,.45);
  }
@@ -260,7 +315,7 @@ function buildSanctuary(){
  }
  j.buffers[0].byteLength=bytes;
  const bin=new Uint8Array(bytes);let at=0;for(const p of parts){bin.set(p,at);at+=p.length}
- const manifest={schema:"lemuria-world-asset/v1",id:"lemurian-sanctuary",version:"0.4.1",provenance:"fictional concept; not surveyed or entitled land",units:"meters",up:"Y",spawn:{x:0,z:27},bounds:{minX:-27,maxX:27,minZ:-27,maxZ:28},portals:[{id:"soil",title:"Living Gardens",x:-20,z:0,category:"soil"},{id:"water",title:"Water Sanctuary",x:14,z:0,category:"water"},{id:"community",title:"Community Circle",x:0,z:8,category:"community"},{id:"wisdom",title:"House of Wisdom",x:-19,z:-16,category:"education"},{id:"technology",title:"Future Earth",x:20,z:-16,category:"technology"}],gathering:[{id:"sanctuary",x:0,z:-13,radius:4,capacityTarget:12},{id:"circle",x:0,z:8,radius:3,capacityTarget:8}],districts,colliders:[...villageColliders,...treeColliders,...understoryColliders,{kind:"circle",x:20,z:0,r:5.35},...[-2.6,2.6].map(x=>({kind:"box",x,z:24,w:1.18,d:1.18})),...Array.from({length:12},(_,i)=>({kind:"circle",x:6.2*cos(i*Math.PI/6),z:-13+6.2*sin(i*Math.PI/6),r:.45})),...Array.from({length:4},(_,i)=>[-1,1].map(s=>({kind:"box",x:-25+i*3.1,z:s*4.1,w:2.5,d:3.1}))).flat(),...Array.from({length:12},(_,i)=>i).filter(i=>i%3!==0).map(i=>({kind:"circle",x:4.5*cos(i*Math.PI/6),z:8+4.5*sin(i*Math.PI/6),r:1.1})),...[-19,20].flatMap(x=>[-1,1].map(s=>({kind:"box",x:x+s*1.6,z:-20.1,w:.8,d:.9})))],cameraOccluders,seats,lighting:{hemisphere:{sky:"#fff0d9",ground:"#566647",intensity:1.5},sun:{position:[-22,35,14],intensity:2.1}},stats:{triangles,meshPrimitives:j.meshes.length,drawCalls:j.meshes.reduce((n,m)=>n+m.primitives.length,0),vertices:j.accessors.filter((a,i)=>j.meshes.some(m=>m.primitives[0].attributes.POSITION===i)).reduce((n,a)=>n+a.count,0),indexed:true,bufferBytes:bytes,embeddedTextures:j.images.length,textureResolution:128},license:"Original procedural project geometry; no third-party assets"};
+ const manifest={schema:"lemuria-world-asset/v1",id:"lemurian-sanctuary",version:"0.5.0",provenance:"fictional concept; not surveyed or entitled land",units:"meters",up:"Y",spawn:{x:0,z:27},bounds:{minX:-27,maxX:27,minZ:-27,maxZ:28},portals:[{id:"soil",title:"Living Gardens",x:-20,z:0,category:"soil"},{id:"water",title:"Water Sanctuary",x:14,z:0,category:"water"},{id:"community",title:"Community Circle",x:0,z:8,category:"community"},{id:"wisdom",title:"House of Wisdom",x:-19,z:-16,category:"education"},{id:"technology",title:"Future Earth",x:20,z:-16,category:"technology"}],gathering:[{id:"sanctuary",x:0,z:-13,radius:4,capacityTarget:12},{id:"circle",x:0,z:8,radius:3,capacityTarget:8}],districts,colliders:[...villageColliders,...treeColliders,...understoryColliders,{kind:"circle",x:20,z:0,r:5.35},...[-2.6,2.6].map(x=>({kind:"box",x,z:24,w:1.18,d:1.18})),...Array.from({length:12},(_,i)=>({kind:"circle",x:6.2*cos(i*Math.PI/6),z:-13+6.2*sin(i*Math.PI/6),r:.45})),...Array.from({length:4},(_,i)=>[-1,1].map(s=>({kind:"box",x:-25+i*3.1,z:s*4.1,w:2.5,d:3.1}))).flat(),...Array.from({length:12},(_,i)=>i).filter(i=>i%3!==0).map(i=>({kind:"circle",x:4.5*cos(i*Math.PI/6),z:8+4.5*sin(i*Math.PI/6),r:1.1})),...[-19,20].flatMap(x=>[-1,1].map(s=>({kind:"box",x:x+s*1.6,z:-20.1,w:.8,d:.9})))],cameraOccluders,seats,lighting:{hemisphere:{sky:"#fff0d9",ground:"#566647",intensity:1.5},sun:{position:[-22,35,14],intensity:2.1}},stats:{triangles,meshPrimitives:j.meshes.length,drawCalls:j.meshes.reduce((n,m)=>n+m.primitives.length,0),vertices:j.accessors.filter((a,i)=>j.meshes.some(m=>m.primitives[0].attributes.POSITION===i)).reduce((n,a)=>n+a.count,0),indexed:true,bufferBytes:bytes,embeddedTextures:j.images.length,textureResolution:128},license:"Original procedural project geometry; no third-party assets"};
  // Roofs the scene may stop drawing (but still let cast shadows) while the explorer stands beneath them, so a
  // follow camera never looks at a roof instead of the explorer. Footprint = eave radius; materials = used by that roof,
  // its ceiling and rafters only (matched by material name: glTF loaders rewrite node names, not material names).

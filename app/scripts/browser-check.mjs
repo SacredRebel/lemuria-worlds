@@ -30,6 +30,7 @@ const server = remote ? null : createServer((req, res) => {
 const results = {base, pages: [], multiplayer: null, avatar: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const routes = [['home', '/'], ['sanctuary', '/sanctuary'], ['seven-worlds', '/worlds'], ['avatar', '/avatar'], ['portal', '/portal'], ['regenerate', '/regenerate'], ['black-mountain', '/worlds/black-mountain'], ['future-earth', '/worlds/future-earth'], ['builder', '/builder'], ['activities', '/activities'], ['build-future-earth', '/build-future-earth']];
+if (process.env.LEMURIA_PR_FEATURES !== 'skip') routes.push(['community', '/community']);
 const ignorable = (t) => /GPU stall due to ReadPixels/i.test(t);
 const worlds = JSON.parse(readFileSync(join(app, 'src/worlds/seven-worlds/data/seven-worlds.v1.json'), 'utf8')).worlds;
 const clips = ['Idle','Walk','Run','Wave','HeartGreeting','Meditation','Dance','Sit','Speak','Gesture','Listen','Smile','Blink'];
@@ -162,6 +163,75 @@ async function open(context, path, label, errors) {
 try {
   results.avatarFiles = [];
   for (const id of avatarNames) results.avatarFiles.push(await validateAvatar(id));
+  if(process.env.LEMURIA_PR_FEATURES!=='skip'){
+    const context=await browser.newContext({viewport:{width:390,height:844}});
+    const errors=[];
+    const card={v:1,body:'aarav',colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
+    const hash='#character='+Buffer.from(JSON.stringify(card)).toString('base64url');
+    const page=await open(context,'/sanctuary'+hash,'portable body',errors);
+    await observeAvatar(page,'lemurian-linen-masculine.glb');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('lemuria-look-v1')),null,'incoming card must not persist as a local look');
+    await page.screenshot({path:join(out,'mobile-390-portable-body.png')});
+    settleContextLoss(page);
+    results.errors.push(...errors);
+    results.portableBody=true;
+    await context.close();
+  }
+  // Cross-origin consumer gate: synthetic host, actual built Worlds portal.
+  // Does not substitute for acceptance with the real Playground host.
+  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip') {
+    results.embeddedPortableBodies = [];
+    for (const [body, look, saved, width, height, tag] of [
+      ['aarav','masculine','feminine',1366,900,'desktop'],
+      ['ananya','feminine','masculine',390,844,'mobile-390'],
+    ]) {
+      const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
+      const errors = [];
+      try {
+        const host = 'http://127.0.0.1:4174/';
+        const card = {v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
+        const encoded = Buffer.from(JSON.stringify(card)).toString('base64url');
+        const target = base + '/portal#character=' + encoded;
+        await context.addInitScript(({origin,saved})=>{
+          if(location.origin===origin && localStorage.getItem('lemuria-look-v1')===null)
+            localStorage.setItem('lemuria-look-v1',saved);
+        },{origin:base,saved});
+        const page = await context.newPage();
+        page.on('pageerror',e=>errors.push(tag+' embedded pageerror: '+e.message));
+        const requests = [];
+        page.on('request',r=>{if(new URL(r.url()).origin===base)requests.push(r.url())});
+        await page.route(host,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"><iframe title="Worlds" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe></body></html>'}));
+        await page.goto(host);
+        const iframe = await page.getByTitle('Worlds').elementHandle();
+        assert.ok(iframe,'Missing world frame');
+        const frame = await iframe.contentFrame();
+        assert.ok(frame,'World frame unavailable');
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
+        await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
+        await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click({timeout:60000});
+        await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        assert.equal(await frame.locator('canvas').count(),1);
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved,'Incoming card changed saved device look');
+        assert.ok(requests.length>0);
+        assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked into HTTP request URL');
+        await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.goto(base+'/portal',{waitUntil:'networkidle',timeout:60000});
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        await frame.goto(base+'/portal#character=invalid!');
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await frame.goto(target);
+        await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
+        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,fragmentAbsentFallback:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
+      } catch(e) {errors.push(tag+' embedded portable body failed: '+(e instanceof Error?e.message:String(e)))}
+      finally {results.errors.push(...errors);await context.close()}
+    }
+  }
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
     for (const [name, path] of routes) {
@@ -284,7 +354,7 @@ try {
       await waitQuest('Try the camera');
       await page.getByRole('button', {name: 'Camera', exact: true}).click();
       await page.getByRole('button', {name: 'Camera', exact: true}).and(page.locator('[aria-pressed="false"]')).waitFor();
-      await waitQuest('Try the camera'); // a free view alone does not finish the step
+      await waitQuest('Try the camera');
       await page.getByRole('button', {name: 'Camera', exact: true}).click();
       await page.getByRole('button', {name: 'Camera', exact: true}).and(page.locator('[aria-pressed="true"]')).waitFor();
       await waitQuest('Interact with the world');
@@ -353,7 +423,7 @@ try {
       // 6. Community
       await waitQuest('Open Meet and the community board');
       await page.getByRole('region', {name: 'Current journey objective'}).getByRole('button', {name: 'Open Meet', exact: true}).click();
-      await page.getByLabel('Published events').filter({hasText: remote ? /published event/ : 'No published events. This build is not connected to Playground.'}).waitFor();
+      await page.getByLabel('Published events').filter({hasText: remote ? /published event/i : 'Published events not connected. This build is not connected to Playground.'}).waitFor();
       await shot('community-board');
       // 7. Real contribution: authorized missions come only from Playground
       await waitQuest('Open the real contribution board');
@@ -371,10 +441,17 @@ try {
       await waitQuest('Keep regenerating');
       await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
       const back = page.getByRole('link', {name: 'Return to Playground', exact: true});
-      const href = await back.getAttribute('href');
-      await back.click();
-      if (href.startsWith('/')) await page.getByRole('heading', {name: 'This page is on Playground'}).waitFor({timeout: 30000});
-      else await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      let href = null;
+      if (await back.count()) {
+        href = await back.getAttribute('href');
+        assert.ok(href && href.startsWith('https://'), 'Return must be an approved external origin');
+        await back.click();
+        await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+      } else {
+        await page.getByText(/Playground return is unavailable until its address is configured/).waitFor();
+        await page.getByRole('link',{name:'Back to Lemuria',exact:true}).click();
+        await page.getByRole('heading',{name:'Enter the worlds of Lemuria'}).waitFor();
+      }
       await shot('return-to-playground');
       results.journey = {chapters: 7, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
     } catch (e) {
@@ -637,6 +714,8 @@ try {
       const state = await panel(page).innerText({timeout: 5000}).catch(() => 'Panel unavailable');
       diagnostics.push({label, state: state.slice(0, 1600)});
     }
+    const roomCount = async (page, text, timeout = 15000) => panel(page).getByText(text, {exact: true}).waitFor({timeout});
+    const logTexts = page => panel(page).getByRole('log').locator('p').allInnerTexts();
     try {
       for (const [i, label] of ['mp-a','mp-b'].entries()) {
         const page = await open(context, '/sanctuary', label, errors);
@@ -665,12 +744,139 @@ try {
       await panel(pages[0]).getByLabel('World message').fill('Hello from the circle');
       await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
       await panel(pages[1]).getByRole('log').getByText('Hello from the circle', {exact: true}).waitFor({timeout: 30000});
+      const chatEvidence = {};
+      if (process.env.LEMURIA_PR_FEATURES !== 'skip') {
+        // L-06 MW-05: a second message keeps its order, a replayed and an unsequenced duplicate delivery of the same
+        // logical message never show twice, and a reply travels the other way.
+        await pages[1].evaluate(() => { const w = window; w.__lemuriaCapture = new BroadcastChannel('playground-world-v1:sanctuary-circle-v1'); w.__lemuriaCapture.onmessage = e => { if (e.data && e.data.kind === 'chat') w.__lemuriaLastChat = e.data; }; });
+        await pages[0].waitForTimeout(900);
+        await panel(pages[0]).getByLabel('World message').fill('Second hello');
+        await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
+        await panel(pages[1]).getByRole('log').getByText('Second hello', {exact: true}).waitFor({timeout: 15000});
+        const replayed = await pages[1].evaluate(async () => {
+          const w = window; const original = w.__lemuriaLastChat; if (!original || typeof original.seq !== 'number') return false;
+          const bus = new BroadcastChannel('playground-world-v1:sanctuary-circle-v1');
+          bus.postMessage(original); bus.postMessage(original);
+          const unsequenced = {...original}; delete unsequenced.seq; bus.postMessage(unsequenced);
+          await new Promise(r => setTimeout(r, 1500)); bus.close(); w.__lemuriaCapture.close(); return true;
+        });
+        assert.ok(replayed, 'captured the real chat event with a sequence number');
+        await pages[1].bringToFront();
+        await panel(pages[1]).getByLabel('World message').fill('Welcome, traveler');
+        await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Send message'}));
+        await panel(pages[0]).getByRole('log').getByText('Welcome, traveler', {exact: true}).waitFor({timeout: 15000});
+        // The reply also appears as a speech bubble above B's figure in A's scene.
+        await pages[0].locator('[aria-label^="Message from Traveler "]').filter({hasText: 'Welcome, traveler'}).first().waitFor({state: 'attached', timeout: 5000});
+        await pages[0].locator('canvas').first().evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+        await pages[0].waitForTimeout(400);
+        await pages[0].screenshot({path: join(out, 'desktop-community-chat-bubble.png')});
+        const seenByB = await logTexts(pages[1]);
+        const seenByA = await logTexts(pages[0]);
+        assert.deepEqual(seenByB.filter(t => /hello|welcome/i.test(t)), ['Hello from the circle', 'Second hello', 'Welcome, traveler'], 'B sees each message once, in order');
+        assert.deepEqual(seenByA.filter(t => /hello|welcome/i.test(t)), ['Hello from the circle', 'Second hello', 'Welcome, traveler'], 'A sees each message once, in order');
+        Object.assign(chatEvidence, {orderedBothWays: true, duplicateDeliveriesShownOnce: true, seenByB});
+        // Per-traveler mute hides that traveler's lines without blocking; unmuting restores them and marks them unread.
+        await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+        await clickControl(pages[1], panel(pages[1]).locator('article').first().getByRole('button', {name: /^Mute Traveler /}));
+        await pages[0].bringToFront();
+        await panel(pages[0]).getByLabel('World message').fill('While muted');
+        await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Send message'}));
+        await panel(pages[0]).getByRole('log').getByText('While muted', {exact: true}).waitFor({timeout: 5000});
+        await pages[1].bringToFront();
+        await pages[1].waitForTimeout(1500);
+        assert.equal(await panel(pages[1]).locator('[data-unread]').count(), 0, 'a muted line is not counted as unread');
+        await clickControl(pages[1], panel(pages[1]).locator('article').first().getByRole('button', {name: /^Unmute Traveler /}));
+        await panel(pages[1]).locator('[data-unread="1"]').waitFor({timeout: 5000});
+        await pages[1].screenshot({path: join(out, 'desktop-community-unread.png')});
+        await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Chat', exact: true}));
+        await panel(pages[1]).getByRole('log').getByText('While muted', {exact: true}).waitFor({timeout: 5000});
+        assert.equal(await panel(pages[1]).locator('[data-unread]').count(), 0, 'reading the conversation clears unread');
+        Object.assign(chatEvidence, {speechBubble: true, muteHidesThenRestores: true, unreadBadge: true});
+      }
       await pages[0].screenshot({path: join(out, 'desktop-multiplayer-a.png')});
       await pages[1].screenshot({path: join(out, 'desktop-multiplayer-b.png')});
       await pages[1].setViewportSize({width: 390, height: 844});
       await checkOverflow(pages[1], 'mobile multiplayer');
       await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
+      if (process.env.LEMURIA_PR_FEATURES !== 'skip') {
+      // L-06: the other traveler's approved look and a supported gesture reach the second tab.
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+      await pages[1].setViewportSize({width: 1366, height: 900});
+      const appearance = panel(pages[1]).locator('[aria-label^="Appearance of Traveler "]').first();
+      await appearance.waitFor({timeout: 15000});
+      const lookText = (await appearance.innerText()).trim();
+      assert.match(lookText, /^(Lemurian linen · (feminine|masculine)|Default traveler)$/);
+      await clickControl(pages[0], panel(pages[0]).getByRole('group', {name: 'Gestures'}).getByRole('button', {name: 'Waving', exact: true}));
+      await pages[1].bringToFront();
+      await pages[1].waitForFunction(() => [...document.querySelectorAll('[aria-label^="Appearance of Traveler "]')].some(el => /· Waving$/.test(el.textContent || '')), null, {timeout: 15000});
+      await pages[1].screenshot({path: join(out, 'desktop-multiplayer-gesture-b.png')});
+      const gestureSeen = true;
+      const peerCard=panel(pages[1]).locator('article').first();
+      const selectPeer=peerCard.locator('button[aria-pressed]').first();
+      await clickControl(pages[1],selectPeer);
+      assert.equal(await selectPeer.getAttribute('aria-pressed'),'true');
+      await clickControl(pages[0],pages[0].getByRole('button',{name:'Move east',exact:true}));
+      await peerCard.getByText(/0\.8 world units/).waitFor({timeout:15000});
+      await pages[1].screenshot({path:join(out,'desktop-community-selected.png')});
+      if (!remote) {
+        await pages[1].setViewportSize({width:390,height:844});
+        await clickControl(pages[1],pages[1].getByRole('button',{name:'Community Circle controls',exact:true}));
+        await peerCard.scrollIntoViewIfNeeded();
+        const bounds=await selectPeer.boundingBox();
+        assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844,'selected traveler control must fit the mobile viewport');
+        await pages[1].screenshot({path:join(out,'mobile-390-community-selected-viewport.png')});
+        await pages[1].setViewportSize({width:1366,height:900});
+      }
+      // MW-05: local preview travelers are labelled as such, never as authenticated members.
+      const presence = (await panel(pages[1]).locator('[aria-label^="Presence of Traveler "]').first().innerText()).trim();
+      assert.equal(presence, 'Local preview · this browser only');
+      // A second supported greeting after the wave.
+      await pages[0].waitForTimeout(1300);
+      await clickControl(pages[0], panel(pages[0]).getByRole('group', {name: 'Gestures'}).getByRole('button', {name: 'Heart greeting', exact: true}));
+      await pages[1].bringToFront();
+      await pages[1].waitForFunction(() => [...document.querySelectorAll('[aria-label^="Appearance of Traveler "]')].some(el => /· Heart greeting$/.test(el.textContent || '')), null, {timeout: 15000});
+      // Synchronized movement both ways: B walks west, A sees the distance grow.
+      await clickControl(pages[1], pages[1].getByRole('button', {name: 'Move west', exact: true}));
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'People', exact: true}));
+      await panel(pages[0]).locator('article').first().getByText(/1\.6 world units/).waitFor({timeout: 15000});
+      // Departure: leaving sends a goodbye, so B sees it well before the 6 s stale timeout; rejoining reappears.
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Leave social room'}));
+      const leftAt = Date.now();
+      await pages[1].bringToFront();
+      await roomCount(pages[1], 'No other travelers here yet.', 4500);
+      const departureMs = Date.now() - leftAt;
+      await clickControl(pages[0], panel(pages[0]).getByRole('button', {name: 'Join local social preview'}));
+      await pages[1].bringToFront();
+      await roomCount(pages[1], '1 nearby · 1 in this room');
+      await clickControl(pages[1],panel(pages[1]).locator('article').first().getByRole('button',{name:'Block',exact:true}));
+      await panel(pages[1]).getByText('No other travelers here yet.',{exact:true}).waitFor({timeout:15000});
+      // A block lasts for the page session: leaving and rejoining the room does not bring the blocked traveler back.
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Leave social room'}));
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'Join local social preview'}));
+      await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
+      await pages[1].waitForTimeout(3000);
+      await roomCount(pages[1], '0 nearby · 0 in this room', 2000);
+      // Closing a tab (no React cleanup) still announces the departure through pagehide.
+      const c = await open(context, '/sanctuary', 'mp-c', errors);
+      await clickControl(c, c.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
+      await clickControl(c, panel(c).getByRole('button', {name: 'Join local social preview'}));
+      await panel(c).getByText('Local preview · same browser only', {exact: true}).waitFor({timeout: 15000});
+      await pages[1].bringToFront();
+      await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
+      settleContextLoss(c);
+      await c.close({runBeforeUnload: true});
+      const closedAt = Date.now();
+      await roomCount(pages[1], 'No other travelers here yet.', 4500);
+      const tabCloseMs = Date.now() - closedAt;
+      await pages[1].screenshot({path: join(out, 'desktop-community-after-departures.png')});
+      await clickControl(pages[0],panel(pages[0]).getByRole('button',{name:'Leave social room'}));
+      await pages[1].setViewportSize({width: 390, height: 844});
+      await checkOverflow(pages[1], 'mobile multiplayer');
+      await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
+      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, chat: chatEvidence, remoteAppearance: lookText, localPresenceLabel: presence, gestureDelivered: gestureSeen, greetingDelivered: true, movementObserved: true, movementBothWays: true, travelerSelected: true, departureMs, rejoined: true, localBlock: true, blockSurvivesRejoin: true, tabCloseMs, diagnostics, errors};
+      } else {
       results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, diagnostics, errors};
+      }
     } catch (e) {
       for (const [i, page] of pages.entries()) await inspectRoom(page, 'failure-' + i);
       results.multiplayerDiagnostics = diagnostics;
@@ -769,6 +975,91 @@ try {
     }
     await context.close();
   }
+  // L-06 consent voice in the same-browser preview, with deterministic fake media (Chromium's
+  // fake device). This proves consent flow and track handling, not a real call between people.
+  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip') {
+    const voiceBrowser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});
+    const context = await voiceBrowser.newContext({viewport: {width: 1366, height: 900}, permissions: ['microphone']});
+    await context.addInitScript(() => {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      window.__mics = []; window.__micMode = 'ok'; window.__micRequests = 0;
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        window.__micRequests++;
+        if (window.__micMode === 'deny') throw new DOMException('Simulated denial', 'NotAllowedError');
+        if (window.__micMode === 'delay') await new Promise(r => setTimeout(r, 3000));
+        const s = await real(c); window.__mics.push(s); return s;
+      };
+    });
+    const errors = [];
+    const pages = [];
+    const panel = page => page.getByRole('complementary', {name: 'World social controls'});
+    const click = async (page, locator) => { await page.bringToFront(); await locator.waitFor({state: 'visible', timeout: 30000}); await locator.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'})); await locator.click({timeout: 30000}); };
+    const status = (page, text) => panel(page).getByText(text, {exact: typeof text === 'string'}).first().waitFor({timeout: 30000});
+    const tracks = page => page.evaluate(() => window.__mics.map(s => s.getAudioTracks().map(t => ({state: t.readyState, enabled: t.enabled}))).flat());
+    const voice = {};
+    try {
+      for (const label of ['voice-a', 'voice-b']) {
+        const page = await open(context, '/sanctuary', label, errors);
+        pages.push(page);
+        await click(page, page.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
+        await click(page, panel(page).getByRole('button', {name: 'Join local social preview'}));
+        await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
+        await click(page, panel(page).getByRole('button', {name: 'People', exact: true}));
+      }
+      const [a, b] = pages;
+      const invite = async () => { await click(a, panel(a).getByRole('button', {name: 'Voice invite'}).first()); await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'})); };
+      // 1. Consent on both ends, connect, mute/unmute, end.
+      assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
+      assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
+      await invite();
+      assert.equal(await a.evaluate(()=>window.__micRequests),0,'inviter has not consented to mic yet');
+      await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
+      await status(a, 'Voice connected'); await status(b, 'Voice connected');
+      assert.ok((await tracks(a)).some(t => t.state === 'live') && (await tracks(b)).some(t => t.state === 'live'), 'live microphone tracks');
+      await click(a, panel(a).getByRole('button', {name: 'Mute', exact: true}));
+      const mutedTracks=(await tracks(a)).filter(t=>t.state==='live');
+      assert.ok(mutedTracks.length>0 && mutedTracks.every(t=>!t.enabled), 'muted live track disabled');
+      await click(a, panel(a).getByRole('button', {name: 'Unmute', exact: true}));
+      const unmutedTracks=(await tracks(a)).filter(t=>t.state==='live');
+      assert.ok(unmutedTracks.length>0 && unmutedTracks.every(t=>t.enabled), 'unmuted live track enabled');
+      await a.screenshot({path: join(out, 'desktop-voice-connected-a.png')});
+      await click(a, panel(a).getByRole('button', {name: 'End / decline voice'}));
+      await status(a, 'Voice off'); await status(b, /^Voice (off|ended)$/);
+      await a.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 10000});
+      await b.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 10000});
+      voice.connectedMuteEnd = true;
+      // 2. Simulated permission denial is reported as such, not as a generic failure.
+      await b.evaluate(() => { window.__micMode = 'deny'; });
+      await invite();
+      await status(b, /^Microphone permission denied/);
+      await status(a, 'Voice off');
+      voice.denied = true;
+      // 3. Cancel while permission is pending: the late microphone is released at once.
+      await b.evaluate(() => { window.__micMode = 'delay'; window.__mics = []; });
+      await invite();
+      await click(b, panel(b).getByRole('button', {name: 'End / decline voice'}));
+      await b.waitForFunction(()=>window.__mics.length>0&&window.__mics.every(s=>s.getTracks().length>0&&s.getTracks().every(t=>t.readyState==='ended')),null,{timeout:15000});
+      await status(b, /^(Voice off|Call cancelled)$/);
+      voice.cancelledDuringPermission = true;
+      // 4. Leaving the room ends voice and releases tracks.
+      await b.evaluate(() => { window.__micMode = 'ok'; });
+      await invite();
+      await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
+      await status(a, 'Voice connected'); await status(b,'Voice connected');
+      await click(b, panel(b).getByRole('button', {name: 'Leave social room'}));
+      await a.waitForFunction(() => window.__mics.every(s => s.getTracks().every(t => t.readyState === 'ended')), null, {timeout: 15000});
+      await b.waitForFunction(()=>window.__mics.length>0&&window.__mics.every(s=>s.getTracks().every(t=>t.readyState==='ended')),null,{timeout:15000});
+      voice.endsOnLeave = true;
+      results.voice = {...voice, media: 'Chromium fake device; simulated denial; not a real call', errors};
+    } catch (e) {
+      results.errors.push('voice failed: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      pages.forEach(settleContextLoss);
+      results.errors.push(...errors);
+      await context.close();
+      await voiceBrowser.close();
+    }
+  }
 } catch (e) {
   results.errors.push('check failed: ' + (e instanceof Error ? e.message : String(e)));
 } finally {
@@ -777,5 +1068,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && v.touchPad && v.run))));
+const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && !results.voice) || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && v.touchPad && v.run))));
 process.exit(bad ? 1 : 0);

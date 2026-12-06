@@ -42,3 +42,35 @@ export function createLimiter(capacity = 30, refillPerSecond = 20) {
     return true;
   };
 }
+
+/**
+ * Online chat requests carry an id the server uses for deduplication. An explicit retry of the same
+ * logical message (same text and scope, not yet confirmed) reuses its id, so a lost response cannot
+ * produce a duplicate; any different message gets a new id. Reset on room or account change.
+ */
+export function createChatOutbox(newId: () => string) {
+  let pending: {id: string; text: string; scope: string} | null = null;
+  return {
+    idFor(text: string, scope: string): string {
+      const clean = text.trim();
+      if (pending && pending.text === clean && pending.scope === scope) return pending.id;
+      pending = {id: newId(), text: clean, scope};
+      return pending.id;
+    },
+    settle(id: string, delivered: boolean) { if (delivered && pending?.id === id) pending = null; },
+    reset() { pending = null; },
+    get pendingId() { return pending?.id ?? null; },
+  };
+}
+
+/** A deferred room leave may only run for the account that joined; never for whoever is signed in later. */
+export function mayLeaveAs(joinedUid: string | null | undefined, currentUid: string | null | undefined): boolean {
+  return typeof joinedUid === 'string' && joinedUid.length > 0 && joinedUid === currentUid;
+}
+
+/** Reconnect delay: quick first retry, then exponential up to a cap, with deterministic jitter input. */
+export function reconnectDelay(failures: number, jitter = 0.5, baseMs = 1200, capMs = 15000): number {
+  const n = Math.max(0, Math.min(10, Math.floor(failures)));
+  const raw = Math.min(capMs, baseMs * 2 ** n);
+  return Math.round(raw * (0.75 + 0.5 * Math.max(0, Math.min(1, jitter))));
+}
