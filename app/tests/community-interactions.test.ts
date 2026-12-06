@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {latestBubble, createPendingChats, routeVoice, unreadCount, rosterOrder, lastLineFrom, BUBBLE_MS, type RoomEvent} from '../src/multiplayer/social-world';
+import {latestBubble, createPendingChats, guardDeparted, routeVoice, unreadCount, rosterOrder, lastLineFrom, BUBBLE_MS, type RoomEvent} from '../src/multiplayer/social-world';
 
 describe('Community Circle interactions', () => {
   const lines = [
@@ -101,5 +101,21 @@ describe('voice signals that overtake the sender announcement', () => {
   });
   it('handles a known sender\'s invite at once', () => {
     expect(run([{e: v('invite'), at: 0, known: true}])).toEqual([`voice:invite:${a}`]);
+  });
+});
+
+describe('Community Circle departure (issue #22 review of L-06)', () => {
+  it('drops every non-leave event once the tab has said goodbye, and resumes when restored', () => {
+    let gone = false;
+    const sent: string[] = [];
+    const send = guardDeparted<{kind: string}>(() => gone, e => sent.push(e.kind));
+    send({kind: 'position'});
+    gone = true;
+    for (const kind of ['position', 'chat', 'gesture', 'voice']) send({kind});
+    send({kind: 'leave'});
+    expect(sent).toEqual(['position', 'leave']);
+    gone = false;
+    send({kind: 'position'});
+    expect(sent).toEqual(['position', 'leave', 'position']);
   });
 });

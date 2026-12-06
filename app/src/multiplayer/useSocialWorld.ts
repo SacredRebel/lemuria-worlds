@@ -4,7 +4,7 @@ import {localVoiceAllowed} from './online-gate';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {shouldAnnounce,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
-import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,routeVoice,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
+import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,routeVoice,guardDeparted,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
 import {useIdentity} from '../plugs/identity';
 
@@ -90,11 +90,13 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   let alive=true,gone=false,cleanup=()=>{};const announce=()=>{if(gone)return;lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})};
   {
    if(typeof BroadcastChannel==='undefined'){setStatus('Local room unsupported');return}
-   const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive)receive.current(e.data)};send.current=e=>bus.postMessage({...e,seq:++seq.current});setConnected(true);setStatus('Local preview · same browser only');announce();
+   const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive)receive.current(e.data)};send.current=guardDeparted<RoomEvent>(()=>gone,e=>bus.postMessage({...e,seq:++seq.current}));setConnected(true);setStatus('Local preview · same browser only');announce();
    // A closed or reloaded tab never runs React cleanup: say goodbye on pagehide so others see the departure at once,
    // and tell others when this tab is hidden so a throttled background tab shows as away instead of flickering out.
    // Browsers fire visibilitychange after pagehide while unloading: once gone, say nothing more until restored.
-   const goodbye=()=>{if(gone)return;gone=true;send.current?.({kind:'leave',id})};const back=(e:PageTransitionEvent)=>{if(e.persisted){gone=false;announce()}};const visibility=()=>announce();
+   // The guard is on the transport, so look, position, chat, gesture and voice paths are silenced too, and the
+   // microphone and peer connection are released at goodbye (the leave tells the other side to end its call).
+   const goodbye=()=>{if(gone)return;stopVoice(false);gone=true;send.current?.({kind:'leave',id})};const back=(e:PageTransitionEvent)=>{if(e.persisted){gone=false;announce()}};const visibility=()=>announce();
    window.addEventListener('pagehide',goodbye);window.addEventListener('pageshow',back);document.addEventListener('visibilitychange',visibility);
    cleanup=()=>{window.removeEventListener('pagehide',goodbye);window.removeEventListener('pageshow',back);document.removeEventListener('visibilitychange',visibility);bus.close()};
   }
