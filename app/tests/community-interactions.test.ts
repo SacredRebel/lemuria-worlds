@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {latestBubble, createPendingChats, routeVoice, unreadCount, rosterOrder, lastLineFrom, BUBBLE_MS, type RoomEvent} from '../src/multiplayer/social-world';
+import {latestBubble, createPendingChats, guardDeparted, routeVoice, unreadCount, rosterOrder, lastLineFrom, BUBBLE_MS, type RoomEvent} from '../src/multiplayer/social-world';
 
 describe('Community Circle interactions', () => {
   const lines = [
@@ -101,5 +101,21 @@ describe('voice signals that overtake the sender announcement', () => {
   });
   it('handles a known sender\'s invite at once', () => {
     expect(run([{e: v('invite'), at: 0, known: true}])).toEqual([`voice:invite:${a}`]);
+  });
+});
+
+describe('Community Circle departure (issue #22 review of L-06)', () => {
+  it('sends nothing once the tab has said goodbye, reports the drop, and resumes when restored', () => {
+    let gone = false;
+    const sent: string[] = [];
+    const post = (e: {kind: string}) => sent.push(e.kind);
+    const send = guardDeparted<{kind: string}>(() => gone, post);
+    expect(send({kind: 'position'})).toBe(true);
+    gone = true; post({kind: 'leave'});              // goodbye: the one leave goes out directly
+    for (const kind of ['position', 'chat', 'gesture', 'voice', 'leave']) expect(send({kind})).toBe(false);
+    expect(sent).toEqual(['position', 'leave']);    // React cleanup's leave is not repeated
+    gone = false;
+    expect(send({kind: 'position'})).toBe(true);
+    expect(sent).toEqual(['position', 'leave', 'position']);
   });
 });

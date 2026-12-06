@@ -4,12 +4,12 @@ import {localVoiceAllowed} from './online-gate';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {shouldAnnounce,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
-import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,routeVoice,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
+import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,routeVoice,guardDeparted,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
 import {useIdentity} from '../plugs/identity';
 
 type Line={id:string;from?:string;name:string;text:string;scope:ChatScope;at:number};
-type Send=(e:RoomEvent)=>void;
+type Send=(e:RoomEvent)=>boolean;
 export function useSocialWorld(room:string,position:Position,enabled:boolean,online:boolean){
  // Voice remains restricted to loopback testing pending independent acceptance.
  const voiceAvailable=typeof window!=='undefined'&&localVoiceAllowed(window.location.hostname,import.meta.env.VITE_LOCAL_VOICE_TEST);
@@ -90,11 +90,14 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   let alive=true,gone=false,cleanup=()=>{};const announce=()=>{if(gone)return;lastSent.current=Date.now();lastPos.current={...latest.current};send.current?.({kind:'position',id,name:alias,...latest.current,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})};
   {
    if(typeof BroadcastChannel==='undefined'){setStatus('Local room unsupported');return}
-   const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive)receive.current(e.data)};send.current=e=>bus.postMessage({...e,seq:++seq.current});setConnected(true);setStatus('Local preview · same browser only');announce();
+   const bus=new BroadcastChannel(roomTopic(room));bus.onmessage=e=>{if(alive&&!gone)receive.current(e.data)};const post=(e:RoomEvent)=>bus.postMessage({...e,seq:++seq.current});send.current=guardDeparted<RoomEvent>(()=>gone,post);setConnected(true);setStatus('Local preview · same browser only');announce();
    // A closed or reloaded tab never runs React cleanup: say goodbye on pagehide so others see the departure at once,
    // and tell others when this tab is hidden so a throttled background tab shows as away instead of flickering out.
    // Browsers fire visibilitychange after pagehide while unloading: once gone, say nothing more until restored.
-   const goodbye=()=>{if(gone)return;gone=true;send.current?.({kind:'leave',id})};const back=(e:PageTransitionEvent)=>{if(e.persisted){gone=false;announce()}};const visibility=()=>announce();
+   // The guard is on the transport, so look, position, chat, gesture, voice and a second leave from React cleanup
+   // are silenced too, and incoming events are ignored. The microphone and peer connection are released at goodbye
+   // (the leave tells the other side to end its call); a restore brings back presence only, never a call.
+   const goodbye=()=>{if(gone)return;stopVoice(false);gone=true;post({kind:'leave',id})};const back=(e:PageTransitionEvent)=>{if(e.persisted){gone=false;announce()}};const visibility=()=>announce();
    window.addEventListener('pagehide',goodbye);window.addEventListener('pageshow',back);document.addEventListener('visibilitychange',visibility);
    cleanup=()=>{window.removeEventListener('pagehide',goodbye);window.removeEventListener('pageshow',back);document.removeEventListener('visibilitychange',visibility);bus.close()};
   }
@@ -104,10 +107,10 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
  },[room,enabled,online,uid,id,alias]);
  useEffect(()=>{if(!send.current)return;const now=Date.now();if(shouldAnnounce(now,lastSent.current,lastPos.current,position)){lastSent.current=now;lastPos.current={...position};send.current({kind:'position',id,name:alias,...position,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})}},[position.x,position.z,alias,id]);
  // Announce a look change at once so others see the approved look the traveler actually loaded.
- useEffect(()=>{if(send.current)send.current({kind:'position',id,name:alias,...latest.current,...(look?{look}:{})})},[look,alias,id]);
- function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;lastChat.current=Date.now();const mid=crypto.randomUUID();send.current({kind:'chat',id,mid,text:clean,scope});setLines(v=>[...v,{id:mid,from:id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}
+ useEffect(()=>{if(send.current)send.current({kind:'position',id,name:alias,...latest.current,...(look?{look}:{}),...(document.hidden?{away:true}:{})})},[look,alias,id]);
+ function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;const mid=crypto.randomUUID();if(!send.current({kind:'chat',id,mid,text:clean,scope}))return false;lastChat.current=Date.now();setLines(v=>[...v,{id:mid,from:id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}
  function block(other:string){blocks.current=[...blocks.current,other];setBlocked(blocks.current);setPeers(v=>v.filter(p=>p.id!==other));peersRef.current=peersRef.current.filter(p=>p.id!==other);setLines(v=>v.filter(l=>l.from!==other));if(target.current===other||pending.current===other)stopVoice()}
- function gesture(name:GestureName){if(!send.current||Date.now()-lastGesture.current<1200)return false;lastGesture.current=Date.now();send.current({kind:'gesture',id,gesture:name});setMyGesture({name,at:Date.now()});return true}
+ function gesture(name:GestureName){if(!send.current||Date.now()-lastGesture.current<1200)return false;if(!send.current({kind:'gesture',id,gesture:name}))return false;lastGesture.current=Date.now();setMyGesture({name,at:Date.now()});return true}
  function mutePeer(other:string){const next=mutedRef.current.includes(other)?mutedRef.current.filter(x=>x!==other):[...mutedRef.current,other];mutedRef.current=next;setMutedPeers(next);if(audio.current&&(target.current===other))audio.current.muted=next.includes(other)}
  function toggleMute(){const tracks=stream.current?.getAudioTracks();if(!tracks?.length)return;const next=tracks.some(t=>t.enabled);tracks.forEach(t=>{t.enabled=!next});setMuted(next)}
  if(online)return remote;

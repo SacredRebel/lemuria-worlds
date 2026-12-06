@@ -64,7 +64,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  // Keep the local room transport running while the offscreen 3D canvas rests.
  const sceneHost=useRef<HTMLDivElement>(null);const circlePanel=useRef<HTMLElement>(null);const [sceneVisible,setSceneVisible]=useState(true);
  useEffect(()=>{const host=sceneHost.current;if(!host)return;let intersects=true;const update=()=>setSceneVisible(intersects&&!document.hidden);const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{intersects=entries[0]?.isIntersecting??true;update()});observer?.observe(host);document.addEventListener('visibilitychange',update);update();return()=>{observer?.disconnect();document.removeEventListener('visibilitychange',update)}},[]);
- const {completed, advance, storageAvailable}=useVillageStewardship();const districts=m.districts??[];const destination=districts.find(district=>district.id===villageTasks[completed]?.district);const orchard=districts.find(district=>district.id==='orchard');
+ const {completed, advance, storageAvailable}=useVillageStewardship(session?.user.id??'guest');const districts=m.districts??[];const destination=districts.find(district=>district.id===villageTasks[completed]?.district);const orchard=districts.find(district=>district.id==='orchard');
  // Roofs over the explorer (e.g. the temple when meditating or on the orchard bench under its eave) are cut away.
  const roofCut=xr?'':(m.cutaways??[]).filter(c=>Math.hypot(displayed.x-c.x,displayed.z-c.z)<c.r+.6).flatMap(c=>c.materials).join('|');
  // Journey chapter 2 (Discovery): districts reached on foot are saved to the existing campaign.

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { playgroundHome } from '../../plugs/missions';
 import { Button } from '../../shared/ui/button';
 import type { Point, VillageDistrict } from './sanctuary';
+import { readStewardship, writeStewardship } from './stewardship-progress';
 
 export const villageTasks = [
   { district: 'homesteads', action: 'Collect a seed' },
@@ -12,30 +13,23 @@ export const villageTasks = [
   { district: 'orchard', action: 'Water the seed' },
 ] as const;
 
-const storageKey = 'lemuria:village-stewardship:v1';
-/** Whether the orchard route has been finished in this browser. */
-export function orchardComplete() {
-  try { return Number(localStorage.getItem(storageKey)) === villageTasks.length; } catch { return false; }
+/** Whether this account (or the guest) has finished the orchard route on this device. */
+export function orchardComplete(scope: string) {
+  try { return readStewardship(localStorage, scope, villageTasks.length) === villageTasks.length; } catch { return false; }
 }
 export const plantingStage = villageTasks.findIndex(task => task.action === 'Plant the seed') + 1;
 
-export function useVillageStewardship() {
+/** `scope` is the signed-in account id or 'guest'. The caller remounts on account change (Journey is keyed by it). */
+export function useVillageStewardship(scope: string) {
   const [completed, setCompleted] = useState(() => {
-    try {
-      const saved = Number(localStorage.getItem(storageKey));
-      return Number.isInteger(saved) && saved >= 0 && saved <= villageTasks.length ? saved : 0;
-    } catch {
-      return 0;
-    }
+    try { return readStewardship(localStorage, scope, villageTasks.length); } catch { return 0; }
   });
   const [storageAvailable, setStorageAvailable] = useState(true);
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, String(completed));
-    } catch {
-      setStorageAvailable(false); // the route can still be finished
-    }
-  }, [completed]);
+    let ok = false;
+    try { ok = writeStewardship(localStorage, scope, completed); } catch { /* storage blocked */ }
+    if (!ok) setStorageAvailable(false); // the route can still be finished
+  }, [completed, scope]);
 
   return { completed, storageAvailable, advance: () => setCompleted(current => current === completed
     ? Math.min(current + 1, villageTasks.length)

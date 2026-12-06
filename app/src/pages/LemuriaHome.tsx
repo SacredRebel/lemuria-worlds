@@ -23,7 +23,8 @@ export default function LemuriaHome() {
         <h1 className="mt-2 text-3xl font-semibold sm:text-5xl">Enter the worlds of Lemuria</h1>
         <p className="mt-3 max-w-2xl">Explore fictional regenerative worlds with your traveler, learn together, and find real missions on Playground. Black Mountain Ranch appears only as a proposal: not surveyed, acquired or entitled.</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link to="/sanctuary" className="rounded-full bg-[#d5c38c] px-5 py-2 font-medium text-[#102d28]">Enter the Sanctuary</Link>
+          {/* The canonical entry (issue #8): the arrival screen picks the traveler and offers Resume Journey. */}
+          <Link to="/portal" className="rounded-full bg-[#d5c38c] px-5 py-2 font-medium text-[#102d28]">Enter Lemuria</Link>
           <a href={website} className="rounded-full border border-white/40 px-5 py-2">About Lemuria</a>
         </div>
       </header>

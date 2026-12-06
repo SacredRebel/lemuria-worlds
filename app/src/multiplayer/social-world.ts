@@ -81,6 +81,15 @@ export function prunePeers(peers:Peer[],now:number):Peer[]{return peers.filter(p
  * Per-sender ordering: accept an event only if its sequence number is newer than the last one seen from that sender.
  * Events without a sequence (older clients) are accepted. The table is bounded; a forgotten sender starts afresh.
  */
+/**
+ * A departed tab (pagehide) must go silent: position, look, chat, gesture, voice and a repeated leave are all dropped
+ * after the goodbye, whichever code path sends them. The goodbye itself goes out once, directly, before this closes.
+ * Returns whether the event was sent, so callers never echo a chat or gesture locally that nobody received.
+ */
+export function guardDeparted<E>(isGone: () => boolean, post: (e: E) => void) {
+  return (e: E): boolean => { if (isGone()) return false; post(e); return true; };
+}
+
 export function createSequenceGuard(limit=256){
  const last=new Map<string,number>();
  return {
