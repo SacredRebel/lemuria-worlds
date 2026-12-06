@@ -82,11 +82,12 @@ export function prunePeers(peers:Peer[],now:number):Peer[]{return peers.filter(p
  * Events without a sequence (older clients) are accepted. The table is bounded; a forgotten sender starts afresh.
  */
 /**
- * A departed tab (pagehide) must go silent: position, look, chat, gesture and voice signals are all dropped after the
- * goodbye, whichever code path sends them. Only `leave` still passes, so React cleanup can repeat the departure.
+ * A departed tab (pagehide) must go silent: position, look, chat, gesture, voice and a repeated leave are all dropped
+ * after the goodbye, whichever code path sends them. The goodbye itself goes out once, directly, before this closes.
+ * Returns whether the event was sent, so callers never echo a chat or gesture locally that nobody received.
  */
-export function guardDeparted<E extends {kind: string}>(isGone: () => boolean, post: (e: E) => void) {
-  return (e: E) => { if (isGone() && e.kind !== 'leave') return; post(e); };
+export function guardDeparted<E>(isGone: () => boolean, post: (e: E) => void) {
+  return (e: E): boolean => { if (isGone()) return false; post(e); return true; };
 }
 
 export function createSequenceGuard(limit=256){

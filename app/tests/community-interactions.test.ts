@@ -105,17 +105,17 @@ describe('voice signals that overtake the sender announcement', () => {
 });
 
 describe('Community Circle departure (issue #22 review of L-06)', () => {
-  it('drops every non-leave event once the tab has said goodbye, and resumes when restored', () => {
+  it('sends nothing once the tab has said goodbye, reports the drop, and resumes when restored', () => {
     let gone = false;
     const sent: string[] = [];
-    const send = guardDeparted<{kind: string}>(() => gone, e => sent.push(e.kind));
-    send({kind: 'position'});
-    gone = true;
-    for (const kind of ['position', 'chat', 'gesture', 'voice']) send({kind});
-    send({kind: 'leave'});
-    expect(sent).toEqual(['position', 'leave']);
+    const post = (e: {kind: string}) => sent.push(e.kind);
+    const send = guardDeparted<{kind: string}>(() => gone, post);
+    expect(send({kind: 'position'})).toBe(true);
+    gone = true; post({kind: 'leave'});              // goodbye: the one leave goes out directly
+    for (const kind of ['position', 'chat', 'gesture', 'voice', 'leave']) expect(send({kind})).toBe(false);
+    expect(sent).toEqual(['position', 'leave']);    // React cleanup's leave is not repeated
     gone = false;
-    send({kind: 'position'});
+    expect(send({kind: 'position'})).toBe(true);
     expect(sent).toEqual(['position', 'leave', 'position']);
   });
 });
