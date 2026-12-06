@@ -697,6 +697,7 @@ try {
         await page.getByRole('button', {name: 'Sit at the orchard bench', exact: true}).waitFor({timeout: 60000});
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
         await page.getByRole('button', {name: 'Sit at the orchard bench', exact: true}).click();
+        record.restStep = 'sit';
         await gait.filter({hasText: 'Sitting'}).waitFor({timeout: 5000});
         await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Sit', null, {timeout: 10000});
         await canvas.screenshot({path: join(out, tag + '-village-sitting.png')});
@@ -704,12 +705,15 @@ try {
         const meditate = page.getByRole('button', {name: 'Meditate at a meditation cushion in the Sanctuary', exact: true});
         await meditate.waitFor({timeout: 60000});
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
+        record.restStep = 'meditate';
         await meditate.click();
         await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Meditation', null, {timeout: 10000});
         await canvas.screenshot({path: join(out, tag + '-village-meditating.png')});
+        record.restStep = 'wave';
         await page.getByRole('button', {name: 'Wave', exact: true}).click();
         await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Wave', null, {timeout: 10000});
         record.rest = {sat: true, meditated: true, waved: true};
+        delete record.restStep;
         await checkOverflow(page, label);
         await page.screenshot({path: join(out, tag + '-village-page.png'), fullPage: mobile});
       }
