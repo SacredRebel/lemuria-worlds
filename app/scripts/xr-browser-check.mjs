@@ -85,12 +85,23 @@ async function exitXR(page) {
   await page.waitForSelector('[data-xr-state="idle"]', {timeout: 10000});
 }
 const statusText = (page) => trackingStatus(page).textContent();
+// The status must change within the longer of `timeout` and 6 XR frames: under software rendering a mocked
+// stereo session over the full village can take seconds per frame, and the app reacts on its next XR frame.
 async function waitStatus(page, re, timeout = 5000) {
+  await page.evaluate(() => { window.__statusWait = undefined; });
   try {
-    await page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[aria-label="Immersive tracking status"]')?.textContent ?? ''), re.source, {timeout});
-  } catch {
+    await page.waitForFunction(({src, timeout}) => {
+      const w = window, now = performance.now(), frames = w.__xr?.log.frames ?? 0;
+      w.__statusWait ??= {src, start: now, frames};
+      if (w.__statusWait.src !== src) w.__statusWait = {src, start: now, frames};
+      if (new RegExp(src).test(document.querySelector('[aria-label="Immersive tracking status"]')?.textContent ?? '')) { w.__statusWait = undefined; return true; }
+      if (now - w.__statusWait.start > timeout && frames - w.__statusWait.frames >= 6) throw new Error('status did not change within ' + timeout + ' ms and 6 XR frames (' + Math.round((now - w.__statusWait.start) / Math.max(1, frames - w.__statusWait.frames)) + ' ms per XR frame)');
+      return false;
+    }, {src: re.source, timeout}, {timeout: 120000, polling: 100});
+  } catch (e) {
     const actual = await page.evaluate(() => document.querySelector('[aria-label="Immersive tracking status"]')?.textContent ?? '(no status element)');
-    throw new Error(`status did not match ${re} within ${timeout} ms; it reads: "${actual}"`);
+    const detail = String(e instanceof Error ? e.message : e).split('\n').find(l => l.includes('XR frame')) ?? '';
+    throw new Error(`status did not match ${re} within ${timeout} ms; it reads: "${actual}"${detail ? ' (' + detail.trim() + ')' : ''}`);
   }
 }
 // Arms the status wait before the action, so a briefly held one-off message cannot be missed on a slow renderer.

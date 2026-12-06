@@ -13,7 +13,9 @@ describe('Sanctuary arrival camera and the oak canopy ring',()=>{
   const {sevenWorlds,xrManifest,canWalk}=await import('../src/worlds/seven-worlds/seven-worlds');
   const w=sevenWorlds.find(v=>v.id==='lemurian-sanctuary')!,m=xrManifest(w),offset={x:7,z:10};
   const canopies=m.cameraOccluders??[];
-  expect(canopies).toHaveLength(38);
+  // The outer ring draws 38 oaks; the 6 whose trunk is within 3.6 m of a village structure are not
+  // emitted (W-04: their canopy would pierce a roof), leaving 32. Village shade trees are smaller (r < 3).
+  expect(canopies.filter(o=>o.kind==='circle'&&o.r>=3).length).toBe(32);
   expect(c(m.spawn,offset,m.colliders)).toBe(1);
   const safe=c(m.spawn,offset,[...m.colliders,...canopies]);
   expect(safe).toBeGreaterThan(0);expect(safe).toBeLessThan(1);
