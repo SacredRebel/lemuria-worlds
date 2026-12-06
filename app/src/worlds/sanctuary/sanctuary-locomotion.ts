@@ -9,7 +9,7 @@ export const RUN_SPEED = 4.6;    // m/s, a light jog
 export const ACCELERATION = 9;   // m/s^2 when speeding up or turning
 export const DECELERATION = 14;  // m/s^2 when releasing input: stops within ~0.2 m from a walk
 export const MAX_STEP = 0.1;     // s; a stall longer than MAX_FRAME (tab switch, GC pause) advances only this much, never teleports
-export const MAX_FRAME = 0.4;    // s; slower frames than this are treated as a stall, faster ones are real play
+export const MAX_FRAME = 2.5;    // s; longer frames are a stall and advance only MAX_STEP (the scene also resets its clock when the tab hides or loses focus)
 export const SLICE = 1 / 30;     // s; slow frames (3-5 fps phones, software rendering) are integrated in slices this long
 
 export type Gait = 'idle' | 'walk' | 'run';
@@ -148,4 +148,12 @@ class MinHeap {
     }
     return top;
   }
+}
+
+/** Seconds a pad press overlapped the frame (prev, t], in ms timestamps. A press made and released
+ * between two slow frames still counts in full; prev = 0 means the first frame (no elapsed time). */
+export function heldSeconds(press: {since: number; until?: number}, prev: number, t: number): number {
+  if (!prev || t <= prev) return 0;
+  const from = Math.max(press.since, prev), to = press.until === undefined ? t : Math.min(t, press.until);
+  return Math.min((t - prev) / 1000, Math.max(0, (to - from) / 1000));
 }

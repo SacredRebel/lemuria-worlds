@@ -1479,13 +1479,25 @@
   },
   "stats": {
     "triangles": 46960,
-    "meshPrimitives": 18,
-    "drawCalls": 18,
+    "meshPrimitives": 20,
+    "drawCalls": 20,
     "vertices": 82438,
     "indexed": true,
     "bufferBytes": 3011036,
     "embeddedTextures": 24,
     "textureResolution": 128
   },
-  "license": "Original procedural project geometry; no third-party assets"
+  "license": "Original procedural project geometry; no third-party assets",
+  "cutaways": [
+    {
+      "id": "temple-roof",
+      "materials": [
+        "Temple roof cedar",
+        "Temple ceiling cedar"
+      ],
+      "x": 0,
+      "z": -13,
+      "r": 7.6
+    }
+  ]
 }

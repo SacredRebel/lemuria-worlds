@@ -122,3 +122,15 @@ describe('frame-rate independence', () => {
     expect(gap).toBeLessThanOrEqual(2.2 * MAX_STEP + 1e-9);
   });
 });
+
+describe('hold-to-move timing', () => {
+  it('counts a press held across or entirely between slow frames, and never more than the frame', async () => {
+    const {heldSeconds} = await import('../src/worlds/sanctuary/sanctuary-locomotion');
+    expect(heldSeconds({since: 1100, until: 2300}, 1000, 3000)).toBeCloseTo(1.2, 5); // pressed and released between frames
+    expect(heldSeconds({since: 1100}, 1000, 1500)).toBeCloseTo(0.4, 5);               // still held
+    expect(heldSeconds({since: 500}, 1000, 1500)).toBeCloseTo(0.5, 5);                // held from an earlier frame
+    expect(heldSeconds({since: 1100, until: 1350}, 1200, 2000)).toBeCloseTo(0.15, 5); // tap ends mid-frame
+    expect(heldSeconds({since: 1100}, 0, 1500)).toBe(0);                              // first frame
+    expect(heldSeconds({since: 3000}, 1000, 1500)).toBe(0);                           // not yet pressed
+  });
+});

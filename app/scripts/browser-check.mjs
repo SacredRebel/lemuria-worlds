@@ -524,6 +524,10 @@ try {
       const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
       const pos = () => canvas.evaluate(el => ({x: Number(el.dataset.renderedX), z: Number(el.dataset.renderedZ), clip: el.dataset.renderedClip}));
       const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      // Under software rendering (frames up to ~1 s) the first frame after a release can land after "Standing" is
+      // read: wait three real animation frames, then until the rendered position is still for three checks in a row.
+      const frames = (n) => page.evaluate(n => new Promise(done => { let k = 0; const tick = () => (++k >= n ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), n);
+      const settled = async () => { await frames(3); let a = await pos(), still = 0; for (let i = 0; i < 80 && still < 3; i++) { await page.waitForTimeout(300); const b = await pos(); still = dist(a, b) < 1e-3 ? still + 1 : 0; a = b; } return a; };
       await page.waitForTimeout(1500);
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
@@ -554,15 +558,14 @@ try {
         const south = page.getByRole('button', {name: 'Move south', exact: true});
         await south.scrollIntoViewIfNeeded();
         const box = await south.boundingBox();
-        const holdStart = await pos();
+        const holdStart = await settled();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
         await page.waitForTimeout(1200); await page.mouse.up();
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
-        const holdEnd = await pos();
+        const holdEnd = await settled();
         await south.click();
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
-        await page.waitForTimeout(400);
-        const tapEnd = await pos();
+        const tapEnd = await settled();
         record.touchPad = {holdMeters: Number(dist(holdStart, holdEnd).toFixed(2)), tapMeters: Number(dist(holdEnd, tapEnd).toFixed(2))};
         assert.ok(record.touchPad.holdMeters > 1.2, tag + ' holding a direction did not keep walking');
         assert.ok(record.touchPad.tapMeters > .15 && record.touchPad.tapMeters < 1.2, tag + ' a quick tap should take one short step');
@@ -573,7 +576,8 @@ try {
           const place = (await guide.textContent()).replace('Guide me to ', '');
           const start = await pos(), t = Date.now();
           await guide.click();
-          await page.getByLabel('Grow the community orchard').getByText(new RegExp('You.re at ' + escape(place) + '\\.')).waitFor({timeout: 60000});
+          // The orchard step's own status (the Village guide separately names the nearest district).
+          await page.getByLabel('Orchard step status').filter({hasText: new RegExp('^At ' + escape(place) + ': ready to ')}).waitFor({timeout: 60000});
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
           const end = await pos();
           if (!record.quest.some(q => q.place === place)) await canvas.screenshot({path: join(out, tag + '-village-' + place.toLowerCase().replace(/[^a-z]+/g, '-') + '.png')});
