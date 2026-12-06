@@ -124,9 +124,12 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
    setSprint(running);setWorldAction('Idle');if(sanctuary)setJourney(j=>j.moved?j:{...j,moved:true});
    setPosition(p=>sanctuary?moveInSanctuary(p,direction[1],direction[2],running?1.65:1):moveInWorld(p,direction[1],direction[2]));
   }
-  const up=(e:KeyboardEvent)=>heldKeys.current.delete(e.key.toLowerCase());const clear=()=>heldKeys.current.clear();
-  window.addEventListener('keydown',key);window.addEventListener('keyup',up);window.addEventListener('blur',clear);
-  return()=>{clear();window.removeEventListener('keydown',key);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)};
+  const up=(e:KeyboardEvent)=>heldKeys.current.delete(e.key.toLowerCase());const clear=()=>{heldKeys.current.clear();setSprint(false)};
+  // Phones switching apps fire visibilitychange/pagehide, often with no window blur (always so inside a frame), so a
+  // key held at that moment would otherwise be treated as still held on return. Same recovery as the Sanctuary walker.
+  const visibility=()=>{if(document.hidden)clear()};
+  window.addEventListener('keydown',key);window.addEventListener('keyup',up);window.addEventListener('blur',clear);window.addEventListener('pagehide',clear);document.addEventListener('visibilitychange',visibility);
+  return()=>{clear();window.removeEventListener('keydown',key);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);window.removeEventListener('pagehide',clear);document.removeEventListener('visibilitychange',visibility)};
  },[active,xr,activeActivity,sanctuary,shared,online]);
 
  useEffect(()=>{
