@@ -58,7 +58,7 @@ export function VillageStewardship({ completed, advance, destination, position }
       <p className="mt-1 text-sm text-muted-foreground">Village practice · Progress saved in this browser</p>
       {task && destination ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-sm" aria-live="polite">{inRange ? `You’re at ${destination.label}.` : `Walk to the green marker at ${destination.label}.`}</p>
+          <p className="text-sm" aria-live="polite" aria-label="Orchard step status">{inRange ? `At ${destination.label}: ready to ${task.action.toLowerCase()}.` : `Walk to the green marker at ${destination.label}.`}</p>
           <Button disabled={!inRange} onClick={advance}>{task.action}</Button>
         </div>
       ) : !task && <p className="mt-3 text-sm font-medium" role="status">Your orchard sapling has been planted and watered.</p>}
