@@ -37,13 +37,22 @@ function text(v: unknown, max: number): string | 'missing' | 'invalid' {
 const formats = ['online', 'in_world', 'in_person'] as const;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** ISO-8601 with an explicit zone (Z or ±hh:mm). A timestamp without one is read as local time, so it is refused. */
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})$/;
-/** Sortable instant with sub-millisecond digits kept, since PostgreSQL sends microseconds and Date drops them. */
+const ISO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(?:Z|[+-](\d{2}):?(\d{2}))$/;
+const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+/**
+ * Sortable instant with sub-millisecond digits kept, since PostgreSQL sends microseconds and Date drops them.
+ * Calendar fields are range-checked first: Date.parse rolls 2026-02-30 over to 2 March and T24:00 to the next day,
+ * and PostgreSQL never sends either, so they are refused rather than shown as a different time.
+ */
 function instant(s: string): [number, number] | null {
-  if (!ISO.test(s)) return null;
+  const m = ISO.exec(s);
+  if (!m) return null;
+  const [y, mo, d, h, mi, se = 0, oh = 0, om = 0] = [m[1], m[2], m[3], m[4], m[5], m[6], m[8], m[9]].map(v => (v === undefined ? undefined : Number(v)));
+  const days = [31, leap(y!) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo! - 1];
+  if (!days || d! < 1 || d! > days || h! > 23 || mi! > 59 || se! > 59 || oh! > 15 || om! > 59) return null;
   const ms = Date.parse(s);
   if (!Number.isFinite(ms)) return null;
-  const frac = /\.(\d+)/.exec(s)?.[1] ?? '';
+  const frac = m[7] ?? '';
   return [ms, Number((frac.slice(3) + '000000').slice(0, 6))];
 }
 const cmp = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1] - b[1];

@@ -26,6 +26,15 @@ describe('community events parser: strict contract (issue #18)', () => {
     expect(await parse([ev({startsAt: '2026-12-10', endsAt: '2026-12-11'})])).toEqual([]);
     expect(await parse([ev({startsAt: '2026-12-10T18:00:00+00:00', endsAt: '2026-12-10T19:00:00.123456+00:00'})])).toHaveLength(1);
   });
+  it('refuses impossible calendar times instead of rolling them over', async () => {
+    for (const startsAt of ['2026-12-31T24:00:00Z', '2026-12-10T18:60:00Z', '2026-13-01T18:00:00Z', '2026-12-00T18:00:00Z'])
+      expect(await parse([ev({startsAt})])).toEqual([]);
+    expect(await parse([ev({startsAt: '2027-02-29T18:00:00Z', endsAt: '2027-03-01T19:00:00Z'})])).toEqual([]);
+    expect(await parse([ev({startsAt: '2026-12-10T18:00:00Z', endsAt: '2026-12-31T25:00:00Z'})])).toEqual([]);
+    expect(await parse([ev({startsAt: '2026-12-10T18:00:00+16:00'})])).toEqual([]);
+    expect(await parse([ev({startsAt: '2028-02-29T18:00:00Z', endsAt: '2028-02-29T19:00:00Z'})])).toHaveLength(1);
+    expect(await parse([ev({startsAt: '2026-12-10T18:00:00-08:00', endsAt: '2026-12-10T19:00:00-0800'})])).toHaveLength(1);
+  });
   it('orders tied starts by id, and keeps microsecond order', async () => {
     const rows = await parse([ev({id: 'b'}), ev({id: 'a'}), ev({id: 'c', startsAt: '2026-12-10T17:59:59.999002Z'}),
       ev({id: 'd', startsAt: '2026-12-10T17:59:59.999001Z'})]);

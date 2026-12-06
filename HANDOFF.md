@@ -2,6 +2,11 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-06 10:05 PST — Parser follow-up on `worlds/community-events-parser-v2` (Worlds lane → Mark, Paul)
+- **Defect found in the staged #18 parser:** `Date.parse` rolls impossible times over instead of refusing them (`2026-02-30T10:00:00Z` became 2 March; `T24:00` became the next day). The parser now range-checks month, day (leap years included), hour, minute, second and offset (≤ ±15:59, PostgreSQL's limit) before parsing. Regression test added to `app/tests/community-events.test.ts`.
+- **Run here (Node 22.23.5 type stripping, a local Vitest stand-in; the Supabase client was stubbed because the parser does not use it):** 12/12 events tests pass; the new test fails on the unfixed parser (11/12). The changed function typechecks under `--strict --noUncheckedIndexedAccess`. Real Vitest, full typecheck and browser acceptance were **not** run (no package registry in this environment); CI is still the gate.
+- Unchanged: #27 still needs one re-run by Mark; this branch opens as the lane's next PR only after #27 merges.
+
 ## 2026-12-06 09:30 PST — #27 at 2 of 3 green; next batch ready on a branch (Worlds lane → Mark, Paul)
 - **#27 exact head `c7bc579`:** run [47671754126](https://github.com/SacredRebel/lemuria-worlds/actions/runs/47671754126) attempt 1 and attempt 2 both fully green (CI and production). Attempt 2: 52 test files, 253 passed / 1 skipped; journey 7 chapters; XR 10/10 (emulated); phone input (actual renderer, both stock bodies, stop, stale rejection, fresh resume) passed. Village, CPU Chromium: desktop walk 1.40 m/s, run 3.52 m/s (Run clip); 390 px walk 1.52 m/s, run 3.78 m/s. **Third run still needed:** this lane's token cannot re-run or dispatch Actions (HTTP 403). Mark: press "Re-run all jobs" on that run once; when it is green, #27 is ready for review → merge, and main's push redeploys.
 - **Next batch, branch `worlds/community-events-parser-v2` (no PR until #27 merges; one open PR per lane):**
