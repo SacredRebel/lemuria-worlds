@@ -122,9 +122,20 @@ function watchFrameStats() {
   const tick = t => { if (last) { s.frames.push(t - last); s.perFrame.push([s.calls, s.tris]); } last = t; s.calls = 0; s.tris = 0; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
-async function measure(page, ms) {
+async function measure(page, ms, rendered = false) {
   await page.evaluate(() => { const s = window.__lemuriaPerf; s.frames.length = 0; s.perFrame.length = 0; });
-  await page.waitForTimeout(ms);
+  if (rendered) {
+    // A Node timer can expire before the software renderer has processed input. Sample
+    // completed animation intervals instead, excluding the first (partly pre-input) interval.
+    // Match the Sanctuary's stall policy: >2.5 s advances only 100 ms of simulation.
+    // The deadline is independent of distance; a stationary or slow walker must still fail.
+    await page.waitForFunction(duration => {
+      const f = window.__lemuriaPerf.frames;
+      return f.length >= 2 && f.slice(1).reduce((total, dt) => total + (dt > 2500 ? 100 : dt), 0) >= duration;
+    }, ms, {timeout: 20000});
+  } else {
+    await page.waitForTimeout(ms); // wall-clock performance probe, not an interaction readiness check
+  }
   return page.evaluate(() => {
     const s = window.__lemuriaPerf, f = [...s.frames].sort((a, b) => a - b), at = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null;
     const calls = s.perFrame.map(v => v[0]).sort((a, b) => a - b), tris = s.perFrame.map(v => v[1]).sort((a, b) => a - b);
@@ -605,14 +616,24 @@ try {
       // read: wait three real animation frames, then until the rendered position is still for three checks in a row.
       const frames = (n) => page.evaluate(n => new Promise(done => { let k = 0; const tick = () => (++k >= n ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), n);
       const settled = async () => { await frames(3); let a = await pos(), still = 0; for (let i = 0; i < 80 && still < 3; i++) { await page.waitForTimeout(300); const b = await pos(); still = dist(a, b) < 1e-3 ? still + 1 : 0; a = b; } return a; };
-      await page.waitForTimeout(1500);
+      await page.bringToFront();
+      await canvas.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => {
+        const d = document.querySelector('canvas')?.dataset;
+        return d?.renderedX !== undefined && d?.renderedZ !== undefined &&
+          Number.isFinite(Number(d.renderedX)) && Number.isFinite(Number(d.renderedZ)) && d.renderedClip === 'Idle';
+      }, null, {timeout: 30000});
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
       const before = await pos();
+      let walking, afterWalk;
       await page.keyboard.down('w');
-      const walking = await measure(page, 1500);
-      const afterWalk = await pos();
-      await page.keyboard.up('w');
+      try {
+        walking = await measure(page, 1500, true);
+        afterWalk = await pos();
+      } finally {
+        await page.keyboard.up('w');
+      }
       results.performance.push({tag, phase: 'walking', ...walking});
       record.keyboardWalk = {meters: Number(dist(before, afterWalk).toFixed(2))};
       // Deployed main before this change is frame-coupled under software rendering (PR production runs, where
@@ -621,13 +642,18 @@ try {
       if (villageFeatures) {
         const gait = page.getByTestId('explorer-gait');
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
-        const runStart = await pos();
-        await page.keyboard.down('Shift'); await page.keyboard.down('w');
-        await gait.filter({hasText: 'Running'}).waitFor({timeout: 5000});
-        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Run', null, {timeout: 5000});
-        await page.waitForTimeout(1200);
-        const runEnd = await pos();
-        await page.keyboard.up('w'); await page.keyboard.up('Shift');
+        const runStart = await settled();
+        let runEnd;
+        await page.keyboard.down('Shift');
+        try {
+          await page.keyboard.down('w');
+          await gait.filter({hasText: 'Running'}).waitFor({timeout: 5000});
+          await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Run', null, {timeout: 5000});
+          await measure(page, 1200, true);
+          runEnd = await pos();
+        } finally {
+          await page.keyboard.up('w'); await page.keyboard.up('Shift');
+        }
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
         record.run = {meters: Number(dist(runStart, runEnd).toFixed(2)), clip: 'Run'};
         assert.ok(record.run.meters > record.keyboardWalk.meters, tag + ' running must cover more ground than walking');
@@ -986,7 +1012,9 @@ try {
       navigator.mediaDevices.getUserMedia = async (c) => {
         window.__micRequests++;
         if (window.__micMode === 'deny') throw new DOMException('Simulated denial', 'NotAllowedError');
-        if (window.__micMode === 'delay') await new Promise(r => setTimeout(r, 3000));
+        // The test releases this barrier only after the user cancels a genuinely pending
+        // request; runner slowness cannot accidentally resolve the request before cancellation.
+        if (window.__micMode === 'delay') await new Promise(r => { window.__releaseMic = r; });
         const s = await real(c); window.__mics.push(s); return s;
       };
     });
@@ -1007,7 +1035,22 @@ try {
         await click(page, panel(page).getByRole('button', {name: 'People', exact: true}));
       }
       const [a, b] = pages;
-      const invite = async () => { await click(a, panel(a).getByRole('button', {name: 'Voice invite'}).first()); await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'})); };
+      const invite = async () => {
+        // Receiving an invite requires the sender to exist in the recipient's nearby roster.
+        // Wait for both connected views and for the previous call's cleanup, not just A's button.
+        for (const page of [b, a]) {
+          await page.bringToFront();
+          await status(page, 'Local preview · same browser only');
+          await panel(page).getByRole('button', {name: 'People', exact: true, pressed: true}).waitFor({timeout: 30000});
+          await status(page, '1 nearby · 1 in this room');
+          await panel(page).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}).waitFor({timeout: 30000});
+        }
+        await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
+        await status(a, 'Invitation sent; waiting for consent');
+        await b.bringToFront();
+        await status(b, 'Voice invitation');
+        await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'}));
+      };
       // 1. Consent on both ends, connect, mute/unmute, end.
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
       assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
@@ -1037,7 +1080,12 @@ try {
       // 3. Cancel while permission is pending: the late microphone is released at once.
       await b.evaluate(() => { window.__micMode = 'delay'; window.__mics = []; });
       await invite();
+      await b.waitForFunction(() => typeof window.__releaseMic === 'function', null, {timeout: 15000});
+      await status(b, 'Requesting microphone');
       await click(b, panel(b).getByRole('button', {name: 'End / decline voice'}));
+      await status(b, /^(Voice off|Call cancelled)$/);
+      await status(a, 'Voice off');
+      await b.evaluate(() => { const release = window.__releaseMic; delete window.__releaseMic; release(); });
       await b.waitForFunction(()=>window.__mics.length>0&&window.__mics.every(s=>s.getTracks().length>0&&s.getTracks().every(t=>t.readyState==='ended')),null,{timeout:15000});
       await status(b, /^(Voice off|Call cancelled)$/);
       voice.cancelledDuringPermission = true;
