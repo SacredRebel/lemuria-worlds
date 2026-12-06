@@ -109,8 +109,29 @@ export function createPendingChats(maxPerSender=4,maxSenders=16,ttlMs=3000){
  return {
   hold(sender:string,event:unknown,now:number){const list=(held.get(sender)??[]).filter(x=>now-x.at<ttlMs);if(list.length>=maxPerSender)return false;list.push({at:now,event});held.delete(sender);held.set(sender,list);if(held.size>maxSenders)held.delete(held.keys().next().value!);return true},
   release(sender:string,now:number):unknown[]{const list=held.get(sender)??[];held.delete(sender);return list.filter(x=>now-x.at<ttlMs).map(x=>x.event)},
+  /** Drop this sender's held events that match, in place: the rest keep their original arrival time (and so their expiry). */
+  discard(sender:string,matches:(event:unknown)=>boolean){const list=held.get(sender);if(!list)return;const keep=list.filter(x=>!matches(x.event));if(keep.length)held.set(sender,keep);else held.delete(sender)},
   clear(){held.clear()},
  };
+}
+
+type VoiceEvent=Extract<RoomEvent,{kind:'voice'}>;
+type PendingEvents=ReturnType<typeof createPendingChats>;
+function isHeldInvite(event:unknown):boolean{
+ if(typeof event!=='object'||event===null)return false;const e=event as {kind?:unknown;signal?:unknown};
+ return e.kind==='voice'&&typeof e.signal==='object'&&e.signal!==null&&(e.signal as {type?:unknown}).type==='invite';
+}
+/**
+ * Route a voice signal that may arrive before its sender's first position announcement.
+ * Signals addressed to another traveler are ignored here, so they can never fill this tab's held queue.
+ * An invite from a sender not yet in the roster is held; an end or decline cancels any invite still held from
+ * that sender, so a withdrawn invite is never shown when the sender is announced. Everything else is handled now.
+ */
+export function routeVoice(pending:PendingEvents,e:VoiceEvent,self:string,known:boolean,now:number):'dispatch'|'held'|'ignored'{
+ if(e.to!==self)return 'ignored';
+ if(e.signal.type==='end'||e.signal.type==='decline'){pending.discard(e.id,isHeldInvite);return 'dispatch'}
+ if(e.signal.type==='invite'&&!known)return pending.hold(e.id,e,now)?'held':'ignored';
+ return 'dispatch';
 }
 
 /** Lines from other travelers that arrived after the conversation was last open. */

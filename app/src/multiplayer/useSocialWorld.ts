@@ -4,7 +4,7 @@ import {localVoiceAllowed} from './online-gate';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
 import {shouldAnnounce,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
-import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
+import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,routeVoice,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
 import {useIdentity} from '../plugs/identity';
 
@@ -80,8 +80,8 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   else if(e.kind==='chat'){if(!peersRef.current.some(x=>x.id===e.id)){pendingChats.current.hold(e.id,e,Date.now());return}showChat(e)}
   // An invite can overtake its sender's first position announcement (the inviter saw this tab first): hold it
   // briefly, like early chat lines, and handle it when the sender is announced instead of dropping it silently.
-  else if(e.signal.type==='invite'&&!peersRef.current.some(x=>x.id===e.id)){pendingChats.current.hold(e.id,e,Date.now())}
-  else dispatchVoice(e)
+  // A cancel or decline that also arrives early withdraws the held invite (routeVoice).
+  else if(routeVoice(pendingChats.current,e,id,peersRef.current.some(x=>x.id===e.id),Date.now())==='dispatch')dispatchVoice(e)
  };
  function dispatchVoice(e:Extract<RoomEvent,{kind:'voice'}>){const handling=handleVoice(e);const token=generation.current;void handling.then(()=>{if(token===generation.current)setCanConnect(Boolean(offerRef.current))}).catch(()=>{if(token===generation.current)stopVoice()})}
  useEffect(()=>{
