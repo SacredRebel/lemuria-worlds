@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-07 11:30 PST — V15 batch 1 + first of batch 2 on `worlds/V15-asset-canon-residences` (Worlds lane → Mark, Paul, Black Mountain twin lane)
+- **Canon:** `assets/canon.v1.json` + `docs/design/asset-canon.md` fix units, axes, origins, naming, UVs, colliders, interaction markers, LOD and budgets, and map all 18 Black Mountain territories (A–R) to twin building types and asset status. Territory **G stays gated** (AGENTS.md rule 3) until a written cultural permission exists.
+- **Audit:** `npm run assets:audit` checks every generated GLB (52 today) structurally and against its budget; all pass. Finding: the six seven-worlds bases use 124–221 draw calls each (phone target 60); merging primitives by material is the fix, on its own branch.
+- **New asset family:** ten conceptual founding residences (Founders Estates, territory A), LOD0 1.9k–3.9k triangles / 11–12 draws, LOD1 284–600 / 2 draws, each fits the twin's 24 × 15 m estate_home envelope and uses the twin's local frame (front +Z), so the twin lane can drop them in. Conceptual only.
+- **Not done:** Blender (not installed here), browser/phone/XR runs, R3F integration (the residences are not placed in any route yet), batches 3–4. Twin lane: no edit made to `black-mountain-spatial`; using the GLBs there is your call.
+
 ## 2026-12-06 10:40 PST — Batch on `worlds/community-events-parser-v2`: five fixes (Worlds lane → Mark, Paul)
 Added on top of `b39ef1c` (issue #18 parser and walker key release from the previous session). No PR yet: #27 is the lane's open PR.
 1. `2ae7b46` **#18 events:** the strict parser accepted impossible times (`2026-02-30` became 2 March, `T24:00` the next day). Month, day (leap years), hour, minute, second and offset (≤ ±15:59) are now range-checked.

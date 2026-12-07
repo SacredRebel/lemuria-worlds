@@ -1,0 +1,56 @@
+{
+  "$comment": "Canonical asset library for Lemuria Worlds. Conventions and reasoning: docs/design/asset-canon.md. Checked by app/scripts/assets/audit-assets.mjs and app/tests/asset-canon.test.ts.",
+  "version": 1,
+  "conventions": {
+    "units": "metre",
+    "up": "+Y",
+    "front": "+Z (entry / approach side)",
+    "handedness": "right-handed (glTF 2.0)",
+    "origin": {"world": "world centre at grade", "building": "grade under the footprint centre", "module": "as authored for its world (kit modules keep their placed Sanctuary origin)"},
+    "naming": "kebab-case ids; file = <id>.glb; lower detail = <id>-lod1.glb; materials named by surface (rammed_earth, limestone, ...)",
+    "uv": "TEXCOORD_0 in metres (1 UV unit = 1 m) for tiling maps; required for new building assets",
+    "collision": "box colliders as node extras (interaction.colliders: [{min, max, kind}]); no render mesh used for collision",
+    "interaction": "node 'interaction' extras: markers.entry, markers.exit, markers.insideSpawn, doors[]",
+    "lod": "LOD0 full; LOD1 massing in one vertex-coloured opaque material plus glass (2 draw calls)",
+    "export": "binary glTF 2.0 (.glb), UTF-8 JSON chunk, float32 attributes; generated at build time, never committed (AGENTS.md rule 6)"
+  },
+  "budgets": {
+    "world": {"triangles": 50000, "drawCalls": 240, "bytes": 3200000, "maxExtent": 140, "phoneTarget": {"drawCalls": 60, "note": "not met by any seven-worlds base today; see asset-canon.md findings"}},
+    "world-layer": {"triangles": 18000, "drawCalls": 12, "bytes": 2200000, "maxExtent": 140},
+    "module": {"triangles": 15000, "drawCalls": 8, "bytes": 1500000, "maxExtent": 100},
+    "prop": {"triangles": 6000, "drawCalls": 80, "bytes": 1200000, "maxExtent": 10},
+    "building-lod0": {"triangles": 14000, "drawCalls": 14, "bytes": 1400000, "maxExtent": 40, "groundOrigin": true},
+    "building-lod1": {"triangles": 1600, "drawCalls": 2, "bytes": 140000, "maxExtent": 40, "groundOrigin": true}
+  },
+  "groups": [
+    {"id": "lemurian-sanctuary", "dir": "worlds/lemurian-sanctuary", "files": ["sanctuary"], "class": "world", "generator": "build-lemurian-sanctuary.mjs", "lod1": false},
+    {"id": "sanctuary-kit", "dir": "worlds/sanctuary-kit", "files": ["arrival-gate", "sanctuary-pavilion", "community-circle", "living-garden", "water-basin", "wisdom-gateway", "future-gateway", "oak-grove", "understory", "path-network"], "class": "module", "generator": "source-sanctuary-generator.mjs → rebuild-sanctuary-kit.mjs", "lod1": false},
+    {"id": "seven-worlds", "dir": "worlds/seven-worlds", "files": ["living-gardens", "water-sanctuary", "house-of-wisdom", "community-circle", "black-mountain-ranch", "future-earth"], "class": "world", "generator": "build-seven-worlds.mjs", "lod1": false},
+    {"id": "world-detail", "dir": "worlds/detail", "files": ["living-gardens", "water-sanctuary", "house-of-wisdom", "community-circle", "black-mountain-ranch", "future-earth"], "class": "world-layer", "generator": "build-world-detail.mjs", "lod1": false},
+    {"id": "landmarks", "dir": "worlds/landmarks", "files": ["lemurian-sanctuary", "living-gardens", "water-sanctuary", "house-of-wisdom", "community-circle", "black-mountain-ranch", "future-earth"], "class": "world-layer", "generator": "world-landmark-generator.mjs", "lod1": false},
+    {"id": "lemuria-props", "dir": "assets/lemuria", "files": ["temple-v1", "garden-v1"], "class": "prop", "generator": "generate-lemuria-assets.mjs", "lod1": false},
+    {"id": "founding-residences", "dir": "worlds/residences", "files": ["residence-01-oak-court", "residence-02-long-bench", "residence-03-twin-pavilions", "residence-04-hillside-terraces", "residence-05-butterfly-ridge", "residence-06-stone-tower", "residence-07-l-pergola", "residence-08-cloister", "residence-09-earth-berm", "residence-10-timber-loft"], "class": "building-lod0", "lod1Class": "building-lod1", "generator": "residence-family-generator.mjs", "lod1": true, "status": "conceptual"}
+  ],
+  "intermediates": ["worlds/sanctuary-kit/source-sanctuary", "worlds/sanctuary-kit/rebuilt-source/sanctuary"],
+  "territories": {
+    "$comment": "The 18 program territories of the Black Mountain Ranch proposal (black-mountain-spatial program.geojson, letters A–R) and their twin building types (structures.geojson). status: produced = a Lemuria Worlds asset family exists; massing = only the twin's procedural box; gated = needs a permission before any asset.",
+    "A": {"id": "founders-estates", "twinTypes": ["estate_home", "cluster_home", "adu", "tank"], "family": "founding-residences", "status": "produced", "note": "estate_home envelope 24 x 15 m, 2 storeys at 3.4 m; residences fit it"},
+    "B": {"id": "earth-village-pods", "twinTypes": ["pod_home"], "family": null, "status": "massing"},
+    "C": {"id": "lemuria-world-resort-wellness", "twinTypes": ["lodge", "spa", "pool", "cabin", "hotel_wing", "tank"], "family": null, "status": "massing"},
+    "D": {"id": "healing-campus", "twinTypes": ["garden", "pavilion", "kitchen_hall"], "family": null, "status": "massing"},
+    "E": {"id": "retreat-center", "twinTypes": ["retreat_hall", "cabin"], "family": null, "status": "massing"},
+    "F": {"id": "majestic-studios", "twinTypes": ["stage", "studio_support", "backlot", "tank"], "family": null, "status": "massing"},
+    "G": {"id": "white-buffalo-temple-indigenous-wisdom-center", "twinTypes": ["temple", "wisdom"], "family": null, "status": "gated", "note": "AGENTS.md rule 3: no depiction of real Indigenous ceremonies, regalia or nations. No asset until a written cultural permission names what may be shown and by whom it was reviewed."},
+    "H": {"id": "regenerative-agriculture", "twinTypes": ["barn", "greenhouse", "farmworker", "field", "orchard", "solar", "tank"], "family": null, "status": "massing"},
+    "I": {"id": "farm-community", "twinTypes": ["barn", "farmworker", "field", "orchard", "tank"], "family": null, "status": "massing"},
+    "J": {"id": "partner-campuses", "twinTypes": ["partner_hall", "cluster_home"], "family": null, "status": "massing", "note": "cluster_home (12 m) can reuse a scaled residence module later"},
+    "K": {"id": "energy-tech-infrastructure", "twinTypes": ["solar", "battery"], "family": null, "status": "massing"},
+    "L": {"id": "lemuria-village-arrival", "twinTypes": ["farm_stand", "plaza", "visitor", "village_shop"], "family": null, "status": "massing", "note": "Sanctuary village kit exists in Worlds but is not the Black Mountain village"},
+    "M": {"id": "chalets-ridge-retreat", "twinTypes": ["chalet"], "family": null, "status": "massing"},
+    "N": {"id": "equestrian-ranch-life", "twinTypes": ["stable", "arena"], "family": null, "status": "massing"},
+    "O": {"id": "water-recreation", "twinTypes": ["boathouse"], "family": null, "status": "massing"},
+    "P": {"id": "healing-gardens", "twinTypes": ["garden", "greenhouse", "pavilion"], "family": null, "status": "massing"},
+    "Q": {"id": "research-demonstration", "twinTypes": ["research"], "family": null, "status": "massing"},
+    "R": {"id": "conservation-sanctuary", "twinTypes": [], "family": null, "status": "massing", "note": "no structures by design; vegetation and trails only"}
+  }
+}
