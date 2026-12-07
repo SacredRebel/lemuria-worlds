@@ -17,6 +17,8 @@ export function BmrTwinPanel() {
       <Button asChild><Link to={twinLinks.walk}>Walk the concept world</Link></Button>
       <Button asChild variant="outline"><Link to={twinLinks.edit}>Remix the layout in World Builder</Link></Button>
       <Button asChild variant="outline"><Link to={twinLinks.design}>Plan land use</Link></Button>
+      <Button asChild variant="outline"><a href="https://black-mountain-spatial.vercel.app/twin/" target="_blank" rel="noopener noreferrer">Walk the real-ground map</a></Button>
+      <Button asChild variant="outline"><a href="https://lemuria.life/black-mountain" target="_blank" rel="noopener noreferrer">Read the land plan</a></Button>
     </div>
     <div role="tablist" aria-label="Masterplan phases" className="flex flex-wrap gap-2">
       {twinPhases.map((p) => <button key={p.id} role="tab" aria-selected={p.number === phase} onClick={() => setPhase(p.number)} className={'rounded-full border px-3 py-1 text-sm ' + (p.number === phase ? 'bg-[#173e36] text-white' : 'hover:bg-accent')}>Phase {p.number} · {p.title}</button>)}
