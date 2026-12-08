@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-07 PST — V17 living Higher Self character on `worlds/V17-living-character` (Worlds lane → Mark, Paul)
+No PR yet: #31 is the lane's open PR. Branch CI runs on push (`ci.yml` push list; remove the entry when this becomes a PR).
+- **One kit, no second engine.** The canonical `HumanAvatarContext` + `HumanModel` (two linen bodies, 13 clips) now carries one portable `CharacterProfile` (`app/src/avatar-pack/character-profile.ts`) into every world. Appearance is a shader layer on the accepted model's own materials, so studio, arrival, Sanctuary, village, seven worlds and XR all render the same traveler.
+- **Customization:** skin (8), hair colour (9), eyes (7), hair style (natural; tied and linen wrap on the feminine body, whose hair geometry carries them), resting expression (existing smile/brow targets), six approved natural-dye outfits, personal colour, three original accessories, five free starter items in four slots. Six complete presets.
+- **Assets:** `linen_wardrobe.py --regions` classifies garment/skin/hair/iris masks from the pinned Rocketbox textures; `character-regions.mjs` embeds them in each linen GLB (+11–22 KB). The linen texture itself is byte-identical. Accessories and items are runtime procedural meshes (`character-attachments.ts`), recorded in `assets/LICENSES.md`.
+- **Motion:** per-pair cross-fades (gait 0.25–0.3 s, sit/meditation 0.5 s) and walk↔run phase matching; held items stow while sitting, meditating, dancing or heart-greeting, and in AR/VR.
+- **Privacy:** guest needs no account, wallet or purchase; device-only save with a "Remember on this device" toggle and Forget. Signed-in accounts save only the consented groups (appearance, equipment, aspiration), with the consent record; refused groups are never written; account switch and logout never carry a character across scopes. Aspiration is stored apart from verified contribution, which is read-only from Playground.
+- **Playground card:** colours, outfit and items from the v1 `#character=` card now apply for that visit (snapped to approved swatches and starter items), still never stored.
+- **Ask for Paul / Platform:** account characters are kept per account *in this browser* because this app has no data API (`shared/client.ts`). Cross-device persistence needs a Playground-owned store for the consented `CharacterProfile` groups (or card v2 carrying them). Not needed for guests.
+- **Not verified:** physical phones and headsets; signed-in account flows in a browser (no Playground sign-in in the synthetic build; covered by unit tests).
+
 ## 2026-12-06 10:40 PST — Batch on `worlds/community-events-parser-v2`: five fixes (Worlds lane → Mark, Paul)
 Added on top of `b39ef1c` (issue #18 parser and walker key release from the previous session). No PR yet: #27 is the lane's open PR.
 1. `2ae7b46` **#18 events:** the strict parser accepted impossible times (`2026-02-30` became 2 March, `T24:00` the next day). Month, day (leap years), hour, minute, second and offset (≤ ±15:59) are now range-checked.

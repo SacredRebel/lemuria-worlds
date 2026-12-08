@@ -622,6 +622,7 @@ try {
       await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
       await waitData(page, stageCanvas, 'renderedAppearance', exact('feminine|modelled|modelled|modelled|natural|calm|natural|undyed|-|-'), tag + ' default traveler');
       await checkOverflow(page, tag + ' character studio');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= viewport.width + 2, tag + ' studio wider than the viewport');
       await stage.screenshot({path: join(out, tag + '-character-1-default.png')});
       // 1. Start from a ready traveler.
       await page.getByRole('group', {name: 'Starting travelers'}).getByRole('button', {name: 'Wayfarer'}).click();

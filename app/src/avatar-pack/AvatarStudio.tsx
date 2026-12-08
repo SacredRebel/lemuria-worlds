@@ -132,8 +132,8 @@ export default function AvatarStudio() {
       </header>
       {sessionCard && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Showing the character card from Playground for this visit. It is not saved here; any change below starts your own character.</p>}
 
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="space-y-2 lg:sticky lg:top-20 lg:self-start">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-2 lg:sticky lg:top-20 lg:self-start">
           <div className="relative h-[46dvh] min-h-[300px] overflow-hidden rounded-2xl border bg-[#e9e2cf] lg:h-[70dvh]" data-testid="avatar-stage">
             <Canvas camera={{position: [0, 1.25, 3.5], fov: 36}} shadows dpr={[1, 1.75]}>
               <hemisphereLight args={['#fff7e6', '#6b5a3c', 0.95]}/>
@@ -153,8 +153,8 @@ export default function AvatarStudio() {
           <p role="status" aria-live="polite" className={'h-4 truncate text-xs ' + (status.kind === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{status.text}</p>
         </div>
 
-        <div className="space-y-3">
-          <nav aria-label="Studio steps" className="-mx-1 lg:sticky lg:top-16 lg:z-10 flex gap-1 overflow-x-auto rounded-xl bg-background/90 p-1 backdrop-blur">
+        <div className="min-w-0 space-y-3">
+          <nav aria-label="Studio steps" className="max-w-full lg:sticky lg:top-16 lg:z-10 flex gap-1 overflow-x-auto lg:flex-wrap lg:overflow-visible rounded-xl bg-background/90 p-1 backdrop-blur">
             {steps.map(([id, label], i) => <a key={id} href={'#' + id} className="whitespace-nowrap rounded-full border px-3 py-1 text-xs hover:bg-muted">{i + 1} · {label}</a>)}
           </nav>
 
