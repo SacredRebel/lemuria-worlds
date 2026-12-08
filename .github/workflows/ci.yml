@@ -47,6 +47,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Browser acceptance (desktop + 390 px, avatar, two-traveler room)
         run: npm run check:browser
+      # V17.1: the whole first-session story played with keyboard, pointer joystick and a scripted gamepad, at
+      # desktop and 390 px, on the real game hook, controller, quest, save and HUD (top-down 2D view, not three.js;
+      # the 3D play mode is covered by results.play in the browser acceptance above). Nothing from it is uploaded.
+      - name: Play-mode story playthrough (logic harness)
+        run: npm run check:play
       # L-07: real WorldXR/three.js/stage code against a scripted WebXR runtime (scripts/xr-emulator.js).
       # Browser-verifiable only; physical headset and phone acceptance is a separate manual procedure.
       # PR-only on purpose: the production job tests the already-deployed build.

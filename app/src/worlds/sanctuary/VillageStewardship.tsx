@@ -2,16 +2,9 @@ import { useEffect, useState } from 'react';
 import { playgroundHome } from '../../plugs/missions';
 import { Button } from '../../shared/ui/button';
 import type { Point, VillageDistrict } from './sanctuary';
-import { readStewardship, writeStewardship } from './stewardship-progress';
+import { readStewardship, villageTasks, writeStewardship } from './stewardship-progress';
 
-export const villageTasks = [
-  { district: 'homesteads', action: 'Collect a seed' },
-  { district: 'market', action: 'Pick up compost' },
-  { district: 'workshops', action: 'Borrow a watering can' },
-  { district: 'orchard', action: 'Prepare the soil' },
-  { district: 'orchard', action: 'Plant the seed' },
-  { district: 'orchard', action: 'Water the seed' },
-] as const;
+export { villageTasks };
 
 /** Whether this account (or the guest) has finished the orchard route on this device. */
 export function orchardComplete(scope: string) {

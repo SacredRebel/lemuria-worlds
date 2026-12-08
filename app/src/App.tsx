@@ -10,6 +10,7 @@ import {HumanAvatarProvider} from './avatar-pack/HumanAvatarContext';
 import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
 import {PageHeader} from './theme/PageHeader';
 import SanctuaryJourney from './worlds/sanctuary/SanctuaryJourney';
+import SanctuaryPlay from './worlds/sanctuary/SanctuaryPlay';
 import {SevenWorlds} from './worlds/seven-worlds/SevenWorlds';
 import WorldPortal from './game/WorldPortal';
 import ActivityStudio from './game/ActivityStudio';
@@ -48,6 +49,8 @@ export function AppRoutes() {
   return <Routes>
     <Route path="/" element={<LemuriaHome/>}/>
     <Route path="/sanctuary" element={<SanctuaryJourney/>}/>
+    {/* V17.1: the Sanctuary as a full-screen game (same scene, character and locomotion). */}
+    <Route path="/sanctuary/play" element={<SanctuaryPlay/>}/>
     <Route path="/worlds" element={<Gallery/>}/>
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>

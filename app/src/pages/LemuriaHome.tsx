@@ -5,6 +5,7 @@ import {cardLinks} from '../plugs/community-card';
 import {onlineRoomsStatus} from '../multiplayer/realtime';
 
 const doors = [
+  {to: '/sanctuary/play', title: 'Play: restore the Sanctuary', text: 'A full-screen game: learn at five stations, solve the rill and sun-stone puzzles, grow the orchard and find eight discoveries. Practice only.'},
   {to: '/sanctuary', title: 'Lemurian Sanctuary', text: 'Walk the gardens, water basin and pavilion. Meet travelers in the gathering circles.'},
   {to: '/worlds', title: 'The seven worlds', text: 'Living Gardens, Water Sanctuary, House of Wisdom, Community Circle, Future Earth and more.'},
   {to: '/avatar', title: 'Your traveler', text: 'Choose a natural linen look and try 13 movements before you enter.'},
@@ -25,6 +26,7 @@ export default function LemuriaHome() {
         <div className="mt-5 flex flex-wrap gap-2">
           {/* The canonical entry (issue #8): the arrival screen picks the traveler and offers Resume Journey. */}
           <Link to="/portal" className="rounded-full bg-[#d5c38c] px-5 py-2 font-medium text-[#102d28]">Enter Lemuria</Link>
+          <Link to="/sanctuary/play" className="rounded-full border border-[#d5c38c] px-5 py-2 font-medium">Play the Sanctuary game</Link>
           <a href={website} className="rounded-full border border-white/40 px-5 py-2">About Lemuria</a>
         </div>
       </header>

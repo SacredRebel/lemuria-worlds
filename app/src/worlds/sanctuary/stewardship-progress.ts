@@ -1,5 +1,15 @@
 // Orchard (village stewardship) progress, saved per account like the Sanctuary campaign (issue #9).
 // Before this, one browser-wide key meant a second account on the same device inherited the first one's orchard.
+/** The six orchard steps (moved here from VillageStewardship.tsx, which re-exports it, so pure code can use it). */
+export const villageTasks = [
+  { district: 'homesteads', action: 'Collect a seed' },
+  { district: 'market', action: 'Pick up compost' },
+  { district: 'workshops', action: 'Borrow a watering can' },
+  { district: 'orchard', action: 'Prepare the soil' },
+  { district: 'orchard', action: 'Plant the seed' },
+  { district: 'orchard', action: 'Water the seed' },
+] as const;
+
 type Read = Pick<Storage, 'getItem'>;
 type Write = Pick<Storage, 'setItem'>;
 

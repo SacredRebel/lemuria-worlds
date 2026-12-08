@@ -2,6 +2,9 @@
 
 **W-01 is complete. Move done at `ff9c410b49e7b264853b3a11557c288e7d555faf`.** Mark's Claude owns this repository from that commit on (AGENTS.md → Ownership). Live at https://lemuria-worlds.vercel.app (Vercel production of `main`).
 
+## In progress: V17.1 playable game (branch `worlds/V17.1-playable-game`, 7 December 2026)
+Full-screen play mode at `/sanctuary/play` on the existing engine, scene, character and locomotion: orbit camera, keyboard / touch joystick / standard gamepad, six-chapter first session with five learning stations, two environmental puzzles, the existing orchard route, eight discoveries, cottage doors, save points with recovery, pause, settings and a practice-versus-verified summary. Design: [docs/design/play-mode.md](design/play-mode.md). Not merged; CI on its PR is the gate for typecheck, build and the 3D browser acceptance (`results.play`).
+
 ## Release history on `main`
 | Commit | What | Verification |
 |---|---|---|

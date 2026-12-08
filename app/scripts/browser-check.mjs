@@ -728,6 +728,93 @@ try {
     }
   }
 
+  // V17.1 play mode (/sanctuary/play): the full-screen game on the actual three.js renderer, at desktop and 390 px.
+  // Real keyboard and touch input: walk, run, camera turn, guided walk to the Welcome Stone, interact, the cottage door
+  // (save point), pause menu, reload and resume. Skipped on PR runs against production, which predates the route.
+  if (process.env.LEMURIA_PR_FEATURES !== 'skip') {
+    results.play = [];
+    for (const [tag, viewport, mobile] of [['desktop', {width: 1280, height: 800}, false], ['mobile-390', {width: 390, height: 844}, true]]) {
+      const context = await browser.newContext({viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile});
+      const errors = [], label = tag + ' play';
+      const record = {tag, errors, steps: []};
+      let page;
+      try {
+        page = await open(context, '/sanctuary/play', label, errors);
+        const hud = page.locator('[data-play-hud]');
+        await hud.waitFor({timeout: 60000});
+        await page.waitForFunction(() => { const d = document.querySelector('canvas')?.dataset; return d && Number.isFinite(Number(d.renderedX)) && d.renderedClip === 'Idle'; }, null, {timeout: 90000});
+        record.quality = await page.locator('main').first().getAttribute('data-play-quality');
+        const attr = n => hud.getAttribute('data-' + n);
+        const pos = async () => ({x: Number(await attr('x')), z: Number(await attr('z'))});
+        const rendered = () => page.evaluate(() => { const d = document.querySelector('canvas').dataset; return {x: Number(d.renderedX), z: Number(d.renderedZ), clip: d.renderedClip}; });
+        const still = async () => { let a = await pos(); for (let i = 0; i < 80; i++) { await page.waitForTimeout(250); const b = await pos(); if (Math.hypot(a.x - b.x, a.z - b.z) < 1e-3 && await attr('gait') === 'idle') return b; a = b; } return a; };
+        const shot = async name => { await page.screenshot({path: join(out, tag + '-play-' + name + '.png')}); record.steps.push(name); };
+        results.performance.push({tag, phase: 'play-idle', ...await measure(page, 3000)});
+        await shot('arrival');
+        // Walk (W, camera-relative) and run (Shift): measured from the rendered character, not just game state.
+        const r0 = await rendered(), p0 = await pos();
+        await page.keyboard.down('w');
+        try { results.performance.push({tag, phase: 'play-walking', ...await measure(page, 1500, true)}); } finally { await page.keyboard.up('w'); }
+        const p1 = await still(), r1 = await rendered();
+        record.walk = {stateMetres: +Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(2), renderedMetres: +Math.hypot(r1.x - r0.x, r1.z - r0.z).toFixed(2)};
+        assert.ok(p1.z < p0.z - .5, label + ': W should walk away from the camera');
+        await page.keyboard.down('Shift'); await page.keyboard.down('w');
+        try { await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Run', null, {timeout: 8000}); await page.waitForTimeout(900); }
+        finally { await page.keyboard.up('w'); await page.keyboard.up('Shift'); }
+        const p2 = await still();
+        record.run = {metres: +Math.hypot(p2.x - p1.x, p2.z - p1.z).toFixed(2), clip: 'Run'};
+        // Camera turn: J/L on desktop, the on-screen turn button on phones.
+        if (mobile) { const b = page.getByRole('button', {name: 'Turn camera right'}); const box = await b.boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1600); await page.mouse.up(); }
+        else { await page.keyboard.down('l'); await page.waitForTimeout(1600); await page.keyboard.up('l'); }
+        await page.waitForFunction(() => document.querySelector('[data-play-hud]')?.getAttribute('data-objective') !== 'look', null, {timeout: 15000});
+        record.yaw = Number(await attr('yaw'));
+        await shot('camera-turned');
+        // Guided walk to the Welcome Stone, then interact (E on desktop, tap the prompt on phones).
+        const guideTo = async prefix => {
+          await page.getByRole('button', {name: /^Guide me/}).click();
+          await page.waitForFunction(v => (document.querySelector('[data-play-hud]')?.getAttribute('data-near') ?? '').startsWith(v), prefix, {timeout: 120000});
+          await still();
+          if (mobile) await page.getByTestId('play-prompt').click(); else await page.keyboard.press('e');
+        };
+        await guideTo('welcome');
+        await page.getByRole('dialog', {name: 'Welcome to the Sanctuary'}).waitFor({timeout: 10000});
+        await shot('welcome-stone');
+        await page.getByRole('button', {name: 'Continue'}).click();
+        // The cottage door: a save point with a door that swings open in the scene.
+        await guideTo('door-home');
+        await page.getByRole('dialog', {name: 'Your cottage'}).waitFor({timeout: 10000});
+        await page.getByRole('button', {name: 'Continue'}).click();
+        await page.waitForTimeout(1500);
+        await shot('cottage-door-open');
+        record.saved = await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('lemuria:play:v1:')));
+        assert.ok(record.saved, label + ': the cottage door should save');
+        // Pause menu (Esc / the pause button), then resume.
+        if (mobile) await page.getByRole('button', {name: 'Pause'}).click(); else await page.keyboard.press('Escape');
+        await page.getByRole('dialog', {name: 'Pause menu'}).waitFor();
+        assert.equal(await attr('paused'), 'true');
+        await shot('pause-menu');
+        await page.getByRole('button', {name: 'Save now'}).click();
+        await page.getByRole('button', {name: 'Resume'}).click();
+        const before = await pos();
+        await page.reload({waitUntil: 'networkidle'});
+        await hud.waitFor({timeout: 60000});
+        const after = await pos();
+        record.resume = {before, after, objective: await attr('objective')};
+        assert.ok(Math.hypot(before.x - after.x, before.z - after.z) < .05, label + ': reload should resume at the saved position');
+        assert.equal(record.resume.objective, 'circle');
+        await checkOverflow(page, label);
+      } catch (e) {
+        errors.push(label + ' failed: ' + (e instanceof Error ? e.message : String(e)));
+        if (page) await page.screenshot({path: join(out, tag + '-play-failure.png')}).catch(() => {});
+      } finally {
+        if (page) settleContextLoss(page);
+        results.errors.push(...errors);
+        results.play.push(record);
+        await context.close();
+      }
+    }
+  }
+
   // Multiplayer: two travelers in one browser meet in the Community Circle local room and chat.
   // Do not force clicks: verify the actual visible state after each user interaction.
   {

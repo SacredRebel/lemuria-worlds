@@ -69,7 +69,7 @@ export function WorldPortalHub(){
      <nav className="hub-world-nav" aria-label="World activities"><Link to={village}><Compass size={17}/>Explore</Link><a href={away('/connect')}><Users size={17}/>Meet</a><a href={away('/challenges')}><CalendarDays size={17}/>Challenges</a><Link to={village+'#sanctuary-xr'}><Gamepad2 size={18}/>AR / VR</Link></nav>
     </div>
     <VillageMapLink manifest={manifest}/>
-    <div className="hub-world-entry"><a className="hub-enter" href="#game-arrival"><Compass size={19}/>Enter Lemuria</a><Link to={village}><MapPin size={18}/>Explore the village</Link></div>
+    <div className="hub-world-entry"><a className="hub-enter" href="#game-arrival"><Compass size={19}/>Enter Lemuria</a><Link to={village}><MapPin size={18}/>Explore the village</Link><Link to="/sanctuary/play"><Gamepad2 size={18}/>Play the game</Link></div>
    </section>
    <aside className="hub-rail" aria-label="Missions and community">
     <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>
