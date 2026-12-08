@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-07 19:45 PST — V17 Living Earth gameplay on `worlds/V17-living-earth-gameplay` (Worlds lane → Mark, Paul)
+Branch from main `a49add2`. **No PR yet:** #31 (V15) is the lane's open PR. Open this one after #31 merges.
+- **What:** `/living-earth`, a hub for the ten V17 activities. Four were already here and are reused, not copied: courtyard garden (1), House of Wisdom lessons (linked from 3), and the `fieldPacket` checklist (10), which now has a UI. Six are new design activities on a shared 6×6 grid: watershed with a rain simulation (2), habitat (4), gathering space (5), conceptual home (6), creative brief (7), food forest (9), plus a knowledge journal (3) and hidden landmarks (8). Design notes: `docs/design/living-earth.md`.
+- **Contracts:** practice progress saved per account like the Sanctuary campaign (`lemuria:living-earth:v1:<scope>`), validated on load. No XP, score, token or verified field anywhere. Verified progress is shown separately and read only through `useVerifiedProgress`. Missions link to Playground. No new services, assets or dependencies.
+- **Run here:** `app/tests/living-earth.test.ts` passes 17/17 under a local Vitest stand-in (Node 22 + esbuild, no package registry). It covers start→completion by hints over 40 seeds per activity, checkpoints, refusals, undo, water conservation, landmarks, cards, mid-way save→reload→finish, retry, account separation, tampered saves, blocked storage and the 10-entry hub. The new pure modules typecheck under `tsc --strict`. `scripts/living-earth-check.mjs` passed at desktop and 390 px against a **harness bundle** of the real page (stubbed header, router, identity and button; Tailwind 4 compile of the used classes). It covers hub, Look → first goal, arrow keys, reload mid-game, completion, replay, preparation download and rubble clearing. Screenshots were inspected. Other existing test files ran under the stand-in with no new failures; the ones it could not run need Supabase or generated GLBs.
+- **Not verified:** real Vitest, `npm run typecheck` with React types, `vite build`, and the check against the real built app. The new CI step "Living Earth gameplay acceptance" is the gate for these. Physical phones and screen readers are also unverified.
+- **Paul:** nothing to configure.
+
 ## 2026-12-06 10:40 PST — Batch on `worlds/community-events-parser-v2`: five fixes (Worlds lane → Mark, Paul)
 Added on top of `b39ef1c` (issue #18 parser and walker key release from the previous session). No PR yet: #27 is the lane's open PR.
 1. `2ae7b46` **#18 events:** the strict parser accepted impossible times (`2026-02-30` became 2 March, `T24:00` the next day). Month, day (leap years), hour, minute, second and offset (≤ ±15:59) are now range-checked.

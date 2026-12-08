@@ -8,6 +8,7 @@ const doors = [
   {to: '/sanctuary', title: 'Lemurian Sanctuary', text: 'Walk the gardens, water basin and pavilion. Meet travelers in the gathering circles.'},
   {to: '/worlds', title: 'The seven worlds', text: 'Living Gardens, Water Sanctuary, House of Wisdom, Community Circle, Future Earth and more.'},
   {to: '/avatar', title: 'Your traveler', text: 'Choose a natural linen look and try 13 movements before you enter.'},
+  {to: '/living-earth', title: 'Living Earth', text: 'Ten activities: read a watershed, grow a habitat, restore the gathering place, plant your food forest and more.'},
   {to: '/portal', title: 'World portal', text: 'The guided regeneration game: objectives, stations and field missions.'},
   {to: '/activities', title: 'Learning activities', text: 'Short simulations of gardening, water stewardship, restoration and design.'},
   {to: '/community', title: 'Lemuria community', text: 'Your Playground character card, membership, linked missions, verified progress and the Community Circle.'},

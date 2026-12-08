@@ -16,6 +16,7 @@ import ActivityStudio from './game/ActivityStudio';
 import Worlds from './worlds/Worlds';
 import WorldBuilder, {BuildFutureEarth} from './builder/WorldBuilder';
 import RegenerativeBridge from './game/RegenerativeBridge';
+import LivingEarth from './game/living-earth/LivingEarth';
 import LemuriaHome from './pages/LemuriaHome';
 import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
@@ -54,6 +55,7 @@ export function AppRoutes() {
     <Route path="/portal" element={<WorldPortal/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>
+    <Route path="/living-earth" element={<LivingEarth/>}/>
     <Route path="/avatar" element={<AvatarStudio/>}/>
     <Route path="/builder" element={<WorldBuilder/>}/>
     <Route path="/build-future-earth" element={<BuildFutureEarth/>}/>

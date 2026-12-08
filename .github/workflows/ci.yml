@@ -52,6 +52,10 @@ jobs:
       # PR-only on purpose: the production job tests the already-deployed build.
       - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
         run: npm run check:xr
+      # V17 Living Earth: plays the watershed from first tap to completion, reloads mid-way (save/resume),
+      # retries, fills the preparation checklist and clears rubble in the gathering space, at desktop and 390 px.
+      - name: Living Earth gameplay acceptance (start → checkpoint → reload → complete → retry)
+        run: npm run check:living-earth
       - name: Phone input acceptance (isolated configured origin, actual Worlds renderer)
         env:
           VITE_PLAYGROUND_ORIGIN: https://playground.example
