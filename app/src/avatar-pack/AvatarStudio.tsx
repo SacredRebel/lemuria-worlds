@@ -127,7 +127,7 @@ export default function AvatarStudio() {
           <h1 className="text-2xl font-semibold sm:text-3xl">Your Lemurian traveler</h1>
           <p className="mt-1 max-w-2xl text-sm">Pick a starting traveler, make it yours, then walk into a world. No account, wallet or purchase needed.</p>
         </div>
-        <p role="status" aria-live="polite" data-testid="character-ready" className={'rounded-full px-3 py-1 text-xs font-medium ' + (ready ? 'bg-emerald-100 text-emerald-900' : 'bg-muted text-muted-foreground')}>
+        <p role="status" aria-live="polite" data-testid="character-ready" className={'whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ' + (ready ? 'bg-emerald-100 text-emerald-900' : 'bg-muted text-muted-foreground')}>
           {ready ? 'Ready to enter' : !profile.name ? 'Add a name to enter' : 'Preparing your traveler…'}</p>
       </header>
       {sessionCard && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Showing the character card from Playground for this visit. It is not saved here; any change below starts your own character.</p>}
@@ -148,11 +148,13 @@ export default function AvatarStudio() {
               <Button size="sm" variant={turn ? 'default' : 'secondary'} aria-pressed={turn} onClick={() => setTurn(t => !t)}>Turn</Button>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">Drag to look around, pinch or scroll to zoom. {status.text && <span className={status.kind === 'error' ? 'text-destructive' : ''}>{status.text}</span>}</p>
+          <p className="text-xs text-muted-foreground">Drag to look around, pinch or scroll to zoom.</p>
+          {/* Fixed height: autosave messages must never move the controls below (phones stack them under the stage). */}
+          <p role="status" aria-live="polite" className={'h-4 truncate text-xs ' + (status.kind === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{status.text}</p>
         </div>
 
         <div className="space-y-3">
-          <nav aria-label="Studio steps" className="sticky top-16 z-10 -mx-1 flex gap-1 overflow-x-auto rounded-xl bg-background/90 p-1 backdrop-blur">
+          <nav aria-label="Studio steps" className="-mx-1 lg:sticky lg:top-16 lg:z-10 flex gap-1 overflow-x-auto rounded-xl bg-background/90 p-1 backdrop-blur">
             {steps.map(([id, label], i) => <a key={id} href={'#' + id} className="whitespace-nowrap rounded-full border px-3 py-1 text-xs hover:bg-muted">{i + 1} · {label}</a>)}
           </nav>
 
@@ -167,8 +169,8 @@ export default function AvatarStudio() {
               <div className="grid grid-cols-2 gap-2">{lemurianLooks.map((l) => <label key={l.id} className={'flex cursor-pointer items-center gap-2 rounded-xl border p-2 text-sm ' + (look === l.id ? 'border-foreground bg-muted' : '')}>
                 <input type="radio" name="look" checked={look === l.id} onChange={() => void choose(l.id)}/>{l.label}
               </label>)}</div>
-              <p role="status" className="text-xs text-muted-foreground">{loading ? 'Loading model…' : error || notice || (model ? 'Model ready' : 'Preparing your traveler…')}</p>
-              {model && !loading && <p data-testid="avatar-loaded-model" className="text-xs text-muted-foreground">{model.name} · {model.animations.length} clips</p>}
+              <p role="status" className="h-8 overflow-hidden text-xs text-muted-foreground">{loading ? 'Loading model…' : error || notice || (model ? 'Model ready' : 'Preparing your traveler…')}</p>
+              <p className="h-4 text-xs text-muted-foreground">{model && !loading && <span data-testid="avatar-loaded-model">{model.name} · {model.animations.length} clips</span>}</p>
             </fieldset>
             <label className="block space-y-1 text-xs font-medium">Character name
               <Input aria-label="Character name" maxLength={40} placeholder="How others will see you" value={nameDraft} onChange={e => { setNameDraft(e.target.value); update(p => ({...p, name: e.target.value})); }}/>
