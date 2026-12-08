@@ -595,6 +595,116 @@ try {
     await context.close();
   }
 
+  // V17 — the living Higher Self character, played for real at desktop and 390 px: start from a preset, customize
+  // skin, hair, eyes, hair style, expression, approved clothing and personal colour, add an accessory, equip and
+  // withdraw an item, check hands-busy stowing, switch body (colours and items kept), name the traveler, enter the
+  // Sanctuary and the World Portal with the same appearance, reload, and forget the guest character. Timed against
+  // the two-minute target. Guest only: no account, wallet or purchase. Account scopes are covered by unit tests
+  // (tests/character-profile.test.ts), because this synthetic build has no Playground sign-in.
+  if (process.env.LEMURIA_PR_FEATURES !== 'skip') {
+    results.character = [];
+    const stageCanvas = '[data-testid=avatar-stage] canvas';
+    const canvasData = (page, selector, key) => page.evaluate(({selector, key}) => document.querySelector(selector)?.dataset[key] ?? null, {selector, key});
+    const waitData = (page, selector, key, test, label) => page.waitForFunction(({selector, key, test}) => {
+      const v = document.querySelector(selector)?.dataset[key];
+      return v !== undefined && new RegExp(test).test(v);
+    }, {selector, key, test}, {timeout: 60000}).catch(async () => { throw Error(label + ': ' + key + ' = ' + await canvasData(page, selector, key) + ', expected /' + test + '/'); });
+    const anyCanvas = (page, key, value, label) => page.waitForFunction(({key, value}) => [...document.querySelectorAll('canvas')].some(c => c.dataset[key] === value), {key, value}, {timeout: 90000})
+      .catch(() => { throw Error(label + ': no canvas rendered ' + key + ' = ' + value); });
+    const exact = (s) => '^' + s.replace(/[|+]/g, m => '\\' + m) + '$';
+    for (const [tag, viewport] of [['desktop', {width: 1366, height: 900}], ['mobile-390', {width: 390, height: 844}]]) {
+      const context = await browser.newContext({viewport, ...(tag === 'mobile-390' ? {isMobile: true, hasTouch: true} : {})});
+      const errors = [];
+      const started = Date.now();
+      const page = await open(context, '/avatar', 'character-' + tag, errors);
+      const stage = page.getByTestId('avatar-stage');
+      const status = page.getByTestId('avatar-loaded-model');
+      await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
+      await waitData(page, stageCanvas, 'renderedAppearance', exact('feminine|modelled|modelled|modelled|natural|calm|natural|undyed|-|-'), tag + ' default traveler');
+      await checkOverflow(page, tag + ' character studio');
+      await stage.screenshot({path: join(out, tag + '-character-1-default.png')});
+      // 1. Start from a ready traveler.
+      await page.getByRole('group', {name: 'Starting travelers'}).getByRole('button', {name: 'Wayfarer'}).click();
+      await waitData(page, stageCanvas, 'renderedAttachments', 'staff', tag + ' preset items');
+      // 2. Face and hair, 3. clothing, 4. accessories and items.
+      await page.getByLabel('Character name').fill('Acceptance Traveler');
+      await page.getByRole('button', {name: 'Skin tone: Olive'}).click();
+      await page.getByRole('button', {name: 'Hair colour: Copper'}).click();
+      await page.getByRole('group', {name: 'Hair style'}).getByRole('button', {name: 'Tied back'}).click();
+      await page.getByRole('group', {name: 'Resting expression'}).getByRole('button', {name: 'Warm smile'}).click();
+      await page.getByRole('button', {name: 'Eyes: Green'}).click(); // also frames the face
+      await page.waitForTimeout(1500);
+      await stage.screenshot({path: join(out, tag + '-character-2-face.png')});
+      await page.getByRole('group', {name: 'Camera'}).getByRole('button', {name: 'Full body'}).click();
+      await page.getByRole('group', {name: 'Outfit'}).getByRole('button', {name: /^Ocean/}).click();
+      await page.getByRole('button', {name: 'Personal colour: Saffron'}).click();
+      await page.getByRole('group', {name: 'Accessories'}).getByRole('button', {name: 'Seed pendant'}).click();
+      await page.getByRole('button', {name: 'Equip Lantern'}).click();
+      await waitData(page, stageCanvas, 'renderedAttachments', 'lantern', tag + ' lantern equipped');
+      await page.waitForTimeout(1200);
+      await stage.screenshot({path: join(out, tag + '-character-3-equipped.png')});
+      // Equipment withdrawal: the lantern leaves the body; the rest stays.
+      await page.getByRole('button', {name: 'Withdraw Lantern'}).click();
+      const custom = 'feminine|olive|copper|green|tied|warm|ocean|saffron|pendant+scarf|staff+satchel';
+      await waitData(page, stageCanvas, 'renderedAppearance', exact(custom), tag + ' customized traveler');
+      await waitData(page, stageCanvas, 'renderedAttachments', '^(?!.*lantern).*staff', tag + ' lantern withdrawn');
+      // Hands busy: held items are put away while sitting and come back after.
+      await page.getByRole('button', {name: 'Sit', exact: true}).click();
+      await waitData(page, stageCanvas, 'renderedClip', '^Sit$', tag + ' sit');
+      await waitData(page, stageCanvas, 'renderedAttachments', '^(?!.*staff)', tag + ' staff stowed while sitting');
+      await stage.screenshot({path: join(out, tag + '-character-4-sitting.png')});
+      await page.getByRole('button', {name: 'Walk', exact: true}).click();
+      await waitData(page, stageCanvas, 'renderedAttachments', 'staff', tag + ' staff back in hand');
+      await page.getByRole('group', {name: 'Camera'}).getByRole('button', {name: 'Back'}).click();
+      await page.waitForTimeout(1500);
+      await stage.screenshot({path: join(out, tag + '-character-5-back.png')});
+      await page.getByRole('group', {name: 'Camera'}).getByRole('button', {name: 'Full body'}).click();
+      await page.getByRole('button', {name: 'Idle', exact: true}).click();
+      // Body switching keeps colours, clothing and items; the tied style stays with the body that can carry it.
+      await page.getByLabel('Lemurian linen · masculine').click();
+      await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+      const switched = 'masculine|olive|copper|green|natural|warm|ocean|saffron|pendant+scarf|staff+satchel';
+      await waitData(page, stageCanvas, 'renderedAppearance', exact(switched), tag + ' body switch');
+      await page.waitForTimeout(1000);
+      await stage.screenshot({path: join(out, tag + '-character-6-body-switch.png')});
+      await page.getByTestId('character-ready').filter({hasText: 'Ready to enter'}).waitFor({timeout: 30000});
+      if (tag === 'mobile-390') await page.screenshot({path: join(out, tag + '-character-7-panel.png'), fullPage: true});
+      await checkOverflow(page, tag + ' character studio after customizing');
+      // Enter a world: the Sanctuary renders the same traveler.
+      await page.getByRole('link', {name: 'Walk into the Sanctuary'}).click();
+      await page.waitForURL('**/sanctuary');
+      const createdSeconds = (Date.now() - started) / 1000;
+      await anyCanvas(page, 'renderedAppearance', switched, tag + ' Sanctuary parity');
+      await anyCanvas(page, 'renderedWorld', 'sanctuary', tag + ' Sanctuary world rules');
+      const world = page.locator('canvas').first();
+      await page.waitForTimeout(1500);
+      await world.screenshot({path: join(out, tag + '-character-8-sanctuary.png')});
+      // Reload restores the guest character on this device.
+      await page.reload({waitUntil: 'networkidle'});
+      await anyCanvas(page, 'renderedAppearance', switched, tag + ' Sanctuary after reload');
+      // The World Portal arrival knows the traveler's name, and its world shows the same appearance.
+      await page.goto(base + '/portal', {waitUntil: 'networkidle'});
+      const nameField = page.getByLabel('Starter character name');
+      if (await nameField.count()) assert.equal(await nameField.inputValue(), 'Acceptance Traveler', tag + ' arrival name');
+      await anyCanvas(page, 'renderedAppearance', switched, tag + ' World Portal parity');
+      await page.screenshot({path: join(out, tag + '-character-9-portal.png')});
+      // Forget the guest character on this device; a reload starts fresh (the device body choice stays).
+      await page.goto(base + '/avatar', {waitUntil: 'networkidle'});
+      assert.equal(await page.getByLabel('Character name').inputValue(), 'Acceptance Traveler', tag + ' studio restored name');
+      await page.getByLabel('Remember this character on this device').uncheck();
+      assert.equal(await page.evaluate(() => localStorage.getItem('lemuria-character-v1:guest')), null, tag + ' guest character forgotten');
+      await page.reload({waitUntil: 'networkidle'});
+      assert.equal(await page.getByLabel('Character name').inputValue(), '', tag + ' forgotten character does not return');
+      const stored = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('lemuria-character-v1:account:')));
+      assert.deepEqual(stored, [], tag + ' guest play never writes an account record');
+      assert.ok(createdSeconds < 120, tag + ' created and entered in ' + createdSeconds.toFixed(1) + ' s (target 120 s)');
+      results.character.push({tag, createdAndEnteredSeconds: Math.round(createdSeconds * 10) / 10, preset: 'wayfarer', custom, switched, lanternWithdrawn: true, stowedWhileSitting: true, sanctuaryParity: true, reloadRestored: true, portalParity: true, forgotten: true, noAccountWritten: true});
+      settleContextLoss(page);
+      results.errors.push(...errors);
+      await context.close();
+    }
+  }
+
   // Village gameplay in the Sanctuary at desktop and 390 px: frame/geometry probe (idle and walking),
   // keyboard walk and run, hold-to-move touch pad, the guided stewardship quest through Cedar Lane,
   // Market Square, Craft Quarter and the Community Orchard with its interactions, seating and gestures.
@@ -1130,5 +1240,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && !results.voice) || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && v.touchPad && v.run))));
+const bad = results.errors.length > 0 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && results.character?.length !== 2) || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && !results.voice) || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && v.touchPad && v.run))));
 process.exit(bad ? 1 : 0);

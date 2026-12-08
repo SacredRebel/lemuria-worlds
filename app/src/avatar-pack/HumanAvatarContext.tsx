@@ -7,10 +7,13 @@ import type {PilotClip} from './avatar-pilot.mjs';
 import {downloadStockAvatar} from './stock-avatars';
 import {inspectAvatarGlb,MAX_AVATAR_BYTES} from './avatar-glb';
 import {fetchLook,saveLook,type LookId} from './wardrobe';
-type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string;lookId?:LookId};
+import {createAppearanceRig,readCharacterRegions,type AppearanceRig} from './character-appearance';
+type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string;lookId?:LookId;
+ /** V17: colour layer on this model's own materials (null when the GLB carries no character regions). */
+ appearance?:AppearanceRig|null};
 type State={model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId,remember?:boolean)=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
 const Context=createContext<State|undefined>(undefined);
-function disposeModel(m:Model|null){if(!m)return;const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
+function disposeModel(m:Model|null){if(!m)return;m.appearance?.dispose();const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
 export function HumanAvatarProvider({children}:{children:ReactNode}){
  const {session}=useIdentity();const uid=session?.user.id??null;
  const [model,setModel]=useState<Model|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
@@ -51,6 +54,9 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    if(tooLarge||vertices<1||vertices>250000||!Number.isFinite(size.y)||size.y<0.001)throw Error('Model is too large or has invalid geometry.');
    if(request!==generation.current){disposeModel(candidate);return false}
    if(stockId)gltf.scene.traverse(o=>{if(o instanceof Mesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(mat instanceof MeshStandardMaterial)mat.metalness=0});
+   // V17: install the colour layer before acceptance, so no world ever renders this model without it.
+   candidate.appearance=await createAppearanceRig(gltf.scene,readCharacterRegions(bytes)).catch(()=>null);
+   if(request!==generation.current){disposeModel(candidate);return false}
    // Persist only the validated candidate from the current generation, atomically with model acceptance.
    if(lookId)saveLook(lookId);
    setModel(candidate);setPreset(stockId?defaultStockPreset(stockId):null);setPreviewAction('Idle');candidate=null;return true;

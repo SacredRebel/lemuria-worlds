@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'worlds/L-06-community']
+    branches: [main, 'worlds/L-06-community', 'worlds/V17-living-character']
   workflow_dispatch:
 permissions:
   contents: read

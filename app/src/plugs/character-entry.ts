@@ -4,7 +4,10 @@ import type {LookId} from '../avatar-pack/wardrobe';
 const color=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const id=(v:unknown)=>typeof v==='string'&&/^[a-z0-9-]{1,64}$/.test(v);
 const shape=(v:unknown,keys:string[]):v is Record<string,unknown>=>Boolean(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(v,k)));
-export function characterEntryLook(hash:string):LookId|null{
+export type CharacterCard={body:LookId;colors:{skin:string;hair:string;outfit:string;eyes:string|null};outfit:string|null;items:string[]};
+export function characterEntryLook(hash:string):LookId|null{return characterEntryCard(hash)?.body??null}
+/** V17: the whole validated card. Colours, outfit and items are applied for this visit only (never stored). */
+export function characterEntryCard(hash:string):CharacterCard|null{
  if(!/^#character=[A-Za-z0-9_-]{1,4096}$/.test(hash))return null;
  try{
   const card:unknown=JSON.parse(atob(hash.slice(11).replace(/-/g,'+').replace(/_/g,'/')));
@@ -12,7 +15,10 @@ export function characterEntryLook(hash:string):LookId|null{
   if(!color(card.colors.skin)||!color(card.colors.hair)||!color(card.colors.outfit)||(card.colors.eyes!==null&&!color(card.colors.eyes)))return null;
   if(card.outfit!==null&&!id(card.outfit))return null;
   if(!Array.isArray(card.items)||card.items.length>32||!card.items.every(id))return null;
-  // Only the existing approved linen models. Color/outfit/item application waits for pinned kit parity.
-  return card.body==='aarav'?'masculine':card.body==='ananya'?'feminine':null;
+  // Only the existing approved linen models; the V17 kit snaps colours and items to approved swatches and starter items.
+  const body:LookId|null=card.body==='aarav'?'masculine':card.body==='ananya'?'feminine':null;
+  if(!body)return null;
+  const c=card.colors as Record<string,string|null>;
+  return {body,colors:{skin:c.skin as string,hair:c.hair as string,outfit:c.outfit as string,eyes:c.eyes},outfit:card.outfit as string|null,items:[...card.items as string[]]};
  }catch{return null}
 }
