@@ -426,7 +426,7 @@ try {
         await page.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + world.title}).waitFor({timeout: 90000});
       }
       await page.goto(base + '/worlds/black-mountain', {waitUntil: 'networkidle'});
-      await page.getByText(/not surveyed/i).first().waitFor({timeout: 30000});
+      await page.getByText(/not a surveyed, engineered, entitled or acquired property/i).first().waitFor({timeout: 30000});
       await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'});
       await page.locator('[data-testid^="residence-card-"]').first().click();
       await page.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000, polling: 250});

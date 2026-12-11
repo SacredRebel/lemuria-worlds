@@ -15,7 +15,12 @@ describe('journey chapter 3: exploration', () => {
     expect(galleryWorlds).toHaveLength(7);
     expect(galleryWorlds).toContain('black-mountain-ranch');
   });
+  it('records nothing before the journey has begun, so the portal still offers Enter Lemuria', () => {
+    expect(markExploration('guest', {kind: 'residence'})).toBe(false);
+    expect(store.has(campaignKey('guest'))).toBe(false);
+  });
   it('records worlds once, ignores unknown ids, and keeps the flags across a save', () => {
+    store.set(campaignKey('guest'), encodeCampaign(decodeCampaign(null)));
     markExploration('guest', {kind: 'world', id: 'water-sanctuary'});
     markExploration('guest', {kind: 'world', id: 'water-sanctuary'});
     markExploration('guest', {kind: 'world', id: 'not-a-world'});
