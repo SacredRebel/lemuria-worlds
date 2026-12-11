@@ -587,7 +587,7 @@ export function buildResidence(c, lod = 0) {
       const [px, , pz] = d.position, [nx, nz] = d.normal;
       floors.push(nx ? {x0: px - 0.9, x1: px + 0.9, z0: pz - 0.6, z1: pz + 0.6} : {x0: px - 0.6, x1: px + 0.6, z0: pz - 0.9, z1: pz + 0.9});
     }
-    levels.push({index: 1, y: r2(y), name: v.storeys === 2 ? 'upper storey' : v.balcony ? 'loft and balcony' : 'upper wing', floors: floors.map((q) => ({x0: r2(q.x0), x1: r2(q.x1), z0: r2(q.z0), z1: r2(q.z1)}))});
+    levels.push({index: 1, y: r2(y), name: v.levelName ?? (v.storeys === 2 ? 'upper storey' : v.balcony ? 'loft and balcony' : 'upper wing'), floors: floors.map((q) => ({x0: r2(q.x0), x1: r2(q.x1), z0: r2(q.z0), z1: r2(q.z1)}))});
   }
   const levelOfY = (y) => (levels[1] && Math.abs(y - levels[1].y) < 0.05 ? 1 : 0);
   const rooms = [];
