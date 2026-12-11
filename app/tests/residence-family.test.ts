@@ -60,7 +60,9 @@ describe('founding residence family', () => {
     for (const c of CONCEPTS) {
       const {json} = parseGlb(writeGlb(c, 0).bytes);
       const {markers, doors, colliders} = json.nodes.find((n: {extras?: {markers?: unknown}}) => n.extras?.markers).extras;
-      expect(doors, c.id).toHaveLength(1);
+      // One front door (the arrival); further doors join rooms, courts and terraces (residence-navigation.test.ts).
+      expect(doors.filter((d: {interaction: string}) => d.interaction === 'enter'), c.id).toHaveLength(1);
+      expect(doors[0].interaction, c.id).toBe('enter');
       const [dx, , dz] = doors[0].position;
       // Walk from 1.5 m outside the door to 1.5 m inside at chest height: no collider in the way.
       for (let t = 0; t <= 1; t += 0.05) {
@@ -71,15 +73,21 @@ describe('founding residence family', () => {
     }
   });
 
-  it('the rendered doorway is open too: no glass, leaf, mullion or massing across the entry at either LOD', () => {
+  it('every rendered doorway is open too: no glass, leaf, mullion, furniture or massing across any door at either LOD', () => {
     // Collider metadata alone passed while a closed leaf and continuous glass blocked the view and
-    // the walk (PR #31 QA, 7591276338). Cast 3 lateral x 3 height segments through the rendered triangles.
+    // the walk (PR #31 QA, 7591276338). Cast 3 lateral x 3 height segments through the rendered triangles,
+    // along each door's own normal, for the front door and every inner, court and terrace door.
+    let doors = 0;
     for (const c of CONCEPTS) for (const lod of [0, 1]) {
-      const r = doorwayRays(writeGlb(c, lod).bytes);
-      expect(r, `${c.id} lod${lod}`).toHaveLength(1);
-      expect(r[0].rays).toHaveLength(9);
-      expect(r[0].rays.filter((x: {blockedBy: string[]}) => x.blockedBy.length), `${c.id} lod${lod}`).toEqual([]);
+      const bytes = writeGlb(c, lod).bytes, r = doorwayRays(bytes);
+      expect(r, `${c.id} lod${lod}`).toHaveLength(parseGlb(bytes).json.nodes[1].extras.doors.length);
+      for (const d of r) {
+        expect(d.rays).toHaveLength(9);
+        expect(d.rays.filter((x: {blockedBy: string[]}) => x.blockedBy.length), `${c.id} lod${lod} ${d.door}`).toEqual([]);
+      }
+      doors += r.length;
     }
+    expect(doors).toBeGreaterThan(40);
   });
 
   it('keeps a transom above the glazed entries, so the opening is a door and not a missing wall', () => {

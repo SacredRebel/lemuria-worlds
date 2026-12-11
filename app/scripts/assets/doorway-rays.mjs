@@ -1,7 +1,7 @@
 // Doorway clearance on the rendered geometry, not the collider metadata.
 //   node scripts/assets/doorway-rays.mjs     table for all residence variants, exit 1 on any blocked ray
 // For every door recorded in a GLB's interaction extras, casts a 3 x 3 grid of horizontal segments
-// (lateral offsets x heights above the finished floor) from 1 m outside the door to 0.8 m inside,
+// (lateral offsets x heights above the finished floor) from 1 m outside the door to 0.8 m inside along its normal,
 // and tests them against every rendered triangle of every primitive in the file.
 import {parseGlb} from './glb-audit.mjs';
 import {pathToFileURL} from 'node:url';
@@ -41,9 +41,10 @@ export function doorwayRays(bytes) {
   const extras = json.nodes.find((n) => n.extras?.doors)?.extras;
   const prims = positions(json, bin), out = [];
   for (const door of extras?.doors ?? []) {
-    const [dx, dy, dz] = door.position, rays = [];
+    // Rays run along the door's outward normal (default +Z, the entry side), offset along the wall.
+    const [dx, dy, dz] = door.position, [nx, nz] = door.normal ?? [0, 1], rays = [];
     for (const lat of RAY_LATERAL) for (const h of RAY_HEIGHTS) {
-      const o = [dx + lat, dy + h, dz + 1.0], d = [0, 0, -1.8], by = new Set();
+      const o = [dx + nx * 1.0 + nz * lat, dy + h, dz + nz * 1.0 - nx * lat], d = [-nx * 1.8, 0, -nz * 1.8], by = new Set();
       for (const {material, p} of prims) for (let i = 0; i < p.length; i += 9) if (hit(o, d, p, i)) { by.add(material); break; }
       rays.push({lateral: lat, height: h, blockedBy: [...by]});
     }
@@ -58,7 +59,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const c of CONCEPTS) for (const lod of [0, 1]) for (const r of doorwayRays(writeGlb(c, lod).bytes)) {
     bad += r.blocked;
     const mats = [...new Set(r.rays.flatMap((x) => x.blockedBy))].join(',');
-    console.log(`${c.id}${lod ? '-lod1' : ''} | ${9 - r.blocked}/9 clear${mats ? ' | blocked by ' + mats : ''}`);
+    console.log(`${c.id}${lod ? '-lod1' : ''} ${r.door} | ${9 - r.blocked}/9 clear${mats ? ' | blocked by ' + mats : ''}`);
   }
   console.log(bad ? `${bad} blocked rays` : 'all doorway rays clear');
   process.exit(bad ? 1 : 0);

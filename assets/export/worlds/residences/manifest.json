@@ -25,11 +25,13 @@
       "name": "Oak Court House",
       "lod": 0,
       "file": "residence-01-oak-court.glb",
-      "triangles": 3962,
+      "triangles": 4214,
       "drawCalls": 11,
-      "bytes": 581860,
-      "colliders": 13,
-      "doors": 1,
+      "bytes": 622148,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0,
       "idea": "U-plan rammed-earth wings wrapped around a shaded oak courtyard; sod roofs; the court opens to the view."
     },
     {
@@ -38,11 +40,13 @@
       "name": "Oak Court House",
       "lod": 1,
       "file": "residence-01-oak-court-lod1.glb",
-      "triangles": 564,
+      "triangles": 600,
       "drawCalls": 2,
-      "bytes": 84752,
-      "colliders": 13,
-      "doors": 1
+      "bytes": 93928,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0
     },
     {
       "id": "residence-02-long-bench",
@@ -52,9 +56,11 @@
       "file": "residence-02-long-bench.glb",
       "triangles": 1932,
       "drawCalls": 11,
-      "bytes": 289044,
+      "bytes": 290652,
       "colliders": 5,
       "doors": 1,
+      "rooms": 2,
+      "stairs": 0,
       "idea": "One long bar laid along the contour of a bench, glazed to the south under a deep timber eave."
     },
     {
@@ -63,11 +69,13 @@
       "name": "Long Bench House",
       "lod": 1,
       "file": "residence-02-long-bench-lod1.glb",
-      "triangles": 308,
+      "triangles": 236,
       "drawCalls": 2,
-      "bytes": 47436,
+      "bytes": 38680,
       "colliders": 5,
-      "doors": 1
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0
     },
     {
       "id": "residence-03-twin-pavilions",
@@ -75,11 +83,13 @@
       "name": "Twin Pavilions",
       "lod": 0,
       "file": "residence-03-twin-pavilions.glb",
-      "triangles": 3256,
+      "triangles": 3412,
       "drawCalls": 11,
-      "bytes": 480180,
-      "colliders": 13,
-      "doors": 1,
+      "bytes": 506640,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0,
       "idea": "A day pavilion and a night pavilion in stone, joined by a glazed breezeway that frames the hills."
     },
     {
@@ -88,11 +98,13 @@
       "name": "Twin Pavilions",
       "lod": 1,
       "file": "residence-03-twin-pavilions-lod1.glb",
-      "triangles": 624,
+      "triangles": 672,
       "drawCalls": 2,
-      "bytes": 93404,
-      "colliders": 13,
-      "doors": 1
+      "bytes": 104300,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0
     },
     {
       "id": "residence-04-hillside-terraces",
@@ -100,11 +112,13 @@
       "name": "Hillside Terraces",
       "lod": 0,
       "file": "residence-04-hillside-terraces.glb",
-      "triangles": 3456,
+      "triangles": 3748,
       "drawCalls": 12,
-      "bytes": 509660,
-      "colliders": 9,
-      "doors": 1,
+      "bytes": 556040,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1,
       "idea": "Two stepped volumes follow the slope; the lower roof becomes the upper terrace garden."
     },
     {
@@ -113,11 +127,13 @@
       "name": "Hillside Terraces",
       "lod": 1,
       "file": "residence-04-hillside-terraces-lod1.glb",
-      "triangles": 548,
+      "triangles": 584,
       "drawCalls": 2,
-      "bytes": 82276,
-      "colliders": 9,
-      "doors": 1
+      "bytes": 91768,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1
     },
     {
       "id": "residence-05-butterfly-ridge",
@@ -125,11 +141,13 @@
       "name": "Butterfly Ridge House",
       "lod": 0,
       "file": "residence-05-butterfly-ridge.glb",
-      "triangles": 2328,
+      "triangles": 2376,
       "drawCalls": 11,
-      "bytes": 346056,
-      "colliders": 5,
-      "doors": 1,
+      "bytes": 354844,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 2,
+      "stairs": 0,
       "idea": "A butterfly roof gathers winter rain into a cistern at the centre; timber frame on a stone plinth."
     },
     {
@@ -138,11 +156,13 @@
       "name": "Butterfly Ridge House",
       "lod": 1,
       "file": "residence-05-butterfly-ridge-lod1.glb",
-      "triangles": 376,
+      "triangles": 328,
       "drawCalls": 2,
-      "bytes": 57220,
-      "colliders": 5,
-      "doors": 1
+      "bytes": 52180,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 2,
+      "stairs": 0
     },
     {
       "id": "residence-06-stone-tower",
@@ -150,11 +170,13 @@
       "name": "Stone Tower and Wing",
       "lod": 0,
       "file": "residence-06-stone-tower.glb",
-      "triangles": 3072,
-      "drawCalls": 10,
-      "bytes": 452560,
-      "colliders": 9,
-      "doors": 1,
+      "triangles": 3388,
+      "drawCalls": 11,
+      "bytes": 503768,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 1,
       "idea": "A two-storey fieldstone study tower anchors a single-storey timber-and-glass living wing."
     },
     {
@@ -163,11 +185,13 @@
       "name": "Stone Tower and Wing",
       "lod": 1,
       "file": "residence-06-stone-tower-lod1.glb",
-      "triangles": 536,
+      "triangles": 572,
       "drawCalls": 2,
-      "bytes": 80436,
-      "colliders": 9,
-      "doors": 1
+      "bytes": 90448,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 1
     },
     {
       "id": "residence-07-l-pergola",
@@ -175,11 +199,13 @@
       "name": "L-House with Pergola",
       "lod": 0,
       "file": "residence-07-l-pergola.glb",
-      "triangles": 3052,
-      "drawCalls": 10,
-      "bytes": 449784,
-      "colliders": 9,
-      "doors": 1,
+      "triangles": 3148,
+      "drawCalls": 11,
+      "bytes": 468084,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0,
       "idea": "An L of rammed earth holds a west-facing terrace under a vine pergola for golden-hour dining."
     },
     {
@@ -190,9 +216,11 @@
       "file": "residence-07-l-pergola-lod1.glb",
       "triangles": 540,
       "drawCalls": 2,
-      "bytes": 81112,
-      "colliders": 9,
-      "doors": 1
+      "bytes": 84708,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0
     },
     {
       "id": "residence-08-cloister",
@@ -200,11 +228,13 @@
       "name": "Cloister Cluster",
       "lod": 0,
       "file": "residence-08-cloister.glb",
-      "triangles": 3018,
+      "triangles": 3102,
       "drawCalls": 12,
-      "bytes": 446864,
-      "colliders": 13,
-      "doors": 1,
+      "bytes": 462360,
+      "colliders": 15,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 0,
       "idea": "Three small houses around a cloister walk and a still-water basin; shared roof edge, separate lives."
     },
     {
@@ -213,11 +243,13 @@
       "name": "Cloister Cluster",
       "lod": 1,
       "file": "residence-08-cloister-lod1.glb",
-      "triangles": 576,
+      "triangles": 516,
       "drawCalls": 2,
-      "bytes": 86564,
-      "colliders": 13,
-      "doors": 1
+      "bytes": 81320,
+      "colliders": 15,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 0
     },
     {
       "id": "residence-09-earth-berm",
@@ -227,9 +259,11 @@
       "file": "residence-09-earth-berm.glb",
       "triangles": 1986,
       "drawCalls": 11,
-      "bytes": 296784,
+      "bytes": 298364,
       "colliders": 5,
       "doors": 1,
+      "rooms": 2,
+      "stairs": 0,
       "idea": "Bermed into the hill to the north; a meadow roof and a single clerestory; cool in summer, quiet in fire season."
     },
     {
@@ -238,11 +272,13 @@
       "name": "Earth-Sheltered House",
       "lod": 1,
       "file": "residence-09-earth-berm-lod1.glb",
-      "triangles": 310,
+      "triangles": 238,
       "drawCalls": 2,
-      "bytes": 47708,
+      "bytes": 38936,
       "colliders": 5,
-      "doors": 1
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0
     },
     {
       "id": "residence-10-timber-loft",
@@ -250,11 +286,13 @@
       "name": "Timber Loft over Earth",
       "lod": 0,
       "file": "residence-10-timber-loft.glb",
-      "triangles": 2772,
+      "triangles": 3316,
       "drawCalls": 11,
-      "bytes": 410156,
-      "colliders": 9,
-      "doors": 1,
+      "bytes": 492092,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1,
       "idea": "A rammed-earth ground floor carries a light timber loft with a wrap-around shaded balcony."
     },
     {
@@ -263,11 +301,13 @@
       "name": "Timber Loft over Earth",
       "lod": 1,
       "file": "residence-10-timber-loft-lod1.glb",
-      "triangles": 380,
+      "triangles": 464,
       "drawCalls": 2,
-      "bytes": 58016,
-      "colliders": 9,
-      "doors": 1
+      "bytes": 73724,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1
     }
   ]
 }
