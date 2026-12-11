@@ -3,7 +3,8 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'worlds/L-06-community']
+    # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
+    branches: [main, 'worlds/L-06-community', 'worlds/V34-lemuria-village']
   workflow_dispatch:
 permissions:
   contents: read
