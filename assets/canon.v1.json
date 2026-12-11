@@ -15,7 +15,7 @@
     "export": "binary glTF 2.0 (.glb), UTF-8 JSON chunk, float32 attributes; generated at build time, never committed (AGENTS.md rule 6)"
   },
   "budgets": {
-    "world": {"triangles": 50000, "drawCalls": 240, "bytes": 3200000, "maxExtent": 140, "phoneTarget": {"drawCalls": 60, "note": "not met by any seven-worlds base today; see asset-canon.md findings"}},
+    "world": {"triangles": 50000, "drawCalls": 240, "bytes": 3200000, "maxExtent": 140, "phoneTarget": {"drawCalls": 60, "note": "met by every seven-worlds base after material batching (13-17); see asset-canon.md findings"}},
     "world-layer": {"triangles": 18000, "drawCalls": 12, "bytes": 2200000, "maxExtent": 140},
     "module": {"triangles": 15000, "drawCalls": 8, "bytes": 1500000, "maxExtent": 100},
     "prop": {"triangles": 6000, "drawCalls": 80, "bytes": 1200000, "maxExtent": 10},

@@ -24,7 +24,7 @@ The single list of what every 3D asset in this repository must be, and where eac
 
 | Class | Triangles | Draw calls | Bytes | Notes |
 |---|---|---|---|---|
-| world | 50,000 | 240 | 3.2 MB | Phone target 60 draw calls: not met today (below) |
+| world | 50,000 | 240 | 3.2 MB | Phone target 60 draw calls: met by every seven-worlds base (13–17, material-batched) |
 | world-layer | 18,000 | 12 | 2.2 MB | Detail and landmark scenery |
 | module | 15,000 | 8 | 1.5 MB | Sanctuary kit |
 | prop | 6,000 | 80 | 1.2 MB | |
@@ -39,7 +39,7 @@ The single list of what every 3D asset in this repository must be, and where eac
 |---|---|---|---|---|
 | Textured Sanctuary | 1 | 46,960 | 20 | valid |
 | Sanctuary kit | 10 | 60 – 12,844 | 1 – 5 | valid |
-| Seven-worlds bases | 6 | 6,924 – 12,796 | **124 – 221** | valid, over phone target |
+| Seven-worlds bases | 6 | 6,924 – 12,796 | **13 – 17** (were 124 – 221) | valid, within phone target |
 | World detail layers | 6 | 1,320 – 3,696 | 4 – 6 | valid |
 | Landmarks | 7 | 1,428 – 10,944 | 4 – 8 | valid |
 | Temple and garden props | 2 | 1,992 – 3,936 | 76 | valid |
@@ -47,7 +47,7 @@ The single list of what every 3D asset in this repository must be, and where eac
 
 ### Findings from the audit
 
-1. **Draw calls are the phone risk.** Each seven-worlds base has 19–27 materials but 124–221 primitives, because primitives are split per object. Merging primitives by material would bring each to about 27 draw calls with no visual change. Not done here: it changes accepted world output and needs its own branch and screenshots.
+1. **Draw calls were the phone risk; now batched.** Each seven-worlds base had 124–221 primitives because primitives were split per object. `build-seven-worlds.mjs` now passes its output through `batch-glb.mjs`, which bakes node transforms and merges primitives by material (identical materials from different kit modules count as one): 13–17 draw calls per base, same triangles, normals, UVs and material factors (`tests/world-batching.test.ts`). Tree-crown and cedar-roof positions that `WorldCraft` decorates are kept in an `anchors` node. Files grow from 0.39–0.66 MB to 0.60–1.09 MB because shared geometry is no longer instanced.
 2. **No existing world has a LOD1.** Only the residences do. A phone LOD per world remains the open item from the tool plan (glTF-Transform / gltfpack, pending approval).
 3. **All 32 runtime files are structurally valid** (container lengths, accessor ranges and bounds, unit normals including the Sanctuary's 8-bit normals). This is the in-repo audit, not the Khronos glTF-Validator, which is still awaiting approval.
 4. **Latent encoding bug in existing writers.** Every older generator writes its JSON chunk with `charCodeAt`, which corrupts any non-ASCII character (for example an em dash in an extras string). Today's outputs are all ASCII, so nothing is broken; the residence writer uses `TextEncoder` and the next edit to any older writer should too.
