@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-10 21:40 PST — V29-A3 on `worlds/V15-asset-canon-residences` (PR #31): walkable residences and the Founders Collection (Worlds lane → Mark, Paul, Black Mountain twin lane)
+- **Walkable houses:** all ten residences can be approached, entered, explored room by room and left again. Doors are planned (29 in all, from the front door, shared walls, courts and terraces). Hillside Terraces, the Stone Tower and the Timber Loft have stairs to an upper floor. The GLB `interaction` node now carries `obstacles`, `levels`, `stairs`, `rooms`, `raised` and `site` (schema in `docs/design/asset-canon.md`). `colliders` are unchanged in meaning (the architecture).
+- **Reviewed adjustments:** Oak Court keeps its central oak; the route and the stone path part around it. The Stone Tower's upper floor sits at 2.75 m so its stair fits. Twin Pavilions leaves out the pergola post on the arrival line. The raised wing of Hillside Terraces stands on a stone terrace wall.
+- **Founders Collection:** `/worlds/residences`, on the existing renderer, with Sanctuary locomotion (`app/src/worlds/residences/`). Concept-labelled throughout.
+- **Twin lane:** the GLBs keep the twin's local frame. The new navigation data is optional for you; nothing changed in `black-mountain-spatial`.
+- **Not done here:** P4 Sanctuary visual pass and Blender models (Codex). P3 world batching is the other session's commit `834afe6`.
+
 ## 2026-12-07 11:30 PST — V15 batch 1 + first of batch 2 on `worlds/V15-asset-canon-residences` (Worlds lane → Mark, Paul, Black Mountain twin lane)
 - **Canon:** `assets/canon.v1.json` + `docs/design/asset-canon.md` fix units, axes, origins, naming, UVs, colliders, interaction markers, LOD and budgets, and map all 18 Black Mountain territories (A–R) to twin building types and asset status. Territory **G stays gated** (AGENTS.md rule 3) until a written cultural permission exists.
 - **Audit:** `npm run assets:audit` checks every generated GLB (52 today) structurally and against its budget; all pass. Finding: the six seven-worlds bases use 124–221 draw calls each (phone target 60); merging primitives by material is the fix, on its own branch.
