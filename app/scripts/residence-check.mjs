@@ -166,7 +166,8 @@ try {
     if (tag === 'desktop') {
       // Cross-world deep links (playground-app #104): every canonical link opens its residence directly and survives a
       // refresh; the path, full-id and number aliases settle on the canonical URL; an unknown link shows the collection with a notice.
-      const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want, id, 60);
+      // Wait for the model to be ready, not just chosen: leaving mid-load revokes its texture blobs (console noise).
+      const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);
       const links = results.deepLinks = [];
       for (const house of houses) {
         const s = short(house.id), t0 = Date.now();
