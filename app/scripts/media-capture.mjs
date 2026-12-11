@@ -8,7 +8,7 @@
 // Usage (after `npm run assets && npm run build`): node scripts/media-capture.mjs
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
@@ -115,6 +115,9 @@ try {
     await still(page, 'desktop-black-mountain-twin', {route: '/worlds/black-mountain', viewport: '1440x810', shows: 'Black Mountain Ranch proposal explorer (proposal; not surveyed, not georeferenced)'});
   });
   await attempt('portal', async () => {
+    // A fresh browser profile: after the visits above the arrival offers to resume the journey instead.
+    const fresh = await browser.newContext({viewport: {width: 1440, height: 810}, deviceScaleFactor: 1});
+    const page = await fresh.newPage();
     await page.goto(base + '/portal', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByRole('textbox', {name: 'Starter character name'}).fill('Synthetic explorer');
     await page.getByRole('button', {name: 'Enter Lemuria', exact: true}).click({timeout: 60000});
@@ -125,6 +128,7 @@ try {
     await page.getByRole('button', {name: 'Cinematic mode', exact: true}).click();
     await page.waitForTimeout(1200);
     await still(page, 'desktop-portal-cinematic', {route: '/portal', viewport: '1440x810', shows: 'World Portal, cinematic mode (no HUD)'});
+    await fresh.close();
   });
   await desk.close();
 
@@ -163,10 +167,14 @@ try {
     try { await fn(p); } finally { await ctx.close(); }
     const webm = readdirSync(dir).find((f) => f.endsWith('.webm'));
     if (!webm) throw Error('no recording');
-    const mp4 = join(out, name + '.mp4');
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(dir, webm), '-vf', 'scale=960:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', mp4]);
+    // MP4 (H.264) where ffmpeg is installed; otherwise Playwright's own WebM recording, unchanged.
+    let file = name + '.webm', size = '1280x720';
+    try {
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(dir, webm), '-vf', 'scale=960:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(out, name + '.mp4')]);
+      file = name + '.mp4'; size = '1280x720 recorded, 960 wide';
+    } catch { copyFileSync(join(dir, webm), join(out, file)); }
     films.push(name);
-    manifest.push({file: name + '.mp4', kind: 'gameplay-recording', shows, viewport: '1280x720 recorded, 960 wide', commit, run});
+    manifest.push({file, kind: 'gameplay-recording', shows, viewport: size, commit, run});
   });
   await film('film-residence-oak-court-tour', 'Oak Court House (concept): front door, living hall, courtyard and kitchen, walked by the guide, then outside again', async (p) => {
     await openResidence(p, houses.find((h) => /oak-court/.test(h.id)));
