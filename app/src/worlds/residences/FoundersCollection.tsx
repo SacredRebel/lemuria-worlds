@@ -4,6 +4,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {PageHeader} from '../../theme/PageHeader';
+import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
 import type {ResidenceRoom} from './residence-walk';
 
@@ -93,6 +94,19 @@ function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
   </section>;
 }
 
+/** Where the collection sits in the journey: the Black Mountain twin it belongs to, the Sanctuary and the portal,
+ * and the way home to Playground (only when this build is configured with Playground's origin). */
+function Journey() {
+  const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
+  return <nav aria-label="Journey" className="mt-4 flex flex-wrap gap-2" data-testid="residence-journey">
+    <Link className={link} to="/worlds/black-mountain">Black Mountain twin</Link>
+    <Link className={link} to="/sanctuary">Sanctuary</Link>
+    <Link className={link} to="/portal">World portal</Link>
+    <Link className={link} to="/worlds">Seven worlds</Link>
+    {playgroundOrigin && <a className={link} href={playgroundOrigin} target={window.parent !== window ? '_blank' : undefined} rel="noopener noreferrer">Back to Playground</a>}
+  </nav>;
+}
+
 export default function FoundersCollection() {
   const {items, failed} = useCollection();
   const [params, setParams] = useSearchParams();
@@ -105,6 +119,7 @@ export default function FoundersCollection() {
         <h1 className="mt-2 font-serif text-3xl md:text-5xl">Founders Collection</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">Ten residence concepts in rammed earth, limestone, timber and living roofs. Choose one, walk up the path, go inside and explore every room.</p>
         <p className="mt-3 inline-block rounded-full border border-[#eacc88]/50 px-3 py-1 text-xs text-[#eacc88]">{CONCEPT_NOTE}</p>
+        <Journey/>
       </header>
       {failed && <p role="alert" className="rounded-xl border border-[#eacc88]/40 p-4">The collection did not load. <Link className="underline" to="/worlds">Back to Worlds</Link></p>}
       {!items && !failed && <p className="text-sm text-[#b7c9c3]">Loading the collection…</p>}

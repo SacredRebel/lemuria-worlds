@@ -28,7 +28,7 @@ const server = createServer((req, res) => {
 const manifest = JSON.parse(readFileSync(join(app, '../assets/export/worlds/residences/manifest.json'), 'utf8'));
 const houses = manifest.assets.filter((a) => a.lod === 0);
 const short = (id) => id.replace(/^residence-/, '').replace(/^\d+-/, '');
-const results = {base, collection: [], tours: [], keyboard: null, touch: null, errors: []};
+const results = {base, collection: [], journey: null, tours: [], keyboard: null, touch: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 
 async function open(context, label, errors) {
@@ -116,6 +116,20 @@ try {
     results.collection.push({tag, cards, overflow});
     if (cards !== 10) errors.push(`${tag}: ${cards} residence cards, expected 10`);
     if (overflow > 2) errors.push(`${tag}: page overflows by ${overflow}px`);
+    // The journey: the collection links to the Black Mountain twin, and the twin links back to the collection.
+    if (tag === 'desktop') {
+      try {
+        const journey = await page.getByTestId('residence-journey').getByRole('link').allInnerTexts();
+        await page.getByTestId('residence-journey').getByRole('link', {name: 'Black Mountain twin'}).click();
+        await page.waitForURL('**/worlds/black-mountain', {timeout: 30000});
+        await page.getByTestId('journey-founders').click();
+        await page.getByTestId('residence-collection').waitFor({timeout: 30000});
+        results.journey = {links: journey, roundTrip: 'collection → Black Mountain twin → collection'};
+      } catch (e) {
+        errors.push(`${tag}: journey round trip failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]}`);
+        await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'});
+      }
+    }
     // 390 px: the four rooms the visual review flagged (Oak Court, Hillside Terraces, Earth-Sheltered, Timber Loft).
     const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court|hillside-terraces|earth-berm|timber-loft/.test(x.id));
     for (const house of list) {
