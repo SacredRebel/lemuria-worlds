@@ -1,0 +1,148 @@
+// Founders Collection: the ten conceptual founding residences of the Black Mountain Ranch proposal.
+// Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
+// (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
+import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
+import {PageHeader} from '../../theme/PageHeader';
+import {playgroundOrigin} from '../../plugs/playground-auth';
+import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
+import type {ResidenceRoom} from './residence-walk';
+import {useExplorationMark} from '../../game/journey-marks';
+
+export type ResidenceSummary = {
+  id: string; concept: string; name: string; lod: number; idea?: string; triangles: number; drawCalls: number; doors: number; rooms: number; stairs: number;
+  materials?: {key: string; name: string; hex: string}[]; roomNames?: string[]; floors?: number; doorways?: number; stair?: string | null;
+  footprint?: {width: number; depth: number; height: number};
+};
+const CONCEPT_NOTE = 'Conceptual design study for the Black Mountain Ranch proposal. Not surveyed, engineered, georeferenced, acquired or entitled.';
+const short = shortResidenceId;
+
+function useCollection() {
+  const [items, setItems] = useState<ResidenceSummary[] | null>(null), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    fetch('/worlds/residences/manifest.json', attempt ? {cache: 'reload'} : undefined).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((m: {assets: ResidenceSummary[]}) => { if (live) setItems(m.assets.filter((a) => a.lod === 0)); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [attempt]);
+  return {items, failed, retry: () => setAttempt((n) => n + 1)};
+}
+
+/** /worlds/residences/<residence> → the canonical query form, so either link shape works after refresh. */
+export function ResidencePathLink() {
+  const {residence = ''} = useParams();
+  return <Navigate replace to={residencePath(residence.toLowerCase())}/>;
+}
+
+function Swatches({items, size = 'h-3'}: {items: ResidenceSummary['materials']; size?: string}) {
+  return <div className="flex overflow-hidden rounded-full ring-1 ring-[#d8b36a]/40" aria-hidden>{(items ?? []).map((m) => <span key={m.key} className={size + ' flex-1'} style={{background: m.hex}}/>)}</div>;
+}
+
+function Card({r, n, onOpen}: {r: ResidenceSummary; n: number; onOpen: () => void}) {
+  return <article className="group flex flex-col rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6] shadow-[0_10px_30px_#0003] transition hover:border-[#d8b36a]/70">
+    <div className="flex items-baseline justify-between"><span className="font-serif text-sm tracking-[0.25em] text-[#d8b36a]">{String(n).padStart(2, '0')}</span><span className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">Concept</span></div>
+    <h3 className="mt-2 font-serif text-xl leading-tight">{r.name}</h3>
+    <p className="mt-2 flex-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p>
+    <div className="mt-3"><Swatches items={r.materials}/></div>
+    <ul className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-[#cfe9e2]" aria-label="Key facts">
+      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.roomNames?.length ?? r.rooms} spaces</li>
+      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.floors === 2 ? 'Two levels' : 'One level'}</li>
+      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.doorways ?? r.doors} doorways</li>
+    </ul>
+    <button type="button" data-testid={'residence-card-' + short(r.id)} onClick={onOpen} className="mt-4 min-h-11 rounded-xl bg-gradient-to-r from-[#d8b36a] to-[#eacc88] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Visit {r.name}</button>
+  </article>;
+}
+
+function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
+  const [status, setStatus] = useState<ExplorerStatus>({level: 0, floor: 'ground', room: null, inside: false, guiding: null, note: ''});
+  useExplorationMark({kind: 'residence'}, status.inside);
+  const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]);
+  const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
+  const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
+  // Rooms come from the GLB's own interaction node, so the buttons always match what can be walked.
+  const btn = 'min-h-11 rounded-xl border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
+  // On a phone the viewer opens below the collection header, with its walk pad off the bottom of the screen:
+  // bring the whole 3D view (and the pad on it) into view when a residence opens.
+  const viewer = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = viewer.current; if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({block: 'end'}); }, [r.concept]);
+  return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
+      <ResidenceExplorer id={r.concept} name={r.name} command={command} onStatus={onStatus} onRooms={setRooms}/>
+      <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
+        <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
+        <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
+        {status.guiding && <p className="text-xs text-[#eacc88]">Walking to {status.guiding}…</p>}
+      </div>
+    </div>
+    <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
+      <div><p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">Founders Collection · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Arrive">
+        <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('approach')}>Approach</button>
+        <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('enter')}>Enter</button>
+        <button type="button" className={btn + ' border-[#3fd0c0]/60'} onClick={() => send('exit')}>Step outside</button>
+        {status.guiding && <button type="button" className={btn + ' border-white/30'} onClick={() => send('stop')}>Stop</button>}
+      </div>
+      <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Walk to</h3>
+        <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={() => send('room', room)}>{room.name}<span className="block text-[11px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
+        <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.</p>
+      </div>
+      <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Materials</h3>
+        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">{(r.materials ?? []).map((m) => <li key={m.key} className="flex items-center gap-2"><span className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-white/30" style={{background: m.hex}} aria-hidden/>{m.name}</li>)}</ul>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Footprint</dt><dd>{r.footprint ? `${r.footprint.width} × ${r.footprint.depth} m` : '—'}</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Levels</dt><dd>{r.floors ?? 1}{r.stair ? ' · stair ' + r.stair : ''}</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Doorways</dt><dd>{r.doorways ?? r.doors}</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Model</dt><dd>{r.triangles.toLocaleString()} tris · {r.drawCalls} draws</dd></div>
+      </dl>
+      <p className="text-xs leading-relaxed text-[#b7c9c3]">{CONCEPT_NOTE}</p>
+      <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>Return to the collection</button>
+    </aside>
+  </section>;
+}
+
+/** Where the collection sits in the journey: the Black Mountain twin it belongs to, the Sanctuary and the portal,
+ * and the way home to Playground (only when this build is configured with Playground's origin). */
+function Journey() {
+  const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
+  return <nav aria-label="Journey" className="mt-4 flex flex-wrap gap-2" data-testid="residence-journey">
+    <Link className={link} to="/worlds/black-mountain">Black Mountain twin</Link>
+    <Link className={link} to="/sanctuary">Sanctuary</Link>
+    <Link className={link} to="/portal">World portal</Link>
+    <Link className={link} to="/worlds">Seven worlds</Link>
+    {playgroundOrigin && <a className={link} href={playgroundOrigin} target={window.parent !== window ? '_blank' : undefined} rel="noopener noreferrer">Back to Playground</a>}
+  </nav>;
+}
+
+export default function FoundersCollection() {
+  const {items, failed, retry} = useCollection();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('residence');
+  const resolved = useMemo(() => (items ? resolveResidence(asked, items.map((r) => r.id)) : null), [items, asked]);
+  const chosen = useMemo(() => items?.find((r) => short(r.id) === resolved) ?? null, [items, resolved]);
+  const unknown = !!items && !!asked && !resolved;
+  // Normalise accepted aliases (full id, number, case) to the canonical link without adding a history entry.
+  useEffect(() => { if (resolved && asked !== resolved) { const next = new URLSearchParams(params); next.set('residence', resolved); setParams(next, {replace: true}); } }, [resolved, asked, params, setParams]);
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('residence', short(r.id)); else next.delete('residence'); setParams(next); window.scrollTo({top: 0}); };
+  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
+      <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[radial-gradient(120%_140%_at_0%_0%,#1d6b5c_0%,#0f3b33_45%,#0a2420_100%)] p-6 md:p-8">
+        <p className="text-[11px] uppercase tracking-[0.3em] text-[#8fd6c8]">Lemuria Worlds · Black Mountain Ranch proposal</p>
+        <h1 className="mt-2 font-serif text-3xl md:text-5xl">Founders Collection</h1>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">Ten residence concepts in rammed earth, limestone, timber and living roofs. Choose one, walk up the path, go inside and explore every room.</p>
+        <p className="mt-3 inline-block rounded-full border border-[#eacc88]/50 px-3 py-1 text-xs text-[#eacc88]">{CONCEPT_NOTE}</p>
+        <Journey/>
+      </header>
+      {failed && <div role="alert" data-testid="residence-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The collection did not load. Check your connection and try again.</span>
+        <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button>
+        <Link className="inline-flex min-h-11 items-center underline" to="/worlds">Back to Worlds</Link></div>}
+      {!items && !failed && <p role="status" aria-live="polite" className="text-sm text-[#b7c9c3]">Loading the collection…</p>}
+      {unknown && <p role="status" data-testid="residence-unknown" className="mb-4 rounded-xl border border-[#eacc88]/40 p-3 text-sm">That residence link was not recognised, so here is the whole collection. <button type="button" className="underline" onClick={() => open(null)}>Clear the link</button></p>}
+      {items && (chosen ? <Explorer key={chosen.id} r={chosen} onReturn={() => open(null)}/>
+        : <section aria-label="Residences" data-testid="residence-collection" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map((r, i) => <Card key={r.id} r={r} n={i + 1} onOpen={() => open(r)}/>)}</section>)}
+    </div>
+  </main>;
+}

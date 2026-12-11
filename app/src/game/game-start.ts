@@ -1,15 +1,19 @@
 import {activities,type Activity} from './world-activities';
 import {gardenResources,plots} from './garden-challenge';
-import {campaignActivities,courtyardGates,villageDistricts,wisdomLessons,type Campaign} from './sanctuary-campaign';
+import {campaignActivities,courtyardGates,galleryWorlds,villageDistricts,wisdomLessons,type Campaign} from './sanctuary-campaign';
 export type EntryMode='solo'|'shared';
 export function canRequestShared(signedIn:boolean,configured:boolean,consented:boolean){return signedIn&&configured&&consented}
 
-// The one guided journey of Lemuria: seven chapters built from the existing campaign state.
+// The one guided journey of Lemuria: eight chapters built from the existing campaign state.
+// Arrival (with the character) → Sanctuary and village → Seven Worlds, Black Mountain and a residence → Restoration
+// → Learning → Creation → Community → Real contribution and the return to Playground.
 // Everything here is practice on this device. Verified contribution happens only on Playground.
 export type GoalKind='tutorial'|'garden'|'activity'|'gate'|'link'|'social'|'contribution'|'complete';
 export type Objective={id:string;title:string;detail:string;done:boolean;kind:GoalKind;target?:{x:number;z:number};portalId?:string;activityId?:string;href?:string};
 export type Chapter={id:string;number:number;title:string;summary:string;objectives:Objective[];done:boolean};
 export type JourneyContext={createdWorld:boolean};
+/** Chapters in the guided journey. */
+export const JOURNEY_CHAPTERS=8;
 
 export const gateTitles:Record<string,string>={'living-gardens':'Living gardens','water-temple':'Water sanctuary','wisdom-temple':'House of wisdom','community-circle':'Community circle'};
 export const districtTitles:Record<string,string>={homesteads:'Cedar Lane',market:'Market Square',workshops:'Craft Quarter',orchard:'Community Orchard'};
@@ -28,6 +32,11 @@ export function journeyChapters(c:Campaign,ctx:JourneyContext={createdWorld:fals
   {id:'discovery',title:'Discovery',summary:'Find the four gates of the Sanctuary courtyard and walk the four village districts.',objectives:[
    ...courtyardGates.map(id=>({id:'gate:'+id,title:'Find the '+gateTitles[id]+' gate',detail:'Walk to the golden gate. Its marker appears on the local map.',done:j.gates.includes(id),kind:'gate' as const,portalId:id})),
    {id:'districts',title:'Walk the village districts · '+j.districts.length+'/4',detail:'Open the full Sanctuary and visit '+villageDistricts.filter(d=>!j.districts.includes(d)).map(d=>districtTitles[d]).join(', ')+'.',done:j.districts.length===villageDistricts.length,kind:'link',href:'/sanctuary?quest=1'},
+  ]},
+  {id:'exploration',title:'Exploration',summary:'Travel the seven worlds, open the Black Mountain Ranch proposal and walk into a residence concept.',objectives:[
+   {id:'worlds',title:'Explore the seven worlds · '+j.worlds.length+'/'+galleryWorlds.length,detail:j.worlds.length===galleryWorlds.length?'All seven worlds explored.':'Open the Seven Worlds gallery and enter '+galleryWorlds.filter(id=>!j.worlds.includes(id)).length+' more.',done:j.worlds.length===galleryWorlds.length,kind:'link',href:'/worlds'},
+   {id:'black-mountain',title:'Visit the Black Mountain Ranch proposal',detail:'A concept only: not surveyed, not georeferenced, not acquired and not entitled.',done:j.blackMountain,kind:'link',href:'/worlds/black-mountain'},
+   {id:'residence',title:'Walk into a residence concept',detail:'Open the Founders Collection, choose a residence and walk in through its door.',done:j.residence,kind:'link',href:'/worlds/residences'},
   ]},
   {id:'restoration',title:'Restoration',summary:'Restore the living garden and complete two regeneration activities.',objectives:[
    {id:'garden',title:'Restore the garden plots · '+restored+'/3',detail:plot?(c.garden[plot.id]===1?'Water':'Plant')+' the '+plot.id+' plot west of the centre.':'All three plots are restored.',done:restored===3,kind:'garden',target:plot?{x:plot.x,z:plot.z}:undefined},

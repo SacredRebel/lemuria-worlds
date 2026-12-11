@@ -1,0 +1,240 @@
+// One founding residence, walkable: the generated GLB on the existing R3F renderer, the traveller from the
+// shared character kit, and the Sanctuary's locomotion through residence-walk.ts (floors, stairs, rooms).
+import {Component, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
+import {Canvas, useFrame} from '@react-three/fiber';
+import {useGLTF} from '@react-three/drei';
+import {Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3D} from 'three';
+import {Character} from '../../avatar-pack/Character';
+import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
+import {isWorldInputPaused} from '../../plugs/world-input';
+import {chooseView, drawn, GHOST_OPACITY, occluder, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
+import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
+
+export const residenceRoot = '/worlds/residences/';
+const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]};
+
+export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string};
+export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
+/** What the camera shows, for acceptance: the section cut, the camera choice, whether the traveller is in clear
+ * sight (a ray against the drawn geometry) and in frame, and whether the view has settled after the last change. */
+export type ResidenceView = {cut: number | null; ghost: boolean; step: number; camera: number; clear: boolean; visible: boolean; inFrame: boolean; settled: boolean; frames: number};
+declare global { interface Window { __lemuriaResidenceApplied?: string; __lemuriaResidence?: {id: string; ready: boolean; level: number; x: number; y: number; z: number; room: string | null; inside: boolean; guiding: string | null; view?: ResidenceView} } }
+
+class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {failed: boolean}> {
+  state = {failed: false};
+  static getDerivedStateFromError() { return {failed: true}; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+
+type Base = {transparent: boolean; opacity: number; depthWrite: boolean};
+const viewKey = (v: Presentation) => (v.section ? [v.section.y, v.section.rect.x0, v.section.rect.x1, v.section.rect.z0, v.section.rect.z1].join() : '-') + (v.ghostFoliage ? ':ghost' : '') + (v.interior ? ':in' : '');
+
+/** The house GLB. Applies the presentation to its own materials: section-cut planes (which also stop the cut parts
+ * casting shadows, so daylight reaches the rooms) and ghosted foliage; every change is reversible. Also hands the
+ * camera its triangles (one soup per material) for line-of-sight choices. */
+function House({url, view, group, occ, onReady}: {url: string; view: Presentation; group: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; onReady: (ix: ResidenceInteraction) => void}) {
+  const gltf = useGLTF(url) as unknown as {scene: Group; parser: {json: {nodes?: {extras?: Record<string, unknown>}[]}}};
+  const planes = useMemo(() => [new Plane(), new Plane(), new Plane(), new Plane(), new Plane()], []);
+  useEffect(() => { const ix = readInteraction(gltf.parser.json); if (ix) onReady(ix); }, [gltf, onReady]);
+  useEffect(() => {
+    group.current = gltf.scene;
+    gltf.scene.updateMatrixWorld(true);
+    const soups = new Map<string, number[]>(), v = new Vector3();
+    gltf.scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const pos = o.geometry.getAttribute('position'), index = o.geometry.getIndex(), name = (o.material as Material).name, out = soups.get(name) ?? [];
+      const n = index ? index.count : pos.count;
+      for (let k = 0; k < n; k++) { v.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(o.matrixWorld); out.push(v.x, v.y, v.z); }
+      soups.set(name, out);
+    });
+    occ.current = [...soups].map(([name, t]) => occluder(name, Float32Array.from(t)));
+    return () => { group.current = null; occ.current = []; };
+  }, [gltf, group, occ]);
+  const key = viewKey(view);
+  useEffect(() => {
+    const s = view.section, ghost = view.ghostFoliage;
+    if (s) { // clipped only where every plane agrees: above the cut and inside the box
+      planes[0].set(new Vector3(0, -1, 0), s.y);
+      planes[1].set(new Vector3(-1, 0, 0), s.rect.x0); planes[2].set(new Vector3(1, 0, 0), -s.rect.x1);
+      planes[3].set(new Vector3(0, 0, -1), s.rect.z0); planes[4].set(new Vector3(0, 0, 1), -s.rect.z1);
+    }
+    const seen = new Set<Material>();
+    gltf.scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.castShadow = true; o.receiveShadow = true;
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as Material[]) {
+        if (seen.has(m)) continue; seen.add(m);
+        const base = (m.userData.base ??= {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite}) as Base;
+        const cut = !!s && !UNCUT.has(m.name), fade = ghost && UNCUT.has(m.name);
+        m.clippingPlanes = cut ? planes : []; m.clipIntersection = true; m.clipShadows = true;
+        m.transparent = fade || base.transparent; m.opacity = fade ? GHOST_OPACITY : base.opacity; m.depthWrite = fade ? false : base.depthWrite;
+        m.colorWrite = true; m.needsUpdate = true;
+      }
+    });
+    window.__lemuriaResidenceApplied = key;
+  }, [gltf, key]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` identifies the presentation
+  return <primitive object={gltf.scene} dispose={null}/>;
+}
+
+/** The camera. Ten times a second it re-chooses the view (residence-view.ts `chooseView`): the room's presentation and
+ * the preferred offset while the traveller is in clear sight past every drawn triangle, otherwise an alternative
+ * offset, then the section cut, then ghosted foliage. Every few frames an independent three.js ray against the drawn
+ * meshes checks that the traveller really is in view, for acceptance (`window.__lemuriaResidence.view`). */
+function Follow({target, ix, where, view, setView, house, occ, report}: {
+  target: MutableRefObject<Vector3>; ix: ResidenceInteraction | null; where: MutableRefObject<{level: number; room: ResidenceRoom | null}>;
+  view: Presentation; setView: (v: Presentation) => void; house: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; report: MutableRefObject<ResidenceView>;
+}) {
+  const look = useRef(new Vector3()), first = useRef(true), want = useRef(new Vector3()), choice = useRef<ViewChoice | null>(null), since = useRef(1);
+  const still = useRef(0), frames = useRef(0), ray = useMemo(() => new Raycaster(), []), chest = useMemo(() => new Vector3(), []), dir = useMemo(() => new Vector3(), []);
+  const key = viewKey(view);
+  useEffect(() => { still.current = 0; }, [key]);
+  useFrame(({camera}, dt) => {
+    const t = target.current;
+    since.current += dt;
+    if (ix && (since.current >= 0.1 || !choice.current)) {
+      const prev = choice.current, c = chooseView(occ.current, ix, where.current.level, where.current.room, [t.x, t.y, t.z], prev, Math.min(since.current, 0.25));
+      since.current = 0; choice.current = c;
+      if (!prev || prev.camera !== c.camera || prev.step !== c.step) still.current = 0;
+      if (viewKey(c.view) !== key) setView(c.view);
+    }
+    const offset = choice.current?.offset ?? [4.6, 6.2, 9.5];
+    want.current.set(t.x + offset[0], t.y + offset[1], t.z + offset[2]);
+    if (first.current) { camera.position.copy(want.current); look.current.copy(t); first.current = false; }
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 5);
+    camera.position.lerp(want.current, k); look.current.lerp(t, k);
+    camera.lookAt(look.current.x, look.current.y + 1, look.current.z);
+    const settledNow = camera.position.distanceTo(want.current) < 0.08 && look.current.distanceTo(t) < 0.08 && window.__lemuriaResidenceApplied === key;
+    still.current = settledNow ? still.current + 1 : 0;
+    frames.current++;
+    const r = report.current;
+    if (frames.current % 6 === 0 || still.current === 6) {
+      // In frame, and reached by a ray from the camera past everything still drawn (glass and ghosted foliage let it through)?
+      chest.set(t.x, t.y + 1.2, t.z);
+      const ndc = chest.clone().project(camera);
+      dir.copy(chest).sub(camera.position); const dist = dir.length(); dir.normalize();
+      ray.set(camera.position, dir); ray.near = 0; ray.far = Math.max(0, dist - 0.35);
+      const hits = house.current ? ray.intersectObject(house.current as Object3D, true) : [];
+      r.visible = !hits.some((h) => {
+        const m = (h.object as Mesh).material as Material;
+        if (m.name === 'glass' || (view.ghostFoliage && UNCUT.has(m.name))) return false;
+        return UNCUT.has(m.name) || drawn(view.section, [h.point.x, h.point.y, h.point.z]);
+      });
+      r.inFrame = Math.abs(ndc.x) < 0.92 && Math.abs(ndc.y) < 0.92 && ndc.z < 1;
+    }
+    r.cut = view.section?.y ?? null; r.ghost = view.ghostFoliage; r.step = choice.current?.step ?? 0; r.camera = choice.current?.camera ?? 0;
+    r.clear = choice.current?.clear ?? true; r.settled = still.current >= 6; r.frames = frames.current;
+    if (window.__lemuriaResidence) window.__lemuriaResidence.view = {...r};
+  });
+  return null;
+}
+
+/** Steps the walker every frame (keyboard, touch pad, guide) and commits the position to React ~30 times a second. */
+function Walker({world, state, input, guide, onCommit, onArrive}: {
+  world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean}>;
+  guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
+}) {
+  const since = useRef(0);
+  useFrame((_, dt) => {
+    if (isWorldInputPaused()) return;
+    const i = input.current, t = Math.min(dt, 0.25);
+    if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
+    if (guide.current) {
+      const r = stepGuided(world, state.current, guide.current, i.run, t);
+      state.current = r.state; guide.current = r.guide.legs.length ? r.guide : null;
+      if (!guide.current) onArrive();
+    } else state.current = stepResidence(world, state.current, i, t);
+    since.current += dt;
+    if (since.current > 1 / 30) { since.current = 0; onCommit(state.current); }
+  });
+  return null;
+}
+
+export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: string; name: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void}) {
+  const {value} = useHigherSelf();
+  const [ix, setIx] = useState<ResidenceInteraction | null>(null), [attempt, setAttempt] = useState(0);
+  const world = useMemo(() => (ix ? residenceWorld(ix) : null), [ix]);
+  useEffect(() => { if (ix) onRooms?.(ix.rooms); }, [ix, onRooms]);
+  const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
+  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>());
+  const target = useRef(new Vector3(0, 0, 12));
+  const [shown, setShown] = useState<WalkState>(state.current), [guiding, setGuiding] = useState<string | null>(null), [note, setNote] = useState('');
+  useEffect(() => { state.current = restingWalk(start); setShown(state.current); guide.current = null; setGuiding(null); }, [start]);
+  const p = shown.loco.position, y = ix ? heightAt(ix, shown.level, p) : 0, room = ix ? roomAt(ix, shown.level, p) : null;
+  const inside = !!room && !['court', 'terrace'].includes(room.use);
+  // The presentation (section cut, ghosted foliage) is chosen by the camera (Follow) for the room the traveller is in.
+  const [view, setView] = useState<Presentation>({section: null, ghostFoliage: false, interior: false});
+  const where = useRef({level: shown.level, room}), house = useRef<Group | null>(null), occ = useRef<Occluder[]>([]);
+  const report = useRef<ResidenceView>({cut: null, ghost: false, step: 0, camera: 0, clear: true, visible: false, inFrame: false, settled: false, frames: 0});
+  where.current = {level: shown.level, room};
+  target.current.set(p.x, y, p.z);
+
+  // Guided walking: a command from the panel plans a route through doors and stairs and walks it.
+  useEffect(() => {
+    if (!command || !world || !ix) return;
+    const d = ix.doors[0];
+    const goal: [string, Place] | null = command.kind === 'approach' ? ['the entry', {level: 0, p: {x: ix.markers.entry[0], z: ix.markers.entry[2]}}]
+      : command.kind === 'enter' ? ['inside the front door', {level: 0, p: {x: d.position[0] - d.normal[0] * 1.3, z: d.position[2] - d.normal[1] * 1.3}}]
+        : command.kind === 'exit' ? ['the exit portal', {level: 0, p: {x: ix.markers.exit[0], z: ix.markers.exit[2]}}]
+          : command.kind === 'room' && command.room?.spot ? [command.room.name, {level: command.room.level, p: {x: command.room.spot[0], z: command.room.spot[2]}}] : null;
+    if (command.kind === 'stop' || !goal) { guide.current = null; setGuiding(null); return; }
+    const route = startGuide(world, state.current, goal[1]);
+    guide.current = route;
+    setGuiding(route ? goal[0] : null);
+    setNote(route ? 'Walking to ' + goal[0] + '…' : 'No clear way to ' + goal[0] + ' from here.');
+  }, [command, world, ix]);
+
+  useEffect(() => {
+    const floor = ix?.levels[shown.level]?.name ?? 'ground';
+    onStatus({level: shown.level, floor, room: room?.name ?? null, inside, guiding, note});
+    window.__lemuriaResidence = {id, ready: !!world, level: shown.level, x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), room: room?.name ?? null, inside, guiding, view: {...report.current}};
+  }, [shown, room?.name, inside, guiding, note, ix, id, onStatus, p.x, p.z, y, world]);
+  useEffect(() => () => { delete window.__lemuriaResidence; delete window.__lemuriaResidenceApplied; }, []);
+
+  // Keyboard: arrows or WASD walk, Shift runs; typing in a field never moves the traveller.
+  useEffect(() => {
+    const sync = () => { let x = 0, z = 0; for (const k of held.current) { const v = keys[k]; if (v) { x += v[0]; z += v[1]; } } input.current = {...input.current, x, z, run: held.current.has('Shift')}; };
+    const key = (e: KeyboardEvent) => e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const down = (e: KeyboardEvent) => { if (isWorldInputPaused() || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]'))) return; const k = key(e); if (keys[k] || k === 'Shift') { if (keys[k]) e.preventDefault(); held.current.add(k); sync(); } };
+    const up = (e: KeyboardEvent) => { held.current.delete(key(e)); sync(); };
+    const blur = () => { held.current.clear(); sync(); };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', blur);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
+  }, []);
+  const pad = (x: number, z: number) => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } input.current = {...input.current, x, z}; },
+    onPointerUp: () => { input.current = {...input.current, x: 0, z: 0}; }, onPointerCancel: () => { input.current = {...input.current, x: 0, z: 0}; },
+    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+  });
+  const commit = useMemo(() => (s: WalkState) => setShown(s), []);
+  const arrive = useMemo(() => () => { setGuiding(null); setNote(''); }, []);
+  const url = residenceRoot + id + '.glb';
+
+  return <div className="relative h-full w-full">
+    <Boundary key={attempt} fallback={<div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#f3ead6]"><p>The 3D residence did not load. The concept notes are still available.</p><button type="button" className="min-h-11 rounded-lg border border-[#d8b36a] px-3" onClick={() => { useGLTF.clear(url); setAttempt((n) => n + 1); }}>Retry</button></div>}>
+      <Canvas shadows dpr={[1, 1.5]} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas">
+        <color attach="background" args={['#cfe2dc']}/><fog attach="fog" args={['#cfe2dc', 45, 140]}/>
+        <hemisphereLight args={['#eef8f3', '#5d4e36', 1.05]}/>
+        <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow><circleGeometry args={[90, 64]}/><meshStandardMaterial color="#7b8752" roughness={1}/></mesh>
+        <Suspense fallback={null}>
+          <House url={url} view={view} group={house} occ={occ} onReady={setIx}/>
+          {ix && <>
+            <mesh position={[ix.markers.entry[0], 0.33, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
+            <mesh position={[ix.markers.exit[0], 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
+            {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
+            <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>
+          </>}
+          <Follow target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
+        </Suspense>
+      </Canvas>
+    </Boundary>
+    <span className="sr-only" aria-live="polite">{name}{room ? ': ' + room.name : ''}</span>
+    <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 md:hidden" role="group" aria-label="Walk">
+      <span/><button type="button" aria-label="Walk forward" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, -1)}>▲</button><span/>
+      <button type="button" aria-label="Walk left" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(-1, 0)}>◀</button>
+      <button type="button" aria-label="Walk back" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, 1)}>▼</button>
+      <button type="button" aria-label="Walk right" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(1, 0)}>▶</button>
+    </div>
+  </div>;
+}

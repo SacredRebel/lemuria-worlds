@@ -1,0 +1,804 @@
+{
+  "generator": "residence-family-generator.mjs",
+  "status": "conceptual",
+  "envelope": {
+    "width": 24,
+    "depth": 15,
+    "height": 8.5
+  },
+  "budget": {
+    "lod0": {
+      "triangles": 14000,
+      "drawCalls": 14,
+      "bytes": 1400000
+    },
+    "lod1": {
+      "triangles": 1600,
+      "drawCalls": 2,
+      "bytes": 140000
+    }
+  },
+  "assets": [
+    {
+      "id": "residence-01-oak-court",
+      "concept": "residence-01-oak-court",
+      "name": "Oak Court House",
+      "lod": 0,
+      "file": "residence-01-oak-court.glb",
+      "triangles": 4214,
+      "drawCalls": 11,
+      "bytes": 622148,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "U-plan rammed-earth wings wrapped around a shaded oak courtyard; sod roofs; the court opens to the view.",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Bedroom wing",
+        "Kitchen and table",
+        "Oak courtyard"
+      ],
+      "floors": 1,
+      "doorways": 5,
+      "stair": null,
+      "footprint": {
+        "width": 22,
+        "depth": 14.2,
+        "height": 3.8
+      }
+    },
+    {
+      "id": "residence-01-oak-court-lod1",
+      "concept": "residence-01-oak-court",
+      "name": "Oak Court House",
+      "lod": 1,
+      "file": "residence-01-oak-court-lod1.glb",
+      "triangles": 600,
+      "drawCalls": 2,
+      "bytes": 93928,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "residence-02-long-bench",
+      "concept": "residence-02-long-bench",
+      "name": "Long Bench House",
+      "lod": 0,
+      "file": "residence-02-long-bench.glb",
+      "triangles": 1932,
+      "drawCalls": 11,
+      "bytes": 290652,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "One long bar laid along the contour of a bench, glazed to the south under a deep timber eave.",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Terrace"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 23.5,
+        "depth": 7,
+        "height": 4.6
+      }
+    },
+    {
+      "id": "residence-02-long-bench-lod1",
+      "concept": "residence-02-long-bench",
+      "name": "Long Bench House",
+      "lod": 1,
+      "file": "residence-02-long-bench-lod1.glb",
+      "triangles": 236,
+      "drawCalls": 2,
+      "bytes": 38680,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "residence-03-twin-pavilions",
+      "concept": "residence-03-twin-pavilions",
+      "name": "Twin Pavilions",
+      "lod": 0,
+      "file": "residence-03-twin-pavilions.glb",
+      "triangles": 3412,
+      "drawCalls": 11,
+      "bytes": 506640,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "A day pavilion and a night pavilion in stone, joined by a glazed breezeway that frames the hills.",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Bedroom wing",
+        "Glazed breezeway",
+        "Pergola terrace"
+      ],
+      "floors": 1,
+      "doorways": 5,
+      "stair": null,
+      "footprint": {
+        "width": 23.2,
+        "depth": 11,
+        "height": 6.1
+      }
+    },
+    {
+      "id": "residence-03-twin-pavilions-lod1",
+      "concept": "residence-03-twin-pavilions",
+      "name": "Twin Pavilions",
+      "lod": 1,
+      "file": "residence-03-twin-pavilions-lod1.glb",
+      "triangles": 672,
+      "drawCalls": 2,
+      "bytes": 104300,
+      "colliders": 19,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "residence-04-hillside-terraces",
+      "concept": "residence-04-hillside-terraces",
+      "name": "Hillside Terraces",
+      "lod": 0,
+      "file": "residence-04-hillside-terraces.glb",
+      "triangles": 3748,
+      "drawCalls": 12,
+      "bytes": 556040,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1,
+      "idea": "Two stepped volumes follow the slope; the lower roof becomes the upper terrace garden.",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Bedroom wing",
+        "Pergola terrace"
+      ],
+      "floors": 2,
+      "doorways": 3,
+      "stair": "11 risers of 170 mm",
+      "footprint": {
+        "width": 20,
+        "depth": 13.3,
+        "height": 6
+      }
+    },
+    {
+      "id": "residence-04-hillside-terraces-lod1",
+      "concept": "residence-04-hillside-terraces",
+      "name": "Hillside Terraces",
+      "lod": 1,
+      "file": "residence-04-hillside-terraces-lod1.glb",
+      "triangles": 584,
+      "drawCalls": 2,
+      "bytes": 91768,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1
+    },
+    {
+      "id": "residence-05-butterfly-ridge",
+      "concept": "residence-05-butterfly-ridge",
+      "name": "Butterfly Ridge House",
+      "lod": 0,
+      "file": "residence-05-butterfly-ridge.glb",
+      "triangles": 2376,
+      "drawCalls": 11,
+      "bytes": 354844,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "A butterfly roof gathers winter rain into a cistern at the centre; timber frame on a stone plinth.",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Terrace"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 22,
+        "depth": 10,
+        "height": 4.5
+      }
+    },
+    {
+      "id": "residence-05-butterfly-ridge-lod1",
+      "concept": "residence-05-butterfly-ridge",
+      "name": "Butterfly Ridge House",
+      "lod": 1,
+      "file": "residence-05-butterfly-ridge-lod1.glb",
+      "triangles": 328,
+      "drawCalls": 2,
+      "bytes": 52180,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "residence-06-stone-tower",
+      "concept": "residence-06-stone-tower",
+      "name": "Stone Tower and Wing",
+      "lod": 0,
+      "file": "residence-06-stone-tower.glb",
+      "triangles": 3388,
+      "drawCalls": 11,
+      "bytes": 503768,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 1,
+      "idea": "A two-storey fieldstone study tower anchors a single-storey timber-and-glass living wing.",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Study",
+        "Upper study",
+        "Living hall",
+        "Pergola terrace"
+      ],
+      "floors": 2,
+      "doorways": 3,
+      "stair": "16 risers of 170 mm",
+      "footprint": {
+        "width": 22,
+        "depth": 10,
+        "height": 7.1
+      }
+    },
+    {
+      "id": "residence-06-stone-tower-lod1",
+      "concept": "residence-06-stone-tower",
+      "name": "Stone Tower and Wing",
+      "lod": 1,
+      "file": "residence-06-stone-tower-lod1.glb",
+      "triangles": 572,
+      "drawCalls": 2,
+      "bytes": 90448,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 1
+    },
+    {
+      "id": "residence-07-l-pergola",
+      "concept": "residence-07-l-pergola",
+      "name": "L-House with Pergola",
+      "lod": 0,
+      "file": "residence-07-l-pergola.glb",
+      "triangles": 3148,
+      "drawCalls": 11,
+      "bytes": 468084,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "An L of rammed earth holds a west-facing terrace under a vine pergola for golden-hour dining.",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Bedroom wing",
+        "Pergola terrace"
+      ],
+      "floors": 1,
+      "doorways": 3,
+      "stair": null,
+      "footprint": {
+        "width": 23,
+        "depth": 14.3,
+        "height": 5.7
+      }
+    },
+    {
+      "id": "residence-07-l-pergola-lod1",
+      "concept": "residence-07-l-pergola",
+      "name": "L-House with Pergola",
+      "lod": 1,
+      "file": "residence-07-l-pergola-lod1.glb",
+      "triangles": 540,
+      "drawCalls": 2,
+      "bytes": 84708,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "residence-08-cloister",
+      "concept": "residence-08-cloister",
+      "name": "Cloister Cluster",
+      "lod": 0,
+      "file": "residence-08-cloister.glb",
+      "triangles": 3102,
+      "drawCalls": 12,
+      "bytes": 462360,
+      "colliders": 15,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "Three small houses around a cloister walk and a still-water basin; shared roof edge, separate lives.",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "water",
+          "name": "Still water",
+          "hex": "#387c81"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Kitchen and table",
+        "Bedroom wing",
+        "Cloister walk"
+      ],
+      "floors": 1,
+      "doorways": 3,
+      "stair": null,
+      "footprint": {
+        "width": 23,
+        "depth": 14.4,
+        "height": 5.1
+      }
+    },
+    {
+      "id": "residence-08-cloister-lod1",
+      "concept": "residence-08-cloister",
+      "name": "Cloister Cluster",
+      "lod": 1,
+      "file": "residence-08-cloister-lod1.glb",
+      "triangles": 516,
+      "drawCalls": 2,
+      "bytes": 81320,
+      "colliders": 15,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "residence-09-earth-berm",
+      "concept": "residence-09-earth-berm",
+      "name": "Earth-Sheltered House",
+      "lod": 0,
+      "file": "residence-09-earth-berm.glb",
+      "triangles": 1986,
+      "drawCalls": 11,
+      "bytes": 298364,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "Bermed into the hill to the north; a meadow roof and a single clerestory; cool in summer, quiet in fire season.",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Terrace"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 23,
+        "depth": 9,
+        "height": 3.7
+      }
+    },
+    {
+      "id": "residence-09-earth-berm-lod1",
+      "concept": "residence-09-earth-berm",
+      "name": "Earth-Sheltered House",
+      "lod": 1,
+      "file": "residence-09-earth-berm-lod1.glb",
+      "triangles": 238,
+      "drawCalls": 2,
+      "bytes": 38936,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "residence-10-timber-loft",
+      "concept": "residence-10-timber-loft",
+      "name": "Timber Loft over Earth",
+      "lod": 0,
+      "file": "residence-10-timber-loft.glb",
+      "triangles": 3316,
+      "drawCalls": 11,
+      "bytes": 492092,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1,
+      "idea": "A rammed-earth ground floor carries a light timber loft with a wrap-around shaded balcony.",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Bedroom wing",
+        "Terrace"
+      ],
+      "floors": 2,
+      "doorways": 3,
+      "stair": "18 risers of 170 mm",
+      "footprint": {
+        "width": 16,
+        "depth": 9,
+        "height": 8.4
+      }
+    },
+    {
+      "id": "residence-10-timber-loft-lod1",
+      "concept": "residence-10-timber-loft",
+      "name": "Timber Loft over Earth",
+      "lod": 1,
+      "file": "residence-10-timber-loft-lod1.glb",
+      "triangles": 464,
+      "drawCalls": 2,
+      "bytes": 73724,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 1
+    }
+  ]
+}

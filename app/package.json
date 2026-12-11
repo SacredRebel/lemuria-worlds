@@ -14,9 +14,11 @@
     "test": "vitest run --config vitest.config.ts",
     "assets": "node scripts/assets/build-all.mjs",
     "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
+    "assets:audit": "node scripts/assets/audit-assets.mjs",
     "check:browser": "node scripts/browser-check.mjs",
     "accept:online": "node scripts/online-acceptance.mjs",
-    "check:xr": "node scripts/xr-browser-check.mjs"
+    "check:xr": "node scripts/xr-browser-check.mjs",
+    "check:residences": "node scripts/residence-check.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

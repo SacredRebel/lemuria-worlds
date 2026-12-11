@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {campaignActivities, courtyardGates, decodeCampaign, encodeCampaign, villageDistricts, type Campaign} from '../src/game/sanctuary-campaign';
+import {campaignActivities, courtyardGates, decodeCampaign, encodeCampaign, galleryWorlds, villageDistricts, type Campaign} from '../src/game/sanctuary-campaign';
 import {activityForGate, fieldNotes, gateForActivity, journeyChapters, nextPracticeGoal, practiceAchievements} from '../src/game/game-start';
 import {plots} from '../src/game/garden-challenge';
 import {parseAuthorizedMissions} from '../src/plugs/missions';
@@ -17,7 +17,7 @@ describe('guided journey', () => {
     const old = decodeCampaign(JSON.stringify({garden: {north: 2, middle: 1, south: 0}, activities: {water: {round: 3, attempts: 4}}}));
     expect(old.garden).toEqual({north: 2, middle: 1, south: 0});
     expect(old.activities.water.complete).toBe(true);
-    expect(old.journey).toEqual({moved: false, camera: false, interacted: false, social: false, contribution: false, gates: [], districts: []});
+    expect(old.journey).toEqual({moved: false, camera: false, interacted: false, social: false, contribution: false, blackMountain: false, residence: false, gates: [], districts: [], worlds: []});
     const bad = decodeCampaign(JSON.stringify({journey: {moved: 'yes', camera: 1, gates: ['water-temple', 'evil'], districts: ['orchard', 'orchard', '__proto__']}}));
     expect(bad.journey.moved).toBe(false);
     expect(bad.journey.camera).toBe(false);
@@ -35,24 +35,31 @@ describe('guided journey', () => {
     expect(decodeCampaign(raw)).toEqual(c);
   });
 
-  it('walks the seven chapters in order and ends with replay goals', () => {
+  it('walks the eight chapters in order and ends with replay goals', () => {
     let c = decodeCampaign(null);
     const ctx = {createdWorld: false};
-    expect(journeyChapters(c, ctx)).toHaveLength(7);
+    expect(journeyChapters(c, ctx)).toHaveLength(8);
     expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 1, id: 'moved'});
     c.journey = {...c.journey, moved: true, camera: true, interacted: true};
     expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 2, kind: 'gate', portalId: 'living-gardens'});
     c.journey = {...c.journey, gates: [...courtyardGates], districts: [...villageDistricts]};
-    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, kind: 'garden', target: {x: plots[0].x, z: plots[0].z}});
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, id: 'worlds', kind: 'link', href: '/worlds', title: 'Explore the seven worlds · 0/7'});
+    c.journey = {...c.journey, worlds: [...galleryWorlds]};
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, id: 'black-mountain', href: '/worlds/black-mountain'});
+    expect(nextPracticeGoal(c, ctx).detail).toMatch(/not surveyed, not georeferenced, not acquired and not entitled/);
+    c.journey = {...c.journey, blackMountain: true};
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, id: 'residence', href: '/worlds/residences'});
+    c.journey = {...c.journey, residence: true};
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 4, kind: 'garden', target: {x: plots[0].x, z: plots[0].z}});
     c = {...c, garden: {north: 2, middle: 2, south: 2}};
-    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 3, activityId: 'water', portalId: 'water-temple'});
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 4, activityId: 'water', portalId: 'water-temple'});
     c = complete(complete(c, 'water'), 'community');
-    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 4, activityId: 'restore', portalId: 'wisdom-temple'});
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 5, activityId: 'restore', portalId: 'wisdom-temple'});
     c = complete(complete(c, 'restore'), 'build');
-    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 5, kind: 'link', href: '/world-builder?quest=1'});
-    expect(nextPracticeGoal(c, {createdWorld: true})).toMatchObject({chapter: 6, kind: 'social'});
+    expect(nextPracticeGoal(c, ctx)).toMatchObject({chapter: 6, kind: 'link', href: '/world-builder?quest=1'});
+    expect(nextPracticeGoal(c, {createdWorld: true})).toMatchObject({chapter: 7, kind: 'social'});
     c.journey = {...c.journey, social: true};
-    expect(nextPracticeGoal(c, {createdWorld: true})).toMatchObject({chapter: 7, kind: 'contribution'});
+    expect(nextPracticeGoal(c, {createdWorld: true})).toMatchObject({chapter: 8, kind: 'contribution'});
     c.journey = {...c.journey, contribution: true};
     expect(journeyChapters(c, {createdWorld: true}).every(ch => ch.done)).toBe(true);
     expect(nextPracticeGoal(c, {createdWorld: true}).kind).toBe('complete');
