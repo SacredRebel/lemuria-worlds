@@ -21,7 +21,7 @@ export const CUT_PAD = 1.0;
 /** Materials never section-cut. Foliage is ghosted instead, so the oaks stay whole and recognisable. */
 export const UNCUT = new Set(['oak_leaf']);
 /** Opacity of ghosted foliage while the traveller is inside. */
-export const GHOST_OPACITY = 0.14;
+export const GHOST_OPACITY = 0.09;
 
 export type Section = {y: number; rect: Rect};
 
@@ -81,9 +81,11 @@ export const INSIDE_OFFSET: Vec3 = [2.2, 8.2, 5.2];
 export const OUTSIDE_OFFSET: Vec3 = [4.6, 6.2, 9.5];
 const YAWS = [0, 35, -35, 70, -70, 110, -110, 180];
 const rotate = ([x, y, z]: Vec3, deg: number): Vec3 => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, y, -x * s + z * c]; };
+/** Outside there is also a low eye-level ring (2.4 m up), used when a crown or a pergola hides the higher views:
+ * it looks at the traveller from under the canopy instead of ghosting the tree. */
 export function cameraCandidates(interior: boolean): Vec3[] {
-  const base = interior ? INSIDE_OFFSET : OUTSIDE_OFFSET, steep: Vec3 = interior ? [0.9, 9.6, 2.4] : [2.4, 9.4, 5.2];
-  return [...YAWS.map((y) => rotate(base, y)), ...YAWS.slice(0, 5).map((y) => rotate(steep, y))];
+  const base = interior ? INSIDE_OFFSET : OUTSIDE_OFFSET, steep: Vec3 = interior ? [0.9, 9.6, 2.4] : [2.4, 9.4, 5.2], low: Vec3 = [3.0, 2.4, 6.2];
+  return [...YAWS.map((y) => rotate(base, y)), ...YAWS.slice(0, 5).map((y) => rotate(steep, y)), ...(interior ? [] : YAWS.slice(0, 5).map((y) => rotate(low, y)))];
 }
 const CANDIDATES = {inside: cameraCandidates(true), outside: cameraCandidates(false)};
 
@@ -120,8 +122,13 @@ export function sightBlocked(occ: Occluder[], view: Presentation, a: Vec3, b: Ve
   }
   return null;
 }
-export const chest = (feet: Vec3): Vec3 => [feet[0], feet[1] + 1.2, feet[2]];
 const plus = (f: Vec3, o: Vec3): Vec3 => [f[0] + o[0], f[1] + o[1], f[2] + o[2]];
+export const chest = (feet: Vec3): Vec3 => [feet[0], feet[1] + 1.2, feet[2]];
+/** The traveller is fully in view when the camera sees the head, the chest, the hips and the space an arm's length
+ * around them (not a sliver between pergola vines); where no view manages that (on a walled stair), the chest
+ * alone is the floor. Offsets from the feet, metres. */
+const BODY_POINTS: Vec3[] = [[0, 1.0, 0], [0, 1.2, 0], [0, 1.75, 0], [0.6, 1.2, 0], [-0.6, 1.2, 0], [0, 1.2, 0.6], [0, 1.2, -0.6]], CHEST: Vec3[] = [[0, 1.2, 0]];
+export const seen = (occ: Occluder[], view: Presentation, feet: Vec3, cam: Vec3, points = BODY_POINTS) => points.every((d) => !sightBlocked(occ, view, plus(feet, d), cam));
 
 /** The view chosen for a traveller, and how far it had to go to keep them in sight:
  * 0 = the room's own presentation, 1 = section cut added (under an eave or pergola, in a roofed court),
@@ -130,20 +137,38 @@ export type ViewChoice = {view: Presentation; step: number; camera: number; offs
 /** Seconds the simpler view must stay clear before the view steps back down (no flicker at an eave's edge). */
 export const CALM = 0.8;
 
+/** Is there foliage over this room above head height (a vine pergola)? Then its leaves are ghosted while the
+ * traveller stands under it: they would otherwise fill the frame even where gaps keep the traveller in sight. */
+const overhead = new WeakMap<ResidenceRoom, boolean>();
+export function vinesOver(occ: Occluder[], room: ResidenceRoom) {
+  const known = overhead.get(room);
+  if (known !== undefined) return known;
+  // A vine canopy is a dense layer just above the beams (2.4-4 m); a tree crown reaching over the edge is not.
+  let n = 0;
+  for (const o of occ) if (UNCUT.has(o.material)) for (let i = 0; i < o.tris.length; i += 3) {
+    if (o.tris[i + 1] > 2.4 && o.tris[i + 1] < 4 && inRect(room.rect, {x: o.tris[i], z: o.tris[i + 2]})) n++;
+  }
+  const found = n >= 60;
+  if (occ.length) overhead.set(room, found);
+  return found;
+}
+
 export function chooseView(occ: Occluder[], ix: ResidenceInteraction, level: number, room: ResidenceRoom | null, feet: Vec3, prev: ViewChoice | null = null, dt = 0): ViewChoice {
-  const base = presentationFor(ix, level, room);
+  const own = presentationFor(ix, level, room), base = room?.use === 'terrace' && vinesOver(occ, room) ? {...own, ghostFoliage: true} : own;
   const steps: Presentation[] = [base];
   const cut = base.section ?? {y: +(floorY(ix, level) + CUT_HEIGHT).toFixed(3), rect: houseRect(ix)};
   steps.push({...base, section: cut});
   steps.push({...base, section: cut, ghostFoliage: true});
-  const list = base.interior ? CANDIDATES.inside : CANDIDATES.outside, eye = chest(feet);
+  const list = base.interior ? CANDIDATES.inside : CANDIDATES.outside;
+  let points = BODY_POINTS;
   const tryStep = (k: number, keep = -1): {camera: number; clear: boolean} => {
-    if (keep >= 0 && keep < list.length && !sightBlocked(occ, steps[k], eye, plus(feet, list[keep]))) return {camera: keep, clear: true};
-    for (let i = 0; i < list.length; i++) if (!sightBlocked(occ, steps[k], eye, plus(feet, list[i]))) return {camera: i, clear: true};
+    if (keep >= 0 && keep < list.length && seen(occ, steps[k], feet, plus(feet, list[keep]), points)) return {camera: keep, clear: true};
+    for (let i = 0; i < list.length; i++) if (seen(occ, steps[k], feet, plus(feet, list[i]), points)) return {camera: i, clear: true};
     return {camera: 0, clear: false};
   };
   const same = prev && prev.view.interior === base.interior ? prev : null;
-  for (let k = 0; k < steps.length; k++) {
+  for (const pass of [BODY_POINTS, CHEST]) for (let k = 0; k < steps.length; k++) {
+    points = pass;
     const r = tryStep(k, same && same.step === k ? same.camera : -1);
     if (!r.clear) continue;
     if (same && k < same.step) { // a simpler view is clear again: hold the current one until it has stayed clear

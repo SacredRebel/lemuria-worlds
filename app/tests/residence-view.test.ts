@@ -4,7 +4,7 @@ import {CONCEPTS, writeGlb} from '../scripts/assets/residence-family-generator.m
 // @ts-expect-error plain ES module build script
 import {parseGlb, materialTriangles} from '../scripts/assets/glb-audit.mjs';
 import {BODY, heightAt, readInteraction, residenceWorld, restingWalk, roomAt, walkRoute, type Place, type ResidenceInteraction, type Vec3, type WalkState} from '../src/worlds/residences/residence-walk';
-import {chest, chooseView, CUT_HEIGHT, drawn, drawnBox, houseRect, INSIDE_OFFSET, occluder, presentationFor, segmentHitsBox, sightBlocked, type ViewChoice} from '../src/worlds/residences/residence-view';
+import {chest, chooseView, CUT_HEIGHT, drawn, drawnBox, houseRect, INSIDE_OFFSET, occluder, presentationFor, segmentHitsBox, sightBlocked, vinesOver, type ViewChoice} from '../src/worlds/residences/residence-view';
 
 // How each founding residence is framed while it is walked (V32 visual acceptance, PR #31 review of 10 Dec): the
 // section cut opens every interior room to the camera, foliage is never cut, and along every guided tour the
@@ -51,6 +51,16 @@ describe('residence presentation (section cut)', () => {
     expect(drawn(s, [6, 3, 0])).toBe(true);
     expect(segmentHitsBox([0, 0, -2], [0, 0, 2], {min: [-1, -1, -1], max: [1, 1, 1]})).toBe(true);
     expect(segmentHitsBox([0, 3, -2], [0, 3, 2], {min: [-1, -1, -1], max: [1, 1, 1]})).toBe(false);
+  });
+});
+
+describe('foliage', () => {
+  it('pergola vines are ghosted while the traveller stands under them; plain terraces and the Oak Court oak are not', () => {
+    for (const {c, ix, occ} of houses) for (const r of ix.rooms.filter((q) => q.use === 'terrace')) expect(vinesOver(occ, r), `${c.id} ${r.name}`).toBe(/pergola/i.test(r.name));
+    const oak = byId('oak-court'), court = oak.ix.rooms.find((r) => r.use === 'court')!;
+    const v = chooseView(oak.occ, oak.ix, 0, court, feetAt(oak.ix, 0, court.spot as number[]));
+    expect(v.clear).toBe(true);
+    expect(v.view.ghostFoliage, 'the courtyard oak is seen whole, from under its crown if need be').toBe(false);
   });
 });
 
