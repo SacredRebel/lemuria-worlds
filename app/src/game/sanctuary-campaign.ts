@@ -1,6 +1,7 @@
 import { activities, type Activity, type PlayState } from './world-activities';
 import { regenerationActivity } from './regeneration-activities';
 import { emptyGarden, plots, type GardenState } from './garden-challenge';
+import galleryData from '../worlds/seven-worlds/data/seven-worlds.v1.json';
 
 /** Approved lessons taught at the House of Wisdom gate (existing activities, same engine). */
 export const wisdomLessons: Activity[] = ['restore', 'build'].map(id => regenerationActivity(id)!);
@@ -10,6 +11,8 @@ export const campaignActivities: Activity[] = [...activities, ...wisdomLessons];
 /** The four courtyard gates of the World Portal and the four village districts of the full Sanctuary. */
 export const courtyardGates = ['living-gardens', 'water-temple', 'wisdom-temple', 'community-circle'] as const;
 export const villageDistricts = ['homesteads', 'market', 'workshops', 'orchard'] as const;
+/** The seven worlds of the gallery, in gallery order (Black Mountain Ranch is one of them, as a proposal). */
+export const galleryWorlds: readonly string[] = galleryData.worlds.map(w => w.id);
 
 /** First-time milestones of the guided journey. Practice state only, kept on this device. */
 export type JourneyLog = {
@@ -18,18 +21,22 @@ export type JourneyLog = {
   interacted: boolean;
   social: boolean;
   contribution: boolean;
+  /** Black Mountain proposal page opened; a residence concept entered on foot. */
+  blackMountain: boolean;
+  residence: boolean;
   gates: string[];
   districts: string[];
+  worlds: string[];
 };
 export type Campaign = { garden: GardenState; activities: Record<string, PlayState>; journey: JourneyLog };
 
-export const emptyJourney = (): JourneyLog => ({ moved: false, camera: false, interacted: false, social: false, contribution: false, gates: [], districts: [] });
+export const emptyJourney = (): JourneyLog => ({ moved: false, camera: false, interacted: false, social: false, contribution: false, blackMountain: false, residence: false, gates: [], districts: [], worlds: [] });
 
 export function campaignKey(scope: string) {
   return 'playground:sanctuary-campaign:v1:' + scope;
 }
 
-const flags = ['moved', 'camera', 'interacted', 'social', 'contribution'] as const;
+const flags = ['moved', 'camera', 'interacted', 'social', 'contribution', 'blackMountain', 'residence'] as const;
 const known = (allowed: readonly string[], value: unknown) =>
   Array.isArray(value) ? allowed.filter(id => value.includes(id)) : [];
 
@@ -58,6 +65,7 @@ export function decodeCampaign(raw: string | null): Campaign {
     for (const flag of flags) campaign.journey[flag] = journey?.[flag] === true;
     campaign.journey.gates = known(courtyardGates, journey?.gates);
     campaign.journey.districts = known(villageDistricts, journey?.districts);
+    campaign.journey.worlds = known(galleryWorlds, journey?.worlds);
   } catch {
     return campaign;
   }

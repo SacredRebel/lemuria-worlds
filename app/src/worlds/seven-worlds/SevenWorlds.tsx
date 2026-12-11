@@ -29,6 +29,7 @@ import {WorldDiscovery,useGalleryDiscovery} from './WorldDiscovery';
 import {RichWorldModel} from './RichWorldModel';
 import {WorldCraft} from './WorldCraft';
 import {WorldSun,ShadowRig} from './WorldSun';
+import {useExplorationMark} from '../../game/journey-marks';
 const worlds=sevenWorlds;
 const editTemplates:Record<string,string>={'lemurian-sanctuary':'sanctuary','living-gardens':'garden','water-sanctuary':'water','house-of-wisdom':'wisdom','community-circle':'community','black-mountain-ranch':'black-mountain','future-earth':'village'};
 type Point={x:number;z:number};
@@ -52,6 +53,7 @@ export function SevenWorlds(){const [id,setId]=useState(()=>{const q=typeof wind
  // Sun shadows add ~25 draw calls: inside the desktop budget, over the 60-call phone target, so screens narrower than 640 px at load keep the unshadowed sun.
  const [wide]=useState(()=>typeof window!=='undefined'&&window.innerWidth>=640);const sunShadows=quality!=='battery'&&wide;const {progress,visit,inspect,clear}=useGalleryDiscovery();
  useEffect(()=>{if(ready)visit(w.id)},[ready,w.id,visit]);
+ useExplorationMark({kind:'world',id:w.id},ready);
  useEffect(()=>{if(inspected===w.id&&ready)inspect(w.id)},[inspected,w.id,ready,inspect]);
  const {session,profile}=useIdentity();const [social,setSocial]=useState(false),[selected,setSelected]=useState<string|null>(null);
  const zone=networkRooms[w.id];const available=onlineRoomsAvailable(Boolean(session));

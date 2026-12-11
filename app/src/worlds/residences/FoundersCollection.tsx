@@ -7,6 +7,7 @@ import {PageHeader} from '../../theme/PageHeader';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
 import type {ResidenceRoom} from './residence-walk';
+import {useExplorationMark} from '../../game/journey-marks';
 
 export type ResidenceSummary = {
   id: string; concept: string; name: string; lod: number; idea?: string; triangles: number; drawCalls: number; doors: number; rooms: number; stairs: number;
@@ -49,6 +50,7 @@ function Card({r, n, onOpen}: {r: ResidenceSummary; n: number; onOpen: () => voi
 
 function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
   const [status, setStatus] = useState<ExplorerStatus>({level: 0, floor: 'ground', room: null, inside: false, guiding: null, note: ''});
+  useExplorationMark({kind: 'residence'}, status.inside);
   const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]);
   const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
