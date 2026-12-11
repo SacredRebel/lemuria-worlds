@@ -45,6 +45,12 @@ jobs:
         env:
           VITE_LOCAL_VOICE_TEST: 'true'
       - run: npx playwright install --with-deps chromium
+      # V29: all ten residences chosen, entered and toured room by room (stairs included) in the real renderer.
+      - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
+        run: npm run check:residences
+      - name: Lint (informational until the existing findings are cleared)
+        continue-on-error: true
+        run: npm run lint
       - name: Browser acceptance (desktop + 390 px, avatar, two-traveler room)
         run: npm run check:browser
       # L-07: real WorldXR/three.js/stage code against a scripted WebXR runtime (scripts/xr-emulator.js).

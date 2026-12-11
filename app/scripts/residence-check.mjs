@@ -1,0 +1,124 @@
+// Founders Collection browser acceptance: the built app, the generated residence GLBs, the R3F renderer and
+// the real walking loop in Chromium. Desktop: every one of the ten residences is chosen from the collection,
+// entered through its front door and toured room by room (stairs included) by the in-page guide, then left
+// and the collection returned to. 390 px: the collection, Oak Court's tour, and the touch pad.
+// Usage (after `npm run assets && npm run build`): node scripts/residence-check.mjs
+import {createServer} from 'node:http';
+import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
+import {extname, join, normalize} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+
+const app = fileURLToPath(new URL('..', import.meta.url));
+const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
+mkdirSync(out, {recursive: true});
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.q2': 'application/octet-stream'};
+const base = 'http://localhost:4174';
+const server = createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  let file = normalize(join(dist, decodeURIComponent(url.pathname)));
+  if (!file.startsWith(dist + '/') || !existsSync(file) || statSync(file).isDirectory()) {
+    if (extname(url.pathname)) { res.writeHead(404); res.end('Missing asset'); return; }
+    file = join(dist, 'index.html');
+  }
+  res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'});
+  res.end(readFileSync(file));
+}).listen(4174);
+
+const manifest = JSON.parse(readFileSync(join(app, '../assets/export/worlds/residences/manifest.json'), 'utf8'));
+const houses = manifest.assets.filter((a) => a.lod === 0);
+const short = (id) => id.replace(/^residence-/, '').replace(/^\d+-/, '');
+const results = {base, collection: [], tours: [], keyboard: null, touch: null, errors: []};
+const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+
+async function open(context, label, errors) {
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(label + ' pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Download the React DevTools/i.test(m.text())) errors.push(label + ' console: ' + m.text().slice(0, 300)); });
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); });
+  await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle', timeout: 60000});
+  await page.getByTestId('residence-collection').waitFor({timeout: 30000});
+  return page;
+}
+const state = (page) => page.evaluate(() => window.__lemuriaResidence ?? null);
+async function waitFor(page, test, arg, seconds) {
+  await page.waitForFunction(test, arg, {timeout: seconds * 1000, polling: 250});
+  return state(page);
+}
+async function fps(page, ms = 2500) {
+  return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
+}
+
+/** Chooses a residence from the collection, enters it and walks to every room with the guide (Shift = run). */
+async function tour(page, house, tag, {shots = true} = {}) {
+  const t0 = Date.now(), id = short(house.id), steps = [];
+  await page.getByTestId('residence-card-' + id).click();
+  const ready = await waitFor(page, (want) => window.__lemuriaResidence?.id === want, house.concept, 60);
+  steps.push({step: 'loaded', ...ready});
+  if (shots) await page.screenshot({path: join(out, `${tag}-residences-${id}-approach.png`)});
+  const frames = await fps(page);
+  await page.keyboard.down('Shift');
+  try {
+    await page.getByRole('button', {name: 'Enter', exact: true}).click();
+    steps.push({step: 'front door', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && s.inside && !s.guiding; }, null, 90)});
+    const rooms = await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts();
+    for (const label of rooms) {
+      const name = label.split('\n')[0].trim(), upper = /Upper level/.test(label);
+      await page.getByRole('group', {name: 'Rooms'}).getByRole('button', {name: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))}).click();
+      const s = await waitFor(page, ([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], 120);
+      steps.push({step: name, ...s});
+      if (shots && (upper || s.room === rooms.map((r) => r.split('\n')[0])[0])) await page.screenshot({path: join(out, `${tag}-residences-${id}-${name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`)});
+    }
+    await page.getByRole('button', {name: 'Step outside'}).click();
+    steps.push({step: 'exit', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding && s.level === 0; }, null, 120)});
+  } finally { await page.keyboard.up('Shift'); }
+  await page.getByTestId('residence-return').click();
+  await page.getByTestId('residence-collection').waitFor({timeout: 15000});
+  return {id, ms: Date.now() - t0, fps: frames, steps};
+}
+
+try {
+  for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
+    const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1, hasTouch: tag !== 'desktop'});
+    const errors = [], page = await open(context, tag, errors);
+    const cards = await page.locator('[data-testid^="residence-card-"]').count();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.screenshot({path: join(out, `${tag}-residences-collection.png`), fullPage: tag !== 'desktop'});
+    results.collection.push({tag, cards, overflow});
+    if (cards !== 10) errors.push(`${tag}: ${cards} residence cards, expected 10`);
+    if (overflow > 2) errors.push(`${tag}: page overflows by ${overflow}px`);
+    const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court/.test(x.id));
+    for (const house of list) {
+      try { results.tours.push({tag, ...await tour(page, house, tag)}); }
+      catch (e) { errors.push(`${tag} ${short(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'}); }
+    }
+    // Free walking with the real input paths: arrow keys on desktop, the touch pad at 390 px.
+    await page.getByTestId('residence-card-long-bench').click();
+    const before = await waitFor(page, () => window.__lemuriaResidence?.id === 'residence-02-long-bench', null, 60);
+    if (tag === 'desktop') {
+      await page.locator('canvas').first().click({position: {x: 20, y: 20}});
+      await page.keyboard.down('ArrowUp'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowUp');
+      const after = await state(page);
+      results.keyboard = {before, after, moved: +(before.z - after.z).toFixed(2)};
+      if (!(before.z - after.z > 0.5)) errors.push('desktop: ArrowUp did not walk the traveller forward');
+    } else {
+      const fwd = page.getByRole('button', {name: 'Walk forward'}), box = await fwd.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up();
+      const after = await state(page);
+      results.touch = {before, after, moved: +(before.z - after.z).toFixed(2)};
+      if (!(before.z - after.z > 0.5)) errors.push('390 px: the touch pad did not walk the traveller forward');
+      await page.screenshot({path: join(out, `${tag}-residences-long-bench-walk.png`)});
+    }
+    results.errors.push(...errors);
+    await context.close();
+  }
+} catch (e) {
+  results.errors.push('check failed: ' + (e instanceof Error ? e.message : String(e)));
+} finally {
+  await browser.close();
+  server.close();
+  writeFileSync(join(out, 'residences-results.json'), JSON.stringify(results, null, 2));
+  console.log(JSON.stringify({...results, tours: results.tours.map((t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}`).join(' → ')}))}, null, 2));
+}
+const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch;
+process.exit(bad ? 1 : 0);

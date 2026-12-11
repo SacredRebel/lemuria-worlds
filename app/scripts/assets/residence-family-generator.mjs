@@ -590,6 +590,24 @@ export function buildResidence(c, lod = 0) {
   return {mesh: m, colliders, obstacles, doors: doorOut, markers, levels, stairs, rooms, raised, site};
 }
 
+// ---- Identity for the Founders Collection page: the materials a concept uses, as named swatches ----
+export const MATERIAL_NAMES = {rammed_earth: 'Rammed earth', limestone: 'Local limestone', fieldstone: 'Fieldstone', plaster: 'Lime plaster', timber: 'Dark timber', timber_light: 'Light timber', glass: 'Low-iron glass', roof_sod: 'Living sod roof', roof_metal: 'Standing-seam metal roof', bronze: 'Bronze hardware', linen: 'Linen', oak_leaf: 'Coast live oak', chaparral: 'Chaparral and sage', water: 'Still water'};
+const srgb = (q) => Math.round(255 * Math.min(1, q <= 0.0031308 ? 12.92 * q : 1.055 * q ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0');
+export function identity(c) {
+  const used = new Set();
+  for (const v of c.volumes) { used.add(v.mat === 'glass' ? 'timber' : v.mat); if ((v.glass || []).length || v.mat === 'glass') used.add('glass'); used.add(v.roof === 'sod' ? 'roof_sod' : v.roof === 'none' ? 'timber' : 'roof_metal'); }
+  used.add('limestone'); used.add('timber'); used.add('bronze');
+  if (c.court) used.add('fieldstone');
+  if (c.basin || c.cistern) { used.add(c.basin ? 'water' : 'fieldstone'); }
+  if (c.stair) used.add(c.stair.mat);
+  const {rooms, levels, doors, stairs} = buildResidence(c, 0), f = footprint(c);
+  return {
+    materials: Object.keys(PALETTE).filter((k) => used.has(k)).map((k) => ({key: k, name: MATERIAL_NAMES[k], hex: '#' + PALETTE[k][0].map(srgb).join('')})),
+    roomNames: rooms.map((r) => r.name), floors: levels.length, doorways: doors.length, stair: stairs.length ? `${stairs[0].risers} risers of ${Math.round(stairs[0].riser * 1000)} mm` : null,
+    footprint: {width: +f.width.toFixed(1), depth: +f.depth.toFixed(1), height: +f.height.toFixed(1)},
+  };
+}
+
 export function writeGlb(c, lod) {
   const {mesh, colliders, obstacles, doors, markers, levels, stairs, rooms, raised, site} = buildResidence(c, lod);
   // Re-centre so the origin sits under the centre of the architecture's footprint (canon rule).
@@ -660,7 +678,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const r = writeGlb(c, lod), file = c.id + (lod ? '-lod1' : '') + '.glb', path = new URL(file, root);
     if (process.argv.includes('--check')) { if (!Buffer.from(r.bytes).equals(readFileSync(path))) throw Error('Non-reproducible residence: ' + file); }
     else writeFileSync(path, r.bytes);
-    manifest.assets.push({id: c.id + (lod ? '-lod1' : ''), concept: c.id, name: c.name, lod, file, triangles: r.triangles, drawCalls: r.drawCalls, bytes: r.bytes.length, colliders: r.colliders, doors: r.doors, rooms: r.rooms, stairs: r.stairs, idea: lod ? undefined : c.idea});
+    manifest.assets.push({id: c.id + (lod ? '-lod1' : ''), concept: c.id, name: c.name, lod, file, triangles: r.triangles, drawCalls: r.drawCalls, bytes: r.bytes.length, colliders: r.colliders, doors: r.doors, rooms: r.rooms, stairs: r.stairs, idea: lod ? undefined : c.idea, ...(lod ? {} : identity(c))});
     console.log(file, r.triangles, r.drawCalls, r.bytes.length);
   }
   if (!process.argv.includes('--check')) writeFileSync(new URL('manifest.json', root), JSON.stringify(manifest, null, 2) + '\n');
