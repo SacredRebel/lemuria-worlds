@@ -105,6 +105,9 @@ try {
       if (!(before.z - after.z > 0.5)) errors.push('desktop: ArrowUp did not walk the traveller forward');
     } else {
       const fwd = page.getByRole('button', {name: 'Walk forward'});
+      // A phone user must not have to scroll away from the 3D view to find the pad: opening a residence brings it on screen.
+      const shown = await fwd.boundingBox(), vh = page.viewportSize().height;
+      if (!shown || shown.y < 0 || shown.y + shown.height > vh) errors.push(`390 px: the walk pad is off screen when a residence opens (top ${shown?.y?.toFixed(0)} of ${vh})`);
       await fwd.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
       const box = await fwd.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();

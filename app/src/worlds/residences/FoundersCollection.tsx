@@ -1,7 +1,7 @@
 // Founders Collection: the ten conceptual founding residences of the Black Mountain Ranch proposal.
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {PageHeader} from '../../theme/PageHeader';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
@@ -53,8 +53,12 @@ function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
   // Rooms come from the GLB's own interaction node, so the buttons always match what can be walked.
   const btn = 'min-h-11 rounded-xl border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
+  // On a phone the viewer opens below the collection header, with its walk pad off the bottom of the screen:
+  // bring the whole 3D view (and the pad on it) into view when a residence opens.
+  const viewer = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = viewer.current; if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({block: 'end'}); }, [r.concept]);
   return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-    <div className="relative h-[min(68vh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
+    <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
       <ResidenceExplorer id={r.concept} name={r.name} command={command} onStatus={onStatus} onRooms={setRooms}/>
       <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
         <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
