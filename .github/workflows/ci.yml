@@ -11,8 +11,9 @@ jobs:
   ci:
     runs-on: ubuntu-24.04
     # Browser acceptance alone takes 19-24 min on the CPU runner (it waits on rendered frames), which left XR
-    # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate.
-    timeout-minutes: 45
+    # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate. V32: the
+    # Founders Collection check now settles and inspects every room (desktop and four houses at 390 px).
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: app

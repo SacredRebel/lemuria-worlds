@@ -46,11 +46,13 @@ async function waitFor(page, test, arg, seconds) {
   return state(page);
 }
 /** The view has settled after the last change and the traveller is in frame and in sight (residence-view.ts). */
-async function settle(page, seconds = 25) {
+async function settle(page, seconds = 15) {
+  const t0 = Date.now();
   try { await page.waitForFunction(() => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.clear && v.visible && v.inFrame; }, null, {timeout: seconds * 1000, polling: 200}); }
   catch { /* reported by the caller from the state below */ }
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  return (await state(page))?.view ?? null;
+  const view = (await state(page))?.view ?? null;
+  return view && {...view, settleMs: Date.now() - t0};
 }
 /** Pixel check of the 3D view: the share of the most common colour (3 bits per channel) and how many colours hold
  * at least 0.5% of it. A view filled by one surface (a roof, a berm, a crown) scores dominant > 0.6 with few colours. */
@@ -66,7 +68,8 @@ async function pixels(page) {
   }, png.toString('base64'));
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
-const MAX_DOMINANT = 0.6, MIN_COLOURS = 8;
+// Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63.
+const MAX_DOMINANT = 0.72, MIN_COLOURS = 8;
 async function fps(page, ms = 2500) {
   return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
 }
@@ -90,8 +93,8 @@ async function tour(page, house, tag, errors, {shots = true} = {}) {
       const s = await waitFor(page, ([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], 120);
       // Every room: the view settles with the traveller in frame and in clear sight, then it is captured and
       // checked pixel by pixel (V32: the review found rooms filled by a roof, a berm, a crown or the loft).
-      const view = await settle(page), px = shots ? await pixels(page) : null;
-      steps.push({step: name, ...s, view, pixels: px});
+      const view = await settle(page), px = shots ? await pixels(page) : null, roomFps = await fps(page, 1200);
+      steps.push({step: name, ...s, view, pixels: px, fps: roomFps});
       const where = `${tag} ${id} ${name}`;
       if (!view?.settled) errors.push(`${where}: the view did not settle (${JSON.stringify(view)})`);
       else if (!view.visible || !view.inFrame) errors.push(`${where}: the traveller is not in view (${JSON.stringify(view)})`);
@@ -169,7 +172,7 @@ try {
   await browser.close();
   server.close();
   writeFileSync(join(out, 'residences-results.json'), JSON.stringify(results, null, 2));
-  console.log(JSON.stringify({...results, tours: results.tours.map((t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''}]` : ''}`).join(' → ')}))}, null, 2));
+  console.log(JSON.stringify({...results, tours: results.tours.map((t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''} ${s.view.settleMs} ms ${s.fps} fps]` : ''}`).join(' → ')}))}, null, 2));
 }
 const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch;
 process.exit(bad ? 1 : 0);

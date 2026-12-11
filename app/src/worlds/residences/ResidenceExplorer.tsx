@@ -3,7 +3,7 @@
 import {Component, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
-import {BackSide, DoubleSide, FrontSide, Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3D} from 'three';
+import {Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3D} from 'three';
 import {Character} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {isWorldInputPaused} from '../../plugs/world-input';
@@ -27,7 +27,7 @@ class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {fa
 }
 
 
-type Base = {transparent: boolean; opacity: number; depthWrite: boolean; side: Material['side']; shadowSide: Material['shadowSide']};
+type Base = {transparent: boolean; opacity: number; depthWrite: boolean};
 const viewKey = (v: Presentation) => (v.section ? [v.section.y, v.section.rect.x0, v.section.rect.x1, v.section.rect.z0, v.section.rect.z1].join() : '-') + (v.ghostFoliage ? ':ghost' : '') + (v.interior ? ':in' : '');
 
 /** The house GLB. Applies the presentation to its own materials: section-cut planes (which also stop the cut parts
@@ -65,11 +65,9 @@ function House({url, view, group, occ, onReady}: {url: string; view: Presentatio
       o.castShadow = true; o.receiveShadow = true;
       for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as Material[]) {
         if (seen.has(m)) continue; seen.add(m);
-        const base = (m.userData.base ??= {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side, shadowSide: m.shadowSide}) as Base;
+        const base = (m.userData.base ??= {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite}) as Base;
         const cut = !!s && !UNCUT.has(m.name), fade = ghost && UNCUT.has(m.name);
         m.clippingPlanes = cut ? planes : []; m.clipIntersection = true; m.clipShadows = true;
-        m.side = cut ? DoubleSide : base.side; // a cut wall shows its inner face, so its thickness reads
-        m.shadowSide = cut && base.side === FrontSide ? BackSide : base.shadowSide; // shadows as before the cut (no acne)
         m.transparent = fade || base.transparent; m.opacity = fade ? GHOST_OPACITY : base.opacity; m.depthWrite = fade ? false : base.depthWrite;
         m.colorWrite = true; m.needsUpdate = true;
       }
