@@ -7,7 +7,7 @@ import {Mesh, Vector3, type Group} from 'three';
 import {Character} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {isWorldInputPaused} from '../../plugs/world-input';
-import {heightAt, inRect, planRoute, readInteraction, residenceWorld, restingWalk, steerRoute, stepResidence, type Leg, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
+import {heightAt, inRect, readInteraction, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
 /** Roof and roof-garden materials stop drawing while the traveller is inside, so the rooms stay in view. */
@@ -16,7 +16,7 @@ const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], w: [0, -1], Ar
 
 export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string};
 export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
-declare global { interface Window { __lemuriaResidence?: {id: string; level: number; x: number; y: number; z: number; room: string | null; inside: boolean; guiding: string | null} } }
+declare global { interface Window { __lemuriaResidence?: {id: string; ready: boolean; level: number; x: number; y: number; z: number; room: string | null; inside: boolean; guiding: string | null} } }
 
 class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {failed: boolean}> {
   state = {failed: false};
@@ -57,17 +57,20 @@ function Follow({target, inside}: {target: MutableRefObject<Vector3>; inside: bo
 }
 
 /** Steps the walker every frame (keyboard, touch pad, guide) and commits the position to React ~30 times a second. */
-function Walker({world, state, input, legs, onCommit, onArrive}: {
+function Walker({world, state, input, guide, onCommit, onArrive}: {
   world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean}>;
-  legs: MutableRefObject<Leg[]>; onCommit: (s: WalkState) => void; onArrive: () => void;
+  guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
 }) {
   const since = useRef(0);
   useFrame((_, dt) => {
     if (isWorldInputPaused()) return;
-    let i = input.current;
-    if (i.x || i.z) { if (legs.current.length) { legs.current = []; onArrive(); } }
-    else if (legs.current.length) { const g = steerRoute(world, state.current, legs.current); legs.current = g.legs; i = {...g.input, run: i.run}; if (!g.legs.length) onArrive(); }
-    state.current = stepResidence(world, state.current, i, Math.min(dt, 0.25));
+    const i = input.current, t = Math.min(dt, 0.25);
+    if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
+    if (guide.current) {
+      const r = stepGuided(world, state.current, guide.current, i.run, t);
+      state.current = r.state; guide.current = r.guide.legs.length ? r.guide : null;
+      if (!guide.current) onArrive();
+    } else state.current = stepResidence(world, state.current, i, t);
     since.current += dt;
     if (since.current > 1 / 30) { since.current = 0; onCommit(state.current); }
   });
@@ -80,10 +83,10 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
   const world = useMemo(() => (ix ? residenceWorld(ix) : null), [ix]);
   useEffect(() => { if (ix) onRooms?.(ix.rooms); }, [ix, onRooms]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
-  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), legs = useRef<Leg[]>([]), held = useRef(new Set<string>());
+  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>());
   const target = useRef(new Vector3(0, 0, 12));
   const [shown, setShown] = useState<WalkState>(state.current), [guiding, setGuiding] = useState<string | null>(null), [note, setNote] = useState('');
-  useEffect(() => { state.current = restingWalk(start); setShown(state.current); legs.current = []; setGuiding(null); }, [start]);
+  useEffect(() => { state.current = restingWalk(start); setShown(state.current); guide.current = null; setGuiding(null); }, [start]);
   const p = shown.loco.position, y = ix ? heightAt(ix, shown.level, p) : 0, room = ix ? roomAt(ix, shown.level, p) : null;
   const inside = !!room && !['court', 'terrace'].includes(room.use);
   target.current.set(p.x, y, p.z);
@@ -91,15 +94,14 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
   // Guided walking: a command from the panel plans a route through doors and stairs and walks it.
   useEffect(() => {
     if (!command || !world || !ix) return;
-    const here = {level: state.current.level, p: state.current.loco.position};
     const d = ix.doors[0];
     const goal: [string, Place] | null = command.kind === 'approach' ? ['the entry', {level: 0, p: {x: ix.markers.entry[0], z: ix.markers.entry[2]}}]
       : command.kind === 'enter' ? ['inside the front door', {level: 0, p: {x: d.position[0] - d.normal[0] * 1.3, z: d.position[2] - d.normal[1] * 1.3}}]
         : command.kind === 'exit' ? ['the exit portal', {level: 0, p: {x: ix.markers.exit[0], z: ix.markers.exit[2]}}]
           : command.kind === 'room' && command.room?.spot ? [command.room.name, {level: command.room.level, p: {x: command.room.spot[0], z: command.room.spot[2]}}] : null;
-    if (command.kind === 'stop' || !goal) { legs.current = []; setGuiding(null); return; }
-    const route = planRoute(world, here, goal[1]);
-    legs.current = route ?? [];
+    if (command.kind === 'stop' || !goal) { guide.current = null; setGuiding(null); return; }
+    const route = startGuide(world, state.current, goal[1]);
+    guide.current = route;
     setGuiding(route ? goal[0] : null);
     setNote(route ? 'Walking to ' + goal[0] + '…' : 'No clear way to ' + goal[0] + ' from here.');
   }, [command, world, ix]);
@@ -107,8 +109,8 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
   useEffect(() => {
     const floor = ix?.levels[shown.level]?.name ?? 'ground';
     onStatus({level: shown.level, floor, room: room?.name ?? null, inside, guiding, note});
-    window.__lemuriaResidence = {id, level: shown.level, x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), room: room?.name ?? null, inside, guiding};
-  }, [shown, room?.name, inside, guiding, note, ix, id, onStatus, p.x, p.z, y]);
+    window.__lemuriaResidence = {id, ready: !!world, level: shown.level, x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), room: room?.name ?? null, inside, guiding};
+  }, [shown, room?.name, inside, guiding, note, ix, id, onStatus, p.x, p.z, y, world]);
   useEffect(() => () => { delete window.__lemuriaResidence; }, []);
 
   // Keyboard: arrows or WASD walk, Shift runs; typing in a field never moves the traveller.
@@ -142,7 +144,7 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
           {ix && <>
             <mesh position={[ix.markers.entry[0], 0.33, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
-            {world && <Walker world={world} state={state} input={input} legs={legs} onCommit={commit} onArrive={arrive}/>}
+            {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
             <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>
           </>}
           <Follow target={target} inside={inside || shown.level > 0}/>

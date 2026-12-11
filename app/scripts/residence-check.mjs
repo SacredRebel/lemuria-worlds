@@ -53,7 +53,7 @@ async function fps(page, ms = 2500) {
 async function tour(page, house, tag, {shots = true} = {}) {
   const t0 = Date.now(), id = short(house.id), steps = [];
   await page.getByTestId('residence-card-' + id).click();
-  const ready = await waitFor(page, (want) => window.__lemuriaResidence?.id === want, house.concept, 60);
+  const ready = await waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, house.concept, 90);
   steps.push({step: 'loaded', ...ready});
   if (shots) await page.screenshot({path: join(out, `${tag}-residences-${id}-approach.png`)});
   const frames = await fps(page);
@@ -94,16 +94,18 @@ try {
     }
     // Free walking with the real input paths: arrow keys on desktop, the touch pad at 390 px.
     await page.getByTestId('residence-card-long-bench').click();
-    const before = await waitFor(page, () => window.__lemuriaResidence?.id === 'residence-02-long-bench', null, 60);
+    await waitFor(page, () => window.__lemuriaResidence?.id === 'residence-02-long-bench' && window.__lemuriaResidence.ready, null, 90);
+    await page.waitForTimeout(500);
+    const before = await state(page);
     if (tag === 'desktop') {
       await page.locator('canvas').first().click({position: {x: 20, y: 20}});
-      await page.keyboard.down('ArrowUp'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowUp');
+      await page.keyboard.down('ArrowUp'); await page.waitForTimeout(2500); await page.keyboard.up('ArrowUp');
       const after = await state(page);
       results.keyboard = {before, after, moved: +(before.z - after.z).toFixed(2)};
       if (!(before.z - after.z > 0.5)) errors.push('desktop: ArrowUp did not walk the traveller forward');
     } else {
       const fwd = page.getByRole('button', {name: 'Walk forward'}), box = await fwd.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
       const after = await state(page);
       results.touch = {before, after, moved: +(before.z - after.z).toFixed(2)};
       if (!(before.z - after.z > 0.5)) errors.push('390 px: the touch pad did not walk the traveller forward');

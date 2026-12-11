@@ -59,6 +59,17 @@ describe('walkable founding residences', () => {
     expect(all.some((q) => q.level === 0 && Math.hypot(q.x - d.position[0], q.z - d.position[2]) < d.width / 2), `${h.c.id} front door`).toBe(true);
   });
 
+  it('guided tours still arrive when running on a slow renderer (5 fps frames, as on CI SwiftShader)', () => {
+    for (const h of houses) {
+      let state = restingWalk({level: 0, p: {x: h.ix.markers.exit[0], z: h.ix.site.z1 - 1}});
+      for (const [stop, to] of stopsFor(h.ix)) {
+        const r = walkRoute(h.w, state, to, {seconds: 120, run: true, dt: 0.2});
+        expect(r.arrived, `${h.c.id} ${stop}`).toBe(true);
+        state = r.state;
+      }
+    }
+  });
+
   it('every doorway can be walked through in both directions on its own floor', () => {
     for (const h of houses) for (const d of h.ix.doors) {
       const [x, , z] = d.position, [nx, nz] = d.normal;

@@ -175,20 +175,40 @@ export function steerRoute(w: ResidenceWorld, state: WalkState, legs: Leg[]): {i
   return {input: g.input, legs: next};
 }
 
+/** One frame of guided walking. Steering is recomputed for every 1/30 s slice, so a slow frame (5-6 fps on a
+ * software renderer, running) cannot carry the walker past a corner. A walker that has not moved 5 cm in 1.5 s
+ * replans from where it stands (`goal`), so a graze never strands it. */
+export type Guide = {legs: Leg[]; goal: Place; stall: number; last: Point};
+export function stepGuided(w: ResidenceWorld, state: WalkState, guide: Guide, run: boolean, dt: number): {state: WalkState; guide: Guide} {
+  let left = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 2.5) : 0, s = state, g = guide;
+  while (left > 1e-9 && g.legs.length) {
+    const t = Math.min(left, 1 / 30), r = steerRoute(w, s, g.legs);
+    s = stepResidence(w, s, {...r.input, run}, t);
+    g = {...g, legs: r.legs};
+    const p = s.loco.position;
+    if (Math.hypot(p.x - g.last.x, p.z - g.last.z) > 0.05) g = {...g, stall: 0, last: p};
+    else if ((g.stall += t) > 1.5) g = {...g, stall: 0, last: p, legs: planRoute(w, {level: s.level, p}, g.goal) ?? []};
+    if (!g.legs.length && s.level !== g.goal.level) g = {...g, legs: planRoute(w, {level: s.level, p}, g.goal) ?? []};
+    left -= t;
+  }
+  return {state: s, guide: g};
+}
+export const startGuide = (w: ResidenceWorld, state: WalkState, goal: Place): Guide | null => {
+  const legs = planRoute(w, {level: state.level, p: state.loco.position}, goal);
+  return legs ? {legs, goal, stall: 0, last: state.loco.position} : null;
+};
+
 /** Walks a guided route to the end with the real integrator (tests and the "Walk to" guide). */
-export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: {dt?: number; seconds?: number} = {}) {
+export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: {dt?: number; seconds?: number; run?: boolean} = {}) {
   const dt = opts.dt ?? 1 / 30, limit = opts.seconds ?? 90;
-  let state = start, legs = planRoute(w, {level: start.level, p: start.loco.position}, to);
+  let state = start, guide = startGuide(w, start, to);
   const trace: {level: number; x: number; y: number; z: number}[] = [];
-  if (!legs) return {state, trace, arrived: false, planned: false};
-  for (let t = 0; t < limit; t += dt) {
-    const g = steerRoute(w, state, legs);
-    legs = g.legs;
-    if (!legs.length && state.level === to.level) break;
-    state = stepResidence(w, state, g.input, dt);
+  if (!guide) return {state, trace, arrived: false, planned: false};
+  for (let t = 0; t < limit && guide.legs.length; t += dt) {
+    const r = stepGuided(w, state, guide, !!opts.run, dt);
+    state = r.state; guide = r.guide;
     const p = state.loco.position;
     trace.push({level: state.level, x: p.x, y: heightAt(w.ix, state.level, p), z: p.z});
-    if (!legs.length && state.level !== to.level) legs = planRoute(w, {level: state.level, p}, to) ?? [];
   }
   const p = state.loco.position;
   return {state, trace, planned: true, arrived: state.level === to.level && Math.hypot(p.x - to.p.x, p.z - to.p.z) < 0.6};
