@@ -75,12 +75,16 @@ async function fps(page, ms = 2500) {
 }
 
 /** Chooses a residence from the collection, enters it and walks to every room with the guide (Shift = run). */
-async function tour(page, house, tag, errors, {shots = true} = {}) {
-  const t0 = Date.now(), id = short(house.id), steps = [];
-  await page.getByTestId('residence-card-' + id).click();
+// The Founders Collection and the Lemuria Village (V34) share the card, the explorer and the walk.
+const RESIDENCES = {short, card: 'residence-card-', collection: 'residence-collection', shot: 'residences'};
+const villageShort = (id) => id.replace(/^village-\d+-/, '');
+const VILLAGE = {short: villageShort, card: 'village-card-', collection: 'village-collection', shot: 'territory-l'};
+async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} = {}) {
+  const t0 = Date.now(), id = kind.short(house.id), steps = [];
+  await page.getByTestId(kind.card + id).click();
   const ready = await waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, house.concept, 90);
   steps.push({step: 'loaded', ...ready});
-  if (shots) { await settle(page); await page.screenshot({path: join(out, `${tag}-residences-${id}-approach.png`)}); }
+  if (shots) { await settle(page); await page.screenshot({path: join(out, `${tag}-${kind.shot}-${id}-approach.png`)}); }
   const frames = await fps(page);
   await page.keyboard.down('Shift');
   try {
@@ -99,13 +103,13 @@ async function tour(page, house, tag, errors, {shots = true} = {}) {
       if (!view?.settled) errors.push(`${where}: the view did not settle (${JSON.stringify(view)})`);
       else if (!view.visible || !view.inFrame) errors.push(`${where}: the traveller is not in view (${JSON.stringify(view)})`);
       if (px && (px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
-      if (shots) await page.screenshot({path: join(out, `${tag}-residences-${id}-${slug(name)}.png`)});
+      if (shots) await page.screenshot({path: join(out, `${tag}-${kind.shot}-${id}-${slug(name)}.png`)});
     }
     await page.getByRole('button', {name: 'Step outside'}).click();
     steps.push({step: 'exit', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding && s.level === 0; }, null, 120)});
   } finally { await page.keyboard.up('Shift'); }
   await page.getByTestId('residence-return').click();
-  await page.getByTestId('residence-collection').waitFor({timeout: 15000});
+  await page.getByTestId(kind.collection).waitFor({timeout: 15000});
   return {id, ms: Date.now() - t0, fps: frames, steps};
 }
 
@@ -191,13 +195,45 @@ try {
     results.errors.push(...errors);
     await context.close();
   }
+  // Lemuria Village (V34): the three territory-L buildings on the same explorer. Desktop tours all three;
+  // 390 px tours the two-storey shop row. Deep link, alias and unknown link as for the residences.
+  const village = JSON.parse(readFileSync(join(app, '../assets/export/worlds/village/manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0);
+  results.village = {collection: [], tours: [], links: []};
+  for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
+    const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1, hasTouch: tag !== 'desktop'});
+    const errors = [], page = await open(context, tag + ' village', errors);
+    await page.goto(base + '/worlds/village', {waitUntil: 'networkidle', timeout: 60000});
+    await page.getByTestId('village-collection').waitFor({timeout: 30000});
+    const cards = await page.locator('[data-testid^="village-card-"]').count(), overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.screenshot({path: join(out, `${tag}-territory-l-collection.png`), fullPage: tag !== 'desktop'});
+    results.village.collection.push({tag, cards, overflow});
+    if (cards !== village.length) errors.push(`${tag}: ${cards} village cards, expected ${village.length}`);
+    if (overflow > 2) errors.push(`${tag} village: page overflows by ${overflow}px`);
+    for (const house of tag === 'desktop' ? village : village.filter((x) => /shop-row/.test(x.id))) {
+      try { results.village.tours.push({tag, ...await tour(page, house, tag, errors, {kind: VILLAGE})}); }
+      catch (e) { errors.push(`${tag} village ${villageShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'}); }
+    }
+    if (tag === 'desktop') {
+      const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);
+      for (const [path, id] of [['/worlds/village?building=farm-stand', 'village-01-farm-stand'], ['/worlds/village?building=03', 'village-03-shop-row']]) {
+        try { await page.goto(base + path, {waitUntil: 'domcontentloaded'}); await opened(id); await page.waitForFunction((s) => new URL(location.href).searchParams.get('building') === s, villageShort(id), {timeout: 10000}); results.village.links.push({link: path, canonical: villageShort(id)}); }
+        catch { errors.push(`village link ${path} did not open ${id}`); }
+      }
+      try { await page.goto(base + '/worlds/village?building=no-such-building', {waitUntil: 'domcontentloaded'}); await page.getByTestId('village-unknown').waitFor({timeout: 30000}); results.village.links.push({link: 'unknown', notice: true}); }
+      catch { errors.push('an unknown village link did not show the village with a notice'); }
+    }
+    results.errors.push(...errors);
+    await context.close();
+  }
 } catch (e) {
   results.errors.push('check failed: ' + (e instanceof Error ? e.message : String(e)));
 } finally {
   await browser.close();
   server.close();
   writeFileSync(join(out, 'residences-results.json'), JSON.stringify(results, null, 2));
-  console.log(JSON.stringify({...results, tours: results.tours.map((t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''} ${s.view.settleMs} ms ${s.fps} fps]` : ''}`).join(' → ')}))}, null, 2));
+  const brief = (t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''} ${s.view.settleMs} ms ${s.fps} fps]` : ''}`).join(' → ')});
+  console.log(JSON.stringify({...results, tours: results.tours.map(brief), village: results.village && {...results.village, tours: results.village.tours.map(brief)}}, null, 2));
 }
-const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch;
+const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch
+  || (results.village?.tours ?? []).filter((t) => t.tag === 'desktop').length !== 3;
 process.exit(bad ? 1 : 0);

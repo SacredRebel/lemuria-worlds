@@ -109,6 +109,22 @@ try {
       await still(canvas, 'desktop-residence-' + short(house.id) + '-' + slug(r.name), {route: '/worlds/residences?residence=' + short(house.id), viewport: '1440x810', shows: house.name + ' (concept), ' + r.name + (r.upper ? ', upper level' : '') + ', section cut'});
     }
   });
+  // Lemuria Village (V34, territory L): each building's approach and every room, on the same explorer.
+  const village = existsSync(join(app, '../assets/export/worlds/village/manifest.json')) ? JSON.parse(readFileSync(join(app, '../assets/export/worlds/village/manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0) : [];
+  for (const b of village) await attempt('village ' + b.id, async () => {
+    const vs = b.id.replace(/^village-\d+-/, '');
+    await page.goto(base + '/worlds/village?building=' + vs, {waitUntil: 'networkidle', timeout: 60000});
+    await page.waitForFunction((want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, b.concept, {timeout: 90000});
+    const canvas = page.getByTestId('residence-canvas');
+    await settleResidence(page);
+    await still(canvas, 'desktop-village-' + vs + '-approach', {route: '/worlds/village?building=' + vs, viewport: '1440x810', shows: b.name + ' (concept, Lemuria Village, territory L), the approach'});
+    const rooms = await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts();
+    for (const r of rooms.map((x) => ({name: x.split('\n')[0].trim(), upper: /Upper level/.test(x)}))) {
+      await walkToRoom(page, r.name, r.upper);
+      await settleResidence(page);
+      await still(canvas, 'desktop-village-' + vs + '-' + slug(r.name), {route: '/worlds/village?building=' + vs, viewport: '1440x810', shows: b.name + ' (concept), ' + r.name + (r.upper ? ', upper level' : '')});
+    }
+  });
   await attempt('black mountain', async () => {
     await page.goto(base + '/worlds/black-mountain', {waitUntil: 'networkidle', timeout: 60000});
     await page.waitForTimeout(2500);

@@ -18,6 +18,9 @@ export const FLOOR = 0.3;
 export const ENVELOPE = {width: 24, depth: 15, height: 8.5};
 export const SITE = {width: 32, depth: 26};
 export const BUDGET = {lod0: {triangles: 14000, drawCalls: 14, bytes: 1_400_000}, lod1: {triangles: 1600, drawCalls: 2, bytes: 140_000}};
+// The kit is shared by other building families (village-family-generator.mjs): a concept may carry its own
+// site, envelope, budget and GLB labels; residences use the defaults above, so their outputs are unchanged.
+const siteOf = (c) => c.site ?? SITE, envelopeOf = (c) => c.envelope ?? ENVELOPE, budgetOf = (c) => c.budget ?? BUDGET;
 
 // name: [base colour (linear), metallic, roughness, alpha]
 export const PALETTE = {
@@ -271,6 +274,24 @@ function furnish(m, v, y, lo, obstacles, hole, avoid) {
     if (v.counter === 'e') f('timber', x + w / 2 - 0.55, y, z, 0.6, 0.92, d - 2.4); // along the outer wall, clear of the hall door
     else f('timber', fx, y, z - d / 2 + 0.55, w - 1, 0.92, 0.6);
     f('timber', fx, y, z + 2, 2.6, 0.76, 1); for (const s of [-0.9, 0, 0.9]) for (const t of [-0.75, 0.75]) f('timber_light', fx + s, y, z + 2 + t, 0.42, 0.45, 0.42);
+  } else if (v.use === 'stand') { // produce counter along the back wall, crates at both ends
+    f('limestone', x, y, z - d / 2 + 0.75, w - 2.4, 0.9, 0.6);
+    for (const s of [-1, 1]) for (const t of [0, 0.55]) f('timber_light', x + s * (w / 2 - 0.75), y, z - d / 2 + 0.8 + t * 1.2, 0.6, 0.4 + t * 0.4, 0.5);
+  } else if (v.use === 'commons') { // two long tables with benches, a hearth on the back wall
+    for (const s of [-1, 1]) { const tx = x + s * w * 0.22; f('timber', tx, y, z + 0.6, 1.0, 0.75, Math.min(5, d - 4.2)); for (const t of [-1, 1]) f('timber_light', tx + t * 0.8, y, z + 0.6, 0.35, 0.45, Math.min(5, d - 4.2)); }
+    f('fieldstone', x, y, z - d / 2 + 0.75, 2.2, 2.8, 0.8);
+  } else if (v.use === 'visitor') { // welcome desk, a model table for the proposal, a bench under the window
+    f('limestone', x + w * 0.18, y, z - d * 0.18, 2.6, 1.0, 0.8);
+    f('timber', x - w * 0.2, y, z - 0.4, 2.0, 0.85, 1.3);
+    f('timber_light', x - w * 0.2, y, z + d / 2 - 0.7, 2.8, 0.45, 0.45);
+  } else if (v.use === 'shop' || v.use === 'cafe' || v.use === 'gallery') {
+    f('timber', x + w * 0.15, y, z - d / 2 + 1.4, 2.2, 0.95, 0.7); // counter
+    if (v.use === 'shop') for (const s of [-1, 1]) f('timber_light', x + s * (w / 2 - 0.45), y, z - 0.6, 0.4, 1.8, d * 0.45); // shelves on both side walls
+    if (v.use === 'cafe') for (const [dx, dz] of [[-1.6, 1.4], [0.9, 1.9], [-1.4, -0.8]]) { f('timber', x + dx, y, z + dz, 0.8, 0.75, 0.8); for (const t of [-0.7, 0.7]) f('timber_light', x + dx + t, y, z + dz, 0.38, 0.45, 0.38); }
+    if (v.use === 'gallery') { for (const [dx, dz] of [[-2, -1], [2, -1], [-2, 1.6], [2, 1.6]]) f('limestone', x + dx, y, z + dz, 0.6, 1.0, 0.6); f('timber_light', x, y, z + 0.3, 2.0, 0.45, 0.45); }
+  } else if (v.use === 'studio') { // work tables and a long shelf for makers' studios
+    for (const s of [-1, 1]) f('timber', x + s * w * 0.25, y, z, 2.2, 0.8, 1.0);
+    f('timber_light', x + w * 0.3, y, z - d / 2 + 0.4, 2.8, 1.6, 0.35);
   }
   if (r() > 0.2 && v.use !== 'link') {
     const pz = z + d / 2 - 0.8, px = clear(x - w / 2 + 0.7, pz, 0.6, 0.6);
@@ -298,8 +319,8 @@ function landscape(m, c, lod, obstacles) {
   const r = rng(hash(c.id));
   // Native planting: chaparral and sage drifts kept 9 m from walls (defensible space zone 1 is conceptual).
   if (!lod) for (let i = 0; i < 34; i++) {
-    const a = r() * 6.28, ring = 0.5 + r() * 0.5, px = Math.cos(a) * SITE.width / 2 * ring, pz = Math.sin(a) * SITE.depth / 2 * ring;
-    if (Math.abs(px) < ENVELOPE.width / 2 + 1 && Math.abs(pz) < ENVELOPE.depth / 2 + 1) continue;
+    const a = r() * 6.28, ring = 0.5 + r() * 0.5, px = Math.cos(a) * siteOf(c).width / 2 * ring, pz = Math.sin(a) * siteOf(c).depth / 2 * ring;
+    if (Math.abs(px) < envelopeOf(c).width / 2 + 1 && Math.abs(pz) < envelopeOf(c).depth / 2 + 1) continue;
     const s = 0.5 + r() * 0.6; m.lathe(r() > 0.4 ? 'chaparral' : 'oak_leaf', px, pz, [[0, 0], [0.9 * s, 0.35 * s], [0.6 * s, 0.9 * s], [0, 1.1 * s]], 6, 1, 0.8, r());
   }
   for (const [i, [x, z, s]] of c.trees.entries()) {
@@ -307,7 +328,7 @@ function landscape(m, c, lod, obstacles) {
     obstacle(obstacles, 'tree', x, 0, z, 1.0 * s, 2.2 * s, 1.0 * s); // root flare and trunk; the crown starts above 2.6 m
   }
   // Arrival path to the entry: stepping stones of local limestone.
-  if (!lod) { const [ex, ez] = c.entry; for (let k = 0; k < 6; k++) { const t = k / 6; m.box('limestone', ex * (1 - t * 0.2), 0, ez + 0.9 + k * 0.8 * ((SITE.depth / 2 - ez) / 4.8), 1.2, 0.08, 0.6); } }
+  if (!lod) { const [ex, ez] = c.entry; for (let k = 0; k < 6; k++) { const t = k / 6; m.box('limestone', ex * (1 - t * 0.2), 0, ez + 0.9 + k * 0.8 * ((siteOf(c).depth / 2 - ez) / 4.8), 1.2, 0.08, 0.6); } }
   // A tree standing on the walk from the arrival point to the front door is kept: the stone path
   // parts and passes it on both sides at a 2 m radius, then rejoins in front of the door (Oak Court).
   const door = [c.entry[0], 0, entryVolumeOf(c).z + entryVolumeOf(c).d / 2];
@@ -343,7 +364,8 @@ function siteObstacles(c, obstacles) {
 
 // ---- Doors, stairs, floors and rooms: continuous navigation through every house ----
 const DOOR_W = 1.2, NORMAL = {s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0]}, OPP = {s: 'n', n: 's', e: 'w', w: 'e'};
-const ROOM = {living: 'Living hall', bed: 'Bedroom wing', kitchen: 'Kitchen and table', study: 'Study', link: 'Glazed breezeway'};
+const ROOM = {living: 'Living hall', bed: 'Bedroom wing', kitchen: 'Kitchen and table', study: 'Study', link: 'Glazed breezeway',
+  stand: 'Farm stand', commons: 'Commons hall', visitor: 'Visitor centre', shop: 'Village shop', cafe: 'Café and bakery', gallery: 'Makers gallery', studio: 'Upper studios'};
 function entryVolumeOf(c) {
   const front = c.volumes.filter((v) => !v.base && Math.abs(c.entry[0] - v.x) <= v.w / 2 - 0.8).sort((a, b) => (b.z + b.d / 2) - (a.z + a.d / 2))[0];
   if (!front) throw Error(`${c.id}: no ground-floor volume in line with the entry`);
@@ -454,7 +476,7 @@ export function planDoors(c, obstacles = []) {
       }
     });
   }
-  for (const e of c.extraDoors || []) add(e.vol, e.side, e.coord, 'pass');
+  for (const e of c.extraDoors || []) add(e.vol, e.side, e.coord, e.interaction ?? 'pass');
   // Any ground room still unconnected (a cluster of separate houses) gets its own outside door.
   const group = new Set([fi]);
   for (let grew = true; grew;) { grew = false; for (const d of doors) if (d.walls.length === 2) { const [a, b] = d.walls.map((w) => w[0]); if (group.has(a) !== group.has(b)) { group.add(a); group.add(b); grew = true; } } }
@@ -585,8 +607,8 @@ export function buildResidence(c, lod = 0) {
     ...(c.terrace ? [{x0: c.terrace.x - c.terrace.w / 2, x1: c.terrace.x + c.terrace.w / 2, z0: c.terrace.z - c.terrace.d / 2, z1: c.terrace.z + c.terrace.d / 2}] : [])].map((q) => ({x0: r2(q.x0), x1: r2(q.x1), z0: r2(q.z0), z1: r2(q.z1), y: FLOOR}));
   const doorOut = doors.map((d) => ({name: d.name, position: d.position.map(r2), normal: d.normal, width: DOOR_W, height: 2.3, opens: 'inward', interaction: d.interaction, level: levelOfY(d.position[1])}));
   // Entry and exit markers: where a traveller appears on arrival and where the exit portal sits.
-  const markers = {entry: [c.entry[0], FLOOR, c.entry[1]], exit: [c.entry[0], 0, Math.min(SITE.depth / 2 - 0.5, c.entry[1] + 3.5)], insideSpawn: rooms[0].spot || [c.volumes[0].x, floorOf(c.volumes[0]), c.volumes[0].z]};
-  const site = {x0: -SITE.width / 2, x1: SITE.width / 2, z0: -SITE.depth / 2, z1: SITE.depth / 2};
+  const markers = {entry: [c.entry[0], FLOOR, c.entry[1]], exit: [c.entry[0], 0, Math.min(siteOf(c).depth / 2 - 0.5, c.entry[1] + 3.5)], insideSpawn: rooms[0].spot || [c.volumes[0].x, floorOf(c.volumes[0]), c.volumes[0].z]};
+  const site = {x0: -siteOf(c).width / 2, x1: siteOf(c).width / 2, z0: -siteOf(c).depth / 2, z1: siteOf(c).depth / 2};
   return {mesh: m, colliders, obstacles, doors: doorOut, markers, levels, stairs, rooms, raised, site};
 }
 
@@ -622,8 +644,8 @@ export function writeGlb(c, lod) {
   for (const r of rooms) { shiftRect(r.rect); if (r.spot) r.spot = shift(r.spot); }
   for (const q of raised) shiftRect(q);
   shiftRect(site);
-  const j = {asset: {version: '2.0', generator: 'Lemuria founding residence family v1', extras: {concept: c.id, name: c.name, lod, status: 'conceptual design study — not approved drawings; not surveyed, engineered or entitled',
-    units: 'metre', up: '+Y', front: '+Z', origin: 'grade, footprint centre', finishedFloor: FLOOR, envelope: ENVELOPE, footprint: {width: fp.width, depth: fp.depth, height: +fp.height.toFixed(2)}, provenance: 'project-original procedural geometry (residence-family-generator.mjs)'}},
+  const j = {asset: {version: '2.0', generator: c.family?.generator ?? 'Lemuria founding residence family v1', extras: {concept: c.id, name: c.name, lod, status: 'conceptual design study — not approved drawings; not surveyed, engineered or entitled',
+    units: 'metre', up: '+Y', front: '+Z', origin: 'grade, footprint centre', finishedFloor: FLOOR, envelope: envelopeOf(c), footprint: {width: fp.width, depth: fp.depth, height: +fp.height.toFixed(2)}, provenance: c.family?.provenance ?? 'project-original procedural geometry (residence-family-generator.mjs)', ...(c.twin ? {twin: c.twin} : {})}},
   scene: 0, scenes: [{nodes: [0]}], nodes: [{name: c.id + (lod ? '-lod1' : ''), mesh: 0, children: [1], extras: {lod}}, {name: 'interaction', extras: {markers, doors, colliders, obstacles, levels, stairs, rooms, raised, site}}],
   meshes: [{name: c.id, primitives: []}], materials: [], accessors: [], bufferViews: [], buffers: [{byteLength: 0}]};
   const chunks = []; let length = 0, triangles = 0;
@@ -658,7 +680,7 @@ export function writeGlb(c, lod) {
   out.fill(32, 20, 20 + n); out.set(json, 20); // UTF-8, space-padded (glTF 2.0 GLB spec)
   dv.setUint32(20 + n, length, true); dv.setUint32(24 + n, 0x004e4942, true);
   let at = 28 + n; for (const ch of chunks) { out.set(ch, at); at += ch.length; }
-  const b = lod ? BUDGET.lod1 : BUDGET.lod0;
+  const b = lod ? budgetOf(c).lod1 : budgetOf(c).lod0;
   if (triangles > b.triangles || j.materials.length > b.drawCalls || out.length > b.bytes) throw Error(`${c.id} lod${lod} over budget: ${triangles} tris, ${j.materials.length} draws, ${out.length} B`);
   return {bytes: out, triangles, drawCalls: j.materials.length, colliders: colliders.length, doors: doors.length, rooms: rooms.length, stairs: stairs.length};
 }

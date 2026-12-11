@@ -29,7 +29,8 @@
     {"id": "world-detail", "dir": "worlds/detail", "files": ["living-gardens", "water-sanctuary", "house-of-wisdom", "community-circle", "black-mountain-ranch", "future-earth"], "class": "world-layer", "generator": "build-world-detail.mjs", "lod1": false},
     {"id": "landmarks", "dir": "worlds/landmarks", "files": ["lemurian-sanctuary", "living-gardens", "water-sanctuary", "house-of-wisdom", "community-circle", "black-mountain-ranch", "future-earth"], "class": "world-layer", "generator": "world-landmark-generator.mjs", "lod1": false},
     {"id": "lemuria-props", "dir": "assets/lemuria", "files": ["temple-v1", "garden-v1"], "class": "prop", "generator": "generate-lemuria-assets.mjs", "lod1": false},
-    {"id": "founding-residences", "dir": "worlds/residences", "files": ["residence-01-oak-court", "residence-02-long-bench", "residence-03-twin-pavilions", "residence-04-hillside-terraces", "residence-05-butterfly-ridge", "residence-06-stone-tower", "residence-07-l-pergola", "residence-08-cloister", "residence-09-earth-berm", "residence-10-timber-loft"], "class": "building-lod0", "lod1Class": "building-lod1", "generator": "residence-family-generator.mjs", "lod1": true, "status": "conceptual"}
+    {"id": "founding-residences", "dir": "worlds/residences", "files": ["residence-01-oak-court", "residence-02-long-bench", "residence-03-twin-pavilions", "residence-04-hillside-terraces", "residence-05-butterfly-ridge", "residence-06-stone-tower", "residence-07-l-pergola", "residence-08-cloister", "residence-09-earth-berm", "residence-10-timber-loft"], "class": "building-lod0", "lod1Class": "building-lod1", "generator": "residence-family-generator.mjs", "lod1": true, "status": "conceptual"},
+    {"id": "lemuria-village", "dir": "worlds/village", "files": ["village-01-farm-stand", "village-02-visitor-centre", "village-03-shop-row"], "class": "building-lod0", "lod1Class": "building-lod1", "generator": "village-family-generator.mjs", "lod1": true, "status": "conceptual"}
   ],
   "intermediates": ["worlds/sanctuary-kit/source-sanctuary", "worlds/sanctuary-kit/rebuilt-source/sanctuary"],
   "territories": {
@@ -45,7 +46,7 @@
     "I": {"id": "farm-community", "twinTypes": ["barn", "farmworker", "field", "orchard", "tank"], "family": null, "status": "massing"},
     "J": {"id": "partner-campuses", "twinTypes": ["partner_hall", "cluster_home"], "family": null, "status": "massing", "note": "cluster_home (12 m) can reuse a scaled residence module later"},
     "K": {"id": "energy-tech-infrastructure", "twinTypes": ["solar", "battery"], "family": null, "status": "massing"},
-    "L": {"id": "lemuria-village-arrival", "twinTypes": ["farm_stand", "plaza", "visitor", "village_shop"], "family": null, "status": "massing", "note": "Sanctuary village kit exists in Worlds but is not the Black Mountain village"},
+    "L": {"id": "lemuria-village-arrival", "twinTypes": ["farm_stand", "plaza", "visitor", "village_shop"], "family": "lemuria-village", "status": "produced", "note": "V34: farm stand (9 x 4 m), visitor centre and commons (32 x 16 m) and village shop row (22 x 12 m, 2 storeys) fit the twin massing; the plaza (40 x 28 m) is the next layer, not a building. The Sanctuary village kit is a separate thing"},
     "M": {"id": "chalets-ridge-retreat", "twinTypes": ["chalet"], "family": null, "status": "massing"},
     "N": {"id": "equestrian-ranch-life", "twinTypes": ["stable", "arena"], "family": null, "status": "massing"},
     "O": {"id": "water-recreation", "twinTypes": ["boathouse"], "family": null, "status": "massing"},

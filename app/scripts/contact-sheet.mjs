@@ -10,8 +10,9 @@ import {chromium} from 'playwright';
 const dir = process.argv[2] ?? fileURLToPath(new URL('../test-results/browser', import.meta.url));
 const files = readdirSync(dir).filter(f => f.endsWith('.png')).sort();
 const groups = {
-  pages: f => /^(desktop|mobile-390)-[a-z-]+\.png$/.test(f) && !/-(arrival|walk|portal-[a-z-]+)\.png$/.test(f) && !/multiplayer|-avatar-|-village-|-residences-/.test(f),
+  pages: f => /^(desktop|mobile-390)-[a-z-]+\.png$/.test(f) && !/-(arrival|walk|portal-[a-z-]+)\.png$/.test(f) && !/multiplayer|-avatar-|-village-|-residences-|-territory-l-/.test(f),
   residences: f => /-residences-/.test(f),
+  'territory-l': f => /-territory-l-/.test(f),
   village: f => /-village-/.test(f),
   avatar: f => /-avatar-|multiplayer/.test(f),
   'walks-desktop': f => f.startsWith('desktop-') && /-(arrival|walk|portal-[a-z-]+)\.png$/.test(f),

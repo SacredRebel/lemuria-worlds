@@ -1,0 +1,294 @@
+{
+  "generator": "village-family-generator.mjs",
+  "status": "conceptual",
+  "territory": "L",
+  "area": "Lemuria Village (arrival)",
+  "assets": [
+    {
+      "id": "village-01-farm-stand",
+      "concept": "village-01-farm-stand",
+      "name": "Farm Stand",
+      "lod": 0,
+      "file": "village-01-farm-stand.glb",
+      "triangles": 2476,
+      "drawCalls": 9,
+      "bytes": 367560,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "A small timber stand with a living roof at the road: the ranch's produce on a stone counter, a vine-shaded market table in front.",
+      "twin": {
+        "type": "farm_stand",
+        "ids": [
+          "b029"
+        ],
+        "width": 9,
+        "depth": 4,
+        "height": 3,
+        "storeys": 1,
+        "phase": "phase1",
+        "note": "Small agricultural sales facility of 400 sq ft or less (the twin's own label)"
+      },
+      "eave": 2.9,
+      "ridge": 3.3,
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Farm stand",
+        "Pergola terrace"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 9,
+        "depth": 4,
+        "height": 3.3
+      }
+    },
+    {
+      "id": "village-01-farm-stand-lod1",
+      "concept": "village-01-farm-stand",
+      "name": "Farm Stand",
+      "lod": 1,
+      "file": "village-01-farm-stand-lod1.glb",
+      "triangles": 328,
+      "drawCalls": 2,
+      "bytes": 52276,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "village-02-visitor-centre",
+      "concept": "village-02-visitor-centre",
+      "name": "Visitor Centre and Commons",
+      "lod": 0,
+      "file": "village-02-visitor-centre.glb",
+      "triangles": 3888,
+      "drawCalls": 11,
+      "bytes": 574536,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "A tall limestone commons hall for gatherings and shared meals, joined to a low rammed-earth visitor centre where the proposal is explained.",
+      "twin": {
+        "type": "visitor",
+        "ids": [
+          "b105"
+        ],
+        "width": 32,
+        "depth": 16,
+        "height": 5,
+        "storeys": 1,
+        "phase": "phase2",
+        "note": "Visitor centre and commons"
+      },
+      "eave": 4.7,
+      "ridge": 7.1,
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Commons hall",
+        "Visitor centre",
+        "Pergola terrace"
+      ],
+      "floors": 1,
+      "doorways": 3,
+      "stair": null,
+      "footprint": {
+        "width": 31,
+        "depth": 11,
+        "height": 7.1
+      }
+    },
+    {
+      "id": "village-02-visitor-centre-lod1",
+      "concept": "village-02-visitor-centre",
+      "name": "Visitor Centre and Commons",
+      "lod": 1,
+      "file": "village-02-visitor-centre-lod1.glb",
+      "triangles": 672,
+      "drawCalls": 2,
+      "bytes": 103616,
+      "colliders": 12,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "village-03-shop-row",
+      "concept": "village-03-shop-row",
+      "name": "Village Shop Row",
+      "lod": 0,
+      "file": "village-03-shop-row.glb",
+      "triangles": 4600,
+      "drawCalls": 11,
+      "bytes": 679128,
+      "colliders": 24,
+      "doors": 6,
+      "rooms": 4,
+      "stairs": 1,
+      "idea": "Three shopfronts (a shop, a café and bakery, a makers' gallery) under a timber gallery of studios, with an arcade along the street.",
+      "twin": {
+        "type": "village_shop",
+        "ids": [
+          "b115",
+          "b116",
+          "b117",
+          "b118",
+          "b119",
+          "b120",
+          "b121",
+          "b122"
+        ],
+        "width": 22,
+        "depth": 12,
+        "height": 7.2,
+        "storeys": 2,
+        "phase": "phase3",
+        "note": "Village shop row: shops, dining and galleries need a rezone (the twin's program note)"
+      },
+      "eave": 6.9,
+      "ridge": 9.3,
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        }
+      ],
+      "roomNames": [
+        "Village shop",
+        "Café and bakery",
+        "Makers gallery",
+        "Upper studios"
+      ],
+      "floors": 2,
+      "doorways": 6,
+      "stair": "20 risers of 180 mm",
+      "footprint": {
+        "width": 21.6,
+        "depth": 9,
+        "height": 9.3
+      }
+    },
+    {
+      "id": "village-03-shop-row-lod1",
+      "concept": "village-03-shop-row",
+      "name": "Village Shop Row",
+      "lod": 1,
+      "file": "village-03-shop-row-lod1.glb",
+      "triangles": 716,
+      "drawCalls": 2,
+      "bytes": 111996,
+      "colliders": 24,
+      "doors": 6,
+      "rooms": 4,
+      "stairs": 1
+    }
+  ]
+}

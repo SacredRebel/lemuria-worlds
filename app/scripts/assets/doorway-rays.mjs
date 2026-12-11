@@ -55,8 +55,9 @@ export function doorwayRays(bytes) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const {CONCEPTS, writeGlb} = await import('./residence-family-generator.mjs');
+  const {VILLAGE} = await import('./village-family-generator.mjs'); // V34: the village buildings share the kit
   let bad = 0;
-  for (const c of CONCEPTS) for (const lod of [0, 1]) for (const r of doorwayRays(writeGlb(c, lod).bytes)) {
+  for (const c of [...CONCEPTS, ...VILLAGE]) for (const lod of [0, 1]) for (const r of doorwayRays(writeGlb(c, lod).bytes)) {
     bad += r.blocked;
     const mats = [...new Set(r.rays.flatMap((x) => x.blockedBy))].join(',');
     console.log(`${c.id}${lod ? '-lod1' : ''} ${r.door} | ${9 - r.blocked}/9 clear${mats ? ' | blocked by ' + mats : ''}`);

@@ -35,6 +35,8 @@ step('Textured Sanctuary', () => node('build-lemurian-sanctuary.mjs'));
 step('Temple and garden', () => node('generate-lemuria-assets.mjs'));
 // Founding residence family (Black Mountain proposal, conceptual): 10 houses, LOD0 + LOD1 each.
 step('Founding residences', () => node('residence-family-generator.mjs'));
+// Lemuria Village (arrival, territory L; Black Mountain proposal, conceptual): 3 buildings on the residence kit.
+step('Lemuria Village', () => node('village-family-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);

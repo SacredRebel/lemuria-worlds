@@ -45,6 +45,7 @@ The single list of what every 3D asset in this repository must be, and where eac
 | Landmarks | 7 | 1,428 – 10,944 | 4 – 8 | valid |
 | Temple and garden props | 2 | 1,992 – 3,936 | 76 | valid |
 | **Founding residences (new)** | 10 + 10 LOD1 | 1,896 – 3,938 / 284 – 600 | 11 – 12 / 2 | valid |
+| **Lemuria Village (V34)** | 3 + 3 LOD1 | 2,476 – 4,600 / 328 – 716 | 9 – 11 / 2 | valid |
 
 ### Findings from the audit
 
@@ -70,7 +71,7 @@ From `black-mountain-spatial` `program.geojson` (A–R) and the twin's `structur
 | I | Farm Community | barn, farmworker, field, orchard | Massing |
 | J | Partner Campuses | partner_hall, cluster_home | Massing |
 | K | Energy & Tech | solar, battery | Massing |
-| L | Lemuria Village (arrival) | farm_stand, plaza, visitor, village_shop | Massing |
+| L | Lemuria Village (arrival) | farm_stand, plaza, visitor, village_shop | **Produced** (V34): farm stand, visitor centre and commons, village shop row fit the twin massing; the plaza is the next layer |
 | M | Chalets / Ridge Retreat | chalet | Massing |
 | N | Equestrian & Ranch Life | stable, arena | Massing |
 | O | Water & Recreation | boathouse | Massing |
@@ -100,3 +101,7 @@ All ten are conceptual. They are not drawings, do not imply approval, and must n
 ## Blender
 
 Blender is not installed in the environment this canon was written in, and no `.blend` source was made. The generators are the reproducible source (founder-approved exception, AGENTS.md rule 6). When Blender 4.2 is available in CI (tool plan: `blender-skill`, pending Mark's yes), the check to add is: import each GLB, assert scale 1.0 and +Y up after Blender's axis conversion, re-export, and compare triangle counts and bounds with the audit.
+
+## Lemuria Village family (V34)
+
+`app/scripts/assets/village-family-generator.mjs`, built on the residence kit. These are three territory-L concepts sized from the twin's own massing (`structures.geojson`): Farm Stand (b029, 9 × 4 m), Visitor Centre and Commons (b105, 32 × 16 m) and Village Shop Row (b115–b122, 22 × 12 m, 2 storeys). The design is in `docs/design/village/` (level design document and art bible, written with the world team in `.claude/skills/team-world`). Walk them at `/worlds/village`. All are conceptual, and the shop row would need a rezone.

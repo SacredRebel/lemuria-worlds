@@ -150,7 +150,7 @@ function Walker({world, state, input, guide, onCommit, onArrive}: {
   return null;
 }
 
-export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: string; name: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void}) {
+export function ResidenceExplorer({id, name, root = residenceRoot, command, onStatus, onRooms}: {id: string; name: string; root?: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void}) {
   const {value} = useHigherSelf();
   const [ix, setIx] = useState<ResidenceInteraction | null>(null), [attempt, setAttempt] = useState(0);
   const world = useMemo(() => (ix ? residenceWorld(ix) : null), [ix]);
@@ -208,7 +208,7 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
   });
   const commit = useMemo(() => (s: WalkState) => setShown(s), []);
   const arrive = useMemo(() => () => { setGuiding(null); setNote(''); }, []);
-  const url = residenceRoot + id + '.glb';
+  const url = root + id + '.glb';
 
   return <div className="relative h-full w-full">
     <Boundary key={attempt} fallback={<div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#f3ead6]"><p>The 3D residence did not load. The concept notes are still available.</p><button type="button" className="min-h-11 rounded-lg border border-[#d8b36a] px-3" onClick={() => { useGLTF.clear(url); setAttempt((n) => n + 1); }}>Retry</button></div>}>

@@ -8,15 +8,22 @@ import {PageHeader} from '../../theme/PageHeader';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
 import type {ResidenceRoom} from './residence-walk';
-import {useExplorationMark} from '../../game/journey-marks';
+import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
 
 export type ResidenceSummary = {
   id: string; concept: string; name: string; lod: number; idea?: string; triangles: number; drawCalls: number; doors: number; rooms: number; stairs: number;
   materials?: {key: string; name: string; hex: string}[]; roomNames?: string[]; floors?: number; doorways?: number; stair?: string | null;
   footprint?: {width: number; depth: number; height: number};
+  /** Village buildings: the Black Mountain twin's record this concept was sized from. */
+  twin?: {type: string; ids: string[]; width: number; depth: number; height: number; storeys: number; phase: string; note: string};
 };
-const CONCEPT_NOTE = 'Conceptual design study for the Black Mountain Ranch proposal. Not surveyed, engineered, georeferenced, acquired or entitled.';
+export const CONCEPT_NOTE = 'Conceptual design study for the Black Mountain Ranch proposal. Not surveyed, engineered, georeferenced, acquired or entitled.';
 const short = shortResidenceId;
+
+/** What differs between building collections that share the card, the explorer and the walk (V34). */
+export type CollectionConfig = {label: string; root: string; mark: ExplorationMark | null; cardTestId: (id: string) => string; returnLabel: string};
+const RESIDENCES: CollectionConfig = {label: 'Founders Collection', root: '/worlds/residences/', mark: {kind: 'residence'}, cardTestId: (id) => 'residence-card-' + short(id), returnLabel: 'Return to the collection'};
+const PHASE: Record<string, string> = {phase1: 'Phase 1', phase2: 'Phase 2', phase3: 'Phase 3'};
 
 function useCollection() {
   const [items, setItems] = useState<ResidenceSummary[] | null>(null), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
@@ -41,7 +48,7 @@ function Swatches({items, size = 'h-3'}: {items: ResidenceSummary['materials']; 
   return <div className="flex overflow-hidden rounded-full ring-1 ring-[#d8b36a]/40" aria-hidden>{(items ?? []).map((m) => <span key={m.key} className={size + ' flex-1'} style={{background: m.hex}}/>)}</div>;
 }
 
-function Card({r, n, onOpen}: {r: ResidenceSummary; n: number; onOpen: () => void}) {
+export function Card({r, n, onOpen, cfg = RESIDENCES}: {r: ResidenceSummary; n: number; onOpen: () => void; cfg?: CollectionConfig}) {
   return <article className="group flex flex-col rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6] shadow-[0_10px_30px_#0003] transition hover:border-[#d8b36a]/70">
     <div className="flex items-baseline justify-between"><span className="font-serif text-sm tracking-[0.25em] text-[#d8b36a]">{String(n).padStart(2, '0')}</span><span className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">Concept</span></div>
     <h3 className="mt-2 font-serif text-xl leading-tight">{r.name}</h3>
@@ -51,14 +58,15 @@ function Card({r, n, onOpen}: {r: ResidenceSummary; n: number; onOpen: () => voi
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.roomNames?.length ?? r.rooms} spaces</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.floors === 2 ? 'Two levels' : 'One level'}</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.doorways ?? r.doors} doorways</li>
+      {r.twin && <li className="rounded-full bg-[#3a2f14] px-2 py-1 text-[#eacc88]">{PHASE[r.twin.phase] ?? r.twin.phase} · proposal</li>}
     </ul>
-    <button type="button" data-testid={'residence-card-' + short(r.id)} onClick={onOpen} className="mt-4 min-h-11 rounded-xl bg-gradient-to-r from-[#d8b36a] to-[#eacc88] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Visit {r.name}</button>
+    <button type="button" data-testid={cfg.cardTestId(r.id)} onClick={onOpen} className="mt-4 min-h-11 rounded-xl bg-gradient-to-r from-[#d8b36a] to-[#eacc88] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Visit {r.name}</button>
   </article>;
 }
 
-function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
+export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; onReturn: () => void; cfg?: CollectionConfig}) {
   const [status, setStatus] = useState<ExplorerStatus>({level: 0, floor: 'ground', room: null, inside: false, guiding: null, note: ''});
-  useExplorationMark({kind: 'residence'}, status.inside);
+  useExplorationMark(cfg.mark, status.inside);
   const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]);
   const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
@@ -70,7 +78,7 @@ function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
   useEffect(() => { const el = viewer.current; if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({block: 'end'}); }, [r.concept]);
   return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
     <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
-      <ResidenceExplorer id={r.concept} name={r.name} command={command} onStatus={onStatus} onRooms={setRooms}/>
+      <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms}/>
       <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
         <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
         <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
@@ -78,7 +86,7 @@ function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
       </div>
     </div>
     <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
-      <div><p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">Founders Collection · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
+      <div><p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{cfg.label} · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Arrive">
         <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('approach')}>Approach</button>
         <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('enter')}>Enter</button>
@@ -98,8 +106,9 @@ function Explorer({r, onReturn}: {r: ResidenceSummary; onReturn: () => void}) {
         <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Doorways</dt><dd>{r.doorways ?? r.doors}</dd></div>
         <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Model</dt><dd>{r.triangles.toLocaleString()} tris · {r.drawCalls} draws</dd></div>
       </dl>
+      {r.twin && <p className="rounded-xl border border-[#eacc88]/40 p-2 text-xs leading-relaxed text-[#eacc88]" data-testid="building-twin">Sized from the Black Mountain twin's massing ({r.twin.width} × {r.twin.depth} m, {r.twin.storeys === 2 ? 'two storeys' : 'one storey'}, {PHASE[r.twin.phase] ?? r.twin.phase}{r.twin.ids.length > 1 ? `, ${r.twin.ids.length} placements` : ''}). {r.twin.note}.</p>}
       <p className="text-xs leading-relaxed text-[#b7c9c3]">{CONCEPT_NOTE}</p>
-      <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>Return to the collection</button>
+      <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
     </aside>
   </section>;
 }
@@ -110,6 +119,7 @@ function Journey() {
   const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   return <nav aria-label="Journey" className="mt-4 flex flex-wrap gap-2" data-testid="residence-journey">
     <Link className={link} to="/worlds/black-mountain">Black Mountain twin</Link>
+    <Link className={link} to="/worlds/village">Lemuria Village</Link>
     <Link className={link} to="/sanctuary">Sanctuary</Link>
     <Link className={link} to="/portal">World portal</Link>
     <Link className={link} to="/worlds">Seven worlds</Link>
