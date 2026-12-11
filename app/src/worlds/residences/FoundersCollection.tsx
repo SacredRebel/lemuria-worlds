@@ -2,7 +2,8 @@
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Link, useSearchParams} from 'react-router-dom';
+import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
+import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {PageHeader} from '../../theme/PageHeader';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
@@ -15,18 +16,25 @@ export type ResidenceSummary = {
   footprint?: {width: number; depth: number; height: number};
 };
 const CONCEPT_NOTE = 'Conceptual design study for the Black Mountain Ranch proposal. Not surveyed, engineered, georeferenced, acquired or entitled.';
-const short = (id: string) => id.replace(/^residence-/, '').replace(/^\d+-/, '');
+const short = shortResidenceId;
 
 function useCollection() {
-  const [items, setItems] = useState<ResidenceSummary[] | null>(null), [failed, setFailed] = useState(false);
+  const [items, setItems] = useState<ResidenceSummary[] | null>(null), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    fetch('/worlds/residences/manifest.json').then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    setFailed(false);
+    fetch('/worlds/residences/manifest.json', attempt ? {cache: 'reload'} : undefined).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((m: {assets: ResidenceSummary[]}) => { if (live) setItems(m.assets.filter((a) => a.lod === 0)); })
       .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, []);
-  return {items, failed};
+  }, [attempt]);
+  return {items, failed, retry: () => setAttempt((n) => n + 1)};
+}
+
+/** /worlds/residences/<residence> → the canonical query form, so either link shape works after refresh. */
+export function ResidencePathLink() {
+  const {residence = ''} = useParams();
+  return <Navigate replace to={residencePath(residence.toLowerCase())}/>;
 }
 
 function Swatches({items, size = 'h-3'}: {items: ResidenceSummary['materials']; size?: string}) {
@@ -110,9 +118,14 @@ function Journey() {
 }
 
 export default function FoundersCollection() {
-  const {items, failed} = useCollection();
+  const {items, failed, retry} = useCollection();
   const [params, setParams] = useSearchParams();
-  const chosen = useMemo(() => items?.find((r) => short(r.id) === params.get('residence')) ?? null, [items, params]);
+  const asked = params.get('residence');
+  const resolved = useMemo(() => (items ? resolveResidence(asked, items.map((r) => r.id)) : null), [items, asked]);
+  const chosen = useMemo(() => items?.find((r) => short(r.id) === resolved) ?? null, [items, resolved]);
+  const unknown = !!items && !!asked && !resolved;
+  // Normalise accepted aliases (full id, number, case) to the canonical link without adding a history entry.
+  useEffect(() => { if (resolved && asked !== resolved) { const next = new URLSearchParams(params); next.set('residence', resolved); setParams(next, {replace: true}); } }, [resolved, asked, params, setParams]);
   const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('residence', short(r.id)); else next.delete('residence'); setParams(next); window.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
@@ -123,8 +136,11 @@ export default function FoundersCollection() {
         <p className="mt-3 inline-block rounded-full border border-[#eacc88]/50 px-3 py-1 text-xs text-[#eacc88]">{CONCEPT_NOTE}</p>
         <Journey/>
       </header>
-      {failed && <p role="alert" className="rounded-xl border border-[#eacc88]/40 p-4">The collection did not load. <Link className="underline" to="/worlds">Back to Worlds</Link></p>}
-      {!items && !failed && <p className="text-sm text-[#b7c9c3]">Loading the collection…</p>}
+      {failed && <div role="alert" data-testid="residence-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The collection did not load. Check your connection and try again.</span>
+        <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button>
+        <Link className="inline-flex min-h-11 items-center underline" to="/worlds">Back to Worlds</Link></div>}
+      {!items && !failed && <p role="status" aria-live="polite" className="text-sm text-[#b7c9c3]">Loading the collection…</p>}
+      {unknown && <p role="status" data-testid="residence-unknown" className="mb-4 rounded-xl border border-[#eacc88]/40 p-3 text-sm">That residence link was not recognised, so here is the whole collection. <button type="button" className="underline" onClick={() => open(null)}>Clear the link</button></p>}
       {items && (chosen ? <Explorer key={chosen.id} r={chosen} onReturn={() => open(null)}/>
         : <section aria-label="Residences" data-testid="residence-collection" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map((r, i) => <Card key={r.id} r={r} n={i + 1} onOpen={() => open(r)}/>)}</section>)}
     </div>

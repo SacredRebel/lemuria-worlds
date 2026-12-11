@@ -21,7 +21,7 @@ import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import CommunityPage from './pages/CommunityPage';
-import FoundersCollection from './worlds/residences/FoundersCollection';
+import FoundersCollection, {ResidencePathLink} from './worlds/residences/FoundersCollection';
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
@@ -53,6 +53,7 @@ export function AppRoutes() {
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
+    <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/portal" element={<WorldPortal/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>

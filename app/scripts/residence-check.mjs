@@ -163,6 +163,30 @@ try {
       if (!(before.z - after.z > 0.5)) errors.push('390 px: the touch pad did not walk the traveller forward');
       await page.screenshot({path: join(out, `${tag}-residences-long-bench-walk.png`)});
     }
+    if (tag === 'desktop') {
+      // Cross-world deep links (playground-app #104): every canonical link opens its residence directly and survives a
+      // refresh; the path, full-id and number aliases settle on the canonical URL; an unknown link shows the collection with a notice.
+      const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want, id, 60);
+      const links = results.deepLinks = [];
+      for (const house of houses) {
+        const s = short(house.id), t0 = Date.now();
+        try { await page.goto(base + '/worlds/residences?residence=' + s, {waitUntil: 'domcontentloaded'}); await opened(house.id); links.push({link: s, ms: Date.now() - t0}); }
+        catch { errors.push(`deep link ?residence=${s} did not open ${house.id}`); }
+      }
+      const alias = async (path, id, label) => {
+        try { await page.goto(base + path, {waitUntil: 'domcontentloaded'}); await opened(id); await page.waitForFunction((s) => new URL(location.href).searchParams.get('residence') === s, short(id), {timeout: 10000}); links.push({link: path, canonical: true}); }
+        catch { errors.push(`${label} ${path} did not settle on ?residence=${short(id)}`); }
+      };
+      await alias('/worlds/residences/stone-tower', 'residence-06-stone-tower', 'path link');
+      await alias('/worlds/residences?residence=residence-08-cloister', 'residence-08-cloister', 'full-id link');
+      await alias('/worlds/residences?residence=l-house-pergola', 'residence-07-l-pergola', 'Playground slug');
+      await alias('/worlds/residences?residence=earth-sheltered', 'residence-09-earth-berm', 'Playground slug');
+      await alias('/worlds/residences?residence=10', 'residence-10-timber-loft', 'number link');
+      try { await page.reload({waitUntil: 'domcontentloaded'}); await opened('residence-10-timber-loft'); links.push({link: 'refresh', kept: true}); }
+      catch { errors.push('refresh did not keep the open residence'); }
+      try { await page.goto(base + '/worlds/residences?residence=no-such-house', {waitUntil: 'domcontentloaded'}); await page.getByTestId('residence-unknown').waitFor({timeout: 30000}); await page.getByTestId('residence-collection').waitFor({timeout: 5000}); links.push({link: 'unknown', notice: true}); }
+      catch { errors.push('an unknown residence link did not show the collection with a notice'); }
+    }
     results.errors.push(...errors);
     await context.close();
   }
