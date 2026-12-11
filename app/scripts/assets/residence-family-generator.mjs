@@ -123,16 +123,16 @@ function wall(m, mat, x0, z0, x1, z1, y0, h, t, openings, lod) {
   const L = Math.hypot(x1 - x0, z1 - z0), ang = -Math.atan2(z1 - z0, x1 - x0), ux = (x1 - x0) / L, uz = (z1 - z0) / L;
   const at = (s) => [x0 + ux * s, z0 + uz * s];
   const piece = (s0, s1, ya, yb, k = mat, tt = t) => { if (s1 - s0 < 0.01 || yb - ya < 0.01) return; const [cx, cz] = at((s0 + s1) / 2); m.box(k, cx, ya, cz, s1 - s0, yb - ya, tt, ang); };
-  if (lod) { piece(0, L, y0, y0 + h); return; }
+  // LOD1 keeps door openings (so the massing stays enterable) and fills windows.
+  if (lod) openings = openings.filter((o) => o.kind === 'door');
   let s = 0;
   for (const o of openings.sort((a, b) => a.s - b.s)) {
     piece(s, o.s, y0, y0 + h);
     piece(o.s, o.s + o.w, y0, y0 + o.sill);
     piece(o.s, o.s + o.w, y0 + o.head, y0 + h);
-    if (o.kind === 'door') {
-      const [cx, cz] = at(o.s + o.w / 2); m.box('timber', cx, y0, cz, o.w - 0.1, o.head - 0.02, 0.07, ang);
-      const [hx, hz] = at(o.s + o.w - 0.25); m.box('bronze', hx, y0 + 0.9, hz, 0.05, 0.4, t + 0.1, ang);
-    } else {
+    // Doors are drawn open: the opening is left clear and no closed leaf or handle is emitted,
+    // so the rendered doorway matches the collider gap. A dynamic door leaf is a later runtime part.
+    if (o.kind !== 'door' && !lod) {
       const [cx, cz] = at(o.s + o.w / 2); m.box('glass', cx, y0 + o.sill, cz, o.w, o.head - o.sill, 0.03, ang);
       m.box('timber', cx, y0 + o.sill - 0.06, cz, o.w + 0.1, 0.06, t + 0.08, ang);
       for (let k = 1; k < Math.round(o.w / 1.2); k++) { const [mx, mz] = at(o.s + k * o.w / Math.round(o.w / 1.2)); m.box('timber', mx, y0 + o.sill, mz, 0.06, o.head - o.sill, 0.1, ang); }
@@ -145,17 +145,23 @@ function wall(m, mat, x0, z0, x1, z1, y0, h, t, openings, lod) {
 function glazedWall(m, x0, z0, x1, z1, y0, h, lod, door = null) {
   const L = Math.hypot(x1 - x0, z1 - z0), ang = -Math.atan2(z1 - z0, x1 - x0), ux = (x1 - x0) / L, uz = (z1 - z0) / L;
   const mid = (s) => [x0 + ux * s, z0 + uz * s];
-  const [cx, cz] = mid(L / 2);
-  m.box('glass', cx, y0, cz, L, h, lod ? 0.2 : 0.03, ang);
+  const [cx, cz] = mid(L / 2), gt = lod ? 0.2 : 0.03, hasDoor = door !== null && door !== undefined;
+  const pane = (s0, s1, ya, yb) => { if (s1 - s0 < 0.01 || yb - ya < 0.01) return; const [px, pz] = mid((s0 + s1) / 2); m.box('glass', px, ya, pz, s1 - s0, yb - ya, gt, ang); };
+  if (hasDoor) { // an open sliding door: glass left and right of the opening, a transom above the head
+    pane(0, door - DOOR_HALF, y0, y0 + h); pane(door + DOOR_HALF, L, y0, y0 + h);
+    if (h > DOOR_HEAD) pane(door - DOOR_HALF, door + DOOR_HALF, y0 + DOOR_HEAD, y0 + h);
+  } else pane(0, L, y0, y0 + h);
   if (lod) return;
   const bays = Math.max(2, Math.round(L / 1.8));
-  for (let k = 0; k <= bays; k++) { const [px, pz] = mid(Math.min(L - 0.06, Math.max(0.06, k * L / bays))); m.box('timber', px, y0, pz, 0.12, h, 0.14, ang); }
-  m.box('timber', cx, y0 + h - 0.12, cz, L, 0.12, 0.16, ang);
-  if (door !== null && door !== undefined) { // a sliding glass door: bronze frame and pull at the doorway
-    for (const e of [-0.6, 0.6]) { const [fx, fz] = mid(door + e); m.box('bronze', fx, y0, fz, 0.08, 2.4, 0.18, ang); }
-    const [dx, dz] = mid(door + 0.45); m.box('bronze', dx, y0 + 0.9, dz, 0.04, 0.5, 0.16, ang);
+  for (let k = 0; k <= bays; k++) {
+    const s = Math.min(L - 0.06, Math.max(0.06, k * L / bays));
+    if (hasDoor && Math.abs(s - door) < MULLION_CLEAR) continue; // no mullion in the walk-through
+    const [px, pz] = mid(s); m.box('timber', px, y0, pz, 0.12, h, 0.14, ang);
   }
+  m.box('timber', cx, y0 + h - 0.12, cz, L, 0.12, 0.16, ang);
+  if (hasDoor) for (const e of [-0.6, 0.6]) { const [fx, fz] = mid(door + e); m.box('bronze', fx, y0, fz, 0.08, DOOR_HEAD, 0.18, ang); } // bronze jambs
 }
+const DOOR_HALF = 0.6, DOOR_HEAD = 2.3, MULLION_CLEAR = 0.68;
 
 function roof(m, v, y, lod) {
   const o = v.overhang ?? (lod ? 0.6 : 1.1), W = v.w + 2 * o, D = v.d + 2 * o, x = v.x, z = v.z;

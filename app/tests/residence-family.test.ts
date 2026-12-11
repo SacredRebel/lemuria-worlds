@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {CONCEPTS, ENVELOPE, BUDGET, writeGlb, footprint, buildResidence} from '../scripts/assets/residence-family-generator.mjs';
 // @ts-expect-error plain ES module build script
 import {auditGlb, parseGlb} from '../scripts/assets/glb-audit.mjs';
+// @ts-expect-error plain ES module build script
+import {doorwayRays} from '../scripts/assets/doorway-rays.mjs';
 
 const canon = JSON.parse(readFileSync(new URL('../../assets/canon.v1.json', import.meta.url), 'utf8'));
 type Box = {min: number[]; max: number[]; kind: string};
@@ -67,6 +69,41 @@ describe('founding residence family', () => {
       }
       for (const k of ['entry', 'exit', 'insideSpawn']) expect(colliders.some((b: Box) => inside([markers[k][0], 1, markers[k][2]], b)), `${c.id} ${k}`).toBe(false);
     }
+  });
+
+  it('the rendered doorway is open too: no glass, leaf, mullion or massing across the entry at either LOD', () => {
+    // Collider metadata alone passed while a closed leaf and continuous glass blocked the view and
+    // the walk (PR #31 QA, 7591276338). Cast 3 lateral x 3 height segments through the rendered triangles.
+    for (const c of CONCEPTS) for (const lod of [0, 1]) {
+      const r = doorwayRays(writeGlb(c, lod).bytes);
+      expect(r, `${c.id} lod${lod}`).toHaveLength(1);
+      expect(r[0].rays).toHaveLength(9);
+      expect(r[0].rays.filter((x: {blockedBy: string[]}) => x.blockedBy.length), `${c.id} lod${lod}`).toEqual([]);
+    }
+  });
+
+  it('keeps a transom above the glazed entries, so the opening is a door and not a missing wall', () => {
+    let glazedEntries = 0;
+    for (const c of CONCEPTS) for (const lod of [0, 1]) {
+      const {json, bin} = parseGlb(writeGlb(c, lod).bytes);
+      const door = json.nodes[1].extras.doors[0];
+      const glassPrim = json.meshes[0].primitives.find((p: {material: number}) => json.materials[p.material].name === 'glass');
+      type V = {x: number; z: number; w: number; d: number; base?: number; glass?: string[]};
+      const front = (c.volumes as V[]).filter((v) => !v.base && Math.abs(c.entry[0] - v.x) <= v.w / 2 - 0.8).sort((a, b) => (b.z + b.d / 2) - (a.z + a.d / 2))[0];
+      if (!(front.glass || []).includes('s')) continue; // solid front wall: the opening is cut in the wall itself
+      glazedEntries++;
+      const a = json.accessors[glassPrim.attributes.POSITION], v = json.bufferViews[a.bufferView];
+      const f = new Float32Array(bin.buffer.slice(bin.byteOffset + v.byteOffset, bin.byteOffset + v.byteOffset + a.count * 12));
+      let over = false;
+      // A transom triangle lies wholly over the opening and wholly above the door head.
+      for (let i = 0; i < f.length && !over; i += 9) {
+        let ok = true;
+        for (let k = i; k < i + 9; k += 3) ok &&= Math.abs(f[k] - door.position[0]) <= 0.61 && f[k + 1] >= door.position[1] + 2.29 && Math.abs(f[k + 2] - door.position[2]) < 0.5;
+        over ||= ok;
+      }
+      expect(over, `${c.id} lod${lod} transom`).toBe(true);
+    }
+    expect(glazedEntries).toBeGreaterThan(0);
   });
 
   it('keeps landscape out of the walls: no tree trunk inside the architecture', () => {
