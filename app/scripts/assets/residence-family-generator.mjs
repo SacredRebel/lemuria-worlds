@@ -289,9 +289,12 @@ function furnish(m, v, y, lo, obstacles, hole, avoid) {
     if (v.use === 'shop') for (const s of [-1, 1]) f('timber_light', x + s * (w / 2 - 0.45), y, z - 0.6, 0.4, 1.8, d * 0.45); // shelves on both side walls
     if (v.use === 'cafe') for (const [dx, dz] of [[-1.6, 1.4], [0.9, 1.9], [-1.4, -0.8]]) { f('timber', x + dx, y, z + dz, 0.8, 0.75, 0.8); for (const t of [-0.7, 0.7]) f('timber_light', x + dx + t, y, z + dz, 0.38, 0.45, 0.38); }
     if (v.use === 'gallery') { for (const [dx, dz] of [[-2, -1], [2, -1], [-2, 1.6], [2, 1.6]]) f('limestone', x + dx, y, z + dz, 0.6, 1.0, 0.6); f('timber_light', x, y, z + 0.3, 2.0, 0.45, 0.45); }
-  } else if (v.use === 'studio') { // work tables and a long shelf for makers' studios
-    for (const s of [-1, 1]) f('timber', x + s * w * 0.25, y, z, 2.2, 0.8, 1.0);
-    f('timber_light', x + w * 0.3, y, z - d / 2 + 0.4, 2.8, 1.6, 0.35);
+  } else if (v.use === 'studio') { // makers' studios: work tables on linen rugs in the front half, shelves on the back wall
+    for (const [k, t] of [-0.36, -0.12, 0.12, 0.36].entries()) {
+      const tx = x + t * w, tz = z + (k % 2 ? 1.0 : 2.1);
+      f('linen', tx, y - 0.01, tz, 3.2, 0.015, 2.2); f('timber', tx, y, tz, 2.0, 0.8, 0.9); f('timber_light', tx + 1.25, y, tz, 0.42, 0.45, 0.42);
+    }
+    for (const s of [-1, 1]) f('timber_light', x + s * w * 0.34, y, z - d / 2 + 0.45, 3.2, 1.8, 0.4);
   }
   if (r() > 0.2 && v.use !== 'link') {
     const pz = z + d / 2 - 0.8, px = clear(x - w / 2 + 0.7, pz, 0.6, 0.6);
