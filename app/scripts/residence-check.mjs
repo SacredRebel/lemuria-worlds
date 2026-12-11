@@ -104,7 +104,9 @@ try {
       results.keyboard = {before, after, moved: +(before.z - after.z).toFixed(2)};
       if (!(before.z - after.z > 0.5)) errors.push('desktop: ArrowUp did not walk the traveller forward');
     } else {
-      const fwd = page.getByRole('button', {name: 'Walk forward'}), box = await fwd.boundingBox();
+      const fwd = page.getByRole('button', {name: 'Walk forward'});
+      await fwd.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+      const box = await fwd.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
       const after = await state(page);
       results.touch = {before, after, moved: +(before.z - after.z).toFixed(2)};
