@@ -45,17 +45,39 @@ async function waitFor(page, test, arg, seconds) {
   await page.waitForFunction(test, arg, {timeout: seconds * 1000, polling: 250});
   return state(page);
 }
+/** The view has settled after the last change and the traveller is in frame and in sight (residence-view.ts). */
+async function settle(page, seconds = 25) {
+  try { await page.waitForFunction(() => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.clear && v.visible && v.inFrame; }, null, {timeout: seconds * 1000, polling: 200}); }
+  catch { /* reported by the caller from the state below */ }
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return (await state(page))?.view ?? null;
+}
+/** Pixel check of the 3D view: the share of the most common colour (3 bits per channel) and how many colours hold
+ * at least 0.5% of it. A view filled by one surface (a roof, a berm, a crown) scores dominant > 0.6 with few colours. */
+async function pixels(page) {
+  const png = await page.getByTestId('residence-canvas').screenshot();
+  return page.evaluate(async (b64) => {
+    const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+    const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data, bins = new Uint32Array(512), n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) bins[(d[i] >> 5) * 64 + (d[i + 1] >> 5) * 8 + (d[i + 2] >> 5)]++;
+    let top = 0, used = 0; for (const v of bins) { top = Math.max(top, v); if (v / n >= 0.005) used++; }
+    return {dominant: +(top / n).toFixed(3), colours: used, width: img.width, height: img.height};
+  }, png.toString('base64'));
+}
+const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
+const MAX_DOMINANT = 0.6, MIN_COLOURS = 8;
 async function fps(page, ms = 2500) {
   return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
 }
 
 /** Chooses a residence from the collection, enters it and walks to every room with the guide (Shift = run). */
-async function tour(page, house, tag, {shots = true} = {}) {
+async function tour(page, house, tag, errors, {shots = true} = {}) {
   const t0 = Date.now(), id = short(house.id), steps = [];
   await page.getByTestId('residence-card-' + id).click();
   const ready = await waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, house.concept, 90);
   steps.push({step: 'loaded', ...ready});
-  if (shots) await page.screenshot({path: join(out, `${tag}-residences-${id}-approach.png`)});
+  if (shots) { await settle(page); await page.screenshot({path: join(out, `${tag}-residences-${id}-approach.png`)}); }
   const frames = await fps(page);
   await page.keyboard.down('Shift');
   try {
@@ -66,8 +88,15 @@ async function tour(page, house, tag, {shots = true} = {}) {
       const name = label.split('\n')[0].trim(), upper = /Upper level/.test(label);
       await page.getByRole('group', {name: 'Rooms'}).getByRole('button', {name: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))}).click();
       const s = await waitFor(page, ([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], 120);
-      steps.push({step: name, ...s});
-      if (shots && (upper || s.room === rooms.map((r) => r.split('\n')[0])[0])) await page.screenshot({path: join(out, `${tag}-residences-${id}-${name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`)});
+      // Every room: the view settles with the traveller in frame and in clear sight, then it is captured and
+      // checked pixel by pixel (V32: the review found rooms filled by a roof, a berm, a crown or the loft).
+      const view = await settle(page), px = shots ? await pixels(page) : null;
+      steps.push({step: name, ...s, view, pixels: px});
+      const where = `${tag} ${id} ${name}`;
+      if (!view?.settled) errors.push(`${where}: the view did not settle (${JSON.stringify(view)})`);
+      else if (!view.visible || !view.inFrame) errors.push(`${where}: the traveller is not in view (${JSON.stringify(view)})`);
+      if (px && (px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
+      if (shots) await page.screenshot({path: join(out, `${tag}-residences-${id}-${slug(name)}.png`)});
     }
     await page.getByRole('button', {name: 'Step outside'}).click();
     steps.push({step: 'exit', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding && s.level === 0; }, null, 120)});
@@ -87,9 +116,10 @@ try {
     results.collection.push({tag, cards, overflow});
     if (cards !== 10) errors.push(`${tag}: ${cards} residence cards, expected 10`);
     if (overflow > 2) errors.push(`${tag}: page overflows by ${overflow}px`);
-    const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court/.test(x.id));
+    // 390 px: the four rooms the visual review flagged (Oak Court, Hillside Terraces, Earth-Sheltered, Timber Loft).
+    const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court|hillside-terraces|earth-berm|timber-loft/.test(x.id));
     for (const house of list) {
-      try { results.tours.push({tag, ...await tour(page, house, tag)}); }
+      try { results.tours.push({tag, ...await tour(page, house, tag, errors)}); }
       catch (e) { errors.push(`${tag} ${short(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'}); }
     }
     // Free walking with the real input paths: arrow keys on desktop, the touch pad at 390 px.
@@ -125,7 +155,7 @@ try {
   await browser.close();
   server.close();
   writeFileSync(join(out, 'residences-results.json'), JSON.stringify(results, null, 2));
-  console.log(JSON.stringify({...results, tours: results.tours.map((t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}`).join(' → ')}))}, null, 2));
+  console.log(JSON.stringify({...results, tours: results.tours.map((t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''}]` : ''}`).join(' → ')}))}, null, 2));
 }
 const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch;
 process.exit(bad ? 1 : 0);

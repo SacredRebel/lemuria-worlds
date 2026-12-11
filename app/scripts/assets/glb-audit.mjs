@@ -48,6 +48,17 @@ function readAccessor(j, bin, i) {
   return {a, out, width};
 }
 
+/** Triangles of the first mesh grouped by material name (positions only, mesh space), for view tests. */
+export function materialTriangles(bytes) {
+  const {json: j, bin} = parseGlb(bytes);
+  return j.meshes[0].primitives.map((p) => {
+    const pos = readAccessor(j, bin, p.attributes.POSITION).out, idx = p.indices != null ? readAccessor(j, bin, p.indices).out : null;
+    const n = idx ? idx.length : pos.length / 3, tris = new Float64Array(n * 3);
+    for (let k = 0; k < n; k++) { const v = idx ? idx[k] : k; tris[k * 3] = pos[v * 3]; tris[k * 3 + 1] = pos[v * 3 + 1]; tris[k * 3 + 2] = pos[v * 3 + 2]; }
+    return {material: j.materials[p.material]?.name ?? '', tris};
+  });
+}
+
 function nodeMatrices(j) {
   // World matrices for every node reachable from the default scene (column-major, as glTF).
   const mul = (A, B) => { const C = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) C[c * 4 + r] += A[k * 4 + r] * B[c * 4 + k]; return C; };

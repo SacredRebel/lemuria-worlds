@@ -3,20 +3,22 @@
 import {Component, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
-import {Mesh, Vector3, type Group} from 'three';
+import {BackSide, DoubleSide, FrontSide, Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3D} from 'three';
 import {Character} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {isWorldInputPaused} from '../../plugs/world-input';
+import {chooseView, drawn, GHOST_OPACITY, occluder, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
 import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
-/** Roof and roof-garden materials stop drawing while the traveller is inside, so the rooms stay in view. */
-const ROOF = new Set(['roof_sod', 'roof_metal', 'chaparral']);
 const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]};
 
 export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string};
 export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
-declare global { interface Window { __lemuriaResidence?: {id: string; ready: boolean; level: number; x: number; y: number; z: number; room: string | null; inside: boolean; guiding: string | null} } }
+/** What the camera shows, for acceptance: the section cut, the camera choice, whether the traveller is in clear
+ * sight (a ray against the drawn geometry) and in frame, and whether the view has settled after the last change. */
+export type ResidenceView = {cut: number | null; ghost: boolean; step: number; camera: number; clear: boolean; visible: boolean; inFrame: boolean; settled: boolean; frames: number};
+declare global { interface Window { __lemuriaResidenceApplied?: string; __lemuriaResidence?: {id: string; ready: boolean; level: number; x: number; y: number; z: number; room: string | null; inside: boolean; guiding: string | null; view?: ResidenceView} } }
 
 class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {failed: boolean}> {
   state = {failed: false};
@@ -25,28 +27,106 @@ class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {fa
 }
 
 
-function House({url, inside, onReady}: {url: string; inside: boolean; onReady: (ix: ResidenceInteraction) => void}) {
+type Base = {transparent: boolean; opacity: number; depthWrite: boolean; side: Material['side']; shadowSide: Material['shadowSide']};
+const viewKey = (v: Presentation) => (v.section ? [v.section.y, v.section.rect.x0, v.section.rect.x1, v.section.rect.z0, v.section.rect.z1].join() : '-') + (v.ghostFoliage ? ':ghost' : '') + (v.interior ? ':in' : '');
+
+/** The house GLB. Applies the presentation to its own materials: section-cut planes (which also stop the cut parts
+ * casting shadows, so daylight reaches the rooms) and ghosted foliage; every change is reversible. Also hands the
+ * camera its triangles (one soup per material) for line-of-sight choices. */
+function House({url, view, group, occ, onReady}: {url: string; view: Presentation; group: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; onReady: (ix: ResidenceInteraction) => void}) {
   const gltf = useGLTF(url) as unknown as {scene: Group; parser: {json: {nodes?: {extras?: Record<string, unknown>}[]}}};
+  const planes = useMemo(() => [new Plane(), new Plane(), new Plane(), new Plane(), new Plane()], []);
   useEffect(() => { const ix = readInteraction(gltf.parser.json); if (ix) onReady(ix); }, [gltf, onReady]);
   useEffect(() => {
+    group.current = gltf.scene;
+    gltf.scene.updateMatrixWorld(true);
+    const soups = new Map<string, number[]>(), v = new Vector3();
+    gltf.scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const pos = o.geometry.getAttribute('position'), index = o.geometry.getIndex(), name = (o.material as Material).name, out = soups.get(name) ?? [];
+      const n = index ? index.count : pos.count;
+      for (let k = 0; k < n; k++) { v.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(o.matrixWorld); out.push(v.x, v.y, v.z); }
+      soups.set(name, out);
+    });
+    occ.current = [...soups].map(([name, t]) => occluder(name, Float32Array.from(t)));
+    return () => { group.current = null; occ.current = []; };
+  }, [gltf, group, occ]);
+  const key = viewKey(view);
+  useEffect(() => {
+    const s = view.section, ghost = view.ghostFoliage;
+    if (s) { // clipped only where every plane agrees: above the cut and inside the box
+      planes[0].set(new Vector3(0, -1, 0), s.y);
+      planes[1].set(new Vector3(-1, 0, 0), s.rect.x0); planes[2].set(new Vector3(1, 0, 0), -s.rect.x1);
+      planes[3].set(new Vector3(0, 0, -1), s.rect.z0); planes[4].set(new Vector3(0, 0, 1), -s.rect.z1);
+    }
+    const seen = new Set<Material>();
     gltf.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       o.castShadow = true; o.receiveShadow = true;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const cut = inside && ROOF.has(m.name); m.colorWrite = !cut; m.depthWrite = !cut; }
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as Material[]) {
+        if (seen.has(m)) continue; seen.add(m);
+        const base = (m.userData.base ??= {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, side: m.side, shadowSide: m.shadowSide}) as Base;
+        const cut = !!s && !UNCUT.has(m.name), fade = ghost && UNCUT.has(m.name);
+        m.clippingPlanes = cut ? planes : []; m.clipIntersection = true; m.clipShadows = true;
+        m.side = cut ? DoubleSide : base.side; // a cut wall shows its inner face, so its thickness reads
+        m.shadowSide = cut && base.side === FrontSide ? BackSide : base.shadowSide; // shadows as before the cut (no acne)
+        m.transparent = fade || base.transparent; m.opacity = fade ? GHOST_OPACITY : base.opacity; m.depthWrite = fade ? false : base.depthWrite;
+        m.colorWrite = true; m.needsUpdate = true;
+      }
     });
-  }, [gltf, inside]);
+    window.__lemuriaResidenceApplied = key;
+  }, [gltf, key]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` identifies the presentation
   return <primitive object={gltf.scene} dispose={null}/>;
 }
 
-function Follow({target, inside}: {target: MutableRefObject<Vector3>; inside: boolean}) {
-  const look = useRef(new Vector3()), first = useRef(true), want = useRef(new Vector3());
+/** The camera. Ten times a second it re-chooses the view (residence-view.ts `chooseView`): the room's presentation and
+ * the preferred offset while the traveller is in clear sight past every drawn triangle, otherwise an alternative
+ * offset, then the section cut, then ghosted foliage. Every few frames an independent three.js ray against the drawn
+ * meshes checks that the traveller really is in view, for acceptance (`window.__lemuriaResidence.view`). */
+function Follow({target, ix, where, view, setView, house, occ, report}: {
+  target: MutableRefObject<Vector3>; ix: ResidenceInteraction | null; where: MutableRefObject<{level: number; room: ResidenceRoom | null}>;
+  view: Presentation; setView: (v: Presentation) => void; house: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; report: MutableRefObject<ResidenceView>;
+}) {
+  const look = useRef(new Vector3()), first = useRef(true), want = useRef(new Vector3()), choice = useRef<ViewChoice | null>(null), since = useRef(1);
+  const still = useRef(0), frames = useRef(0), ray = useMemo(() => new Raycaster(), []), chest = useMemo(() => new Vector3(), []), dir = useMemo(() => new Vector3(), []);
+  const key = viewKey(view);
+  useEffect(() => { still.current = 0; }, [key]);
   useFrame(({camera}, dt) => {
-    const t = target.current, [ox, oy, oz] = inside ? [2.2, 8.2, 5.2] : [4.6, 6.2, 9.5];
-    want.current.set(t.x + ox, t.y + oy, t.z + oz);
+    const t = target.current;
+    since.current += dt;
+    if (ix && (since.current >= 0.1 || !choice.current)) {
+      const prev = choice.current, c = chooseView(occ.current, ix, where.current.level, where.current.room, [t.x, t.y, t.z], prev, Math.min(since.current, 0.25));
+      since.current = 0; choice.current = c;
+      if (!prev || prev.camera !== c.camera || prev.step !== c.step) still.current = 0;
+      if (viewKey(c.view) !== key) setView(c.view);
+    }
+    const offset = choice.current?.offset ?? [4.6, 6.2, 9.5];
+    want.current.set(t.x + offset[0], t.y + offset[1], t.z + offset[2]);
     if (first.current) { camera.position.copy(want.current); look.current.copy(t); first.current = false; }
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 5);
     camera.position.lerp(want.current, k); look.current.lerp(t, k);
     camera.lookAt(look.current.x, look.current.y + 1, look.current.z);
+    const settledNow = camera.position.distanceTo(want.current) < 0.08 && look.current.distanceTo(t) < 0.08 && window.__lemuriaResidenceApplied === key;
+    still.current = settledNow ? still.current + 1 : 0;
+    frames.current++;
+    const r = report.current;
+    if (frames.current % 6 === 0 || still.current === 6) {
+      // In frame, and reached by a ray from the camera past everything still drawn (glass and ghosted foliage let it through)?
+      chest.set(t.x, t.y + 1.2, t.z);
+      const ndc = chest.clone().project(camera);
+      dir.copy(chest).sub(camera.position); const dist = dir.length(); dir.normalize();
+      ray.set(camera.position, dir); ray.near = 0; ray.far = Math.max(0, dist - 0.35);
+      const hits = house.current ? ray.intersectObject(house.current as Object3D, true) : [];
+      r.visible = !hits.some((h) => {
+        const m = (h.object as Mesh).material as Material;
+        if (m.name === 'glass' || (view.ghostFoliage && UNCUT.has(m.name))) return false;
+        return UNCUT.has(m.name) || drawn(view.section, [h.point.x, h.point.y, h.point.z]);
+      });
+      r.inFrame = Math.abs(ndc.x) < 0.92 && Math.abs(ndc.y) < 0.92 && ndc.z < 1;
+    }
+    r.cut = view.section?.y ?? null; r.ghost = view.ghostFoliage; r.step = choice.current?.step ?? 0; r.camera = choice.current?.camera ?? 0;
+    r.clear = choice.current?.clear ?? true; r.settled = still.current >= 6; r.frames = frames.current;
+    if (window.__lemuriaResidence) window.__lemuriaResidence.view = {...r};
   });
   return null;
 }
@@ -84,6 +164,11 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
   useEffect(() => { state.current = restingWalk(start); setShown(state.current); guide.current = null; setGuiding(null); }, [start]);
   const p = shown.loco.position, y = ix ? heightAt(ix, shown.level, p) : 0, room = ix ? roomAt(ix, shown.level, p) : null;
   const inside = !!room && !['court', 'terrace'].includes(room.use);
+  // The presentation (section cut, ghosted foliage) is chosen by the camera (Follow) for the room the traveller is in.
+  const [view, setView] = useState<Presentation>({section: null, ghostFoliage: false, interior: false});
+  const where = useRef({level: shown.level, room}), house = useRef<Group | null>(null), occ = useRef<Occluder[]>([]);
+  const report = useRef<ResidenceView>({cut: null, ghost: false, step: 0, camera: 0, clear: true, visible: false, inFrame: false, settled: false, frames: 0});
+  where.current = {level: shown.level, room};
   target.current.set(p.x, y, p.z);
 
   // Guided walking: a command from the panel plans a route through doors and stairs and walks it.
@@ -104,9 +189,9 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
   useEffect(() => {
     const floor = ix?.levels[shown.level]?.name ?? 'ground';
     onStatus({level: shown.level, floor, room: room?.name ?? null, inside, guiding, note});
-    window.__lemuriaResidence = {id, ready: !!world, level: shown.level, x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), room: room?.name ?? null, inside, guiding};
+    window.__lemuriaResidence = {id, ready: !!world, level: shown.level, x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), room: room?.name ?? null, inside, guiding, view: {...report.current}};
   }, [shown, room?.name, inside, guiding, note, ix, id, onStatus, p.x, p.z, y, world]);
-  useEffect(() => () => { delete window.__lemuriaResidence; }, []);
+  useEffect(() => () => { delete window.__lemuriaResidence; delete window.__lemuriaResidenceApplied; }, []);
 
   // Keyboard: arrows or WASD walk, Shift runs; typing in a field never moves the traveller.
   useEffect(() => {
@@ -129,20 +214,20 @@ export function ResidenceExplorer({id, name, command, onStatus, onRooms}: {id: s
 
   return <div className="relative h-full w-full">
     <Boundary key={attempt} fallback={<div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#f3ead6]"><p>The 3D residence did not load. The concept notes are still available.</p><button type="button" className="min-h-11 rounded-lg border border-[#d8b36a] px-3" onClick={() => { useGLTF.clear(url); setAttempt((n) => n + 1); }}>Retry</button></div>}>
-      <Canvas shadows dpr={[1, 1.5]} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} data-testid="residence-canvas">
+      <Canvas shadows dpr={[1, 1.5]} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas">
         <color attach="background" args={['#cfe2dc']}/><fog attach="fog" args={['#cfe2dc', 45, 140]}/>
         <hemisphereLight args={['#eef8f3', '#5d4e36', 1.05]}/>
         <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow><circleGeometry args={[90, 64]}/><meshStandardMaterial color="#7b8752" roughness={1}/></mesh>
         <Suspense fallback={null}>
-          <House url={url} inside={inside || shown.level > 0} onReady={setIx}/>
+          <House url={url} view={view} group={house} occ={occ} onReady={setIx}/>
           {ix && <>
             <mesh position={[ix.markers.entry[0], 0.33, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
             {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
             <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>
           </>}
-          <Follow target={target} inside={inside || shown.level > 0}/>
+          <Follow target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
         </Suspense>
       </Canvas>
     </Boundary>
