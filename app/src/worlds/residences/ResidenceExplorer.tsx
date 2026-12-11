@@ -7,7 +7,7 @@ import {Mesh, Vector3, type Group} from 'three';
 import {Character} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {isWorldInputPaused} from '../../plugs/world-input';
-import {heightAt, inRect, readInteraction, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
+import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
 /** Roof and roof-garden materials stop drawing while the traveller is inside, so the rooms stay in view. */
@@ -24,11 +24,6 @@ class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {fa
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-/** The room the traveller stands in: an interior room before a court or terrace that overlaps it. */
-export function roomAt(ix: ResidenceInteraction, level: number, p: {x: number; z: number}) {
-  const here = ix.rooms.filter((r) => r.level === level && inRect(r.rect, p));
-  return here.find((r) => !['court', 'terrace'].includes(r.use)) ?? here[0] ?? null;
-}
 
 function House({url, inside, onReady}: {url: string; inside: boolean; onReady: (ix: ResidenceInteraction) => void}) {
   const gltf = useGLTF(url) as unknown as {scene: Group; parser: {json: {nodes?: {extras?: Record<string, unknown>}[]}}};

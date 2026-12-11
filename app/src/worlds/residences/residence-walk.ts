@@ -213,3 +213,9 @@ export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: 
   const p = state.loco.position;
   return {state, trace, planned: true, arrived: state.level === to.level && Math.hypot(p.x - to.p.x, p.z - to.p.z) < 0.6};
 }
+
+/** The room the traveller stands in: an interior room before a court or terrace that overlaps it. */
+export function roomAt(ix: ResidenceInteraction, level: number, p: {x: number; z: number}) {
+  const here = ix.rooms.filter((r) => r.level === level && inRect(r.rect, p));
+  return here.find((r) => !['court', 'terrace'].includes(r.use)) ?? here[0] ?? null;
+}
