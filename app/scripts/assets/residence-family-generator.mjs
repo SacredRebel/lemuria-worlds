@@ -259,7 +259,8 @@ function furnish(m, v, y, lo, obstacles, hole, avoid) {
   };
   // Drawn at LOD0; anything taller than a 0.3 m step is also a walking obstacle.
   const f = (k, bx0, by, bz, bw, bh, bd) => { const bx = clear(bx0, bz, bw, bd); if (!lo) m.box(k, bx, by, bz, bw, bh, bd); if (bh > 0.3) obstacle(obstacles, 'furniture', bx, by, bz, bw, bh, bd); };
-  holedSlab(m, 'limestone', x, y - 0.06, z, w - 0.5, 0.06, d - 0.5, hole, !lo); // finished floor
+  // finished floor; `floorLift` lifts it clear of a coplanar balcony slab (village studios; residences keep 0)
+  holedSlab(m, 'limestone', x, y - 0.06 + (v.floorLift || 0), z, w - 0.5, 0.06, d - 0.5, hole, !lo);
   if (v.use === 'living' || v.use === 'study') {
     const sx = fx - w * 0.15;
     f('linen', sx, y, z + 0.4, Math.min(3, w * 0.3), 0.42, 0.95); f('linen', sx, y, z + 0.82, Math.min(3, w * 0.3), 0.8, 0.22);

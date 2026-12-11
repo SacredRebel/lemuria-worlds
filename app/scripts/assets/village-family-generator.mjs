@@ -36,10 +36,11 @@ export const VILLAGE = [
     volumes: [{x: -7.2, z: 0, w: 7.2, d: 9, h: 3.25, mat: 'plaster', roof: 'none', glass: ['s'], use: 'shop'},
       {x: 0, z: 0, w: 7.2, d: 9, h: 3.25, mat: 'limestone', roof: 'none', glass: ['s'], use: 'cafe'},
       {x: 7.2, z: 0, w: 7.2, d: 9, h: 3.25, mat: 'rammed_earth', roof: 'none', glass: ['s'], use: 'gallery'},
-      {x: 0, z: 0, w: 19, d: 9, h: 3.0, mat: 'timber_light', roof: 'gable', glass: ['s'], use: 'studio', base: 3.6, balcony: true, levelName: 'studios and gallery'}],
+      {x: 0, z: 0, w: 19, d: 9, h: 3.0, mat: 'timber_light', roof: 'gable', glass: ['s'], use: 'studio', base: 3.6, balcony: true, levelName: 'studios and gallery', floorLift: 0.012}],
     trees: [[-12.5, 8.2, 0.8], [12.6, 8.6, 0.85]], entry: [0, 8],
     // Interior timber stair along the café's back wall climbs east to the studios; the studios open onto the gallery.
-    // Shop ceilings stop 0.10 m under the gallery floor, so the two slabs never share a surface (V34 review: z-fighting).
+    // Shop ceilings stop 0.10 m under the gallery floor and the studio floor sits 12 mm above the gallery slab, so no
+    // two surfaces are coplanar (V34 review: z-fighting in the studios).
     stair: {vol: 3, axis: 'x', dir: 1, at: -3.4, start: -2.4, width: 1.1, from: 0.3, mat: 'timber', going: 0.24},
     extraDoors: [{vol: 3, side: 's', coord: 0}, {vol: 0, side: 's', coord: -7.2, interaction: 'outside'}, {vol: 2, side: 's', coord: 7.2, interaction: 'outside'}]},
 ];
