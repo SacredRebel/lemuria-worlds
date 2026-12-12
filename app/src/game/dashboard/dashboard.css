@@ -1,0 +1,57 @@
+/* The dashboard shell: pages, the world window and the three depths. Motion is transform and clip only. */
+.dash-page{grid-column:2/-1;grid-row:1/span 2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;align-content:start;min-width:0}
+.dash-page>h1,.dash-twin{grid-column:1/-1}
+.dash-page>h1{margin:0;font-size:28px}
+.dash-card,.dash-drawer,.dash-twin{--muted:176 30% 18%;--background:176 40% 10%;--foreground:40 35% 94%;--card:176 40% 13%;--card-foreground:40 35% 94%;--muted-foreground:160 12% 74%;--border:170 20% 30%;--input:170 20% 30%;--accent:170 30% 22%;--accent-foreground:40 35% 94%;color:#f4efe2}
+.dash-card{padding:14px;display:grid;gap:8px;align-content:start;min-width:0;overflow-wrap:anywhere}
+.dash-card h2{margin:0;font-size:16px;font-weight:600}
+.dash-link{justify-self:start;text-decoration:underline;font-size:14px;min-height:24px}
+.dash-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.dash-list small{display:block;opacity:.75}
+.dash-note,.dash-planned{font-size:12px;opacity:.8}
+.dash-planned strong{margin-right:6px;padding:1px 6px;border:1px solid currentColor;border-radius:99px;text-transform:uppercase;font-size:10px}
+.dash-twin{min-width:0}
+.dash-sep{width:100%;margin:4px 0;border:0;border-top:1px solid #ffffff33;grid-column:1/-1}
+.portal-hub{overflow-x:clip}
+.portal-hub[data-page="world"] .hub-grid{min-height:0}
+
+/* Dashboard depth: the running world sits in the centre of Home; its own controls are hidden. */
+.dash-window{position:absolute;inset:0;overflow:hidden;border-radius:14px;animation:dash-shrink .6s ease}
+.dash-window>div,.dash-window .immersive-world,.dash-window .world-hud-stage,.dash-window .world-hud-main{height:100%;min-height:0}
+.dash-window .world-hud-canvas{position:absolute;inset:0}
+.dash-window *{visibility:hidden}
+.dash-window .world-hud-canvas canvas{visibility:visible}
+.portal-hub .dash-return{position:absolute;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#f5e7bc;color:#142b28}
+.portal-hub .hub-world[hidden]{display:none}
+
+/* Portal and world depths: panels leave to the edges, the world takes the screen above the icon row. */
+.portal-hub :is(.hub-nav,.hub-profile,.hub-rail,.hub-launchers){transition:transform .6s ease}
+.portal-hub:not([data-depth="dashboard"]) :is(.hub-nav,.hub-profile){transform:translateX(-120vw)}
+.portal-hub:not([data-depth="dashboard"]) .hub-rail{transform:translateX(120vw)}
+.portal-hub:not([data-depth="dashboard"]) .hub-launchers{transform:translateY(120vh)}
+.portal-hub[data-depth="portal"]{visibility:hidden;transition:visibility 0s .6s}
+.portal-hub[data-depth="world"]{visibility:hidden}
+.immersive-portal-shell.dash-world{visibility:visible;bottom:52px}
+.dash-portal{position:fixed;inset:0 0 52px;z-index:60;overflow:auto;padding:max(24px,8vh) 16px;background:linear-gradient(#102d28cc,#102d28cc),#102d28 url('/portal/portal-sanctuary.webp') center/cover;animation:dash-grow .6s ease both}
+.dash-portal>*{max-width:640px;margin:0 auto}
+.dash-bar{position:fixed;z-index:70;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:2px;padding:0 6px;overflow-x:auto;background:#0d2422;color:#f4efe2}
+.dash-bar a{display:flex;flex:none;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;border-radius:10px}
+.dash-bar a:first-child{padding:0 10px;font-size:13px;border:1px solid #ffffff44}
+.dash-bar a[aria-current]{background:#ffffff22}
+.dash-drawer{position:fixed;z-index:70;top:0;right:0;bottom:52px;width:min(440px,100%);overflow:auto;padding:14px;display:grid;gap:12px;align-content:start;background:#102d28f2}
+.dash-drawer>header{display:flex;justify-content:space-between;align-items:center}
+.dash-drawer>header h2{margin:0;font-size:20px}
+@keyframes dash-grow{from{clip-path:inset(28% 30% 28% 30% round 16px)}to{clip-path:inset(0 0 0 0)}}
+@keyframes dash-shrink{from{transform:scale(1.6)}to{transform:none}}
+
+@media (max-width:950px){.dash-page{grid-column:1/-1;grid-row:auto}}
+/* Phone: the world window is a strip at the top of Home. */
+@media (max-width:520px){
+ .portal-hub .hub-world{order:-1;grid-row:auto;min-height:300px}
+ .portal-hub .hub-nav{order:-2}
+}
+@media (prefers-reduced-motion:reduce){
+ .dash-window,.dash-portal{animation:none}
+ .portal-hub :is(.hub-nav,.hub-profile,.hub-rail,.hub-launchers),.portal-hub[data-depth="portal"]{transition:none}
+}
+.portal-hub[data-depth=dashboard]:not([data-page=""]){min-height:calc(100svh - 3.5rem)}

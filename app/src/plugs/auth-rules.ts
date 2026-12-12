@@ -66,7 +66,7 @@ export function safeReturnPath(raw: string | null | undefined): string {
   try { url = new URL(raw, 'https://lemuria-worlds.invalid'); } catch { return '/'; }
   if (url.origin !== 'https://lemuria-worlds.invalid' || url.hash) return '/';
   const path = url.pathname.replace(/\/+$/, '') || '/';
-  if (!RETURN_ROUTES.includes(path)) return '/';
+  if (!RETURN_ROUTES.includes(path) && !/^\/portal\/[a-z-]+$/.test(path)) return '/';
   for (const key of url.searchParams.keys()) if (SECRET_PARAMS.test(key)) return '/';
   return path + url.search;
 }

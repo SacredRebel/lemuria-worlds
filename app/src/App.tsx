@@ -51,7 +51,7 @@ export function AppRoutes() {
     <Route path="/worlds" element={<Gallery/>}/>
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
-    <Route path="/portal" element={<WorldPortal/>}/>
+    <Route path="/portal/*" element={<WorldPortal/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>
     <Route path="/avatar" element={<AvatarStudio/>}/>
