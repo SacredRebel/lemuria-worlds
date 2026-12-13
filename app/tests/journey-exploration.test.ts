@@ -31,6 +31,16 @@ describe('journey chapter 3: exploration', () => {
     expect(decodeCampaign(encodeCampaign(c))).toEqual(c);
     expect(readCampaign(campaignKey('someone-else')).journey).toMatchObject({worlds: [], blackMountain: false, residence: false});
   });
+  it('records the Lemuria Village visit only for the scope that opened it, and only after Arrival', () => {
+    expect(markExploration('guest', {kind: 'village'})).toBe(false);
+    store.set(campaignKey('guest'), encodeCampaign(decodeCampaign(null)));
+    expect(markExploration('guest', {kind: 'village'})).toBe(true);
+    const c = readCampaign(campaignKey('guest'));
+    expect(c.journey).toMatchObject({village: true, residence: false, blackMountain: false});
+    expect(decodeCampaign(encodeCampaign(c))).toEqual(c);
+    expect(readCampaign(campaignKey('someone-else')).journey.village).toBe(false);
+    expect(decodeCampaign(JSON.stringify({journey: {village: 'yes'}})).journey.village).toBe(false);
+  });
   it('drops tampered values when a saved campaign is read', () => {
     const c = decodeCampaign(JSON.stringify({journey: {worlds: ['future-earth', 'x', 7], blackMountain: 'yes', residence: true}}));
     expect(c.journey).toMatchObject({worlds: ['future-earth'], blackMountain: false, residence: true});

@@ -1,12 +1,15 @@
 import { activities, type Activity, type PlayState } from './world-activities';
 import { regenerationActivity } from './regeneration-activities';
+import { stewardshipLesson } from './stewardship-lessons';
 import { emptyGarden, plots, type GardenState } from './garden-challenge';
 import galleryData from '../worlds/seven-worlds/data/seven-worlds.v1.json';
 
-/** Approved lessons taught at the House of Wisdom gate (existing activities, same engine). */
-export const wisdomLessons: Activity[] = ['restore', 'build'].map(id => regenerationActivity(id)!);
+/** Approved lessons taught at the House of Wisdom gate (existing activities, same engine), then renewable energy. */
+export const wisdomLessons: Activity[] = [regenerationActivity('restore')!, regenerationActivity('build')!, stewardshipLesson('energy')!];
+/** Lessons taught at the Community circle gate after its own activity: creative production and personal stewardship. */
+export const circleLessons: Activity[] = [stewardshipLesson('studio')!, stewardshipLesson('steward')!];
 /** Every activity whose progress the campaign keeps. */
-export const campaignActivities: Activity[] = [...activities, ...wisdomLessons];
+export const campaignActivities: Activity[] = [...activities, ...wisdomLessons, ...circleLessons];
 
 /** The four courtyard gates of the World Portal and the four village districts of the full Sanctuary. */
 export const courtyardGates = ['living-gardens', 'water-temple', 'wisdom-temple', 'community-circle'] as const;
@@ -24,19 +27,21 @@ export type JourneyLog = {
   /** Black Mountain proposal page opened; a residence concept entered on foot. */
   blackMountain: boolean;
   residence: boolean;
+  /** Lemuria Village (territory L concept buildings) opened. */
+  village: boolean;
   gates: string[];
   districts: string[];
   worlds: string[];
 };
 export type Campaign = { garden: GardenState; activities: Record<string, PlayState>; journey: JourneyLog };
 
-export const emptyJourney = (): JourneyLog => ({ moved: false, camera: false, interacted: false, social: false, contribution: false, blackMountain: false, residence: false, gates: [], districts: [], worlds: [] });
+export const emptyJourney = (): JourneyLog => ({ moved: false, camera: false, interacted: false, social: false, contribution: false, blackMountain: false, residence: false, village: false, gates: [], districts: [], worlds: [] });
 
 export function campaignKey(scope: string) {
   return 'playground:sanctuary-campaign:v1:' + scope;
 }
 
-const flags = ['moved', 'camera', 'interacted', 'social', 'contribution', 'blackMountain', 'residence'] as const;
+const flags = ['moved', 'camera', 'interacted', 'social', 'contribution', 'blackMountain', 'residence', 'village'] as const;
 const known = (allowed: readonly string[], value: unknown) =>
   Array.isArray(value) ? allowed.filter(id => value.includes(id)) : [];
 

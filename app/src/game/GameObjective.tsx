@@ -4,12 +4,14 @@ import type {Campaign} from './sanctuary-campaign';
 import type {Portal} from '../worlds/future-earth/global-world';
 import type {Position} from '../avatar-pack/higher-self';
 
+/** The action label names where a journey link goes, so every objective says truthfully what it opens. */
+export function linkLabel(href:string){const path=href.split('?')[0];return ({'/sanctuary':'Open the full Sanctuary','/worlds':'Open the Seven Worlds','/worlds/black-mountain':'Open the Black Mountain proposal','/worlds/residences':'Open the Founders Collection','/worlds/village':'Open Lemuria Village','/world-builder':'Open the World Builder'} as Record<string,string>)[path]??'Open'}
 /** The current journey objective: chapter, task, direction and progress. Practice only. */
 export function GameObjective({campaign,context,position,portals,shared,connected,compact=false,onOpen,onAction}:{campaign:Campaign;context?:JourneyContext;position:Position;portals:Portal[];shared:boolean;connected:boolean;compact?:boolean;onOpen?:()=>void;onAction?:(kind:'social'|'contribution')=>void}){
  const goal=nextPracticeGoal(campaign,context);
  const target=goal.target??(goal.portalId?portals.find(p=>p.id===goal.portalId):undefined);
  const direction=target?directionTo(position.x,position.z,target):null;
- const action=goal.href?<Link className={compact?'mt-1 inline-block rounded-lg bg-[#e3c689] px-2 py-1 text-xs font-semibold text-[#153b35]':'text-sm underline'} to={goal.href}>{goal.kind==='link'&&goal.href.startsWith('/sanctuary')?'Open the full Sanctuary':'Open the World Builder'}</Link>
+ const action=goal.href?<Link className={compact?'mt-1 inline-block rounded-lg bg-[#e3c689] px-2 py-1 text-xs font-semibold text-[#153b35]':'text-sm underline'} to={goal.href}>{linkLabel(goal.href)}</Link>
   :goal.kind==='social'||goal.kind==='contribution'?<button type="button" className={compact?'mt-1 rounded-lg bg-[#e3c689] px-2 py-1 text-xs font-semibold text-[#153b35]':'text-sm underline'} onClick={()=>onAction?.(goal.kind as 'social'|'contribution')}>{goal.kind==='social'?'Open Meet':'Open real contribution board'}</button>:null;
  if(compact)return <section aria-label="Current journey objective" className="world-hud-quest rounded-xl border border-[#d8c392]/60 bg-[#102d28]/95 px-3 py-2 text-left text-sm text-white shadow-lg">
   <p className="text-[10px] uppercase tracking-wider text-[#e3c689]">{goal.kind==='complete'?goal.chapterTitle:'Chapter '+goal.chapter+'/'+JOURNEY_CHAPTERS+' · '+goal.chapterTitle}</p>
