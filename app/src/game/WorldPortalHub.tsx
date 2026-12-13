@@ -1,11 +1,12 @@
 // The cinematic front of the World Portal, brought over from Mark's playground-app work.
 // Each left-menu entry is a page inside this shell; the running world is shown in its centre.
 import {Fragment,useState,type ReactNode} from 'react';
-import {Link,useNavigate} from 'react-router-dom';
-import {ArrowRight,Bell,Box,CalendarDays,ChevronRight,Compass,Gamepad2,Globe2,GraduationCap,Leaf,MapPin,Menu,Radio,Search,Sparkles,UserRound,Users} from 'lucide-react';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {ArrowLeft,ArrowRight,Bell,Box,CalendarDays,ChevronRight,Compass,Gamepad2,Globe2,GraduationCap,Leaf,MapPin,Menu,Radio,Search,Sparkles,UserRound,Users} from 'lucide-react';
 import {paths} from '../avatar-pack/higher-self';
 import {useHigherSelf} from '../avatar-pack/useHigherSelf';
 import {useIdentity} from '../plugs/identity';
+import {playgroundOrigin} from '../plugs/playground-auth';
 import {missionUrl,playgroundHome} from '../plugs/missions';
 import {useMissions} from './dashboard/useMissions';
 import {PAGES,pagePath} from './dashboard/pages';
@@ -31,14 +32,16 @@ function VillageMapLink({manifest}:{manifest?:SanctuaryManifest}){
 
 export type Depth='dashboard'|'portal'|'world';
 export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Depth;content?:ReactNode;world?:ReactNode}){
- const navigate=useNavigate();const {profile,session}=useIdentity();const {value}=useHigherSelf();const {manifest}=useSanctuaryManifest();
+ const navigate=useNavigate();const {pathname}=useLocation();const {profile,session}=useIdentity();const {value}=useHigherSelf();const {manifest}=useSanctuaryManifest();
  const [menuOpen,setMenuOpen]=useState(false),[query,setQuery]=useState(''),[searchOpen,setSearchOpen]=useState(false);
  const term=query.trim().toLowerCase();const places=term?manifest?.districts?.filter(d=>d.label.toLowerCase().includes(term))??[]:[];
  const {missions,error,retry}=useMissions();
  const name=value.name||profile?.display_name||'Lemuria Traveler';
  const home=page===''||depth==='world';
+ const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
  return <div className="portal-hub" data-depth={depth} data-page={page}>
   <div className="hub-header">
+   <Link to="/" className="hub-brand">LEMURIA</Link>
    <p className="hub-motto">A Living World for a Regenerative Earth</p>
    <div className="hub-search-area" onFocus={()=>setSearchOpen(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setSearchOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setSearchOpen(false)}}>
     <form className="hub-search" role="search" onSubmit={e=>{e.preventDefault();const exact=places.find(p=>p.label.toLowerCase()===term);if(exact)navigate(districtPath(exact));else if(term)window.location.assign(away('/missions?q='+encodeURIComponent(query.trim())))}}>
@@ -51,13 +54,14 @@ export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Dep
     <Go aria-label="Connect inbox" to={away('/connect')}><Bell size={20}/></Go>
     <Go aria-label="Communities on Playground" to={away('/communities')}><Users size={21}/></Go>
     <Go aria-label="My account" to="/account"><UserRound size={20}/></Go>
+    {!session&&<Link className="hub-signin" to={'/sign-in?next='+encodeURIComponent(pathname)}>Sign in</Link>}
     <button className="hub-menu-toggle" type="button" aria-label="Playground menu" aria-expanded={menuOpen} aria-controls="hub-navigation" onClick={()=>setMenuOpen(o=>!o)}><Menu size={20}/></button>
    </div>
   </div>
   <div className="hub-grid">
-   <nav id="hub-navigation" className="hub-nav hub-glass" data-open={menuOpen} aria-label="Playground">{PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!PAGES[i-1].community&&<hr className="dash-sep"/>}<Link to={pagePath(id)} onClick={()=>setMenuOpen(false)} aria-current={id===page?'page':undefined}><Icon size={19}/>{label}</Link></Fragment>)}</nav>
+   <nav id="hub-navigation" className="hub-nav hub-glass" data-open={menuOpen} aria-label="Playground">{PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!PAGES[i-1].community&&<hr className="dash-sep"/>}<Link to={pagePath(id)} onClick={()=>setMenuOpen(false)} aria-current={id===page?'page':undefined}><Icon size={19}/>{label}</Link></Fragment>)}{playgroundOrigin&&<><hr className="dash-sep"/><a href={playgroundOrigin} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer"><ArrowLeft size={19}/>Back to Playground</a></>}</nav>
    {home&&<section className="hub-profile hub-glass" aria-labelledby="hub-profile-title">
-    <Link to="/avatar" className="hub-portrait" aria-label="Customize my Higher Self"><UserRound size={58}/></Link>
+    <Link to="/avatar" className="hub-portrait" aria-label="Customize my Higher Self"><span aria-hidden="true">{initials}</span><img src="/portal/portal-traveler.webp" alt="" onError={e=>{e.currentTarget.hidden=true}}/></Link>
     <h2 id="hub-profile-title">{name}</h2>
     <p>{paths.find(p=>p.id===value.path)?.label}</p>
     <Go to={session?away('/progress'):'/account'} className="hub-progress"><span>Verified progress</span><strong>{session?'On Playground':'Sign in'}</strong></Go>
@@ -94,7 +98,7 @@ export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Dep
     </section>
    </aside>
    <nav className="hub-launchers" aria-label="Playground tools">{cards.map(([to,title,subtitle,Icon,art])=><Link to={to} className={'hub-tile hub-tile-'+art} key={to}><Icon size={26}/><span><strong>{title}</strong><small>{subtitle}</small></span><ChevronRight size={17}/></Link>)}</nav>
-   </>:<section className="dash-page" aria-labelledby="hub-title"><h1 id="hub-title">{PAGES.find(p=>p.id===page)?.label}</h1>{content}</section>}
+   </>:<section className="dash-page" aria-labelledby="hub-title"><h1 id="hub-title">{PAGES.find(p=>p.id===page)?.label}</h1>{PAGES.find(p=>p.id===page)?.about&&<p className="dash-about">{PAGES.find(p=>p.id===page)?.about}</p>}{content}</section>}
   </div>
  </div>;
 }

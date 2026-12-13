@@ -34,9 +34,9 @@
 .immersive-portal-shell.dash-world{visibility:visible;bottom:52px}
 .dash-portal{position:fixed;inset:0 0 52px;z-index:60;overflow:auto;padding:max(24px,8vh) 16px;background:linear-gradient(#102d28cc,#102d28cc),#102d28 url('/portal/portal-sanctuary.webp') center/cover;animation:dash-grow .6s ease both}
 .dash-portal>*{max-width:640px;margin:0 auto}
-.dash-bar{position:fixed;z-index:70;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:2px;padding:0 6px;overflow-x:auto;background:#0d2422;color:#f4efe2}
+.dash-bar{position:fixed;z-index:72;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:2px;padding:0 6px;background:#0d2422;color:#f4efe2}
 .dash-bar a{display:flex;flex:none;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;border-radius:10px}
-.dash-bar a:first-child{padding:0 10px;font-size:13px;border:1px solid #ffffff44}
+.dash-bar>a:first-child{padding:0 10px;font-size:13px;border:1px solid #ffffff44}
 .dash-bar a[aria-current]{background:#ffffff22}
 .dash-drawer{position:fixed;z-index:70;top:0;right:0;bottom:52px;width:min(440px,100%);overflow:auto;padding:14px;display:grid;gap:12px;align-content:start;background:#102d28f2}
 .dash-drawer>header{display:flex;justify-content:space-between;align-items:center}
@@ -54,4 +54,38 @@
  .dash-window,.dash-portal{animation:none}
  .portal-hub :is(.hub-nav,.hub-profile,.hub-rail,.hub-launchers),.portal-hub[data-depth="portal"]{transition:none}
 }
-.portal-hub[data-depth=dashboard]:not([data-page=""]){min-height:calc(100svh - 3.5rem)}
+.portal-hub[data-depth=dashboard]:not([data-page=""]){min-height:100svh}
+/* One line per page saying what it is for. */
+.dash-about{grid-column:1/-1;margin:0;max-width:70ch;font-size:14px;line-height:1.5;text-shadow:0 1px 3px #000a}
+/* The bar: names on hover and focus, grouped like the left menu, More on narrow screens. */
+.dash-bar>button{display:flex;flex:none;align-items:center;justify-content:center;min-width:44px;height:44px;border-radius:10px}
+.dash-bar>:is(a,button){position:relative}
+.dash-bar>[aria-pressed=true],.dash-bar>button[aria-current]{background:#ffffff22}
+.dash-bar>.dash-world-toggle{margin-left:auto}
+.dash-bar-sep{width:1px;height:28px;margin:0 6px;border:0;background:#ffffff55}
+.dash-bar .dash-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:4px 8px;border:1px solid #ffffff44;border-radius:6px;background:#0d2422;font-size:12px;white-space:nowrap;pointer-events:none;visibility:hidden}
+.dash-bar>:is(a,button):is(:hover,:focus-visible) .dash-tip{visibility:visible}
+.dash-bar>a:nth-child(-n+2) .dash-tip{left:0;transform:none}
+.dash-bar>.dash-world-toggle .dash-tip{left:auto;right:0;transform:none}
+@media(min-width:521px){.dash-bar>a>.dash-home{position:static;transform:none;padding:0;border:0;background:none;font-size:13px;visibility:visible}}
+.dash-bar>.dash-more-toggle,.dash-more{display:none}
+.dash-more{position:absolute;right:6px;bottom:calc(100% + 6px);max-height:calc(100svh - 70px);overflow:auto;gap:2px;padding:6px;border:1px solid #ffffff44;border-radius:12px;background:#0d2422}
+.dash-bar .dash-more a{justify-content:flex-start;gap:10px;padding:0 14px;font-size:13px}
+.dash-more hr{margin:2px 0;border-color:#ffffff33}
+.dash-more-toggle[aria-expanded=true] .dash-tip{display:none}
+@media(max-width:899px){
+ .dash-bar>.dash-extra,.dash-bar-sep{display:none}
+ .dash-bar>.dash-more-toggle{display:flex}
+ .dash-more:not([hidden]){display:grid}
+}
+@media(max-width:420px){.dash-bar{gap:1px;padding:0 4px}.dash-bar>a:first-child{padding:0}}
+/* Quiet world: the old controls are folded until "World controls" asks for them. */
+.dash-quiet .dash-world :is(.world-hud-header,.world-hud-nav,.world-hud-session,.world-hud-mode,.world-hud-portrait,.world-hud-map,.world-hud-destinations,.world-hud-quest){display:none}
+.dash-quiet .dash-world .world-hud-movement{bottom:12px}
+@media(pointer:fine){.dash-quiet .dash-world .world-hud-movement{display:none}}
+/* An open panel sits beside the world, never on its controls. */
+@media(min-width:900px){.dash-panel .immersive-portal-shell.dash-world{right:440px}}
+@media(max-width:899px){
+ :is(.dash-panel,main:has(.dash-more:not([hidden]))) .dash-world :is(.world-hud-header,.world-hud-nav,.world-hud-session,.world-hud-mode,.world-hud-portrait,.world-hud-map,.world-hud-destinations,.world-hud-quest,.world-hud-movement,.world-hud-controls,.world-hud-social,.world-hud-feedback){display:none}
+ .dash-panel .dash-drawer{background:#102d28}
+}

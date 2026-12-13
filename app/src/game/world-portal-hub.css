@@ -21,6 +21,7 @@
 .hub-search input::placeholder { color: #435653; }
 .hub-header-links { display: flex; align-items: center; gap: 13px; }
 .hub-header-links a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #d8e5df44; }
+.hub-header-links a.hub-signin { width: auto; padding: 0 12px; border-radius: 999px; background: #d5c38c; color: #102d28; font-size: 13px; white-space: nowrap; }
 .hub-grid {
   display: grid; grid-template-columns: minmax(133px, 12.5%) minmax(174px, 17.5%) minmax(290px,1fr) minmax(210px, 20%);
   grid-template-rows: 1fr auto; align-items: start; gap: 12px;
@@ -32,10 +33,11 @@
 .hub-nav a[aria-current], .hub-nav a:hover { background: #407c77b8; border-color: #9acbc971; }
 .hub-profile { margin-top: 10px; padding: 15px; }
 .hub-portrait {
-  margin: 0 auto 10px; display: grid; place-items: center; aspect-ratio: 1; width: min(100%,190px);
-  border: 2px solid #ffe7b4; border-radius: 50%; background: url('/portal/portal-traveler.webp') center / cover, #25473c; box-shadow: 0 0 20px #e0b97866;
+  position: relative; overflow: hidden; margin: 0 auto 10px; display: grid; place-items: center; aspect-ratio: 1; width: min(100%,190px);
+  border: 2px solid #ffe7b4; border-radius: 50%; background: #25473c; color: #ffe7b4; font-size: clamp(22px,4vw,48px); box-shadow: 0 0 20px #e0b97866;
 }
-.hub-portrait svg { display: none; }
+.hub-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hub-portrait img[hidden] { display: none; }
 .hub-profile h2 { font-size: clamp(16px,1.55vw,22px); line-height: 1.15; overflow-wrap: anywhere; }
 .hub-profile p { font-size: 12px; color: #d9e7dc; margin-top: 4px; }
 .hub-progress { display: flex; justify-content: space-between; gap: 8px; border-block: 1px solid #d1e7df36; padding: 12px 0; margin-top: 12px; font-size: 12px; }
@@ -134,7 +136,4 @@
 
 .hub-mission-retry { min-height: 40px; font-size: 12px; font-weight: 650; text-decoration: underline; }
 
-/* Below the site header (3.5rem), which stays: one navigation for the whole site. */
-.portal-hub { margin-top: 3.5rem; }
-.portal-hub .hub-grid { min-height: calc(100svh - 7rem); }
 @media(max-width:950px) { .portal-hub .hub-grid { min-height: auto; } }

@@ -2,15 +2,14 @@
 import {WorldPortalHub,type Depth} from './WorldPortalHub';
 import {RegenerationJourney} from './RegenerationJourney';
 import {worldTemplates} from '../builder/world-templates';
-import {useEffect,useState} from 'react';
+import {Fragment,useEffect,useState} from 'react';
 import {useIdentity} from '../plugs/identity';
 import {GameArrival} from './GameArrival';
 import type {EntryMode} from './game-start';
 import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
-import {PageHeader} from '../theme/PageHeader';
 import {GlobalWorldWalk} from '../worlds/future-earth/GlobalWorldWalk';
 import {Button} from '../shared/ui/button';
-import {Leaf,Droplets,BookOpen,Users,Compass,X} from 'lucide-react';
+import {Leaf,Droplets,BookOpen,Users,Compass,X,MoreHorizontal,SlidersHorizontal} from 'lucide-react';
 import type {Portal} from '../worlds/future-earth/global-world';
 import {PAGES,pagePath} from './dashboard/pages';
 const destinations:Portal[]=[
@@ -20,15 +19,26 @@ const destinations:Portal[]=[
  {id:'community-circle',title:'Community circle',category:'community',description:'Meet travelers and find consented ways to support communities.',x:5,z:4,missionIds:['community-04']},
 ];
 const icons=[Leaf,Droplets,BookOpen,Users];
-export default function WorldPortal(){const {session,loading}=useIdentity();if(loading)return <main><PageHeader/><p className="pt-24 px-4" role="status">Checking your account…</p></main>;return <PortalExperience key={session?.user.id??'preview'}/>}
+export default function WorldPortal(){const {session,loading}=useIdentity();if(loading)return <main><p className="p-4" role="status">Checking your account…</p></main>;return <PortalExperience key={session?.user.id??'preview'}/>}
 
-function DashBar({page,depth}:{page:string;depth:Depth}){
- const keep=depth==='world'?'?depth=world':'';
- return <nav className="dash-bar" aria-label="Dashboard">{PAGES.map(({id,label,Icon})=><Link key={id} to={id?pagePath(id)+keep:'/portal'} title={id?label:'Back to the dashboard'} aria-label={id?label:'Back to the dashboard'} aria-current={id&&id===page?'page':undefined}><Icon size={20}/>{id?null:'Dashboard'}</Link>)}</nav>;
+// Shown on phones beside Dashboard; the rest sit behind More. A first pick, not measured use.
+const FIRST=['journey','missions','communities','create','worlds'];
+function DashBar({page,depth,controls,onControls}:{page:string;depth:Depth;controls:boolean;onControls:()=>void}){
+ const [more,setMore]=useState(false);
+ useEffect(()=>setMore(false),[page,depth]);
+ const to=(id:string)=>id?pagePath(id)+(depth==='world'?'?depth=world':''):'/portal';
+ const rest=PAGES.filter(p=>p.id&&!FIRST.includes(p.id));
+ return <nav className="dash-bar" aria-label="Dashboard" onKeyDown={e=>{if(e.key==='Escape')setMore(false)}}>
+  {PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!PAGES[i-1].community&&<hr className="dash-bar-sep"/>}<Link to={to(id)} className={id&&!FIRST.includes(id)?'dash-extra':undefined} aria-label={id?label:'Back to the dashboard'} aria-current={id&&id===page?'page':undefined}><Icon size={20}/><span className={id?'dash-tip':'dash-tip dash-home'}>{id?label:'Dashboard'}</span></Link></Fragment>)}
+  <button type="button" className="dash-more-toggle" aria-label="More pages" aria-expanded={more} aria-controls="dash-more" aria-current={rest.some(p=>p.id===page)?'page':undefined} onClick={()=>setMore(o=>!o)}><MoreHorizontal size={20}/><span className="dash-tip">More pages</span></button>
+  <div id="dash-more" className="dash-more" hidden={!more}>{rest.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!rest[i-1]?.community&&<hr/>}<Link to={to(id)} onClick={()=>setMore(false)} aria-current={id===page?'page':undefined}><Icon size={20}/>{label}</Link></Fragment>)}</div>
+  {depth==='world'&&<button type="button" className="dash-world-toggle" aria-label="World controls" aria-pressed={controls} onClick={onControls}><SlidersHorizontal size={20}/><span className="dash-tip">World controls</span></button>}
+ </nav>;
 }
 
 function PortalExperience(){
  const [selected,setSelected]=useState<Portal|null>(null),[entered,setEntered]=useState(false),[mode,setMode]=useState<EntryMode>('solo');
+ const [controls,setControls]=useState(false);
  const raw=(useParams()['*']??'').replace(/\/+$/,''),page=PAGES.some(p=>p.id===raw)?raw:'';
  const wanted=useSearchParams()[0].get('depth'),navigate=useNavigate();
  const depth:Depth=wanted==='world'||wanted==='portal'?(entered?'world':'portal'):'dashboard';
@@ -42,12 +52,11 @@ function PortalExperience(){
  </>;
  const world=entered?<GlobalWorldWalk portals={destinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={depth!=='world'&&page!==''} keysOff={depth!=='world'} startShared={mode==='shared'} onExit={()=>{setEntered(false);setMode('solo');navigate('/portal',{replace:true})}} onDiscover={setSelected}/>:undefined;
  const enter=(next:EntryMode)=>{setMode(next);setEntered(true);if(wanted!=='world')navigate(pagePath(page==='world'?'':page)+'?depth=world',{replace:wanted==='portal'})};
- return <main className="min-h-screen bg-background">
-  {depth!=='world'&&<PageHeader/>}
+ return <main className={'min-h-screen bg-background'+(depth==='world'&&!controls?' dash-quiet':'')+(depth==='world'&&current&&page!==''?' dash-panel':'')}>
   <WorldPortalHub page={page} depth={depth} world={world} content={current?.Content&&<current.Content/>}/>
   <div className={depth==='portal'?'dash-portal':'mx-auto max-w-7xl px-4'}>{arrival&&<div className={depth==='portal'?'':'pt-6'}><GameArrival onEnter={enter}/></div>}</div>
   {below&&<div className="mx-auto max-w-7xl px-4 pt-5 pb-24 space-y-4">{!entered&&<RegenerationJourney current="/world-portal"/>}{elsewhere}<p className="text-xs text-muted-foreground">Social preview is opt-in. Online multiplayer and headset experiences remain experimental; no live player count, event or reward is fabricated.</p></div>}
-  {depth!=='dashboard'&&<DashBar page={page} depth={depth}/>}
-  {depth==='world'&&current&&page!==''&&<section className="dash-drawer" aria-labelledby="dash-drawer-title"><header><h2 id="dash-drawer-title">{current.label}</h2><Link to="/portal?depth=world" aria-label="Close panel"><X size={22}/></Link></header>{page==='world'?elsewhere:current.Content&&<current.Content/>}</section>}
+  {depth!=='dashboard'&&<DashBar page={page} depth={depth} controls={controls} onControls={()=>setControls(o=>!o)}/>}
+  {depth==='world'&&current&&page!==''&&<section className="dash-drawer" aria-labelledby="dash-drawer-title"><header><h2 id="dash-drawer-title">{current.label}</h2><Link to="/portal?depth=world" aria-label="Close panel"><X size={22}/></Link></header>{current.about&&<p className="dash-about">{current.about}</p>}{page==='world'?elsewhere:current.Content&&<current.Content/>}</section>}
  </main>;
 }

@@ -60,7 +60,7 @@ function Missions(){
    :!missions.length?<p>No published missions yet.</p>
    :<ul className="dash-list">{missions.map(m=><li key={m.id+':'+m.version}><a href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')}><strong>{m.title}</strong></a><small>{m.category}{m.expectedMinutes?' · '+m.expectedMinutes+' min':''}</small></li>)}</ul>}
   <p className="dash-note">{missionsNotice}</p>
-  <Out to="/missions">Mission library on Playground</Out><Out to="/my-missions">My missions</Out>
+  <Out to="/missions">Mission library on Playground</Out><Out to="/my-missions">My missions</Out><Go to="/regenerate">Real impact</Go>
   <Planned>Accepting and following a mission from inside this dashboard.</Planned>
  </Card>;
 }
@@ -129,24 +129,24 @@ function Onboarding(){
 function Land(){return <><Card title="Land"><p>Black Mountain Ranch is a proposal. The land has not been acquired.</p></Card><div className="dash-twin"><BmrTwinPanel/></div></>}
 function WalletPage(){return <Card title="Wallet · test network only"><p>Nothing financial is live. No balances, payments or tokens exist here.</p><Planned>A wallet view on a test network.</Planned></Card>}
 
-export type DashPage={id:string;label:string;Icon:LucideIcon;Content?:()=>ReactNode;community?:boolean};
+export type DashPage={id:string;label:string;Icon:LucideIcon;Content?:()=>ReactNode;community?:boolean;about?:string};
 // Home is laid out in WorldPortalHub.tsx.
 export const PAGES:DashPage[]=[
  {id:'',label:'Home',Icon:House},
- {id:'journey',label:'My Journey',Icon:UserRound,Content:MyJourney},
- {id:'missions',label:'Missions',Icon:Leaf,Content:Missions},
- {id:'world',label:'World Portal',Icon:Globe2,Content:WorldIntro},
- {id:'communities',label:'Communities',Icon:Users,Content:Communities},
- {id:'academy',label:'Academy',Icon:GraduationCap,Content:Academy},
- {id:'create',label:'Create & Build',Icon:Box,Content:Create},
- {id:'worlds',label:'Seven Worlds',Icon:Compass,Content:SevenWorldsPage},
- {id:'challenges',label:'Challenges',Icon:CalendarDays,Content:Challenges},
- {id:'ar-vr',label:'AR / VR',Icon:Gamepad2,Content:ArVr},
- {id:'settings',label:'Settings',Icon:Settings,Content:SettingsPage},
- {id:'members',label:'Members',Icon:UserCheck,Content:Members,community:true},
- {id:'steward',label:'Steward',Icon:ShieldCheck,Content:Steward,community:true},
- {id:'onboarding',label:'Onboarding',Icon:Flag,Content:Onboarding,community:true},
- {id:'land',label:'Land',Icon:Map,Content:Land,community:true},
- {id:'wallet',label:'Wallet',Icon:Wallet,Content:WalletPage,community:true},
+ {id:'journey',label:'My Journey',Icon:UserRound,about:'Your own path: your character, your practice in the Sanctuary and your verified progress. Verified XP and rank appear when Worlds is connected to Playground and you sign in.',Content:MyJourney},
+ {id:'missions',label:'Missions',Icon:Leaf,about:'Real-world tasks you can take on. The published mission list appears here when Worlds is connected to Playground; accepting and proving a mission happens there.',Content:Missions},
+ {id:'world',label:'World Portal',Icon:Globe2,about:'The way into the 3D Sanctuary. It works without an account; shared rooms, when enabled, need a Playground sign-in.',Content:WorldIntro},
+ {id:'communities',label:'Communities',Icon:Users,about:'The Lemuria community and its gatherings. Your membership and published events appear when Worlds is connected to Playground.',Content:Communities},
+ {id:'academy',label:'Academy',Icon:GraduationCap,about:'Practice and learning. The games here work now; courses with progress verified on Playground are planned.',Content:Academy},
+ {id:'create',label:'Create & Build',Icon:Box,about:'Design your own worlds. Drafts are saved on this device; community design tools open on Playground.',Content:Create},
+ {id:'worlds',label:'Seven Worlds',Icon:Compass,about:'Concept worlds and places you can walk now; they are not surveyed sites.',Content:SevenWorldsPage},
+ {id:'challenges',label:'Challenges',Icon:CalendarDays,about:'Time-bound community challenges. They run on Playground; a list with your entries and results is planned here.',Content:Challenges},
+ {id:'ar-vr',label:'AR / VR',Icon:Gamepad2,about:'Try the Sanctuary in a headset or phone AR. Experimental, and it depends on your device.',Content:ArVr},
+ {id:'settings',label:'Settings',Icon:Settings,about:'Your account, your look and the ways out of the dashboard.',Content:SettingsPage},
+ {id:'members',label:'Members',Icon:UserCheck,about:'Who belongs to Lemuria. Your membership shows when Worlds is connected to Playground; a directory of members who chose to be listed is planned.',Content:Members,community:true},
+ {id:'steward',label:'Steward',Icon:ShieldCheck,about:'For the people who review work and care for the community. Your role shows after you sign in; review itself happens on Playground.',Content:Steward,community:true},
+ {id:'onboarding',label:'Onboarding',Icon:Flag,about:'Your first five steps. Walking in the Sanctuary is remembered on this device; the other ticks come from Playground once Worlds is connected.',Content:Onboarding,community:true},
+ {id:'land',label:'Land',Icon:Map,about:'The Black Mountain Ranch proposal. The land has not been acquired; nothing here is a survey, an offer or permission to visit.',Content:Land,community:true},
+ {id:'wallet',label:'Wallet',Icon:Wallet,about:'Planned: a test-network wallet view. Nothing financial is live, and XP never turns into tokens or money.',Content:WalletPage,community:true},
 ];
 export const pagePath=(id:string)=>id?'/portal/'+id:'/portal';
