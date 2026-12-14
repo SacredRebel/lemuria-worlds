@@ -16,7 +16,7 @@ import {campaignKey,readCampaign} from './sanctuary-campaign';
 import {journeyChapters} from './game-start';
 import {readLibrary} from '../shared/world-library';
 import {readStarter,writeStarter,validStarter,canEnterStarter,settleStarter,type StarterChoice} from './play-entry';
-import {openPlaygroundPanel} from './PlaygroundPanel';
+import {openPlaygroundPanel,PanelButton} from './PlaygroundPanel';
 import {useChosenCharacter} from '../avatar-pack/chosen-character';
 export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
  const {session,loading:identityLoading}=useIdentity();const {value,save,loading:selfLoading,error:selfError}=useHigherSelf();const {model,loading,error,importStock,clear}=useHumanAvatar();const hasCharacter=Boolean(useChosenCharacter().card?.body);const [consent,setConsent]=useState(false);
@@ -42,7 +42,7 @@ export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
  <label className="block text-sm">Character name<Input aria-label="Starter character name" maxLength={60} disabled={busy} value={displayName} onChange={e=>setName(e.target.value)}/></label>
  </div></details>
  <p role="status" className="text-sm">{loading?'Loading and checking human 3D asset… You can step in now; it swaps in when it arrives.':characterReady&&model?.stockId?'Human character ready for this session.':privateReady?'Private imported character ready for this session.':characterReady?'Lightweight character ready.':'The simple figure stands in until your character arrives.'}</p>{error&&<p role="alert" className="text-sm text-destructive">{error}. You can retry or use the lightweight character.</p>}
- <p className="text-xs text-muted-foreground">Generic licensed 3D humans download on selection (about 5 MB); models stay in this tab. Only the selected stock ID is remembered on this device. Other players see generic representations, not your private likeness. <Link className="underline" to="/higher-self">Advanced customization</Link>.</p>
+ <p className="text-xs text-muted-foreground">Generic licensed 3D humans download on selection (about 5 MB); models stay in this tab. Only the selected stock ID is remembered on this device. Other players see generic representations, not your private likeness. <PanelButton kind="character" className="underline">Advanced customization</PanelButton>.</p>
 <p role="status" className="text-sm">{notice||selfError}</p><div className="rounded-lg border p-3 space-y-2"><h3 className="font-medium">Choose how to enter</h3>{backend&&!signedIn?<Button asChild variant="outline" className="w-full"><Link to="/account?next=play">Sign in to play online</Link></Button>:<p className="text-xs">{signedIn?'Signed in. Shared room access is checked by the server.':'Local preview; online accounts unavailable here.'}</p>}
  <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} disabled={!signedIn||!configured||!eligible} onChange={e=>setConsent(e.target.checked)}/>Share my room alias and virtual position with approved room participants.</label>
  <Button className="w-full" disabled={!eligible||!canRequestShared(signedIn,configured,consent)} onClick={()=>void enter('shared')}>Enter shared Lemuria</Button>

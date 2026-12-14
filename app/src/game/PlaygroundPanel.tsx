@@ -47,7 +47,7 @@ export function PlaygroundPanel(){
   if(!kind)return;
   setState(navigator.onLine?'loading':'failed');setLocalWorldInputPaused(true);heading.current?.focus();
   // A page blocked by its headers still fires load in most browsers, so the plain link below always stays visible.
-  const slow=window.setTimeout(()=>setState(s=>s==='loading'?'failed':s),12000);
+  const slow=window.setTimeout(()=>setState(s=>s==='loading'?'failed':s),45000);
   const offline=()=>setState('failed');
   const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closePlaygroundPanel()}};
   const message=(e:MessageEvent)=>{if(e.source===frame.current?.contentWindow&&isCharacterSaved(e,playgroundHome)){characterRevision++;emit();void reload.current()}};
@@ -60,6 +60,7 @@ export function PlaygroundPanel(){
   <section className="pg-panel" role="dialog" aria-modal="true" aria-labelledby="pg-panel-title" data-state={state}>
    <header><h2 id="pg-panel-title" ref={heading} tabIndex={-1}>{title}<small>On Playground</small></h2><button type="button" onClick={closePlaygroundPanel} aria-label={'Close '+title.toLowerCase()}><X size={22}/></button></header>
    {note&&<p className="pg-panel-note">{note}</p>}
+   {state==='loading'&&<p className="pg-panel-note" role="status">Opening Playground…</p>}
    {state==='failed'
     ?<div className="pg-panel-fallback" role="status"><p>{navigator.onLine?'Playground did not open inside the world.':'You are offline, so Playground cannot open here.'}</p><p>You can open the same page on Playground in a new tab.</p></div>
     :<iframe ref={frame} key={url} src={url} title={title+' on Playground'} referrerPolicy="strict-origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" onLoad={()=>setState('loaded')}/>}

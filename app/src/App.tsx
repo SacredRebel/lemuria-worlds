@@ -77,6 +77,7 @@ export function AppRoutes() {
     <Route path="/play" element={<Navigate to="/portal" replace/>}/>
     <Route path="/activity-studio" element={<Navigate to="/activities" replace/>}/>
     <Route path="/world-builder" element={<WorldBuilder/>}/>
+    {/* moves to Playground; kept until Paul confirms */}
     <Route path="/higher-self" element={<Navigate to="/avatar" replace/>}/>
     <Route path="*" element={<OnPlayground/>}/>
   </Routes>;
