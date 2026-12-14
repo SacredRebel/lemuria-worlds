@@ -21,6 +21,7 @@ import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import CommunityPage from './pages/CommunityPage';
+import {PlaygroundPanel} from './game/PlaygroundPanel';
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
@@ -54,6 +55,7 @@ export function AppRoutes() {
     <Route path="/portal/*" element={<WorldPortal/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>
+    {/* /avatar and /account move to Playground; kept until the Playground panel is live. Menus open the panel instead. */}
     <Route path="/avatar" element={<AvatarStudio/>}/>
     <Route path="/builder" element={<WorldBuilder/>}/>
     <Route path="/build-future-earth" element={<BuildFutureEarth/>}/>
@@ -76,7 +78,7 @@ export function AppRoutes() {
 export default function App() {
   return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
-      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/></BrowserRouter>
+      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/></BrowserRouter>
     </TooltipProvider>
   </HumanAvatarProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }

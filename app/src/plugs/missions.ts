@@ -4,7 +4,7 @@ import {playgroundOrigin, playground} from './playground-auth';
 
 import {canonicalMissionUrl} from './community';
 /** Playground's address: the configured origin, else the public deployment. */
-export const playgroundHome = playgroundOrigin ?? 'https://playground-app-kappa-orpin.vercel.app';
+export const playgroundHome = playgroundOrigin ?? 'https://playground-app-main.vercel.app';
 
 const missionId = /^[a-z]+-\d{2}$/;
 export function missionUrl(id: string, version = 1, origin: string | null = playgroundOrigin): string | null {

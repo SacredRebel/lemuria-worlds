@@ -1,6 +1,7 @@
 // Connected Lemuria community: everything shown as real here comes from Playground through the plugs.
 // Empty states are honest: no invented members, missions, progress, travelers, chat or events.
 import {Link} from 'react-router-dom';
+import {AccountLinks} from '../game/PlaygroundPanel';
 import {CalendarDays, Compass, IdCard, ShieldCheck, Sparkles, Users} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {PageHeader} from '../theme/PageHeader';
@@ -39,7 +40,7 @@ export default function CommunityPage() {
 
       <Section title="Your Playground account" icon={<ShieldCheck className="h-5 w-5"/>}>
         {c.membership === 'unconfigured' ? <Empty>Sign in with Playground is not configured for this deployment yet. Every world still works solo.</Empty>
-          : signedIn ? <p className="text-sm">Signed in as {profile?.display_name || 'a Playground traveler'}. <Link className="underline" to="/account">Account and sign-out</Link></p>
+          : signedIn ? <p className="text-sm">Signed in as {profile?.display_name || 'a Playground traveler'}. <AccountLinks className="underline mr-3"/></p>
           : <p className="text-sm"><Link className="underline" to="/sign-in?next=/community">Sign in with Playground</Link> to see your membership and verified progress.</p>}
         {c.errors.length > 0 && <p role="alert" className="text-xs text-muted-foreground">{c.errors.join(' · ')}. Solo exploration still works.</p>}
       </Section>

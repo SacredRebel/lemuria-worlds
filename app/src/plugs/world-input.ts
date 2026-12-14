@@ -24,12 +24,20 @@ export function inputSequence(){
   last=next;return true;
  };
 }
-let paused=false,revision=0;
+// paused = the parent's request (remote) or an in-game panel's (local); either one stops walking.
+let remote=false,local=false,paused=false,revision=0;
 const listeners=new Set<()=>void>();
 const controllers=new Set<{clear:()=>void;canAck:()=>boolean}>();
 export const isWorldInputPaused=()=>paused;
 export const worldInputRevision=()=>revision;
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
+function apply(){
+ const next=remote||local;if(next===paused)return;
+ paused=next;revision++;
+ flushSync(()=>{for(const c of controllers)c.clear();for(const notify of listeners)notify()});
+}
+/** An in-game panel (e.g. the Playground panel) pauses walking while it is open. */
+export function setLocalWorldInputPaused(on:boolean){if(local!==on){local=on;apply()}}
 export function useWorldInput(clear:()=>void,canAck:()=>boolean){
  const latest=useRef({clear,canAck});latest.current={clear,canAck};
  useLayoutEffect(()=>{const c={clear:()=>latest.current.clear(),canAck:()=>latest.current.canAck()};controllers.add(c);return()=>{controllers.delete(c)}},[]);
@@ -44,10 +52,7 @@ export function installWorldInput(origin:string|null){
   // Only these walking routes have audited controllers. Never claim active XR/online pause.
   const supported=/^\/(portal(\/[a-z-]+)?|sanctuary|world-portal|play|worlds\/lemurian-sanctuary)\/?$/.test(location.pathname);
   const available=supported&&[...controllers].every(c=>c.canAck());
-  if(paused!==request.paused){
-   paused=request.paused;revision++;
-   flushSync(()=>{for(const c of controllers)c.clear();for(const notify of listeners)notify()});
-  }
+  if(remote!==request.paused){remote=request.paused;apply()}
   if(available)parent.postMessage({...request,kind:'ack'},origin);
  });
 }

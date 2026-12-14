@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {playground} from './playground-auth';
 import {useIdentity} from './identity';
+import {useCharacterRevision} from '../game/PlaygroundPanel';
 import {emptyCommunity, loadCommunity, setMembership, type CommunityClient, type CommunityState} from './community';
 
 const client = playground as unknown as CommunityClient | null;
@@ -27,6 +28,9 @@ export function useCommunity() {
     } finally { if (token === generation.current) setLoading(false); }
   }, [uid]);
   useEffect(() => { setState(emptyCommunity(client ? (uid ? 'unavailable' : 'signed-out') : 'unconfigured')); setStateUid(uid); setBusy(false); setNotice(''); void refresh(); return () => { generation.current++; }; }, [refresh, uid]);
+  // Playground said the character was saved: read the card again.
+  const saved = useCharacterRevision();
+  useEffect(() => { if (saved) void refresh(); }, [saved, refresh]);
   async function change(join: boolean) {
     if (!uid || busy) return;
     setBusy(true); setNotice('');

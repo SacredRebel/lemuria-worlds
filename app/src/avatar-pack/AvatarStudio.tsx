@@ -1,3 +1,4 @@
+// Moves to Playground; kept until the Playground panel is live. Menus open the character panel instead of this page.
 import {Suspense, useRef, useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';

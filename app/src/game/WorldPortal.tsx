@@ -9,9 +9,11 @@ import type {EntryMode} from './game-start';
 import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {GlobalWorldWalk} from '../worlds/future-earth/GlobalWorldWalk';
 import {Button} from '../shared/ui/button';
-import {Leaf,Droplets,BookOpen,Users,Compass,X,MoreHorizontal,SlidersHorizontal} from 'lucide-react';
+import {Leaf,Droplets,BookOpen,Users,Compass,X,MoreHorizontal,SlidersHorizontal,Sparkles,Wallet} from 'lucide-react';
+import {openPlaygroundPanel,PanelButton} from './PlaygroundPanel';
+import {isWorldInputPaused} from '../plugs/world-input';
 import type {Portal} from '../worlds/future-earth/global-world';
-import {PAGES,pagePath} from './dashboard/pages';
+import {BAR_PAGES,PAGES,pagePath} from './dashboard/pages';
 const destinations:Portal[]=[
  {id:'living-gardens',title:'Living gardens',category:'soil',description:'Learn about soil restoration and regenerative food systems.',x:-5,z:-4,missionIds:['soil-01']},
  {id:'water-temple',title:'Water sanctuary',category:'water',description:'Observe watersheds and protect the living water cycle.',x:5,z:-4,missionIds:['water-01']},
@@ -27,11 +29,14 @@ function DashBar({page,depth,controls,onControls}:{page:string;depth:Depth;contr
  const [more,setMore]=useState(false);
  useEffect(()=>setMore(false),[page,depth]);
  const to=(id:string)=>id?pagePath(id)+(depth==='world'?'?depth=world':''):'/portal';
- const rest=PAGES.filter(p=>p.id&&!FIRST.includes(p.id));
+ const rest=BAR_PAGES.filter(p=>p.id&&!FIRST.includes(p.id));
  return <nav className="dash-bar" aria-label="Dashboard" onKeyDown={e=>{if(e.key==='Escape')setMore(false)}}>
-  {PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!PAGES[i-1].community&&<hr className="dash-bar-sep"/>}<Link to={to(id)} className={id&&!FIRST.includes(id)?'dash-extra':undefined} aria-label={id?label:'Back to the dashboard'} aria-current={id&&id===page?'page':undefined}><Icon size={20}/><span className={id?'dash-tip':'dash-tip dash-home'}>{id?label:'Dashboard'}</span></Link></Fragment>)}
+  {BAR_PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!BAR_PAGES[i-1].community&&<hr className="dash-bar-sep"/>}<Link to={to(id)} className={id&&!FIRST.includes(id)?'dash-extra':undefined} aria-label={id?label:'Back to the dashboard'} aria-current={id&&id===page?'page':undefined}><Icon size={20}/><span className={id?'dash-tip':'dash-tip dash-home'}>{id?label:'Dashboard'}</span></Link></Fragment>)}
   <button type="button" className="dash-more-toggle" aria-label="More pages" aria-expanded={more} aria-controls="dash-more" aria-current={rest.some(p=>p.id===page)?'page':undefined} onClick={()=>setMore(o=>!o)}><MoreHorizontal size={20}/><span className="dash-tip">More pages</span></button>
   <div id="dash-more" className="dash-more" hidden={!more}>{rest.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!rest[i-1]?.community&&<hr/>}<Link to={to(id)} onClick={()=>setMore(false)} aria-current={id===page?'page':undefined}><Icon size={20}/>{label}</Link></Fragment>)}</div>
+  <hr className="dash-bar-sep"/>
+  <PanelButton kind="character" aria-label="Your character on Playground (C)"><Sparkles size={20}/><span className="dash-tip">Your character · C</span></PanelButton>
+  <PanelButton kind="wallet" aria-label="Your wallet on Playground (B)"><Wallet size={20}/><span className="dash-tip">Your wallet · B</span></PanelButton>
   {depth==='world'&&<button type="button" className="dash-world-toggle" aria-label="World controls" aria-pressed={controls} onClick={onControls}><SlidersHorizontal size={20}/><span className="dash-tip">World controls</span></button>}
  </nav>;
 }
@@ -44,6 +49,16 @@ function PortalExperience(){
  const depth:Depth=wanted==='world'||wanted==='portal'?(entered?'world':'portal'):'dashboard';
  const current=PAGES.find(p=>p.id===page);
  useEffect(()=>{window.scrollTo(0,0)},[page,depth]);
+ // In the world, C opens your character and B your wallet (walking uses WASD, arrows, Shift and E).
+ useEffect(()=>{
+  if(depth!=='world')return;
+  const key=(e:KeyboardEvent)=>{
+   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||isWorldInputPaused())return;
+   if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable]'))return;
+   const k=e.key.toLowerCase();if(k==='c'||k==='b'){e.preventDefault();openPlaygroundPanel(k==='c'?'character':'wallet')}
+  };
+  window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
+ },[depth]);
  const below=depth==='dashboard'&&(page===''||page==='world');
  const arrival=!entered&&(depth==='portal'||below);
  const elsewhere=<>

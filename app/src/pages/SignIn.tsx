@@ -5,6 +5,7 @@ import {Button} from '../shared/ui/button';
 import {currentSignInFlow, endSignInFlow, playground, safeReturnPath, sendSignInLink, verifyEmailCode} from '../plugs/playground-auth';
 import {planCallback} from '../plugs/auth-rules';
 import {useIdentity} from '../plugs/identity';
+import {playgroundAccountUrl} from '../game/PlaygroundPanel';
 
 export function SignIn() {
   const [params] = useSearchParams();
@@ -20,7 +21,7 @@ export function SignIn() {
     <div className="mx-auto max-w-md space-y-4 px-4 pb-24 pt-28">
       <h1 className="text-2xl font-semibold">Sign in with Playground</h1>
       <p className="text-sm">Use the email of your invited Playground account. Lemuria Worlds reads your Playground name; it never sees your password. This signs in this browser only; it is the same account as Playground, not a shared session.</p>
-      {session && <p role="status" className="rounded-lg bg-muted p-3 text-sm">Already signed in as {profile?.display_name || 'a Playground traveler'}. <Link className="underline" to="/account">Manage</Link></p>}
+      {session && <p role="status" className="rounded-lg bg-muted p-3 text-sm">Already signed in as {profile?.display_name || 'a Playground traveler'}. <a className="underline" href={playgroundAccountUrl} target="_blank" rel="noopener noreferrer">Manage on Playground</a></p>}
       {!playground ? <p role="status" className="rounded-lg bg-muted p-3 text-sm">Sign-in is not configured for this deployment yet. You can still explore every world solo.</p> : <>
         <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setNotice(''); try { await sendSignInLink(email, next); setSent(true); setNotice('Check your email. Enter the 6-digit code below, or open the link in this same browser.'); } catch (err) { setNotice(err instanceof Error ? err.message : 'Sign-in failed'); } finally { setBusy(false); } }}>
           <label className="block text-sm">Email<input type="email" required autoComplete="email" className="mt-1 block w-full rounded border bg-background p-2" value={email} onChange={(e) => setEmail(e.target.value)}/></label>
@@ -67,6 +68,7 @@ export function AuthCallback() {
   </main>;
 }
 
+// Moves to Playground; kept until the Playground panel is live (the Worlds sign-out stays reachable here and in the dashboard).
 export function AccountPage() {
   const {session, profile, signOut} = useIdentity();
   const [status, setStatus] = useState('');

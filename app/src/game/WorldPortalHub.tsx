@@ -2,14 +2,15 @@
 // Each left-menu entry is a page inside this shell; the running world is shown in its centre.
 import {Fragment,useState,type ReactNode} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {ArrowLeft,ArrowRight,Bell,Box,CalendarDays,ChevronRight,Compass,Gamepad2,Globe2,GraduationCap,Leaf,MapPin,Menu,Radio,Search,Sparkles,UserRound,Users} from 'lucide-react';
+import {ArrowLeft,ArrowRight,ExternalLink,Wallet,Bell,Box,CalendarDays,ChevronRight,Compass,Gamepad2,Globe2,GraduationCap,Leaf,MapPin,Menu,Radio,Search,Sparkles,UserRound,Users} from 'lucide-react';
 import {paths} from '../avatar-pack/higher-self';
 import {useHigherSelf} from '../avatar-pack/useHigherSelf';
 import {useIdentity} from '../plugs/identity';
 import {playgroundOrigin} from '../plugs/playground-auth';
 import {missionUrl,playgroundHome} from '../plugs/missions';
 import {useMissions} from './dashboard/useMissions';
-import {PAGES,pagePath} from './dashboard/pages';
+import {BAR_PAGES,PAGES,pagePath} from './dashboard/pages';
+import {PanelButton,playgroundAccountUrl} from './PlaygroundPanel';
 import type {SanctuaryManifest,VillageDistrict} from '../worlds/sanctuary/sanctuary';
 import {useSanctuaryManifest} from '../worlds/sanctuary/useSanctuaryManifest';
 import './world-portal-hub.css';
@@ -20,7 +21,7 @@ const away=(path:string)=>playgroundHome+path;
 function Go({to,children,...rest}:{to:string;children:React.ReactNode;className?:string;'aria-label'?:string;'aria-current'?:'page';onClick?:()=>void}){
  return to.startsWith('/')?<Link to={to} {...rest}>{children}</Link>:<a href={to} {...rest}>{children}</a>;
 }
-const cards=[['/avatar','My Higher Self','Customize your explorer',Sparkles,'self'],['/worlds/future-earth','Future Earth','Explore projects and places',Globe2,'earth'],['/activities','Academy','Learning and tools',GraduationCap,'academy'],['/builder','Create & Build','Design your own world',Box,'build']] as const;
+const cards=[['panel:character','My Higher Self','Customize your explorer',Sparkles,'self'],['/worlds/future-earth','Future Earth','Explore projects and places',Globe2,'earth'],['/activities','Academy','Learning and tools',GraduationCap,'academy'],['/builder','Create & Build','Design your own world',Box,'build']] as const;
 const districtPath=(d:VillageDistrict)=>village+'?district='+encodeURIComponent(d.id)+'#village-guide';
 
 function VillageMapLink({manifest}:{manifest?:SanctuaryManifest}){
@@ -53,19 +54,19 @@ export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Dep
    <div className="hub-header-links">
     <Go aria-label="Connect inbox" to={away('/connect')}><Bell size={20}/></Go>
     <Go aria-label="Communities on Playground" to={away('/communities')}><Users size={21}/></Go>
-    <Go aria-label="My account" to="/account"><UserRound size={20}/></Go>
+    <a aria-label="My account on Playground (new tab)" href={playgroundAccountUrl} target="_blank" rel="noopener noreferrer"><UserRound size={20}/></a>
     {!session&&<Link className="hub-signin" to={'/sign-in?next='+encodeURIComponent(pathname)}>Sign in</Link>}
     <button className="hub-menu-toggle" type="button" aria-label="Playground menu" aria-expanded={menuOpen} aria-controls="hub-navigation" onClick={()=>setMenuOpen(o=>!o)}><Menu size={20}/></button>
    </div>
   </div>
   <div className="hub-grid">
-   <nav id="hub-navigation" className="hub-nav hub-glass" data-open={menuOpen} aria-label="Playground">{PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!PAGES[i-1].community&&<hr className="dash-sep"/>}<Link to={pagePath(id)} onClick={()=>setMenuOpen(false)} aria-current={id===page?'page':undefined}><Icon size={19}/>{label}</Link></Fragment>)}{playgroundOrigin&&<><hr className="dash-sep"/><a href={playgroundOrigin} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer"><ArrowLeft size={19}/>Back to Playground</a></>}</nav>
+   <nav id="hub-navigation" className="hub-nav hub-glass" data-open={menuOpen} aria-label="Playground">{BAR_PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!BAR_PAGES[i-1].community&&<hr className="dash-sep"/>}<Link to={pagePath(id)} onClick={()=>setMenuOpen(false)} aria-current={id===page?'page':undefined}><Icon size={19}/>{label}</Link></Fragment>)}<hr className="dash-sep"/><PanelButton kind="character"><Sparkles size={19}/>Your character</PanelButton><PanelButton kind="wallet"><Wallet size={19}/>Wallet</PanelButton><a href={playgroundAccountUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={19}/>Account &amp; settings</a>{playgroundOrigin&&<><hr className="dash-sep"/><a href={playgroundOrigin} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer"><ArrowLeft size={19}/>Back to Playground</a></>}</nav>
    {home&&<section className="hub-profile hub-glass" aria-labelledby="hub-profile-title">
-    <Link to="/avatar" className="hub-portrait" aria-label="Customize my Higher Self"><span aria-hidden="true">{initials}</span><img src="/portal/portal-traveler.webp" alt="" onError={e=>{e.currentTarget.hidden=true}}/></Link>
+    <PanelButton kind="character" className="hub-portrait" aria-label="Customize my Higher Self"><span aria-hidden="true">{initials}</span><img src="/portal/portal-traveler.webp" alt="" onError={e=>{e.currentTarget.hidden=true}}/></PanelButton>
     <h2 id="hub-profile-title">{name}</h2>
     <p>{paths.find(p=>p.id===value.path)?.label}</p>
-    <Go to={session?away('/progress'):'/account'} className="hub-progress"><span>Verified progress</span><strong>{session?'On Playground':'Sign in'}</strong></Go>
-    <div className="hub-profile-links"><Link to="/avatar"><Sparkles/>Higher Self</Link><a href={away('/my-missions')}><Leaf/>My missions</a><a href={away('/progress')}><Globe2/>Impact</a></div>
+    <Go to={session?away('/progress'):'/sign-in?next=/portal'} className="hub-progress"><span>Verified progress</span><strong>{session?'On Playground':'Sign in'}</strong></Go>
+    <div className="hub-profile-links"><PanelButton kind="character"><Sparkles/>Higher Self</PanelButton><PanelButton kind="wallet"><Wallet/>Wallet</PanelButton><a href={away('/my-missions')}><Leaf/>My missions</a><a href={away('/progress')}><Globe2/>Impact</a></div>
    </section>}
    {(home||world)&&<section className="hub-world" hidden={!home} aria-labelledby="hub-title">
     {!world&&<>
@@ -97,7 +98,7 @@ export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Dep
      <div className="hub-gather"><span className="hub-mission-art"/><div><strong>Community Circle</strong><p>Open the Sanctuary to see available room options.</p><Link to={village}>Enter Sanctuary <ArrowRight size={13}/></Link></div></div>
     </section>
    </aside>
-   <nav className="hub-launchers" aria-label="Playground tools">{cards.map(([to,title,subtitle,Icon,art])=><Link to={to} className={'hub-tile hub-tile-'+art} key={to}><Icon size={26}/><span><strong>{title}</strong><small>{subtitle}</small></span><ChevronRight size={17}/></Link>)}</nav>
+   <nav className="hub-launchers" aria-label="Playground tools">{cards.map(([to,title,subtitle,Icon,art])=>{const inner=<><Icon size={26}/><span><strong>{title}</strong><small>{subtitle}</small></span><ChevronRight size={17}/></>;return to==='panel:character'?<PanelButton kind="character" className={'hub-tile hub-tile-'+art} key={to}>{inner}</PanelButton>:<Link to={to} className={'hub-tile hub-tile-'+art} key={to}>{inner}</Link>})}</nav>
    </>:<section className="dash-page" aria-labelledby="hub-title"><h1 id="hub-title">{PAGES.find(p=>p.id===page)?.label}</h1>{PAGES.find(p=>p.id===page)?.about&&<p className="dash-about">{PAGES.find(p=>p.id===page)?.about}</p>}{content}</section>}
   </div>
  </div>;

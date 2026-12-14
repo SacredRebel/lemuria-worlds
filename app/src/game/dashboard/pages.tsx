@@ -21,6 +21,7 @@ import {useSanctuaryManifest} from '../../worlds/sanctuary/useSanctuaryManifest'
 import {BmrTwinPanel} from '../../worlds/black-mountain/BmrTwinPanel';
 import {onlineRoomsStatus} from '../../multiplayer/realtime';
 import {useMissions} from './useMissions';
+import {AccountLinks,PanelButton} from '../PlaygroundPanel';
 import './dashboard.css';
 
 const away=(path:string)=>playgroundHome+path;
@@ -44,7 +45,7 @@ function Membership(){
 function MyJourney(){
  const {session}=useIdentity();const c=useCommunity();const {value}=useHigherSelf();const uid=session?.user.id??'guest';
  return <>
-  <Card title="Higher Self"><p>{value.name||'Not named yet'} · {paths.find(p=>p.id===value.path)?.label}</p><Go to="/avatar">Customize my Higher Self</Go>
+  <Card title="Higher Self"><p>{value.name||'Not named yet'} · {paths.find(p=>p.id===value.path)?.label}</p><PanelButton kind="character" className="dash-link">Customize my Higher Self</PanelButton>
    {c.card&&<p>Playground card: {c.card.name} · {pathLabel(c.card.path)}</p>}</Card>
   <Card title="Sanctuary journey (this device)"><JourneyPanel campaign={readCampaign(campaignKey(uid))} context={{createdWorld:readLibrary(uid).length>0}}/></Card>
   <Card title="Verified progress">{c.progress?<p>{c.progress.verifiedXp} XP · rank {c.progress.rank} · {c.progress.completedCount} verified · {c.progress.activeCount} active</p>:<p>{session?'No verified progress returned by Playground.':'Sign in to see verified progress.'}</p>}<Out to="/progress">Open progress on Playground</Out></Card>
@@ -109,8 +110,8 @@ function ArVr(){return <Card title="AR / VR (experimental)"><p>Headset and phone
 function SettingsPage(){
  const {session,profile}=useIdentity();
  return <>
-  <Card title="Account"><p>{session?'Signed in as '+(profile?.display_name||'a Playground traveler'):'Not signed in. Worlds work solo without an account.'}</p><Go to="/account">Account and sign-out</Go></Card>
-  <Card title="Elsewhere"><Go to="/avatar">Your look</Go><Go to="/">Lemuria front page</Go><Go to="/regenerate">Regeneration bridge</Go><Out to="/settings">Settings on Playground</Out></Card>
+  <Card title="Account"><p>{session?'Signed in as '+(profile?.display_name||'a Playground traveler'):'Not signed in. Worlds work solo without an account.'}</p><AccountLinks/></Card>
+  <Card title="Elsewhere"><PanelButton kind="character" className="dash-link">Your look</PanelButton><Go to="/">Lemuria front page</Go><Go to="/regenerate">Regeneration bridge</Go><Out to="/settings">Settings on Playground</Out></Card>
  </>;
 }
 
@@ -123,13 +124,14 @@ function Steward(){
 }
 function Onboarding(){
  const {session}=useIdentity();const c=useCommunity();const uid=session?.user.id??'guest';const journey=readCampaign(campaignKey(uid)).journey;
- const steps:[string,boolean,string][]=[['Sign in with Playground',Boolean(session),'/sign-in?next=/portal'],['Join the Lemuria community',c.membership==='member','/community'],['Make your character',Boolean(c.card),'/avatar'],['Walk in the Sanctuary',journey.moved,'/portal'],['Complete a verified mission',(c.progress?.completedCount??0)>0,'/portal/missions']];
- return <Card title="Getting started"><ul className="dash-list">{steps.map(([label,done,to])=><li key={label}><Go to={to}>{done?'✓ ':'○ '}{label}</Go></li>)}</ul></Card>;
+ const steps:[string,boolean,string][]=[['Sign in with Playground',Boolean(session),'/sign-in?next=/portal'],['Join the Lemuria community',c.membership==='member','/community'],['Make your character',Boolean(c.card),'panel:character'],['Walk in the Sanctuary',journey.moved,'/portal'],['Complete a verified mission',(c.progress?.completedCount??0)>0,'/portal/missions']];
+ return <Card title="Getting started"><ul className="dash-list">{steps.map(([label,done,to])=><li key={label}>{to==='panel:character'?<PanelButton kind="character" className="dash-link">{done?'✓ ':'○ '}{label}</PanelButton>:<Go to={to}>{done?'✓ ':'○ '}{label}</Go>}</li>)}</ul></Card>;
 }
 function Land(){return <><Card title="Land"><p>Black Mountain Ranch is a proposal. The land has not been acquired.</p></Card><div className="dash-twin"><BmrTwinPanel/></div></>}
-function WalletPage(){return <Card title="Wallet · test network only"><p>Nothing financial is live. No balances, payments or tokens exist here.</p><Planned>A wallet view on a test network.</Planned></Card>}
+function WalletPage(){return <Card title="Wallet · test network only"><p>Nothing financial is live. No balances, payments or tokens exist here.</p><PanelButton kind="wallet" className="dash-link">Open your Playground wallet</PanelButton><Planned>A wallet view on a test network.</Planned></Card>}
 
-export type DashPage={id:string;label:string;Icon:LucideIcon;Content?:()=>ReactNode;community?:boolean;about?:string};
+// person: about you, not the community. Kept reachable by address, but not in the dashboard bar or menu; the Playground panel replaces it there.
+export type DashPage={id:string;label:string;Icon:LucideIcon;Content?:()=>ReactNode;community?:boolean;about?:string;person?:boolean};
 // Home is laid out in WorldPortalHub.tsx.
 export const PAGES:DashPage[]=[
  {id:'',label:'Home',Icon:House},
@@ -142,11 +144,13 @@ export const PAGES:DashPage[]=[
  {id:'worlds',label:'Seven Worlds',Icon:Compass,about:'Concept worlds and places you can walk now; they are not surveyed sites.',Content:SevenWorldsPage},
  {id:'challenges',label:'Challenges',Icon:CalendarDays,about:'Time-bound community challenges. They run on Playground; a list with your entries and results is planned here.',Content:Challenges},
  {id:'ar-vr',label:'AR / VR',Icon:Gamepad2,about:'Try the Sanctuary in a headset or phone AR. Experimental, and it depends on your device.',Content:ArVr},
- {id:'settings',label:'Settings',Icon:Settings,about:'Your account, your look and the ways out of the dashboard.',Content:SettingsPage},
+ {id:'settings',label:'Settings',Icon:Settings,about:'Your account, your look and the ways out of the dashboard.',Content:SettingsPage,person:true},
  {id:'members',label:'Members',Icon:UserCheck,about:'Who belongs to Lemuria. Your membership shows when Worlds is connected to Playground; a directory of members who chose to be listed is planned.',Content:Members,community:true},
  {id:'steward',label:'Steward',Icon:ShieldCheck,about:'For the people who review work and care for the community. Your role shows after you sign in; review itself happens on Playground.',Content:Steward,community:true},
  {id:'onboarding',label:'Onboarding',Icon:Flag,about:'Your first five steps. Walking in the Sanctuary is remembered on this device; the other ticks come from Playground once Worlds is connected.',Content:Onboarding,community:true},
  {id:'land',label:'Land',Icon:Map,about:'The Black Mountain Ranch proposal. The land has not been acquired; nothing here is a survey, an offer or permission to visit.',Content:Land,community:true},
- {id:'wallet',label:'Wallet',Icon:Wallet,about:'Planned: a test-network wallet view. Nothing financial is live, and XP never turns into tokens or money.',Content:WalletPage,community:true},
+ {id:'wallet',label:'Wallet',Icon:Wallet,about:'Planned: a test-network wallet view. Nothing financial is live, and XP never turns into tokens or money.',Content:WalletPage,community:true,person:true},
 ];
+/** The pages shown in the dashboard bar and menu: community things only. */
+export const BAR_PAGES=PAGES.filter(p=>!p.person);
 export const pagePath=(id:string)=>id?'/portal/'+id:'/portal';
