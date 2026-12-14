@@ -8,6 +8,7 @@ import {AvatarProvider} from './avatar-pack/AvatarContext';
 import {IdentityProvider} from './plugs/identity';
 import {HumanAvatarProvider} from './avatar-pack/HumanAvatarContext';
 import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
+import {CharacterArrival} from './avatar-pack/CharacterArrival';
 import {PageHeader} from './theme/PageHeader';
 import SanctuaryJourney from './worlds/sanctuary/SanctuaryJourney';
 import {SevenWorlds} from './worlds/seven-worlds/SevenWorlds';
@@ -78,7 +79,7 @@ export function AppRoutes() {
 export default function App() {
   return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
-      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/></BrowserRouter>
+      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/></BrowserRouter>
     </TooltipProvider>
   </HumanAvatarProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }

@@ -20,7 +20,7 @@ try{
   const html=target=>'<html><body style="margin:0"><iframe title="Worlds" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe><script>window.acks=[];addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&e.origin==="'+base+'")acks.push(e.data)})</script></body></html>';
   await page.route(host+'/**',r=>r.fulfill({contentType:'text/html',body:html(base+'/portal#character='+fragment)}));
   await page.goto(host);const frame=await (await page.getByTitle('Worlds').elementHandle()).contentFrame();assert.ok(frame);
-  await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
+  await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
   await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click();
   const canvas=frame.locator('.world-hud-canvas canvas');
   await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
