@@ -70,7 +70,7 @@
 @media(min-width:521px){.dash-bar>a>.dash-home{position:static;transform:none;padding:0;border:0;background:none;font-size:13px;visibility:visible}}
 .dash-bar>.dash-more-toggle,.dash-more{display:none}
 .dash-more{position:absolute;right:6px;bottom:calc(100% + 6px);max-height:calc(100svh - 70px);overflow:auto;gap:2px;padding:6px;border:1px solid #ffffff44;border-radius:12px;background:#0d2422}
-.dash-bar .dash-more a{justify-content:flex-start;gap:10px;padding:0 14px;font-size:13px}
+.dash-bar .dash-more :is(a,button){width:100%;display:flex;align-items:center;min-height:40px;justify-content:flex-start;gap:10px;padding:0 14px;font-size:13px}
 .dash-more hr{margin:2px 0;border-color:#ffffff33}
 .dash-more-toggle[aria-expanded=true] .dash-tip{display:none}
 @media(max-width:899px){

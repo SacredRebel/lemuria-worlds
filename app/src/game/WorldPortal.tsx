@@ -33,10 +33,10 @@ function DashBar({page,depth,controls,onControls}:{page:string;depth:Depth;contr
  return <nav className="dash-bar" aria-label="Dashboard" onKeyDown={e=>{if(e.key==='Escape')setMore(false)}}>
   {BAR_PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!BAR_PAGES[i-1].community&&<hr className="dash-bar-sep"/>}<Link to={to(id)} className={id&&!FIRST.includes(id)?'dash-extra':undefined} aria-label={id?label:'Back to the dashboard'} aria-current={id&&id===page?'page':undefined}><Icon size={20}/><span className={id?'dash-tip':'dash-tip dash-home'}>{id?label:'Dashboard'}</span></Link></Fragment>)}
   <button type="button" className="dash-more-toggle" aria-label="More pages" aria-expanded={more} aria-controls="dash-more" aria-current={rest.some(p=>p.id===page)?'page':undefined} onClick={()=>setMore(o=>!o)}><MoreHorizontal size={20}/><span className="dash-tip">More pages</span></button>
-  <div id="dash-more" className="dash-more" hidden={!more}>{rest.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!rest[i-1]?.community&&<hr/>}<Link to={to(id)} onClick={()=>setMore(false)} aria-current={id===page?'page':undefined}><Icon size={20}/>{label}</Link></Fragment>)}</div>
+  <div id="dash-more" className="dash-more" hidden={!more}>{rest.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!rest[i-1]?.community&&<hr/>}<Link to={to(id)} onClick={()=>setMore(false)} aria-current={id===page?'page':undefined}><Icon size={20}/>{label}</Link></Fragment>)}<hr/><PanelButton kind="character"><Sparkles size={20}/>Your character</PanelButton><PanelButton kind="wallet"><Wallet size={20}/>Your wallet</PanelButton></div>
   <hr className="dash-bar-sep"/>
-  <PanelButton kind="character" aria-label="Your character on Playground (C)"><Sparkles size={20}/><span className="dash-tip">Your character · C</span></PanelButton>
-  <PanelButton kind="wallet" aria-label="Your wallet on Playground (B)"><Wallet size={20}/><span className="dash-tip">Your wallet · B</span></PanelButton>
+  <PanelButton kind="character" className="dash-extra" aria-label="Your character on Playground (C)"><Sparkles size={20}/><span className="dash-tip">Your character · C</span></PanelButton>
+  <PanelButton kind="wallet" className="dash-extra" aria-label="Your wallet on Playground (B)"><Wallet size={20}/><span className="dash-tip">Your wallet · B</span></PanelButton>
   {depth==='world'&&<button type="button" className="dash-world-toggle" aria-label="World controls" aria-pressed={controls} onClick={onControls}><SlidersHorizontal size={20}/><span className="dash-tip">World controls</span></button>}
  </nav>;
 }

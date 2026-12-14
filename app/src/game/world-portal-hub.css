@@ -29,8 +29,8 @@
 }
 .hub-glass { border: 1px solid #c4d6c936; border-radius: 14px; background: #122d2ce6; backdrop-filter: blur(12px); }
 .hub-nav { padding: 8px; display: grid; gap: 3px; }
-.hub-nav a { display: flex; gap: 10px; align-items: center; min-height: 41px; padding: 5px 9px; border: 1px solid transparent; border-radius: 9px; font-size: 13px; white-space: nowrap; }
-.hub-nav a[aria-current], .hub-nav a:hover { background: #407c77b8; border-color: #9acbc971; }
+.hub-nav a, .hub-nav button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; min-height: 41px; padding: 5px 9px; border: 1px solid transparent; border-radius: 9px; font-size: 13px; white-space: nowrap; }
+.hub-nav a[aria-current], .hub-nav a:hover, .hub-nav button:hover { background: #407c77b8; border-color: #9acbc971; }
 .hub-profile { margin-top: 10px; padding: 15px; }
 .hub-portrait {
   position: relative; overflow: hidden; margin: 0 auto 10px; display: grid; place-items: center; aspect-ratio: 1; width: min(100%,190px);
@@ -43,7 +43,7 @@
 .hub-progress { display: flex; justify-content: space-between; gap: 8px; border-block: 1px solid #d1e7df36; padding: 12px 0; margin-top: 12px; font-size: 12px; }
 .hub-progress strong { color: #f0d29b; }
 .hub-profile-links { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; margin-top: 12px; text-align: center; font-size: 10px; }
-.hub-profile-links a { display: grid; justify-items: center; align-content: start; gap: 5px; }
+.hub-profile-links a, .hub-profile-links button { display: grid; justify-items: center; align-content: start; gap: 5px; }
 .hub-profile-links svg { box-sizing: content-box; border: 1px solid #d1e7df66; border-radius: 50%; background: #6f8e7466; color: #f3e1ac; padding: 9px; width: 17px; height: 17px; }
 .hub-world { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; align-self: stretch; min-height: 485px; padding: 4px 0; }
 .hub-world-head { text-align: center; text-shadow: 0 2px 12px #092625; }
