@@ -27,15 +27,20 @@ export function buildWorldCraftParts(id:string,scene:THREE.Object3D,battery:bool
   const leaves:CraftPiece[]=[],flowers:CraftPiece[]=[],trim:CraftPiece[]=[],trunks:CraftPiece[]=[];
   const v=new THREE.Vector3();scene.updateMatrixWorld(true);
   const crowns:{x:number;y:number;z:number;size:number}[]=[];
+  const roofTrim=(b:THREE.Box3)=>{const s=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+   if(s.x>1&&s.z>1&&b.max.y>2){for(let i=0;i<7;i++){trim.push({x:b.min.x+s.x*(i+.5)/7,y:b.max.y+.035,z:center.z,sx:.045,sy:.055,sz:s.z*.88,angle:0,color:'#95724d'})}}};
   scene.traverse(node=>{
+   // Material-batched worlds (batch-glb.mjs) no longer carry one node per tree or roof; their world
+   // positions and bounds ride in an 'anchors' node, read here exactly as the per-node path below reads them.
+   const anchors=(node.userData as {anchors?:{name:string;position:number[];min:number[];max:number[]}[]}).anchors;
+   if(Array.isArray(anchors)){for(const a of anchors){const b=new THREE.Box3(new THREE.Vector3(...a.min),new THREE.Vector3(...a.max));
+    if(/^canopy lower/i.test(a.name))crowns.push({x:a.position[0],y:Math.max(2.2,a.position[1]),z:a.position[2],size:Math.max(.6,Math.min(2,(a.max[0]-a.min[0])*.42))});
+    else if(/^cedar.?roof/i.test(a.name))roofTrim(b)}return}
    if(node.name.replace(/_/g,' ').toLowerCase().startsWith('canopy lower')){
     node.getWorldPosition(v);const b=new THREE.Box3().setFromObject(node),s=b.getSize(new THREE.Vector3());
     crowns.push({x:v.x,y:Math.max(2.2,v.y),z:v.z,size:Math.max(.6,Math.min(2,s.x*.42))});
    }
-   if(/cedar.?roof/i.test(node.name)&&node instanceof THREE.Mesh){
-    const b=new THREE.Box3().setFromObject(node),s=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
-    if(s.x>1&&s.z>1&&b.max.y>2){for(let i=0;i<7;i++){trim.push({x:b.min.x+s.x*(i+.5)/7,y:b.max.y+.035,z:center.z,sx:.045,sy:.055,sz:s.z*.88,angle:0,color:'#95724d'})}}
-   }
+   if(/cedar.?roof/i.test(node.name)&&node instanceof THREE.Mesh)roofTrim(new THREE.Box3().setFromObject(node));
   });
   // Sanctuary geometry is merged; decorate only outside its existing walkable envelope.
   if(!crowns.length)for(let i=0;i<24;i++){const a=i*Math.PI*2/24;const x=Math.cos(a)*42,z=Math.sin(a)*42;if(Math.hypot(x-39,z-9)<6||Math.hypot(x+39,z+13)<6)continue;crowns.push({x,y:3.1,z,size:1.25});trunks.push({x,y:1.55,z,sx:.18,sy:3.1,sz:.18,angle:0,color:'#76583c'})}

@@ -32,12 +32,13 @@ function ridgeGeometry(radius:number,height:number,phase:number){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 const vertex='varying vec3 skyDirection; void main(){skyDirection=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
-const fragment='varying vec3 skyDirection; uniform vec3 horizon; uniform vec3 zenith; void main(){float h=normalize(skyDirection).y; float t=smoothstep(0.0,0.85,max(0.0,h)); gl_FragColor=vec4(mix(horizon,zenith,t),1.0); #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }'.replace('; #include',';\n #include');
+// Cinematic daylight (P4): a soft sun disc and halo toward the world's sun, and warm haze at the horizon.
+const fragment='varying vec3 skyDirection; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunColor; uniform vec3 sunDir; void main(){vec3 d=normalize(skyDirection); float h=d.y; float t=smoothstep(0.0,0.85,max(0.0,h)); float s=max(0.0,dot(d,sunDir)); vec3 c=mix(horizon,zenith,t); c=mix(c,sunColor,.22*pow(1.0-abs(h),6.0)*(.5+.5*s)); c+=sunColor*(.30*pow(s,10.0)+.9*smoothstep(.9993,.9997,s)); gl_FragColor=vec4(c,1.0); #include <tonemapping_fragment>\n #include <colorspace_fragment>\n }'.replace('; #include',';\n #include');
 export function WorldAtmosphere({id,light,battery}:{id:string;light:WorldLight;battery:boolean}){
  const p=worldAtmosphere(id,light),phase=Array.from(id).reduce((n,c)=>n+c.charCodeAt(0),0)*.035;
  const height=id==='black-mountain-ranch'?23:id==='water-sanctuary'?10:id==='house-of-wisdom'?17:14;
  const far=useMemo(()=>ridgeGeometry(76,height,phase),[height,phase]),near=useMemo(()=>ridgeGeometry(48,height*.47,phase+2),[height,phase]);
- const uniforms=useMemo(()=>({horizon:{value:new THREE.Color(p.horizon)},zenith:{value:new THREE.Color(p.zenith)}}),[p.horizon,p.zenith]);
+ const [sx,sy,sz]=p.position;const uniforms=useMemo(()=>({horizon:{value:new THREE.Color(p.horizon)},zenith:{value:new THREE.Color(p.zenith)},sunColor:{value:new THREE.Color(p.sun)},sunDir:{value:new THREE.Vector3(sx,sy,sz).normalize()}}),[p.horizon,p.zenith,p.sun,sx,sy,sz]);
  return <group>
   <mesh renderOrder={-100}><sphereGeometry args={[145,24,12]}/><shaderMaterial vertexShader={vertex} fragmentShader={fragment} uniforms={uniforms} side={THREE.BackSide} depthWrite={false}/></mesh>
   <mesh geometry={far}><meshStandardMaterial color={p.ridge} roughness={1} side={THREE.DoubleSide}/></mesh>

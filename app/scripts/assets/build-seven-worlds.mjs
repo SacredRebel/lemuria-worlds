@@ -1,5 +1,5 @@
 // copied from playground-app@53bf145996a7ff2b6dd6574c32231d8b2b1644ac (scripts/build-seven-worlds.mjs); output paths moved to assets/export
-function buildWorld(id,modules){
+export function buildWorld(id,modules){
  const j={asset:{version:"2.0",generator:"Lemuria seven worlds v1"},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}],materials:[],images:[],textures:[],samplers:[]},parts=[];let size=0,triangles=0;const cache={},colliders=[],placements=[];
  function append(a){const offset=size,pad=(4-a.length%4)%4;parts.push(a,new Uint8Array(pad));size+=a.length+pad;return offset}
  function parse(a){let d=new DataView(a.buffer,a.byteOffset,a.byteLength),n=d.getUint32(12,true);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(8,true)!==a.length)throw Error("Invalid input GLB");let s="";for(const v of a.subarray(20,20+n))s+=String.fromCharCode(v);return [JSON.parse(s.trim()),a.subarray(28+n)]}
@@ -35,4 +35,11 @@ function buildWorld(id,modules){
  j.buffers[0].byteLength=size;const js=JSON.stringify(j),n=(js.length+3)&~3,glb=new Uint8Array(28+n+size),dv=new DataView(glb.buffer);dv.setUint32(0,0x46546c67,true);dv.setUint32(4,2,true);dv.setUint32(8,glb.length,true);dv.setUint32(12,n,true);dv.setUint32(16,0x4e4f534a,true);glb.fill(32,20,20+n);for(let i=0;i<js.length;i++)glb[20+i]=js.charCodeAt(i);dv.setUint32(20+n,size,true);dv.setUint32(24+n,0x004e4942,true);let at=28+n;for(const p of parts){glb.set(p,at);at+=p.length}if(at!==glb.length||triangles>100000||j.nodes.some(n=>!n.translation.every(Number.isFinite)))throw Error("Budget or invalid output");return {glb,colliders,placements,triangles,nodes:j.nodes.length}
 }
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-const root=new URL('../../../assets/export/worlds/',import.meta.url);const modules=Object.fromEntries(["arrival-gate","sanctuary-pavilion","community-circle","living-garden","water-basin","wisdom-gateway","future-gateway"].map(n=>[n,new Uint8Array(readFileSync(new URL('sanctuary-kit/'+n+'.glb',root)))]));mkdirSync(new URL('seven-worlds/',root),{recursive:true});for(const id of ["living-gardens","water-sanctuary","house-of-wisdom","community-circle","black-mountain-ranch","future-earth"]){const b=buildWorld(id,modules);writeFileSync(new URL('seven-worlds/'+id+'.glb',root),b.glb);console.log(id,b.triangles,b.glb.length)}
+// Phone budget (canon: world phoneTarget 60 draw calls): bake node transforms and merge primitives by material.
+// Same triangles, materials and colours; tree crowns and cedar roofs stay addressable through the 'anchors' node.
+import {batchByMaterial} from './batch-glb.mjs';
+import {pathToFileURL} from 'node:url';
+export const WORLD_IDS=["living-gardens","water-sanctuary","house-of-wisdom","community-circle","black-mountain-ranch","future-earth"];
+const root=new URL('../../../assets/export/worlds/',import.meta.url);
+export function loadModules(){return Object.fromEntries(["arrival-gate","sanctuary-pavilion","community-circle","living-garden","water-basin","wisdom-gateway","future-gateway"].map(n=>[n,new Uint8Array(readFileSync(new URL('sanctuary-kit/'+n+'.glb',root)))]))}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const modules=loadModules();mkdirSync(new URL('seven-worlds/',root),{recursive:true});for(const id of WORLD_IDS){const b=buildWorld(id,modules);const m=batchByMaterial(b.glb);if(m.triangles!==b.triangles)throw Error('Batching changed the triangle count: '+id);writeFileSync(new URL('seven-worlds/'+id+'.glb',root),m.bytes);console.log(id,b.triangles,'draws',m.before.drawCalls,'->',m.drawCalls,'bytes',b.glb.length,'->',m.bytes.length)}}

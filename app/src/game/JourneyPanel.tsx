@@ -1,17 +1,17 @@
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {journeyChapters,fieldNotes,practiceAchievements,type JourneyContext} from './game-start';
+import {journeyChapters,fieldNotes,practiceAchievements,JOURNEY_CHAPTERS,type JourneyContext} from './game-start';
 import type {Campaign} from './sanctuary-campaign';
 import {fetchAuthorizedMissions,missionUrl,type AuthorizedMission} from '../plugs/missions';
 import {fetchPublishedEvents,type EventsResult} from '../plugs/community-card';
 import {useIdentity} from '../plugs/identity';
 import {playgroundOrigin} from '../plugs/playground-auth';
 
-/** The seven chapters of the guided journey, with what is done and what is next. */
+/** The eight chapters of the guided journey, with what is done and what is next. */
 export function JourneyPanel({campaign,context}:{campaign:Campaign;context:JourneyContext}){
  const chapters=journeyChapters(campaign,context);const current=chapters.find(c=>!c.done);
  return <section aria-labelledby="journey-heading" className="space-y-2 rounded-xl border bg-card p-3">
-  <div className="flex items-center justify-between gap-2"><h3 id="journey-heading" className="font-semibold">Your first journey</h3><span className="text-sm tabular-nums" aria-label="Chapters complete">{chapters.filter(c=>c.done).length}/7</span></div>
+  <div className="flex items-center justify-between gap-2"><h3 id="journey-heading" className="font-semibold">Your first journey</h3><span className="text-sm tabular-nums" aria-label="Chapters complete">{chapters.filter(c=>c.done).length}/{JOURNEY_CHAPTERS}</span></div>
   <ol className="space-y-1">{chapters.map(ch=><li key={ch.id} className={'rounded-lg border p-2 text-sm '+(ch===current?'border-emerald-600 bg-muted/40':'')}>
    <div className="flex items-center justify-between gap-2"><strong>{ch.number}. {ch.title}</strong><span className="text-xs">{ch.done?'Complete':ch===current?'In progress':ch.objectives.filter(o=>o.done).length+'/'+ch.objectives.length}</span></div>
    {ch===current&&<><p className="text-xs text-muted-foreground">{ch.summary}</p><ul className="mt-1 space-y-1">{ch.objectives.map(o=><li key={o.id} className="flex gap-2 text-xs"><span aria-hidden="true">{o.done?'✓':'○'}</span><span><span className={o.done?'line-through opacity-70':'font-medium'}>{o.title}</span>{!o.done&&<span className="block text-muted-foreground">{o.detail}</span>}</span></li>)}</ul></>}
@@ -77,7 +77,7 @@ export function ContributionBoard(){
  useEffect(()=>{let alive=true;fetchAuthorizedMissions().then(m=>{if(alive)setLoad(m===null?{state:'unconfigured'}:{state:'ready',missions:m})},e=>{if(alive)setLoad({state:'error',message:e instanceof Error?e.message:'Playground missions are unavailable'})});return()=>{alive=false}},[]);
  const origin=playgroundOrigin;
  return <section aria-labelledby="contribution-board" className="space-y-3 rounded-xl border border-[#b6a16d] bg-card p-3">
-  <div><p className="text-xs uppercase tracking-widest text-muted-foreground">Chapter 7 · Real contribution</p><h3 id="contribution-board" className="font-semibold">Authorized Playground missions</h3></div>
+  <div><p className="text-xs uppercase tracking-widest text-muted-foreground">Chapter {JOURNEY_CHAPTERS} · Real contribution</p><h3 id="contribution-board" className="font-semibold">Authorized Playground missions</h3></div>
   <div role="status" aria-label="Authorized missions status" className="text-sm">{load.state==='loading'?'Checking Playground for missions linked to Lemuria…':load.state==='unconfigured'?'This build is not connected to Playground, so no authorized missions can be listed.':load.state==='error'?load.message+'. Nothing is shown rather than guessed.':load.missions.length?load.missions.length+' authorized mission'+(load.missions.length===1?'':'s')+' linked to Lemuria.':'No authorized Lemuria missions are published yet. Draft missions stay unpublished until a Playground steward reviews and publishes them.'}</div>
   {load.state==='ready'&&load.missions.map(m=>{const url=missionUrl(m.id,m.version);return <article key={m.id+':'+m.version} className="space-y-1 rounded-lg border p-2 text-sm"><h4 className="font-medium">{m.title}</h4><p className="text-xs text-muted-foreground">{m.category}{m.expectedMinutes?' · about '+m.expectedMinutes+' min':''}{m.endsAt?' · open until '+new Date(m.endsAt).toLocaleDateString():''}</p>{m.steps.length>0&&<><p className="text-xs font-semibold">Steps</p><ol className="list-decimal pl-4 text-xs">{m.steps.map(s=><li key={s}>{s}</li>)}</ol></>}{m.evidenceRequirements.length>0&&<><p className="text-xs font-semibold">Evidence required</p><ul className="list-disc pl-4 text-xs">{m.evidenceRequirements.map(s=><li key={s}>{s}</li>)}</ul></>}<p className="text-xs"><strong>Permissions:</strong> {m.requiredPermissions}</p>{m.safetyNotes.map(s=><p key={s} className="text-xs"><strong>Safety:</strong> {s}</p>)}{url?<a className="inline-block underline" href={url} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer">Open on Playground</a>:<span className="text-xs text-muted-foreground">Playground's address is not configured here.</span>}</article>})}
   <div className="rounded-lg bg-muted p-2"><p className="text-sm font-semibold">How a real contribution is verified</p><ol className="list-decimal space-y-1 pl-4 text-xs"><li>Accept a published mission on Playground.</li><li>Obtain the landholder, steward or participant permissions it requires.</li><li>Do the work safely and submit private, dated evidence.</li><li>An independent steward, never yourself, reviews the evidence.</li><li>Only an approved review creates a verified contribution and XP on Playground.</li></ol></div>

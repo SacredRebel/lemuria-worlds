@@ -13,6 +13,7 @@ export const regenerationActivities: Activity[] = [
     portalId: 'black-mountain-ranch',
     title: 'Plan an ecological restoration',
     theme: 'Ecological restoration',
+    objective: 'Learn how habitat restoration starts with a native species baseline and is shown by monitored survival.',
     missionId: 'biodiversity-01',
     missionTitle: 'Record native species',
     rounds: [
@@ -38,6 +39,7 @@ export const regenerationActivities: Activity[] = [
     portalId: 'future-earth',
     title: 'Design a regenerative building',
     theme: 'Architectural construction',
+    objective: 'Learn how regenerative buildings are designed with site, climate and material choices that can be checked.',
     missionId: 'land-13',
     missionTitle: 'Compare passive design strategies',
     rounds: [
@@ -63,6 +65,7 @@ export const regenerationActivities: Activity[] = [
     portalId: 'community-design',
     title: 'Lay out a walkable community',
     theme: 'Community design',
+    objective: 'Learn how a walkable regenerative community is laid out around people, water and shared space.',
     missionId: 'land-09',
     missionTitle: 'Prepare a site accessibility concept',
     rounds: [

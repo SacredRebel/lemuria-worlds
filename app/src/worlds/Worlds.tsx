@@ -1,5 +1,6 @@
 import {FutureEarthExplorer} from './future-earth/FutureEarthExplorer';
 import {SectionNav} from '../theme/SectionNav';
+import {useExplorationMark} from '../game/journey-marks';
 import {useNavigate,Link,useLocation} from 'react-router-dom';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -11,6 +12,7 @@ import { Search, ExternalLink } from 'lucide-react';
 
 export default function Worlds() {
   const navigate=useNavigate();const location=useLocation();
+  useExplorationMark({kind:'black-mountain'},location.pathname==='/worlds/black-mountain');
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 

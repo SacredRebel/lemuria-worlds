@@ -349,6 +349,18 @@ try {
       await region.getByRole('button', {name: 'Close activity', exact: true}).click();
       await page.getByRole('button', {name: 'Close controls', exact: true}).click();
     }
+    // Follow the objective card's own direction cue to the goal's gate, as a player would.
+    async function walkToGoal() {
+      const cue = page.getByRole('region', {name: 'Current journey objective'}).locator('p.text-xs').first();
+      for (let i = 0; i < 40; i++) {
+        const text = (await cue.textContent({timeout: 10000}).catch(() => '')) ?? '';
+        if (text === 'You are nearby') return;
+        const m = /^Head (north|south|east|west)$/.exec(text);
+        if (!m) throw Error('No direction to the goal: "' + text + '"');
+        await move(m[1]);
+      }
+      throw Error('Did not reach the goal gate');
+    }
     async function enter(resume) {
       if (!resume) await page.getByText('Having trouble? Use a simple character').click();await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
       await page.getByRole('button', {name: resume ? 'Resume Journey' : 'Enter Lemuria', exact: true}).click({timeout: 60000});
@@ -386,19 +398,20 @@ try {
       await move('south', 8);
       await playActivity('Plan an ecological restoration', ['Record which native species are already present', 'Join an authorized removal led by the land steward', 'Monitor survival at a defined follow-up date and submit evidence for review']);
       await playActivity('Design a regenerative building', ['Orientation, shade and natural ventilation', 'Locally suitable, low-embodied-carbon materials checked by a qualified professional', 'Licensed design review, permits, landholder consent and funding']);
+      await playActivity('Plan a renewable energy system', ['Record a year of actual energy use from bills or a meter', 'Reduce demand first: insulation, shading, efficient appliances', 'Compare metered generation and use with the earlier baseline']);
       await move('south'); await move('east', 10); await move('north');
       await playActivity('Organize the regeneration circle', ['Ask the steward for permission and an agreed task', 'Agree roles, safe tasks and available resources', 'Submit consented evidence and request review']);
       await move('north', 8);
       await playActivity('Protect the watershed', ['A permitted public viewpoint', 'Visible flow, vegetation, litter and date', 'Document it and contact the appropriate steward']);
       await waitQuest('Walk the village districts · 0/4');
       await page.getByRole('button', {name: 'Journey', exact: true}).click();
-      await page.getByLabel('Chapters complete').filter({hasText: '3/7'}).waitFor();
+      await page.getByLabel('Chapters complete').filter({hasText: '3/8'}).waitFor();
       await page.getByRole('region', {name: 'Field notes'}).getByText('Biodiversity · unlocked').waitFor();
       await shot('journey-panel');
       await page.getByRole('button', {name: 'Close controls', exact: true}).click();
       // Save and reload: practice progress persists for the guest scope.
       await page.reload({waitUntil: 'networkidle'});
-      await page.getByText('3/7 chapters', {exact: true}).waitFor({timeout: 30000});
+      await page.getByText('3/8 chapters', {exact: true}).waitFor({timeout: 30000});
       await enter(true);
       await waitQuest('Walk the village districts · 0/4');
       await bodyHas('Plots restored 3/3');
@@ -416,10 +429,32 @@ try {
       await page.getByLabel('Village districts visited').filter({hasText: '4/4 districts'}).waitFor();
       await page.getByText('All four districts discovered.', {exact: false}).waitFor();
       await shot('village-districts');
-      await page.getByRole('link', {name: 'Return to the World Portal'}).click();
-      await page.waitForURL('**/portal');
+      // 3. Exploration: the seven worlds, the Black Mountain Ranch proposal and a residence concept on foot
+      await page.goto(base + '/portal', {waitUntil: 'networkidle'});
+      await enter(true);
+      await waitQuest('Explore the seven worlds · 0/7');
+      for (const world of worlds) {
+        await page.goto(base + '/worlds?world=' + world.id, {waitUntil: 'networkidle'});
+        await page.getByRole('button', {name: 'Open 3D viewer'}).click();
+        await page.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + world.title}).waitFor({timeout: 90000});
+      }
+      await page.goto(base + '/worlds/black-mountain', {waitUntil: 'networkidle'});
+      await page.getByText(/not a surveyed, engineered, entitled or acquired property/i).first().waitFor({timeout: 30000});
+      await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'});
+      await page.locator('[data-testid^="residence-card-"]').first().click();
+      await page.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000, polling: 250});
+      await page.getByRole('button', {name: 'Enter', exact: true}).click();
+      await page.waitForFunction(() => window.__lemuriaResidence?.inside, null, {timeout: 90000, polling: 250});
+      await shot('residence-inside');
+      await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'});
+      await page.locator('[data-testid^="village-card-"]').first().waitFor({timeout: 60000});
+      await shot('village');
+      await page.goto(base + '/portal', {waitUntil: 'networkidle'});
       await enter(true);
       await waitQuest('Compose and save a world');
+      await page.getByRole('button', {name: 'Journey', exact: true}).click();
+      await page.getByLabel('Chapters complete').filter({hasText: '5/8'}).waitFor();
+      await page.getByRole('button', {name: 'Close controls', exact: true}).click();
       // 5. Creation: compose and save a world with the existing World Builder
       await page.getByRole('link', {name: 'Open the World Builder'}).click();
       await page.waitForURL('**/world-builder?quest=1');
@@ -431,12 +466,23 @@ try {
       await page.getByRole('complementary', {name: 'Journey creation step'}).getByRole('link', {name: 'Return to the World Portal'}).click();
       await page.waitForURL('**/portal');
       await enter(true);
+      // 5. Creation, continued: the Majestic Studios lesson at the Community circle gate
+      await waitQuest('Produce a story with Majestic Studios');
+      await walkToGoal();
+      await playActivity('Produce a story with Majestic Studios', ['Ask the garden steward and everyone on camera for consent', 'Label it clearly as a concept or proposal', 'Credit contributors, list sources and licences, and get review before publishing']);
       // 6. Community
       await waitQuest('Open Meet and the community board');
       await page.getByRole('region', {name: 'Current journey objective'}).getByRole('button', {name: 'Open Meet', exact: true}).click();
       await page.getByLabel('Published events').filter({hasText: remote ? /published event/i : 'Published events not connected. This build is not connected to Playground.'}).waitFor();
       await shot('community-board');
-      // 7. Real contribution: authorized missions come only from Playground
+      // 7. Real contribution: a personal stewardship commitment first, then authorized missions only from Playground
+      await waitQuest('Commit as a steward');
+      await walkToGoal();
+      await playActivity('Commit as a steward', ['A small, specific practice you can keep, such as a weekly 20-minute garden observation', 'Keep a private journal of what you did and observed', 'Choose a real mission, follow its permissions and submit evidence for independent review']);
+      await page.getByRole('button', {name: 'Journey', exact: true}).click();
+      await page.getByRole('region', {name: 'Field notes'}).getByText('Personal stewardship · unlocked').waitFor();
+      await shot('stewardship-field-note');
+      await page.getByRole('button', {name: 'Close controls', exact: true}).click();
       await waitQuest('Open the real contribution board');
       await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
       const missionStatus = page.getByLabel('Authorized missions status');
@@ -447,7 +493,7 @@ try {
       await waitQuest('Keep regenerating');
       await shot('contribution-board');
       await page.reload({waitUntil: 'networkidle'});
-      await page.getByText('7/7 chapters', {exact: true}).waitFor({timeout: 30000});
+      await page.getByText('8/8 chapters', {exact: true}).waitFor({timeout: 30000});
       await enter(true);
       await waitQuest('Keep regenerating');
       await page.getByRole('navigation', {name: 'World portal navigation'}).getByRole('button', {name: 'Missions', exact: true}).click();
@@ -464,7 +510,7 @@ try {
         await page.getByRole('heading',{name:'Enter the worlds of Lemuria'}).waitFor();
       }
       await shot('return-to-playground');
-      results.journey = {chapters: 7, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
+      results.journey = {chapters: 8, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
     } catch (e) {
       results.errors.push('journey failed: ' + (e instanceof Error ? e.message : String(e)));
       if (page) await page.screenshot({path: join(out, 'desktop-journey-failure.png')}).catch(() => {});

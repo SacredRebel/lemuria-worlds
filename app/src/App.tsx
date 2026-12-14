@@ -23,6 +23,9 @@ import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import CommunityPage from './pages/CommunityPage';
 import {PlaygroundPanel} from './game/PlaygroundPanel';
+import FoundersCollection, {ResidencePathLink} from './worlds/residences/FoundersCollection';
+import LemuriaVillage from './worlds/village/LemuriaVillage';
+import {useExplorationMark} from './game/journey-marks';
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
@@ -53,6 +56,9 @@ export function AppRoutes() {
     <Route path="/worlds" element={<Gallery/>}/>
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
+    <Route path="/worlds/residences" element={<FoundersCollection/>}/>
+    <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
+    <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/portal/*" element={<WorldPortal/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>
@@ -83,3 +89,7 @@ export default function App() {
     </TooltipProvider>
   </HumanAvatarProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }
+
+/** Journey chapter 3: opening Lemuria Village counts as the visit, as opening the Black Mountain twin does. Kept here
+ * so the village's own source is untouched; practice state on this device only. */
+function VillageVisitMark(){useExplorationMark({kind:'village'},true);return null}

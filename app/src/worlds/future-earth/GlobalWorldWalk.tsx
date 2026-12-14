@@ -6,7 +6,7 @@ import {moveInSanctuary} from '../sanctuary/sanctuary-movement';
 import {useIdentity} from '../../plugs/identity';
 import {useWorldGamepad} from '../../shared/hooks/useWorldGamepad';
 import {addOnce,campaignActivities,campaignKey,courtyardGates,decodeCampaign,encodeCampaign,readCampaign,type JourneyLog} from '../../game/sanctuary-campaign';
-import {activityForGate,activitiesAtGate,gateForActivity,gateTitles,journeyChapters,fieldNoteTopics} from '../../game/game-start';
+import {activityForGate,activitiesAtGate,gateForActivity,gateTitles,journeyChapters,fieldNoteTopics,JOURNEY_CHAPTERS} from '../../game/game-start';
 import {JourneyPanel,FieldNotes,ProgressLedger,CommunityBoard,ContributionBoard} from '../../game/JourneyPanel';
 import {readLibrary} from '../../shared/world-library';
 import {orchardComplete} from '../sanctuary/VillageStewardship';
@@ -65,8 +65,9 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  const [feedback,setFeedback]=useState(''),[board,setBoard]=useState<'community'|'contribution'>('community');
  const mark=(flag:'moved'|'camera'|'interacted'|'social'|'contribution')=>{if(sanctuary)setJourney(j=>j[flag]?j:({...j,[flag]:true} as JourneyLog))};
  useEffect(()=>{if(!feedback)return;const t=window.setTimeout(()=>setFeedback(''),4500);return()=>window.clearTimeout(t)},[feedback]);
- const chaptersDone=sanctuary?journeyChapters(campaign,journeyContext).filter(c=>c.done):[];const chapterCount=useRef(chaptersDone.length);
- useEffect(()=>{if(chaptersDone.length>chapterCount.current){const last=chaptersDone[chaptersDone.length-1];setFeedback('Chapter '+last.number+' complete: '+last.title+(chaptersDone.length===7?' · Journey complete':''))}chapterCount.current=chaptersDone.length},[chaptersDone.length]);// eslint-disable-line react-hooks/exhaustive-deps
+ const chaptersDone=sanctuary?journeyChapters(campaign,journeyContext).filter(c=>c.done):[];const doneKey=chaptersDone.map(c=>c.id).join();const chaptersSeen=useRef(doneKey);
+ // Announce the chapter that has just been finished (chapters can finish out of order), and the journey only at the last one.
+ useEffect(()=>{const seen=chaptersSeen.current.split(',');const fresh=chaptersDone.filter(c=>!seen.includes(c.id));if(fresh.length){const last=fresh[fresh.length-1];setFeedback('Chapter '+last.number+' complete: '+last.title+(chaptersDone.length===JOURNEY_CHAPTERS?' · Journey complete':''))}chaptersSeen.current=doneKey},[doneKey]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(!sanctuary||!close||!(courtyardGates as readonly string[]).includes(close.id))return;if(journey.gates.includes(close.id))return;setFeedback('Discovered the '+gateTitles[close.id]+' gate · '+(journey.gates.length+1)+'/4');setJourney(j=>({...j,gates:addOnce(j.gates,close.id)}))},[sanctuary,close?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  function openBoard(next:'community'|'contribution'){setBoard(next);setHud('full');setDrawer('social');mark(next==='community'?'social':'contribution')}
  const [sprint,setSprint]=useState(false),[hud,setHud]=useState<'full'|'minimal'|'cinematic'>('full'),[drawer,setDrawer]=useState<'none'|'controls'|'social'>('none'),[discovered,setDiscovered]=useState<Portal|null>(null),[economy,setEconomy]=useState(false),[socialView,setSocialView]=useState<'chat'|'people'|'portals'>('chat'),[socialRequest,setSocialRequest]=useState(0),[roomConsent,setRoomConsent]=useState(false);
