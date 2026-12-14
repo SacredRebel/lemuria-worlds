@@ -69,3 +69,5 @@ for (const a of stock.assets) {
 }
 const {buildAvatars} = await import('./build-avatars.mjs');
 await buildAvatars({cache, out, app, repo});
+// Our own copy of the stock bodies (verified above): the app asks this site first, then the pinned address.
+for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name));

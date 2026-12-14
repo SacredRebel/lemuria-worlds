@@ -25,3 +25,15 @@ describe('human body download on a slow line', () => {
     await failed;
   });
 });
+
+describe('where the body comes from', () => {
+  it('asks our own site first, then the pinned source, and accepts neither if the hash is wrong', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return new Response(new Uint8Array(stockAvatars[0].size));
+    });
+    await expect(downloadStockAvatar('aarav')).rejects.toThrow('integrity verification failed');
+    expect(asked).toEqual(['/assets/avatars/aarav.glb', stockAvatars[0].url]);
+  });
+});
