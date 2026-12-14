@@ -1,0 +1,50 @@
+{
+ "m006_head": {
+  "mask": "aarav-head",
+  "mean": [
+   0.1613,
+   0.0124,
+   0.1206
+  ]
+ },
+ "m006_body": {
+  "mask": "aarav-body",
+  "mean": [
+   0.1613,
+   0.0,
+   0.0211
+  ]
+ },
+ "m006_opacity": {
+  "mask": "hair",
+  "mean": [
+   1,
+   0.0112,
+   1
+  ]
+ },
+ "f007_head": {
+  "mask": "ananya-head",
+  "mean": [
+   0.3512,
+   0.0243,
+   0.1799
+  ]
+ },
+ "f007_body": {
+  "mask": "ananya-body",
+  "mean": [
+   0.3512,
+   0.0,
+   0.0169
+  ]
+ },
+ "f007_opacity": {
+  "mask": "hair",
+  "mean": [
+   1,
+   0.0156,
+   1
+  ]
+ }
+}

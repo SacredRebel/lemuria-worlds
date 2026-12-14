@@ -15,6 +15,10 @@ export function isLook(v: unknown): v is LookId {
 export function readLook(): LookId {
   try { const v = localStorage.getItem(KEY); return isLook(v) ? v : 'feminine'; } catch { return 'feminine'; }
 }
+/** True only when the person picked a linen look in Worlds (the default is Playground's Aarav). */
+export function hasSavedLook(): boolean {
+  try { return isLook(localStorage.getItem(KEY)); } catch { return false; }
+}
 export function saveLook(id: LookId) {
   try { localStorage.setItem(KEY, id); } catch { /* storage unavailable: choice lasts for this visit */ }
 }

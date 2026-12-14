@@ -1,30 +1,69 @@
 import {useEffect, useRef} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {useHumanAvatar} from './HumanAvatarContext';
-import {readLook} from './wardrobe';
+import {hasSavedLook, readLook} from './wardrobe';
 import {useIdentity} from '../plugs/identity';
-import {characterEntryLook} from '../plugs/character-entry';
+import {characterEntryCard, parseCharacterCard} from '../plugs/character-entry';
+import {playground} from '../plugs/playground-auth';
+import {useCharacterRevision} from '../game/PlaygroundPanel';
+import {setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
+import {dyeFor} from './dye';
 
-/** A portable stock body is a session-only hint, never a saved local preference. */
+/**
+ * Loads the person's Playground character: the real human (Aarav or Ananya) from the pinned, hash-checked address,
+ * dyed with their colours. Nothing chosen: Aarav. A linen look picked in Worlds still wins over the default.
+ * The block figure stays on screen while a body downloads or when it fails, and when the person chose the figure.
+ */
 export function LemurianAvatarBootstrap() {
-  const {model, loading, error, loadLook} = useHumanAvatar();
-  const {loading:identityLoading} = useIdentity();
+  const {model, loading, loadLook, importStock, clear} = useHumanAvatar();
+  const {session, loading:identityLoading} = useIdentity();
+  const uid = session?.user.id ?? null;
+  const revision = useCharacterRevision();
+  const {card} = useChosenCharacter();
   const location = useLocation();
   const navigate = useNavigate();
-  const consumed = useRef<string|null>(null);
-  const load = useRef(loadLook);
-  load.current = loadLook;
+  const tried = useRef('');
+  const act = useRef({loadLook, importStock, clear});
+  act.current = {loadLook, importStock, clear};
+
+  // The #character= card from Playground's /enter: kept for this tab, then removed from the address.
   useEffect(() => {
-    if (identityLoading) return;
-    if (location.hash.startsWith('#character=')) {
-      if (consumed.current === location.hash) return;
-      consumed.current = location.hash;
-      const incoming = characterEntryLook(location.hash);
-      // Replace only the portable fragment, not ordinary anchors or auth callback data.
-      navigate({pathname:location.pathname,search:location.search,hash:''},{replace:true,state:location.state});
-      if (incoming) { void load.current(incoming, false); return; }
-    } else consumed.current = null;
-    if (!model && !loading && !error) void load.current(readLook());
-  }, [location, navigate, model, loading, error, identityLoading]);
+    if (!location.hash.startsWith('#character=')) return;
+    const incoming = characterEntryCard(location.hash);
+    navigate({pathname:location.pathname,search:location.search,hash:''},{replace:true,state:location.state});
+    if (incoming) setEntryCard(incoming);
+  }, [location, navigate]);
+
+  // The account card, read again whenever the Playground panel says the character was saved.
+  useEffect(() => {
+    if (!uid || !playground) { setAccountCard(null); return; }
+    let live = true;
+    void Promise.resolve(playground.rpc('my_portable_character_card_v1')).then(({data, error}) => {
+      // No consent, no saved body, or Playground without the B-09 migration: keep what the entry card said.
+      if (live) setAccountCard(error ? null : parseCharacterCard(data));
+    }, () => { if (live) setAccountCard(null); });
+    return () => { live = false; };
+  }, [uid, revision]);
+
+  const want = card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : 'aarav');
+  useEffect(() => {
+    if (identityLoading || loading) return;
+    const key = want + '|' + (uid ?? '');
+    if (want === 'figure') { if (model) act.current.clear(); tried.current = key; return; }
+    const have = model?.stockId ?? (model?.lookId ? 'look:' + model.lookId : null);
+    if (have === want || tried.current === key) return;
+    tried.current = key; // one try per choice; a failed download leaves the block figure, never a retry loop
+    if (want.startsWith('look:')) void act.current.loadLook(want.slice(5) as ReturnType<typeof readLook>, false);
+    else void act.current.importStock(want);
+  }, [want, uid, model, loading, identityLoading]);
+
+  // Colours: Playground's dye on the stock body. A failed mask download leaves the natural colours.
+  const colors = card?.colors ?? null;
+  useEffect(() => {
+    if (!model?.stockId) return;
+    let live = true;
+    dyeFor(model.gltf.scene).then(d => { if (live) d.apply(colors); }, () => {});
+    return () => { live = false; };
+  }, [model, colors]);
   return null;
 }
