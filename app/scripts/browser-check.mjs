@@ -74,6 +74,13 @@ async function observeAvatar(page, model, timeout = 60000) {
   assert.equal(await canvas.count(), 1, `${page.url()} must retain exactly one rendered avatar canvas`);
   return canvas;
 }
+// Explicitly select the legacy linen fixture for linen-specific parity and gameplay checks.
+async function seedLinenLook(context) {
+  await context.addInitScript(origin => {
+    if (location.origin === origin && localStorage.getItem('lemuria-look-v1') === null)
+      localStorage.setItem('lemuria-look-v1','feminine');
+  },base);
+}
 async function waitChecked(locator, label) {
   const input = await locator.elementHandle();
   await locator.page().waitForFunction(el => el.checked, input, {timeout: 30000})
@@ -205,6 +212,26 @@ try {
     assert.equal(new URL(page.url()).hash,'','Incoming character fragment must be removed');
     assert.equal(await page.evaluate(()=>localStorage.getItem('lemuria-look-v1')),null,'incoming card must not persist as a local look');
     await page.screenshot({path:join(out,'mobile-390-portable-body.png')});
+    const canvas = page.locator('canvas');
+    const pos = () => canvas.evaluate(c => ({x:Number(c.dataset.renderedX),z:Number(c.dataset.renderedZ)}));
+    await page.bringToFront();
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    results.stockLocomotion = {body:card.body,viewport:390,renderer:'software',idle:await measure(page,1500)};
+    for (const [clip,sprint] of [['Walk',false],['Run',true]]) {
+      const start = await pos();
+      let stats,end;
+      if(sprint) await page.keyboard.down('Shift');
+      try {
+        await page.keyboard.down('w');
+        await observeClip(page,pilot,clip);
+        stats = await measure(page,1000,true);
+        end = await pos();
+      } finally {await page.keyboard.up('w');if(sprint)await page.keyboard.up('Shift');}
+      const meters=Math.hypot(end.x-start.x,end.z-start.z);
+      assert.ok(Number.isFinite(meters)&&meters>.1,'Stock '+clip+' must move the rendered avatar');
+      results.stockLocomotion[clip.toLowerCase()]={meters,...stats};
+      await observeClip(page,pilot,'Idle');
+    }
     settleContextLoss(page);
     results.errors.push(...errors);
     results.portableBody=true;
@@ -243,7 +270,9 @@ try {
         assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
         await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
         await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click({timeout:60000});
-        await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        const pilot=body+'-pilot.glb';
+        await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilot,{timeout:210000});
+        await observeClip(frame,pilot,'Idle');
         assert.equal(await frame.locator('canvas').count(),1);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved,'Incoming card changed saved device look');
         assert.ok(requests.length>0);
@@ -251,22 +280,29 @@ try {
         await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         await frame.goto(base+'/portal',{waitUntil:'networkidle',timeout:60000});
-        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         await frame.goto(base+'/portal#character=invalid!');
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await observeAvatar(frame,pilot,210000);
         await frame.goto(target);
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
-        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,fragmentAbsentFallback:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
+        assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked during repeat entry');
+        const fresh=await open(context,'/portal',tag+' fresh tab',errors);
+        assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('lemuria-character-entry-v1')),null);
+        await observeAvatar(fresh,'lemurian-linen-'+saved+'.glb');
+        assert.equal(await fresh.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        settleContextLoss(fresh);await fresh.close();
+        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,sameTabRetained:true,freshTabSavedLook:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
       } catch(e) {errors.push(tag+' embedded portable body failed: '+(e instanceof Error?e.message:String(e)))}
       finally {results.errors.push(...errors);await context.close()}
     }
   }
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
+    await seedLinenLook(context);
     for (const [name, path] of routes) {
       const errors = [];
       const t = Date.now();
@@ -349,6 +385,7 @@ try {
   if (process.env.LEMURIA_PR_FEATURES === 'skip') results.journey = {skipped: 'pull-request production run: deployed main predates this journey'};
   else {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}, deviceScaleFactor: 1});
+    await seedLinenLook(context);
     const errors = [];
     let page;
     const steps = [];
@@ -384,7 +421,10 @@ try {
       throw Error('Did not reach the goal gate');
     }
     async function enter(resume) {
-      if (!resume) await page.getByText('Having trouble? Use a simple character').click();await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+      if (!resume) {
+        await page.getByText('Having trouble? Use a simple character').click();
+        await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+      }
       await page.getByRole('button', {name: resume ? 'Resume Journey' : 'Enter Lemuria', exact: true}).click({timeout: 60000});
       await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await quest().waitFor({timeout: 30000});
@@ -543,6 +583,7 @@ try {
     }
     // 390 px: the objective stays readable and the journey opens without overflow.
     const mobile = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 1});
+    await seedLinenLook(mobile);
     const mobileErrors = [];
     let m;
     try {
@@ -575,6 +616,7 @@ try {
   {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
     const errors = [];
+    await seedLinenLook(context);
     const page = await open(context, '/avatar', 'avatar', errors);
     const status = page.getByTestId('avatar-loaded-model');
     await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
@@ -673,6 +715,7 @@ try {
   const escape = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const [tag, viewport, mobile] of [['desktop', {width: 1280, height: 800}, false], ['mobile-390', {width: 390, height: 844}, true]]) {
     const context = await browser.newContext({viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile});
+    await seedLinenLook(context);
     const errors = [], label = tag + ' village';
     const page = await open(context, '/sanctuary', label, errors);
     const record = {tag, errors};
@@ -993,6 +1036,7 @@ try {
   results.walks = [];
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w === 390, hasTouch: w === 390, deviceScaleFactor: 1});
+    await seedLinenLook(context);
     for (const world of worlds) {
       const errors = [];
       let page, portal = null;
