@@ -30,6 +30,13 @@ describe('return path after sign-in', () => {
     expect(safeReturnPath('/community')).toBe('/community');
     expect(safeReturnPath('/worlds?world=living-gardens')).toBe('/worlds?world=living-gardens');
     expect(safeReturnPath('/sanctuary/')).toBe('/sanctuary');
+    expect(safeReturnPath('/world-builder?quest=1')).toBe('/world-builder?quest=1');
+    expect(safeReturnPath('/worlds/village?building=farm-stand')).toBe('/worlds/village?building=farm-stand');
+    expect(safeReturnPath('/worlds/residences?residence=oak-court')).toBe('/worlds/residences?residence=oak-court');
+    for (const path of ['/world-builder', '/worlds/village', '/worlds/residences']) {
+      for (const suffix of ['?access_token=x', '?%63ode=x', '#character=x', '?x=%0a', '/unexpected'])
+        expect(safeReturnPath(path + suffix)).toBe('/');
+    }
   });
   it('rejects control characters, encoded separators, external origins and auth loops', () => {
     for (const bad of ['/\t/evil.example', '/%2f%2fevil.example', '/%5cevil', '/sanctuary\u0000', '/sign-in', '/auth/callback?code=abc', '/sanctuary?code=abc', '/sanctuary?access_token=x', '/sanctuary#access_token=x', '/unknown-route', '/x'.repeat(120), '/ sanctuary', '/sanctuary\u007f'])

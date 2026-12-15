@@ -9,6 +9,7 @@ import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
@@ -60,15 +61,25 @@ async function observeClip(page, model, clip) {
       Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
   }, {model,clip}, {timeout: 30000});
 }
-async function observeAvatar(page, model) {
+async function observeAvatar(page, model, timeout = 60000) {
   const canvas = page.locator('canvas');
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
   await canvas.first().waitFor({state: 'visible', timeout: 60000});
   assert.equal(await canvas.count(), 1, `${page.url()} must render exactly one avatar canvas`);
   await canvas.scrollIntoViewIfNeeded();
-  await page.waitForFunction(model => document.querySelector('canvas')?.dataset.renderedAvatar === model, model, {timeout: 60000});
+  await page.waitForFunction(model => document.querySelector('canvas')?.dataset.renderedAvatar === model, model, {timeout}).catch(async e => {
+    const observed = await page.evaluate(() => ({model: document.querySelector('canvas')?.dataset.renderedAvatar ?? null, canvasCount: document.querySelectorAll('canvas').length, arrivalFailed: document.body.innerText.includes('Your character could not arrive'), arrivalPending: document.body.innerText.includes('Your character is arriving')})).catch(() => null);
+    throw Error(`Expected avatar ${model}; observed ${JSON.stringify(observed)}; ${e.message}`);
+  });
   assert.equal(await canvas.count(), 1, `${page.url()} must retain exactly one rendered avatar canvas`);
   return canvas;
+}
+// Explicitly select the legacy linen fixture for linen-specific parity and gameplay checks.
+async function seedLinenLook(context) {
+  await context.addInitScript(origin => {
+    if (location.origin === origin && localStorage.getItem('lemuria-look-v1') === null)
+      localStorage.setItem('lemuria-look-v1','feminine');
+  },base);
 }
 async function waitChecked(locator, label) {
   const input = await locator.elementHandle();
@@ -180,9 +191,47 @@ try {
     const card={v:1,body:'aarav',colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
     const hash='#character='+Buffer.from(JSON.stringify(card)).toString('base64url');
     const page=await open(context,'/sanctuary'+hash,'portable body',errors);
-    await observeAvatar(page,'lemurian-linen-masculine.glb');
+    // Stock character selection uses the pinned source and derives a pilot, not a linen look.
+    const stock = JSON.parse(readFileSync(join(app,'src/avatar-pack/data/stock-human-avatars.v1.json'),'utf8')).assets;
+    results.stockAvatarFiles = [];
+    for (const asset of stock) {
+      const response = await fetch(base + '/assets/avatars/' + asset.name, {cache:'no-store', signal:AbortSignal.timeout(180000)});
+      assert.equal(response.status,200,asset.id + ' stock source status');
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.equal(bytes.length,asset.size,asset.id + ' size');
+      assert.equal(bytes.readUInt32LE(0),0x46546c67,asset.id + ' GLB magic');
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),asset.sha256,asset.id + ' SHA256');
+      assert.equal(createHash('sha1').update('blob '+asset.size+'\0').update(bytes).digest('hex'),asset.gitBlobSha,asset.id + ' Git blob SHA');
+      results.stockAvatarFiles.push({id:asset.id,bytes:bytes.length,verified:true});
+    }
+    const selected = stock.find(asset => asset.id === card.body);
+    assert.ok(selected,'Incoming stock body is registered');
+    const pilot = selected.name.replace(/\.glb$/i,'-pilot.glb');
+    await observeAvatar(page,pilot,210000);
+    await observeClip(page,pilot,'Idle');
+    assert.equal(new URL(page.url()).hash,'','Incoming character fragment must be removed');
     assert.equal(await page.evaluate(()=>localStorage.getItem('lemuria-look-v1')),null,'incoming card must not persist as a local look');
     await page.screenshot({path:join(out,'mobile-390-portable-body.png')});
+    const canvas = page.locator('canvas');
+    const pos = () => canvas.evaluate(c => ({x:Number(c.dataset.renderedX),z:Number(c.dataset.renderedZ)}));
+    await page.bringToFront();
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    results.stockLocomotion = {body:card.body,viewport:390,renderer:'software',idle:await measure(page,1500)};
+    for (const [clip,sprint] of [['Walk',false],['Run',true]]) {
+      const start = await pos();
+      let stats,end;
+      if(sprint) await page.keyboard.down('Shift');
+      try {
+        await page.keyboard.down('w');
+        await observeClip(page,pilot,clip);
+        stats = await measure(page,1000,true);
+        end = await pos();
+      } finally {await page.keyboard.up('w');if(sprint)await page.keyboard.up('Shift');}
+      const meters=Math.hypot(end.x-start.x,end.z-start.z);
+      assert.ok(Number.isFinite(meters)&&meters>.1,'Stock '+clip+' must move the rendered avatar');
+      results.stockLocomotion[clip.toLowerCase()]={meters,...stats};
+      await observeClip(page,pilot,'Idle');
+    }
     settleContextLoss(page);
     results.errors.push(...errors);
     results.portableBody=true;
@@ -221,7 +270,9 @@ try {
         assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
         await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
         await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click({timeout:60000});
-        await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        const pilot=body+'-pilot.glb';
+        await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilot,{timeout:210000});
+        await observeClip(frame,pilot,'Idle');
         assert.equal(await frame.locator('canvas').count(),1);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved,'Incoming card changed saved device look');
         assert.ok(requests.length>0);
@@ -229,22 +280,29 @@ try {
         await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         await frame.goto(base+'/portal',{waitUntil:'networkidle',timeout:60000});
-        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         await frame.goto(base+'/portal#character=invalid!');
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+saved+'.glb',{timeout:60000});
+        await observeAvatar(frame,pilot,210000);
         await frame.goto(target);
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.waitForFunction(name=>document.querySelector('canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+        await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
-        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,fragmentAbsentFallback:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
+        assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked during repeat entry');
+        const fresh=await open(context,'/portal',tag+' fresh tab',errors);
+        assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('lemuria-character-entry-v1')),null);
+        await observeAvatar(fresh,'lemurian-linen-'+saved+'.glb');
+        assert.equal(await fresh.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
+        settleContextLoss(fresh);await fresh.close();
+        results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,sameTabRetained:true,freshTabSavedLook:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
       } catch(e) {errors.push(tag+' embedded portable body failed: '+(e instanceof Error?e.message:String(e)))}
       finally {results.errors.push(...errors);await context.close()}
     }
   }
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
+    await seedLinenLook(context);
     for (const [name, path] of routes) {
       const errors = [];
       const t = Date.now();
@@ -327,6 +385,7 @@ try {
   if (process.env.LEMURIA_PR_FEATURES === 'skip') results.journey = {skipped: 'pull-request production run: deployed main predates this journey'};
   else {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}, deviceScaleFactor: 1});
+    await seedLinenLook(context);
     const errors = [];
     let page;
     const steps = [];
@@ -362,7 +421,10 @@ try {
       throw Error('Did not reach the goal gate');
     }
     async function enter(resume) {
-      if (!resume) await page.getByText('Having trouble? Use a simple character').click();await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+      if (!resume) {
+        await page.getByText('Having trouble? Use a simple character').click();
+        await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+      }
       await page.getByRole('button', {name: resume ? 'Resume Journey' : 'Enter Lemuria', exact: true}).click({timeout: 60000});
       await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await quest().waitFor({timeout: 30000});
@@ -521,6 +583,7 @@ try {
     }
     // 390 px: the objective stays readable and the journey opens without overflow.
     const mobile = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 1});
+    await seedLinenLook(mobile);
     const mobileErrors = [];
     let m;
     try {
@@ -553,6 +616,7 @@ try {
   {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
     const errors = [];
+    await seedLinenLook(context);
     const page = await open(context, '/avatar', 'avatar', errors);
     const status = page.getByTestId('avatar-loaded-model');
     await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
@@ -651,6 +715,7 @@ try {
   const escape = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const [tag, viewport, mobile] of [['desktop', {width: 1280, height: 800}, false], ['mobile-390', {width: 390, height: 844}, true]]) {
     const context = await browser.newContext({viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile});
+    await seedLinenLook(context);
     const errors = [], label = tag + ' village';
     const page = await open(context, '/sanctuary', label, errors);
     const record = {tag, errors};
@@ -971,6 +1036,7 @@ try {
   results.walks = [];
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w === 390, hasTouch: w === 390, deviceScaleFactor: 1});
+    await seedLinenLook(context);
     for (const world of worlds) {
       const errors = [];
       let page, portal = null;
