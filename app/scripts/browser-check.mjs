@@ -9,6 +9,7 @@ import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
@@ -60,13 +61,16 @@ async function observeClip(page, model, clip) {
       Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
   }, {model,clip}, {timeout: 30000});
 }
-async function observeAvatar(page, model) {
+async function observeAvatar(page, model, timeout = 60000) {
   const canvas = page.locator('canvas');
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
   await canvas.first().waitFor({state: 'visible', timeout: 60000});
   assert.equal(await canvas.count(), 1, `${page.url()} must render exactly one avatar canvas`);
   await canvas.scrollIntoViewIfNeeded();
-  await page.waitForFunction(model => document.querySelector('canvas')?.dataset.renderedAvatar === model, model, {timeout: 60000});
+  await page.waitForFunction(model => document.querySelector('canvas')?.dataset.renderedAvatar === model, model, {timeout}).catch(async e => {
+    const observed = await page.evaluate(() => ({model: document.querySelector('canvas')?.dataset.renderedAvatar ?? null, canvasCount: document.querySelectorAll('canvas').length, arrivalFailed: document.body.innerText.includes('Your character could not arrive'), arrivalPending: document.body.innerText.includes('Your character is arriving')})).catch(() => null);
+    throw Error(`Expected avatar ${model}; observed ${JSON.stringify(observed)}; ${e.message}`);
+  });
   assert.equal(await canvas.count(), 1, `${page.url()} must retain exactly one rendered avatar canvas`);
   return canvas;
 }
@@ -180,7 +184,25 @@ try {
     const card={v:1,body:'aarav',colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
     const hash='#character='+Buffer.from(JSON.stringify(card)).toString('base64url');
     const page=await open(context,'/sanctuary'+hash,'portable body',errors);
-    await observeAvatar(page,'lemurian-linen-masculine.glb');
+    // Stock character selection uses the pinned source and derives a pilot, not a linen look.
+    const stock = JSON.parse(readFileSync(join(app,'src/avatar-pack/data/stock-human-avatars.v1.json'),'utf8')).assets;
+    results.stockAvatarFiles = [];
+    for (const asset of stock) {
+      const response = await fetch(base + '/assets/avatars/' + asset.name, {cache:'no-store', signal:AbortSignal.timeout(180000)});
+      assert.equal(response.status,200,asset.id + ' stock source status');
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.equal(bytes.length,asset.size,asset.id + ' size');
+      assert.equal(bytes.readUInt32LE(0),0x46546c67,asset.id + ' GLB magic');
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),asset.sha256,asset.id + ' SHA256');
+      assert.equal(createHash('sha1').update('blob '+asset.size+'\0').update(bytes).digest('hex'),asset.gitBlobSha,asset.id + ' Git blob SHA');
+      results.stockAvatarFiles.push({id:asset.id,bytes:bytes.length,verified:true});
+    }
+    const selected = stock.find(asset => asset.id === card.body);
+    assert.ok(selected,'Incoming stock body is registered');
+    const pilot = selected.name.replace(/\.glb$/i,'-pilot.glb');
+    await observeAvatar(page,pilot,210000);
+    await observeClip(page,pilot,'Idle');
+    assert.equal(new URL(page.url()).hash,'','Incoming character fragment must be removed');
     assert.equal(await page.evaluate(()=>localStorage.getItem('lemuria-look-v1')),null,'incoming card must not persist as a local look');
     await page.screenshot({path:join(out,'mobile-390-portable-body.png')});
     settleContextLoss(page);
