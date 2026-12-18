@@ -23,6 +23,7 @@ export function heading(from: Point, to: Point, fallback = 0): number {
 
 /** Display name shown to others: trimmed, printable, 1–32 characters, never an email address. */
 export function publicAlias(raw: string | null | undefined, fallback: string): string {
+  // eslint-disable-next-line no-control-regex -- intentional: strips/rejects control characters in untrusted input
   const clean = (raw ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
   if (!clean || clean.includes('@')) return fallback;
   return clean.slice(0, 32);
