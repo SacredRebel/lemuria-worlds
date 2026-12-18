@@ -30,6 +30,7 @@ export function readPlugConfig(env: Record<string, string | undefined> | undefin
   const ref = projectRef(url);
   const local = LOCAL_URLS.includes(url) && mode === 'development';
   if (!local && (!ref || !(APPROVED_PROJECT_REFS as readonly string[]).includes(ref))) throw Error('VITE_PLAYGROUND_SUPABASE_URL must be the approved Playground project URL');
+  // eslint-disable-next-line no-control-regex -- deliberately strips/refuses control characters (security sanitizer)
   if (/[\s\u0000-\u001f\u007f]/.test(publicKey)) throw Error('Only the publishable key may be used in the browser');
   if (!/^sb_publishable_[A-Za-z0-9_-]{8,}$/.test(publicKey)) {
     try {
@@ -60,6 +61,7 @@ const SECRET_PARAMS = /^(code|token|token_hash|access_token|refresh_token|provid
 /** Only allowlisted same-origin app routes may be used as a return target after sign-in. */
 export function safeReturnPath(raw: string | null | undefined): string {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 200) return '/';
+  // eslint-disable-next-line no-control-regex -- deliberately strips/refuses control characters (security sanitizer)
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || /[\u0000-\u001f\u007f\s]/.test(raw)) return '/';
   if (/%(2f|5c|00|0a|0d|09|2e%2e)/i.test(raw)) return '/';
   let url: URL;
