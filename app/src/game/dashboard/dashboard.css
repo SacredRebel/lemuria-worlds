@@ -31,10 +31,12 @@
 .portal-hub:not([data-depth="dashboard"]) .hub-launchers{transform:translateY(120vh)}
 .portal-hub[data-depth="portal"]{visibility:hidden;transition:visibility 0s .6s}
 .portal-hub[data-depth="world"]{visibility:hidden}
-.immersive-portal-shell.dash-world{visibility:visible;bottom:52px}
+/* The HUD lays out above the icon row; the renderer itself fills the whole screen and shows through the bar. */
+.immersive-portal-shell.dash-world{visibility:visible;bottom:52px;overflow:visible}
+.dash-world .world-hud-canvas{bottom:-52px}
 .dash-portal{position:fixed;inset:0 0 52px;z-index:60;overflow:auto;padding:max(24px,8vh) 16px;background:linear-gradient(#102d28cc,#102d28cc),#102d28 url('/portal/portal-sanctuary.webp') center/cover;animation:dash-grow .6s ease both}
 .dash-portal>*{max-width:640px;margin:0 auto}
-.dash-bar{position:fixed;z-index:72;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:2px;padding:0 6px;background:#0d2422;color:#f4efe2}
+.dash-bar{position:fixed;z-index:72;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:2px;padding:0 6px;background:#0d2422e0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#f4efe2}
 .dash-bar a{display:flex;flex:none;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;border-radius:10px}
 .dash-bar>a:first-child{padding:0 10px;font-size:13px;border:1px solid #ffffff44}
 .dash-bar a[aria-current]{background:#ffffff22}
@@ -80,7 +82,9 @@
 }
 @media(max-width:420px){.dash-bar{gap:1px;padding:0 4px}.dash-bar>a:first-child{padding:0}}
 /* Quiet world: the old controls are folded until "World controls" asks for them. */
-.dash-quiet .dash-world :is(.world-hud-header,.world-hud-nav,.world-hud-session,.world-hud-mode,.world-hud-portrait,.world-hud-map,.world-hud-destinations,.world-hud-quest){display:none}
+.dash-quiet .dash-world :is(.world-hud-header,.world-hud-nav,.world-hud-session,.world-hud-mode,.world-hud-portrait,.world-hud-map,.world-hud-destinations){display:none}
+/* The journey objective is the game's guidance: it stays in the quiet view, moved up where the header was. */
+.dash-quiet .dash-world .world-hud-quest{top:12px}
 .dash-quiet .dash-world .world-hud-movement{bottom:12px}
 @media(pointer:fine){.dash-quiet .dash-world .world-hud-movement{display:none}}
 /* An open panel sits beside the world, never on its controls. */

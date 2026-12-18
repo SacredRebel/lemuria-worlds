@@ -62,6 +62,7 @@ export type CharacterCard = Pick<HigherSelf, 'name' | 'skin' | 'outfit' | 'hair'
 export function parseCharacterCard(data: unknown): CharacterCard | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const r = data as Record<string, unknown>;
+  // eslint-disable-next-line no-control-regex -- deliberately strips/refuses control characters (security sanitizer)
   const card = {name: typeof r.name === 'string' ? r.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim() : '', skin: r.skin, outfit: r.outfit, hair: r.hair, path: r.path} as CharacterCard;
   return validateSelf(card as HigherSelf) ? {name: card.name.slice(0, 60), skin: card.skin.toLowerCase(), outfit: card.outfit.toLowerCase(), hair: card.hair.toLowerCase(), path: card.path} : null;
 }

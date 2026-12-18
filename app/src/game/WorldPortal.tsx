@@ -43,7 +43,9 @@ function DashBar({page,depth,controls,onControls}:{page:string;depth:Depth;contr
 
 function PortalExperience(){
  const [selected,setSelected]=useState<Portal|null>(null),[entered,setEntered]=useState(false),[mode,setMode]=useState<EntryMode>('solo');
- const [controls,setControls]=useState(false);
+ // The world opens with its own interface, so data-hud="full" is what the player sees: objective, movement, Interact,
+ // HUD modes and Exit. "World controls" folds the duplicated chrome into the quiet view; the objective always stays.
+ const [controls,setControls]=useState(true);
  const raw=(useParams()['*']??'').replace(/\/+$/,''),page=PAGES.some(p=>p.id===raw)?raw:'';
  const wanted=useSearchParams()[0].get('depth'),navigate=useNavigate();
  const depth:Depth=wanted==='world'||wanted==='portal'?(entered?'world':'portal'):'dashboard';

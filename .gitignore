@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-phone/
 .env
 .env.*
 !.env.example

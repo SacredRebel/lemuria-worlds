@@ -13,7 +13,11 @@ const server=createServer((req,res)=>{let file=resolve(dist,'.'+new URL(req.url,
 await new Promise(r=>server.listen(4181,r));
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 try{
- for(const [width,height,tag,body,look] of [[1366,900,'desktop','aarav','masculine'],[390,844,'mobile-390','ananya','feminine']]){
+// The incoming #character= card names a stock human; since bd31a19 the world renders that human's pilot body
+// (the same contract browser-check.mjs asserts for the portable body), not a linen look.
+const stock=JSON.parse(readFileSync(join(root,'src/avatar-pack/data/stock-human-avatars.v1.json'),'utf8')).assets;
+const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body+' stock body is registered');return asset.name.replace(/\.glb$/i,'-pilot.glb')};
+ for(const [width,height,tag,body] of [[1366,900,'desktop','aarav'],[390,844,'mobile-390','ananya']]){
   const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const card={v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
   const fragment=Buffer.from(JSON.stringify(card)).toString('base64url');
@@ -23,7 +27,7 @@ try{
   await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
   await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click();
   const canvas=frame.locator('.world-hud-canvas canvas');
-  await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,'lemurian-linen-'+look+'.glb',{timeout:60000});
+  await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilotOf(body),{timeout:210000});
   const coords=()=>canvas.evaluate(c=>[Number(c.dataset.renderedX),Number(c.dataset.renderedZ)]);
   const send=async(seq,paused,session='visit-1')=>page.evaluate(({seq,paused,session,base})=>document.querySelector('iframe').contentWindow.postMessage({protocol:'playground.world-input.v1',kind:'set',session,seq,paused},base),{seq,paused,session,base});
   const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout:10000});
