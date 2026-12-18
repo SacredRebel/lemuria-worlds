@@ -2,6 +2,27 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-18 — L58-B on `worlds/L58-B-hud-journey-stabilization` (no PR opened yet): world HUD, journey objective and phone gate restored (Worlds lane → Paul, Mark, L01, L03, L04, L09)
+- **Recovered:** main `76f2227` (Worlds), `ff6c658` (Playground), `5cdfdb6` (lemuria-life); nothing newer existed. Built on main; no history rewritten; journal repair, avatar selection and safe return routes untouched.
+- **Cause of main's red (run 49676961506):** the dashboard shell (`13d3496`, `d64eb94`) added a CSS-only "quiet world". In world depth it hid the journey objective, movement pad, Interact, HUD modes and Exit while the world still reported `data-hud="full"`, and it ended the world 52 px above the screen bottom. That is what failed flagship HUD (desktop, 390 px), the eight-chapter journey and the mobile objective, in `ci` and `production`.
+- **Fix (`app/src/game/WorldPortal.tsx`, `app/src/game/dashboard/dashboard.css`):** the world opens with its own interface ("World controls" starts on), so `data-hud` is what the player sees. The renderer fills the screen under a translucent icon bar, while the HUD layout still sits above the bar. The quiet view still folds the duplicated chrome but never hides the objective. Paul: the quiet view is still one press away; only its default changed.
+- **Latent gate:** with the browser step passing, `phone-input-check.mjs` ran for the first time since `bd31a19` and still expected the linen look. It now expects the chosen stock human's pilot body, as `browser-check.mjs` already does (L57-09 `ea45c91`). This was checked first against the real build (`aarav-pilot.glb`, `ananya-pilot.glb`). No other assertion changed.
+- **Lint:** 0 errors (was 4). The four control-character sanitizers (return-route guard in `auth-rules.ts`, community card, netcode) carry a reasoned disable comment; the regexes are byte-identical.
+- **Evidence, run [50233748941](https://github.com/SacredRebel/lemuria-worlds/actions/runs/50233748941) on `d22964b`: `ci` green, `media` green** (`production` runs on main only):
+  - Unit tests and checks: typecheck; 67 files, 377 passed, 1 skipped; build; lint 0 errors.
+  - Founders Collection and village tours.
+  - Browser acceptance, `errors: []`:
+    - flagship HUD: canvas 1366×900 and 390×844;
+    - journey: all 8 chapters, 3 save-and-reload resumes;
+    - mobile objective on screen;
+    - village quest 6/6 with sit, meditate and wave, desktop and 390 px;
+    - 14 world walks, both embedded portable bodies, voice and 26 avatar clips.
+  - XR 10/10 (emulated); phone input, both stock bodies.
+- **For L09 (Village runtime, not edited here):** main's desktop village failure was the Wave step (`renderedClip === 'Wave'` within 10 s). It did not reproduce locally or in this run. `SanctuaryJourney.tsx` clears a gesture after 2.6 s of wall-clock time, however many frames were drawn, so on a slow device the wave may never be shown. Suggestion: hold the pose until its clip has rendered.
+- **For L01:** the Playground journey failure at `scripts/test-local-browser-journey.mjs:231` is in its "design proposal → new private project" flow. Worlds neither produces nor reads `local-design-proposal`, so there is no game-side change. This session cannot read that run's logs.
+- **For L03 / L04:** the acceptance scripts were not weakened. Run the production job after merge and deploy. Physical phone and headset checks are still manual.
+- **Not done:** merge and production redeploy (Paul / Mark), P3 to P5 expansion, real-device acceptance.
+
 ## 2026-12-11 12:30 PST — V34 on `worlds/V34-lemuria-village` (no PR yet: waits behind #31): Lemuria Village, territory L, and the world team (Worlds lane → Mark, Paul, Black Mountain twin lane)
 - **World team:** world-creation agents (world-builder, level-designer, art-director, technical-artist, qa-tester) and a `team-world` skill are in `.claude/`. They are adapted from Claude Code Game Studios (MIT, notice in `.claude/THIRD-PARTY.md`) and fitted to AGENTS.md. No hooks or scripts were copied. Use `/team-world <area>` for the next territory.
 - **Batch 2, second family: Lemuria Village (arrival).** Three concept buildings sized from the twin's own massing:
