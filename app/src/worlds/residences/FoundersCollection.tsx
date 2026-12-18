@@ -9,6 +9,7 @@ import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
 import type {ResidenceRoom} from './residence-walk';
 import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
+import {usePlaceDiscovery} from '../../game/usePlaceDiscovery';
 
 export type ResidenceSummary = {
   id: string; concept: string; name: string; lod: number; idea?: string; triangles: number; drawCalls: number; doors: number; rooms: number; stairs: number;
@@ -70,6 +71,8 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]);
   const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
+  // Room discovery and the guided tour (game/place-interactions): practice progress kept on this device.
+  const place = usePlaceDiscovery(r.concept, r.name, status, rooms);
   // Rooms come from the GLB's own interaction node, so the buttons always match what can be walked.
   const btn = 'min-h-11 rounded-xl border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   // On a phone the viewer opens below the collection header, with its walk pad off the bottom of the screen:
@@ -94,6 +97,8 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         {status.guiding && <button type="button" className={btn + ' border-white/30'} onClick={() => send('stop')}>Stop</button>}
       </div>
       <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Walk to</h3>
+        <p data-testid="place-progress" aria-live="polite" className="mt-1 text-xs text-[#eacc88]">{place.line}</p>
+        {place.next && <button type="button" data-testid="place-next-room" className={btn + ' mt-2 w-full border-[#eacc88]/60'} onClick={() => send('room', place.next!)}>Guided tour: next room, {place.next.name}</button>}
         <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={() => send('room', room)}>{room.name}<span className="block text-[11px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
         <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.</p>
       </div>
