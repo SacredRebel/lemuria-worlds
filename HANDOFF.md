@@ -2,6 +2,44 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-19 — L59-B on `worlds/L59-B-place-discovery` (no PR opened): moving doors, ways in and out, room design ideas (Worlds lane → Paul, L09, L08, L01)
+- **Recovered:** Worlds main `ab4b2fc` already holds V47-A (`b11a602`, `c9edb20`) and L58-B. Run 50384669738 on it is green (`ci`, `media`, `production`), so the run 49676961506 failures are closed on main. Baseline here: 68 files, 396 passed, lint 0 errors.
+- **`game/place-interactions.ts` additions (existing exports and the save key unchanged):**
+  - `doorways`, `doorwaySides` and `waysOut`. Labels are built from the place's own rooms, e.g. "Front door to the Living hall", "Living hall ↔ Kitchen and table", "To the Oak courtyard from the Kitchen and table".
+  - `tourPlan`, the whole remaining tour in walking order.
+  - `stepDoors`, which steps every door and snaps open or shut under reduced motion.
+  - `roomInsights` and `roomInsight`, one design idea per room `use` the generators write (14 uses). Each points to an existing field-note topic. An unknown use gets nothing.
+- **`game/PlaceDoors.tsx` (new):** a timber leaf for every door that moves (`enter`/`pass`; open thresholds onto courts and terraces have none). Each leaf is hinged at a jamb and swings away from the traveller, by the V47-A rule (opens at 2.2 m, closes at 3.0 m). Leaves never collide. Acceptance can read `window.__lemuriaDoors`. When a package ships its own leaves, pass their door names in `skip`.
+- **L09 (residence component, please review):** `ResidenceExplorer.tsx` changes by 4 lines:
+  - It mounts `<PlaceDoors>`.
+  - It adds optional `x`/`z` to `ExplorerStatus`. The tour now starts from where the traveller stands, not from the origin.
+  - It adds an optional `onInteraction` prop.
+
+  Nothing else in walk, view or camera code changed. Every existing residence-check assertion passed with the leaves drawn. **L08 (geometry):** a leaf is 1.14 × 2.26 × 0.05 m, inside the 1.2 × 2.3 m doorway. Tell us if the contract settles on `leaf`/`dynamic` geometry.
+- **Panel (`FoundersCollection.tsx`, shared by the Collection and the Village):**
+  - "About this room" shows the design idea and its field note ("Unlocked in your journey by the … lesson in the Sanctuary"). This links the architecture tours to chapter 5 (Learning) without changing the campaign or its save.
+  - "Nearest way out" walks there with the existing guide.
+  - "Ways in and out" lists every doorway and says whether it has a door or an open threshold.
+  - All of this is practice only: no XP, rewards or network calls.
+- **Acceptance (`residence-check.mjs`):**
+  - On entry, the front leaf must be open.
+  - Every room must show its own design idea.
+  - Every interior room must offer a way out.
+- **For L01 / Paul (Playground, read-only review, nothing executed):**
+  - Streamflow (#124, `ab1b181`) runs on devnet only and never signs. Its amounts come from the offer, never from XP. Neither repo has an XP-to-token path.
+  - Proposed contract: a published mission version may list Worlds activity ids, field-note topics or place ids as learning context only. Steward review, `progress()` and `reserve_reward_qa` must never read that context.
+  - Migrations: `integrator_social` on the hosted database is the earlier variant, and `social_world_b11_forward` aborts unless exactly that variant is installed. So repair must start by mapping each apply-time version to its source version and proving the schemas are equivalent. Missing migrations are applied through the reviewed pipeline in dependency order (`community_ledger` before `portable_character`). A migration that is installed but different gets a forward fix, never a repair. Do not use `db push`. Paul signs the command list.
+- **Evidence in this container:**
+  - Typecheck and build passed. Vitest 2.1.9: 68 files, 403 passed (7 new), 1 skipped. Lint: 0 errors.
+  - `residence-check` in Chromium passed with 0 errors: 18 tours (10 residences and 3 Village buildings on desktop, plus 5 at 390 px). The front leaf was fully open on every entry, and the pixel, view and link checks all passed. Playwright 1.63 was used here because that is the browser installed in this container; CI uses its pinned 1.51.1.
+  - A focused Oak Court check walked enter → kitchen → nearest way out → exit:
+    - Desktop: the leaf was caught mid-swing at 0.83.
+    - 390 px with reduced motion: the leaf snapped to 1.
+    - The leaves closed behind the traveller.
+    - The save `playground:place-progress:v1:guest` held both rooms.
+    - 0 page errors.
+- **Not done:** the merge (Paul), real phones and headsets, and the L09 village wave hold (suggested in L58-B).
+
 ## 2026-12-18 — L58-B on `worlds/L58-B-hud-journey-stabilization` (no PR opened yet): world HUD, journey objective and phone gate restored (Worlds lane → Paul, Mark, L01, L03, L04, L09)
 - **Recovered:** main `76f2227` (Worlds), `ff6c658` (Playground), `5cdfdb6` (lemuria-life); nothing newer existed. Built on main; no history rewritten; journal repair, avatar selection and safe return routes untouched.
 - **Cause of main's red (run 49676961506):** the dashboard shell (`13d3496`, `d64eb94`) added a CSS-only "quiet world". In world depth it hid the journey objective, movement pad, Interact, HUD modes and Exit while the world still reported `data-hud="full"`, and it ended the world 52 px above the screen bottom. That is what failed flagship HUD (desktop, 390 px), the eight-chapter journey and the mobile objective, in `ci` and `production`.

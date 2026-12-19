@@ -90,6 +90,11 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
   try {
     await page.getByRole('button', {name: 'Enter', exact: true}).click();
     steps.push({step: 'front door', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && s.inside && !s.guiding; }, null, 90)});
+    // L59-B: the front door's leaf swung open as the traveller came through it (game/PlaceDoors.tsx).
+    await page.waitForFunction((n) => (window.__lemuriaDoors?.[n] ?? 0) >= 0.5, house.concept + '-door', {timeout: 5000, polling: 100}).catch(() => {});
+    const doors = await page.evaluate(() => window.__lemuriaDoors ?? null), front = doors?.[house.concept + '-door'];
+    steps.push({step: 'door leaves', doors});
+    if (!(front >= 0.5)) errors.push(`${tag} ${id}: the front door leaf is not open on entry (${JSON.stringify(doors)})`);
     const rooms = await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts();
     for (const label of rooms) {
       const name = label.split('\n')[0].trim(), upper = /Upper level/.test(label);
@@ -104,6 +109,10 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
       else if (!view.visible || !view.inFrame) errors.push(`${where}: the traveller is not in view (${JSON.stringify(view)})`);
       if (px && (px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
       if (shots) await page.screenshot({path: join(out, `${tag}-${kind.shot}-${id}-${slug(name)}.png`)});
+      // L59-B: every room shows its design idea, named for that room, and a way out is offered.
+      const insight = await page.getByTestId('room-insight').innerText().catch(() => '');
+      if (!insight.toLowerCase().includes(name.toLowerCase())) errors.push(`${where}: no design idea shown for this room (${JSON.stringify(insight.slice(0, 80))})`);
+      if (s.inside && !(await page.getByTestId('place-way-out').count())) errors.push(`${where}: no way out offered`);
     }
     await page.getByRole('button', {name: 'Step outside'}).click();
     steps.push({step: 'exit', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding && s.level === 0; }, null, 120)});

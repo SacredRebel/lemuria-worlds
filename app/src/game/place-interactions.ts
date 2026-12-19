@@ -7,7 +7,7 @@
 // Practice state only. Discovery is kept on this device per account scope (or 'guest'); nothing here is
 // verified, rewarded, sent anywhere or converted to XP. Place ids come from the asset manifest, never from
 // a mapping invented here.
-import type {ResidenceDoor, ResidenceInteraction, ResidenceRoom, Vec3} from '../worlds/residences/residence-walk';
+import {roomAt, type ResidenceDoor, type ResidenceInteraction, type ResidenceRoom, type Vec3} from '../worlds/residences/residence-walk';
 
 /** Generic kinds of place the ranch may hold. Behaviour defaults only; which building is which kind comes
  * from an approved package's manifest, not from this file. */
@@ -56,6 +56,47 @@ export function stepDoor(d: DoorLike, s: DoorState, p: {x: number; z: number}, l
 }
 /** Smooth swing angle for a hinged leaf, in radians (ease in-out), for whatever renders the leaf. */
 export const doorAngle = (s: DoorState, max = Math.PI * 0.55) => max * (0.5 - 0.5 * Math.cos(Math.PI * s.open));
+/** Advances every door of a place at once (by name). With `instant` (reduced motion) a leaf snaps open or shut
+ * instead of swinging; the open/close rule is the same. Unknown names in `states` are dropped. */
+export function stepDoors(doors: readonly DoorLike[], states: Readonly<Record<string, DoorState>>, p: {x: number; z: number}, level: number, dt: number, instant = false): Record<string, DoorState> {
+  const out: Record<string, DoorState> = {};
+  doors.forEach((d, i) => {
+    const key = d.name ?? 'door-' + i, s = stepDoor(d, states[key] ?? closedDoor(), p, level, instant ? DOOR.seconds : dt);
+    out[key] = instant ? {open: s.wantOpen ? 1 : 0, wantOpen: s.wantOpen} : s;
+  });
+  return out;
+}
+
+// ---- Entrances, exits and doorway names -------------------------------------------------------------------
+/** What lies on each side of a doorway, read from the place's own rooms half a metre either side of the opening.
+ * `out` is the side the door's normal points to; null means open ground (outside the building). */
+export function doorwaySides(ix: Pick<ResidenceInteraction, 'rooms'>, d: DoorLike): {in: ResidenceRoom | null; out: ResidenceRoom | null} {
+  const at = (s: number) => roomAt(ix as ResidenceInteraction, d.level, {x: d.position[0] + d.normal[0] * s, z: d.position[2] + d.normal[1] * s});
+  return {in: at(-0.5), out: at(0.5)};
+}
+export type Doorway = {name: string; label: string; kind: 'entrance' | 'between' | 'to-outside'; level: number; moves: boolean; position: Vec3; normal: [number, number];
+  /** A standing place 1.3 m beyond the opening, on the side away from the building's rooms. */
+  outside: Vec3};
+/** Every doorway of a place with a plain-language label ("Front door", "Living hall ↔ Kitchen", "To the Oak
+ * courtyard"), for wayfinding and screen readers. Labels come only from the place's own room names. */
+export function doorways(ix: Pick<ResidenceInteraction, 'rooms' | 'doors'>): Doorway[] {
+  return ix.doors.map((d, i) => {
+    const side = doorwaySides(ix, d), inner = side.in && isInterior(side.in) ? side.in : side.out && isInterior(side.out) ? side.out : side.in ?? side.out;
+    const other = inner === side.in ? side.out : side.in, sign = inner === side.out ? -1 : 1;
+    const kind: Doorway['kind'] = d.interaction === 'enter' ? 'entrance' : d.interaction === 'pass' ? 'between' : 'to-outside';
+    const label = kind === 'entrance' ? (i === 0 ? 'Front door' : 'Entrance') + (inner ? ' to the ' + inner.name : '')
+      : kind === 'between' ? (side.in && side.out ? side.in.name + ' ↔ ' + side.out.name : inner ? 'Doorway to the ' + inner.name : 'Inner doorway')
+        : 'To the ' + (other && !isInterior(other) ? other.name : 'outside') + (inner ? ' from the ' + inner.name : '');
+    return {name: d.name ?? 'door-' + i, label, kind, level: d.level, moves: doorMoves(d), position: d.position, normal: d.normal,
+      outside: [d.position[0] + d.normal[0] * 1.3 * sign, d.position[1], d.position[2] + d.normal[1] * 1.3 * sign]};
+  });
+}
+/** Ways out of the building, nearest first: the front door and every door onto a court or terrace on the
+ * traveller's floor (other floors cost a stair, so they come last). */
+export function waysOut(ix: Pick<ResidenceInteraction, 'rooms' | 'doors'>, from: {level: number; x: number; z: number}): Doorway[] {
+  const cost = (w: Doorway) => Math.hypot(w.position[0] - from.x, w.position[2] - from.z) + (w.level === from.level ? 0 : 1000);
+  return doorways(ix).filter((w) => w.kind !== 'between').sort((a, b) => cost(a) - cost(b) || a.label.localeCompare(b.label));
+}
 
 // ---- Rooms, tours and progress ---------------------------------------------------------------------------
 /** Courts and terraces are part of a place but are not "inside". */
@@ -101,6 +142,17 @@ export function nextTourStop(rooms: readonly ResidenceRoom[], discovered: readon
   const cost = (r: ResidenceRoom) => Math.hypot((r.spot as Vec3)[0] - from.x, (r.spot as Vec3)[2] - from.z) + (r.level === from.level ? 0 : 1000);
   return todo.sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0] ?? null;
 }
+/** The whole remaining tour in walking order: from where the traveller stands, always the nearest next room
+ * (same floor first), as `nextTourStop` would choose it one stop at a time. */
+export function tourPlan(rooms: readonly ResidenceRoom[], discovered: readonly string[], from: {level: number; x: number; z: number}): ResidenceRoom[] {
+  const seen = [...discovered], plan: ResidenceRoom[] = [];
+  let at = from;
+  for (let r = nextTourStop(rooms, seen, at); r; r = nextTourStop(rooms, seen, at)) {
+    plan.push(r); seen.push(r.name);
+    at = {level: r.level, x: (r.spot as Vec3)[0], z: (r.spot as Vec3)[2]};
+  }
+  return plan;
+}
 /** One wayfinding line for an accessible live region or a prompt. */
 export function wayfindingLine(placeName: string, summary: ReturnType<typeof placeSummary>, next: ResidenceRoom | null) {
   if (!summary.total) return placeName;
@@ -109,6 +161,32 @@ export function wayfindingLine(placeName: string, summary: ReturnType<typeof pla
 }
 /** Every interior room of a parsed interaction node, for callers holding only the node. */
 export const interiorRooms = (ix: Pick<ResidenceInteraction, 'rooms'>) => ix.rooms.filter(isInterior);
+
+// ---- Contextual information ------------------------------------------------------------------------------
+/** The campaign's field-note topics (game-start.ts `fieldNoteTopics`) a room can point back to. */
+export type FieldTopic = 'soil' | 'water' | 'biodiversity' | 'architecture' | 'community' | 'energy' | 'creative' | 'stewardship';
+export type RoomInsight = {theme: string; text: string; topic: FieldTopic};
+/** What a kind of room teaches about regenerative design. Keyed by the room `use` the generators write; a use
+ * with no entry gets nothing, so no claim is ever invented for an unknown room. These are general design ideas
+ * behind the concepts, not measurements or performance claims about any building. */
+export const roomInsights: Readonly<Record<string, RoomInsight>> = {
+  living: {theme: 'Thermal mass', topic: 'architecture', text: 'Thick rammed-earth and limestone walls soak up daytime warmth and give it back at night, so the shared room stays even in temperature with less heating and cooling.'},
+  bed: {theme: 'Night cooling', topic: 'architecture', text: 'Bedrooms sit in the quieter wing. Openings on opposite walls let cool night air flow through and carry away the heat the walls stored during the day.'},
+  kitchen: {theme: 'Kitchen to garden', topic: 'soil', text: 'The kitchen sits close to the garden path, so scraps can go straight to compost and back into the soil that grows the next meal.'},
+  court: {theme: 'Courtyard climate', topic: 'biodiversity', text: 'Walls around a court block the wind, and a tree in it cools the air with shade and the water its leaves release. It is a sheltered habitat for birds and pollinators.'},
+  terrace: {theme: 'Seasonal shade', topic: 'energy', text: 'A pergola with deciduous vines shades the walls in summer. In winter the leaves fall and the low sun warms the house for free.'},
+  link: {theme: 'Daylight', topic: 'energy', text: 'A glazed link brings daylight deep into the plan, so fewer lights are needed during the day.'},
+  study: {theme: 'Quiet light', topic: 'architecture', text: 'Light from the side and from high windows makes a calm place to work without glare.'},
+  stand: {theme: 'Short supply chains', topic: 'community', text: 'Food grown on the land is sold a few steps away, with almost no packaging or transport.'},
+  commons: {theme: 'Shared rooms', topic: 'community', text: 'One shared hall replaces many private ones. A community spends less material and energy, and meets more often.'},
+  visitor: {theme: 'Arrival and care', topic: 'stewardship', text: 'Visitors arrive here first to learn how to walk the land respectfully and which places are private, before going further.'},
+  shop: {theme: 'Local exchange', topic: 'community', text: 'A village shop keeps everyday trade close to home, so value stays with the growers and makers around it.'},
+  cafe: {theme: 'Food culture', topic: 'soil', text: 'A café and bakery turn the harvest into daily food. Seasonal menus follow what the soil can give.'},
+  gallery: {theme: 'Makers', topic: 'creative', text: 'Work made in the studios upstairs is shown and sold where it was made, so people meet the makers.'},
+  studio: {theme: 'Creative production', topic: 'creative', text: 'Studios above the shops let people live near their work. Making and living share one roof, a stair apart.'},
+};
+export const roomInsight = (room: Pick<ResidenceRoom, 'use'> | null | undefined): RoomInsight | null =>
+  room && Object.prototype.hasOwnProperty.call(roomInsights, room.use) ? roomInsights[room.use] : null;
 
 // ---- Saving on this device ---------------------------------------------------------------------------------
 /** Separate from the campaign key, so the campaign save format is untouched and older builds ignore it. */

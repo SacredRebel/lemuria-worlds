@@ -7,13 +7,14 @@ import {Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3
 import {Character} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {isWorldInputPaused} from '../../plugs/world-input';
+import {PlaceDoors} from '../../game/PlaceDoors';
 import {chooseView, drawn, GHOST_OPACITY, occluder, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
 import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
 const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]};
 
-export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string};
+export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string; x?: number; z?: number};
 export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
 /** What the camera shows, for acceptance: the section cut, the camera choice, whether the traveller is in clear
  * sight (a ray against the drawn geometry) and in frame, and whether the view has settled after the last change. */
@@ -150,11 +151,11 @@ function Walker({world, state, input, guide, onCommit, onArrive}: {
   return null;
 }
 
-export function ResidenceExplorer({id, name, root = residenceRoot, command, onStatus, onRooms}: {id: string; name: string; root?: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void}) {
+export function ResidenceExplorer({id, name, root = residenceRoot, command, onStatus, onRooms, onInteraction}: {id: string; name: string; root?: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
   const {value} = useHigherSelf();
   const [ix, setIx] = useState<ResidenceInteraction | null>(null), [attempt, setAttempt] = useState(0);
   const world = useMemo(() => (ix ? residenceWorld(ix) : null), [ix]);
-  useEffect(() => { if (ix) onRooms?.(ix.rooms); }, [ix, onRooms]);
+  useEffect(() => { if (ix) { onRooms?.(ix.rooms); onInteraction?.(ix); } }, [ix, onRooms, onInteraction]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
   const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>());
   const target = useRef(new Vector3(0, 0, 12));
@@ -186,7 +187,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
 
   useEffect(() => {
     const floor = ix?.levels[shown.level]?.name ?? 'ground';
-    onStatus({level: shown.level, floor, room: room?.name ?? null, inside, guiding, note});
+    onStatus({level: shown.level, floor, room: room?.name ?? null, inside, guiding, note, x: p.x, z: p.z});
     window.__lemuriaResidence = {id, ready: !!world, level: shown.level, x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), room: room?.name ?? null, inside, guiding, view: {...report.current}};
   }, [shown, room?.name, inside, guiding, note, ix, id, onStatus, p.x, p.z, y, world]);
   useEffect(() => () => { delete window.__lemuriaResidence; delete window.__lemuriaResidenceApplied; }, []);
@@ -208,6 +209,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
   });
   const commit = useMemo(() => (s: WalkState) => setShown(s), []);
   const arrive = useMemo(() => () => { setGuiding(null); setNote(''); }, []);
+  const traveller = useMemo(() => () => ({level: state.current.level, x: state.current.loco.position.x, z: state.current.loco.position.z}), []);
   const url = root + id + '.glb';
 
   return <div className="relative h-full w-full">
@@ -223,6 +225,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
             <mesh position={[ix.markers.entry[0], 0.33, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
             {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
+            <PlaceDoors ix={ix} traveller={traveller}/>
             <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>
           </>}
           <Follow target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
