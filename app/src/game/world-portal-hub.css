@@ -137,3 +137,5 @@
 .hub-mission-retry { min-height: 40px; font-size: 12px; font-weight: 650; text-decoration: underline; }
 
 @media(max-width:950px) { .portal-hub .hub-grid { min-height: auto; } }
+
+.hub-card-link { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; font-size: 12px; font-weight: 650; text-decoration: underline; min-height: 24px; }

@@ -13,6 +13,7 @@ import {BAR_PAGES,PAGES,pagePath} from './dashboard/pages';
 import {PanelButton,playgroundAccountUrl} from './PlaygroundPanel';
 import type {SanctuaryManifest,VillageDistrict} from '../worlds/sanctuary/sanctuary';
 import {useSanctuaryManifest} from '../worlds/sanctuary/useSanctuaryManifest';
+import {BlackMountainCard,ProgressCard} from './dashboard/HomeCards';
 import './world-portal-hub.css';
 
 const village='/sanctuary';
@@ -85,6 +86,8 @@ export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Dep
    {home?<>
    <aside className="hub-rail" aria-label="Missions and community">
     <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>
+    <ProgressCard/>
+    <BlackMountainCard/>
     <section className="hub-paper">
      <div className="hub-panel-title"><h2><Leaf size={18}/>Featured Missions</h2><a href={away('/missions')}>View all <ArrowRight size={13}/></a></div>
      {error?<div><p role="status">Mission library unavailable.</p><button className="hub-mission-retry" type="button" onClick={retry}>Retry loading missions</button></div>
