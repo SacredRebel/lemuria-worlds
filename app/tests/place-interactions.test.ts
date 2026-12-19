@@ -1,4 +1,4 @@
-import {describe, it, expect, beforeEach} from 'vitest';
+import {describe, it, expect, beforeEach, beforeAll} from 'vitest';
 // @ts-expect-error plain ES module build script
 import {CONCEPTS, writeGlb} from '../scripts/assets/residence-family-generator.mjs';
 // @ts-expect-error plain ES module build script
@@ -148,5 +148,108 @@ describe('guided tour through every generated residence', () => {
     expect(s.entered).toBe(true);
     expect(s.found).toBe(s.total);
     if (doorMoves(front)) expect(doorOpened, `${c.id}: front door opened on the way in`).toBe(true);
+  });
+});
+
+// ---- L59-B: entrances and exits, contextual information, whole tours, every door at once ----------------------
+import {doorways, doorwaySides, roomInsight, roomInsights, stepDoors, tourPlan, waysOut} from '../src/game/place-interactions';
+import {fieldNoteTopics} from '../src/game/game-start';
+// @ts-expect-error plain ES module build script
+import {VILLAGE} from '../scripts/assets/village-family-generator.mjs';
+
+describe('doorways, entrances and exits (all ten residences and the three village buildings, from their GLBs)', () => {
+  const built: [string, ResidenceInteraction][] = [];
+  beforeAll(() => {
+    for (const c of [...CONCEPTS, ...VILLAGE]) built.push([c.id, readInteraction(parseGlb(writeGlb(c, 0).bytes).json)!]);
+  });
+
+  it('names every doorway from the place\'s own rooms, with exactly one front door', () => {
+    expect(built.length).toBe(13);
+    for (const [id, ix] of built) {
+      const ways = doorways(ix);
+      expect(ways.length, id).toBe(ix.doors.length);
+      expect(ways.filter((w) => w.label.startsWith('Front door')).length, id).toBe(1);
+      const names = new Set(ix.rooms.map((r) => r.name));
+      for (const w of ways) {
+        expect(w.label, id).not.toMatch(/undefined|null/);
+        // Every room a label names is one the place really has.
+        for (const part of w.label.replace(/^(Front door|Entrance|To the|Doorway to the)\s*/, '').split(/ ↔ | from the |^to the /)) if (part && part !== 'outside' && !part.startsWith('Inner')) expect(names.has(part.replace(/^to the /, '')), id + ': ' + w.label).toBe(true);
+      }
+    }
+  });
+
+  it('the front door leads from outside into an interior room, and its outside spot is not inside', () => {
+    for (const [id, ix] of built) {
+      const front = ix.doors.find((d) => d.interaction === 'enter')!, side = doorwaySides(ix, front);
+      expect(side.in && isInterior(side.in), id).toBe(true);
+      expect(side.out === null || !isInterior(side.out), id).toBe(true);
+      const w = doorways(ix).find((x) => x.kind === 'entrance')!;
+      const beyond = roomAt(ix, 0, {x: w.outside[0], z: w.outside[2]});
+      expect(beyond === null || !isInterior(beyond), id).toBe(true);
+    }
+  });
+
+  it('every way out is walkable from deep inside, nearest first, and leaves the building', () => {
+    for (const [id, ix] of built) {
+      const world = residenceWorld(ix), deepest = interiorRooms(ix).filter((r) => r.level === 0 && r.spot).at(-1)!;
+      const from = {level: 0, x: deepest.spot![0], z: deepest.spot![2]};
+      const out = waysOut(ix, from);
+      expect(out.length, id).toBeGreaterThan(0);
+      expect(out.every((w) => w.kind !== 'between'), id).toBe(true);
+      const d = (w: typeof out[number]) => Math.hypot(w.position[0] - from.x, w.position[2] - from.z) + (w.level ? 1000 : 0);
+      for (let i = 1; i < out.length; i++) expect(d(out[i]), id).toBeGreaterThanOrEqual(d(out[i - 1]));
+      const nearest = out[0], dest = {level: nearest.level, p: {x: nearest.outside[0], z: nearest.outside[2]}};
+      const s: WalkState = restingWalk({level: 0, p: {x: from.x, z: from.z}});
+      const route = walkRoute(world, s, dest);
+      expect(route, id + ' → ' + nearest.label).not.toBeNull();
+      const there = roomAt(ix, nearest.level, dest.p);
+      expect(there === null || !isInterior(there), id + ' ends outside').toBe(true);
+    }
+  });
+
+  it('plans the whole tour in walking order, matching nextTourStop one stop at a time', () => {
+    for (const [id, ix] of built) {
+      const from = {level: 0, x: ix.markers.entry[0], z: ix.markers.entry[2]};
+      const plan = tourPlan(ix.rooms, [], from);
+      expect(plan.map((r) => r.name).sort(), id).toEqual(interiorRooms(ix).filter((r) => r.spot).map((r) => r.name).sort());
+      expect(plan[0], id).toBe(nextTourStop(ix.rooms, [], from));
+      expect(tourPlan(ix.rooms, plan.map((r) => r.name), from), id).toEqual([]);
+      // Discovered rooms are never planned again.
+      expect(tourPlan(ix.rooms, [plan[0].name], from).map((r) => r.name), id).not.toContain(plan[0].name);
+    }
+  });
+
+  it('has contextual information for every room use the generators write, each pointing to a real field note', () => {
+    const topics = new Set<string>(fieldNoteTopics.map(([id]) => id));
+    for (const [id, ix] of built) for (const r of ix.rooms) expect(roomInsight(r), id + ': ' + r.use).not.toBeNull();
+    for (const [use, info] of Object.entries(roomInsights)) {
+      expect(topics.has(info.topic), use).toBe(true);
+      expect(info.text.length, use).toBeLessThan(240);
+      // General design ideas only: no numbers that would read as a measured claim, no reward language.
+      expect(info.text, use).not.toMatch(/\d|%|XP|token|reward|verified|certified/i);
+    }
+    expect(roomInsight({use: 'mystery'})).toBeNull();
+    expect(roomInsight({use: '__proto__'})).toBeNull();
+    expect(roomInsight({use: 'constructor'})).toBeNull();
+    expect(roomInsight(null)).toBeNull();
+  });
+});
+
+describe('every door at once', () => {
+  const b: DoorLike = {...door, name: 'inner', position: [10, 0, 0], interaction: 'pass'};
+  const terrace: DoorLike = {...door, name: 'terrace', position: [20, 0, 0], interaction: 'outside'};
+  it('steps each door by name; open thresholds are always open', () => {
+    let s = stepDoors([door, b, terrace], {}, {x: 0, z: 1}, 0, 0.3);
+    expect(s.front.open).toBeCloseTo(0.5); expect(s.inner.open).toBe(0); expect(s.terrace.open).toBe(1);
+    s = stepDoors([door, b, terrace], {...s, ghost: closedDoor()}, {x: 0, z: 1}, 0, 0.3);
+    expect(s.front.open).toBeCloseTo(1); expect('ghost' in s).toBe(false);
+  });
+  it('snaps instead of swinging under reduced motion, with the same rule', () => {
+    let s = stepDoors([door], {}, {x: 0, z: 1}, 0, 0.016, true);
+    expect(s.front).toEqual({open: 1, wantOpen: true});
+    s = stepDoors([door], s, {x: 0, z: DOOR.closeAt - 0.1}, 0, 0.016, true);
+    expect(s.front.open).toBe(1);
+    s = stepDoors([door], s, {x: 0, z: DOOR.closeAt + 0.1}, 0, 0.016, true);
+    expect(s.front).toEqual({open: 0, wantOpen: false});
   });
 });

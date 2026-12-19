@@ -7,9 +7,17 @@ import {resolveResidence, residencePath, shortResidenceId} from './residence-lin
 import {PageHeader} from '../../theme/PageHeader';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
-import type {ResidenceRoom} from './residence-walk';
+import type {ResidenceInteraction, ResidenceRoom} from './residence-walk';
 import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
 import {usePlaceDiscovery} from '../../game/usePlaceDiscovery';
+import {doorways, roomInsight, waysOut, type Doorway} from '../../game/place-interactions';
+import {fieldNoteTopics} from '../../game/game-start';
+import {campaignActivities} from '../../game/sanctuary-campaign';
+
+/** The field note a room's idea belongs to, and the journey lesson that unlocks it (game-start.ts). */
+const fieldNote = (topic: string) => { const t = fieldNoteTopics.find(([id]) => id === topic); return t ? {title: t[1], lesson: campaignActivities.find((a) => a.id === t[2])?.title ?? ''} : null; };
+/** A doorway as a walk destination for the explorer's existing guided walk (its standing place beyond the opening). */
+const doorwayGoal = (w: Doorway): ResidenceRoom => ({name: w.label, use: 'doorway', level: w.level, rect: {x0: w.outside[0], x1: w.outside[0], z0: w.outside[2], z1: w.outside[2]}, spot: w.outside});
 
 export type ResidenceSummary = {
   id: string; concept: string; name: string; lod: number; idea?: string; triangles: number; drawCalls: number; doors: number; rooms: number; stairs: number;
@@ -68,11 +76,16 @@ export function Card({r, n, onOpen, cfg = RESIDENCES}: {r: ResidenceSummary; n: 
 export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; onReturn: () => void; cfg?: CollectionConfig}) {
   const [status, setStatus] = useState<ExplorerStatus>({level: 0, floor: 'ground', room: null, inside: false, guiding: null, note: ''});
   useExplorationMark(cfg.mark, status.inside);
-  const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]);
+  const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]), [ix, setIx] = useState<ResidenceInteraction | null>(null);
   const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
   // Room discovery and the guided tour (game/place-interactions): practice progress kept on this device.
-  const place = usePlaceDiscovery(r.concept, r.name, status, rooms);
+  const at = status.x === undefined || status.z === undefined ? undefined : {x: status.x, z: status.z};
+  const place = usePlaceDiscovery(r.concept, r.name, status, rooms, at);
+  const here = rooms.find((x) => x.name === status.room && x.level === status.level) ?? null, insight = roomInsight(here), note = insight ? fieldNote(insight.topic) : null;
+  const ways = useMemo(() => (ix ? doorways(ix) : []), [ix]);
+  const out = ix && status.inside ? waysOut(ix, {level: status.level, x: at?.x ?? 0, z: at?.z ?? 0})[0] ?? null : null;
+  const left = place.summary.total - place.summary.found;
   // Rooms come from the GLB's own interaction node, so the buttons always match what can be walked.
   const btn = 'min-h-11 rounded-xl border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   // On a phone the viewer opens below the collection header, with its walk pad off the bottom of the screen:
@@ -81,7 +94,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   useEffect(() => { const el = viewer.current; if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({block: 'end'}); }, [r.concept]);
   return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
     <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
-      <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms}/>
+      <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/>
       <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
         <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
         <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
@@ -100,8 +113,19 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         <p data-testid="place-progress" aria-live="polite" className="mt-1 text-xs text-[#eacc88]">{place.line}</p>
         {place.next && <button type="button" data-testid="place-next-room" className={btn + ' mt-2 w-full border-[#eacc88]/60'} onClick={() => send('room', place.next!)}>Guided tour: next room, {place.next.name}</button>}
         <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={() => send('room', room)}>{room.name}<span className="block text-[11px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
-        <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.</p>
+        <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.{left > 1 ? ` The guided tour has ${left} rooms left.` : ''}</p>
       </div>
+      {insight && <section aria-label="About this room" aria-live="polite" data-testid="room-insight" className="rounded-xl border border-[#3fd0c0]/40 bg-[#0b2a25] p-3">
+        <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{here!.name} · design idea</p>
+        <h3 className="font-serif text-lg leading-tight">{insight.theme}</h3>
+        <p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{insight.text}</p>
+        {note && <p className="mt-2 text-xs text-[#eacc88]">Field note: {note.title}. Unlocked in your journey by the “{note.lesson}” lesson in the Sanctuary.</p>}
+        <p className="mt-1 text-[11px] text-[#9fc9bf]">A general design idea behind this concept, not a measured result.</p>
+      </section>}
+      {ways.length > 0 && <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Ways in and out</h3>
+        {out && <button type="button" data-testid="place-way-out" className={btn + ' mt-2 w-full border-[#3fd0c0]/60'} onClick={() => send('room', doorwayGoal(out))}>Nearest way out: {out.label}</button>}
+        <ul className="mt-2 space-y-1 text-xs text-[#cfe9e2]" data-testid="place-doorways">{ways.map((w) => <li key={w.name} className="flex items-center justify-between gap-2"><span>{w.label}{w.level ? ' · upper level' : ''}</span><span className="shrink-0 text-[#9fc9bf]">{w.moves ? 'door' : 'open threshold'}</span></li>)}</ul>
+      </div>}
       <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Materials</h3>
         <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">{(r.materials ?? []).map((m) => <li key={m.key} className="flex items-center gap-2"><span className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-white/30" style={{background: m.hex}} aria-hidden/>{m.name}</li>)}</ul>
       </div>
