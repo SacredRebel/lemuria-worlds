@@ -38,6 +38,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
     - The leaves closed behind the traveller.
     - The save `playground:place-progress:v1:guest` held both rooms.
     - 0 page errors.
+- **CI, run [50426310530](https://github.com/SacredRebel/lemuria-worlds/actions/runs/50426310530) on `a253901`: `ci` green, `media` green** (`production` runs on main only). That covers the public-repo guard, assets, typecheck, 68 test files, build and lint (0 errors). It also covers Founders Collection and village acceptance with the new door and room assertions, browser acceptance on desktop and at 390 px (journey `chapters: 8`, `errors: []`), XR (emulated) and phone input.
 - **Not done:** the merge (Paul), real phones and headsets, and the L09 village wave hold (suggested in L58-B).
 
 ## 2026-12-18 — L58-B on `worlds/L58-B-hud-journey-stabilization` (no PR opened yet): world HUD, journey objective and phone gate restored (Worlds lane → Paul, Mark, L01, L03, L04, L09)
