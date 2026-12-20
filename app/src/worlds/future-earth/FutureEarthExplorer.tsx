@@ -10,9 +10,10 @@ import {relatedMissionTitles} from '../../game/masterplan-links';
 import {TerrainImportPanel} from '../seven-worlds/TerrainImportPanel';
 import {SpatialPilotPanel} from '../../game/SpatialPilotPanel';
 import {GlobalWorldWalk} from './GlobalWorldWalk';
+import {masterplanPhase} from '../../game/twin-transition';
 export function FutureEarthExplorer(){
  const [params,setParams]=useSearchParams();const location=useLocation();const raw=params.get('region');const region=isRegion(raw)?raw:'north-america';const data=regions.find(r=>r.id===region)!;
- const flagship=location.pathname==='/worlds/black-mountain'||(region==='north-america'&&params.get('world')==='black-mountain');const [phase,setPhase]=useState(1),[visited,setVisited]=useState<string[]>([]),[selection,setSelection]=useState<string|null>(null);const [layer,setLayer]=useState<'present'|'future'>('future');
+ const flagship=location.pathname==='/worlds/black-mountain'||(region==='north-america'&&params.get('world')==='black-mountain');const [phase,setPhase]=useState(()=>(flagship&&masterplanPhase(location.search))||1),[visited,setVisited]=useState<string[]>([]),[selection,setSelection]=useState<string|null>(null);const [layer,setLayer]=useState<'present'|'future'>('future');
  const {nodes,status}=useNodeCatalog();const portals=portalsFor(region,flagship,phase);const selected=portals.find(p=>p.id===selection);
  const local=nodes.filter(n=>n.region===region&&n.node_type!=='internal');const count=portals.filter(p=>visited.includes(visitKey(region,flagship,p.id))).length;
  function discover(p:Portal){setSelection(p.id);const k=visitKey(region,flagship,p.id);setVisited(v=>v.includes(k)?v:[...v,k])}
