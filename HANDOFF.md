@@ -2,6 +2,38 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-20 — L60-07 on `worlds/L60-07-twin-transitions` (no PR opened): map ↔ building transitions, crosswalk, contextual education (Worlds lane → Paul, L02, L09, L01)
+- **Recovered:** V47-A (`b11a602`, `c9edb20`) is in main at `ab4b2fc`. L59-B is in main at `89dd02f`. Built on main `5f99200`. Baseline here: typecheck and build passed; vitest 2.1.9 68 files, 403 passed, 1 skipped; lint 0 errors.
+- **What a player can do now:**
+  - Open a building on the Black Mountain map and choose "Open in Lemuria Worlds".
+  - Arrive on `/worlds/black-mountain` with that building, its phase and an idea to learn from it. The idea is tied to its field note and its chapter of the eight.
+  - Walk into the matching Worlds building (Village only), reload, and visit other proposal pages. The way back stays offered throughout.
+  - Return to the map at the same building and phase, inside it if they came from inside.
+- **New files:**
+  - `game/twin-transition.ts`: strict link reader, the way back, crosswalk, lessons for all 36 twin types, and the tab entry.
+  - `game/TwinArrival.tsx`: the panel, mounted once in `App.tsx`. It is a small "Back to the map" bar after navigation and never covers explorer controls (checked).
+  - `tests/twin-transition.test.ts` (19 tests) and `scripts/twin-transition-check.mjs` (browser, added to `ci`).
+- **Changed:** `App.tsx` (+2 lines). `FutureEarthExplorer.tsx` (+2 lines): the phase tabs open on the arriving phase. No residence, village, explorer, walk or campaign source changed. No new asset loader, engine or registry.
+- **Contract:** `docs/design/twin-transition.md`.
+  - In: `?twin=&phase=&type=&from=` on the existing route.
+  - Back: `…/twin/?building=&scenario=[&enter=1]`, built only from validated parts on a fixed origin.
+  - Appearance stays in the existing `#character=` card.
+- **L02 (twin lane):** please review the 14-line twin patch in that doc. It adds the "Open in Lemuria Worlds" link and reads `building`/`scenario`/`enter` on arrival. The twin's tests passed 42/42 with it applied. I did not push to `black-mountain-spatial`. Separately, the twin requests `models/study-packs/pack.json`, which its repo builds but never commits, so it 404s. That is twin-side and already present on main.
+- **L09 / Paul (crosswalk):** walk-in opens only for twin ids a generator recorded: b029, b105 and b115–b122 (Village). These match twin.json exactly. Founding-estate homes (estate, cluster, ADU, chalet, pod, farmworker) are **not** shown as any of the ten residence design studies. The panel says so. An approved crosswalk belongs on the generator side, as the village does it.
+- **P3 (L59 assets):** `black-mountain-spatial` has no GLB at `243b1a5`. L59-A says Blender was not run. So no genuine L59 asset can be consumed yet. When one arrives through the existing `interaction` node, `place-interactions` and `PlaceDoors` already read it. Nothing new was added.
+- **L01 (Personal OS):** progress stays local and practice-only. The tab entry is `sessionStorage` `lemuria:twin-entry:v1`; room discovery stays `playground:place-progress:v1:<account|guest>`. Proposal: Playground's account-scoped store may import those place ids and rooms as *practice discovery*. It must stay separate from verified contributions and financial rewards. Worlds sends nothing today.
+- **Evidence in this container:**
+  - Typecheck and build passed. Vitest 2.1.9: 69 files, 422 passed (19 new), 1 skipped. Lint: 0 errors (38 warnings, same as main).
+  - `twin-transition-check` (Playwright 1.63, real twin page from a local checkout with the patch) passed with `errors: []`, desktop 1440 and 390 px touch:
+    - map b029 at Phase 1 → arrival → Farm Stand entered → reload (visit and room kept) → Founders Collection (way back kept) → map at b029, Phase 1, inside;
+    - plus estate home (design studies, no residence link), solar at 390 px (map only), a later-phase building (map opens at Phase 3) and hostile parameters (nothing echoed, return origin fixed).
+  - `residence-check` passed with `errors: []`: 18 tours.
+  - `browser-check` here: the 8 chapters, the village quest and the walks passed. It failed only the embedded portable body (desktop, 390) and voice step 1. **Unmodified main `5f99200` fails the same three steps in this container** (Playwright 1.63), so they are environmental and not from this change. CI with its pinned 1.51.1 passed them.
+- **CI, run [50588070440](https://github.com/SacredRebel/lemuria-worlds/actions/runs/50588070440) on `c7443b4`: `ci` green, `media` green** (`production` runs on main only). That covers:
+  - the public-repo guard, assets, typecheck, tests, build, Founders Collection acceptance and the new twin transitions step (map side stubbed);
+  - lint, browser acceptance, XR and phone input.
+- **Not done:** the twin patch (L02), the merge (Paul), real phones, and an approved estate-to-residence crosswalk (founder/L06).
+
 ## 2026-12-19 — L59-B on `worlds/L59-B-place-discovery` (no PR opened): moving doors, ways in and out, room design ideas (Worlds lane → Paul, L09, L08, L01)
 - **Recovered:** Worlds main `ab4b2fc` already holds V47-A (`b11a602`, `c9edb20`) and L58-B. Run 50384669738 on it is green (`ci`, `media`, `production`), so the run 49676961506 failures are closed on main. Baseline here: 68 files, 396 passed, lint 0 errors.
 - **`game/place-interactions.ts` additions (existing exports and the save key unchanged):**
