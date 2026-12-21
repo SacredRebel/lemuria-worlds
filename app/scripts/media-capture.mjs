@@ -136,7 +136,7 @@ try {
     const page = await fresh.newPage();
     await page.goto(base + '/portal', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByRole('textbox', {name: 'Starter character name'}).fill('Synthetic explorer');
-    await page.getByRole('button', {name: 'Enter Lemuria', exact: true}).click({timeout: 60000});
+    await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
     await page.waitForFunction(() => !!document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar, null, {timeout: 60000});
     await page.waitForTimeout(1500);
     await still(page, 'desktop-portal-full-hud', {route: '/portal', viewport: '1440x810', shows: 'World Portal, full HUD'});

@@ -25,7 +25,7 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   await page.route(host+'/**',r=>r.fulfill({contentType:'text/html',body:html(base+'/portal#character='+fragment)}));
   await page.goto(host);const frame=await (await page.getByTitle('Worlds').elementHandle()).contentFrame();assert.ok(frame);
   await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
-  await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click();
+  await frame.getByRole('button',{name:'Start Game',exact:true}).click();
   const canvas=frame.locator('.world-hud-canvas canvas');
   await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilotOf(body),{timeout:210000});
   const coords=()=>canvas.evaluate(c=>[Number(c.dataset.renderedX),Number(c.dataset.renderedZ)]);

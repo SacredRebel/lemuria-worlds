@@ -269,7 +269,7 @@ try {
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
         await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
-        await frame.getByRole('button',{name:'Enter Lemuria',exact:true}).click({timeout:60000});
+        await frame.getByRole('button',{name:'Start Game',exact:true}).click({timeout:60000});
         const pilot=body+'-pilot.glb';
         await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilot,{timeout:210000});
         await observeClip(frame,pilot,'Idle');
@@ -324,7 +324,7 @@ try {
     if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
       portalPage = await open(context, '/portal', tag + ' flagship HUD', portalErrors);
       await portalPage.getByText('Having trouble? Use a simple character').click();await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
-      await portalPage.getByRole('button', {name:'Enter Lemuria', exact:true}).click({timeout:60000});
+      await portalPage.getByRole('button', {name:'Start Game', exact:true}).click({timeout:60000});
       const canvas = await observeAvatar(portalPage, 'lemurian-linen-feminine.glb');
       const mountedCanvas = await canvas.elementHandle();
       const stage = portalPage.locator('.immersive-world');
@@ -363,7 +363,7 @@ try {
       assert.equal(await stage.getAttribute('data-hud'),'full');
       await portalPage.getByRole('button',{name:'Exit world',exact:true}).click();
       await portalPage.getByRole('heading',{name:'Choose your Higher Self'}).waitFor();
-      await portalPage.getByRole('button',{name:'Resume Journey',exact:true}).click({timeout:60000});
+      await portalPage.getByRole('button',{name:'Resume Game',exact:true}).click({timeout:60000});
       await observeAvatar(portalPage,'lemurian-linen-feminine.glb');
       assert.equal(await stage.getAttribute('data-hud'),'full');
       (results.portalHud??=[]).push({tag,dimensions,frameIntervalMedianMs:frameMs[Math.floor(frameMs.length/2)],frameIntervalP95Ms:frameMs[Math.floor(frameMs.length*.95)],softwareRendering:true,waterActivityProgressed:true});
@@ -425,7 +425,7 @@ try {
         await page.getByText('Having trouble? Use a simple character').click();
         await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
       }
-      await page.getByRole('button', {name: resume ? 'Resume Journey' : 'Enter Lemuria', exact: true}).click({timeout: 60000});
+      await page.getByRole('button', {name: resume ? 'Resume Game' : 'Start Game', exact: true}).click({timeout: 60000});
       await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await quest().waitFor({timeout: 30000});
     }
@@ -589,7 +589,7 @@ try {
     try {
       m = await open(mobile, '/portal', 'mobile-390 journey', mobileErrors);
       await m.getByText('Having trouble? Use a simple character').click();await m.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
-      await m.getByRole('button', {name: 'Enter Lemuria', exact: true}).click({timeout: 60000});
+      await m.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
       await observeAvatar(m, 'lemurian-linen-feminine.glb');
       const card = m.getByRole('region', {name: 'Current journey objective'});
       await card.waitFor();

@@ -1,11 +1,11 @@
-// L61-07 browser acceptance: the first-time journey through Start Game, at desktop width and at 390 px with touch.
-// Open /portal → Start Game panel → choose a destination (Village) and arrive → return → choose the Sanctuary and
+// L61-07 browser acceptance: the first-time journey through Start Game, at 1440x900 and at 375x812 with touch.
+// Open /portal → one Start Game button in view (six destinations folded under "Choose another place") → choose Village in the fold and arrive → return → choose the Sanctuary and
 // enter → learn movement and camera → compass points to the objective → world map (M) → walk to a plot → plant
 // and water it (first activity) → saved → reload → Resume. Synthetic guest only; nothing leaves the browser.
 // Usage (after `npm run assets && npm run build`): node scripts/start-game-check.mjs
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
-import {extname, join, normalize} from 'node:path';
+import {extname, join, normalize, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -18,7 +18,7 @@ const port = 4177, base = 'http://localhost:' + port;
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let file = normalize(join(dist, path));
-  if (!file.startsWith(dist + '/') || !existsSync(file) || statSync(file).isDirectory()) {
+  if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) {
     if (extname(path)) { res.writeHead(404); res.end('Missing asset'); return; }
     file = join(dist, 'index.html');
   }
@@ -26,11 +26,11 @@ const server = createServer((req, res) => {
 }).listen(port);
 
 const results = {base, runs: [], errors: []};
-const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const position = async (page) => { const t = await page.locator('[aria-label="Portal position"]').first().textContent(); const m = t.match(/position (-?[\d.]+), (-?[\d.]+)/); return {x: +m[1], z: +m[2]}; };
 const key = async (page, k, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await page.waitForTimeout(280); } };
 
-for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag: 'phone-390', viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true}]) {
+for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag: 'phone-375', viewport: {width: 375, height: 812}, hasTouch: true, isMobile: true}]) {
   const errors = [], steps = [];
   const context = await browser.newContext({viewport: run.viewport, hasTouch: !!run.hasTouch, isMobile: !!run.isMobile, deviceScaleFactor: 1});
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.fulfill({status: 200, contentType: 'text/css', body: ''}));
@@ -40,33 +40,55 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   const step = async (name, fn) => { try { await fn(); steps.push(name); } catch (e) { errors.push(run.tag + ' ' + name + ': ' + (e instanceof Error ? e.message.split('\n')[0] : String(e))); throw e; } };
   try {
     await step('open portal: Start Game panel, six destinations, new game', async () => {
-      await page.goto(base + '/portal', {waitUntil: 'domcontentloaded'});
+      await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'});
       const panel = page.getByRole('region', {name: 'Start Game'});
       await panel.waitFor({timeout: 60000});
-      assert.equal(await panel.getByRole('radio').count(), 6);
-      assert.ok(await panel.getByRole('radio', {name: /Central Lemurian Sanctuary/}).isChecked());
+      assert.equal(await panel.locator('input[type=radio]').count(), 6);
+      assert.ok(await panel.locator('input[type=radio]').first().isChecked(), 'Sanctuary is the default');
+      // one main action, fully in view without scrolling; the other places are folded away
+      const main = panel.getByRole('button', {name: 'Start Game', exact: true});
+      const box = await main.boundingBox();
+      assert.ok(box && box.y >= 0 && box.y + box.height <= run.viewport.height, 'Start Game button not fully in view: ' + JSON.stringify(box));
+      assert.ok(box.height >= 44, 'tap target ' + box.height);
+      assert.equal(await panel.locator('details').evaluate((d) => d.open), false, 'fold should start closed');
+      assert.equal(await panel.locator('input[type=radio]').first().isVisible(), false);
+      assert.ok(await panel.getByTestId('choose-first').isVisible(), 'a new player without a character is told to choose one first');
+      assert.match(await panel.getByTestId('first-activity').textContent(), /Central Lemurian Sanctuary/);
+      assert.equal(await page.getByRole('button', {name: 'Enter Lemuria', exact: true}).isVisible(), false, 'Enter Lemuria belongs in the fold');
+      assert.ok(await page.getByRole('button', {name: 'Enter shared Lemuria'}).isVisible(), 'Enter shared Lemuria stays');
       assert.match(await panel.getByRole('status', {name: 'Save status'}).textContent(), /New game/);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(overflow <= 1, 'horizontal overflow ' + overflow);
+      await page.setViewportSize({width: 330, height: 740});
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1, 'overflow at 330');
+      await page.setViewportSize(run.viewport);
+      await page.screenshot({path: join(out, run.tag + '-new-player.png')});
+      await panel.getByText('Choose another place').click();
+      assert.equal(await panel.locator('details').evaluate((d) => d.open), true);
+      assert.match(await panel.textContent(), /Proposal: not surveyed, georeferenced, acquired or entitled/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1, 'overflow with the fold open');
       await panel.scrollIntoViewIfNeeded(); await panel.screenshot({path: join(out, run.tag + '-start-game.png')});
     });
     await step('choose Lemuria Village and arrive there', async () => {
       const panel = page.getByRole('region', {name: 'Start Game'});
       await panel.getByRole('radio', {name: /Lemuria Village/}).check();
       assert.match(await panel.getByTestId('first-activity').textContent(), /Farm Stand/);
-      await panel.getByRole('button', {name: 'Start Game'}).click();
+      await panel.getByRole('button', {name: 'Start Game', exact: true}).click();
       await page.waitForURL((u) => u.pathname === '/worlds/village', {timeout: 30000});
       const rec = JSON.parse(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest')));
       assert.equal(rec.destination, 'village');
     });
     await step('return: last destination remembered, choose the Sanctuary, Start Game enters the world', async () => {
-      await page.goto(base + '/portal', {waitUntil: 'domcontentloaded'});
+      await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'});
       const panel = page.getByRole('region', {name: 'Start Game'});
       await panel.waitFor({timeout: 60000});
       assert.match(await panel.getByRole('status', {name: 'Save status'}).textContent(), /Last played Lemuria Village/);
-      assert.ok(await panel.getByRole('radio', {name: /Lemuria Village/}).isChecked());
+      assert.match(await panel.getByTestId('resume-line').textContent(), /last played/i);
+      await page.screenshot({path: join(out, run.tag + '-returning-player.png')});
+      await panel.getByText('Choose another place').click();
+      assert.ok(await panel.getByRole('radio', {name: /Lemuria Village/}).isChecked(), 'last place is preselected');
       await panel.getByRole('radio', {name: /Central Lemurian Sanctuary/}).check();
-      await panel.getByRole('button', {name: 'Start Game'}).click({timeout: 60000});
+      await panel.getByRole('button', {name: 'Resume Game', exact: true}).click({timeout: 60000});
       await page.locator('.world-hud-canvas canvas').waitFor({timeout: 120000});
       await page.waitForURL((u) => u.searchParams.get('depth') === 'world');
       await page.getByTestId('compass').waitFor();
@@ -120,13 +142,13 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await page.screenshot({path: join(out, run.tag + '-first-activity.png')});
     });
     await step('reload and resume', async () => {
-      await page.goto(base + '/portal', {waitUntil: 'domcontentloaded'});
+      await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'});
       const panel = page.getByRole('region', {name: 'Start Game'});
       await panel.waitFor({timeout: 60000});
       assert.match(await panel.getByRole('status', {name: 'Save status'}).textContent(), /Last played Central Lemurian Sanctuary/);
       assert.match(await panel.getByTestId('resume-line').textContent(), /^Chapter \d · /);
-      await page.getByRole('button', {name: 'Resume Journey', exact: true}).waitFor({timeout: 60000});
-      await panel.getByRole('button', {name: 'Start Game'}).click({timeout: 60000});
+      await panel.getByRole('button', {name: 'Resume Game', exact: true}).waitFor({timeout: 60000});
+      await panel.getByRole('button', {name: 'Resume Game', exact: true}).click({timeout: 60000});
       await page.getByTestId('compass').waitFor({timeout: 120000});
       assert.doesNotMatch(await page.getByTestId('quest-title').textContent(), /Take your first steps|Interact with the world/);
     });

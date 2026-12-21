@@ -3,7 +3,14 @@
 Feature flag: on by default. Builds with `VITE_START_GAME=off` show neither the Start Game panel nor the in-world compass and map. Everything else stays as it was.
 
 ## The first-time journey (P0)
-Open `/portal` → sign in with Playground or play as a guest → choose a Higher Self (existing character panel) → **Start Game** → choose a destination → enter → learn movement and the camera (chapter 1) → explore with the compass and map → complete a first activity (plant and water a garden plot) → saved on this device → reload → resume.
+Open `/portal` → sign in with Playground or play as a guest → choose a Higher Self (existing character panel) → press the one main button, **Start Game** (**Resume Game** once a start record or saved journey exists) → enter → learn movement and the camera (chapter 1) → explore with the compass and map → complete a first activity (plant and water a garden plot) → saved on this device → reload → resume.
+
+## The arrival screen
+- One gold main button near the top: "Start Game" for a new player, "Resume Game" for a returning one. Without a character the panel first says "First, choose your character. Then press Start Game." with a "Choose your character" button.
+- One line under it: where it leads and the first activity (new), or the saved resume line and "last played" (returning). Saving is described as "on this device" only; account saving is not built here.
+- The six destinations sit in a closed fold, "Choose another place" (native details element, so open/closed is announced). Picking one changes the main button's target. Every title, summary, status and time is kept. The fold also holds a link to the Black Mountain proposal page and "Enter Lemuria" / "Resume Journey" (same as the Sanctuary start).
+- "Enter shared Lemuria" and "Advanced customization" stay below, as secondary controls.
+- The start record is written before leaving. Resume goes to that place.
 
 ## Destinations
 | id | Opens | Status shown |
@@ -11,11 +18,11 @@ Open `/portal` → sign in with Playground or play as a guest → choose a Highe
 | `sanctuary` | the World Portal world (`/portal?depth=world`), through the arrival screen's own entry, so the character is saved first | Concept world |
 | `village` | `/worlds/village` | Concept buildings; not built or approved |
 | `residences` | `/worlds/residences` | Design studies |
-| `black-mountain` | `/worlds/black-mountain` | Proposal: not surveyed, georeferenced, acquired or entitled |
+| `black-mountain` | the real 3D map, `TWIN_MAP_URL` from `src/game/twin-transition.ts` (a full page navigation, another site). The proposal page `/worlds/black-mountain` stays linked in the fold | Proposal: not surveyed, georeferenced, acquired or entitled |
 | `future-earth` | `/worlds/future-earth` | Concept and published projects |
 | `seven-worlds` | `/worlds` | Concept worlds |
 
-All of these are existing routes. No new engine, loader, registry or asset.
+All of these are existing routes or the existing twin address. No new engine, loader, registry or asset.
 
 ## Saved state (this device only)
 - `lemuria:start:v1:<account id|guest>`: `{"destination":"<id>","at":"<ISO time>"}`. Strictly validated on read, capped at 256 bytes. A bad record is ignored.
