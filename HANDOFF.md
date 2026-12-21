@@ -31,7 +31,10 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - `residence-check`: `errors: []`. `twin-transition-check`: `errors: []`.
   - `browser-check`: 8 chapters passed. It failed only the embedded portable body (desktop, 390) and voice step 1, the same three steps that fail on unmodified main in this container (see L60-07). CI's pinned 1.51.1 is the gate.
   - Screenshots, inspected: two map defects were fixed (overlapping plot labels, the dashboard bar covering the dialog at 390 px).
-- **CI:** run 50728893913 on `4b10b8c`: `media` green. `ci` passed typecheck, tests and build, then stopped at `playwright install --with-deps`: the runner's apt got a 403 from packages.microsoft.com (infrastructure). This lane cannot re-run jobs, so this handoff commit starts a fresh run.
+- **CI, run [50733352108](https://github.com/SacredRebel/lemuria-worlds/actions/runs/50733352108) on `03c86ba`: `ci` green, `media` green** (`production` runs on main only). That covers:
+  - the public-repo guard, assets, typecheck, tests, build, Founders Collection, twin transitions and the new **Start Game first-time journey** step;
+  - lint, browser acceptance (journey, embedded portable body and voice included, at pinned 1.51.1), XR and phone input.
+  - The earlier run 50728893913 on `4b10b8c` stopped at `playwright install --with-deps`: the runner's apt got a 403 from packages.microsoft.com (infrastructure). It ran no gameplay step.
 - **Not done:** P3 location and globe missions, P4 online moderation tests (BLOCKERS P7), the L01 import, real phones, and the merge (Paul).
 
 ## 2026-12-20 — L60-07 on `worlds/L60-07-twin-transitions` (no PR opened): map ↔ building transitions, crosswalk, contextual education (Worlds lane → Paul, L02, L09, L01)
