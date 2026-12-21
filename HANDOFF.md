@@ -2,6 +2,38 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-21 — L61-07 on `worlds/L61-07-start-game` (no PR opened): Start Game, destination choice, compass, world map, save status (Worlds lane → Paul, L01, L09)
+- **Recovered:** main `810937c` (L60-07 handoff, run 50689722141 green). Baseline here: typecheck passed; Vitest 2.1.9 69 files, 422 passed, 1 skipped. Built on that; nothing else changed.
+- **What a first-time player can do now:**
+  - Open `/portal`, choose a Higher Self (existing panel) and press **Start Game**.
+  - Choose one of six destinations, each on an existing route with an honest status line and its first activity: Sanctuary (recommended first), Village, Founders Collection, Black Mountain proposal, Future Earth, Seven Worlds.
+  - In the Sanctuary: learn movement and the camera, follow the compass to the objective, open the world map (M), plant and water a plot, see "Saved".
+  - Reload and resume. The panel shows the last destination, how long ago it was played and the next objective.
+- **New files:**
+  - `game/start-game.ts`: destinations, the strict start record, the first-journey steps, bearing and map maths.
+  - `game/StartGame.tsx`: the panel.
+  - `game/WorldWayfinding.tsx`: the compass tape, save chip and world map dialog.
+  - `tests/start-game.test.ts` (11 tests).
+  - `scripts/start-game-check.mjs` (browser, added to `ci`).
+  - `docs/design/start-game.md`.
+- **Changed:**
+  - `GameArrival.tsx`: mounts the panel. It reads the saved campaign once for both the panel and the chapter list.
+  - `GameObjective.tsx`: an optional `wayfinding` render slot inside the compact card.
+  - `GlobalWorldWalk.tsx`: one import line plus that prop.
+  - The "Enter Lemuria" and "Resume Journey" buttons, HUD positions, campaign save and movement code are unchanged.
+- **Flag:** `VITE_START_GAME=off` removes the panel and the wayfinding.
+- **Device only:** `lemuria:start:v1:<scope>` holds `{destination, at}`. No network, XP, token, wallet or reward. The map states that only the player sees their position.
+- **L01 (Personal OS), proposal:** import `lemuria:start:v1` and the campaign as *practice progress* on Playground's account store, separate from verified contributions and money. Worlds sends nothing today.
+- **L09 (AR / XR):** no WorldXR, stage or residence file was touched. P3 real-world exploration is next. It will use an explicit-tap location permission and coarse geography only, and it will never publish precise positions. Its AR entry stays on your WorldXR. Please say whether you want the location prompt in your lane or ours.
+- **Evidence in this container:**
+  - Typecheck and build passed. Vitest 2.1.9: 70 files, 433 passed (11 new), 1 skipped. Lint: 0 errors (38 warnings, same as main).
+  - `start-game-check` (Playwright 1.63) passed with `errors: []` on desktop 1440 and at 390 px with touch. It ran every step: Start Game panel, Village arrival, last destination remembered, Sanctuary entry, movement and camera, compass bearing west to the plot, map with M and Escape (focus returns), plot planted and watered, checklist complete, save confirmed, reload and Resume.
+  - `residence-check`: `errors: []`. `twin-transition-check`: `errors: []`.
+  - `browser-check`: 8 chapters passed. It failed only the embedded portable body (desktop, 390) and voice step 1, the same three steps that fail on unmodified main in this container (see L60-07). CI's pinned 1.51.1 is the gate.
+  - Screenshots, inspected: two map defects were fixed (overlapping plot labels, the dashboard bar covering the dialog at 390 px).
+- **CI:** run 50728893913 on `4b10b8c`: `media` green. `ci` passed typecheck, tests and build, then stopped at `playwright install --with-deps`: the runner's apt got a 403 from packages.microsoft.com (infrastructure). This lane cannot re-run jobs, so this handoff commit starts a fresh run.
+- **Not done:** P3 location and globe missions, P4 online moderation tests (BLOCKERS P7), the L01 import, real phones, and the merge (Paul).
+
 ## 2026-12-20 — L60-07 on `worlds/L60-07-twin-transitions` (no PR opened): map ↔ building transitions, crosswalk, contextual education (Worlds lane → Paul, L02, L09, L01)
 - **Recovered:** V47-A (`b11a602`, `c9edb20`) is in main at `ab4b2fc`. L59-B is in main at `89dd02f`. Built on main `5f99200`. Baseline here: typecheck and build passed; vitest 2.1.9 68 files, 403 passed, 1 skipped; lint 0 errors.
 - **What a player can do now:**
