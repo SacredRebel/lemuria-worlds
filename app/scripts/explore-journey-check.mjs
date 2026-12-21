@@ -12,6 +12,8 @@ try{
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+ // Settings and practice open as sheets over the walk.
+ const sheet=async(id,open=true)=>{const tab=p.locator(`[aria-controls="sheet-${id}"]`);if((await tab.getAttribute('aria-expanded')==='true')!==open)await tab.click()};
  const button=name=>p.getByRole('button',{name,exact:true});
  await p.addInitScript(()=>{
   window.locations=0;
@@ -26,7 +28,9 @@ try{
  const body=await scene.getAttribute('data-rendered-avatar');
  await p.getByLabel('Walk to',{exact:false}).first().selectOption({index:1});
  await p.getByLabel('First person').check();
+ await sheet('comfort');
  await p.getByLabel('Reduced motion').check();
+ await sheet('comfort',false);
  await p.getByLabel('Crouch').check();
  await scene.scrollIntoViewIfNeeded();
  await p.waitForTimeout(1200);
@@ -50,11 +54,13 @@ try{
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await p.getByTestId('explorer-gait').filter({hasText:'Standing'}).waitFor();
  console.log('Two simultaneous touch pointers and release passed');
+ await sheet('journey');
  await p.getByText(/Garden observation/).click();
  await button('Explore remotely').click();
  await button('Planted soil').click();
  await p.getByText(/Practice complete/).first().waitFor();
  assert.equal(await p.evaluate(()=>window.locations),0);
+ await sheet('journey',false);
  await button('Visit village buildings').click();
  await p.getByTestId('village-card-farm-stand').click();
  await button('Enter').click();

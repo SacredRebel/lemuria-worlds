@@ -27,6 +27,7 @@ try{
   p.on('pageerror',e=>errors.push(e.message));
   p.setDefaultTimeout(60000);
   await p.goto((process.env.BASE||'http://localhost:4173')+'/sanctuary');
+  await p.locator('[aria-controls="sheet-circle"]').click();
   await button(p,'Meet travelers at the Community Circle').click();
   await button(panel(p),'Join local social preview').click();
   await button(panel(p),'People').click();

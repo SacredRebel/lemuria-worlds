@@ -120,12 +120,16 @@ The world fills the screen. Everything else opens over it.
 |---|---|
 | Title, "World 01 · concept preview", text | Sanctuary › Journey |
 | The world, movement pad, Run, Orbit view, Return to arrival, name, gait, portals found | on the world |
-| Village actions: guide, sit, meditate, walk to select, go, wave, heart greeting | Sanctuary › Journey |
+| Village actions: guide, sit, meditate, walk to select, go, wave, heart greeting | Sanctuary, the action row over the walk |
 | Journey · Discovery: 4 districts, Guide me | Sanctuary › Journey |
 | Near-portal missions, each portal's missions, practice note, evolution | Sanctuary › Journey |
-| Community Circle: gathering, controls | Sanctuary › Circle |
-| Village guide (`#village-guide`, `?district=`), stewardship | Sanctuary › Village |
-| Comfort controls | Sanctuary › Comfort |
+| Community Circle: gathering, controls | Sanctuary › Community Circle |
+| Village guide (`#village-guide`, `?district=`) | Sanctuary › Village guide |
+| Stewardship | Sanctuary › Journey |
+| Comfort controls | Sanctuary › Controls & comfort |
+| From `worlds/l61-09`: Explore controls, First person, Crouch, Visit village buildings | Sanctuary, the action row over the walk |
+| From `worlds/l61-09`: keys, turn speed, reduced motion | Sanctuary › Controls & comfort |
+| From `worlds/l61-09`: garden observation and practice | Sanctuary › Journey |
 | AR scale and rotation, headset, export tabletop, download, edit assets, Quick Look, safety text (`#sanctuary-xr`) | Sanctuary › AR / VR |
 | Links to My look, portal, worlds, Black Mountain, residences, community, Asset Studio, spatial | Sanctuary › Links |
 

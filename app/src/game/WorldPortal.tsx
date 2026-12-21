@@ -86,7 +86,7 @@ export default function WorldPortal(){
  // The world opens with its own interface, so data-hud="full" is what the player sees: objective, movement, Interact,
  // HUD modes and Exit. "World controls" folds the duplicated chrome into the quiet view; the objective always stays.
  const [controls,setControls]=useState(true),[scenery,setScenery]=useState(false);
- const {pathname,key:step}=useLocation(),navigate=useNavigate(),outlet=useOutlet(),depth=useSearchParams()[0].get('depth');
+ const {pathname,hash,key:step}=useLocation(),navigate=useNavigate(),outlet=useOutlet(),depth=useSearchParams()[0].get('depth');
  const at=placeFor(pathname),wanted=!at&&(depth==='world'||depth==='portal');
  const playing=wanted&&entered,arrival=wanted&&!entered,home=!at&&!wanted;
  const covered=!!at&&at.size!=='side';
@@ -95,6 +95,10 @@ export default function WorldPortal(){
  const visitor=useRef(uid);
  useEffect(()=>{if(visitor.current===uid)return;visitor.current=uid;setEntered(false);setMode('solo')},[uid]);
  useEffect(()=>handToOuterGame(navigate),[navigate]);
+ // Playground's Play hands over /portal#character=…: that player came to play, so it opens the start card as it always did.
+ // Waits until the character card has been taken off the address, so the two replacements never race.
+ const [handedOver]=useState(()=>pathname==='/portal'&&hash.startsWith('#character=')),moved=useRef(false);
+ useEffect(()=>{if(!handedOver||moved.current||hash||pathname!=='/portal'||depth)return;moved.current=true;navigate('/portal?depth=portal',{replace:true})},[handedOver,hash,pathname,depth,navigate]);
  // Words and buttons first; the scenery and the game's code follow, so Start Game finds them already here.
  useEffect(()=>{const t=window.setTimeout(()=>{setScenery(true);void loadWorld()},350);return()=>window.clearTimeout(t)},[]);
 
