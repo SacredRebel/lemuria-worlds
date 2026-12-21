@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, InstancedMesh, Object3D, type Mesh } from 'three';
+import { CourtyardLanterns } from './CourtyardDetails';
 import { sanctuaryBasin } from './sanctuary-movement';
 
 const paving = Array.from({ length: 48 }, (_, i) => ({
@@ -70,12 +71,12 @@ export function SanctuaryCourtyard({ reducedMotion, natural = false }: { reduced
         <circleGeometry args={[0.9, 40]} />
         <meshStandardMaterial color="#3e8e82" roughness={0.24} metalness={0.18} />
       </mesh>}
-      <mesh ref={ripple} position={[0, 0.294, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {!natural && <mesh ref={ripple} position={[0, 0.294, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.52, 0.54, 40]} />
         <meshBasicMaterial color="#9dc9b7" transparent opacity={0.65} />
-      </mesh>
+      </mesh>}
     </group>
-    {[-1, 1].map(side => [-2.2, 1.2].map(z =>
+    {natural ? <CourtyardLanterns /> : [-1, 1].map(side => [-2.2, 1.2].map(z =>
       <group key={side + ':' + z} position={[side * 2.3, 0, z]}>
         <mesh position={[0, 0.23, 0]}>
           <cylinderGeometry args={[0.13, 0.21, 0.46, 8]} />

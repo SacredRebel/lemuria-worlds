@@ -28,6 +28,21 @@ export const solidColliders:Collider[]=[
  {kind:'box',x:-6.1,z:5.75,w:1.4,d:.5},
  ...[0,2.1,4.2].map(a=>({kind:'circle' as const,x:6.1+Math.cos(a)*.85,z:5.6+Math.sin(a)*.85,r:.2})),
 ];
+/** Low, wide things the camera can look over. */
+export const lowObjects=[{x:sanctuaryBasin.x,z:sanctuaryBasin.z,r:1.2},{x:6.3,z:-2.6,r:1.1}];
+/** Share of the camera arm (0..1) that keeps a low object between player and camera below the picture instead of cut by its lower edge.
+ *  `reach` is how far ahead of the camera the visible ground starts. */
+export function armPastLowObjects(p:Point,offset:Point,reach:number,objects:readonly {x:number;z:number;r:number}[]=lowObjects):number{
+ const arm=Math.hypot(offset.x,offset.z);if(!arm||!(reach>0))return 1;
+ let best=arm;const ux=offset.x/arm,uz=offset.z/arm;
+ for(const o of objects){
+  const along=(o.x-p.x)*ux+(o.z-p.z)*uz,side=Math.abs((o.x-p.x)*uz-(o.z-p.z)*ux),near=along-o.r;
+  // Beside it, in front of it, or far enough back to see all of it.
+  if(side>o.r+.4||near<=0||arm-reach>=along+o.r)continue;
+  const want=near+reach;if(want>=arm*.62)best=Math.min(best,want);
+ }
+ return best/arm;
+}
 const inBox=(p:Point,x:number,z:number,w:number,d:number)=>Math.abs(p.x-x)<w/2&&Math.abs(p.z-z)<d/2;
 /** Height of the surface underfoot, so feet stand on steps, discs and beds instead of inside them. */
 export function groundHeight(p:Point):number{

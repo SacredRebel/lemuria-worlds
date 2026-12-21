@@ -27,10 +27,13 @@ export function toPaving(x:number,z:number){
  }
  return d;
 }
-export type Placed={x:number;y:number;z:number;s:number;turn:number;tone:number};
-export const trees:Placed[]=Array.from({length:28},(_,i)=>{const a=i*2.3999632297,x=Math.cos(a)*13.8,far=Math.sin(a)*11.7,z=pondDistance(x,far)<1.25?far-7:far;return {x,z,y:landHeight(x,z),s:.72+.42*(.5+.5*Math.sin(i*1.71)),turn:i*1.7,tone:(i*.618)%1}});
+export type Placed={x:number;y:number;z:number;s:number;turn:number;tone:number;/** Radians off upright. */lean?:number};
+/** Broad crown, low spreading crown, slim cypress. */
+export type TreeKind=0|1|2;
+// Where trees, bushes, far trees and stones stand. A better model only needs these lists, nothing else in the scene.
+export const trees:(Placed&{kind:TreeKind})[]=Array.from({length:28},(_,i)=>{const a=i*2.3999632297,x=Math.cos(a)*13.8,far=Math.sin(a)*11.7,z=pondDistance(x,far)<1.25?far-7:far;return {x,z,y:landHeight(x,z),s:.72+.42*(.5+.5*Math.sin(i*1.71)),turn:i*1.7,tone:(i*.618)%1,lean:Math.sin(i*2.3)*.07,kind:([0,1,0,2,1] as const)[i%5]}});
 /** Tree trunks and low crowns the camera should not pass through. */
-export const courtyardOccluders:Collider[]=trees.map(t=>({kind:'circle',x:t.x,z:t.z,r:1.25*t.s}));
+export const courtyardOccluders:Collider[]=trees.map(t=>({kind:'circle',x:t.x,z:t.z,r:(t.kind===2?.55:1.25)*t.s}));
 export const bushes:Placed[]=Array.from({length:96},(_,i)=>{const a=i*2.399963,r=9.4+(i%9)*.42,x=Math.cos(a)*r,wet=Math.sin(a)*r,z=pondDistance(x,wet)<1.1?wet*.82:wet;return {x,z,y:landHeight(x,z),s:.3+(i%7)*.11,turn:i,tone:(i*.41)%1}});
 export const farTrees:Placed[]=(()=>{const r=dice(7),out:Placed[]=[];for(let i=0;i<170;i++){const a=i/170*Math.PI*2+r()*.05,d=27+r()*24,x=Math.cos(a)*d,z=Math.sin(a)*d;out.push({x,z,y:landHeight(x,z),s:1.15+r()*.95,turn:r()*6,tone:r()})}return out})();
 /** Flagstones in broken courses, kept wherever their centre lies on the paving. */
@@ -39,6 +42,12 @@ export const stones=(()=>{const r=dice(3),out:(Placed&{w:number;d:number})[]=[];
  return out})();
 /** True where a blade of grass would grow through something. */
 const taken=(p:Point)=>groundHeight(p)>.05||toPaving(p.x,p.z)<.03||solidColliders.some(c=>c.kind==='circle'?Math.hypot(p.x-c.x,p.z-c.z)<c.r+.18:Math.abs(p.x-c.x)<c.w/2+.05&&Math.abs(p.z-c.z)<c.d/2+.05);
+/** Splits a list into slices round the centre, so slices behind the camera are not drawn. */
+export function slices<T extends Point>(items:readonly T[],count:number):T[][]{
+ const out:T[][]=Array.from({length:count},()=>[]);
+ for(const p of items)out[Math.floor((Math.atan2(p.z,p.x)/(Math.PI*2)+1)*count)%count].push(p);
+ return out.filter(s=>s.length);
+}
 /** `count` tufts, thickest near where people walk. */
 export function grassTufts(count:number):Placed[]{
  const r=dice(11),out:Placed[]=[];

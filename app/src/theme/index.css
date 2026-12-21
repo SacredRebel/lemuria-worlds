@@ -195,9 +195,19 @@
 .world-hud-session{top:154px}
 .world-hud-mode{top:184px}
 .world-hud-portrait{display:none}
-.world-hud-map{top:154px}
-.world-hud-quest{top:262px;width:172px;font-size:12px}
-.immersive-world[data-hud="minimal"] .world-hud-quest{top:120px}
+.world-hud-map{top:154px;padding:4px}
+.world-hud-map svg{width:56px;height:50px}
+.world-hud-map p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* Same card in fewer rows: chapter, title, compass, then Journey, saved and Map on one line. */
+.world-hud-quest{top:220px;width:178px;padding:6px 8px;font-size:12px;display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;background:#102d28d9}
+.world-hud-quest>*{flex:1 0 100%}
+.world-hud-quest>div:not([data-testid]){flex:1 0 auto;order:1;gap:4px}
+.world-hud-quest button{padding-inline:6px;min-height:34px}
+.immersive-world[data-hud="minimal"] .world-hud-quest{top:80px}
+/* Steps under the left thumb, actions under the right, and the middle stays clear for the character. */
+.world-hud-movement{right:12px;justify-content:space-between;padding:0;border:0;background:none;box-shadow:none;pointer-events:none}
+.world-hud-movement button{pointer-events:auto;background-color:#102d28c7}
+.world-hud-movement button.bg-\[\#e3c689\]{background-color:#e3c689}
 .world-hud-controls,.world-hud-social{left:12px;right:12px;width:auto;top:auto;bottom:96px;max-height:52dvh}
 }
 @media(max-height:560px){

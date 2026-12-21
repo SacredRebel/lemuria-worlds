@@ -46,7 +46,7 @@ function Person({figure,gltf,player,solid}:{figure:Figure;gltf:GLTF;player:Mutab
   return()=>{made.mixer.stopAllAction();made.mixer.uncacheRoot(made.object);made.own.forEach(m=>m.dispose());made.tag.dispose();made.object.traverse(o=>{if(o instanceof THREE.SkinnedMesh)o.skeleton.dispose()})};
  },[made,figure]);
  const walking=useRef(false);
- useFrame((_,delta)=>{
+ useFrame(({camera},delta)=>{
   const g=group.current,p=player.current,s=plan.current;if(!g)return;const dt=Math.min(delta,.1);
   const near=Math.hypot(p.x-walker.x,p.z-walker.z);let x=0,z=0;
   if(figure.route.length>1){
@@ -61,7 +61,8 @@ function Person({figure,gltf,player,solid}:{figure:Figure;gltf:GLTF;player:Mutab
   const move=walker.speed>.12;
   if(move!==walking.current){walking.current=move;const [on,off]=move?[made.walk,made.rest]:[made.rest,made.walk];off?.fadeOut(.25);on?.reset().fadeIn(.25).play()}
   if(move&&made.stride>.2)made.walk?.setEffectiveTimeScale(walker.speed/made.stride);
-  made.mixer.update(dt);if(label.current)label.current.visible=near<3.6;
+  made.mixer.update(dt);// Beside the camera the tag shrinks instead of filling the picture.
+  if(label.current){label.current.visible=near<3.6;const k=Math.min(1,camera.position.distanceTo(g.position)/4.5);label.current.scale.set(.92*k,.2*k,1)}
  });
  return <group ref={group}><primitive object={made.object} dispose={null}/><sprite ref={label} position={[0,figure.clip==='meditation'?1.25:figure.height+.22,0]} scale={[.92,.2,1]} visible={false}><spriteMaterial map={made.tag} transparent depthWrite={false} toneMapped={false} fog={false}/></sprite></group>;
 }

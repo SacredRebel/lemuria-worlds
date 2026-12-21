@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {addStep,advance,BODY,cameraRelative,courtyardGatePlaces,groundHeight,quarterOf,resolve,restingMotion,solidColliders,trailBehind} from '../src/worlds/sanctuary/courtyard-motion';
+import {addStep,advance,armPastLowObjects,BODY,cameraRelative,courtyardGatePlaces,groundHeight,quarterOf,resolve,restingMotion,solidColliders,trailBehind} from '../src/worlds/sanctuary/courtyard-motion';
 import {grassTufts,landHeight,trees} from '../src/worlds/sanctuary/courtyard-land';
 import {plots} from '../src/game/garden-challenge';
 
@@ -49,5 +49,13 @@ describe('courtyard land',()=>{
   for(let x=-8;x<=8;x+=2)for(let z=-7;z<=7;z+=2)expect(Math.abs(landHeight(x,z))).toBeLessThan(.02);
   for(const p of [...trees,...grassTufts(500)])expect(p.y).toBeCloseTo(landHeight(p.x,p.z),6);
   for(const p of grassTufts(500))expect(groundHeight(p)).toBeLessThan(.05);
+ });
+ it('keeps the fountain out of the bottom of the picture without coming too close',()=>{
+  const basin=[{x:0,z:2.8,r:1.2}],back={x:0,z:4.3};
+  expect(armPastLowObjects({x:0,z:0},back,2,basin)*4.3).toBeCloseTo(3.6);
+  expect(armPastLowObjects({x:0,z:0},back,3,basin)).toBe(1);
+  expect(armPastLowObjects({x:4,z:0},back,2,basin)).toBe(1);
+  expect(armPastLowObjects({x:0,z:5},back,2,basin)).toBe(1);
+  expect(armPastLowObjects({x:0,z:1.5},back,2,basin)).toBe(1);
  });
 });

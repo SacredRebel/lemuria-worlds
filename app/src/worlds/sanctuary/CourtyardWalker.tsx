@@ -5,7 +5,7 @@ import {PerspectiveCamera,Vector3} from 'three';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import type {Collider,Point} from './sanctuary';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
-import {HOLD_MS,advance,cameraRelative,quarterOf,resolve,groundHeight,tallColliders,trailBehind,type Motion} from './courtyard-motion';
+import {armPastLowObjects,HOLD_MS,advance,cameraRelative,quarterOf,resolve,groundHeight,tallColliders,trailBehind,type Motion} from './courtyard-motion';
 import {courtyardOccluders,landHeight} from './courtyard-land';
 
 /** A direction being held: z -1 is forward. `until` ends it by itself (gamepad polls). `walking` once it counts as held, not tapped. */
@@ -47,7 +47,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
  // On an upright phone the button pad covers the lower edge, so the picture sits a little higher.
  useEffect(()=>{
   if(!(camera instanceof PerspectiveCamera)||size.width>=size.height)return;
-  camera.setViewOffset(size.width,size.height,0,size.height*.1,size.width,size.height);
+  camera.setViewOffset(size.width,size.height,0,size.height*.14,size.width,size.height);
   return()=>camera.clearViewOffset();
  },[camera,size]);
  // Before the character (priority 0), so body, clip and camera all use this frame's position.
@@ -72,7 +72,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
   // Camera: an orbit point behind the player, pulled in when a column, post or tree is in the way.
   const upright=size.width<size.height,shoulder=upright?.24:.42,back=(upright?5:4.3)+v.zoom,flat=Math.cos(v.pitch)*back;
   const sx=Math.cos(v.yaw)*shoulder,sz=-Math.sin(v.yaw)*shoulder,offset={x:Math.sin(v.yaw)*flat+sx,z:Math.cos(v.yaw)*flat+sz};
-  const free=Math.max(.24,cameraClearance(m,offset,blockers,.2));
+  const free=Math.max(.24,Math.min(cameraClearance(m,offset,blockers,.2),armPastLowObjects(m,offset,(LOOK_HEIGHT-.4+Math.sin(v.pitch)*back)/Math.max(.05,Math.tan(v.pitch+(upright?.52:.42))))));
   v.room=v.placed?v.room+(free-v.room)*(1-Math.exp(-(free<v.room?16:3)*dt)):free;
   const lift=m.y+LOOK_HEIGHT;
   aim.current.set(m.x+sx*v.room,lift,m.z+sz*v.room);

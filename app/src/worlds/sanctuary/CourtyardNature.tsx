@@ -3,23 +3,25 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,type MutableRefObject,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
-import {ridgeGeometry,worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
-import {bushes,dice,farTrees,grassTufts,landHeight,pond,stones,toPaving,trees,type Placed} from './courtyard-land';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
+import {bushes,dice,farTrees,grassTufts,landHeight,pond,slices,stones,toPaving,trees,type Placed,type TreeKind} from './courtyard-land';
 import {sanctuaryBasin} from './sanctuary-movement';
 import type {Point} from './sanctuary';
+import {TEMPLE} from './courtyard-motion';
 
 export type Detail='full'|'phone'|'saver';
 const golden=worldAtmosphere('lemurian-sanctuary','golden');
 const sunDirection=new THREE.Vector3(...golden.position).normalize();
 const SKY={horizon:'#fbdcb8',zenith:'#4f8bd0',sun:'#ffd9a4'};
-type Clock={value:number};
+export type Clock={value:number};
 
 function canvasTexture(size:number,paint:(c:CanvasRenderingContext2D,size:number)=>void,srgb=true){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const c=canvas.getContext('2d');if(c)paint(c,size);
  const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=4;return t;
 }
 /** Tileable cloudy noise, 0..1, from a few wrapped octaves. */
-function noiseField(size:number,cells:number,octaves:number,seed:number){
+export function noiseField(size:number,cells:number,octaves:number,seed:number){
  const out=new Float32Array(size*size);let total=0;
  for(let o=0,amp=1;o<octaves;o++,amp*=.5){
   const n=cells<<o,r=dice(seed+o),grid=Float32Array.from({length:n*n},r);total+=amp;
@@ -31,7 +33,7 @@ function noiseField(size:number,cells:number,octaves:number,seed:number){
  }
  return out.map(v=>v/total);
 }
-const greyTexture=(size:number,field:Float32Array,low=0,high=1)=>canvasTexture(size,c=>{const image=c.createImageData(size,size);field.forEach((v,i)=>{const g=Math.round(255*(low+(high-low)*v));image.data.set([g,g,g,255],i*4)});c.putImageData(image,0,0)},false);
+export const greyTexture=(size:number,field:Float32Array,low=0,high=1)=>canvasTexture(size,c=>{const image=c.createImageData(size,size);field.forEach((v,i)=>{const g=Math.round(255*(low+(high-low)*v));image.data.set([g,g,g,255],i*4)});c.putImageData(image,0,0)},false);
 /** Where the paving is, as a soft mask over the 20 m square around the centre. */
 const pavingMask=()=>canvasTexture(256,(c,size)=>{const image=c.createImageData(size,size);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const d=toPaving((x+.5)/size*20-10,(y+.5)/size*20-10),g=Math.round(255*Math.max(0,Math.min(1,.5-d/.5)));image.data.set([g,g,g,255],(y*size+x)*4)}c.putImageData(image,0,0)},false);
 const leafTexture=()=>canvasTexture(128,(c,size)=>{
@@ -53,10 +55,38 @@ function crownGeometry(cards:number,lobes:[number,number,number,number][],size:n
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));g.setIndex(index);return g;
 }
-function trunkGeometry(){
- const g=new THREE.CylinderGeometry(.09,.2,2.5,7,5);g.translate(0,1.2,0);const p=g.attributes.position;
- for(let i=0;i<p.count;i++){const y=p.getY(i),t=y/2.4;p.setX(i,p.getX(i)*(t<.08?1.5:1)+Math.sin(t*2.6)*.13);p.setZ(i,p.getZ(i)*(t<.08?1.5:1)+Math.sin(t*1.9)*.07)}
- g.computeVertexNormals();return g;
+type Lobe=[number,number,number,number];
+/** Leaf masses of each kind of tree: x, y, z, radius. */
+const LOBES:Record<TreeKind,Lobe[]>={
+ 0:[[0,3.2,0,.95],[1.05,2.75,.25,.7],[-.95,2.95,-.35,.76],[.2,2.6,-.95,.64],[-.3,2.65,.95,.66]],
+ 1:[[.55,2.15,.2,.76],[-.85,1.95,.1,.68],[1.35,2.4,-.25,.56],[-.1,2.5,-.5,.62],[-.15,1.95,.9,.52]],
+ 2:[[0,.75,0,.4],[0,1.45,0,.5],[0,2.2,0,.46],[0,2.95,0,.34],[0,3.55,0,.23],[0,4,0,.12]],
+};
+/** A trunk that bends a little, forking to every leaf mass. */
+function trunkGeometry(kind:TreeKind){
+ const fork=kind===1?.95:1.75,top=kind===2?3:fork,thick=kind===1?.23:.2,parts:THREE.BufferGeometry[]=[];
+ const bend=(y:number)=>new THREE.Vector3(Math.sin(y*1.3)*(kind===2?.02:.1),y,Math.sin(y*.9)*(kind===2?.01:.07));
+ const limb=(points:THREE.Vector3[],from:number,to:number,sides:number)=>{
+  const n=points.length,g=new THREE.CylinderGeometry(1,1,1,sides,n-1,true),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const row=Math.floor(i/(sides+1)),at=points[n-1-row],r=from+(to-from)*(1-row/(n-1));p.setXYZ(i,at.x+p.getX(i)*r,at.y,at.z+p.getZ(i)*r)}
+  g.computeVertexNormals();parts.push(g);
+ };
+ limb([bend(-.1),bend(.12),bend(top*.45),bend(top)],thick*1.5,thick*(kind===2?.25:.62),7);
+ if(kind!==2)for(const [x,y,z] of LOBES[kind]){const a=bend(top*.86),b=new THREE.Vector3(x,y,z);limb([a,a.clone().lerp(b,.5).add(new THREE.Vector3(x*.14,-.06,z*.14)),b],thick*.42,.03,5)}
+ const g=mergeGeometries(parts);parts.forEach(p=>p.dispose());return g;
+}
+/** Three rows of hills. The haze is painted in: the further the row, the paler and bluer, and pale at the foot. */
+function hillsGeometry(){
+ const n=96,position:number[]=[],color:number[]=[],index:number[]=[],foot=new THREE.Color('#e9cdb0'),c=new THREE.Color();
+ for(const [radius,height,phase,tint] of [[112,27,.7,'#b9bdcb'],[92,20,2.1,'#93a5a6'],[74,12,4.4,'#7c9673']] as const){
+  const start=position.length/3;
+  for(let i=0;i<=n;i++){
+   const a=i/n*Math.PI*2,wave=.55+.23*Math.sin(a*5+phase)+.15*Math.sin(a*9+phase*2)+.07*Math.cos(a*17+phase),lit=1+.1*(Math.cos(a)*sunDirection.x+Math.sin(a)*sunDirection.z);
+   for(const [h,mix] of [[-2,1],[.45,.62],[1,.06]]){position.push(Math.cos(a)*radius,h<0?h:height*wave*h,Math.sin(a)*radius);c.set(tint).lerp(foot,mix).multiplyScalar(lit);color.push(c.r,c.g,c.b)}
+   if(i<n)for(const r of [0,1]){const j=start+i*3+r,k=j+3;index.push(j,k,j+1,k,k+1,j+1)}
+  }
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(index);return g;
 }
 /** One tuft: thin blades that lean out. Colour runs from a dark root to a light tip. */
 function tuftGeometry(blades:number,seed:number,flower=false){
@@ -99,12 +129,12 @@ function withGroundPlan(material:THREE.MeshStandardMaterial,scale:number){
  material.customProgramCacheKey=()=>'courtyard-plan-'+scale;return material;
 }
 
-function Instances({items,geometry,material,colors,scale,cast=false,receive=false}:{items:readonly Placed[];geometry:THREE.BufferGeometry;material:THREE.Material;colors:readonly string[];scale?:(p:Placed,to:THREE.Vector3)=>void;cast?:boolean;receive?:boolean}){
+export function Instances({items,geometry,material,colors,scale,cast=false,receive=false}:{items:readonly Placed[];geometry:THREE.BufferGeometry;material:THREE.Material;colors:readonly string[];scale?:(p:Placed,to:THREE.Vector3)=>void;cast?:boolean;receive?:boolean}){
  const ref=useRef<THREE.InstancedMesh>(null);
  useLayoutEffect(()=>{
   const mesh=ref.current;if(!mesh)return;const o=new THREE.Object3D(),c=new THREE.Color(),d=new THREE.Color();
   items.forEach((p,i)=>{
-   o.position.set(p.x,p.y,p.z);o.rotation.y=p.turn;o.scale.setScalar(p.s);scale?.(p,o.scale);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+   o.position.set(p.x,p.y,p.z);o.rotation.set(p.lean??0,p.turn,0);o.scale.setScalar(p.s);scale?.(p,o.scale);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
    const t=p.tone*(colors.length-1),k=Math.min(colors.length-2,Math.floor(t));mesh.setColorAt(i,colors.length>1?c.set(colors[k]).lerp(d.set(colors[k+1]),t-k):c.set(colors[0]));
   });
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();
@@ -113,22 +143,34 @@ function Instances({items,geometry,material,colors,scale,cast=false,receive=fals
 }
 
 const waterVertex='varying vec3 vWorld; varying vec2 vPlan;\n#include <fog_pars_vertex>\nvoid main(){ vPlan=position.xy; vec4 w=modelMatrix*vec4(position,1.); vWorld=w.xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}';
-const waterFragment=`uniform float time; uniform sampler2D waves; uniform vec3 deep; uniform vec3 shallow; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunColor; uniform vec3 sunDir; uniform float reach; varying vec3 vWorld; varying vec2 vPlan;
+const waterFragment=`uniform float time; uniform sampler2D waves; uniform vec3 deep; uniform vec3 shallow; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunColor; uniform vec3 sunDir; uniform float reach; uniform float drop; varying vec3 vWorld; varying vec2 vPlan;
 #include <fog_pars_fragment>
 void main(){
  vec2 p=vWorld.xz; float e=.02;
  #define H(q) (texture2D(waves,(q)*.23+vec2(time*.017,time*.011)).r+texture2D(waves,(q)*.41-vec2(time*.021,-time*.013)).r)
  float calm=.34/(1.+length(cameraPosition-vWorld)*.16); float h=H(p); vec3 n=normalize(vec3((h-H(p+vec2(e,0.)))*calm,e*4.,(h-H(p+vec2(0.,e)))*calm));
+ float away=length(vPlan), wave=sin(away*34.-time*6.)*exp(-away*1.7)*step(.01,drop); n=normalize(n+vec3(vPlan.x,0.,-vPlan.y)/max(.02,away)*wave*.5);
  vec3 v=normalize(cameraPosition-vWorld); float f=.04+.96*pow(1.-max(0.,dot(n,v)),4.);
  vec3 r=reflect(-v,n); vec3 sky=mix(horizon,zenith,smoothstep(0.,.32,max(0.,r.y)));
  float edge=smoothstep(.55,1.,length(vPlan)/reach);
  vec3 c=mix(deep,shallow,clamp(edge+.25*(h-.9),0.,1.)); c=mix(c,sky,clamp(f,0.,.62));
+ c+=vec3(.55,.62,.58)*(max(0.,wave)*.55+step(.01,drop)*(1.-smoothstep(.02,.12*drop+.02,abs(away-.36*drop)))*(.35+.4*texture2D(waves,vPlan*2.+vec2(time*.3,-time*.23)).r));
  c+=sunColor*(pow(max(0.,dot(r,sunDir)),180.)*2.2+pow(max(0.,dot(r,sunDir)),18.)*.16);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  #include <fog_fragment>
 }`;
+const fallVertex='varying vec2 vFall; varying vec3 vN;\nvoid main(){ vFall=uv; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+const fallFragment=`uniform float time; uniform sampler2D waves; varying vec2 vFall; varying vec3 vN;
+void main(){ float s=texture2D(waves,vec2(vFall.x*3.,vFall.y*.35+time*.55)).r*.6+texture2D(waves,vec2(vFall.x*7.,vFall.y*.5+time*.9)).r*.4;
+ float a=smoothstep(.36,.68,s)*.75+.12; a*=.55+.45*(1.-abs(vN.z)); a=mix(a,min(1.,a+.35),smoothstep(.25,0.,vFall.y));
+ gl_FragColor=vec4(mix(vec3(.46,.72,.72),vec3(1.,.98,.93),smoothstep(.45,.75,s)),a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+/** The small upper bowl of a fountain, on its stem. Water runs over its lip into the pool below. */
+function bowlGeometry(){return new THREE.LatheGeometry([[.0,-.02],[.1,-.02],[.07,.08],[.06,.26],[.12,.34],[.3,.42],[.32,.46],[.28,.46],[.2,.41],[0,.39]].map(([x,y])=>new THREE.Vector2(x,y)),24)}
 const skyFragment=`uniform float time; uniform sampler2D field; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunColor; uniform vec3 sunDir; varying vec3 vDir;
 void main(){ vec3 d=normalize(vDir); float up=max(0.,d.y), s=max(0.,dot(d,sunDir));
  vec3 c=mix(horizon,mix(vec3(.55,.68,.82),zenith,smoothstep(.12,.7,up)),smoothstep(.0,.3,up));
@@ -143,12 +185,16 @@ void main(){ vec3 d=normalize(vDir); float up=max(0.,d.y), s=max(0.,dot(d,sunDir
 /** The low sun. Its shadow square travels with the player in whole shadow pixels, so edges do not crawl. */
 function Sun({at,detail}:{at:MutableRefObject<{x:number;z:number}>;detail:Detail}){
  const light=useRef<THREE.DirectionalLight>(null),size=detail==='full'?2048:1024,half=detail==='full'?13:10;
+ const frame=useRef(0);
  useFrame(()=>{
-  const l=light.current;if(!l)return;const step=half*2/size*8,x=Math.round(at.current.x/step)*step,z=Math.round(at.current.z/step)*step;
+  const l=light.current;if(!l)return;
+  // Every second frame is enough for soft shadows, and halves what they cost.
+  if(detail==='full'){if(frame.current++%2)return;l.shadow.needsUpdate=true}
+  const step=half*2/size*8,x=Math.round(at.current.x/step)*step,z=Math.round(at.current.z/step)*step;
   l.target.position.set(x,0,z);l.position.copy(sunDirection).multiplyScalar(34).add(l.target.position);l.target.updateMatrixWorld();
  });
  // The saver level fades shadows out and stops drawing them. Turning castShadow off instead would rebuild every shader and freeze the picture for seconds.
- return <directionalLight key={detail} ref={light} color={SKY.sun} intensity={3.5} castShadow shadow-autoUpdate={detail!=='saver'} shadow-intensity={detail==='saver'?0:1} shadow-mapSize-width={size} shadow-mapSize-height={size} shadow-bias={-.0012} shadow-normalBias={.07} shadow-radius={3} shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={half} shadow-camera-bottom={-half} shadow-camera-near={2} shadow-camera-far={70}/>;
+ return <directionalLight key={detail} ref={light} color={SKY.sun} intensity={3.5} castShadow shadow-autoUpdate={detail==='phone'} shadow-intensity={detail==='saver'?0:1} shadow-mapSize-width={size} shadow-mapSize-height={size} shadow-bias={-.0012} shadow-normalBias={.07} shadow-radius={3} shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={half} shadow-camera-bottom={-half} shadow-camera-near={2} shadow-camera-far={70}/>;
 }
 /** Makes everything solid inside cast and catch shadows, including parts that arrive later. */
 export function Shadowed({children}:{children:ReactNode}){
@@ -174,7 +220,7 @@ export function Contact({at}:{at:MutableRefObject<{x:number;y:number;z:number}>}
  return <mesh ref={ref} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[.95,.95]}/><meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false}/></mesh>;
 }
 
-const GREENS=['#5b8a3c','#7da544','#aab951'],FAR=['#5f8850','#83a05a','#a5a861'],GRASS=['#6d9a3e','#95b54a','#c4bf62'],STONE=['#b9a285','#d3bd9b','#c3a987','#e0cfb1'];
+const GREENS=['#5b8a3c','#7da544','#aab951'],OLIVE=['#7d9458','#9dac68','#b7b878'],CYPRESS=['#3f6b3c','#567f42'],BARK=['#ffffff','#d8c6b4'],FAR=['#5f8850','#83a05a','#a5a861'],GRASS=['#6d9a3e','#95b54a','#c4bf62'],STONE=['#b9a285','#d3bd9b','#c3a987','#e0cfb1'];
 const slabScale=(p:Placed,to:THREE.Vector3)=>{const s=p as typeof stones[number];to.set(s.w,.022,s.d)};
 
 export function CourtyardNature({detail,calm,player}:{detail:Detail;calm:boolean;player:MutableRefObject<{x:number;y:number;z:number}>}){
@@ -197,39 +243,57 @@ export function CourtyardNature({detail,calm,player}:{detail:Detail;calm:boolean
     diffuseColor.rgb=mix(grassy,earth,max(way,shore*step(8.,-landAt.z)));`);
   };
   const leaves=(amount:number)=>addSway(new THREE.MeshStandardMaterial({alphaMap:leaf,alphaTest:.45,side:THREE.DoubleSide,vertexColors:true,roughness:.9}),clock,amount) as THREE.MeshStandardMaterial;
-  const lobes:[number,number,number,number][]=[[0,3,0,1],[.8,2.65,.2,.72],[-.7,2.75,-.35,.75],[.05,2.6,.8,.7],[-.1,2.55,-.8,.66]];
-  return {cloud,fine,leaf,mask,land,ground,ridge:ridgeGeometry(74,17,2.1),
-   crown:crownGeometry(190,lobes,.36,8),farCrown:crownGeometry(64,[[0,3.1,0,1.05],[.6,2.6,.1,.8],[-.6,2.7,0,.8]],.5,9),bush:crownGeometry(44,[[0,.45,0,.55],[.4,.35,.1,.42],[-.35,.35,-.15,.45]],.24,12),trunk:trunkGeometry(),farTrunk:new THREE.CylinderGeometry(.09,.2,2.7,5,1,true).translate(0,1.2,0),
+  return {cloud,fine,leaf,mask,land,ground,hills:hillsGeometry(),bowl:bowlGeometry(),fall:new THREE.CylinderGeometry(.325,.37,1,24,1,true).translate(0,.5,0),
+   crown0:crownGeometry(160,LOBES[0],.37,8),crown1:crownGeometry(150,LOBES[1],.34,18),crown2:crownGeometry(150,LOBES[2],.31,28),trunk0:trunkGeometry(0),trunk1:trunkGeometry(1),trunk2:trunkGeometry(2),
+   farCrown:crownGeometry(46,[[0,2.7,0,.95],[.55,1.9,.1,.85],[-.6,1.7,-.1,.85],[0,1.35,.5,.8]],.5,9),bush:crownGeometry(44,[[0,.45,0,.55],[.4,.35,.1,.42],[-.35,.35,-.15,.45]],.24,12),farTrunk:new THREE.CylinderGeometry(.07,.17,2.2,5,1,true).translate(0,.95,0),
    flower:tuftGeometry(3,33,true),slab:slabGeometry(),
    crownMaterial:leaves(.012),bushMaterial:leaves(.03),
    farMaterial:leaves(.004),
    bark:new THREE.MeshStandardMaterial({color:'#8a6a4c',roughness:1,bumpMap:fine,bumpScale:2}),
    grass:addSway(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.85}),clock,.16,body),
    stone:withGroundPlan(new THREE.MeshStandardMaterial({map:greyTexture(256,noiseField(256,8,5,14),.66,1.12),bumpMap:fine,bumpScale:1.6,roughness:.88}),.8),
-   water:(deep:string,shallow:string,reach:number)=>new THREE.ShaderMaterial({fog:true,vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),time:clock,waves:{value:cloud},deep:{value:new THREE.Color(deep)},shallow:{value:new THREE.Color(shallow)},horizon:{value:new THREE.Color(SKY.horizon)},zenith:{value:new THREE.Color(SKY.zenith)},sunColor:{value:new THREE.Color(SKY.sun)},sunDir:{value:sunDirection},reach:{value:reach}}}),
+   hillMaterial:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}),
+   fallMaterial:new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:fallVertex,fragmentShader:fallFragment,uniforms:{time:clock,waves:{value:cloud}}}),
+   bowlMaterial:new THREE.MeshStandardMaterial({color:'#cdb48f',roughness:.85,bumpMap:fine,bumpScale:1.2}),
+   water:(deep:string,shallow:string,reach:number,drop=0)=>new THREE.ShaderMaterial({fog:true,vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),time:clock,waves:{value:cloud},deep:{value:new THREE.Color(deep)},shallow:{value:new THREE.Color(shallow)},horizon:{value:new THREE.Color(SKY.horizon)},zenith:{value:new THREE.Color(SKY.zenith)},sunColor:{value:new THREE.Color(SKY.sun)},sunDir:{value:sunDirection},reach:{value:reach},drop:{value:drop}}}),
    sky:new THREE.ShaderMaterial({depthWrite:false,fog:false,side:THREE.BackSide,vertexShader:'varying vec3 vDir; void main(){vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyFragment,uniforms:{time:clock,field:{value:cloud},horizon:{value:new THREE.Color(SKY.horizon)},zenith:{value:new THREE.Color(SKY.zenith)},sunColor:{value:new THREE.Color(SKY.sun)},sunDir:{value:sunDirection}}}),
   };
  },[clock,body]);
- const tuft=useMemo(()=>tuftGeometry(detail==='full'?7:5,31),[detail]);useEffect(()=>()=>tuft.dispose(),[tuft]);
- const waters=useMemo(()=>({basin:made.water('#17564f','#3f9a8b',.9),pond:made.water('#1c4a4c','#5a8f78',1)}),[made]);
+ const tuft=useMemo(()=>({near:tuftGeometry(5,31),far:tuftGeometry(3,37)}),[]);useEffect(()=>()=>{tuft.near.dispose();tuft.far.dispose()},[tuft]);
+ const waters=useMemo(()=>({basin:made.water('#17564f','#3f9a8b',.9,.5),altar:made.water('#17564f','#3f9a8b',.64,1),pond:made.water('#1c4a4c','#5a8f78',1)}),[made]);
  useEffect(()=>()=>{for(const v of [...Object.values(made),...Object.values(waters)])if(typeof v==='object')v.dispose()},[made,waters]);
- const {tufts,flowers}=useMemo(()=>{const all=grassTufts(detail==='full'?6200:detail==='phone'?2400:900);return {tufts:all.filter((_,i)=>i%19),flowers:all.filter((_,i)=>i%19===0)}},[detail]);
+ const {near,far,flowers}=useMemo(()=>{
+  const all=grassTufts(detail==='full'?6200:detail==='phone'?2400:900),tufts=all.filter((_,i)=>i%19),inside=(p:Placed)=>Math.hypot(p.x,p.z)<8.2,on=detail==='full';
+  return {near:slices(tufts.filter(inside),on?4:3),far:slices(tufts.filter(p=>!inside(p)),on?7:5),flowers:all.filter((_,i)=>i%27===0)};
+ },[detail]);
+ const woods=useMemo(()=>({near:([0,1,2] as const).map(kind=>trees.filter(t=>t.kind===kind)),far:slices(farTrees,5)}),[]);
  useFrame((_,delta)=>{if(!calm)clock.value+=Math.min(delta,.1);const p=player.current;body.value.set(p.x,p.y,p.z)});
  return <>
   <color attach="background" args={[SKY.horizon]}/><fog attach="fog" args={['#efd3b4',16,105]}/>
   <hemisphereLight args={['#c3d3ee','#8d8455',1.9]}/><Sun at={player} detail={detail}/>
   <mesh material={made.sky} renderOrder={-100}><sphereGeometry args={[145,32,16]}/></mesh>
-  <mesh geometry={made.ridge}><meshStandardMaterial color="#6f8a7c" roughness={1} side={THREE.DoubleSide}/></mesh>
+  <mesh geometry={made.hills} material={made.hillMaterial} renderOrder={-99}/>
   <mesh geometry={made.land} material={made.ground} receiveShadow/>
   <Instances items={stones} geometry={made.slab} material={made.stone} colors={STONE} scale={slabScale} receive/>
-  <Instances items={trees} geometry={made.trunk} material={made.bark} colors={['#ffffff','#d8c6b4']} cast receive/>
-  <Instances items={trees} geometry={made.crown} material={made.crownMaterial} colors={GREENS} cast/>
+  {woods.near.map((items,i)=><group key={i}>
+   <Instances items={items} geometry={[made.trunk0,made.trunk1,made.trunk2][i]} material={made.bark} colors={BARK} cast receive/>
+   <Instances items={items} geometry={[made.crown0,made.crown1,made.crown2][i]} material={made.crownMaterial} colors={[GREENS,OLIVE,CYPRESS][i]} cast/>
+  </group>)}
   <Instances items={bushes} geometry={made.bush} material={made.bushMaterial} colors={GREENS} cast={detail==='full'}/>
-  {detail!=='saver'&&<Instances items={farTrees} geometry={made.farCrown} material={made.farMaterial} colors={FAR}/>}
-  {detail!=='saver'&&<Instances items={farTrees} geometry={made.farTrunk} material={made.bark} colors={['#ffffff','#d8c6b4']}/>}
-  <Instances key={'g'+tufts.length} items={tufts} geometry={tuft} material={made.grass} colors={GRASS} receive/>
+  {detail!=='saver'&&woods.far.map((items,i)=><group key={i}>
+   <Instances items={items} geometry={made.farCrown} material={made.farMaterial} colors={FAR}/>
+   <Instances items={items} geometry={made.farTrunk} material={made.bark} colors={BARK}/>
+  </group>)}
+  {near.map((items,i)=><Instances key={'n'+i+':'+items.length} items={items} geometry={tuft.near} material={made.grass} colors={GRASS} receive/>)}
+  {far.map((items,i)=><Instances key={'w'+i+':'+items.length} items={items} geometry={tuft.far} material={made.grass} colors={GRASS} receive/>)}
   <Instances key={'f'+flowers.length} items={flowers} geometry={made.flower} material={made.grass} colors={['#7f8f4a','#b98a8a','#a992b8','#c9b36a']}/>
   <mesh position={[sanctuaryBasin.x,.292,sanctuaryBasin.z]} rotation={[-Math.PI/2,0,0]} material={waters.basin}><circleGeometry args={[.9,40]}/></mesh>
+  {[{x:sanctuaryBasin.x,y:.292,z:sanctuaryBasin.z,s:.5,pool:false},{x:TEMPLE.x,y:.752,z:TEMPLE.z,s:1,pool:true}].map(f=><group key={f.z} position={[f.x,f.y,f.z]} scale={f.s}>
+   {f.pool&&<mesh rotation={[-Math.PI/2,0,0]} material={waters.altar}><circleGeometry args={[.64,40]}/></mesh>}
+   <mesh geometry={made.bowl} material={made.bowlMaterial} castShadow receiveShadow/>
+   <mesh position={[0,.435,0]} rotation={[-Math.PI/2,0,0]} material={waters.basin}><circleGeometry args={[.27,24]}/></mesh>
+   <mesh geometry={made.fall} material={made.fallMaterial} scale={[1,.46,1]} renderOrder={2}/>
+  </group>)}
   <mesh position={[pond.x,pond.level,pond.z]} rotation={[-Math.PI/2,0,0]} scale={[pond.rx*1.25,pond.rz*1.25,1]} material={waters.pond}><circleGeometry args={[1,40]}/></mesh>
  </>;
 }
