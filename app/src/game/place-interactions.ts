@@ -210,6 +210,23 @@ export const encodePlaceProgress = (p: PlaceProgress) => JSON.stringify(p);
 export function readPlaceProgress(scope: string): PlaceProgress {
   try { return decodePlaceProgress(localStorage.getItem(placeProgressKey(scope))); } catch { return decodePlaceProgress(null); }
 }
+/** What one traveller scope (an account id or 'guest') has discovered, and the latest discovery to announce.
+ * The scope travels with the progress so state from one account can never be applied to another. */
+export type DiscoveryState = {scope: string; progress: PlaceProgress; announce: VisitEvent | null};
+export const freshDiscovery = (scope: string, read: (scope: string) => PlaceProgress): DiscoveryState => ({scope, progress: read(scope), announce: null});
+/** Settle one visit for `scope`. `stored` writes the visit to the latest saved copy and returns it with its
+ * events, or null when storage is unavailable; then the visit is applied in memory to this scope's progress.
+ * If `state` belongs to another scope (an account switch the reset has not caught up with), it is dropped and
+ * the scope starts from its own saved copy: earlier progress and announcements never cross accounts. */
+export function settleDiscovery(state: DiscoveryState, scope: string, stored: (visit: (p: PlaceProgress) => {progress: PlaceProgress; events: VisitEvent[]}) => {progress: PlaceProgress; events: VisitEvent[]} | null,
+  placeId: string, here: {room: string | null; inside: boolean}, rooms: readonly Pick<ResidenceRoom, 'name' | 'use'>[], read: (scope: string) => PlaceProgress): DiscoveryState {
+  const base = state.scope === scope ? state : freshDiscovery(scope, read);
+  const visit = (p: PlaceProgress) => recordVisit(p, placeId, here, rooms);
+  const saved = stored(visit);
+  const r = saved ?? visit(base.progress);
+  if (!r.events.length && (saved || r.progress === base.progress)) return base;
+  return {scope, progress: r.progress, announce: r.events.length ? r.events[r.events.length - 1] : base.announce};
+}
 /** Read the latest save, change it and write it back. Returns false if storage is unavailable. */
 export function updatePlaceProgress(scope: string, change: (p: PlaceProgress) => PlaceProgress): boolean {
   try {
