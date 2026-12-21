@@ -1,9 +1,11 @@
 // Lemuria Worlds header. Lemuria's own navigation; the platform lives on Playground.
-import {useState} from 'react';
+import {useContext, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {useIdentity} from '../plugs/identity';
 import {playgroundOrigin} from '../plugs/playground-auth';
 import {openPlaygroundPanel,playgroundAccountUrl} from '../game/PlaygroundPanel';
+
+import {InPanel} from './in-panel';
 
 const links: [string, string][] = [
   ['/sanctuary', 'Sanctuary'],
@@ -18,6 +20,7 @@ export function PageHeader(_props: {showMenu?: boolean}) {
   const {pathname} = useLocation();
   const [open, setOpen] = useState(false);
   const back = playgroundOrigin;
+  if (useContext(InPanel)) return null;
   return <header className="fixed inset-x-0 top-0 z-40 border-b border-[#d5c38c]/40 bg-[#102d28]/95 text-[#f1ead7] backdrop-blur">
     <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
       <Link to="/" className="font-semibold tracking-[0.2em]">LEMURIA</Link>

@@ -123,7 +123,7 @@ export default function Worlds() {
             className="mb-8"
           >
             <h1 className="text-4xl font-bold mb-2">Virtual Worlds</h1>
-            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><div className="flex flex-wrap gap-3 text-sm"><Link className="underline" to="/communities">Community directory</Link><Link className="underline" to="/tools">Creator tools</Link><Link className="underline" to="/create">Create & connect</Link><Link className="underline" to="/zomes">Zomes</Link></div>
+            <p className="text-muted-foreground">Explore digital environments. External links do not imply partnerships or real-world access.</p><div className="flex flex-wrap gap-3 text-sm"><Link className="underline" to="/portal/communities">Community directory</Link><Link className="underline" to="/tools">Creator tools</Link><Link className="underline" to="/portal/create">Create & connect</Link><Link className="underline" to="/zomes">Zomes</Link></div>
           </motion.div>
 
           {/* Search Bar */}

@@ -33,7 +33,7 @@ export default function LemuriaVillage() {
   const chosen = useMemo(() => items?.find((r) => villageShort(r.id) === resolved) ?? null, [items, resolved]);
   const unknown = !!items && !!asked && !resolved;
   useEffect(() => { if (resolved && asked !== resolved) { const next = new URLSearchParams(params); next.set('building', resolved); setParams(next, {replace: true}); } }, [resolved, asked, params, setParams]);
-  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', villageShort(r.id)); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); };
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', villageShort(r.id)); else next.delete('building'); setParams(next); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
   const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">

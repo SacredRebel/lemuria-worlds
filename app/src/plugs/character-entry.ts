@@ -20,6 +20,8 @@ export function characterEntryCard(hash:string):CharacterCard|null{
  if(!/^#character=[A-Za-z0-9_-]{1,4096}$/.test(hash))return null;
  try{return parseCharacterCard(JSON.parse(atob(hash.slice(11).replace(/-/g,'+').replace(/_/g,'/'))))}catch{return null}
 }
+/** The same card as a fragment, for the places that read it: the map, and this site when it is opened from there. */
+export const characterEntryHash=(card:CharacterCard)=>'#character='+btoa(JSON.stringify(card)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 /** The linen look nearest the card's body (kept for the wardrobe and its tests). */
 export function characterEntryLook(hash:string):LookId|null{
  const body=characterEntryCard(hash)?.body;

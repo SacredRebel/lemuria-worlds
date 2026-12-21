@@ -50,7 +50,7 @@ export function installWorldInput(origin:string|null){
   const request=acceptWorldInput(event,origin,parent);
   if(!request||!sequence(request))return;
   // Only these walking routes have audited controllers. Never claim active XR/online pause.
-  const supported=/^\/(portal(\/[a-z-]+)?|sanctuary|world-portal|play|worlds\/lemurian-sanctuary)\/?$/.test(location.pathname);
+  const supported=/^\/((portal(\/[a-z-]+)?|sanctuary|world-portal|play|worlds\/lemurian-sanctuary)\/?)?$/.test(location.pathname);
   const available=supported&&[...controllers].every(c=>c.canAck());
   if(remote!==request.paused){remote=request.paused;apply()}
   if(available)parent.postMessage({...request,kind:'ack'},origin);

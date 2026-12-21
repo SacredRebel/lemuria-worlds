@@ -2,7 +2,7 @@
 // Only real plug data is shown; anything missing says "Planned".
 import type {ReactNode} from 'react';
 import {Link} from 'react-router-dom';
-import {Box,CalendarDays,Compass,Gamepad2,Globe2,GraduationCap,House,Leaf,Map,Settings,ShieldCheck,UserCheck,UserRound,Users,Wallet,Flag,type LucideIcon} from 'lucide-react';
+import {Box,CalendarDays,Compass,Gamepad2,Globe2,GraduationCap,House,Leaf,Map,Settings,ShieldCheck,UserCheck,UserRound,Users,Wallet,Flag,Info,type LucideIcon} from 'lucide-react';
 import {Button} from '../../shared/ui/button';
 import {useIdentity} from '../../plugs/identity';
 import {useCommunity} from '../../plugs/useCommunity';
@@ -22,6 +22,9 @@ import {BmrTwinPanel} from '../../worlds/black-mountain/BmrTwinPanel';
 import {onlineRoomsStatus} from '../../multiplayer/realtime';
 import {useMissions} from './useMissions';
 import {AccountLinks,PanelButton} from '../PlaygroundPanel';
+import {ProgressCard} from './HomeCards';
+import {MapPanel} from './MapPanel';
+import LemuriaHome from '../../pages/LemuriaHome';
 import './dashboard.css';
 
 const away=(path:string)=>playgroundHome+path;
@@ -48,6 +51,7 @@ function MyJourney(){
   <Card title="Higher Self"><p>{value.name||'Not named yet'} · {paths.find(p=>p.id===value.path)?.label}</p><PanelButton kind="character" className="dash-link">Customize my Higher Self</PanelButton>
    {c.card&&<p>Playground card: {c.card.name} · {pathLabel(c.card.path)}</p>}</Card>
   <Card title="Sanctuary journey (this device)"><JourneyPanel campaign={readCampaign(campaignKey(uid))} context={{createdWorld:readLibrary(uid).length>0}}/></Card>
+  <ProgressCard/>
   <Card title="Verified progress">{c.progress?<p>{c.progress.verifiedXp} XP · rank {c.progress.rank} · {c.progress.completedCount} verified · {c.progress.activeCount} active</p>:<p>{session?'No verified progress returned by Playground.':'Sign in to see verified progress.'}</p>}<Out to="/progress">Open progress on Playground</Out></Card>
  </>;
 }
@@ -71,7 +75,7 @@ function Communities(){
  return <>
   <Card title="Lemuria community"><p>{lemuriaCard.status==='concept'?'A concept community, not yet verified.':'Status: '+lemuriaCard.status}</p><Go to="/community">Full community page</Go><Out to="/communities">Communities on Playground</Out></Card>
   <Membership/>
-  <Card title="Community Circle"><p>{onlineRoomsStatus(Boolean(session))}</p><Go to="/sanctuary">Open the Sanctuary</Go><Out to="/connect">Connect inbox</Out></Card>
+  <Card title="Gather Together · Community Circle"><p>{onlineRoomsStatus(Boolean(session))}</p><p>Open the Sanctuary to see available room options.</p><Go to="/sanctuary">Enter Sanctuary</Go><Out to="/connect">Connect inbox</Out></Card>
   <Card title="Events"><PublishedEvents/></Card>
   <Card title="Other communities"><Planned>A list of other communities you can join, read from Playground.</Planned></Card>
  </>;
@@ -94,6 +98,7 @@ function Create(){
 }
 
 function WorldIntro(){return <Card title="Enter the world"><p>The portal opens over this dashboard. You choose your character first; your pages stay in the icon row.</p><Go to="/portal?depth=portal">Open the portal</Go></Card>}
+function AboutPage(){return <LemuriaHome/>}
 
 function SevenWorldsPage(){
  const {manifest}=useSanctuaryManifest();
@@ -111,7 +116,7 @@ function SettingsPage(){
  const {session,profile}=useIdentity();
  return <>
   <Card title="Account"><p>{session?'Signed in as '+(profile?.display_name||'a Playground traveler'):'Not signed in. Worlds work solo without an account.'}</p><AccountLinks/></Card>
-  <Card title="Elsewhere"><PanelButton kind="character" className="dash-link">Your look</PanelButton><Go to="/">Lemuria front page</Go><Go to="/regenerate">Regeneration bridge</Go><Out to="/settings">Settings on Playground</Out></Card>
+  <Card title="Elsewhere"><PanelButton kind="character" className="dash-link">Your look</PanelButton><Go to="/portal/about">About Lemuria Worlds</Go><Go to="/regenerate">Regeneration bridge</Go><Out to="/settings">Settings on Playground</Out></Card>
  </>;
 }
 
@@ -150,7 +155,7 @@ export const PAGES:DashPage[]=[
  {id:'onboarding',label:'Onboarding',Icon:Flag,about:'Your first five steps. Walking in the Sanctuary is remembered on this device; the other ticks come from Playground once Worlds is connected.',Content:Onboarding,community:true},
  {id:'land',label:'Land',Icon:Map,about:'The Black Mountain Ranch proposal. The land has not been acquired; nothing here is a survey, an offer or permission to visit.',Content:Land,community:true},
  {id:'wallet',label:'Wallet',Icon:Wallet,about:'Planned: a test-network wallet view. Nothing financial is live, and XP never turns into tokens or money.',Content:WalletPage,community:true,person:true},
+ {id:'map',label:'Map',Icon:Map,Content:MapPanel},
+ {id:'about',label:'About Lemuria Worlds',Icon:Info,Content:AboutPage,person:true},
 ];
-/** The pages shown in the dashboard bar and menu: community things only. */
-export const BAR_PAGES=PAGES.filter(p=>!p.person);
 export const pagePath=(id:string)=>id?'/portal/'+id:'/portal';

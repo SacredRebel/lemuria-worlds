@@ -165,7 +165,7 @@ export default function FoundersCollection() {
   const unknown = !!items && !!asked && !resolved;
   // Normalise accepted aliases (full id, number, case) to the canonical link without adding a history entry.
   useEffect(() => { if (resolved && asked !== resolved) { const next = new URLSearchParams(params); next.set('residence', resolved); setParams(next, {replace: true}); } }, [resolved, asked, params, setParams]);
-  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('residence', short(r.id)); else next.delete('residence'); setParams(next); window.scrollTo({top: 0}); };
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('residence', short(r.id)); else next.delete('residence'); setParams(next); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[radial-gradient(120%_140%_at_0%_0%,#1d6b5c_0%,#0f3b33_45%,#0a2420_100%)] p-6 md:p-8">

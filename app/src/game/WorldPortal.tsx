@@ -1,79 +1,149 @@
-// The World Portal is the dashboard shell. The address holds the page (/portal/<id>) and the depth (?depth=portal|world).
-import {WorldPortalHub,type Depth} from './WorldPortalHub';
-import {RegenerationJourney} from './RegenerationJourney';
-import {worldTemplates} from '../builder/world-templates';
-import {Fragment,useEffect,useState} from 'react';
+// The one game screen. The living world is always behind; every address opens a panel over it (dashboard/places.ts).
+// Home and the world share this shell, so moving between panels never reloads the world.
+import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {Link,useLocation,useNavigate,useOutlet,useSearchParams} from 'react-router-dom';
+import {ArrowLeft,ExternalLink,House,MoreHorizontal,SlidersHorizontal,Sparkles,Wallet,X} from 'lucide-react';
 import {useIdentity} from '../plugs/identity';
+import {playgroundOrigin} from '../plugs/playground-auth';
+import {isWorldInputPaused} from '../plugs/world-input';
+import {InPanel} from '../theme/in-panel';
+import type {Portal} from '../worlds/future-earth/global-world';
+import {WorldPortalHub} from './WorldPortalHub';
+import {WorldPanel} from './WorldPanel';
 import {GameArrival} from './GameArrival';
 import type {EntryMode} from './game-start';
-import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
-import {GlobalWorldWalk} from '../worlds/future-earth/GlobalWorldWalk';
-import {Button} from '../shared/ui/button';
-import {Leaf,Droplets,BookOpen,Users,Compass,X,MoreHorizontal,SlidersHorizontal,Sparkles,Wallet} from 'lucide-react';
-import {openPlaygroundPanel,PanelButton} from './PlaygroundPanel';
-import {isWorldInputPaused} from '../plugs/world-input';
-import type {Portal} from '../worlds/future-earth/global-world';
-import {BAR_PAGES,PAGES,pagePath} from './dashboard/pages';
-const destinations:Portal[]=[
- {id:'living-gardens',title:'Living gardens',category:'soil',description:'Learn about soil restoration and regenerative food systems.',x:-5,z:-4,missionIds:['soil-01']},
- {id:'water-temple',title:'Water sanctuary',category:'water',description:'Observe watersheds and protect the living water cycle.',x:5,z:-4,missionIds:['water-01']},
- {id:'wisdom-temple',title:'House of wisdom',category:'education',description:'Share knowledge and accessible regenerative learning.',x:-5,z:4,missionIds:['education-03']},
- {id:'community-circle',title:'Community circle',category:'community',description:'Meet travelers and find consented ways to support communities.',x:5,z:4,missionIds:['community-04']},
-];
-const icons=[Leaf,Droplets,BookOpen,Users];
-export default function WorldPortal(){const {session,loading}=useIdentity();if(loading)return <main><p className="p-4" role="status">Checking your account…</p></main>;return <PortalExperience key={session?.user.id??'preview'}/>}
+import {openPlaygroundPanel,PanelButton,playgroundAccountUrl} from './PlaygroundPanel';
+import {portalDestinations} from './portal-destinations';
+import {PAGES} from './dashboard/pages';
+import {GROUPS,MORE,groupOf,place,placeFor,type Place} from './dashboard/places';
+import {handToOuterGame} from './outer-game';
+import {useShellGamepad} from './useShellGamepad';
+import './game-screen.css';
 
-// Shown on phones beside Dashboard; the rest sit behind More. A first pick, not measured use.
-const FIRST=['journey','missions','communities','create','worlds'];
-function DashBar({page,depth,controls,onControls}:{page:string;depth:Depth;controls:boolean;onControls:()=>void}){
- const [more,setMore]=useState(false);
- useEffect(()=>setMore(false),[page,depth]);
- const to=(id:string)=>id?pagePath(id)+(depth==='world'?'?depth=world':''):'/portal';
- const rest=BAR_PAGES.filter(p=>p.id&&!FIRST.includes(p.id));
- return <nav className="dash-bar" aria-label="Dashboard" onKeyDown={e=>{if(e.key==='Escape')setMore(false)}}>
-  {BAR_PAGES.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!BAR_PAGES[i-1].community&&<hr className="dash-bar-sep"/>}<Link to={to(id)} className={id&&!FIRST.includes(id)?'dash-extra':undefined} aria-label={id?label:'Back to the dashboard'} aria-current={id&&id===page?'page':undefined}><Icon size={20}/><span className={id?'dash-tip':'dash-tip dash-home'}>{id?label:'Dashboard'}</span></Link></Fragment>)}
-  <button type="button" className="dash-more-toggle" aria-label="More pages" aria-expanded={more} aria-controls="dash-more" aria-current={rest.some(p=>p.id===page)?'page':undefined} onClick={()=>setMore(o=>!o)}><MoreHorizontal size={20}/><span className="dash-tip">More pages</span></button>
-  <div id="dash-more" className="dash-more" hidden={!more}>{rest.map(({id,label,Icon,community},i)=><Fragment key={id}>{community&&!rest[i-1]?.community&&<hr/>}<Link to={to(id)} onClick={()=>setMore(false)} aria-current={id===page?'page':undefined}><Icon size={20}/>{label}</Link></Fragment>)}<hr/><PanelButton kind="character"><Sparkles size={20}/>Your character</PanelButton><PanelButton kind="wallet"><Wallet size={20}/>Your wallet</PanelButton></div>
-  <hr className="dash-bar-sep"/>
-  <PanelButton kind="character" className="dash-extra" aria-label="Your character on Playground (C)"><Sparkles size={20}/><span className="dash-tip">Your character · C</span></PanelButton>
-  <PanelButton kind="wallet" className="dash-extra" aria-label="Your wallet on Playground (B)"><Wallet size={20}/><span className="dash-tip">Your wallet · B</span></PanelButton>
-  {depth==='world'&&<button type="button" className="dash-world-toggle" aria-label="World controls" aria-pressed={controls} onClick={onControls}><SlidersHorizontal size={20}/><span className="dash-tip">World controls</span></button>}
+const loadWorld=()=>import('../worlds/future-earth/GlobalWorldWalk');
+const GlobalWorldWalk=lazy(()=>loadWorld().then(m=>({default:m.GlobalWorldWalk})));
+const HomeWorld=lazy(()=>import('./HomeWorld'));
+
+const calm=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,select,textarea,[contenteditable]');
+const dialogOpen=()=>!!document.querySelector('[role="dialog"],[role="alertdialog"]');
+
+function Bar({current,playing,controls,onControls}:{current:Place|null;playing:boolean;controls:boolean;onControls:()=>void}){
+ const [more,setMore]=useState(false),here=useLocation().key,toggle=useRef<HTMLButtonElement>(null);
+ useEffect(()=>setMore(false),[here]);
+ useEffect(()=>{if(!more)return;
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();setMore(false);toggle.current?.focus()}};
+  const away=(e:PointerEvent)=>{if(!(e.target as HTMLElement).closest?.('.game-more,.game-more-toggle'))setMore(false)};
+  window.addEventListener('keydown',key,true);window.addEventListener('pointerdown',away);
+  return()=>{window.removeEventListener('keydown',key,true);window.removeEventListener('pointerdown',away)};
+ },[more]);
+ const group=current&&groupOf(current.id);
+ return <nav className="dash-bar" aria-label="Dashboard">
+  <Link data-bar to="/" aria-current={!current?'page':undefined}><House size={20}/><span>Home</span></Link>
+  {GROUPS.map(({id,label,Icon,pages})=><Link data-bar key={id} to={place(pages[0]).path} aria-current={group?.id===id?'page':undefined}><Icon size={20}/><span>{label}</span></Link>)}
+  <button data-bar ref={toggle} type="button" className="game-more-toggle" aria-expanded={more} aria-controls="game-more" aria-current={MORE.some(g=>g===group)?'page':undefined} onClick={()=>setMore(o=>!o)}><MoreHorizontal size={20}/><span>More</span></button>
+  <div id="game-more" className="game-more" hidden={!more}>
+   {MORE.map(g=><section key={g.id} aria-label={g.label}><h2>{g.label}</h2>{g.pages.map(id=>{const {path,label,Icon}=place(id);return <Link key={id} to={path} aria-current={id===current?.id?'page':undefined}><Icon size={18}/>{label}</Link>})}</section>)}
+   <section aria-label="Playground"><h2>Playground</h2>
+    <PanelButton kind="character"><Sparkles size={18}/>Your character</PanelButton><PanelButton kind="wallet"><Wallet size={18}/>Your wallet</PanelButton>
+    <a href={playgroundAccountUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={18}/>Account &amp; settings</a>
+    {playgroundOrigin&&<a href={playgroundOrigin} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer"><ArrowLeft size={18}/>Back to Playground</a>}
+   </section>
+  </div>
+  {playing&&<button type="button" className="dash-world-toggle" aria-label="World controls" title="World controls" aria-pressed={controls} onClick={onControls}><SlidersHorizontal size={20}/></button>}
  </nav>;
 }
 
-function PortalExperience(){
- const [selected,setSelected]=useState<Portal|null>(null),[entered,setEntered]=useState(false),[mode,setMode]=useState<EntryMode>('solo');
+/** One panel over the world: a heading, the sibling pages as tabs and a way back. */
+function Panel({at,close,panel,children}:{at:Place;close:()=>void;panel:React.RefObject<HTMLElement>;children:ReactNode}){
+ const heading=useRef<HTMLHeadingElement>(null),body=useRef<HTMLDivElement>(null),{pathname,hash}=useLocation();
+ useEffect(()=>{heading.current?.focus({preventScroll:true});body.current?.scrollTo({top:0})},[pathname]);
+ // An anchor may point into a panel that is still loading, so look for it for a few seconds.
+ useEffect(()=>{
+  const id=hash.slice(1);if(!/^[A-Za-z][\w-]*$/.test(id))return;
+  let tries=0;const timer=window.setInterval(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView();if(el||++tries>40)window.clearInterval(timer)},150);
+  return()=>window.clearInterval(timer);
+ },[pathname,hash]);
+ const tabs=groupOf(at.id);
+ const arrows=(e:React.KeyboardEvent<HTMLElement>)=>{
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  const links=[...e.currentTarget.querySelectorAll('a')],i=links.indexOf(document.activeElement as HTMLAnchorElement);
+  if(i<0)return;e.preventDefault();links[(i+(e.key==='ArrowRight'?1:-1)+links.length)%links.length].focus();
+ };
+ return <section ref={panel} className="game-panel" data-size={at.size} data-place={at.id} aria-labelledby="game-panel-title">
+  <header><h2 id="game-panel-title" ref={heading} tabIndex={-1}>{at.label}</h2>
+   {tabs&&<nav aria-label={tabs.label+' pages'} onKeyDown={arrows}>{tabs.pages.map(id=>{const p=place(id);return <Link key={id} to={p.path} aria-current={id===at.id?'page':undefined}>{p.label}</Link>})}</nav>}
+   <button type="button" aria-label="Close panel" title="Close (Esc)" onClick={close}><X size={22}/></button></header>
+  <div ref={body} className="game-panel-body">{at.about&&<p className="dash-about">{at.about}</p>}<InPanel.Provider value={true}><Suspense fallback={<p role="status" className="p-4 text-sm">Opening {at.label}…</p>}>{children}</Suspense></InPanel.Provider></div>
+ </section>;
+}
+
+export default function WorldPortal(){
+ const {session,loading}=useIdentity(),uid=session?.user.id??'preview';
+ const [entered,setEntered]=useState(false),[mode,setMode]=useState<EntryMode>('solo'),[picked,setPicked]=useState<Portal|null>(null);
  // The world opens with its own interface, so data-hud="full" is what the player sees: objective, movement, Interact,
  // HUD modes and Exit. "World controls" folds the duplicated chrome into the quiet view; the objective always stays.
- const [controls,setControls]=useState(true);
- const raw=(useParams()['*']??'').replace(/\/+$/,''),page=PAGES.some(p=>p.id===raw)?raw:'';
- const wanted=useSearchParams()[0].get('depth'),navigate=useNavigate();
- const depth:Depth=wanted==='world'||wanted==='portal'?(entered?'world':'portal'):'dashboard';
- const current=PAGES.find(p=>p.id===page);
- useEffect(()=>{window.scrollTo(0,0)},[page,depth]);
- // In the world, C opens your character and B your wallet (walking uses WASD, arrows, Shift and E).
+ const [controls,setControls]=useState(true),[scenery,setScenery]=useState(false);
+ const {pathname,key:step}=useLocation(),navigate=useNavigate(),outlet=useOutlet(),depth=useSearchParams()[0].get('depth');
+ const at=placeFor(pathname),wanted=!at&&(depth==='world'||depth==='portal');
+ const playing=wanted&&entered,arrival=wanted&&!entered,home=!at&&!wanted;
+ const covered=!!at&&at.size!=='side';
+ const panel=useRef<HTMLElement>(null),from=useRef<[number,number]|null>(null);
+ // Signing in or out starts a fresh visit, as reloading the portal always did.
+ const visitor=useRef(uid);
+ useEffect(()=>{if(visitor.current===uid)return;visitor.current=uid;setEntered(false);setMode('solo')},[uid]);
+ useEffect(()=>handToOuterGame(navigate),[navigate]);
+ // Words and buttons first; the scenery and the game's code follow, so Start Game finds them already here.
+ useEffect(()=>{const t=window.setTimeout(()=>{setScenery(true);void loadWorld()},350);return()=>window.clearTimeout(t)},[]);
+
+ const leave=useCallback(async(go:()=>void)=>{
+  const el=panel.current;
+  if(!el?.animate||calm()){go();return}
+  const out=el.animate({opacity:0,transform:'scale(.97)'},{duration:130,easing:'ease-in',fill:'forwards'});
+  await out.finished.catch(()=>{});go();
+  window.setTimeout(()=>out.cancel(),80); // one step back can stay in the same panel
+ },[]);
+ const resting=entered?'/portal?depth=world':'/';
+ const close=useCallback(()=>void leave(()=>navigate(resting)),[leave,navigate,resting]);
+ const back=useCallback(()=>void leave(()=>step==='default'?navigate(resting):navigate(-1)),[leave,navigate,resting,step]);
+
+ // Panels grow out of the button that opened them.
+ useEffect(()=>{const down=(e:PointerEvent)=>{from.current=[e.clientX,e.clientY]},key=()=>{from.current=null};
+  window.addEventListener('pointerdown',down,true);window.addEventListener('keydown',key,true);
+  return()=>{window.removeEventListener('pointerdown',down,true);window.removeEventListener('keydown',key,true)}},[]);
+ const id=at?.id;
+ useLayoutEffect(()=>{const el=panel.current;if(!el||!id)return;const box=el.getBoundingClientRect(),[x,y]=from.current??[box.left+box.width/2,window.innerHeight];
+  el.style.transformOrigin=`${x-box.left}px ${y-box.top}px`},[id]);
+ // Leaving a panel gives the keyboard back: to the world when playing, else to the bar item it belongs to.
+ const last=useRef<string>();
+ useEffect(()=>{const was=last.current;last.current=id;if(!was||id)return;
+  if(entered)(document.activeElement as HTMLElement|null)?.blur?.();
+  else{const n=GROUPS.findIndex(g=>g.pages.includes(was));document.querySelectorAll<HTMLElement>('[data-bar]')[n<0?6:n+1]?.focus()}},[id,entered]);
+
+ const bar=useCallback((n:number)=>document.querySelectorAll<HTMLElement>('[data-bar]')[n]?.click(),[]);
+ const slot=!at?0:Math.max(0,GROUPS.findIndex(g=>g.pages.includes(at.id))+1)||6;
  useEffect(()=>{
-  if(depth!=='world')return;
   const key=(e:KeyboardEvent)=>{
-   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||isWorldInputPaused())return;
-   if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable]'))return;
-   const k=e.key.toLowerCase();if(k==='c'||k==='b'){e.preventDefault();openPlaygroundPanel(k==='c'?'character':'wallet')}
+   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||typing(e.target)||dialogOpen())return;
+   if(e.key==='Escape'){if(!home&&!playing){e.preventDefault();back()}return}
+   if(/^[1-7]$/.test(e.key)){e.preventDefault();from.current=null;bar(Number(e.key)-1);return}
+   // While playing, C opens your character and B your wallet (walking uses WASD, arrows, Shift and E).
+   const k=e.key.toLowerCase();if(playing&&!isWorldInputPaused()&&(k==='c'||k==='b')){e.preventDefault();openPlaygroundPanel(k==='c'?'character':'wallet')}
   };
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
- },[depth]);
- const below=depth==='dashboard'&&(page===''||page==='world');
- const arrival=!entered&&(depth==='portal'||below);
- const elsewhere=<>
-  <section className="rounded-2xl border bg-card p-4 space-y-3"><h2 className="text-lg font-semibold">Explore other Lemuria worlds</h2><p className="text-sm text-muted-foreground">Walk through these editable concept worlds privately, or open the layout to build your own version. Only the central sanctuary has the shared-room candidate.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{worldTemplates.filter(t=>t.id!=='sanctuary').map(t=><article key={t.id} className="rounded-lg border p-3"><h3 className="font-medium">{t.name}</h3><p className="text-xs text-muted-foreground">{t.description}</p><Link className="mt-2 inline-block text-sm underline" to={'/world-builder?template='+t.id+'&mode=walk'}>Explore {t.name}</Link></article>)}</div></section>
-  <aside className="grid gap-3 md:grid-cols-2"><section className="rounded-2xl border bg-card p-4"><h2 className="flex items-center gap-2 text-lg font-semibold"><Compass className="h-5 w-5"/>Portal destinations</h2><p className="mt-1 text-xs text-muted-foreground">Choose a theme or walk to its gate. Concept world, not a historical or surveyed site.</p><div className="mt-3 space-y-2">{destinations.map((d,i)=>{const Icon=icons[i];return <button type="button" key={d.id} aria-pressed={selected?.id===d.id} onClick={()=>setSelected(d)} className="flex w-full items-start gap-3 rounded-xl border p-3 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><Icon className="mt-1 h-5 w-5 shrink-0 text-emerald-600"/><span><strong className="block text-sm">{d.title}</strong><span className="text-xs text-muted-foreground">{d.description}</span></span></button>})}</div>{selected&&<div className="mt-4 space-y-2 rounded-lg bg-muted p-3"><h3 className="font-semibold">{selected.title}</h3><p className="text-sm">{selected.description}</p><Button asChild className="w-full"><Link to={'/missions?category='+selected.category}>Explore related missions</Link></Button></div>}</section><section className="rounded-2xl border bg-card p-4"><h2 className="font-semibold">Today's focus</h2><p className="mt-1 text-sm text-muted-foreground">Choose one real-world action. Verified contributions—not time spent in the world—drive progression.</p><Link className="mt-3 block underline" to="/missions">Browse mission library</Link><Link className="mt-3 block underline" to="/build-future-earth">Build Future Earth</Link><Link className="mt-3 block underline" to="/world-builder">Create or enter my saved worlds</Link><Link className="mt-3 block underline" to="/activity-studio">Regeneration Game Studio</Link><Link className="mt-3 block underline" to="/community-design">Community design & AR field kit</Link></section></aside>
- </>;
- const world=entered?<GlobalWorldWalk portals={destinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={depth!=='world'&&page!==''} keysOff={depth!=='world'} startShared={mode==='shared'} onExit={()=>{setEntered(false);setMode('solo');navigate('/portal',{replace:true})}} onDiscover={setSelected}/>:undefined;
- const enter=(next:EntryMode)=>{setMode(next);setEntered(true);if(wanted!=='world')navigate(pagePath(page==='world'?'':page)+'?depth=world',{replace:wanted==='portal'})};
- return <main className={'min-h-screen bg-background'+(depth==='world'&&!controls?' dash-quiet':'')+(depth==='world'&&current&&page!==''?' dash-panel':'')}>
-  <WorldPortalHub page={page} depth={depth} world={world} content={current?.Content&&<current.Content/>}/>
-  <div className={depth==='portal'?'dash-portal':'mx-auto max-w-7xl px-4'}>{arrival&&<div className={depth==='portal'?'':'pt-6'}><GameArrival onEnter={enter}/></div>}</div>
-  {below&&<div className="mx-auto max-w-7xl px-4 pt-5 pb-24 space-y-4">{!entered&&<RegenerationJourney current="/world-portal"/>}{elsewhere}<p className="text-xs text-muted-foreground">Social preview is opt-in. Online multiplayer and headset experiences remain experimental; no live player count, event or reward is fabricated.</p></div>}
-  {depth!=='dashboard'&&<DashBar page={page} depth={depth} controls={controls} onControls={()=>setControls(o=>!o)}/>}
-  {depth==='world'&&current&&page!==''&&<section className="dash-drawer" aria-labelledby="dash-drawer-title"><header><h2 id="dash-drawer-title">{current.label}</h2><Link to="/portal?depth=world" aria-label="Close panel"><X size={22}/></Link></header>{current.about&&<p className="dash-about">{current.about}</p>}{page==='world'?elsewhere:current.Content&&<current.Content/>}</section>}
- </main>;
+ },[playing,home,back,bar]);
+ useShellGamepad({next:by=>bar((Math.min(slot,5)+by+6)%6),back:()=>{if(!home&&!playing&&!dialogOpen())back()}});
+
+ const enter=(next:EntryMode)=>{setMode(next);setEntered(true);if(depth!=='world')navigate('/portal?depth=world',{replace:true})};
+ const walking=playing||(entered&&at?.size==='side');
+ const page=at&&PAGES.find(p=>p.id===at.id);
+ return <div className="game-screen" data-scene={at?at.size:home?'home':playing?'world':'start'} data-entered={entered||undefined} data-quiet={playing&&!controls?'':undefined}>
+  <div className="game-poster" aria-hidden="true"/>
+  {scenery&&!entered&&at?.size!=='full'&&<Suspense fallback={null}><HomeWorld asleep={covered}/></Suspense>}
+  {entered&&<div className={'immersive-portal-shell dash-world'+(walking?'':' dash-rest')}><div><Suspense fallback={<p role="status" className="p-4">Loading sanctuary…</p>}><GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={covered} keysOff={!walking} startShared={mode==='shared'} onExit={()=>{setEntered(false);setMode('solo');navigate('/portal?depth=portal',{replace:true})}} onDiscover={setPicked}/></Suspense></div></div>}
+  {home&&<WorldPortalHub entered={entered} ready={!loading}/>}
+  {arrival&&<main className="dash-portal">{loading?<p role="status">Checking your account…</p>:<div key={uid}><GameArrival onEnter={enter}/></div>}</main>}
+  {at&&<Panel key={at.id} at={at} close={close} panel={panel}>{page?<main className="game-page" data-page={page.id}>{page.id==='world'?<WorldPanel picked={picked}/>:page.Content&&<page.Content/>}</main>:outlet}</Panel>}
+  <Bar current={at} playing={playing} controls={controls} onControls={()=>setControls(o=>!o)}/>
+ </div>;
 }

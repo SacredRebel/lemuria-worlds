@@ -1,11 +1,12 @@
 
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ThemeToggle } from './ThemeToggle';
 import { Menu, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useIdentity } from '../plugs/identity';
 import MenuDrawer from './MenuDrawer';
+import { InPanel } from './in-panel';
 
 interface UniversalHeaderProps {
   showOnHomePage?: boolean;
@@ -14,9 +15,10 @@ interface UniversalHeaderProps {
 export function UniversalHeader({ showOnHomePage = false }: UniversalHeaderProps) {
   const { profile } = useIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
+  const inPanel = useContext(InPanel);
 
   // Don't show on home page unless explicitly requested
-  if (!showOnHomePage && window.location.pathname === '/') {
+  if (inPanel || !showOnHomePage && window.location.pathname === '/') {
     return null;
   }
 

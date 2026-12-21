@@ -1,4 +1,5 @@
 // Lemuria Worlds — the Lemuria community's 3D worlds, opened from Playground's community card.
+import {lazy} from 'react';
 import {BrowserRouter, Navigate, Route, Routes, useLocation} from 'react-router-dom';
 import {Toaster} from './shared/ui/toaster';
 import {TooltipProvider} from './shared/ui/tooltip';
@@ -11,22 +12,25 @@ import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
 import {CharacterArrival} from './avatar-pack/CharacterArrival';
 import {TwinArrival} from './game/TwinArrival';
 import {PageHeader} from './theme/PageHeader';
-import SanctuaryJourney from './worlds/sanctuary/SanctuaryJourney';
-import {SevenWorlds} from './worlds/seven-worlds/SevenWorlds';
 import WorldPortal from './game/WorldPortal';
-import ActivityStudio from './game/ActivityStudio';
-import Worlds from './worlds/Worlds';
-import WorldBuilder, {BuildFutureEarth} from './builder/WorldBuilder';
-import RegenerativeBridge from './game/RegenerativeBridge';
-import LemuriaHome from './pages/LemuriaHome';
-import AvatarStudio from './avatar-pack/AvatarStudio';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
-import CommunityPage from './pages/CommunityPage';
 import {PlaygroundPanel} from './game/PlaygroundPanel';
-import FoundersCollection, {ResidencePathLink} from './worlds/residences/FoundersCollection';
-import LemuriaVillage from './worlds/village/LemuriaVillage';
 import {useExplorationMark} from './game/journey-marks';
+// Panels load the first time they are opened.
+const SanctuaryJourney = lazy(() => import('./worlds/sanctuary/SanctuaryJourney'));
+const SevenWorlds = lazy(() => import('./worlds/seven-worlds/SevenWorlds').then((m) => ({default: m.SevenWorlds})));
+const ActivityStudio = lazy(() => import('./game/ActivityStudio'));
+const Worlds = lazy(() => import('./worlds/Worlds'));
+const WorldBuilder = lazy(() => import('./builder/WorldBuilder'));
+const BuildFutureEarth = lazy(() => import('./builder/WorldBuilder').then((m) => ({default: m.BuildFutureEarth})));
+const RegenerativeBridge = lazy(() => import('./game/RegenerativeBridge'));
+const AvatarStudio = lazy(() => import('./avatar-pack/AvatarStudio'));
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const FoundersCollection = lazy(() => import('./worlds/residences/FoundersCollection'));
+const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollection').then((m) => ({default: m.ResidencePathLink})));
+const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
+
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
@@ -50,9 +54,20 @@ function OnPlayground() {
   </main>;
 }
 
+/** An old address keeps its query and anchor on the way to the new one. */
+function Moved({to}: {to: string}) {
+  const {search, hash} = useLocation();
+  return <Navigate to={to + search + hash} replace/>;
+}
+
 export function AppRoutes() {
   return <Routes>
-    <Route path="/" element={<LemuriaHome/>}/>
+    <Route path="/sign-in" element={<SignIn/>}/>
+    <Route path="/auth/callback" element={<AuthCallback/>}/>
+    {/* The game screen draws Home and the portal pages itself; the routes below open as panels in it. */}
+    <Route element={<WorldPortal/>}>
+    <Route path="/" element={null}/>
+    <Route path="/portal/*" element={null}/>
     <Route path="/sanctuary" element={<SanctuaryJourney/>}/>
     <Route path="/worlds" element={<Gallery/>}/>
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
@@ -60,27 +75,25 @@ export function AppRoutes() {
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
-    <Route path="/portal/*" element={<WorldPortal/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>
     {/* /avatar and /account move to Playground; kept until the Playground panel is live. Menus open the panel instead. */}
     <Route path="/avatar" element={<AvatarStudio/>}/>
     <Route path="/builder" element={<WorldBuilder/>}/>
     <Route path="/build-future-earth" element={<BuildFutureEarth/>}/>
-    <Route path="/sign-in" element={<SignIn/>}/>
-    <Route path="/auth/callback" element={<AuthCallback/>}/>
     <Route path="/account" element={<AccountPage/>}/>
     <Route path="/community" element={<CommunityPage/>}/>
     {/* Old Playground paths of these worlds keep working. */}
-    <Route path="/worlds/lemurian-sanctuary" element={<Navigate to="/sanctuary" replace/>}/>
-    <Route path="/worlds/gallery" element={<Navigate to="/worlds" replace/>}/>
-    <Route path="/world-portal" element={<Navigate to="/portal" replace/>}/>
-    <Route path="/play" element={<Navigate to="/portal" replace/>}/>
-    <Route path="/activity-studio" element={<Navigate to="/activities" replace/>}/>
+    <Route path="/worlds/lemurian-sanctuary" element={<Moved to="/sanctuary"/>}/>
+    <Route path="/worlds/gallery" element={<Moved to="/worlds"/>}/>
+    <Route path="/world-portal" element={<Moved to="/portal"/>}/>
+    <Route path="/play" element={<Moved to="/portal"/>}/>
+    <Route path="/activity-studio" element={<Moved to="/activities"/>}/>
     <Route path="/world-builder" element={<WorldBuilder/>}/>
     {/* moves to Playground; kept until Paul confirms */}
-    <Route path="/higher-self" element={<Navigate to="/avatar" replace/>}/>
+    <Route path="/higher-self" element={<Moved to="/avatar"/>}/>
     <Route path="*" element={<OnPlayground/>}/>
+    </Route>
   </Routes>;
 }
 

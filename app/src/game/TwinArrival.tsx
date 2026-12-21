@@ -49,9 +49,9 @@ export function TwinArrival() {
   const returnLink = <a data-testid="twin-return" href={twinReturnUrl(back)} target={framed ? '_blank' : undefined} rel="noopener" className={btn + ' border-[#d8b36a] bg-[#d8b36a] font-semibold text-[#0b2a25]'}>Return to the map at this building</a>;
 
   return <aside aria-label="Arrived from the Black Mountain map" data-testid="twin-arrival" data-building={entry.building} data-phase={back.phase} data-crosswalk={walk.kind}
-    className={'fixed z-30 overflow-y-auto rounded-2xl border border-[#d8b36a]/50 bg-[#0b2a25]/95 text-[#f3ead6] shadow-[0_10px_30px_#0006] backdrop-blur ' + (open
-      ? 'left-2 right-2 top-[76px] max-h-[calc(100svh-88px)] p-3 sm:left-auto sm:w-[380px]'
-      : 'left-2 top-[76px] p-1.5 sm:bottom-4 sm:left-4 sm:top-auto sm:w-[300px] sm:p-2')}>
+    className={'fixed z-[45] overflow-y-auto rounded-2xl border border-[#d8b36a]/50 bg-[#0b2a25]/95 text-[#f3ead6] shadow-[0_10px_30px_#0006] backdrop-blur ' + (open
+      ? 'left-2 right-2 top-[76px] max-h-[calc(100svh-150px)] p-3 sm:left-auto sm:w-[380px]'
+      : 'left-2 top-[76px] p-1.5 sm:bottom-20 sm:left-6 sm:top-auto sm:w-[300px] sm:p-2')}>
     {/* Folded on a phone: one small pill (way back + More) at the top left, clear of the explorer's walk pad (bottom right). */}
     <div className={open ? 'flex items-start justify-between gap-2' : 'flex items-center gap-2 sm:flex-wrap sm:items-start'}>
       <div className={'min-w-0 ' + (open ? '' : 'hidden flex-1 sm:block')}>

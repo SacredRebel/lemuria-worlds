@@ -1,5 +1,6 @@
 // Two small cards for the dashboard home: the Black Mountain map and what this device has recorded.
 import {useMemo} from 'react';
+import {Link} from 'react-router-dom';
 import {ArrowRight,Map as MapIcon,Footprints} from 'lucide-react';
 import {useIdentity} from '../../plugs/identity';
 import {readPlaceProgress,type PlaceProgress} from '../place-interactions';
@@ -12,12 +13,12 @@ export function progressTotals(p:PlaceProgress){
  return {places:all.filter(r=>r.entered).length,rooms:all.reduce((n,r)=>n+r.rooms.length,0)};
 }
 
-// A new tab, not the top window: inside the Playground frame that leaves the Playground page where it is.
+// Opens the Map panel; the panel itself offers a new tab.
 export function BlackMountainCard(){
  return <section className="hub-paper" aria-labelledby="hub-bmr-title">
   <div className="hub-panel-title"><h2 id="hub-bmr-title"><MapIcon size={18}/>Black Mountain map</h2></div>
   <p>A drone view of the real ground, with concept buildings. Black Mountain is a proposal: the land is not acquired and the buildings are concepts.</p>
-  <a className="hub-card-link" href={bmrMapUrl} target="_blank" rel="noopener noreferrer">Open the map (new tab) <ArrowRight size={13}/></a>
+  <Link className="hub-card-link" to="/portal/map">Open the map <ArrowRight size={13}/></Link>
  </section>;
 }
 
