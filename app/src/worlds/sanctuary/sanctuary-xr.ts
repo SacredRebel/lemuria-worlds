@@ -66,3 +66,15 @@ export function applyGesture(current:{scale:number;yaw:number},g:{scale:number;y
  const scale=Math.min(max,Math.max(min,current.scale*g.scale));let yaw=current.yaw+g.yaw;while(yaw>180)yaw-=360;while(yaw<-180)yaw+=360;
  return{scale:Number.isFinite(scale)?scale:current.scale,yaw:Number.isFinite(yaw)?yaw:current.yaw};
 }
+
+// A single transient hit (or a moving phone) must not enable placement.
+// Compare against the first sample, not just the previous one, to reject slow drift.
+export type SurfaceLock={x:number;y:number;z:number;count:number;at:number};
+export function surfaceLock(previous:SurfaceLock|null,m:ArrayLike<number>,now:number):SurfaceLock|null{
+ if(!Number.isFinite(now)||!horizontalSurface(m)||m[5]<Math.cos(Math.PI/12))return null;
+ const x=m[12],y=m[13],z=m[14];
+ if(previous&&now>previous.at&&now-previous.at<300&&Math.hypot(x-previous.x,y-previous.y,z-previous.z)<=.035){
+  return {...previous,count:Math.min(3,previous.count+1),at:now};
+ }
+ return {x,y,z,count:1,at:now};
+}

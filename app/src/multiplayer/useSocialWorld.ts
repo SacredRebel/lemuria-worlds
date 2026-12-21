@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {onlineRoomsAvailable} from './realtime';
 import {localVoiceAllowed} from './online-gate';
 import {useAuthorizedWorld} from './useAuthorizedWorld';
-import {shouldAnnounce,createLimiter} from './netcode';
+import {movementDelay,createLimiter} from './netcode';
 import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
 import {parseRoomEvent,roomTopic,nearby,voiceGain,canDisplayChat,sharedLooks,micFailure,voiceMessage,localAlias,prunePeers,createSequenceGuard,createPendingChats,routeVoice,guardDeparted,type ChatScope,type RoomEvent,type Peer,type GestureName,type SharedLook} from './social-world';
 import type {Position} from '../avatar-pack/higher-self';
@@ -105,7 +105,17 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   const timer=window.setInterval(()=>{announce();const next=prunePeers(peersRef.current,Date.now());peersRef.current=next;setPeers(next);const other=target.current||pending.current;if(other){const peer=next.find(p=>p.id===other);if(!peer||!nearby(latest.current,peer)||(!target.current&&Date.now()-invitedAt.current>30000))stopVoice();else if(audio.current)audio.current.volume=voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z))}},1000);
   return()=>{alive=false;announceRef.current=()=>{};send.current?.({kind:'leave',id});stopVoice();send.current=null;clearInterval(timer);cleanup()};
  },[room,enabled,online,uid,id,alias]);
- useEffect(()=>{if(!send.current)return;const now=Date.now();if(shouldAnnounce(now,lastSent.current,lastPos.current,position)){lastSent.current=now;lastPos.current={...position};send.current({kind:'position',id,name:alias,...position,...(lookRef.current?{look:lookRef.current}:{}),...(document.hidden?{away:true}:{})})}},[position.x,position.z,alias,id]);
+ // Coalesce a burst to its latest position. Without a trailing send, a
+ // quick stop inside the 100 ms window could wait for the 1 s heartbeat.
+ useEffect(()=>{
+  if(!scope||!send.current)return;
+  const delay=()=>movementDelay(Date.now(),lastSent.current,lastPos.current,latest.current);
+  const wait=delay();
+  if(wait===null)return;
+  if(!wait){announceRef.current();return}
+  const timer=window.setTimeout(()=>{if(delay()===0)announceRef.current()},wait);
+  return ()=>window.clearTimeout(timer);
+ },[position.x,position.z,scope]);
  // Announce a look change at once so others see the approved look the traveler actually loaded.
  useEffect(()=>{if(send.current)send.current({kind:'position',id,name:alias,...latest.current,...(look?{look}:{}),...(document.hidden?{away:true}:{})})},[look,alias,id]);
  function chat(text:string,scope:ChatScope='nearby'){const clean=text.trim();if(!send.current||!clean||clean.length>280||(scope==='nearby'&&!peersRef.current.some(p=>nearby(latest.current,p)))||(scope==='room'&&!peersRef.current.length)||Date.now()-lastChat.current<800)return false;const mid=crypto.randomUUID();if(!send.current({kind:'chat',id,mid,text:clean,scope}))return false;lastChat.current=Date.now();setLines(v=>[...v,{id:mid,from:id,name:'You',text:clean,scope,at:Date.now()}].slice(-80));return true}

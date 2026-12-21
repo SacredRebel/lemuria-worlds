@@ -75,3 +75,12 @@ export function reconnectDelay(failures: number, jitter = 0.5, baseMs = 1200, ca
   const raw = Math.min(capMs, baseMs * 2 ** n);
   return Math.round(raw * (0.75 + 0.5 * Math.max(0, Math.min(1, jitter))));
 }
+
+/** Delay a final movement sample until the rate limit opens. A null result
+ * leaves sub-centimetre motion to the existing heartbeat. */
+export function movementDelay(now:number,lastSent:number,last:Point|null,next:Point){
+  if(shouldAnnounce(now,lastSent,last,next))return 0;
+  if(!last||Math.hypot(next.x-last.x,next.z-last.z)>=.02)
+    return Math.max(0,100-Math.max(0,now-lastSent));
+  return null;
+}

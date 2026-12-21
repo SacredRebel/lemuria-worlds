@@ -54,3 +54,13 @@ describe('multiplayer netcode', () => {
     expect(parseRoomEvent({kind: 'position', id: 'bad id', name: 'A', x: 1, z: 1})).toBeNull();
   });
 });
+
+import {movementDelay} from '../src/multiplayer/netcode';
+it('queues the final local sample until the transmit window opens and suppresses a duplicate after heartbeat',()=>{
+ const origin={x:0,z:0},end={x:.8,z:0};
+ expect(movementDelay(1010,1000,origin,end)).toBe(90);
+ expect(movementDelay(1090,1000,origin,end)).toBe(10);
+ expect(movementDelay(1100,1000,origin,end)).toBe(0);
+ expect(movementDelay(1100,1099,end,end)).toBeNull();
+ expect(movementDelay(1100,1000,origin,origin)).toBeNull();
+});

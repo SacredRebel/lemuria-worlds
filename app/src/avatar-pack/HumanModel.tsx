@@ -11,7 +11,8 @@ import type { Position } from './higher-self';
 
 const pitch = new Vector3(1, 0, 0);
 
-export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition }: {
+export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition }: {
+  bend?:()=>number;
   position?: Position;
   animated?: boolean;
   sprint?: boolean;
@@ -62,7 +63,14 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     }
     const poseBones: Bone[] = [], poseMeshes: Mesh[] = [];
     object.traverse(node => { if (node instanceof Bone) poseBones.push(node); if (node instanceof Mesh && node.morphTargetInfluences) poseMeshes.push(node); });
-    return { object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
+    // Convert character-space pitch to each parent bone's rest frame once.
+    const flex:Record<string,number>={LeftUpLeg:-1,RightUpLeg:-1,LeftLeg:2,RightLeg:2,
+      LeftFoot:-1,RightFoot:-1,Spine:.42};
+    const joints=poseBones.filter(b=>Object.prototype.hasOwnProperty.call(flex,b.name)).map(bone=>{
+      const axis=pitch.clone().applyQuaternion(bone.parent!.getWorldQuaternion(new Quaternion()).invert());
+      return {bone,axis,weight:flex[bone.name],base:new Quaternion()};
+    });
+    return { joints, angle:0, object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
   }, [model]);
 
   useEffect(() => {
@@ -111,6 +119,8 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       active.current = next;
     }
     next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);
+    // Restore the previous sample before the mixer runs, even for unchanged tracks.
+    if(prepared.angle)for(const j of prepared.joints)j.bone.quaternion.copy(j.base);
     prepared.mixer.update(dt);
 
     for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}
@@ -129,6 +139,16 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       const { bone, rest } = prepared.chest;
       const breath = Math.sin(clock.elapsedTime * 2.2) * 0.012;
       bone.quaternion.copy(rest).multiply(swing.setFromAxisAngle(pitch, breath + gait.current.stride * 0.12));
+    }
+    if(prepared.angle||bend){
+      const target=prepared.joints.length===7?(bend?.()??0):0;
+      const angle=MathUtils.damp(prepared.angle,target,25,dt);
+      prepared.angle=angle<.001?0:angle;
+      for(const j of prepared.joints){
+        j.base.copy(j.bone.quaternion);
+        j.bone.quaternion.premultiply(swing.setFromAxisAngle(j.axis,j.weight*prepared.angle));
+      }
+      group.position.y=-.84*(1-Math.cos(prepared.angle));
     }
     // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
     const sample = observed.current, clip = next?.getClip().name ?? '';
