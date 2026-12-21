@@ -63,6 +63,12 @@ async function observeClip(page, model, clip) {
       Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
   }, {model,clip}, {timeout: 30000});
 }
+// The Sanctuary's sections open as sheets over the walk; on a phone an open sheet covers the walking buttons.
+async function sheet(page, id, open = true) {
+  const tab = page.locator(`[aria-controls="sheet-${id}"]`);
+  await tab.waitFor({state: 'visible', timeout: 60000});
+  if ((await tab.getAttribute('aria-expanded') === 'true') !== open) await tab.click();
+}
 async function observeAvatar(page, model, timeout = 60000) {
   const canvas = page.locator('canvas');
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
@@ -253,7 +259,7 @@ try {
         const host = 'http://127.0.0.1:4174/';
         const card = {v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
         const encoded = Buffer.from(JSON.stringify(card)).toString('base64url');
-        const target = base + '/portal#character=' + encoded;
+        const target = base + '/portal?depth=portal#character=' + encoded;
         await context.addInitScript(({origin,saved})=>{
           if(location.origin===origin && localStorage.getItem('lemuria-look-v1')===null)
             localStorage.setItem('lemuria-look-v1',saved);
@@ -281,10 +287,10 @@ try {
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked into HTTP request URL');
         await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.goto(base+'/portal',{waitUntil:'networkidle',timeout:60000});
+        await frame.goto(base+'/portal?depth=portal',{waitUntil:'networkidle',timeout:60000});
         await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
-        await frame.goto(base+'/portal#character=invalid!');
+        await frame.goto(base+'/portal?depth=portal#character=invalid!');
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         await observeAvatar(frame,pilot,210000);
         await frame.goto(target);
@@ -292,7 +298,7 @@ try {
         await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked during repeat entry');
-        const fresh=await open(context,'/portal',tag+' fresh tab',errors);
+        const fresh=await open(context,'/portal?depth=portal',tag+' fresh tab',errors);
         assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('lemuria-character-entry-v1')),null);
         await observeAvatar(fresh,'lemurian-linen-'+saved+'.glb');
         assert.equal(await fresh.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
@@ -324,7 +330,7 @@ try {
     let portalPage;
     // Skipped only on pull-request runs against production, which predates this check's HUD.
     if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
-      portalPage = await open(context, '/portal', tag + ' flagship HUD', portalErrors);
+      portalPage = await open(context, '/portal?depth=portal', tag + ' flagship HUD', portalErrors);
       await portalPage.getByText('Having trouble? Use a simple character').click();await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
       await portalPage.getByRole('button', {name:'Start Game', exact:true}).click({timeout:60000});
       const canvas = await observeAvatar(portalPage, 'lemurian-linen-feminine.glb');
@@ -432,7 +438,7 @@ try {
       await quest().waitFor({timeout: 30000});
     }
     try {
-      page = await open(context, '/portal', 'journey', errors);
+      page = await open(context, '/portal?depth=portal', 'journey', errors);
       // 1. Arrival
       await enter(false);
       await waitQuest('Take your first steps');
@@ -494,7 +500,7 @@ try {
       await page.getByText('All four districts discovered.', {exact: false}).waitFor();
       await shot('village-districts');
       // 3. Exploration: the seven worlds, the Black Mountain Ranch proposal and a residence concept on foot
-      await page.goto(base + '/portal', {waitUntil: 'networkidle'});
+      await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle'});
       await enter(true);
       await waitQuest('Explore the seven worlds · 0/7');
       for (const world of worlds) {
@@ -513,7 +519,7 @@ try {
       await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'});
       await page.locator('[data-testid^="village-card-"]').first().waitFor({timeout: 60000});
       await shot('village');
-      await page.goto(base + '/portal', {waitUntil: 'networkidle'});
+      await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle'});
       await enter(true);
       await waitQuest('Compose and save a world');
       await page.getByRole('button', {name: 'Journey', exact: true}).click();
@@ -589,7 +595,7 @@ try {
     const mobileErrors = [];
     let m;
     try {
-      m = await open(mobile, '/portal', 'mobile-390 journey', mobileErrors);
+      m = await open(mobile, '/portal?depth=portal', 'mobile-390 journey', mobileErrors);
       await m.getByText('Having trouble? Use a simple character').click();await m.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
       await m.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
       await observeAvatar(m, 'lemurian-linen-feminine.glb');
@@ -793,7 +799,9 @@ try {
           const guide = page.getByRole('group', {name: 'Village actions'}).getByRole('button', {name: /^Guide me to /});
           const place = (await guide.textContent()).replace('Guide me to ', '');
           const start = await pos(), t = Date.now();
+          await sheet(page, 'journey', !mobile);
           await guide.click();
+          await sheet(page, 'journey');
           // The orchard step's own status (the Village guide separately names the nearest district).
           await page.getByLabel('Orchard step status').filter({hasText: new RegExp('^At ' + escape(place) + ': ready to ')}).waitFor({timeout: 60000});
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
@@ -804,6 +812,7 @@ try {
           record.quest.push({task, place, walkedMeters: Number(dist(start, end).toFixed(1)), seconds: Number(((Date.now() - t) / 1000).toFixed(1))});
         }
         await page.getByText('Your orchard sapling has been planted and watered.').waitFor();
+        await sheet(page, 'journey', !mobile);
         // Rest: sit on the orchard bench, then meditate in the Sanctuary, then a gesture.
         const walkTo = async place => { await page.getByLabel('Walk to').selectOption({label: place}); await page.getByRole('button', {name: 'Go', exact: true}).click(); };
         await walkTo('Orchard bench');
@@ -865,6 +874,7 @@ try {
       for (const [i, label] of ['mp-a','mp-b'].entries()) {
         const page = await open(context, '/sanctuary', label, errors);
         pages.push(page);
+        await sheet(page, 'circle');
         await clickControl(page, page.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
         await clickControl(page, panel(page).getByRole('button', {name: 'Join local social preview'}));
         await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
@@ -965,7 +975,7 @@ try {
       await pages[1].screenshot({path:join(out,'desktop-community-selected.png')});
       if (!remote) {
         await pages[1].setViewportSize({width:390,height:844});
-        await clickControl(pages[1],pages[1].getByRole('button',{name:'Community Circle controls',exact:true}));
+        await sheet(pages[1],'circle');
         await peerCard.scrollIntoViewIfNeeded();
         const bounds=await selectPeer.boundingBox();
         assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844,'selected traveler control must fit the mobile viewport');
@@ -1003,6 +1013,7 @@ try {
       await roomCount(pages[1], '0 nearby · 0 in this room', 2000);
       // Closing a tab (no React cleanup) still announces the departure through pagehide.
       const c = await open(context, '/sanctuary', 'mp-c', errors);
+      await sheet(c, 'circle');
       await clickControl(c, c.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
       await clickControl(c, panel(c).getByRole('button', {name: 'Join local social preview'}));
       await panel(c).getByText('Local preview · same browser only', {exact: true}).waitFor({timeout: 15000});
@@ -1150,6 +1161,7 @@ try {
       for (const label of ['voice-a', 'voice-b']) {
         const page = await open(context, '/sanctuary', label, errors);
         pages.push(page);
+        await sheet(page, 'circle');
         await click(page, page.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
         await click(page, panel(page).getByRole('button', {name: 'Join local social preview'}));
         await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});

@@ -4,7 +4,7 @@ import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
 export type PanelSize='side'|'wide'|'full';
-export type Place={id:string;path:string;label:string;Icon:LucideIcon;size:PanelSize;about?:string};
+export type Place={id:string;path:string;label:string;Icon:LucideIcon;size:PanelSize;about?:string;/** Draws its own 3D world, so the one behind it rests: one live scene at a time. */ownWorld?:true};
 
 const extra:Place[]=[
  {id:'community',path:'/community',label:'Community',Icon:Users,size:'wide'},
@@ -13,12 +13,12 @@ const extra:Place[]=[
  {id:'builder',path:'/builder',label:'World Builder',Icon:Hammer,size:'full'},
  {id:'build-future-earth',path:'/build-future-earth',label:'Build Future Earth',Icon:Building2,size:'full'},
  {id:'sanctuary',path:'/sanctuary',label:'Sanctuary',Icon:Trees,size:'full'},
- {id:'gallery',path:'/worlds',label:'World gallery',Icon:Globe2,size:'wide'},
- {id:'future-earth',path:'/worlds/future-earth',label:'Future Earth',Icon:TentTree,size:'wide'},
- {id:'black-mountain',path:'/worlds/black-mountain',label:'Black Mountain',Icon:Mountain,size:'wide'},
- {id:'residences',path:'/worlds/residences',label:'Founders Collection',Icon:Building2,size:'wide'},
- {id:'village',path:'/worlds/village',label:'Lemuria Village',Icon:Store,size:'wide'},
- {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide'},
+ {id:'gallery',path:'/worlds',label:'World gallery',Icon:Globe2,size:'wide',ownWorld:true},
+ {id:'future-earth',path:'/worlds/future-earth',label:'Future Earth',Icon:TentTree,size:'wide',ownWorld:true},
+ {id:'black-mountain',path:'/worlds/black-mountain',label:'Black Mountain',Icon:Mountain,size:'wide',ownWorld:true},
+ {id:'residences',path:'/worlds/residences',label:'Founders Collection',Icon:Building2,size:'wide',ownWorld:true},
+ {id:'village',path:'/worlds/village',label:'Lemuria Village',Icon:Store,size:'wide',ownWorld:true},
+ {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
 ];
 const wide=['about','world'],full=['map'];

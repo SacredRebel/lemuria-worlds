@@ -7,9 +7,9 @@ import {VillageGuide} from './VillageGuide';
 import {Component,Suspense,useCallback,useEffect,useMemo,useRef,useState,type ReactNode,type PointerEvent as ReactPointerEvent,type MouseEvent as ReactMouseEvent} from 'react';
 import {onlineRoomsAvailable} from '../../multiplayer/realtime';
 import {RemoteTraveler,RemoteFigure} from '../../multiplayer/RemoteTraveler';
-import {Canvas,useFrame} from '@react-three/fiber';
+import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Html,OrbitControls,useGLTF} from '@react-three/drei';
-import {Mesh,MeshStandardMaterial,Vector3,type DirectionalLight,type Group,type WebGLRenderer,type Texture} from 'three';
+import {Mesh,MeshStandardMaterial,Vector3,type DirectionalLight,type Group,type PerspectiveCamera,type WebGLRenderer,type Texture} from 'three';
 import {WorldXR,type WorldXRMode} from '../../shared/spatial/WorldXR';
 import {SanctuaryXRStage} from './SanctuaryXRStage';
 import {SanctuaryQuickLook} from './SanctuaryQuickLook';
@@ -58,7 +58,9 @@ function SunShadow({p,m}:{p:Point;m:SanctuaryManifest}){const light=useRef<Direc
 function CastShadows({children}:{children:ReactNode}){const g=useRef<Group>(null),n=useRef(0);useFrame(()=>{if(n.current++%20||!g.current)return;g.current.traverse(o=>{if((o as Mesh).isMesh)o.castShadow=true})});return <group ref={g}>{children}</group>}
 // Third-person follow camera: frame-rate independent damping, and a 2D obstruction check against
 // buildings and tree canopies (camera only; walking is unchanged). Shortened views rise for a clear sightline.
-function Follow({p,m}:{p:Point;m:SanctuaryManifest}){const first=useRef(true);const desired=useRef(new Vector3());const target=useRef(new Vector3());const look=useRef(new Vector3());const blockers=useMemo(()=>m.cameraOccluders?[...m.colliders,...m.cameraOccluders]:m.colliders,[m]);const offset=useMemo(()=>{const room=Math.max(2.5,Math.min(8,30-p.z)),x=4.5,z=room,safe=cameraClearance(p,{x,z},blockers);return {x:x*safe,z:z*safe,y:5.8+(8-room)*0.9+(1-safe)*2.2}},[p.x,p.z,blockers]);useFrame(({camera},dt)=>{desired.current.set(p.x+offset.x,offset.y,p.z+offset.z);target.current.set(p.x,1.3,p.z-2);if(first.current){camera.position.copy(desired.current);look.current.copy(target.current);first.current=false}else{const k=1-Math.exp(-Math.min(dt,.1)*6);camera.position.lerp(desired.current,k);look.current.lerp(target.current,1-Math.exp(-Math.min(dt,.1)*9))}camera.lookAt(look.current)});return null}
+function Follow({p,m}:{p:Point;m:SanctuaryManifest}){const first=useRef(true);const desired=useRef(new Vector3());const target=useRef(new Vector3());const look=useRef(new Vector3());const blockers=useMemo(()=>m.cameraOccluders?[...m.colliders,...m.cameraOccluders]:m.colliders,[m]);const offset=useMemo(()=>{const room=Math.max(2.5,Math.min(8,30-p.z)),x=4.5,z=room,safe=cameraClearance(p,{x,z},blockers);return {x:x*safe,z:z*safe,y:5.8+(8-room)*0.9+(1-safe)*2.2}},[p.x,p.z,blockers]);const camera=useThree(s=>s.camera) as PerspectiveCamera,size=useThree(s=>s.size);
+ // The buttons cover the bottom of the screen, so the picture sits a little higher and the explorer stays in view.
+ useEffect(()=>{camera.setViewOffset(size.width,size.height,0,size.height*.15,size.width,size.height);return()=>camera.clearViewOffset()},[camera,size]);useFrame(({camera},dt)=>{desired.current.set(p.x+offset.x,offset.y,p.z+offset.z);target.current.set(p.x,1.3,p.z-2);if(first.current){camera.position.copy(desired.current);look.current.copy(target.current);first.current=false}else{const k=1-Math.exp(-Math.min(dt,.1)*6);camera.position.lerp(desired.current,k);look.current.lerp(target.current,1-Math.exp(-Math.min(dt,.1)*9))}camera.lookAt(look.current)});return null}
 const directions:Record<string,[number,number]>={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
 type Sheet='journey'|'circle'|'village'|'comfort'|'xr'|'links';
 const SHEETS:[Sheet,string][]=[['journey','Journey'],['circle','Community Circle'],['village','Village guide'],['comfort','Controls & comfort'],['xr','AR / VR'],['links','Links']];

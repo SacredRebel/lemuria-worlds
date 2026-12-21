@@ -57,7 +57,9 @@ function Bar({current,playing,controls,onControls}:{current:Place|null;playing:b
 /** One panel over the world: a heading, the sibling pages as tabs and a way back. */
 function Panel({at,close,panel,children}:{at:Place;close:()=>void;panel:React.RefObject<HTMLElement>;children:ReactNode}){
  const heading=useRef<HTMLHeadingElement>(null),body=useRef<HTMLDivElement>(null),{pathname,hash}=useLocation();
- useEffect(()=>{heading.current?.focus({preventScroll:true});body.current?.scrollTo({top:0})},[pathname]);
+ useEffect(()=>{heading.current?.focus({preventScroll:true});body.current?.scrollTo({top:0});
+  const tab=panel.current?.querySelector<HTMLElement>('header nav [aria-current]'),row=tab?.parentElement;
+  if(tab&&row)row.scrollLeft+=tab.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-tab.offsetWidth)/2},[pathname,panel]);
  // An anchor may point into a panel that is still loading, so look for it for a few seconds.
  useEffect(()=>{
   const id=hash.slice(1);if(!/^[A-Za-z][\w-]*$/.test(id))return;
@@ -139,7 +141,7 @@ export default function WorldPortal(){
  const page=at&&PAGES.find(p=>p.id===at.id);
  return <div className="game-screen" data-scene={at?at.size:home?'home':playing?'world':'start'} data-entered={entered||undefined} data-quiet={playing&&!controls?'':undefined}>
   <div className="game-poster" aria-hidden="true"/>
-  {scenery&&!entered&&at?.size!=='full'&&<Suspense fallback={null}><HomeWorld asleep={covered}/></Suspense>}
+  {scenery&&!entered&&at?.size!=='full'&&!at?.ownWorld&&<Suspense fallback={null}><HomeWorld asleep={covered}/></Suspense>}
   {entered&&<div className={'immersive-portal-shell dash-world'+(walking?'':' dash-rest')}><div><Suspense fallback={<p role="status" className="p-4">Loading sanctuary…</p>}><GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={covered} keysOff={!walking} startShared={mode==='shared'} onExit={()=>{setEntered(false);setMode('solo');navigate('/portal?depth=portal',{replace:true})}} onDiscover={setPicked}/></Suspense></div></div>}
   {home&&<WorldPortalHub entered={entered} ready={!loading}/>}
   {arrival&&<main className="dash-portal">{loading?<p role="status">Checking your account…</p>:<div key={uid}><GameArrival onEnter={enter}/></div>}</main>}

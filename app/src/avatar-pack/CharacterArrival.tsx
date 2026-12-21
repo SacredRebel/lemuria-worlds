@@ -6,7 +6,7 @@ export function CharacterArrival(){
  if(!arrival)return null;
  const h=arrival.failed?'6rem':'3rem'; // failed: room for two lines and the button on a phone
  // Its own strip: while it shows, the page and its pinned menus move down by the strip's height, so it covers nothing.
- return <div className="fixed inset-x-0 top-0 z-[80] flex items-center justify-center bg-background px-2" style={{height:h}}>
+ return <div className="fixed inset-x-0 top-0 z-[80] flex items-center justify-center bg-[#0b2224] px-2" style={{height:h}}>
   <style>{`body{padding-top:${h}}header.fixed,.lemuria-topbar,.sticky.top-0{margin-top:${h}}.game-screen .sticky.top-0{margin-top:0}.game-screen{top:${h}}`}</style>
   <p role="status" className="flex flex-wrap items-center justify-center gap-x-2 rounded-2xl border bg-card/95 px-3 py-1.5 text-center text-sm text-card-foreground shadow">
    {arrival.failed

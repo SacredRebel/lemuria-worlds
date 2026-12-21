@@ -1,5 +1,6 @@
 /* The one game screen: a living world, a bar and panels. Nothing here scrolls the page; long lists scroll in their panel. */
-.game-screen{--bar:52px;--glass:#0f2f2bee;--gold:#e3c689;position:fixed;inset:0;overflow:hidden;color:#f4efe2;background:#102d28}
+.game-screen{--bar:52px;--glass:#0f2f2bee;--gold:#e3c689;position:fixed;inset:0;overflow:hidden;color:hsl(var(--foreground));background:#102d28}
+.game-panel,.dash-portal{--muted:176 30% 18%;--background:176 40% 10%;--foreground:40 35% 94%;--card:176 40% 13%;--card-foreground:40 35% 94%;--muted-foreground:160 12% 74%;--border:170 20% 30%;--input:170 20% 30%;--accent:170 30% 22%;--accent-foreground:40 35% 94%;--popover:176 40% 13%;--popover-foreground:40 35% 94%;--secondary:176 30% 20%;--secondary-foreground:40 35% 94%;--primary:41 63% 73%;--primary-foreground:170 37% 12%;--ring:41 63% 73%;color:hsl(var(--foreground));color-scheme:dark}
 .game-screen :is(a,button):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .game-poster,.home-world,.portal-hub,.dash-portal{position:absolute;inset:0}
 .game-poster{background:#183d37 url('/portal/portal-sanctuary.webp') center 48%/cover}
@@ -34,7 +35,7 @@
 .dash-portal>*{max-width:640px;margin:0 auto}
 
 /* Panels */
-.game-panel{--muted:176 30% 18%;--background:176 40% 10%;--foreground:40 35% 94%;--card:176 40% 13%;--card-foreground:40 35% 94%;--muted-foreground:160 12% 74%;--border:170 20% 30%;--input:170 20% 30%;--accent:170 30% 22%;--accent-foreground:40 35% 94%;--popover:176 40% 13%;--popover-foreground:40 35% 94%;--secondary:176 30% 20%;--secondary-foreground:40 35% 94%;--primary:41 63% 73%;--primary-foreground:170 37% 12%;--ring:41 63% 73%;position:absolute;z-index:20;display:flex;flex-direction:column;overflow:hidden;color:#f4efe2;background:var(--glass);border:1px solid #d5c38c55;box-shadow:0 18px 60px #0008;animation:game-panel .24s cubic-bezier(.2,.8,.3,1) both}
+.game-panel{position:absolute;z-index:20;display:flex;flex-direction:column;overflow:hidden;color:#f4efe2;background:var(--glass);border:1px solid #d5c38c55;box-shadow:0 18px 60px #0008;animation:game-panel .24s cubic-bezier(.2,.8,.3,1) both}
 .game-panel[data-size=side]{top:10px;right:10px;bottom:calc(var(--bar) + 10px);width:min(440px,calc(100% - 20px));border-radius:18px}
 .game-panel[data-size=wide]{inset:18px clamp(12px,4vw,64px) calc(var(--bar) + 18px);border-radius:20px}
 .game-panel[data-size=full]{inset:0 0 var(--bar);border:0}
