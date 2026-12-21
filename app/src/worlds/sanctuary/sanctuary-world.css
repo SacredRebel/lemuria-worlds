@@ -27,3 +27,7 @@
  @keyframes sanctuary-sheet{from{opacity:0;transform:translateY(36px)}}
 }
 @media(prefers-reduced-motion:reduce){.sanctuary-sheets{animation:none}}
+/* Explore controls: the sticks own the bottom, so the buttons move up under the tabs. */
+.sanctuary-sticks{z-index:1}
+.sanctuary-controls[data-explore]{top:66px;bottom:auto;max-width:min(760px,calc(100% - 24px))}
+.sanctuary-controls[data-explore] .sanctuary-walk{display:none}

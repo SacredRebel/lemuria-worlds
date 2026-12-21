@@ -37,6 +37,7 @@ export default function LemuriaVillage() {
   const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
+      {params.get('from')==='sanctuary'&&<Link className={link} to="/sanctuary?resume=village">Return to Sanctuary</Link>}
       <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[radial-gradient(120%_140%_at_0%_0%,#6b5a1d_0%,#3b3310_45%,#0a2420_100%)] p-6 md:p-8">
         <p className="text-[11px] uppercase tracking-[0.3em] text-[#eacc88]">Lemuria Worlds · Black Mountain Ranch proposal · Territory L</p>
         <h1 className="mt-2 font-serif text-3xl md:text-5xl">Lemuria Village</h1>

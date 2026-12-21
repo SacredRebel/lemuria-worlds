@@ -4,7 +4,7 @@ import {Group,Matrix4,Quaternion,Vector3,DoubleSide} from 'three';
 import type {WorldXRMode} from '../../shared/spatial/WorldXR';
 import {canWalk,walk,type Point,type SanctuaryManifest} from './sanctuary';
 import {freshHit,stickVector,raySelection,type SpatialTarget} from '../../shared/spatial-controls';
-import {horizontalSurface,pinchTwist,stageOffset,TABLETOP_SCALE,teleportDestination,teleportOffset,trackedWalk,type ScreenPoint} from './sanctuary-xr';
+import {surfaceLock,type SurfaceLock,pinchTwist,stageOffset,TABLETOP_SCALE,teleportDestination,teleportOffset,trackedWalk,type ScreenPoint} from './sanctuary-xr';
 import {composeYaw,controllerIntent,DEFAULT_COMFORT,easeVignette,IDENTITY_YAW,smoothTurn,snapTurn,toYawRigid,turnAroundHead,vignetteTarget,type ComfortSettings,type PadInput,type SnapState,type YawRigid} from '../../shared/spatial/xr-comfort';
 import {ComfortVignette} from '../../shared/spatial/ComfortVignette';
 
@@ -19,6 +19,7 @@ type Gesture={scale:number;yaw:number};
  */
 export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABLETOP_SCALE,yaw=0,smooth=false,comfort,targets=[],onInteract,ruler=false,initialPosition,resetPlacement=0,onTrackingStatus,onGesture}:{mode:WorldXRMode;manifest:SanctuaryManifest;onTeleport:(p:Point)=>void;children:ReactNode;arScale?:number;yaw?:number;/** @deprecated use comfort.smoothMove */smooth?:boolean;comfort?:ComfortSettings;targets?:SpatialTarget[];onInteract?:(id:string)=>void;ruler?:boolean;initialPosition?:Point;resetPlacement?:number;onTrackingStatus?:(status:string)=>void;onGesture?:(g:Gesture)=>void}){
  const {gl}=useThree(),root=useRef<Group>(null),marker=useRef<Group>(null),rays=[useRef<Group>(null),useRef<Group>(null)],source=useRef<XRHitTestSource|null>(null);
+ const lock=useRef<SurfaceLock|null>(null);
  const hit=useRef<Matrix4|null>(null),fresh=useRef(0),head=useRef<Point|null>(null),offset=useRef<Point>({x:-manifest.spawn.x,z:-manifest.spawn.z});
  const ar=mode==='immersive-ar';const start=initialPosition&&canWalk(manifest,initialPosition)?initialPosition:manifest.spawn;
  const lastSafe=useRef<Point>(start),needsRebase=useRef(true),placed=useRef(false),lastStatus=useRef(''),lastMotion=useRef(0);
@@ -45,7 +46,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
   turn.current=composeYaw(turn.current,toYawRigid(o));applySpace();return true;
  }
 
- useEffect(()=>{if(ar){placed.current=false;hit.current=null;fresh.current=0;if(root.current)root.current.visible=false;announce('Scan a level surface to place the model.',0)}},[ar,resetPlacement]);
+ useEffect(()=>{if(ar){placed.current=false;hit.current=null;fresh.current=0;lock.current=null;if(root.current)root.current.visible=false;announce('Scan a level surface to place the model.',0)}},[ar,resetPlacement]);
  // Seated/standing can change while presenting (e.g. from a DOM overlay); reapply immediately.
  useEffect(()=>{applySpace();
  // applySpace reads only refs; re-run when the seated setting changes.
@@ -65,7 +66,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
   if(baseSession.current!==session){baseSession.current=session;base.current=gl.xr.getReferenceSpace();turn.current=IDENTITY_YAW}
   const baseSpace=base.current;
   let disposed=false;
-  const reset=()=>{hit.current=null;fresh.current=0;head.current=null;needsRebase.current=true;gesturePair.current=null;if(ar){placed.current=false;if(root.current)root.current.visible=false}announce('Tracking origin changed; scan again or re-center.')};
+  const reset=()=>{hit.current=null;fresh.current=0;lock.current=null;head.current=null;needsRebase.current=true;gesturePair.current=null;if(ar){placed.current=false;if(root.current)root.current.visible=false}announce('Tracking origin changed; scan again or re-center.')};
   baseSpace?.addEventListener('reset',reset);
   if(!ar)applySpace();
   if(ar){
@@ -89,7 +90,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
   };
   session.addEventListener('select',select);
   return()=>{
-   disposed=true;session.removeEventListener('select',select);baseSpace?.removeEventListener('reset',reset);source.current?.cancel();source.current=null;hit.current=null;head.current=null;fresh.current=0;gesturePair.current=null;
+   disposed=true;session.removeEventListener('select',select);baseSpace?.removeEventListener('reset',reset);source.current?.cancel();source.current=null;hit.current=null;head.current=null;fresh.current=0;lock.current=null;gesturePair.current=null;
    // Leave the session's reference space as found, so another stage in this session starts clean.
    if(baseSpace&&gl.xr.getSession()===session)gl.xr.setReferenceSpace(baseSpace);
   };
@@ -99,9 +100,9 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
 
  function hideRays(){for(const r of rays)if(r.current)r.current.visible=false}
  useFrame((_,dt,frame)=>{
-  if(!marker.current)return;marker.current.visible=false;hit.current=null;head.current=null;hideRays();
+  if(!marker.current)return;const prior=lock.current;lock.current=null;marker.current.visible=false;hit.current=null;head.current=null;hideRays();
   const space=gl.xr.getReferenceSpace();if(!frame||!space){vignette.current=0;return}const xrFrame=frame as XRFrame;const session=xrFrame.session;
-  if(session.visibilityState!=='visible'){fresh.current=0;needsRebase.current=true;vignette.current=0;gesturePair.current=null;if(ar&&root.current)root.current.visible=false;announce('Immersive view paused.',0);return;}
+  if(session.visibilityState!=='visible'){fresh.current=0;lock.current=null;needsRebase.current=true;vignette.current=0;gesturePair.current=null;if(ar&&root.current)root.current.visible=false;announce('Immersive view paused.',0);return;}
   const inputs:XRInputSource[]=Array.from(session.inputSources);
   if(ar){
    const view=xrFrame.getViewerPose(space);
@@ -119,7 +120,10 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
    if(view.emulatedPosition){status('Tracking is limited. Move the device slowly and keep the surface in view.');return}
    if(!source.current)return;
    const pose=xrFrame.getHitTestResults(source.current)[0]?.getPose(space);
-   if(!pose||!horizontalSurface(pose.transform.matrix)){status(placed.current?'Model placed; scan a level surface to reposition.':'Scan a level surface to place the model.');return;}
+   const now=performance.now();
+   lock.current=pose?surfaceLock(prior,pose.transform.matrix,now):null;
+   if(!pose||!lock.current){status(placed.current?'Model placed; scan a level surface to reposition.':'Scan a level surface to place the model.');return;}
+   if(lock.current.count<3){status('Hold still to confirm the level surface.');return}
    const mat=new Matrix4().fromArray(pose.transform.matrix);hit.current=mat;fresh.current=performance.now();
    marker.current.matrix.copy(mat);marker.current.matrixWorldNeedsUpdate=true;marker.current.visible=true;status(placed.current?'Level surface found; select to reposition.':'Level surface found; select to place.');
    return;
