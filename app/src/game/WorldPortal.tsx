@@ -145,7 +145,8 @@ export default function WorldPortal(){
  const page=at&&PAGES.find(p=>p.id===at.id);
  return <div className="game-screen" data-scene={at?at.size:home?'home':playing?'world':'start'} data-entered={entered||undefined} data-quiet={playing&&!controls?'':undefined}>
   <div className="game-poster" aria-hidden="true"/>
-  {scenery&&!entered&&at?.size!=='full'&&!at?.ownWorld&&<Suspense fallback={null}><HomeWorld asleep={covered}/></Suspense>}
+  {/* The start card brings its own character preview, so the courtyard steps aside for it: one 3D scene, one body in memory. */}
+  {scenery&&!entered&&!arrival&&at?.size!=='full'&&!at?.ownWorld&&<Suspense fallback={null}><HomeWorld asleep={covered}/></Suspense>}
   {entered&&<div className={'immersive-portal-shell dash-world'+(walking?'':' dash-rest')}><div><Suspense fallback={<p role="status" className="p-4">Loading sanctuary…</p>}><GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={covered} keysOff={!walking} startShared={mode==='shared'} onExit={()=>{setEntered(false);setMode('solo');navigate('/portal?depth=portal',{replace:true})}} onDiscover={setPicked}/></Suspense></div></div>}
   {home&&<WorldPortalHub entered={entered} ready={!loading}/>}
   {arrival&&<main className="dash-portal">{loading?<p role="status">Checking your account…</p>:<div key={uid}><GameArrival onEnter={enter}/></div>}</main>}
