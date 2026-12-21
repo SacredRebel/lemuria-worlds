@@ -120,9 +120,9 @@ void main(){
  #define H(q) (texture2D(waves,(q)*.23+vec2(time*.017,time*.011)).r+texture2D(waves,(q)*.41-vec2(time*.021,-time*.013)).r)
  float calm=.34/(1.+length(cameraPosition-vWorld)*.16); float h=H(p); vec3 n=normalize(vec3((h-H(p+vec2(e,0.)))*calm,e*4.,(h-H(p+vec2(0.,e)))*calm));
  vec3 v=normalize(cameraPosition-vWorld); float f=.04+.96*pow(1.-max(0.,dot(n,v)),4.);
- vec3 r=reflect(-v,n); vec3 sky=mix(horizon,zenith,smoothstep(0.,.7,max(0.,r.y)));
+ vec3 r=reflect(-v,n); vec3 sky=mix(horizon,zenith,smoothstep(0.,.32,max(0.,r.y)));
  float edge=smoothstep(.55,1.,length(vPlan)/reach);
- vec3 c=mix(deep,shallow,clamp(edge+.25*(h-.9),0.,1.)); c=mix(c,sky,clamp(f,0.,.82));
+ vec3 c=mix(deep,shallow,clamp(edge+.25*(h-.9),0.,1.)); c=mix(c,sky,clamp(f,0.,.62));
  c+=sunColor*(pow(max(0.,dot(r,sunDir)),180.)*2.2+pow(max(0.,dot(r,sunDir)),18.)*.16);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
@@ -147,13 +147,24 @@ function Sun({at,detail}:{at:MutableRefObject<{x:number;z:number}>;detail:Detail
   const l=light.current;if(!l)return;const step=half*2/size*8,x=Math.round(at.current.x/step)*step,z=Math.round(at.current.z/step)*step;
   l.target.position.set(x,0,z);l.position.copy(sunDirection).multiplyScalar(34).add(l.target.position);l.target.updateMatrixWorld();
  });
- return <directionalLight key={detail} ref={light} color={SKY.sun} intensity={3.5} castShadow={detail!=='saver'} shadow-mapSize-width={size} shadow-mapSize-height={size} shadow-bias={-.0012} shadow-normalBias={.07} shadow-radius={3} shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={half} shadow-camera-bottom={-half} shadow-camera-near={2} shadow-camera-far={70}/>;
+ // The saver level fades shadows out and stops drawing them. Turning castShadow off instead would rebuild every shader and freeze the picture for seconds.
+ return <directionalLight key={detail} ref={light} color={SKY.sun} intensity={3.5} castShadow shadow-autoUpdate={detail!=='saver'} shadow-intensity={detail==='saver'?0:1} shadow-mapSize-width={size} shadow-mapSize-height={size} shadow-bias={-.0012} shadow-normalBias={.07} shadow-radius={3} shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={half} shadow-camera-bottom={-half} shadow-camera-near={2} shadow-camera-far={70}/>;
 }
 /** Makes everything solid inside cast and catch shadows, including parts that arrive later. */
 export function Shadowed({children}:{children:ReactNode}){
  const group=useRef<THREE.Group>(null),count=useRef(0);
  useFrame(()=>{if(count.current++%30||!group.current)return;group.current.traverse(o=>{if(!(o instanceof THREE.Mesh)||o instanceof THREE.InstancedMesh)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m instanceof THREE.MeshBasicMaterial)return;o.castShadow=o.receiveShadow=true})});
  return <group ref={group}>{children}</group>;
+}
+/** Asks for a lighter level when frames stay slow (under about 20 a second), so weak devices settle by themselves. */
+export function Pace({level,onSlow}:{level:Detail;onSlow:()=>void}){
+ const s=useRef({warm:0,frames:0,time:0});useEffect(()=>{s.current={warm:0,frames:0,time:0}},[level]);
+ useFrame((_,delta)=>{
+  const c=s.current;if(level==='saver'||delta>1)return;if(c.warm<2){c.warm+=delta;return}
+  c.frames++;c.time+=delta;if(c.time<2.5)return;
+  if(c.time/c.frames>.05)onSlow();c.frames=c.time=0;
+ });
+ return null;
 }
 const blob=()=>canvasTexture(64,(c,s)=>{const g=c.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,'rgba(20,24,20,.6)');g.addColorStop(1,'rgba(20,24,20,0)');c.fillStyle=g;c.fillRect(0,0,s,s)});
 /** Soft dark patch right under a body: contact even where the sun's shadow falls away or is switched off. */
@@ -189,7 +200,7 @@ export function CourtyardNature({detail,calm,player}:{detail:Detail;calm:boolean
   const lobes:[number,number,number,number][]=[[0,3,0,1],[.8,2.65,.2,.72],[-.7,2.75,-.35,.75],[.05,2.6,.8,.7],[-.1,2.55,-.8,.66]];
   return {cloud,fine,leaf,mask,land,ground,ridge:ridgeGeometry(74,17,2.1),
    crown:crownGeometry(190,lobes,.36,8),farCrown:crownGeometry(64,[[0,3.1,0,1.05],[.6,2.6,.1,.8],[-.6,2.7,0,.8]],.5,9),bush:crownGeometry(44,[[0,.45,0,.55],[.4,.35,.1,.42],[-.35,.35,-.15,.45]],.24,12),trunk:trunkGeometry(),farTrunk:new THREE.CylinderGeometry(.09,.2,2.7,5,1,true).translate(0,1.2,0),
-   tuft:tuftGeometry(detail==='full'?7:5,31),flower:tuftGeometry(3,33,true),slab:slabGeometry(),
+   flower:tuftGeometry(3,33,true),slab:slabGeometry(),
    crownMaterial:leaves(.012),bushMaterial:leaves(.03),
    farMaterial:leaves(.004),
    bark:new THREE.MeshStandardMaterial({color:'#8a6a4c',roughness:1,bumpMap:fine,bumpScale:2}),
@@ -198,7 +209,8 @@ export function CourtyardNature({detail,calm,player}:{detail:Detail;calm:boolean
    water:(deep:string,shallow:string,reach:number)=>new THREE.ShaderMaterial({fog:true,vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),time:clock,waves:{value:cloud},deep:{value:new THREE.Color(deep)},shallow:{value:new THREE.Color(shallow)},horizon:{value:new THREE.Color(SKY.horizon)},zenith:{value:new THREE.Color(SKY.zenith)},sunColor:{value:new THREE.Color(SKY.sun)},sunDir:{value:sunDirection},reach:{value:reach}}}),
    sky:new THREE.ShaderMaterial({depthWrite:false,fog:false,side:THREE.BackSide,vertexShader:'varying vec3 vDir; void main(){vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyFragment,uniforms:{time:clock,field:{value:cloud},horizon:{value:new THREE.Color(SKY.horizon)},zenith:{value:new THREE.Color(SKY.zenith)},sunColor:{value:new THREE.Color(SKY.sun)},sunDir:{value:sunDirection}}}),
   };
- },[clock,body,detail]);
+ },[clock,body]);
+ const tuft=useMemo(()=>tuftGeometry(detail==='full'?7:5,31),[detail]);useEffect(()=>()=>tuft.dispose(),[tuft]);
  const waters=useMemo(()=>({basin:made.water('#17564f','#3f9a8b',.9),pond:made.water('#1c4a4c','#5a8f78',1)}),[made]);
  useEffect(()=>()=>{for(const v of [...Object.values(made),...Object.values(waters)])if(typeof v==='object')v.dispose()},[made,waters]);
  const {tufts,flowers}=useMemo(()=>{const all=grassTufts(detail==='full'?6200:detail==='phone'?2400:900);return {tufts:all.filter((_,i)=>i%19),flowers:all.filter((_,i)=>i%19===0)}},[detail]);
@@ -215,7 +227,7 @@ export function CourtyardNature({detail,calm,player}:{detail:Detail;calm:boolean
   <Instances items={bushes} geometry={made.bush} material={made.bushMaterial} colors={GREENS} cast={detail==='full'}/>
   {detail!=='saver'&&<Instances items={farTrees} geometry={made.farCrown} material={made.farMaterial} colors={FAR}/>}
   {detail!=='saver'&&<Instances items={farTrees} geometry={made.farTrunk} material={made.bark} colors={['#ffffff','#d8c6b4']}/>}
-  <Instances key={'g'+tufts.length} items={tufts} geometry={made.tuft} material={made.grass} colors={GRASS} receive/>
+  <Instances key={'g'+tufts.length} items={tufts} geometry={tuft} material={made.grass} colors={GRASS} receive/>
   <Instances key={'f'+flowers.length} items={flowers} geometry={made.flower} material={made.grass} colors={['#7f8f4a','#b98a8a','#a992b8','#c9b36a']}/>
   <mesh position={[sanctuaryBasin.x,.292,sanctuaryBasin.z]} rotation={[-Math.PI/2,0,0]} material={waters.basin}><circleGeometry args={[.9,40]}/></mesh>
   <mesh position={[pond.x,pond.level,pond.z]} rotation={[-Math.PI/2,0,0]} scale={[pond.rx*1.25,pond.rz*1.25,1]} material={waters.pond}><circleGeometry args={[1,40]}/></mesh>

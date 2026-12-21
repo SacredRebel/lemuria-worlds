@@ -1,9 +1,10 @@
 import {isWorldInputPaused} from '../plugs/world-input';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Object3D, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
+import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
 import {bodyStep} from './body-step';
+import {strideSpeed} from './stride';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
@@ -11,20 +12,6 @@ import type { Position } from './higher-self';
 import type { BodyMotion } from './Character';
 
 const pitch = new Vector3(1, 0, 0);
-
-/** Ground speed (m/s at the shown size) at which a walk or run clip's feet do not slide: how far a foot sweeps, twice per cycle. */
-function strideSpeed(object: Object3D, mixer: AnimationMixer, action: AnimationAction | null, feet: Bone[]): number {
-  if (!action || !feet.length) return 0;
-  const { duration } = action.getClip(), at = new Vector3();
-  let near = Infinity, far = -Infinity;
-  mixer.stopAllAction(); action.reset().play();
-  for (let i = 0; i < 16; i++) {
-    mixer.setTime(duration * i / 16); object.updateMatrixWorld(true);
-    const z = feet[0].getWorldPosition(at).z; near = Math.min(near, z); far = Math.max(far, z);
-  }
-  mixer.stopAllAction(); mixer.setTime(0);
-  return 2 * (far - near) / duration;
-}
 
 export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion }: {
   position?: Position;

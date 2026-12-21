@@ -56,7 +56,7 @@ export function resolve(p:Point,solids:readonly Collider[]=solidColliders):Point
  }
  return {x:Math.max(-LIMIT.x,Math.min(LIMIT.x,x)),z:Math.max(-LIMIT.z,Math.min(LIMIT.z,z))};
 }
-export type Motion={x:number;y:number;z:number;vx:number;vz:number;yaw:number;speed:number;path:Point[];stuck:number};
+export type Motion={x:number;y:number;z:number;vx:number;vz:number;yaw:number;speed:number;path:Point[];stuck:number;/** Replaces the fixed solids, e.g. with people standing about. */solids?:readonly Collider[]};
 export const restingMotion=(p:Point):Motion=>{const q=resolve(p);return {...q,y:groundHeight(q),vx:0,vz:0,yaw:Math.PI,speed:0,path:[],stuck:0}};
 export const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 /** Turns a stick or pad direction (z -1 = forward) into world space for a camera at this yaw. */
@@ -65,10 +65,10 @@ export const cameraRelative=(x:number,z:number,yaw:number):Point=>({x:x*Math.cos
 export function quarterOf(yaw:number,current:number):number{
  return Math.abs(wrap(yaw-current*Math.PI/2))<Math.PI*.3?current:((Math.round(yaw/(Math.PI/2))%4)+4)%4;
 }
-/** One whole step in a compass direction, added after any steps still being walked. */
-export function addStep(m:Motion,x:number,z:number){
+/** One whole step in a compass direction, added after any steps still being walked. Returns where it ends. */
+export function addStep(m:Motion,x:number,z:number):Point{
  const from=m.path[m.path.length-1]??m;
- m.path.push({x:Math.max(-LIMIT.x,Math.min(LIMIT.x,from.x+x)),z:Math.max(-LIMIT.z,Math.min(LIMIT.z,from.z+z))});
+ const to=resolve({x:from.x+x,z:from.z+z},m.solids);m.path.push(to);return to;
 }
 /** Advances the walker by real time; slow frames are cut into slices, a stall never teleports. Mutates `m`. */
 export function advance(m:Motion,input:{x:number;z:number;run:boolean},dt:number){
@@ -87,7 +87,7 @@ function slice(m:Motion,input:{x:number;z:number;run:boolean},t:number){
  }
  const ex=dx-m.vx,ez=dz-m.vz,change=Math.hypot(ex,ez),limit=(dx||dz?ACCELERATION*(m.path.length?2:1):DECELERATION)*t,k=change>limit?limit/change:1;
  m.vx+=ex*k;m.vz+=ez*k;
- const want={x:m.x+m.vx*t,z:m.z+m.vz*t},got=resolve(want);
+ const want={x:m.x+m.vx*t,z:m.z+m.vz*t},got=resolve(want,m.solids);
  // What a wall takes away is taken from the speed too, so feet do not run on the spot.
  if(Math.hypot(got.x-want.x,got.z-want.z)>1e-5){m.vx=(got.x-m.x)/t;m.vz=(got.z-m.z)/t}
  m.x=got.x;m.z=got.z;m.speed=Math.hypot(m.vx,m.vz);
