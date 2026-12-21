@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {WebGLRenderer} from 'three';
 import {Button} from '../ui/button';
 import {describeXRError,overlayStatus,permissionNotice,sessionInit,stillCurrent,type WorldXRMode} from './xr-session';
@@ -40,7 +40,15 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
 
  useEffect(()=>{if(!overlay)return;const prevent=(e:Event)=>{if(e.target instanceof Element&&e.target.closest('button,input,select,label,a,textarea'))e.preventDefault()};overlay.addEventListener('beforexrselect',prevent);return()=>overlay.removeEventListener('beforexrselect',prevent)},[overlay]);
 
- function returnFocus(){window.requestAnimationFrame(()=>{const target=root.current?.querySelector<HTMLButtonElement>('button:not([disabled])');target?.focus({preventScroll:true})})}
+ // A frame requested from session.end may fire before React has replaced
+ // the exit button. Focus only after the idle controls are committed.
+ const restoreFocus=useRef(false);
+ useLayoutEffect(()=>{
+  if(active||confirm){restoreFocus.current=true;return}
+  if(!restoreFocus.current||pending)return;
+  restoreFocus.current=false;
+  root.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus({preventScroll:true});
+ },[active,confirm,pending]);
 
  async function enter(mode:WorldXRMode){
   setConfirm(null);
@@ -60,7 +68,7 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
     if(sessionRef.current!==s)return;
     sessionRef.current=null;const o=owner.current;owner.current=null;if(o)o.xr.enabled=false;
     // A session that ends before it was shown is reported by the setup path, not as a normal exit.
-    if(mounted.current&&started){setActive(null);setActiveMode(null);setOverlayNote('');callbacks.current.onMode(null);setNotice(n=>n||'Immersive mode ended. You are back in the browser view.');returnFocus()}
+    if(mounted.current&&started){setActive(null);setActiveMode(null);setOverlayNote('');callbacks.current.onMode(null);setNotice(n=>n||'Immersive mode ended. You are back in the browser view.')}
    },{once:true});
    if(!current()){await s.end().catch(()=>{});return}
    sessionRef.current=s;s.addEventListener('inputsourceschange',inputs);
@@ -106,7 +114,7 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
   {confirm&&!active&&<div role="dialog" aria-modal="false" aria-label={'Start '+label(confirm,placement,arLabel)} className="rounded-lg border p-3 space-y-2">
    <p className="text-sm">{permissionNotice(confirm,placement)}</p>
    <p className="text-xs text-muted-foreground">{confirm==='immersive-vr'?'Clear the space around you or stay seated. Teleport is the default; smooth movement and turning are optional comfort settings.':'Stay still in a permitted area away from traffic. Never use while driving. Keep other people out of view. Children should use the screen preview with a trusted adult. The model is not GPS-registered and the measurements are approximate.'}</p>
-   <div className="flex flex-wrap gap-2"><Button disabled={!renderer||pending} onClick={()=>void enter(confirm)}>Allow and start</Button><Button variant="outline" onClick={()=>{setConfirm(null);returnFocus()}}>Cancel</Button></div>
+   <div className="flex flex-wrap gap-2"><Button disabled={!renderer||pending} onClick={()=>void enter(confirm)}>Allow and start</Button><Button variant="outline" onClick={()=>setConfirm(null)}>Cancel</Button></div>
   </div>}
   <p className="text-xs text-muted-foreground">{placement?'Experimental headset and surface placement pilot. Requires compatible secure browser and device permission. No GPS registration.':'Experimental WebXR preview on compatible secure browsers. AR is not GPS-registered. In-headset locomotion and conversation UI are not validated.'} {checked&&!supported.length?'Immersive mode unavailable here; use the 3D controls instead.':'Use device controls to exit.'}</p>
   {pending&&<p role="status" className="text-xs">Waiting for the browser to start immersive mode…</p>}
