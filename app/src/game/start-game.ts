@@ -2,7 +2,7 @@
 // Built on the existing campaign save and existing routes; no new engine, loader or registry.
 // Everything here is practice on this device. Verified contribution happens only on Playground.
 import {gardenResources} from './garden-challenge';
-import {campaignActivities,type Campaign} from './sanctuary-campaign';
+import {campaignKey,campaignActivities,type Campaign} from './sanctuary-campaign';
 import {nextPracticeGoal,type JourneyContext} from './game-start';
 
 /** Feature flag. On unless the build sets VITE_START_GAME=off, so it can be withdrawn without a code change. */
@@ -35,6 +35,12 @@ export function decodeStart(raw:string|null):StartRecord|null{
 export function readStart(storage:Pick<Storage,'getItem'>,scope:string){try{return decodeStart(storage.getItem(startKey(scope)))}catch{return null}}
 export function writeStart(storage:Pick<Storage,'setItem'>,scope:string,id:DestinationId,now=new Date()):StartRecord|null{
  if(!isDestination(id))return null;const rec={destination:id,at:now.toISOString()};try{storage.setItem(startKey(scope),JSON.stringify(rec));return rec}catch{return null}
+}
+
+/** The dashboard button that opens the arrival screen: it says what the main button there will say. */
+export function startLabel(scope:string,storage?:Pick<Storage,'getItem'>){
+ if(!startGameEnabled())return 'Enter Lemuria';
+ try{const s=storage??localStorage;return readStart(s,scope)||s.getItem(campaignKey(scope))!==null?'Resume Game':'Start Game'}catch{return 'Start Game'}
 }
 
 /** A plain-language "how long ago", for save status. Never a precise clock time of another person. */

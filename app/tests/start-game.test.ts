@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {DESTINATIONS,ago,bearing,cardinal,decodeStart,firstSteps,isDestination,readStart,resumeLine,startGameEnabled,startKey,suggestedDestination,toMap,writeStart} from '../src/game/start-game';
-import {decodeCampaign} from '../src/game/sanctuary-campaign';
+import {DESTINATIONS,ago,bearing,cardinal,decodeStart,firstSteps,isDestination,readStart,resumeLine,startGameEnabled,startKey,startLabel,suggestedDestination,toMap,writeStart} from '../src/game/start-game';
+import {campaignKey,decodeCampaign} from '../src/game/sanctuary-campaign';
 
 const store=()=>{const m=new Map<string,string>();return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v)},m}};
 const fresh=()=>decodeCampaign(null);
@@ -60,4 +60,10 @@ describe('L61-07 start game',()=>{
  it('places map points inside the box',()=>{
   expect(toMap({x:0,z:0})).toEqual({left:50,top:50});expect(toMap({x:-8,z:-7})).toEqual({left:8,top:8});expect(toMap({x:99,z:-99})).toEqual({left:92,top:8});
  });
+});
+
+it('labels the dashboard button per account',()=>{
+ const m=new Map<string,string>([['lemuria:start:v1:a','{"destination":"village","at":"2026-12-21T05:16:04.237Z"}'],[campaignKey('b'),'{}']]);
+ const storage={getItem:(k:string)=>m.get(k)??null};
+ expect(['a','b','guest'].map(s=>startLabel(s,storage))).toEqual(['Resume Game','Resume Game','Start Game']);
 });

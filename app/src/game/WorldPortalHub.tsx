@@ -14,6 +14,7 @@ import {PanelButton,playgroundAccountUrl} from './PlaygroundPanel';
 import type {SanctuaryManifest,VillageDistrict} from '../worlds/sanctuary/sanctuary';
 import {useSanctuaryManifest} from '../worlds/sanctuary/useSanctuaryManifest';
 import {BlackMountainCard,ProgressCard} from './dashboard/HomeCards';
+import {startLabel} from './start-game';
 import './world-portal-hub.css';
 
 const village='/sanctuary';
@@ -77,7 +78,7 @@ export function WorldPortalHub({page,depth,content,world}:{page:string;depth:Dep
      <nav className="hub-world-nav" aria-label="World activities"><Link to={village}><Compass size={17}/>Explore</Link><a href={away('/connect')}><Users size={17}/>Meet</a><a href={away('/challenges')}><CalendarDays size={17}/>Challenges</a><Link to={village+'#sanctuary-xr'}><Gamepad2 size={18}/>AR / VR</Link></nav>
     </div>
     <VillageMapLink manifest={manifest}/>
-    <div className="hub-world-entry"><Link className="hub-enter" to="/portal?depth=portal"><Compass size={19}/>Enter Lemuria</Link><Link to={village}><MapPin size={18}/>Explore the village</Link></div>
+    <div className="hub-world-entry"><Link className="hub-enter" to="/portal?depth=portal"><Compass size={19}/>{startLabel(session?.user.id??'guest')}</Link><Link to={village}><MapPin size={18}/>Explore the village</Link></div>
     </>}
     {world&&home&&<h1 id="hub-title" className="sr-only">The World Portal</h1>}
     {world&&<div className={depth==='world'?'immersive-portal-shell dash-world':'dash-window'}><div>{world}</div></div>}
