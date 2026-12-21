@@ -184,7 +184,7 @@
 .immersive-world[data-hud="minimal"] .world-hud-mode,.immersive-world[data-hud="cinematic"] .world-hud-mode{top:12px}
 .immersive-world[data-hud="minimal"] .world-hud-session{top:66px}
 .immersive-world[data-hud="minimal"] .world-hud-map{top:12px}
-.immersive-world[data-hud="minimal"] .world-hud-movement{bottom:12px}
+.immersive-world[data-hud="minimal"] .world-hud-movement{bottom:68px}
 .immersive-world [aria-label='World social controls']{max-width:100%}
 @media(max-width:700px){
 .world-hud-header{padding:8px 12px;gap:4px}

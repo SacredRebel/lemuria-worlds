@@ -1,23 +1,39 @@
 import {isWorldInputPaused} from '../plugs/world-input';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
+import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Object3D, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
 import {bodyStep} from './body-step';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type { Position } from './higher-self';
+import type { BodyMotion } from './Character';
 
 const pitch = new Vector3(1, 0, 0);
 
-export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition }: {
+/** Ground speed (m/s at the shown size) at which a walk or run clip's feet do not slide: how far a foot sweeps, twice per cycle. */
+function strideSpeed(object: Object3D, mixer: AnimationMixer, action: AnimationAction | null, feet: Bone[]): number {
+  if (!action || !feet.length) return 0;
+  const { duration } = action.getClip(), at = new Vector3();
+  let near = Infinity, far = -Infinity;
+  mixer.stopAllAction(); action.reset().play();
+  for (let i = 0; i < 16; i++) {
+    mixer.setTime(duration * i / 16); object.updateMatrixWorld(true);
+    const z = feet[0].getWorldPosition(at).z; near = Math.min(near, z); far = Math.max(far, z);
+  }
+  mixer.stopAllAction(); mixer.setTime(0);
+  return 2 * (far - near) / duration;
+}
+
+export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion }: {
   position?: Position;
   animated?: boolean;
   sprint?: boolean;
   worldAction?: PilotClip;
   controlledInput?:boolean;
   onRenderedPosition?:(p:Position)=>void;
+  motion?:BodyMotion;
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
@@ -62,8 +78,10 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     }
     const poseBones: Bone[] = [], poseMeshes: Mesh[] = [];
     object.traverse(node => { if (node instanceof Bone) poseBones.push(node); if (node instanceof Mesh && node.morphTargetInfluences) poseMeshes.push(node); });
-    return { object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk: action(/walk/i), run: action(/run|jog/i) };
-  }, [model]);
+    const walk = action(/walk/i), run = action(/run|jog/i);
+    const feet = poseBones.filter(b => /foot$/i.test(b.name));
+    return { object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk, run, walkSpeed: motion ? strideSpeed(object, mixer, walk, feet) : 0, runSpeed: motion ? strideSpeed(object, mixer, run, feet) : 0 };
+  }, [model, !motion]);// eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     active.current = null;
@@ -92,12 +110,16 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
     const dt = bodyStep(delta);
     const dx = position.x - group.position.x;
     const dz = position.z - group.position.z;
-    const moving = animated && Math.hypot(dx, dz) > 0.035;
-    const running = moving && sprint;
-    group.position.x = MathUtils.damp(group.position.x, position.x, running ? 12 : 9, dt);
-    group.position.z = MathUtils.damp(group.position.z, position.z, running ? 12 : 9, dt);
+    const live = motion?.current;
+    const moving = live ? live.speed > .12 : animated && Math.hypot(dx, dz) > 0.035;
+    const running = live ? live.speed > 3.1 : moving && sprint;
+    if (live) { group.position.set(live.x, live.y, live.z); group.rotation.y = live.yaw; }
+    else {
+      group.position.x = MathUtils.damp(group.position.x, position.x, running ? 12 : 9, dt);
+      group.position.z = MathUtils.damp(group.position.z, position.z, running ? 12 : 9, dt);
+    }
     onRenderedPosition?.({x:group.position.x,z:group.position.z});
-    if (moving) {
+    if (moving && !live) {
       const angle = Math.atan2(dx, dz) - group.rotation.y;
       group.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-14 * dt));
     }
@@ -110,7 +132,8 @@ export function HumanModel({ position = { x: 0, z: 0 }, animated = false, sprint
       if(next){const loop=/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}
       active.current = next;
     }
-    next?.setEffectiveTimeScale(running && next === prepared.walk ? 1.55 : 1);
+    const natural = next === prepared.walk ? prepared.walkSpeed : next === prepared.run ? prepared.runSpeed : 0;
+    next?.setEffectiveTimeScale(live && moving && natural > .2 ? MathUtils.clamp(live.speed / natural, .4, 2.4) : running && next === prepared.walk ? 1.55 : 1);
     prepared.mixer.update(dt);
 
     for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}

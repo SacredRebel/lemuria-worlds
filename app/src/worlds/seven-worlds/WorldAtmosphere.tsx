@@ -20,7 +20,7 @@ export function worldAtmosphere(id:string,light:WorldLight){
 }
 // Distant atmospheric scenery only: no geometry in the 32 m navigation envelope,
 // no replacement GLB, no geographic or exported-asset claim.
-function ridgeGeometry(radius:number,height:number,phase:number){
+export function ridgeGeometry(radius:number,height:number,phase:number){
  const positions:number[]=[],indices:number[]=[];
  const n=96;
  for(let i=0;i<=n;i++){

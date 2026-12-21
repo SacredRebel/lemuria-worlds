@@ -12,20 +12,20 @@ import type {Campaign} from './sanctuary-campaign';
 import type {Portal} from '../worlds/future-earth/global-world';
 
 type P={x:number;z:number};
-export function CompassTape({position,target,label}:{position:P;target?:P;label?:string}){
+export function CompassTape({position,target,label,heading=0}:{position:P;target?:P;label?:string;heading?:number}){
  const deg=target?bearing(position,target):null;const dist=target?Math.hypot(target.x-position.x,target.z-position.z):0;
- // A north-up tape: W at 25 %, N at 50 %, E at 75 %, S at both ends. The camera follows north-up.
- const at=(d:number)=>((d+180)%360)/360*100;
+ // The middle of the tape is where the camera looks (north when it does not turn).
+ const at=(d:number)=>(((d-heading+180)%360+360)%360)/360*100;
  return <div className="mt-1" data-testid="compass" data-bearing={deg===null?'':Math.round(deg)}>
   <div role="img" aria-label={deg===null?'Compass: you are at the objective':'Compass: objective '+cardinal(deg)+', '+dist.toFixed(1)+' units'} className="relative h-5 overflow-hidden rounded border border-white/25 bg-black/25 text-[10px] leading-5">
-   {([['S',0],['W',25],['N',50],['E',75],['S',100]] as const).map(([c,l],i)=><span key={i} aria-hidden="true" className={'absolute -translate-x-1/2 '+(c==='N'?'font-bold text-[#e3c689]':'text-[#c9dfd1]')} style={{left:l+'%'}}>{c}</span>)}
+   {([['S',at(180)],['W',at(270)],['N',at(0)],['E',at(90)],...(heading===0?[['S',100]] as const:[])] as const).map(([c,l],i)=><span key={i} aria-hidden="true" className={'absolute -translate-x-1/2 '+(c==='N'?'font-bold text-[#e3c689]':'text-[#c9dfd1]')} style={{left:l+'%'}}>{c}</span>)}
    {deg!==null&&<span aria-hidden="true" className="absolute top-0 h-full w-1.5 -translate-x-1/2 rounded bg-[#8dd8cc]" style={{left:at(deg)+'%'}}/>}
   </div>
   {deg!==null&&<p className="hidden text-[11px] text-[#c9dfd1] sm:block">{label?label+' · ':''}{cardinal(deg)} · {dist.toFixed(1)} units</p>}
  </div>;
 }
 
-export function WorldWayfinding({position,target,targetLabel,portals,campaign,saved,signedIn,hasSelf,keysOff}:{position:P;target?:P;targetLabel?:string;portals:Portal[];campaign:Campaign;saved:boolean;signedIn:boolean;hasSelf:boolean;keysOff?:boolean}){
+export function WorldWayfinding({heading,position,target,targetLabel,portals,campaign,saved,signedIn,hasSelf,keysOff}:{heading?:number;position:P;target?:P;targetLabel?:string;portals:Portal[];campaign:Campaign;saved:boolean;signedIn:boolean;hasSelf:boolean;keysOff?:boolean}){
  const [open,setOpen]=useState(false);const opener=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(keysOff)return;const key=(e:KeyboardEvent)=>{
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
@@ -37,7 +37,7 @@ export function WorldWayfinding({position,target,targetLabel,portals,campaign,sa
  useEffect(()=>{if(open)close.current?.focus();else if(wasOpen.current)opener.current?.focus();wasOpen.current=open},[open]);
  const steps=firstSteps({signedIn,hasSelf,started:true,campaign,saved});const me=toMap(position);
  return <>
-  <CompassTape position={position} target={target} label={targetLabel}/>
+  <CompassTape heading={heading} position={position} target={target} label={targetLabel}/>
   <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
    <span role="status" aria-label="Save status" data-testid="save-status" data-saved={saved?'yes':'no'} className={saved?'text-[#8dd8cc]':'text-[#ffb4a2]'}>{saved?'✓ Saved':'Not saved'}<span className="sr-only sm:not-sr-only">{saved?' on this device':' · storage unavailable'}</span></span>
    <button ref={opener} type="button" aria-label="Map (M)" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)} className="flex items-center gap-1 rounded-lg border border-white/30 px-2 py-1"><MapIcon className="h-3 w-3"/>Map<span aria-hidden="true" className="hidden sm:inline"> · M</span></button>

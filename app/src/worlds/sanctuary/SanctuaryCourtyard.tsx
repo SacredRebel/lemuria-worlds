@@ -19,7 +19,7 @@ const plants = Array.from({ length: 96 }, (_, i) => {
   };
 });
 
-export function SanctuaryCourtyard({ reducedMotion }: { reducedMotion: boolean }) {
+export function SanctuaryCourtyard({ reducedMotion, natural = false }: { reducedMotion: boolean; /** CourtyardNature draws the stones, planting and water. */ natural?: boolean }) {
   const stones = useRef<InstancedMesh>(null);
   const greenery = useRef<InstancedMesh>(null);
   const ripple = useRef<Mesh>(null);
@@ -49,14 +49,14 @@ export function SanctuaryCourtyard({ reducedMotion }: { reducedMotion: boolean }
   });
 
   return <>
-    <instancedMesh ref={stones} args={[undefined, undefined, paving.length]}>
+    {!natural && <><instancedMesh ref={stones} args={[undefined, undefined, paving.length]}>
       <boxGeometry args={[0.6, 0.045, 0.93]} />
       <meshStandardMaterial roughness={0.94} />
     </instancedMesh>
     <instancedMesh ref={greenery} args={[undefined, undefined, plants.length]}>
       <icosahedronGeometry args={[1, 0]} />
       <meshStandardMaterial roughness={0.95} flatShading />
-    </instancedMesh>
+    </instancedMesh></>}
     <group position={[sanctuaryBasin.x, 0, sanctuaryBasin.z]}>
       <mesh position={[0, 0.14, 0]}>
         <cylinderGeometry args={[1.05, 1.19, 0.28, 40]} />
@@ -66,10 +66,10 @@ export function SanctuaryCourtyard({ reducedMotion }: { reducedMotion: boolean }
         <torusGeometry args={[0.94, 0.115, 8, 40]} />
         <meshStandardMaterial color="#d6b88d" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 0.29, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {!natural && <mesh position={[0, 0.29, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.9, 40]} />
         <meshStandardMaterial color="#3e8e82" roughness={0.24} metalness={0.18} />
-      </mesh>
+      </mesh>}
       <mesh ref={ripple} position={[0, 0.294, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.52, 0.54, 40]} />
         <meshBasicMaterial color="#9dc9b7" transparent opacity={0.65} />
