@@ -1,17 +1,18 @@
 // Living Earth save, on this device, one per account or guest. Every field is checked on the way in, so a damaged or
 // edited save can never break the game or claim something the game does not track. The previous good copy is kept.
 import {BEDS,freshGarden,isSpecies,LIMIT,SPECIES,DAY_SECONDS,type Garden} from './garden';
-import {ACCENTS,canPlace,cleanName,freshPlot,GROUNDS,isPiece,MOST,type Item,type Plot} from './plot';
-import {MISSIONS,type Progress} from './missions';
+import {ACCENTS,canPlace,cleanName,freshPlot,GROUNDS,isPiece,MOST,piece,type Item,type PieceId,type Plot} from './plot';
+import {MISSIONS,practised,type Progress} from './missions';
+import {freshCivic,readCivic,type Civic} from './civic';
 import {FIRST_STEPS} from './guide';
 import {VIEWS,type View} from './view';
 
-export type Comfort={sensitivity:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'};
-export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number};
+export type Comfort={sensitivity:number;/** 0 is silent. */volume:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'};
+export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number};
 export const saveKey=(scope:string)=>'lemuria:living-earth:v1:'+scope;
 export const MAX_SAVE=24576;
-export const freshComfort=():Comfort=>({sensitivity:1,invert:false,reduced:false,largeText:false,contrast:false,indoorFirst:true,hold:true,guide:true,detail:'auto'});
-export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0});
+export const freshComfort=():Comfort=>({sensitivity:1,volume:.35,invert:false,reduced:false,largeText:false,contrast:false,indoorFirst:true,hold:true,guide:true,detail:'auto'});
+export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0});
 
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
@@ -19,7 +20,7 @@ const num=(v:unknown,lo:number,hi:number,or:number)=>typeof v==='number'&&Number
 const int=(v:unknown,lo:number,hi:number,or:number)=>Math.floor(num(v,lo,hi,or));
 const flag=(v:unknown,or:boolean)=>typeof v==='boolean'?v:or;
 const list=(v:unknown,ok:(s:string)=>boolean,max:number)=>Array.isArray(v)?[...new Set(v.filter((s):s is string=>typeof s==='string'&&ok(s)))].slice(0,max):[];
-const word=(s:string)=>/^[\p{L}\p{N}][\p{L}\p{N} '’&,.()/:-]{0,63}$/u.test(s);
+const word=(s:string)=>/^[\p{L}\p{N}][\p{L}\p{N} '’&,.()/:°-]{0,63}$/u.test(s);
 const areaId=(s:string)=>/^area-[a-r]$/.test(s);
 
 function garden(v:unknown):Garden{
@@ -29,10 +30,12 @@ function garden(v:unknown):Garden{
   stores:{water:int(s.water,0,LIMIT.water,f.stores.water),compost:int(s.compost,0,LIMIT.compost,f.stores.compost),mulch:int(s.mulch,0,LIMIT.mulch,f.stores.mulch),harvest:int(s.harvest,0,LIMIT.harvest,0),
    seeds:Object.fromEntries(SPECIES.map(q=>[q.id,int(seeds[q.id],0,LIMIT.seeds,f.stores.seeds[q.id])])) as Garden['stores']['seeds']}};
 }
-function plot(v:unknown):Plot{
+/** Whether a player has opened a piece by practising. Most pieces are open from the start. */
+export const opened=(p:Progress,id:PieceId)=>{const a=piece(id).after;return!a||practised(p,a.theme)>=a.done};
+function plot(v:unknown,done:Progress):Plot{
  const p=obj(v);let out:Plot={...freshPlot(),name:cleanName(typeof p.name==='string'?p.name:''),ground:GROUNDS.find(g=>g.id===p.ground)?.id??'meadow',accent:ACCENTS.find(a=>a.id===p.accent)?.id??'terracotta'};
  // Rebuilt piece by piece through the same rules as play, so a save cannot hold what the game would refuse.
- for(const raw of Array.isArray(p.items)?p.items.slice(0,MOST):[]){const i=obj(raw);if(!isPiece(i.piece)||![0,1,2,3].includes(i.turn as number))continue;
+ for(const raw of Array.isArray(p.items)?p.items.slice(0,MOST):[]){const i=obj(raw);if(!isPiece(i.piece)||!opened(done,i.piece)||![0,1,2,3].includes(i.turn as number))continue;
   const item={piece:i.piece,x:i.x,z:i.z,turn:i.turn} as Item;if(canPlace(out,item).ok)out={...out,items:[...out.items,item]}}
  return out;
 }
@@ -48,15 +51,17 @@ export function decodeEarth(raw:string|null):Earth|null{
  if(!raw||raw.length>MAX_SAVE)return null;
  try{
   const v=obj(JSON.parse(raw)),f=freshEarth();if(v.version!==1)return null;
-  const w=obj(v.where),c=obj(v.comfort),k=obj(v.keys);
+  const w=obj(v.where),done=progress(v.progress),grown=garden(v.garden),c=obj(v.comfort),k=obj(v.keys);
   return{version:1,at:typeof v.at==='string'&&/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v.at)&&!Number.isNaN(Date.parse(v.at))?v.at:'',
    where:[w.x,w.z,w.yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e4)?{x:w.x as number,z:w.z as number,yaw:w.yaw as number}:null,
    view:VIEWS.includes(v.view as View)&&v.view!=='flyover'&&v.view!=='free'?v.view as View:'third',
-   learned:list(v.learned,s=>FIRST_STEPS.some(q=>q.id===s),9),garden:garden(v.garden),plot:plot(v.plot),progress:progress(v.progress),
+   learned:list(v.learned,s=>FIRST_STEPS.some(q=>q.id===s),9),garden:grown,plot:plot(v.plot,done),progress:done,
    followed:MISSIONS.some(m=>m.id===v.followed)?v.followed as string:null,areas:list(v.areas,areaId,18),notes:list(v.notes,word,40),
-   comfort:{sensitivity:num(c.sensitivity,.3,2.5,1),invert:flag(c.invert,f.comfort.invert),reduced:flag(c.reduced,f.comfort.reduced),largeText:flag(c.largeText,f.comfort.largeText),contrast:flag(c.contrast,f.comfort.contrast),indoorFirst:flag(c.indoorFirst,f.comfort.indoorFirst),hold:flag(c.hold,f.comfort.hold),guide:flag(c.guide,f.comfort.guide),detail:c.detail==='rich'||c.detail==='light'?c.detail:'auto'},
+   comfort:{sensitivity:num(c.sensitivity,.3,2.5,1),volume:num(c.volume,0,1,f.comfort.volume),invert:flag(c.invert,f.comfort.invert),reduced:flag(c.reduced,f.comfort.reduced),largeText:flag(c.largeText,f.comfort.largeText),contrast:flag(c.contrast,f.comfort.contrast),indoorFirst:flag(c.indoorFirst,f.comfort.indoorFirst),hold:flag(c.hold,f.comfort.hold),guide:flag(c.guide,f.comfort.guide),detail:c.detail==='rich'||c.detail==='light'?c.detail:'auto'},
    keys:Object.fromEntries(Object.entries(k).filter(([a,b])=>/^[a-zA-Z]{1,16}$/.test(a)&&typeof b==='string'&&/^[A-Za-z0-9]{1,16}$/.test(b)).slice(0,24)) as Record<string,string>,
-   photos:int(v.photos,0,99999,0),seconds:int(v.seconds,0,1e9,0)};
+   photos:int(v.photos,0,99999,0),seconds:int(v.seconds,0,1e9,0),
+   // Added in L64. An older save simply starts these fresh.
+   civic:v.civic===undefined?{...freshCivic(),day:grown.day}:readCivic(v.civic,grown.day),seen:list(v.seen,s=>/^[a-z][a-z-]{1,31}$/.test(s),40),shots:int(v.shots,0,99999,0)};
  }catch{return null}
 }
 export const encodeEarth=(e:Earth)=>JSON.stringify(e);

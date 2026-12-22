@@ -2,6 +2,28 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L64-B Lemuria Live on `worlds/L64-B-live`: people together in Living Earth (Worlds lane → Paul, L01, L02)
+- **Built on** `worlds/L64-genesis` @ `84b5000`, merged in. It contains everything in the Genesis note below; take the two together.
+- **What is new for a player, once open:** shared worlds by code, invitation or friend; everyone seen moving; chat; nearby, party and private voice; a shared garden, building ground and five practice activities; a guided tour with a truth label on every stop; meeting inside Octave Hearth House.
+- **Closed today.** Three things must be set, all by Paul: see BLOCKERS P7. The backend is offered on Playground's `platform/l64-live-rooms`.
+- **Not done:** no person has heard another through it. No hosted backend, real microphone, second network, iPhone or headset has been tested. Limits are listed in `docs/design/live.md`.
+- **L02 (Spatial):** nothing changed. A group's way back from the map to a shared world is not carried in the link yet.
+- **Turn it off:** `docs/design/live.md`, "Switching off".
+
+## 2026-12-22 — L64 Genesis release candidate on `worlds/L64-genesis` (no PR opened): the campaign, 42 buildings on the land, a living climate, a simulated community, film (Worlds lane → Paul, L01, L02)
+- **Built on** `main` @ `5f40b09`, plus the check fixes on `worlds/L63-release-candidate` (`4589f02`). Nothing was merged or deployed.
+- **Two releases went out untested:** the merge `23f6fe8` left `ci.yml` unreadable, so `6cc95b9` and `12cf94b` reached production without CI. `5f40b09` repaired it.
+- **What is new for a player:** the Founders homes, the Octave Hearth House and 21 drawn buildings stand on the recorded ground beside the village and open; 25 missions in four chapters; sun, seasons, rain, nine kinds of wildlife and browser-made sound; eleven community projects in a simulation of water, energy, food, homes and wildlife; five new sanctuary pieces, undo and redo, share codes; a film panel; for signed-in players, finished missions and the last place use the existing account save contract (not tested against the hosted database). New page `/worlds/library`: every model, the register of 199 map records and 60 concepts, and the network of communities.
+- **Fixed:** field notes with a slope in degrees were dropped on reload; signing in from Living Earth did not return to it; place labels covered menu buttons and took their clicks.
+- **Paul, please decide:**
+  - *Placements.* 32 buildings stand on spots this lane chose by size, use and slope. They are labelled "concept" everywhere. `assets/structures.v1.json` lists each one. Taking a building off the land is one line in `build-living-earth.mjs`.
+  - *Temple of the White Buffalo and the ceremonial area.* The map's own record says consultation only, so nothing is modelled, placed or filmed there. This needs the permission of the people concerned, not a design decision by us.
+  - *Parcels.* The county file in Spatial has 63 rows and no source for a 64th. County totals are 3,365.6 or 3,380.2 acres; the brief says about 3,600. This repository shows neither.
+- **L01 (Playground), request:** a save contract with room for a Living Earth garden, sanctuary, unfinished mission steps and community. `game-saves.v1` carries finished activities and a place only, so the rest stays on the device or in a backup file. No change was made to your repository, database or sign-in policy.
+- **L02 (Spatial):** the register is read from `4283461`; nothing in your repository was changed.
+- **Turn it off:** revert the merge. Older code reads the new device save safely (the additions are optional) but drops what it does not know, so export a backup first. No database migration, environment value or dependency was added.
+- **Not done:** play with a person on another device (rooms stay closed, BLOCKERS P7), real phones, headsets and graphics cards, a hosted account test, Blender masters (none recovered), interiors for the 59 written concepts and 111 map records that have neither model nor drawing.
+
 ## 2026-12-22 — L63 release candidate on `worlds/L63-release-candidate` (no PR opened): one canvas, account saves, 30 drawn buildings, one registry (Worlds lane → Paul, L01, L02, L06)
 - **Stands on:** Paul's `worlds/one-game-screen` at `55c2fce`, plus `worlds/L63-one-canvas` and `worlds/L63-drawn-buildings`, which can also be taken separately.
 - **Paul, please decide:**
@@ -19,7 +41,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - Saving a world in the World Builder did not finish its chapter until the page was reloaded. It does now.
   - Earth Berm living hall at 390 px: the walk-in camera angle was kept for good, so the view depended on the way in and sometimes failed "one surface fills the view". The camera now returns to the room's preferred angle once it has stayed clear.
   - Voice invitation (local preview; voice stays off in production): the 30 s limit kept running after the other person accepted, so a late yes dropped the call while the inviter was reaching for the button. Acceptance now restarts it, and the voice check waits past 30 s on purpose. This one is on `main` too.
-  - `check:xr` now opens the Sanctuary's AR / VR and comfort sheets first. The closed-tab check is now two: the pagehide goodbye shows before the 6 s silence limit, and a tab the browser ends without a goodbye (seen in 2 of 4 closures on a loaded machine) is removed by that limit.
+  - `check:xr` now opens the Sanctuary's AR / VR and comfort sheets first. The closed-tab check is now two: the tab sends its goodbye on pagehide, and a tab the browser ends without a goodbye (seen in 2 of 4 closures on a loaded machine) is removed by that limit.
+  - `check:browser` on slow runners: it watches for the 2.6 s wave from before the click, waits for a 3D tab that is still loading, and allows 90 s for page screenshots. No limit on what the app must do changed.
   - `check:browser` ended on a heading that moved to About with the game screen; it now expects Home.
   - `worlds/L63-green` (tours one at a time, failure notes) is merged in. The map check now uses Spatial `main` (0010777), which contains PR 15.
 - **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.

@@ -2,7 +2,7 @@
 // It is scenery, not a vegetation survey.
 import {padWeight,type Ground} from './terrain';
 import type {Solid} from './movement';
-export type Plant={kind:'oak'|'shrub'|'rock';x:number;y:number;z:number;size:number;yaw:number;tone:number};
+export type Plant={kind:'oak'|'sycamore'|'shrub'|'sage'|'rock';x:number;y:number;z:number;size:number;yaw:number;tone:number};
 export function hash(a:number,b:number,c=0){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647-1))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 /** Smooth noise, 0 to 1, for patches of cover. */
 export function patch(x:number,z:number,s:number,seed=0){const u=x/s,v=z/s,i=Math.floor(u),k=Math.floor(v),f=u-i,g=v-k,a=f*f*(3-2*f),b=g*g*(3-2*g),h=(p:number,q:number)=>hash(p,q,seed);return(h(i,k)*(1-a)+h(i+1,k)*a)*(1-b)+(h(i,k+1)*(1-a)+h(i+1,k+1)*a)*b}
@@ -23,10 +23,16 @@ export function plantsIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
   const a=Math.round(o.x/PLANT_CELL)+i,b=Math.round(o.z/PLANT_CELL)+k,x=o.x+(i+hash(a,b,1))*PLANT_CELL,z=o.z+(k+hash(a,b,2))*PLANT_CELL;
   if(!g.inside(x,z,3)||g.pads.some(p=>padWeight({...p,hx:p.hx+3,hz:p.hz+3},x,z)>0)||hash(a,b,9)>density)continue;
   const s=g.slope(x,z,4),steep=Math.hypot(s.x,s.z),wet=c.near(x,z),roll=hash(a,b,3),wood=patch(x,z,170,5);
-  const kind=wet<14&&wet>2.5&&roll<.42?'oak':steep<.62&&roll<(wood-.52)*.95?'oak':steep>.5&&roll>.965?'rock':roll>.62&&roll<.62+(steep>.3?.34:.1)*patch(x,z,70,6)*1.4?'shrub':null;
+  // Sycamores keep to the drainage lines; oaks fill the woods; chaparral thickens on slopes, with sage on the driest of it.
+  const brush=roll>.62&&roll<.62+(steep>.3?.34:.1)*patch(x,z,70,6)*1.4;
+  const kind=wet<12&&wet>2.5&&roll<.2?'sycamore':wet<14&&wet>2.5&&roll<.42?'oak':steep<.62&&roll<(wood-.52)*.95?'oak':steep>.5&&roll>.965?'rock':brush?(hash(a,b,6)<.25+patch(x,z,90,11)*.45?'sage':'shrub'):null;
   if(!kind)continue;const v=hash(a,b,4);
-  out.push({kind,x,y:g.natural(x,z),z,size:kind==='oak'?3.6+v*4.4:kind==='shrub'?.6+v*1.1:.5+v*1.4,yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
+  out.push({kind,x,y:g.natural(x,z),z,size:kind==='oak'?3.6+v*4.4:kind==='sycamore'?5.2+v*4.6:kind==='shrub'?.9+v*1.3:kind==='sage'?.6+v*.7:.5+v*1.4,yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
  }
  return out;
 }
-export const plantSolid=(p:Plant):Solid|null=>p.kind==='oak'?{x:p.x,z:p.z,r:.05*p.size+.08}:p.kind==='rock'?{x:p.x,z:p.z,r:p.size*.7}:null;
+export const plantSolid=(p:Plant):Solid|null=>p.kind==='oak'||p.kind==='sycamore'?{x:p.x,z:p.z,r:.05*p.size+.08}:p.kind==='rock'?{x:p.x,z:p.z,r:p.size*.7}:null;
+/** Where wildflowers grow, and which: above 0 poppy patches, below 0 lupine, 0 none. The ground is tinted from the same value. */
+export function flowerPatch(x:number,z:number){const f=patch(x,z,54,21)*.7+patch(x,z,13,23)*.3,s=Math.max(0,(f-.56)/.3);return s<=0?0:Math.min(1,s)*(patch(x,z,150,22)>.46?1:-1)}
+/** How much a place belongs to woods or brush, 0 to 1: the cover animals stay close to. */
+export const coverAt=(x:number,z:number)=>patch(x,z,170,5);

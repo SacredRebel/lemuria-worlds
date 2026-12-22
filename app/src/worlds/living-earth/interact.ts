@@ -1,5 +1,7 @@
 // What the player can use from where they stand, and where the compass should point. Pure.
 import {bedSpots,species,STATIONS,stage,suggestTool,TOOLS,work,type Garden,type SpeciesId,type StationId,type Tool} from './garden';
+import {stageOf,strength,workOf,type Civic,type WorkId} from './civic';
+import {canRaise,PARTS} from './coop';
 import {canPlace,cellOf,itemAt,piece,SIDE,span,type Item,type PieceId,type Plot} from './plot';
 import type {Area,EarthWorld} from './terrain';
 import {toWorld} from './terrain';
@@ -7,6 +9,7 @@ import type {Channels} from './scatter';
 export type Target=
  |{kind:'bed';bed:number;tool:Tool;label:string;detail:string}|{kind:'station';id:StationId;label:string;detail:string}
  |{kind:'place';item:Item;ok:boolean;label:string;detail:string}|{kind:'remove';index:number;label:string;detail:string}
+ |{kind:'work';id:WorkId;label:string;detail:string}|{kind:'raise';ok:boolean;label:string;detail:string}
  |{kind:'shared';bed:number;label:string;detail:string}|{kind:'photo';label:string;detail:string}|{kind:'read';area:Area;label:string;detail:string}|{kind:'live';activity:string;step:string;label:string;detail:string};
 type P={x:number;z:number};
 const within=(p:P,q:P,r:number)=>Math.hypot(p.x-q.x,p.z-q.z)<=r;
@@ -16,7 +19,7 @@ export const inGarden=(w:EarthWorld,p:P,pad=0)=>Math.abs(p.x-w.grounds.garden.x)
 export const sharedSpots=Array.from({length:8},(_,i)=>({x:-7+2*i,z:-8.5}));
 export const AREA_REACH=28;
 
-export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plot:Plot;tool:Tool|null;seed:SpeciesId;piece:PieceId;turn:0|1|2|3;free:boolean;indoors:boolean;shared:boolean}):Target|null{
+export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plot:Plot;tool:Tool|null;seed:SpeciesId;piece:PieceId;turn:0|1|2|3;free:boolean;indoors:boolean;shared:boolean;civic?:Civic;/** The shared frame, while a session is open. */frame?:{parts:readonly string[];me:string;others:number}|null}):Target|null{
  if(s.free)return{kind:'photo',label:'Frame this view',detail:'Moves the camera only. You stay where you are.'};
  if(s.indoors)return null;
  const g=s.world.grounds.garden,here={x:s.at.x-g.x,z:s.at.z-g.z};
@@ -37,6 +40,9 @@ export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plo
   const size=span({piece:s.piece,turn:s.turn}),item:Item={piece:s.piece,turn:s.turn,x:c.x-Math.floor((size.w-1)/2),z:c.z-Math.floor((size.d-1)/2)},r=canPlace(s.plot,item);
   if(c.x>=0&&c.z>=0&&c.x<SIDE&&c.z<SIDE)return{kind:'place',item,ok:r.ok,label:'Place '+piece(s.piece).label.toLowerCase(),detail:r.why};
  }
+ const site=(s.world.civic??[]).filter(q=>within(s.at,q,q.r+2.5)).sort((a,b)=>Math.hypot(a.x-s.at.x,a.z-s.at.z)-Math.hypot(b.x-s.at.x,b.z-s.at.z))[0];
+ if(site?.id==='commons'){const f=s.frame;if(f&&f.parts.length<PARTS){const ok=f.others>0&&canRaise(f.parts,f.me);return{kind:'raise',ok,label:'Raise part '+(f.parts.length+1)+' of '+PARTS,detail:!f.others?'Needs another traveller here':ok?'Your turn':'Their turn: you set the last part'}}}
+ else if(site&&s.civic){const id=site.id as WorkId,w=workOf(id),n=stageOf(s.civic,id);return{kind:'work',id,label:n<3?w.stages[n]:w.name,detail:n<3?w.name+' · stage '+(n+1)+' of 3'+(w.uses[n]?' · uses 1 '+(w.uses[n]==='basket'?'harvest basket':w.uses[n]):''):w.grows&&strength(s.civic,id)<1?'Planted and growing':'Finished'}}
  const a=s.world.areas.find(q=>within(s.at,q,4));
  return a?{kind:'read',area:a,label:'Read the marker',detail:a.name}:null;
 }
@@ -45,9 +51,11 @@ export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plo
 export function whereIs(where:string|null,world:EarthWorld,at:P,areas:readonly string[],channels:Channels):{x:number;z:number;label:string}|null{
  if(!where)return null;
  const b=world.buildings.find(q=>q.id===where);
- if(b){const p=toWorld({x:0,z:b.d/2+4},b);return{...p,label:{'village-01-farm-stand':'Farm Stand','village-02-visitor-centre':'Visitor Centre','village-03-shop-row':'Shop Row'}[b.model]??'Building'}}
+ if(b){const p=toWorld({x:0,z:b.d/2+4},b);return{...p,label:b.name}}
  if(where==='garden')return{x:world.grounds.garden.x,z:world.grounds.garden.z,label:'Garden'};
  if(where==='sanctuary')return{x:world.grounds.sanctuary.x,z:world.grounds.sanctuary.z,label:'Your sanctuary'};
+ if(where.startsWith('work:')||where==='commons'){const id=where.replace('work:',''),q=world.civic?.find(c=>c.id===id);return q?{x:q.x,z:q.z,label:id==='commons'?'The commons':workOf(id as WorkId).name}:null}
+ if(where.startsWith('folder:')){const f=where.slice(7),q=world.buildings.filter(v=>(v as {folder?:string}).folder===f).sort((m,n)=>Math.hypot(m.x-at.x,m.z-at.z)-Math.hypot(n.x-at.x,n.z-at.z))[0];return q?whereIs(q.id,world,at,areas,channels):null}
  if(where==='channel'){const c=channels.nearest(at.x,at.z);return Number.isFinite(c.d)?{x:c.x,z:c.z,label:'Drainage line'}:null}
  const near=where==='nearest-area'?[...world.areas].filter(a=>!areas.includes(a.id)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0]:world.areas.find(a=>a.id===where);
  return near?{x:near.x,z:near.z,label:near.name}:null;
