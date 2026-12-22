@@ -40,6 +40,8 @@ step('Lemuria Village', () => node('village-family-generator.mjs'));
 // Buildings compiled from the L59 architectural drawings (Black Mountain proposal): 30 one-level types.
 step('Drawn buildings', () => node('drawn-building-generator.mjs'));
 step('Architecture registry', () => execFileSync(process.execPath, [join(here, 'build-architecture-registry.mjs'), '--check'], {stdio: ['ignore', 'ignore', 'inherit']}));
+// Sacred Collection (L63-06 sacred architecture; Black Mountain proposal, conceptual): walkable concepts from the L63 source.
+step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
@@ -55,6 +57,14 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   const bytes = Buffer.from(await res.arrayBuffer());
   if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name);
   writeFileSync(file, bytes);
+}
+
+// Living Earth ground from the pinned Black Mountain geographic pack (heights, streams and where named places sit).
+{
+  const t = Date.now(); process.stdout.write('Living Earth ground … ');
+  const {buildLivingEarth} = await import('./build-living-earth.mjs');
+  await buildLivingEarth({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
 const stock = JSON.parse(readFileSync(join(app, 'src/avatar-pack/data/stock-human-avatars.v1.json'), 'utf8'));

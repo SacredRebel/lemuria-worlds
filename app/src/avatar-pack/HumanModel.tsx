@@ -158,7 +158,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
         j.base.copy(j.bone.quaternion);
         j.bone.quaternion.premultiply(swing.setFromAxisAngle(j.axis,j.weight*prepared.angle));
       }
-      group.position.y=-.84*(1-Math.cos(prepared.angle));
+      group.position.y=(live?.y??0)-.84*(1-Math.cos(prepared.angle));
     }
     // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
     const sample = observed.current, clip = next?.getClip().name ?? '';

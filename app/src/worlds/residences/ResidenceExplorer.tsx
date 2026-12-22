@@ -87,15 +87,18 @@ function Follow({target, ix, where, view, setView, house, occ, report}: {
   view: Presentation; setView: (v: Presentation) => void; house: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; report: MutableRefObject<ResidenceView>;
 }) {
   const look = useRef(new Vector3()), first = useRef(true), want = useRef(new Vector3()), choice = useRef<ViewChoice | null>(null), since = useRef(1);
-  const still = useRef(0), frames = useRef(0), ray = useMemo(() => new Raycaster(), []), chest = useMemo(() => new Vector3(), []), dir = useMemo(() => new Vector3(), []);
+  const still = useRef(0), rest = useRef(0), atRest = useRef(false), last = useRef(new Vector3(NaN, 0, 0)), frames = useRef(0), ray = useMemo(() => new Raycaster(), []), chest = useMemo(() => new Vector3(), []), dir = useMemo(() => new Vector3(), []);
   const key = viewKey(view);
   useEffect(() => { still.current = 0; }, [key]);
   useFrame(({camera}, dt) => {
     const t = target.current;
     since.current += dt;
+    // Standing still: the held camera (kept while walking so the view never flickers) gives way to the preferred
+    // clear one, so the resting view depends only on where the traveller stands, not on the frames of the walk.
+    rest.current = last.current.distanceToSquared(t) < 1e-6 ? rest.current + dt : 0; last.current.copy(t);
     if (ix && (since.current >= 0.1 || !choice.current)) {
-      const prev = choice.current, c = chooseView(occ.current, ix, where.current.level, where.current.room, [t.x, t.y, t.z], prev, Math.min(since.current, 0.25));
-      since.current = 0; choice.current = c;
+      const prev = choice.current, c = chooseView(occ.current, ix, where.current.level, where.current.room, [t.x, t.y, t.z], rest.current >= 0.5 ? null : prev, Math.min(since.current, 0.25));
+      since.current = 0; choice.current = c; atRest.current = rest.current >= 0.5;
       if (!prev || prev.camera !== c.camera || prev.step !== c.step) still.current = 0;
       if (viewKey(c.view) !== key) setView(c.view);
     }
@@ -124,7 +127,7 @@ function Follow({target, ix, where, view, setView, house, occ, report}: {
       r.inFrame = Math.abs(ndc.x) < 0.92 && Math.abs(ndc.y) < 0.92 && ndc.z < 1;
     }
     r.cut = view.section?.y ?? null; r.ghost = view.ghostFoliage; r.step = choice.current?.step ?? 0; r.camera = choice.current?.camera ?? 0;
-    r.clear = choice.current?.clear ?? true; r.settled = still.current >= 6; r.frames = frames.current;
+    r.clear = choice.current?.clear ?? true; r.settled = still.current >= 6 && atRest.current; r.frames = frames.current; // settled = the resting view reached
     if (window.__lemuriaResidence) window.__lemuriaResidence.view = {...r};
   });
   return null;

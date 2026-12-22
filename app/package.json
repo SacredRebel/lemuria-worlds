@@ -20,6 +20,7 @@
     "check:xr": "node scripts/xr-browser-check.mjs",
     "check:account": "node scripts/account-save-check.mjs",
     "check:drawn": "node scripts/drawn-check.mjs",
+    "check:living-earth": "node scripts/living-earth-check.mjs",
     "check:residences": "node scripts/residence-check.mjs"
   },
   "dependencies": {

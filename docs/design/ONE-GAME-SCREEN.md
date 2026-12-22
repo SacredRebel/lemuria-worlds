@@ -39,6 +39,7 @@ settings, members, steward, onboarding, land, wallet.
 | `/regenerate` (`?world=`) | Regenerate, wide |
 | `/activities`, `/activity-studio` | Activities, wide |
 | `/avatar`, `/higher-self` | My look, wide |
+| `/worlds/living-earth` | Living Earth as a full-screen world ([design](LIVING-EARTH.md)) |
 | `/sanctuary`, `/worlds/lemurian-sanctuary` | the Sanctuary as a full-screen world |
 | `/sanctuary?district=…#village-guide` | the Sanctuary with its Village panel open |
 | `/sanctuary#sanctuary-xr` | the Sanctuary with its AR / VR panel open |
