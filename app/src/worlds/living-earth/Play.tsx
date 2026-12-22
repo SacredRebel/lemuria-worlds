@@ -28,7 +28,7 @@ export type Sim={kitAct?:{act:KitMove|null;actId:number};walker:Walker;yaw:numbe
  focus?:V3};
 export type Shown=View|'film';
 export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:Shown;/** Second of the shot, and the hour it asks for; null when no shot is set. */filmT?:number|null;filmHour?:number|null;filmPlaying?:boolean;moved:number;turned:number;jumped:number;sprinted:number};
-declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[];kit?:boolean;inside?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
+declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[];kit?:boolean;carried?:boolean;inside?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
 export type Tuning={view:View;sensitivity:number;invert:boolean;reduced:boolean;indoorFirst:boolean;hold:boolean;paused:boolean};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 

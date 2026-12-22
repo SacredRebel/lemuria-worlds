@@ -85,13 +85,16 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
   }, [model, !motion]);// eslint-disable-line react-hooks/exhaustive-deps
 
   // The motion kit: mocap clips retargeted onto this body, loaded lazily the first time a kit driver asks.
-  const [kitActs,setKitActs]=useState<Map<string,AnimationAction>|null>(null);
+  const [kitMade,setKitMade]=useState<{of:unknown;acts:Map<string,AnimationAction>}|null>(null);
+  // Only the moves made for the body on screen: for a frame or two after the body changes the old ones are still here, and
+  // playing one of those on its emptied mixer throws.
+  const kitActs=kitMade&&kitMade.of===prepared?kitMade.acts:null;
   const kitPlay=useRef<{base:AnimationAction|null;act:AnimationAction|null;actId:number;w:Record<string,number>}>({base:null,act:null,actId:0,w:{}});
   const wantKit=Boolean(kit);
   useEffect(()=>{
-    setKitActs(null);kitPlay.current={base:null,act:null,actId:kit?.current.actId??0,w:{}};
+    setKitMade(null);kitPlay.current={base:null,act:null,actId:kit?.current.actId??0,w:{}};
     if(!wantKit||!prepared||!model)return;let live=true;
-    loadKitClips(prepared.object,kitSexOf(model),undefined,model.gltf.scene).then(clips=>{if(!live)return;const m=new Map<string,AnimationAction>();for(const[k,clip]of Object.entries(clips))if(clip)m.set(k,prepared.mixer.clipAction(clip));setKitActs(m)})
+    loadKitClips(prepared.object,kitSexOf(model),undefined,model.gltf.scene).then(clips=>{if(!live)return;const m=new Map<string,AnimationAction>();for(const[k,clip]of Object.entries(clips))if(clip)m.set(k,prepared.mixer.clipAction(clip));setKitMade({of:prepared,acts:m})})
       .catch(e=>console.warn('Motion kit unavailable; the body keeps its own moves.',e));
     return()=>{live=false};
   },[wantKit,prepared,model]);// eslint-disable-line react-hooks/exhaustive-deps
