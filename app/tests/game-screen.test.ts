@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {GROUPS,MORE,PLACES,placeFor} from '../src/game/dashboard/places';
 import {mapAddress} from '../src/game/dashboard/MapPanel';
@@ -22,4 +23,13 @@ describe('one game screen',()=>{
   const card:CharacterCard={v:1,body:'ananya',colors:{skin:'#a1b2c3',hair:'#000000',outfit:'#ffffff',eyes:null},outfit:'linen-1',items:['hat']};
   expect(characterEntryCard(characterEntryHash(card))).toEqual(card);
  });
+});
+
+describe('every page of this site has its own panel', () => {
+  it('opens none of the app\'s routes in the "On Playground" drawer', () => {
+    const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+    const pages = [...app.matchAll(/<Route path="(\/[^":*]*)" element=\{(?!null|<Moved|<SignIn|<AuthCallback)/g)].map((m) => m[1]);
+    expect(pages).toContain('/worlds/drawn');
+    for (const p of pages) expect(placeFor(p)?.id, p).not.toBe('playground');
+  });
 });
