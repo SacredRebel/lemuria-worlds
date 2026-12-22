@@ -37,7 +37,7 @@ export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>n
    step,
    settle:async(radius=600)=>{let steps=0,calm=0,last='';for(;;){
      await step(.35);steps++;await new Promise(r=>setTimeout(r,25));
-     const c=(sim.current.film&&sim.current.focus)||sim.current.walker.body,ok=sim.current.arrived&&wantedTiles(ground.world,c.x,c.z,radius).every(k=>ground.has(k)),now=ground.loaded+'/'+houses();
+     const c=(sim.current.film&&sim.current.focus)||sim.current.walker.body,ok=(Boolean(sim.current.film)||sim.current.arrived)&&wantedTiles(ground.world,c.x,c.z,radius).every(k=>ground.has(k)),now=ground.loaded+'/'+houses();
      calm=ok&&now===last?calm+1:0;last=now;if(steps%48===0&&calm>=16)return{steps,tiles:ground.loaded,houses:houses()};
      if(steps>=960)throw Error('The land did not finish loading: '+now)}},
    shot:json=>{if(json===null){sim.current.film=null;return true}const s=decodeShot(json);if(!s)return false;sim.current.film={shot:s,t:0,playing:false};return true},
