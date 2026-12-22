@@ -67,12 +67,12 @@ export function decodeEarth(raw:string|null):Earth|null{
 export const encodeEarth=(e:Earth)=>JSON.stringify(e);
 type Store=Pick<Storage,'getItem'|'setItem'>;
 /** `newer`: this device holds a save from a later version; the caller must not overwrite it. */
-export function readEarth(store:Store,scope:string):{earth:Earth|null;recovered:boolean;newer:boolean}{
+export function readEarth(store:Store,scope:string):{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean}{
  try{
-  const raw=store.getItem(saveKey(scope)),earth=decodeEarth(raw);if(earth)return{earth,recovered:false,newer:false};
+  const raw=store.getItem(saveKey(scope)),earth=decodeEarth(raw);if(earth)return{earth,recovered:false,newer:false,damaged:false};
   let newer=false;try{const v=obj(JSON.parse(raw??'null')).version;newer=typeof v==='number'&&v>1}catch{/* damaged */}
-  const old=decodeEarth(store.getItem(saveKey(scope)+':previous'));return{earth:newer?null:old,recovered:Boolean(raw&&old&&!newer),newer};
- }catch{return{earth:null,recovered:false,newer:false}}
+  const old=decodeEarth(store.getItem(saveKey(scope)+':previous'));return{earth:newer?null:old,recovered:Boolean(raw&&old&&!newer),newer,damaged:Boolean(raw&&!old&&!newer)};
+ }catch{return{earth:null,recovered:false,newer:false,damaged:false}}
 }
 export function writeEarth(store:Store,scope:string,e:Earth,now=new Date()):boolean{
  try{

@@ -12,7 +12,7 @@ const save=(blob:Blob,name:string)=>{const a=document.createElement('a');a.href=
 const videoType=()=>typeof MediaRecorder==='undefined'?null:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))??null;
 
 export function Cinema({sim,report,canvas,picture,say,played,close}:{played:()=>void;sim:MutableRefObject<Sim>;report:Report;canvas:()=>HTMLCanvasElement|null;picture:()=>Promise<void>|undefined;say:(t:string)=>void;close:()=>void}){
- const[shot,setShot]=useState(load),[lens,setLens]=useState(LENS.normal),[sun,setSun]=useState<number|null>(null),[gap,setGap]=useState(4),[bars,setBars]=useState(true),[hidden,setHidden]=useState(false),[recording,setRecording]=useState(false),[msg,setMsg]=useState('');
+ const[shot,setShot]=useState(load),[lens,setLens]=useState(LENS.normal),[sun,setSun]=useState<number|null>(null),[gap,setGap]=useState(4),[bars,setBars]=useState(true),[hidden,setHidden]=useState(false),[folded,setFolded]=useState(false),[recording,setRecording]=useState(false),[msg,setMsg]=useState('');
  const root=useRef<HTMLElement>(null),recorder=useRef<MediaRecorder|null>(null),wrong=problem(shot),end=length(shot),t=report.filmT??0,playing=Boolean(report.filmPlaying),onFilm=report.filmT!==null&&report.filmT!==undefined;
  const video=videoType(),canRecord=Boolean(video)&&typeof HTMLCanvasElement.prototype.captureStream==='function';
  useEffect(()=>{sim.current.lens=lens},[sim,lens]);
@@ -44,8 +44,8 @@ export function Cinema({sim,report,canvas,picture,say,played,close}:{played:()=>
  const hourNow=onFilm&&!wrong?sample(shot,t).hour:sun;
 
  if(hidden)return<section ref={root} className="earth-cinema" data-tucked aria-label="Film"><button type="button" onClick={()=>setHidden(false)}>Show interface{recording?' · recording':''}</button></section>;
- return<section ref={root} className="earth-cinema" aria-label="Film" data-testid="earth-cinema">
-  <header><h2>Film</h2><button type="button" aria-label="Close film" onClick={close}><X size={18}/></button></header>
+ return<section ref={root} className="earth-cinema" data-folded={folded||undefined} aria-label="Film" data-testid="earth-cinema">
+  <header><h2>Film</h2><button type="button" className="earth-cinema-fold" aria-pressed={folded} onClick={()=>setFolded(f=>!f)}>{folded?'All tools':'Move camera'}</button><button type="button" aria-label="Close film" onClick={close}><X size={18}/></button></header>
   <p className="earth-dim">Fly with the photo camera, then set a key. Your camera moves through the keys in order.</p>
   <div className="earth-row"><button type="button" className="earth-cinema-key" onClick={set} disabled={onFilm}>Set key</button><label>after <input type="number" min={.5} max={30} step={.5} value={gap} onChange={e=>setGap(Math.max(.25,Math.min(30,Number(e.target.value)||4)))}/> s</label></div>
   {shot.keys.length>0&&<ol className="earth-cinema-keys">{shot.keys.map((k,i)=><li key={i}><button type="button" aria-label={'Go to key '+(i+1)} disabled={Boolean(wrong)} onClick={()=>seek(k.at)}>{i+1}</button>

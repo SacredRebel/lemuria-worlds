@@ -70,3 +70,5 @@
 .earth-skills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.earth-skills li{padding:6px 10px;border-radius:10px;background:#ffffff14;font-size:.92em}.earth-skills small{display:block;opacity:.8}
 .earth button:disabled{opacity:.5}
 @media (max-height:680px) and (min-width:761px){.earth-side{grid-template-columns:repeat(2,44px)}}
+@media (max-height:680px) and (min-width:761px) and (max-width:1060px){.earth-top{width:calc(100% - 394px)}}
+@media (max-width:640px){.earth[data-view=free] .earth-bottom{right:66px;left:12px;width:auto;transform:none}}

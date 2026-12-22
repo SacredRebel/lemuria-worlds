@@ -44,7 +44,7 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
       try {
         if (account) addToDevice(store, owner, account);
         const save = deviceSave(store, owner), now = JSON.stringify(save);
-        if (now !== last && !(last === '' && isEmpty(save.progress))) { last = now; sync.update(save); }
+        if (now !== last && !(last === '' && isEmpty(save.progress) && !save.position)) { last = now; sync.update(save); }
       } catch { /* storage blocked: play continues */ }
     };
     const hide = () => { if (document.visibilityState === 'hidden') { tick(); if (!missing) void sync.flush(); } };

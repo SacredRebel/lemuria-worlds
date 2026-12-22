@@ -37,11 +37,11 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
  async function loadLook(id:LookId,remember=true):Promise<boolean>{
   download.current?.abort();const controller=new AbortController();download.current=controller;
   const request=++generation.current;setLoading(true);setError('');setArrival(null);
-  try{const file=await fetchLook(id,controller.signal);if(request!==generation.current)return false;return await parseModel(file,request,undefined,remember?id:undefined)}
+  try{const file=await fetchLook(id,controller.signal);if(request!==generation.current)return false;return await parseModel(file,request,undefined,id,remember)}
   catch(e){if(request===generation.current)setError(e instanceof Error?e.message:'Could not load the look');return false}
   finally{if(request===generation.current)setLoading(false);if(download.current===controller)download.current=null}
  }
- async function parseModel(file:File,request:number,stockId?:string,lookId?:LookId):Promise<boolean>{
+ async function parseModel(file:File,request:number,stockId?:string,lookId?:LookId,remember=true):Promise<boolean>{
   if(request!==generation.current)return false;
   let candidate:Model|null=null;
   try{
@@ -56,7 +56,7 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    if(request!==generation.current){disposeModel(candidate);return false}
    if(stockId)gltf.scene.traverse(o=>{if(o instanceof Mesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(mat instanceof MeshStandardMaterial)mat.metalness=0});
    // Persist only the validated candidate from the current generation, atomically with model acceptance.
-   if(lookId)saveLook(lookId);
+   if(lookId&&remember)saveLook(lookId);
    setModel(candidate);setPreset(stockId?defaultStockPreset(stockId):null);setPreviewAction('Idle');candidate=null;return true;
   }catch(e){disposeModel(candidate);if(request===generation.current)setError(e instanceof Error?e.message:'Could not load 3D model.');return false}
   finally{if(request===generation.current)setLoading(false)}
