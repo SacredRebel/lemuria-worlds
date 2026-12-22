@@ -5,7 +5,7 @@
 // Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [short id ...]
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
-import {extname, join, normalize} from 'node:path';
+import {extname, join, normalize, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 
@@ -14,7 +14,7 @@ mkdirSync(out, {recursive: true});
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp'};
 const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://x').pathname; let file = normalize(join(dist, decodeURIComponent(path)));
-  if (!file.startsWith(dist + '/') || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
+  if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file));
 }).listen(port);
 const asked = process.argv.slice(2), errors = [], tours = [];
@@ -56,9 +56,9 @@ async function visit(short, w, h, tag) {
   await context.close();
 }
 const desktop = asked.length ? asked : ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod'];
-// Two at a time: a runner without a graphics card cannot draw more scenes than that at a useful rate.
-const visits = [...desktop.map((s) => [s, 1366, 900, 'desktop']), [desktop[0], 390, 844, 'mobile-390']];
-await Promise.all([0, 1].map(async () => { for (let v; (v = visits.shift());) await visit(...v); }));
+// One tour at a time: five software-rendered (swiftshader) tours at once starve the CPU runner's frames.
+for (const s of desktop) await visit(s, 1366, 900, 'desktop');
+await visit(desktop[0], 390, 844, 'mobile-390');
 await browser.close(); server.close();
 const result = {base, tours, errors}; writeFileSync(join(out, 'drawn-results.json'), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
 process.exit(errors.length || tours.length !== desktop.length + 1 || tours.some((t) => t.rooms.length !== t.of) ? 1 : 0);

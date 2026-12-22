@@ -17,7 +17,9 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - Opening the full Sanctuary from inside the world left the hidden courtyard scene in memory. It is now released; the player's place is kept.
   - Progress saved by a page opened over the running world (districts, worlds, Black Mountain, houses) was overwritten by the world's next save. The world now joins it in. `node scripts/start-game-check.mjs` covers this; it fails on the build before the fix.
   - Saving a world in the World Builder did not finish its chapter until the page was reloaded. It does now.
-  - Still open: the Earth Berm living hall at 390 px sometimes fails the "one surface fills the view" check (0.75 against a limit of 0.72) on your branch and on `L63-one-canvas`. It depends on which camera angle wins.
+  - Earth Berm living hall at 390 px: the walk-in camera angle was kept for good, so the view depended on the way in and sometimes failed "one surface fills the view". The camera now returns to the room's preferred angle once it has stayed clear.
+  - `check:browser` ended on a heading that moved to About with the game screen; it now expects Home.
+  - `worlds/L63-green` (tours one at a time, failure notes) is merged in. The map check now uses Spatial `main` (0010777), which contains PR 15.
 - **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.
 - **Not done:** no hosted database, deployment or phone hardware was touched. No Blender master has been recovered.
 

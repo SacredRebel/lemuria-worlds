@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
-    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas']
+    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,8 @@ jobs:
     # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate. V32: the
     # Founders Collection check now settles and inspects every room (desktop and four houses at 390 px).
     # V34: it also tours the Lemuria Village; on a slow runner the Founders and browser steps took 27 and 25+ min.
-    timeout-minutes: 80
+    # L63: the drawn-buildings tours run one after another (about 10-15 min), so the bound grew from 80.
+    timeout-minutes: 110
     defaults:
       run:
         working-directory: app
@@ -64,12 +65,12 @@ jobs:
           npx vite build --outDir dist-account
           node scripts/account-save-check.mjs
       # L60-07: map building -> Worlds arrival -> walk-in -> reload -> way back, desktop + 390 px.
-      # L63: both sides are real. The map is the public Spatial repository at the reviewed head of its PR 15; move
-      # the pin to that repository's main once Paul merges it.
+      # L63: both sides are real. The map is the public Spatial repository, pinned to its main
+      # after Paul merged PR 15 (22 December 2026).
       - uses: actions/checkout@v4
         with:
           repository: SacredRebel/black-mountain-spatial
-          ref: 73364ad6f617fef62a9f04e8c42887c2f7fd4384
+          ref: 001077735b9c9dc19d6d5a13bb67f10c0fe52b1d
           path: spatial
           persist-credentials: false
       - name: The map's own pinned three.js (the app uses a newer one)
@@ -98,6 +99,18 @@ jobs:
         run: |
           npm run build -- --outDir dist-phone
           node scripts/phone-input-check.mjs
+      # A failed acceptance step's own error list, as public annotations (the run log needs a sign-in to read).
+      - name: Explain a failed acceptance step
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          for f in sorted(glob.glob('test-results/browser/*results*.json')):
+              try: errors = json.load(open(f)).get('errors', [])
+              except Exception as e: errors = ['unreadable: %s' % e]
+              for e in errors[:40]:
+                  print('::error title=%s::%s' % (f.split('/')[-1], str(e).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:900]))
+          PY
       # Public repository: never upload the built application, logs, browser profiles or traces.
       # Screenshot publication requires explicit owner approval of generated assets (BLOCKERS P6).
       # Browser acceptance uses a local synthetic fixture and no hosted credentials.

@@ -579,7 +579,8 @@ try {
       } else {
         await page.getByText(/Playground return is unavailable until its address is configured/).waitFor();
         await page.getByRole('link',{name:'Back to Lemuria',exact:true}).click();
-        await page.getByRole('heading',{name:'Enter the worlds of Lemuria'}).waitFor();
+        await page.waitForURL(u=>u.pathname==='/');
+        await page.getByRole('link',{name:'Return to the world',exact:true}).waitFor(); // Home, with the world still running behind it
       }
       await shot('return-to-playground');
       results.journey = {chapters: 8, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};

@@ -77,6 +77,19 @@ describe('camera sight at the rooms the review flagged', () => {
   });
 });
 
+describe('the angle a traveller ends up with', () => {
+  it('does not depend on the way they walked in', () => {
+    for (const h of houses) for (const r of h.ix.rooms) {
+      const feet = feetAt(h.ix, r.level, r.spot as number[]), fresh = chooseView(h.occ, h.ix, r.level, r, feet);
+      for (const camera of [2, 5]) {
+        let v: ViewChoice = {...fresh, camera};
+        for (let i = 0; i < 12; i++) v = chooseView(h.occ, h.ix, r.level, r, feet, v, 0.1);
+        expect(v.camera, `${h.c.id} ${r.name}`).toBe(fresh.camera);
+      }
+    }
+  });
+});
+
 describe('camera sight while walking every residence', () => {
   for (const h of houses) it(`${h.c.id}: every room spot and every step of the guided tour keep the traveller in view`, () => {
     for (const r of h.ix.rooms) {

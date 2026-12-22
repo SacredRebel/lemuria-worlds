@@ -133,7 +133,7 @@ export const seen = (occ: Occluder[], view: Presentation, feet: Vec3, cam: Vec3,
 /** The view chosen for a traveller, and how far it had to go to keep them in sight:
  * 0 = the room's own presentation, 1 = section cut added (under an eave or pergola, in a roofed court),
  * 2 = foliage ghosted as well (behind a tree crown). The canonical trees are never cut, only ghosted. */
-export type ViewChoice = {view: Presentation; step: number; camera: number; offset: Vec3; clear: boolean; calm: number};
+export type ViewChoice = {view: Presentation; step: number; camera: number; offset: Vec3; clear: boolean; calm: number; ease?: number};
 /** Seconds the simpler view must stay clear before the view steps back down (no flicker at an eave's edge). */
 export const CALM = 0.8;
 
@@ -174,6 +174,12 @@ export function chooseView(occ: Occluder[], ix: ResidenceInteraction, level: num
     if (same && k < same.step) { // a simpler view is clear again: hold the current one until it has stayed clear
       const calm = same.calm + dt, held = calm < CALM ? tryStep(same.step, same.camera) : null;
       if (held?.clear) return {view: steps[same.step], step: same.step, camera: held.camera, offset: list[held.camera], clear: true, calm};
+    }
+    // An angle picked to see past a wall on the way in is not kept for good: once a preferred one has stayed clear, go back to it.
+    if (same && same.step === k && same.camera === r.camera && r.camera > 0) {
+      const best = tryStep(k).camera, ease = best < r.camera ? (same.ease ?? 0) + dt : 0;
+      const camera = ease >= CALM ? best : r.camera;
+      return {view: steps[k], step: k, camera, offset: list[camera], clear: true, calm: 0, ease: camera === r.camera ? ease : 0};
     }
     return {view: steps[k], step: k, camera: r.camera, offset: list[r.camera], clear: true, calm: 0};
   }
