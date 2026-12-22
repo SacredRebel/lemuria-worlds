@@ -330,7 +330,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} onBegin={begin}/>}
+  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} unreached={account.state==='offline'} onBegin={begin}/>}
   {playing&&<>
    {!report.arrived&&<p className="earth-arriving" role="status">{landLate?'The land is slow to arrive. Still trying…':'Arriving…'}</p>}
    {report.arrived&&landLate&&<p className="earth-arriving" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
@@ -435,8 +435,8 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
   <header><h2>{title}</h2><button type="button" aria-label={'Close '+title.toLowerCase()} onClick={close}><X size={20}/></button></header><div>{children}</div></section></div>;
 }
 
-function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{brought:boolean;opening:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
- const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
+function StartCard({kept,earth,opened,scope,signedIn,brought,opening,unreached,onBegin}:{brought:boolean;opening:boolean;unreached:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
+ const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,/* Starting now would replace a place the account may hold, so it is never the plain start button. */blind=!returning&&(unreached||(opening&&late)),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
  // Starting before the account answers would put the village in place of where the player left off.
  useEffect(()=>{if(!opening){setLate(false);return}return afterTicks(10,1000,()=>setLate(true))},[opening]);
  const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
@@ -444,9 +444,9 @@ function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{b
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>
   <p className="earth-note">{STATUS}. The ground follows public elevation data; buildings, plants and places are concepts.</p>
   <fieldset disabled={loading}><legend>Who will you walk as?</legend><div>{bodies.map(b=><button key={b.id} type="button" aria-pressed={b.on} onClick={()=>void b.pick()}>{b.label}</button>)}</div><p role="status">{loading?'Your character is arriving…':error?'That character did not load. The simple figure stands in.':model?'Ready.':'The simple figure is ready.'} <Link to="/avatar">Change hair, colours and more</Link></p></fieldset>
-  <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
+  <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':blind?'Start at the village anyway':'Start Game'}</button>
   <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All '+MISSIONS.length+' missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
-  {opening&&!returning&&<p role="status">{late?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
+  {(waiting||blind)&&<p role="status">{blind?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
   {opened.damaged&&<p role="status">The save on this device was damaged and had no earlier copy, so this is a fresh start.</p>}
   {opened.recovered&&<p role="status">Your last save was damaged, so the one before it was restored.</p>}
   {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and {kept?'unfinished steps. Finished missions stay on your account':'missions here'}.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
