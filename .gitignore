@@ -14,6 +14,8 @@ dist-phone/
 assets/export/**/*.glb
 assets/export/assets/avatars/
 assets/export/assets/motion/
+assets/export/assets/life/
+assets/export/assets/sound/
 assets/export/assets/lemuria/
 assets/export/portal/
 assets/export/worlds/sanctuary-kit/rebuilt-source/

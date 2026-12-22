@@ -31,6 +31,8 @@ import type {KitMove} from '../../avatar-pack/motion-kit';
 // The walker, camera and moves from ready-made kits (ecctrl on Rapier physics, camera-controls, mocap clips). Loaded
 // lazily; Mark's walker (Play) stands in while it loads, if physics cannot start, and on ?walker=classic.
 const KitPlay=lazy(()=>import('./KitPlay'));
+const Life=lazy(()=>import('./kit/Life'));// villagers and animals near the village (kit/Life.tsx)
+const Sound=lazy(()=>import('./kit/Sound'));const SoundToggle=lazy(()=>import('./kit/Sound').then(m=>({default:m.SoundToggle})));
 const classicWalker=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('walker')==='classic';
 class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{
  state={failed:false};
@@ -246,9 +248,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    </div>
    {!cinema&&!bare&&<section className="earth-quest" aria-label="Current mission">{mission?<><p>{mission.theme}</p><h2>{mission.title}</h2><p data-testid="earth-step">{step?.text}{step&&step.need>1?' · '+stepCount(earth.progress,mission,step)+' of '+step.need:''}</p>{goal&&<p className="earth-dim">{goal.label} · {distance(where,goal)}</p>}</>:<><p>All ten missions</p><h2>Complete</h2><p>The land is yours to wander.</p></>}</section>}
    {!cinema&&!bare&&comfort.guide&&told!==line.text&&<aside className="earth-guide" aria-label="Higher Self guide"><p><Sparkles size={13} aria-hidden="true"/><b>Higher Self</b> <i>{GUIDE_LABEL}</i><button type="button" aria-label="Hide this tip" onClick={()=>setTold(line.text)}><X size={14}/></button></p><p data-testid="earth-guide">{line.text}{lesson&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''}</p></aside>}
+   <Suspense fallback={null}><Sound ground={ground}/></Suspense>
    <nav className="earth-side" aria-label="Game menus">
     <Side label="Journal" hint={keyName(keys.journal)} Icon={BookOpen} on={()=>setSheet('journal')}/><Side label="Map" hint={keyName(keys.map)} Icon={MapIcon} on={()=>setSheet('map')}/><Side label="Pack" hint={keyName(keys.pack)} Icon={Backpack} on={()=>setSheet('pack')}/>
-    <Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Play together" Icon={Users} on={()=>setSheet('together')}/><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>
+    <Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Play together" Icon={Users} on={()=>setSheet('together')}/><Suspense fallback={null}><SoundToggle/></Suspense><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>
    </nav>
    <div className="earth-bottom">
     {report.house&&<p className="earth-place" data-testid="earth-room">{report.room??houseName(report.house)}{report.house.ix.levels[report.level]&&report.level>0?' · upstairs':''}</p>}
@@ -296,6 +299,7 @@ function Scene(p:SceneProps){
   <MMarkers areas={p.ground.world.areas} ground={p.ground} found={p.areas} at={spot}/>
   {p.goal&&<MGoal at={p.goal} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
+  {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
  </>;
 }
 
