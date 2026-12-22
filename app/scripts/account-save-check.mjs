@@ -17,6 +17,7 @@ const server = createServer((req, res) => { const path = decodeURIComponent(new 
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file)); }).listen(port);
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', rows = {}, errors = [], steps = [];
 let installed = true, slow = 0;
+const patience = process.env.CI ? 3 : 1; // shared runners draw a few frames a second; the waits stretch, the criteria do not
 const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'};
 const account = (uid) => async (route) => {
   const q = route.request(), path = new URL(q.url()).pathname, say = (body, status = 200) => route.fulfill({status, headers: cors, contentType: 'application/json', body: JSON.stringify(body)});
@@ -61,7 +62,7 @@ try {
   });
   await step('phone: the same account resumes the journey', async () => {
     const phone = await device('phone', A, {width: 390, height: 844}, true); await phone.state('saved');
-    await phone.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).waitFor({timeout: 20000}); assert.equal((await phone.journey(A)).moved, true);
+    await phone.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).waitFor({timeout: 20000 * patience}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + await phone.page.evaluate(() => (document.querySelector('[data-start-game]')?.innerText ?? 'no start card').replace(/\s+/g, ' ').slice(0, 300)).catch(() => 'page not answering')); }); assert.equal((await phone.journey(A)).moved, true);
     assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll'); await phone.page.screenshot({timeout: 90000, path: join(out, 'account-save-phone.png')}); await phone.c.close();
   });
   // The account answers late, as it does on a phone network: the place must still arrive, and must not be overwritten.
