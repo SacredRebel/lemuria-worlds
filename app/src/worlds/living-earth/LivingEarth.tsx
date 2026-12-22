@@ -3,13 +3,15 @@
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
 import {memo,useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
-import {Link} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {Backpack,BookOpen,Camera,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,X} from 'lucide-react';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {lemurianLooks} from '../../avatar-pack/wardrobe';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
 import {recordVisit,roomInsight,updatePlaceProgress} from '../../game/place-interactions';
+import {useExplorationMark} from '../../game/journey-marks';
+import {place as shellPlace} from '../../game/dashboard/places';
 import {ago,bearing,cardinal,writeStart} from '../../game/start-game';
 import {onlineStatusText} from '../../multiplayer/online-gate';
 import {useIdentity} from '../../plugs/identity';
@@ -31,6 +33,7 @@ import {ACCENTS,centre,cleanName,GROUNDS,piece,PIECES,place,remove,type Item,typ
 import {exportEarth,freshEarth,importEarth,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
 import {loadGround,type Ground} from './terrain';
+import {landmarkAt,landmarks} from './landmarks';
 import {GardenView,Goal,Markers,PeerView,PlotView,SharedBeds,Sky,Village} from './Things';
 import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,type House} from './world-walk';
@@ -64,8 +67,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // A new game opens facing the first building of the first mission.
  const home=useMemo(()=>{const at={x:14,z:-21},to=whereIs(MISSIONS[0].steps[0].where,world,at,[],channels)??at;return{...at,yaw:Math.atan2(at.x-to.x,at.z-to.z)}},[world,channels]);
+ // An address may open at a named place (/worlds/living-earth?place=founders); else the saved spot, else the village.
+ const [params]=useSearchParams(),asked=useMemo(()=>landmarkAt(world,params.get('place')),[world]);// eslint-disable-line react-hooks/exhaustive-deps -- read once, when the game opens
  const sim=useRef<Sim>(null as unknown as Sim);
- if(!sim.current){const w=earth.where??home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
+ if(!sim.current){const w=asked??earth.where??home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
  sim.current.shared=shared?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:playing&&sheet!==null};
@@ -201,6 +206,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(fresh){latest.current={...freshEarth(),comfort,keys:earth.keys};setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
   try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});
  };
+ // Coming back from a view opened over the game (the map's "Also in Lemuria"): carry on where you stood.
+ const resume=Boolean((useLocation().state as {resume?:boolean}|null)?.resume);
+ useEffect(()=>{if(resume&&!opened.newer)begin(false)},[]);// eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
 
  const mission=current(earth.progress,earth.followed),step=nextStep(earth.progress,mission),goal=useMemo(()=>whereIs(step?.where??null,world,{x:Math.round(report.x/12)*12,z:Math.round(report.z/12)*12},earth.areas,channels),[step,world,report.x,report.z,earth.areas,channels]);
  const near=inGarden(world,where)?'garden' as const:inPlot(world,where,1)?'sanctuary' as const:channels.near(where.x,where.z)<8?'channel' as const:null;
@@ -208,6 +216,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const lesson=nextLesson(earth.learned),cinema=playing&&(view==='cinematic'||view==='flyover'),bare=view==='free';
  const tourPoints=useMemo(()=>['area-c','area-f','area-r','area-p','area-j','area-o','area-m','area-a'].map(id=>world.areas.find(a=>a.id===id)!).filter(Boolean),[world]);
  const onHouse=useCallback((h:House)=>setHouses(l=>[...l.filter(q=>q.at.id!==h.at.id),h]),[]),onTiles=useCallback((p:ReadonlyMap<string,Plant[]>)=>{plants.current=p},[]),onMissing=useCallback(()=>setMissing(true),[]);
+ // Reaching the village counts for the journey, as visiting its old address did.
+ useExplorationMark({kind:'village'},playing&&report.arrived&&Math.hypot(report.x,report.z)<70);
  const ghost=target?.kind==='place'?{item:target.item,ok:target.ok}:null,bed=target?.kind==='bed'?target.bed:null;
 
  return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
@@ -319,13 +329,28 @@ function Journal({earth,follow,answer}:{earth:Earth;follow:(id:string)=>void;ans
   <h3>Field notes</h3>{earth.notes.length?<ul>{earth.notes.slice().reverse().map(n=><li key={n}>{n}</li>)}</ul>:<p className="earth-dim">None yet. Take one outdoors to record the slope under your feet.</p>}</>;
 }
 
+/** The other views of Lemuria, opened over the game; closing one comes back here (see WorldPortal's returnTo). */
+const VIEWS_OVER=[
+ {label:'The central Sanctuary',about:'The guided journey: gardens, gates and the temple courtyard',to:'/sanctuary'},
+ {label:'Seven Worlds',about:'Seven concept landscapes of Lemuria',to:shellPlace('worlds').path},
+ {label:'World gallery',about:'Every concept world in one place',to:'/worlds'},
+ {label:'Future Earth',about:'Regenerative projects on the living globe',to:'/worlds/future-earth'},
+ {label:'Black Mountain plan',about:'Phases and buildings of the proposal',to:'/worlds/black-mountain'},
+ {label:'World Portal',about:'The way into the 3D Sanctuary',to:shellPlace('world').path},
+ {label:'Founders Collection catalogue',about:'Ten residence studies, room by room',to:'/worlds/residences?view=catalogue'},
+ {label:'Sacred Collection catalogue',about:'The Octave Hearth House and its rooms',to:'/worlds/sacred?view=catalogue'},
+ {label:'Drawn buildings catalogue',about:'Thirty buildings from the plan drawings',to:'/worlds/drawn?view=catalogue'},
+ {label:'Lemuria Village catalogue',about:'Farm stand, visitor centre and shop row',to:'/worlds/village?view=catalogue'},
+];
 function MapSheet({ground,earth,at,yaw,goal,travel,fly}:{ground:Ground;earth:Earth;at:{x:number;z:number};yaw:number;goal:{x:number;z:number;label:string}|null;travel:(x:number,z:number,name:string,to?:{x:number;z:number})=>void;fly:()=>void}){
- const w=ground.world,places=[{id:'village',label:'Lemuria Village',x:14,z:-21,to:{x:0,z:0}},{id:'garden',label:'Garden',x:w.grounds.garden.x,z:w.grounds.garden.z+9,to:w.grounds.garden},{id:'sanctuary',label:'Your sanctuary: '+earth.plot.name,x:w.grounds.sanctuary.x,z:w.grounds.sanctuary.z+10,to:w.grounds.sanctuary}],areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
- const pins:Pin[]=[...areas.map(a=>({id:a.id,x:a.x,z:a.z,label:a.name,kind:earth.areas.includes(a.id)?'found' as const:'area' as const})),{id:'village',x:0,z:0,label:'Lemuria Village',kind:'place'},...(goal?[{id:'goal',x:goal.x,z:goal.z,label:goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}];
+ const w=ground.world,places=landmarks(w,earth.plot.name).filter(p=>p.group!=='alias'),areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
+ const pins:Pin[]=[...areas.map(a=>({id:a.id,x:a.x,z:a.z,label:a.name,kind:earth.areas.includes(a.id)?'found' as const:'area' as const})),{id:'village',x:0,z:0,label:'Lemuria Village',kind:'place'},...places.filter(p=>p.group).map(p=>({id:p.id,x:p.to.x,z:p.to.z,label:p.label,kind:'place' as const})),...(goal?[{id:'goal',x:goal.x,z:goal.z,label:goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}];
  return<><EarthMap ground={ground} pins={pins} yaw={yaw}/><p className="earth-dim">North is up. Contours every 40 m. {STATUS}. {w.credit}.</p>
   <button type="button" onClick={fly}>Fly over the land</button>
   <h3>Travel</h3><ul className="earth-list">{places.map(p=><li key={p.id}><span>{p.label}</span><button type="button" onClick={()=>travel(p.x,p.z,p.label,p.to)}>Go<span className="sr-only"> to {p.label}</span></button></li>)}
-  {areas.map(a=>{const known=earth.areas.includes(a.id);return<li key={a.id}><span>{a.name}<small>Proposed {a.type} area · {distance(at,a)} {cardinal(bearing(at,a)??0)}</small></span>{known?<button type="button" onClick={()=>travel(a.x+5,a.z+5,a.name,a)}>Go<span className="sr-only"> to {a.name}</span></button>:<small>Walk there first</small>}</li>})}</ul></>;
+  {areas.map(a=>{const known=earth.areas.includes(a.id);return<li key={a.id}><span>{a.name}<small>Proposed {a.type} area · {distance(at,a)} {cardinal(bearing(at,a)??0)}</small></span>{known?<button type="button" onClick={()=>travel(a.x+5,a.z+5,a.name,a)}>Go<span className="sr-only"> to {a.name}</span></button>:<small>Walk there first</small>}</li>})}</ul>
+  <h3>Also in Lemuria</h3><p className="earth-dim">These open over the game. Close them to come back to where you stood.</p>
+  <ul className="earth-list" data-testid="earth-views">{VIEWS_OVER.map(v=><li key={v.to}><span>{v.label}<small>{v.about}</small></span><Link to={v.to} state={{returnTo:'/worlds/living-earth',resume:true}}>Open<span className="sr-only"> {v.label}</span></Link></li>)}</ul></>;
 }
 
 function Pack({earth,change,did,seed,setSeed,pick,setPick}:{earth:Earth;change:(f:(e:Earth)=>Earth)=>void;did:(d:Doing)=>void;seed:SpeciesId;setSeed:(s:SpeciesId)=>void;pick:PieceId;setPick:(p:PieceId)=>void}){

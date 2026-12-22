@@ -1,6 +1,6 @@
 // Buildings, garden, sanctuary, markers, sky and other players of Living Earth. Everything here is drawn from code or
 // from the village models that npm run assets generates; nothing is a photograph of the land.
-import {Component,Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
+import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
 import {BackSide,Color,DirectionalLight,Fog,Mesh,ShaderMaterial,Vector3,type Group,type Material} from 'three';
@@ -16,22 +16,39 @@ import {toLocal} from './terrain';
 import {placeHouse,type House,type Walker} from './world-walk';
 import type {Peer,SharedBed} from './coop';
 
-const villageRoot='/worlds/village/';
+const rootOf=(at:Placed)=>'/worlds/'+(at.root??'village')+'/';
 type Loaded={scene:Group;parser:{json:Parameters<typeof readInteraction>[0]}};
 class Quiet extends Component<{children:ReactNode;onFail:()=>void},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}componentDidCatch(){this.props.onFail()}render(){return this.state.failed?null:this.props.children}}
 
 /** One village building on its recorded spot: full model near, the light one far, moving doors for the one in use. */
 function Building({at,where,walker,onReady,shadow}:{at:Placed;where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;shadow:boolean}){
- const near=useGLTF(villageRoot+at.model+'.glb') as unknown as Loaded,far=useGLTF(villageRoot+at.model+'-lod1.glb') as unknown as Loaded;
+ const near=useGLTF(rootOf(at)+at.model+'.glb') as unknown as Loaded,far=useGLTF(rootOf(at)+at.model+'-lod1.glb') as unknown as Loaded;
  const ix=useMemo(()=>readInteraction(near.parser.json),[near]),a=useMemo(()=>near.scene.clone(true),[near]),b=useMemo(()=>far.scene.clone(true),[far]),doors=useRef<Group>(null),nearest=useRef(false);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix))},[ix,at,onReady]);
  useEffect(()=>{a.traverse(o=>{if(o instanceof Mesh){const glass=(o.material as Material).name==='glass';o.castShadow=shadow&&!glass;o.receiveShadow=shadow}})},[a,shadow]);
- useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);a.visible=d<120;b.visible=!a.visible;nearest.current=d<45;if(doors.current)doors.current.visible=nearest.current});
+ useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);a.visible=d<120;b.visible=!a.visible&&(!at.root||d<FAR);nearest.current=d<45;if(doors.current)doors.current.visible=nearest.current});
  const traveller=()=>{const w=walker();if(w.inside?.house===at.id)return{level:w.inside.walk.level,...w.inside.walk.loco.position};return{level:0,...toLocal(w.body,at)}};
  return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}><primitive object={a} dispose={null}/><primitive object={b} dispose={null}/>{ix&&<group ref={doors}><PlaceDoors ix={ix} traveller={traveller}/></group>}</group>;
 }
+/** A collection building far away: only its light model, and only once the player is within sight of it. */
+function Distant({at,where}:{at:Placed;where:()=>{x:number;z:number}}){
+ const far=useGLTF(rootOf(at)+at.model+'-lod1.glb') as unknown as Loaded,b=useMemo(()=>far.scene.clone(true),[far]);
+ useFrame(()=>{const p=where();b.visible=Math.hypot(p.x-at.x,p.z-at.z)<FAR});
+ return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}><primitive object={b} dispose={null}/></group>;
+}
+// Collection buildings load in stages so a phone or a PC without a graphics card only ever holds what is near:
+// nothing beyond SIGHT, the light model within it, the full walk-in model (doors, rooms, floors) within NEAR.
+const FAR=1500,SIGHT=900,NEAR=180;
+function Staged(p:{at:Placed;where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;shadow:boolean}){
+ const [stage,setStage]=useState(0),now=useRef(0),[sign,setSign]=useState(false),signed=useRef(false);
+ useFrame(()=>{const q=p.where(),d=Math.hypot(q.x-p.at.x,q.z-p.at.z),s=d<NEAR?2:d<SIGHT?1:0;if(s>now.current){now.current=s;setStage(s)}
+  const near=d<Math.max(p.at.w,p.at.d)/2+14;if(near!==signed.current){signed.current=near;setSign(near)}});
+ return<>{stage===2?<Suspense fallback={<Distant at={p.at} where={p.where}/>}><Building at={p.at} where={p.where} walker={p.walker} onReady={p.onReady} shadow={p.shadow}/></Suspense>:stage===1?<Distant at={p.at} where={p.where}/>:null}
+  {sign&&<Html position={[p.at.x,p.at.pad+1.4,p.at.z]} center zIndexRange={[4,0]}><div className="earth-sign" data-testid="collection-sign"><strong>{p.at.name}</strong><span>{GROUP[p.at.group??'']??'Concept'} · concept design, not permitted or built</span></div></Html>}</>;
+}
+const GROUP:Record<string,string>={residences:'Founders Collection',sacred:'Sacred Collection',drawn:'Drawn buildings'};
 export function Village(p:{buildings:readonly Placed[];where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;onFail:()=>void;shadow:boolean}){
- return<>{p.buildings.map(at=><Quiet key={at.id} onFail={p.onFail}><Suspense fallback={null}><Building at={at} where={p.where} walker={p.walker} onReady={p.onReady} shadow={p.shadow}/></Suspense></Quiet>)}</>;
+ return<>{p.buildings.map(at=><Quiet key={at.id} onFail={p.onFail}><Suspense fallback={null}>{at.root?<Staged at={at} where={p.where} walker={p.walker} onReady={p.onReady} shadow={p.shadow}/>:<Building at={at} where={p.where} walker={p.walker} onReady={p.onReady} shadow={p.shadow}/>}</Suspense></Quiet>)}</>;
 }
 
 const wood='#8a6744',dark='#5b4430';

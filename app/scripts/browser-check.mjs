@@ -512,13 +512,13 @@ try {
       }
       await page.goto(base + '/worlds/black-mountain', {waitUntil: 'networkidle'});
       await page.getByText(/not a surveyed, engineered, entitled or acquired property/i).first().waitFor({timeout: 30000});
-      await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'});
+      await page.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle'});
       await page.locator('[data-testid^="residence-card-"]').first().click();
       await page.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000, polling: 250});
       await page.getByRole('button', {name: 'Enter', exact: true}).click();
       await page.waitForFunction(() => window.__lemuriaResidence?.inside, null, {timeout: 90000, polling: 250});
       await shot('residence-inside');
-      await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'});
+      await page.goto(base + '/worlds/village?view=catalogue', {waitUntil: 'networkidle'});
       await page.locator('[data-testid^="village-card-"]').first().waitFor({timeout: 60000});
       await shot('village');
       await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle'});

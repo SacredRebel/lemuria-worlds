@@ -59,7 +59,7 @@ async function settleResidence(page, seconds = 25) {
   await page.waitForTimeout(400);
 }
 async function openResidence(page, house) {
-  await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle', timeout: 60000});
+  await page.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle', timeout: 60000});
   await page.getByTestId('residence-card-' + short(house.id)).click();
   await page.waitForFunction((want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, house.concept, {timeout: 90000});
 }
@@ -92,9 +92,9 @@ try {
     await still(canvas, 'desktop-world-' + w.id + '-golden', {route: '/worlds?world=' + w.id, viewport: '1440x810', shows: w.title + ', golden hour'});
   });
   await attempt('founders collection', async () => {
-    await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle', timeout: 60000});
+    await page.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByTestId('residence-collection').waitFor({timeout: 30000});
-    await still(page, 'desktop-founders-collection', {route: '/worlds/residences', viewport: '1440x810', shows: 'Founders Collection: the ten concept residences (concept labelled)'});
+    await still(page, 'desktop-founders-collection', {route: '/worlds/residences?view=catalogue', viewport: '1440x810', shows: 'Founders Collection: the ten concept residences (concept labelled)'});
   });
   for (const house of houses) await attempt('residence ' + house.id, async () => {
     await openResidence(page, house);
@@ -156,9 +156,9 @@ try {
     await still(await avatarCanvas(mob), 'phone-sanctuary-arrival', {route: '/sanctuary', viewport: '390x844@2x', shows: 'Lemurian Sanctuary on a phone'});
   });
   await attempt('phone collection', async () => {
-    await mob.goto(base + '/worlds/residences', {waitUntil: 'networkidle', timeout: 60000});
+    await mob.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle', timeout: 60000});
     await mob.getByTestId('residence-collection').waitFor({timeout: 30000});
-    await still(mob, 'phone-founders-collection', {route: '/worlds/residences', viewport: '390x844@2x', shows: 'Founders Collection on a phone'});
+    await still(mob, 'phone-founders-collection', {route: '/worlds/residences?view=catalogue', viewport: '390x844@2x', shows: 'Founders Collection on a phone'});
     const oak = houses.find((h) => /oak-court/.test(h.id));
     await openResidence(mob, oak);
     await walkToRoom(mob, 'Living hall', false);

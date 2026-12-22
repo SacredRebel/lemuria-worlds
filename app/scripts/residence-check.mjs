@@ -36,7 +36,7 @@ async function open(context, label, errors) {
   page.on('pageerror', (e) => errors.push(label + ' pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Download the React DevTools/i.test(m.text())) errors.push(label + ' console: ' + m.text().slice(0, 300)); });
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); });
-  await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle', timeout: 60000});
+  await page.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle', timeout: 60000});
   await page.getByTestId('residence-collection').waitFor({timeout: 30000});
   return page;
 }
@@ -145,14 +145,14 @@ try {
         results.journey = {links: journey, roundTrip: 'collection → Black Mountain twin → collection'};
       } catch (e) {
         errors.push(`${tag}: journey round trip failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]}`);
-        await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'});
+        await page.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle'});
       }
     }
     // 390 px: the four rooms the visual review flagged (Oak Court, Hillside Terraces, Earth-Sheltered, Timber Loft).
     const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court|hillside-terraces|earth-berm|timber-loft/.test(x.id));
     for (const house of list) {
       try { results.tours.push({tag, ...await tour(page, house, tag, errors)}); }
-      catch (e) { errors.push(`${tag} ${short(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'}); }
+      catch (e) { errors.push(`${tag} ${short(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/residences?view=catalogue', {waitUntil: 'networkidle'}); }
     }
     // Free walking with the real input paths: arrow keys on desktop, the touch pad at 390 px.
     await page.getByTestId('residence-card-long-bench').click();
@@ -213,7 +213,7 @@ try {
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1, hasTouch: tag !== 'desktop'});
     const errors = [], page = await open(context, tag + ' village', errors);
-    await page.goto(base + '/worlds/village', {waitUntil: 'networkidle', timeout: 60000});
+    await page.goto(base + '/worlds/village?view=catalogue', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByTestId('village-collection').waitFor({timeout: 30000});
     const cards = await page.locator('[data-testid^="village-card-"]').count(), overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await page.screenshot({path: join(out, `${tag}-territory-l-collection.png`), fullPage: tag !== 'desktop'});
@@ -222,7 +222,7 @@ try {
     if (overflow > 2) errors.push(`${tag} village: page overflows by ${overflow}px`);
     for (const house of tag === 'desktop' ? village : village.filter((x) => /shop-row/.test(x.id))) {
       try { results.village.tours.push({tag, ...await tour(page, house, tag, errors, {kind: VILLAGE})}); }
-      catch (e) { errors.push(`${tag} village ${villageShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'}); }
+      catch (e) { errors.push(`${tag} village ${villageShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/village?view=catalogue', {waitUntil: 'networkidle'}); }
     }
     if (tag === 'desktop') {
       const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);
@@ -242,7 +242,7 @@ try {
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1, hasTouch: tag !== 'desktop'});
     const errors = [], page = await open(context, tag + ' sacred', errors);
-    await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle', timeout: 60000});
+    await page.goto(base + '/worlds/sacred?view=catalogue', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByTestId('sacred-collection').waitFor({timeout: 30000});
     const cards = await page.locator('[data-testid^="sacred-card-"]').count(), overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await page.screenshot({path: join(out, `${tag}-sacred-collection.png`), fullPage: tag !== 'desktop'});
@@ -251,7 +251,7 @@ try {
     if (overflow > 2) errors.push(`${tag} sacred: page overflows by ${overflow}px`);
     for (const house of sacred) {
       try { results.sacred.tours.push({tag, ...await tour(page, house, tag, errors, {kind: SACRED})}); }
-      catch (e) { errors.push(`${tag} sacred ${sacredShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle'}); }
+      catch (e) { errors.push(`${tag} sacred ${sacredShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/sacred?view=catalogue', {waitUntil: 'networkidle'}); }
     }
     if (tag === 'desktop') {
       const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);

@@ -73,7 +73,12 @@ describe('Living Earth ground',()=>{
  it.skipIf(!existsSync(file))('publishes no parcel, address, well or geographic coordinate',()=>{
   const raw=readFileSync(file,'utf8'),w=readWorld(JSON.parse(raw));
   expect(raw).not.toMatch(/apn|parcel|address|"lat|"lng|longitude|latitude|epsg|well(?!ness)/i);
-  expect(w.buildings.map(b=>b.id)).toEqual(['b029','b105','b115','b116','b117','b118','b119','b120','b121','b122']);
+  expect(w.buildings.slice(0,10).map(b=>b.id)).toEqual(['b029','b105','b115','b116','b117','b118','b119','b120','b121','b122']);
+  // Every collection building once, each on its own spot: ten Founders houses on the ten estate lots, the Sacred Collection, the drawn buildings.
+  const more=w.buildings.slice(10);expect(new Set(w.buildings.map(b=>b.id)).size).toBe(w.buildings.length);
+  expect(more.filter(b=>b.group==='residences').map(b=>b.id)).toEqual(['b001','b002','b003','b004','b005','b006','b007','b008','b009','b010']);
+  expect(more.every(b=>b.root&&b.name&&b.group)).toBe(true);
+  for(const b of more)for(const c of more)if(b!==c)expect(Math.hypot(b.x-c.x,b.z-c.z)).toBeGreaterThan(2);
   expect(w.areas).toHaveLength(17);expect(w.areas.some(a=>a.id==='area-g')).toBe(false);expect(w.status).toMatch(/not surveyed, georeferenced, acquired or entitled/);
  });
 });

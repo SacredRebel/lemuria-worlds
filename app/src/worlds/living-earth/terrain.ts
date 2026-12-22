@@ -1,7 +1,8 @@
 // The real ground of the Black Mountain proposal, streamed in tiles around the player. Heights come from the pinned
 // geographic pack (scripts/assets/build-living-earth.mjs): metres, x east, z south, y up, from a local origin.
 // Pure data and maths: no React, no three.js.
-export type Placed={id:string;model:string;x:number;z:number;yaw:number;w:number;d:number;pad:number};
+/** `root`: the collection folder under /worlds/ (the village when absent); `name` and `group` label a collection building. */
+export type Placed={id:string;model:string;x:number;z:number;yaw:number;w:number;d:number;pad:number;root?:string;name?:string;group?:string};
 export type Area={id:string;name:string;type:string;x:number;z:number};
 export type Spot={x:number;z:number;r:number;pad:number};
 export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:string;

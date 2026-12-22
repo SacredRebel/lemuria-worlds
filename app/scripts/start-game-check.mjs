@@ -74,7 +74,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await panel.getByRole('radio', {name: /Lemuria Village/}).check();
       assert.match(await panel.getByTestId('first-activity').textContent(), /Farm Stand/);
       await panel.getByRole('button', {name: 'Start Game', exact: true}).click();
-      await page.waitForURL((u) => u.pathname === '/worlds/village', {timeout: 30000});
+      await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 30000});
       const rec = JSON.parse(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest')));
       assert.equal(rec.destination, 'village');
     });

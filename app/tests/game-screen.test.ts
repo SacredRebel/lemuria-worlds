@@ -1,12 +1,12 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {GROUPS,MORE,PLACES,placeFor} from '../src/game/dashboard/places';
+import {GROUPS,IN_GAME,MORE,PLACES,placeFor} from '../src/game/dashboard/places';
 import {mapAddress} from '../src/game/dashboard/MapPanel';
 import {characterEntryCard,characterEntryHash,type CharacterCard} from '../src/plugs/character-entry';
 
 describe('one game screen',()=>{
  it('keeps every page reachable from the bar or More, exactly once',()=>{
-  const listed=[...GROUPS,...MORE].flatMap(g=>g.pages);
+  const listed=[...GROUPS,...MORE].flatMap(g=>g.pages).concat(IN_GAME);
   expect([...listed].sort()).toEqual(PLACES.map(p=>p.id).sort());
   expect(new Set(PLACES.map(p=>p.path)).size).toBe(PLACES.length);
  });

@@ -26,7 +26,7 @@ async function visit(short, w, h, tag) {
   page.on('pageerror', (e) => errors.push(where + ' pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|React DevTools/i.test(m.text())) errors.push(where + ' console: ' + m.text().slice(0, 200)); });
   try {
-    await page.goto(base + '/worlds/drawn', {waitUntil: 'domcontentloaded'});
+    await page.goto(base + '/worlds/drawn?view=catalogue', {waitUntil: 'domcontentloaded'});
     await page.getByTestId('drawn-card-' + short).waitFor({timeout: 30000});
     const cards = await page.locator('[data-testid^="drawn-card-"]').count(), over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (cards !== 30) errors.push(where + ': ' + cards + ' cards, expected 30');

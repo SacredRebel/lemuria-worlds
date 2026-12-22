@@ -42,9 +42,12 @@ export const GROUPS:Group[]=[
 ];
 /** Everything behind More, in two groups. */
 export const MORE:Group[]=[
- {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','world','ar-vr']},
+ // One game: the other worlds are places inside Living Earth or views opened from its map, not separate tabs.
+ {id:'worlds',label:'Worlds',Icon:Globe2,pages:['living-earth','ar-vr']},
  {id:'you',label:'You and settings',Icon:Footprints,pages:['avatar','wallet','settings','account','about']},
 ];
+/** The worlds that live inside Living Earth: walked to there, or opened over the game from its map. */
+export const IN_GAME=['worlds','gallery','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','world'];
 export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));
 
 const ON_PLAYGROUND:Place={id:'playground',path:'',label:'On Playground',Icon:Info,size:'side'};

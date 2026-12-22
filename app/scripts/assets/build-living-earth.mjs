@@ -7,6 +7,50 @@ import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:f
 import {join} from 'node:path';
 import {cutTile, decodeGrey16, levelSpot} from './living-earth-pack.mjs';
 
+/** Drawn buildings with no twin candidates in the plan: the twin type in their own territory they stand on. */
+const DRAWN_TYPE = {
+  'drawn-h-market-barn-barn': 'barn', 'drawn-h-greenhouses-gh1': 'greenhouse', 'drawn-h-greenhouses-gh2': 'greenhouse', 'drawn-h-greenhouses-gh3': 'greenhouse',
+  'drawn-i-farmworker-homes-home1': 'farmworker', 'drawn-i-farmworker-homes-home3': 'farmworker', 'drawn-i-farmworker-homes-shared': 'farmworker',
+  'drawn-n-private-stable-stable': 'stable',
+};
+const manifest = (out, name) => { try { return JSON.parse(readFileSync(join(out, 'worlds', name, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0); } catch { return []; } };
+
+/**
+ * Every walk-in collection on the land, same model on the same spot every build: the ten Founders residences on the ten
+ * estate lots of Founders Estates, each drawn building on its own twin building (shared candidates dealt in turn, its own
+ * territory first), the Sacred Collection beside Founders Estates, and anything left on level ground near its area.
+ * A collection whose models were not built is left out.
+ */
+export function placeCollections({out, twin, X, Z, base, footprints, used, spot}) {
+  const all = [], taken = [], place = (b, root, a, group) => {
+    used.add(b.id);
+    const fp = a.footprint ?? {width: b.w, depth: b.d};
+    all.push({id: b.id, model: a.id, root, name: a.name, group, x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: Math.max(b.w, fp.width), d: Math.max(b.d, fp.depth), pad: Math.round((b.pad_z - base) * 100) / 100});
+  };
+  const free = (id, root, a, group, area) => {
+    const fp = a.footprint ?? {width: 20, depth: 20}, near = area ?? {x: 0, z: 0}, r = Math.hypot(fp.width, fp.depth) / 2;
+    const s = spot({near, radius: r, taken});
+    taken.push(s);
+    all.push({id, model: a.id, root, name: a.name, group, x: s.x, z: s.z, yaw: 0, w: fp.width, d: fp.depth, pad: s.pad});
+  };
+  const area = (letter) => { const v = twin.vision.find((t) => t.letter === letter); return v ? {x: X(v.x), z: Z(v.y)} : null; };
+  const lots = twin.buildings.filter((b) => b.territory === 'A' && b.type === 'estate_home' && !used.has(b.id)).sort((p, q) => p.id.localeCompare(q.id));
+  manifest(out, 'residences').forEach((a, i) => lots[i] ? place(lots[i], 'residences', a, 'residences') : free(a.id, 'residences', a, 'residences', area('A')));
+  for (const a of manifest(out, 'sacred')) free(a.id, 'sacred', a, 'sacred', area('A'));
+  const drawn = manifest(out, 'drawn').map((a) => {
+    const letter = a.id.split('-')[1].toUpperCase(), listed = (a.drawing?.twinCandidates ?? []).map((c) => c.id);
+    const typed = DRAWN_TYPE[a.id] ? twin.buildings.filter((b) => b.territory === letter && b.type === DRAWN_TYPE[a.id]).map((b) => b.id) : [];
+    const own = [...listed, ...typed].filter((id) => twin.buildings.find((b) => b.id === id)?.territory === letter);
+    return {a, letter, queue: own.length ? own : listed, got: 0};
+  });
+  for (let more = true; more;) {
+    more = false;
+    for (const d of drawn) { const id = d.queue.find((q) => !used.has(q)); if (!id) continue; place(twin.buildings.find((b) => b.id === id), 'drawn', d.a, 'drawn'); d.got++; more = true; }
+  }
+  for (const d of drawn) if (!d.got && d.letter !== 'G') free(d.a.id, 'drawn', d.a, 'drawn', area(d.letter));
+  return all;
+}
+
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
 const root = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/' + COMMIT + '/';
 const SOURCES = {
@@ -55,6 +99,9 @@ export async function buildLivingEarth({cache, out}) {
   const footprints = twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), r: Math.hypot(b.w, b.d) / 2}));
   const spot = (radius, taken) => levelSpot({height, footprints, near: {x: 0, z: 0}, min: 45, max: 170, clear: 6, radius, taken});
   const garden = spot(13, []), sanctuary = spot(15, [garden]);
+  const used = new Set(WALK_IN.map(([id]) => id));
+  const collections = placeCollections({out, twin, X, Z, base, footprints, used,
+    spot: ({near, radius, taken}) => levelSpot({height, footprints, near, min: 25, max: 260, clear: 6, radius, taken: [garden, sanctuary, ...taken]})});
   const world = {
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256},
@@ -63,7 +110,7 @@ export async function buildLivingEarth({cache, out}) {
     grid: {cols: grid.width, rows: grid.height, cell: CELL, x0, z0, low: LOW - base, range: HIGH - LOW},
     tile: {cells: TILE, cols: Math.ceil((grid.width - 1) / TILE), rows: Math.ceil((grid.height - 1) / TILE)},
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
-    buildings: WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; }),
+    buildings: WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; }).concat(collections),
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, x: r1(X(v.x)), z: r1(Z(v.y))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
     channels: twin.streams.map((s) => s.p.flatMap(([x, y]) => [r1(X(x)), r1(Z(y))])),

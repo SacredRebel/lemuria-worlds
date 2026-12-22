@@ -110,8 +110,10 @@ export default function WorldPortal(){
   await out.finished.catch(()=>{});go();
   window.setTimeout(()=>out.cancel(),80); // one step back can stay in the same panel
  },[]);
+ // A view opened from inside Living Earth closes back into the game, where the player stood.
+ const returnTo=(useLocation().state as {returnTo?:string}|null)?.returnTo;
  const resting=entered?'/portal?depth=world':'/';
- const close=useCallback(()=>void leave(()=>navigate(resting)),[leave,navigate,resting]);
+ const close=useCallback(()=>void leave(()=>returnTo?navigate(returnTo,{state:{resume:true}}):navigate(resting)),[leave,navigate,resting,returnTo]);
  const back=useCallback(()=>void leave(()=>step==='default'?navigate(resting):navigate(-1)),[leave,navigate,resting,step]);
 
  // Panels grow out of the button that opened them.
