@@ -12,7 +12,7 @@ type Link={id:string;gen:string;pc:RTCPeerConnection;caller:boolean;sender:RTCRt
 const LONG=12000,GIVE_UP=4;
 const loud=(a:AnalyserNode,buf:Float32Array<ArrayBuffer>)=>{a.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)};
 export class Voice{
- links=new Map<string,Link>();muted=false;talk:TalkMode='open';held=false;level=0;speaking=new Set<string>();problem='';outputId='';
+ links=new Map<string,Link>();muted=false;talk:TalkMode='open';held=false;level=0;only:string|null=null;speaking=new Set<string>();problem='';outputId='';
  private ctx:AudioContext|null=null;private raw:MediaStream|null=null;private track:MediaStreamTrack|null=null;private ear:MediaStreamTrack|null=null;private meter:AnalyserNode|null=null;private master:GainNode|null=null;private loop:{src:MediaStreamAudioSourceNode;gain:GainNode}|null=null;
  private buf=new Float32Array(512);private lastLoud=new Map<string,number>();private heard=0;private timer:number|null=null;private me='';private want=new Set<string>();private sick=new Map<string,{tries:number;at:number}>();private mixes=new Map<string,Mix>();private request=0;
  constructor(private o:{send:(to:string,type:SignalType,data:Record<string,unknown>)=>Promise<unknown>;changed:()=>void;pose:(from:string,raw:unknown)=>void;ice:()=>Ice;lost:(why:string)=>void}){}
@@ -31,11 +31,11 @@ export class Voice{
  }
  private dropMic(){this.request++;this.listenBack(false);this.track?.stop();this.ear?.stop();this.raw?.getTracks().forEach(t=>t.stop());this.raw=null;this.track=null;this.ear=null;this.meter?.disconnect();this.meter=null;this.level=0;for(const l of this.links.values())void l.sender?.replaceTrack(null).catch(()=>{})}
  /** Closes every connection and releases the microphone. */
- stop(){for(const id of[...this.links.keys()])this.drop(id);this.want.clear();this.sick.clear();this.dropMic();this.speaking.clear();this.held=false;if(this.timer!==null){window.clearInterval(this.timer);this.timer=null}void this.ctx?.close().catch(()=>{});this.ctx=null;this.master=null;this.o.changed()}
+ stop(){for(const id of[...this.links.keys()])this.drop(id);this.want.clear();this.sick.clear();this.dropMic();this.speaking.clear();this.held=false;this.only=null;if(this.timer!==null){window.clearInterval(this.timer);this.timer=null}void this.ctx?.close().catch(()=>{});this.ctx=null;this.master=null;this.o.changed()}
  setMuted(m:boolean){this.muted=m;this.apply();this.o.changed()}setTalk(t:TalkMode){this.talk=t;this.held=false;this.apply();this.o.changed()}push(down:boolean){if(this.held===down)return;this.held=down;this.apply();this.o.changed()}
  /** Is anything being sent right now? */
  get sending(){return this.hasMic&&!this.muted&&(this.talk==='open'||(this.talk==='push'?this.held:performance.now()-this.heard<450))}
- private apply(){if(this.ear)this.ear.enabled=!this.muted||Boolean(this.loop);if(!this.track)return;this.track.enabled=this.sending;const out=this.muted?null:this.track;for(const l of this.links.values())if(l.sender&&l.sender.track!==out)void l.sender.replaceTrack(out).catch(()=>{})}
+ private apply(){if(this.ear)this.ear.enabled=!this.muted||Boolean(this.loop);if(!this.track)return;this.track.enabled=this.sending;for(const l of this.links.values()){const out=this.muted||(this.only!==null&&this.only!==l.id)?null:this.track;if(l.sender&&l.sender.track!==out)void l.sender.replaceTrack(out).catch(()=>{})}}
  /** Hear your own microphone, half a second late, to test it. Never sent anywhere. */
  listenBack(on:boolean){if(!on){this.loop?.gain.disconnect();this.loop?.src.disconnect();this.loop=null;this.apply();return}if(!this.ear||this.loop)return;const c=this.audio(),src=c.createMediaStreamSource(new MediaStream([this.ear])),d=c.createDelay(1),gain=c.createGain();d.delayTime.value=.5;src.connect(d).connect(gain).connect(this.master!);this.loop={src,gain};this.apply()}
  async output(id:string){this.outputId=id;const c=this.ctx as (AudioContext&{setSinkId?:(i:string)=>Promise<void>})|null;try{await c?.setSinkId?.(id)}catch{this.problem='That speaker is not available.';this.o.changed()}}

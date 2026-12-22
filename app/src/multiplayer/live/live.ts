@@ -7,6 +7,9 @@ import {HEAR,mixFor,partners} from './voice-rules';
 import {Voice,type TalkMode} from './voice';
 export type Choices={talk:TalkMode;echo:boolean;noise:boolean;gain:boolean;radius:number;stereo:boolean;device:string;output:string;large:boolean;names:boolean;sounds:boolean};
 export const CHOICES:Choices={talk:'open',echo:true,noise:true,gain:true,radius:HEAR,stereo:true,device:'',output:'',large:false,names:true,sounds:true};
+/** The voice a call interrupted, to return to afterwards. */
+type Before={mode:VoiceMode;listening:boolean};
+const offline=(e:unknown)=>/fetch|network|load failed|timed? ?out|abort/i.test(e instanceof Error?e.message:'');
 const KEY='lemuria:live-choices:v1',RESUME='lemuria-account-live',RESUME_MS=15*60_000;
 export function readChoices(raw:string|null):Choices{try{const v=JSON.parse(raw??'{}');const b=(k:keyof Choices)=>typeof v[k]==='boolean'?v[k]:CHOICES[k];return{...CHOICES,talk:['open','push','auto'].includes(v.talk)?v.talk:'open',echo:b('echo'),noise:b('noise'),gain:b('gain'),stereo:b('stereo'),large:b('large'),names:b('names'),sounds:b('sounds'),radius:Number.isFinite(v.radius)?Math.max(6,Math.min(24,v.radius)):HEAR,device:typeof v.device==='string'?v.device.slice(0,200):'',output:typeof v.output==='string'?v.output.slice(0,200):''}as Choices}catch{return CHOICES}}
 export type Arrival={place:string;x:number;y?:number;z:number;label:string};
@@ -17,18 +20,18 @@ export type Tab='people'|'chat'|'voice'|'do'|'world';
 export class Live{
  client:LiveClient;voice:Voice;mode:VoiceMode='off';listening=false;home:Home|null=null;choices:Choices;notes:Note[]=[];arrival:Arrival|null=null;arriveBy:string|null=null;volumes=new Map<string,number>();
  open=false;tab:Tab='people';typing=false;read=0;busy='';version=0;go:(route:string)=>void=()=>{};
- private listeners=new Set<()=>void>();private scene:Scene|null=null;private held=new Set<string>();private timers:number[]=[];private before:VoiceMode='off';private callWas:Call|null=null;private noteId=0;private known=new Map<string,string>();private lastPose=0;private seenChat=0;private waypointWas='';private doneWas:string|null=null;private readonly undo:(()=>void)[]=[];
+ private listeners=new Set<()=>void>();private scene:Scene|null=null;private held=new Set<string>();private timers:number[]=[];private before:Before|null=null;private owed=false;private callWas:Call|null=null;private noteId=0;private known=new Map<string,string>();private lastPose=0;private seenChat=0;private waypointWas='';private doneWas:string|null=null;private readonly undo:(()=>void)[]=[];
  constructor(ask:Ask){
   try{this.choices=readChoices(localStorage.getItem(KEY))}catch{this.choices=CHOICES}
   this.client=new LiveClient(ask);
-  this.voice=new Voice({send:(to,t,d)=>this.client.signal(to,t,d),changed:()=>this.changed(),ice:()=>this.client.ice,lost:why=>{this.say(why);void this.client.voice(this.mode,true).catch(()=>{})},pose:(from,raw)=>{const p=readPose(raw);if(p)this.client.direct(from,p)}});
+  this.voice=new Voice({send:(to,t,d)=>this.client.signal(to,t,d),changed:()=>this.changed(),ice:()=>this.client.ice,lost:why=>{this.say(why);this.tellVoice()},pose:(from,raw)=>{const p=readPose(raw);if(p)this.client.direct(from,p)}});
   this.voice.talk=this.choices.talk;this.voice.outputId=this.choices.output;
   this.client.source=()=>this.scene?.pose()??MENU;this.client.onSignal=s=>void this.voice.receive(s);this.client.onPulled=at=>this.scene?.pull?.(at);
-  this.client.onEntered=again=>{if(again&&this.mode!=='off')void this.client.voice(this.mode,this.voice.muted||!this.voice.hasMic).catch(()=>{})};
+  this.client.onEntered=again=>{if(again&&this.mode!=='off')this.tellVoice()};
   this.undo.push(this.client.subscribe(()=>this.took()));
-  this.timers.push(window.setInterval(()=>this.beat(),66),window.setInterval(()=>{if(this.client.snap.phase!=='off')this.keep()},5000));
-  const wake=()=>{this.client.wake()},show=()=>{if(!document.hidden){wake();void this.voice.links.size}else this.client.nudge()};window.addEventListener('online',wake);document.addEventListener('visibilitychange',show);window.addEventListener('pageshow',wake);
-  this.undo.push(()=>{window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',show);window.removeEventListener('pageshow',wake)});
+  this.timers.push(window.setInterval(()=>this.beat(),66));
+  const wake=()=>{this.client.wake()},gone=()=>this.keep(),show=()=>{if(!document.hidden){this.forget();wake()}else{this.keep();this.client.nudge()}},shown=()=>{if(this.inside)this.forget();wake()};window.addEventListener('pagehide',gone);window.addEventListener('online',wake);document.addEventListener('visibilitychange',show);window.addEventListener('pageshow',shown);
+  this.undo.push(()=>{window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',show);window.removeEventListener('pageshow',shown);window.removeEventListener('pagehide',gone)});
  }
  subscribe=(f:()=>void)=>{this.listeners.add(f);return()=>{this.listeners.delete(f)}};stamp=()=>this.version;
  changed(){this.version++;for(const f of this.listeners)f()}
@@ -43,23 +46,24 @@ export class Live{
  get unread(){return this.snap.chat.filter(c=>c.n>this.read&&!c.mine).length}
  markRead(){const n=this.lastChat();if(n!==this.read){this.read=n;this.changed()}}
  /** Runs one request and says plainly what went wrong. */
- async run<T>(what:string,f:()=>Promise<T>):Promise<T|undefined>{if(this.busy===what)return;this.busy=what;this.changed();try{return await f()}catch(e){const m=e instanceof Error?e.message:'';this.say(/Failed to fetch|NetworkError|Load failed/.test(m)?'No connection. Try again in a moment.':/lemuria_live_v1|schema cache/.test(m)?'Playing together is not installed on this Playground yet.':m==='Slow down'?'One moment, then try again.':m?m+(/[.!?]$/.test(m)?'':'.'):'That did not work. Try again.');return undefined}finally{this.busy='';this.changed()}}
+ async run<T>(what:string,f:()=>Promise<T>):Promise<T|undefined>{if(this.busy===what)return;this.busy=what;this.changed();try{return await f()}catch(e){const m=e instanceof Error?e.message:'';this.say(offline(e)?'No connection. Try again in a moment.':/lemuria_live_v1|schema cache/.test(m)?'Playing together is not installed on this Playground yet.':m==='Slow down'?'One moment, then try again.':m?m+(/[.!?]$/.test(m)?'':'.'):'That did not work. Try again.');return undefined}finally{this.busy='';this.changed()}}
  async refresh(){try{this.home=await this.client.home();this.changed()}catch{/* shown when they act */}}
  // ---- Entering and leaving ----
  async join(by:EnterBy,near:string|null,takeover=false){
-  try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world on another device. Move here instead?'))return this.join(by,near,true);return}throw e}
-  this.arriveBy=near??'';this.keep();this.open=false;this.changed();
+  try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.join(by,near,true);return}throw e}
+  this.arriveBy=near??'';this.open=false;this.changed();
  }
  async start(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false):Promise<void>{
-  try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world on another device. Move here instead?'))return this.start(o,true);return}throw e}
-  this.keep();this.changed();void this.refresh();if(!this.scene)this.go('/worlds/living-earth');
+  try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.start(o,true);return}throw e}
+  this.changed();void this.refresh();if(!this.scene)this.go('/worlds/living-earth');
  }
- async leave(){this.quiet();try{sessionStorage.removeItem(RESUME)}catch{/* fine */}await this.client.leave();void this.refresh()}
- private keep(){try{if(this.snap.world)sessionStorage.setItem(RESUME,JSON.stringify({world:this.snap.world,at:Date.now()}))}catch{/* no resume after a reload */}}
+ async leave(){this.quiet();this.forget();await this.client.leave();void this.refresh()}
+ /** Written only as the page goes away. While it is open nothing is stored, so a duplicated tab has nothing to resume. */
+ private keep(){try{if(this.inside&&this.snap.world)sessionStorage.setItem(RESUME,JSON.stringify({world:this.snap.world,conn:this.client.conn,at:Date.now()}))}catch{/* no resume after a reload */}}
+ private forget(){try{sessionStorage.removeItem(RESUME)}catch{/* fine */}}
  /** After a reload: back into the same world, with voice off until the player turns it on again. */
- async resume(){let w='';try{const v=JSON.parse(sessionStorage.getItem(RESUME)??'null');if(v&&Date.now()-v.at<RESUME_MS&&typeof v.world==='string')w=v.world}catch{/* nothing to resume */}if(!w||this.snap.phase!=='off')return;
-  for(let n=0;n<3;n++)try{await this.client.enter({world:w},n>0);this.say('You are back in '+(this.snap.shared?.title??'the shared world')+'. Voice is off until you turn it on.');return}catch(e){if(!/another device|fetch/i.test(e instanceof Error?e.message:''))break;await new Promise(r=>setTimeout(r,900))}
-  try{sessionStorage.removeItem(RESUME)}catch{/* fine */}}
+ async resume(){let w='',conn:string|null=null;try{const v=JSON.parse(sessionStorage.getItem(RESUME)??'null');if(v&&Date.now()-v.at<RESUME_MS&&typeof v.world==='string'){w=v.world;conn=typeof v.conn==='string'?v.conn:null}}catch{/* nothing to resume */}this.forget();if(!w||this.snap.phase!=='off')return;this.client.conn=conn;
+  for(let n=0;n<3;n++)try{await this.client.enter({world:w});this.say('You are back in '+(this.snap.shared?.title??'the shared world')+'. Voice is off until you turn it on.');return}catch(e){if(/another device/.test(e instanceof Error?e.message:'')){this.say('You are playing in another tab or on another device. Join from Play together to move here.');break}if(!offline(e))break;await new Promise(r=>setTimeout(r,900))}}
  dispose(){this.voice.stop();void this.client.leave();this.timers.forEach(t=>window.clearInterval(t));this.undo.forEach(f=>f());this.listeners.clear()}
  /** Travel the player asked for: straight there, a few steps from the person or place. */
  travel(a:Arrival){const r=placeRoute(a.place);if(!r){this.say(a.label+' is in the menus right now.');return}this.arrival=a;this.open=false;this.changed();if(this.scene?.pose().place!==a.place)this.go(r)}
@@ -70,17 +74,35 @@ export class Live{
  get sitting(){return this.inside&&this.me().act==='sit'}
  // ---- Voice ----
  private mic(){return{device:this.choices.device||undefined,echo:this.choices.echo,noise:this.choices.noise,gain:this.choices.gain}}
- private quiet(){this.mode='off';this.before='off';this.listening=false;this.held.clear();this.voice.stop();this.client.setup=false}
+ private quiet(){this.mode='off';this.before=null;this.listening=false;this.held.clear();this.voice.stop();this.client.setup=false}
  async talk(mode:'off'|'near'|'party',listenOnly=false){
-  if(mode==='off'){const was=this.mode;if(this.snap.call&&this.snap.call.state!=='ended')await this.client.hangup(this.snap.call.id);this.quiet();this.changed();if(was!=='off'&&this.inside)await this.client.voice('off',false);return}
+  if(mode==='off'){const was=this.mode;if(this.snap.call&&this.snap.call.state!=='ended')void this.client.hangup(this.snap.call.id);this.quiet();this.changed();if(was!=='off')this.tellVoice();return}
   if(this.snap.call&&this.snap.call.state!=='ended')throw Error('End your call first');
-  await this.voice.start(listenOnly?null:this.mic());this.listening=listenOnly;
+  await this.voice.start(listenOnly?null:this.mic());this.listening=listenOnly;this.voice.only=null;this.before=null;
   try{await this.client.voice(mode,this.voice.muted||listenOnly)}catch(e){this.quiet();throw e}this.mode=mode;this.client.nudge();this.changed();
  }
- async call(p:Peer){this.before=this.mode==='near'||this.mode==='party'?this.mode:'off';await this.voice.start(this.mic());this.listening=false;try{await this.client.call(p.id)}catch(e){if(this.before==='off')this.quiet();throw e}}
- async answer(yes:boolean,listenOnly=false){const c=this.snap.call;if(!c||c.state!=='ringing'||c.outgoing)return;if(yes){this.before=this.mode==='near'||this.mode==='party'?this.mode:'off';await this.voice.start(listenOnly?null:this.mic());this.listening=listenOnly}await this.client.answer(c.id,yes)}
+ /** Opens the microphone for a call with one person. Someone who only listens to a group is heard by that person alone. */
+ private async ready(who:string,listenOnly:boolean):Promise<boolean>{
+  const before:Before=this.before=this.mode==='near'||this.mode==='party'?{mode:this.mode,listening:this.listening}:{mode:'off',listening:false};
+  this.voice.only=this.before.mode!=='off'&&this.before.listening?who:null;await this.voice.start(listenOnly?null:this.mic());if(this.before!==before)return false;this.listening=listenOnly;return true;
+ }
+ /** Back to the voice from before the call, with the microphone exactly as it was then. */
+ private restore(){const b=this.before??{mode:'off' as const,listening:false};if(b.mode==='off')this.quiet();else{if(b.listening)void this.voice.start(null);this.voice.only=null;this.mode=b.mode;this.listening=b.listening;this.before=null}this.tellVoice();this.changed()}
+ /** Others see this traveller's voice badge. If the message is lost it is sent again once the connection is back. */
+ private tellVoice(){this.owed=false;if(!this.inside)return;void this.client.voice(this.mode,this.mode!=='off'&&(this.voice.muted||!this.voice.hasMic)).then(()=>this.client.nudge(),e=>{if(offline(e))this.owed=true})}
+ async call(p:Peer){
+  if(this.snap.call&&this.snap.call.state!=='ended')throw Error('End your call first');
+  try{if(!await this.ready(p.id,false)||!this.inside)throw Error('The call did not start');await this.client.call(p.id)}catch(e){if(this.before)this.restore();throw e}
+ }
+ async answer(yes:boolean,listenOnly=false){
+  const c=this.snap.call;if(!c||c.state!=='ringing'||c.outgoing)return;if(!yes){await this.client.answer(c.id,false);return}
+  // The browser may ask about the microphone for a long time. If the call has gone by then, the microphone closes again.
+  const over=()=>{const n=this.snap.call;return!n||n.id!==c.id||n.state==='ended'};
+  try{if(!await this.ready(c.with,listenOnly))return;if(over()){this.restore();return}await this.client.answer(c.id,true)}catch(e){if(this.before)this.restore();throw e}
+  if(over()&&this.before)this.restore();
+ }
  async hangup(){const c=this.snap.call;if(c&&c.state!=='ended')await this.client.hangup(c.id)}
- mute(m=!this.voice.muted){this.voice.setMuted(m);if(this.mode!=='off'&&this.inside)void this.client.voice(this.mode,m||this.listening).then(()=>this.client.nudge(),()=>{/* the microphone is already off; the badge follows */})}
+ mute(m=!this.voice.muted){this.voice.setMuted(m);if(this.mode!=='off')this.tellVoice()}
  async device(id:string){this.choose({device:id});if(this.voice.hasMic)await this.voice.start(this.mic())}
  async remic(p:Partial<Choices>){this.choose(p);if(this.voice.hasMic)await this.voice.start(this.mic())}
  volume(id:string,v:number){this.volumes.set(id,v);this.changed()}
@@ -89,8 +111,9 @@ export class Live{
  // ---- Following the server ----
  private took(){
   const s=this.snap,c=s.call,was=this.callWas;this.callWas=c;
-  if(s.phase==='off'){if(this.mode!=='off'||this.voice.hasMic||this.voice.links.size)this.quiet();if(s.ended){this.say(s.ended);try{sessionStorage.removeItem(RESUME)}catch{/* fine */}}this.known.clear();this.seenChat=0;this.waypointWas='';this.doneWas=null}
-  if(c?.state==='active'&&this.mode!=='call'&&this.voice){this.mode='call';void this.client.voice('call',this.voice.muted||this.listening).catch(()=>{})}
+  if(s.phase==='off'){if(this.mode!=='off'||this.voice.hasMic||this.voice.links.size)this.quiet();if(s.ended){this.say(s.ended);this.forget()}this.known.clear();this.seenChat=0;this.waypointWas='';this.doneWas=null}
+  if(s.phase==='live'&&this.owed)this.tellVoice();
+  if(c?.state==='active'&&this.mode!=='call'){this.mode='call';this.tellVoice()}
   if(c?.state==='ringing'&&(was?.id!==c.id)&&!c.outgoing)this.chime();
   if(c?.state==='ended'&&was&&was.id===c.id&&was.state!=='ended')this.finished(c,was);
   else if(!c&&was&&was.state!=='ended'&&s.phase==='live')this.finished({...was,state:'ended',reason:'ended'},was);
@@ -106,8 +129,8 @@ export class Live{
  private metAs:string|null=null;
  private finished(c:Call,was:Call){
   const n=c.name,why=c.reason==='declined'?(was.outgoing?n+' cannot talk right now.':''):c.reason==='missed'?(was.outgoing?n+' did not answer.':'You missed a call from '+n+'.'):c.reason==='cancelled'?(was.outgoing?'':n+' stopped calling.'):c.reason==='lost'||c.reason==='left'?n+' left the call.':'Call ended.';if(why)this.say(why);
-  if(was.state==='ringing'&&!was.outgoing&&this.mode!=='call'){if(this.mode==='off'&&this.voice.hasMic)this.quiet();return}// their own nearby or party voice never stopped
-  if(this.before==='off'){this.quiet();if(this.inside)void this.client.voice('off',false).catch(()=>{})}else{this.mode=this.before;this.before='off';void this.client.voice(this.mode,this.voice.muted||this.listening).catch(()=>{})}
+  if(was.state==='ringing'&&!was.outgoing&&this.mode!=='call'&&!this.before)return;// never answered: their own nearby or party voice never stopped
+  this.restore();
  }
  private follow(){const s=this.snap;if(s.phase!=='live'||!s.me)return;const ids=partners(this.mode,this.me(),s.peers,s.call,this.held);this.held=new Set(ids);this.voice.partners(s.me,ids);this.client.setup=this.voice.settingUp}
  private beats=0;

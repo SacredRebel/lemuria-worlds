@@ -14,7 +14,7 @@ export type Waypoint={place:string;x:number;z:number;label:string;by:string};
 export type Bed={bed:number;crop:string;care:number};export type Piece={id:string;piece:string;x:number;z:number;turn:0|1|2|3;mine:boolean};
 export type Shared={rev:number;title:string;kind:Kind;guided:boolean;host:boolean;code:string|null;waypoint:Waypoint|null;note:string|null;beds:Bed[];pieces:Piece[];steps:string[];done:string[];keepsakes:string[]};
 export type Ice={stun:string[];turn:string[];username?:string;credential?:string};
-export type Entered={world:string;id:string;name:string;ice:Ice;shared:Shared};
+export type Entered={conn:string;world:string;id:string;name:string;ice:Ice;shared:Shared};
 export type Synced={now:number;id:string;at:{place:string;x:number;z:number};full:boolean;peers:Peer[];chat:ChatLine[];signals:Signal[];cursor:number;call:Call|null;shared:Shared|null};
 export type Friend={contact:string;name:string;state:'pending'|'accepted';outgoing:boolean;online:boolean;place:string|null;title:string|null;joinable:boolean;world:string|null};
 export type Home={me:{name:string;showOnline:boolean;allowJoin:boolean;allowInvites:boolean};friends:Friend[];invites:{id:string;from:string;title:string;at:number}[];worlds:{id:string;title:string;kind:Kind;guided:boolean;host:boolean;used:number;here:number}[]};
@@ -24,7 +24,7 @@ const obj=(v:unknown):v is R=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v)
 const num=(v:unknown,m:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=m,int=(v:unknown):v is number=>Number.isSafeInteger(v)&&(v as number)>=0;
 export const isId=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 export const isPlace=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9:-]{1,64}$/.test(v);
-const text=(v:unknown,m:number):v is string=>typeof v==='string'&&v.length>0&&v.length<=m,one=<T extends string>(v:unknown,all:readonly T[]):v is T=>all.includes(v as T);
+const text=(v:unknown,m:number):v is string=>typeof v==='string'&&v.length>0&&(v.length<=m||[...v].length<=m),one=<T extends string>(v:unknown,all:readonly T[]):v is T=>all.includes(v as T);
 const keep=<T>(v:unknown,f:(x:unknown)=>T|null):T[]=>list(v).map(f).filter((x):x is Awaited<T>&T=>x!==null);
 export function readPose(v:unknown):Pose|null{return obj(v)&&isPlace(v.place)&&num(v.x,8000)&&num(v.z,8000)&&num(v.y,1500)&&num(v.yaw,1e5)&&num(v.speed,20)&&(v.speed as number)>=0&&one(v.act,ACTS)?{place:v.place,x:v.x,y:v.y,z:v.z,yaw:v.yaw,speed:v.speed,act:v.act}:null}
 export function readPeer(v:unknown):Peer|null{
@@ -40,9 +40,9 @@ export function readShared(v:unknown):Shared|null{
   steps:words(v.steps),done:words(v.done),keepsakes:words(v.keepsakes)};
 }
 export function readEntered(v:unknown):Entered|null{
- if(!obj(v)||!isId(v.world)||!isId(v.id)||!text(v.name,24))return null;const shared=readShared(v.shared),i=obj(v.ice)?v.ice:{};if(!shared)return null;
+ if(!obj(v)||!isId(v.conn)||!isId(v.world)||!isId(v.id)||!text(v.name,24))return null;const shared=readShared(v.shared),i=obj(v.ice)?v.ice:{};if(!shared)return null;
  const urls=(x:unknown,s:RegExp)=>list(x).filter((u):u is string=>text(u,200)&&s.test(u)).slice(0,6);
- return{world:v.world,id:v.id,name:v.name,shared,ice:{stun:urls(i.stun,/^stuns?:/),turn:urls(i.turn,/^turns?:/),...(text(i.username,200)&&text(i.credential,200)?{username:i.username,credential:i.credential}:{})}};
+ return{conn:v.conn,world:v.world,id:v.id,name:v.name,shared,ice:{stun:urls(i.stun,/^stuns?:/),turn:urls(i.turn,/^turns?:/),...(text(i.username,200)&&text(i.credential,200)?{username:i.username,credential:i.credential}:{})}};
 }
 const readCall=(v:unknown):Call|null=>obj(v)&&isId(v.id)&&one(v.state,['ringing','active','ended'] as const)&&isId(v.with)&&text(v.name,24)?{id:v.id,state:v.state,reason:text(v.reason,20)?v.reason:null,outgoing:v.outgoing===true,with:v.with,name:v.name}:null;
 export function readSync(v:unknown):Synced|null{

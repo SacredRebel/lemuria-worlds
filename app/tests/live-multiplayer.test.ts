@@ -21,7 +21,7 @@ describe('protocol',()=>{
   expect(s.peers).toHaveLength(1);expect(s.chat).toHaveLength(1);expect(s.signals).toHaveLength(1);expect(readSync({...sync(),cursor:-1})).toBeNull();expect(readShared({...shared,pieces:[{id:id(1),piece:'table',x:99,z:0,turn:0}]})?.pieces).toEqual([]);
  });
  it('accepts only real relay addresses and readable codes',()=>{
-  const e=readEntered({world:id(9),id:id(1),name:'Mark',shared,ice:{stun:['stun:a.b:3478','https://x'],turn:['turn:a.b','javascript:1'],username:'u',credential:'c'}})!;expect(e.ice).toEqual({stun:['stun:a.b:3478'],turn:['turn:a.b'],username:'u',credential:'c'});
+  const e=readEntered({conn:id(7),world:id(9),id:id(1),name:'Mark',shared,ice:{stun:['stun:a.b:3478','https://x'],turn:['turn:a.b','javascript:1'],username:'u',credential:'c'}})!;expect(e.ice).toEqual({stun:['stun:a.b:3478'],turn:['turn:a.b'],username:'u',credential:'c'});
   expect(cleanCode('abcde-fgh23')).toBe('ABCDEFGH23');expect(cleanCode('abc')).toBeNull();expect(cleanCode('ABCDEFGHI0')).toBeNull();expect(showCode('ABCDEFGH23')).toBe('ABCDE-FGH23');
  });
 });
@@ -41,7 +41,7 @@ describe('who hears whom',()=>{
 });
 describe('connection',()=>{
  const rig=(answers:(a:string,d:Record<string,unknown>)=>unknown)=>{let now=0,next:null|(()=>void)=null,ms=0;const asked:string[]=[];const c=new LiveClient(async(a,d)=>{asked.push(a);const r=answers(a,d);if(r instanceof Error)throw r;return r},()=>now,{set:(f,t)=>{next=f;ms=t;return f},clear:()=>{next=null}},()=>false);return{c,asked,wait:()=>ms,step:async()=>{const f=next;next=null;now+=ms;f?.();for(let i=0;i<8;i++)await Promise.resolve()}}};
- const entered={world:id(9),id:id(1),name:'Mark',shared,ice:{}};
+ const entered={conn:id(7),world:id(9),id:id(1),name:'Mark',shared,ice:{}};
  it('enters, updates, keeps one copy of each message and reports who left',async()=>{let peers=[peer(2)];const r=rig(a=>a==='enter'?entered:sync({peers,events:[{n:1,kind:'chat',from:id(2),name:'P2',at:5,body:{text:'hi',scope:'world'}}],cursor:1}));await r.c.enter({code:'X'});await r.step();await r.step();expect(r.c.snap.chat).toHaveLength(1);expect(r.c.snap.peers).toHaveLength(1);peers=[];await r.step();expect(r.c.snap.peers).toHaveLength(0);expect(r.c.tracks.size).toBe(0)});
  it('backs off when the network drops, rejoins the same world, and never leaves by itself',async()=>{let down=true;const r=rig(a=>a==='enter'?entered:down?Error('Failed to fetch'):sync());await r.c.enter({code:'X'});await r.step();expect(r.c.snap.phase).toBe('reconnecting');const first=r.wait();await r.step();expect(r.wait()).toBeGreaterThan(first);for(let i=0;i<9;i++)await r.step();expect(r.wait()).toBeLessThanOrEqual(4000);expect(r.c.snap.world).toBe(id(9));down=false;await r.step();expect(r.c.snap.phase).toBe('live')});
  it('re-enters when the server forgot us and stops when another device took over',async()=>{let say:unknown=Error('Join a world first');const r=rig(a=>a==='enter'?entered:say);await r.c.enter({code:'X'});await r.step();expect(r.c.snap.phase).toBe('live');expect(r.asked.filter(a=>a==='enter')).toHaveLength(2);say=Error('Moved to another device');await r.step();expect(r.c.snap.phase).toBe('off');expect(r.c.snap.ended).toMatch(/another device/)});

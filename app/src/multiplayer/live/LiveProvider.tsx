@@ -13,7 +13,9 @@ export function LiveProvider({children}:{children:ReactNode}){
  const [live,setLive]=useState<Live|null>(null);
  useEffect(()=>{
   if(!gate.open||loading||!playground)return;
-  const l=new Live(async(action,data)=>{const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data});if(error)throw Error(error.message);return out});
+  const l=new Live(async(action,data)=>{// A request that hangs, as after sleep or a change of network, is given up so the session can recover.
+   const stop=new AbortController(),t=window.setTimeout(()=>stop.abort(),8000);
+   const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);window.clearTimeout(t);if(error)throw Error(error.message);return out});
   // Checks against a disposable local backend may look inside; a deployment never sets this flag.
   if(env.VITE_LIVE_LOCAL_STACK==='true')(window as unknown as {__live?:Live}).__live=l;
   setLive(l);void l.refresh().then(()=>l.resume());const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);

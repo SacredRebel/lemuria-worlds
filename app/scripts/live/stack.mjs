@@ -42,6 +42,8 @@ for (const f of readdirSync(join(PG, 'supabase/migrations')).filter((n) => n.end
   if (only && f > only) break;
   try { sql(readFileSync(join(PG, 'supabase/migrations', f), 'utf8')); } catch (e) { console.error('Migration failed: ' + f + '\n' + e.stderr); auth.kill(); process.exit(1); }
 }
+// The server's own switch is closed after the migration. Only this disposable copy opens it.
+if (!only || only >= '20261222030000') sql('update playground_private.live_switch set open=true');
 docker('run', '-d', '--name', REST, '--network', 'host', '-e', 'PGRST_DB_URI=postgres://authenticator:postgres@127.0.0.1:54322/postgres', '-e', 'PGRST_DB_SCHEMAS=public', '-e', 'PGRST_DB_ANON_ROLE=anon', '-e', 'PGRST_JWT_SECRET=' + SECRET,
   '-e', 'PGRST_SERVER_PORT=54398', '-e', 'PGRST_SERVER_HOST=127.0.0.1', '-e', 'PGRST_DB_POOL=' + (process.env.LIVE_POOL || '10'), 'postgrest/postgrest:v13.0.7');
 

@@ -1,5 +1,5 @@
 /* Lemuria Live: a small bar at the edge of the game screen, and one side panel. Same glass and gold as Living Earth. */
-.live{--glass:#0e2623ec;--line:#e9d9ad4d;--gold:#ffdd8f;position:fixed;z-index:60;right:12px;bottom:calc(14px + var(--live-lift,0px));display:grid;justify-items:end;gap:8px;max-width:calc(100vw - 24px);color:#f7f2e4;font-size:14px;line-height:1.4;pointer-events:none}
+.live{--glass:#0e2623ec;--line:#e9d9ad4d;--gold:#ffdd8f;position:fixed;z-index:60;right:12px;bottom:calc(66px + var(--live-lift,0px));display:grid;justify-items:end;gap:8px;max-width:calc(100vw - 24px);color:#f7f2e4;font-size:14px;line-height:1.4;pointer-events:none}
 :root:has(.earth-touch){--live-lift:128px}
 .live[data-large]{font-size:17px}.live>*{pointer-events:auto}
 .live button,.live input:not([type=checkbox],[type=radio],[type=range]),.live select{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;background:#ffffff14;font:inherit}
@@ -11,7 +11,7 @@
 .live-bar{display:flex;gap:6px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--glass)}.live-bar button{position:relative;min-width:42px;padding:0 10px}
 .live-bar em{position:absolute;top:-6px;right:-4px;min-width:18px;padding:0 5px;border-radius:9px;color:#17302b;background:var(--gold);font:700 12px/18px system-ui}
 .live .live-who[data-phase=reconnecting]{color:#ffd0a8}.live .live-mic[data-muted]{color:#fff;background:#a3402f;border-color:#a3402f}.live .live-mic[data-speaking]{box-shadow:0 0 0 3px #7fe0a4}.live .live-end{color:#fff;background:#a3402f}.live .live-push{touch-action:none;user-select:none;-webkit-user-select:none}.live .live-push[data-on]{color:#17302b;background:#7fe0a4}
-.live-voice,.live-notes p,.live-recent li{padding:4px 12px;border-radius:10px;background:var(--glass)}.live-voice{font-size:.92em}.live-notes{display:grid;justify-items:end;gap:6px}.live-notes p{max-width:360px;padding:8px 14px;border:1px solid var(--line)}
+.live-voice,.live-notes p,.live-recent li{padding:4px 12px;border-radius:10px;background:var(--glass)}.live-voice{font-size:.92em}.live-bar{order:2}.live-notes{display:grid;justify-items:end;gap:6px}.live-notes p{max-width:360px;padding:8px 14px;border:1px solid var(--line)}
 .live-recent{display:grid;justify-items:end;gap:4px;max-width:340px;pointer-events:none!important}.live-recent li{overflow-wrap:anywhere}.live-recent li[data-scope=direct]{border:1px solid var(--gold)}
 .live-quick{display:flex;gap:6px;padding:5px;border-radius:14px;background:var(--glass)}.live-quick input{width:min(280px,60vw)}
 .live-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:min(340px,calc(100vw - 24px));padding:12px 14px;border:2px solid var(--gold);border-radius:14px;background:var(--glass)}.live-card p{flex:1 0 100%}

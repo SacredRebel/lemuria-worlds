@@ -2,7 +2,7 @@
 // full panel. It is part of the game screen: nothing here opens another page.
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {MessageCircle,Mic,MicOff,PhoneOff,Users} from 'lucide-react';
-import type {Live} from './live';import {useLiveState} from './LiveProvider';import {LivePanel} from './LivePanel';import './live.css';
+import type {Live} from './live';import {useLiveState} from './LiveProvider';import {LivePanel} from './LivePanel';import {EARTH,stepHere} from './places';import './live.css';
 const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,textarea,select,[contenteditable=true]'));
 export function LiveHud({live}:{live:Live}){
  useLiveState(live);const s=live.snap,v=live.voice,[line,setLine]=useState(''),box=useRef<HTMLInputElement>(null),speak=v.sending&&v.speaking.has('me');
@@ -17,6 +17,8 @@ export function LiveHud({live}:{live:Live}){
  const send=(e:FormEvent)=>{e.preventDefault();const t=line.trim();live.typing=false;setLine('');live.markRead();live.changed();box.current?.blur();if(t)void live.run('say',()=>live.say_(t,'world'))};
  const c=s.call,ring=c?.state==='ringing',invite=!live.inside||!live.home?live.home?.invites[0]:live.home.invites.find(i=>i.title!==s.shared?.title),recent=s.chat.filter(m=>Date.now()-m.at<14000).slice(-3),online=live.home?.friends.filter(f=>f.online).length??0;
  const state=s.phase==='reconnecting'?'Reconnecting…':s.phase==='entering'?'Joining…':(s.peers.length+1)+' here';
+ // The open land offers these through its own Use button; inside a house they are offered here.
+ const me=live.inside?live.me():null,meet=me&&me.place!==EARTH&&me.place!=='menu'&&s.shared&&s.peers.some(p=>p.place===me.place)?stepHere(s.shared,me):null;
  return<div className="live" data-large={live.choices.large||undefined} data-inside={live.inside||undefined} data-testid="live">
   <div className="live-notes" role="status" aria-live="polite">{live.notes.map(n=><p key={n.id}>{n.text}</p>)}</div>
   {ring&&<div className="live-card" role="group" aria-label={c.outgoing?'Calling '+c.name:c.name+' is calling'} data-testid="live-ring"><p><b>{c.name}</b><br/>{c.outgoing?'Ringing…':'wants to talk with you'}</p>
@@ -24,6 +26,7 @@ export function LiveHud({live}:{live:Live}){
   {!ring&&invite&&<div className="live-card" role="group" aria-label={'Invitation from '+invite.from} data-testid="live-invite"><p><b>{invite.from}</b> invites you to<br/>{invite.title}</p><button type="button" className="live-yes" onClick={()=>void live.run('join',()=>live.join({invite:invite.id},invite.from))}>Join {invite.from}</button><button type="button" onClick={()=>void live.run('join',async()=>{live.home=await live.client.decline(invite.id)})}>Not now</button></div>}
   {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {m.text}</li>)}</ul>}
   {live.inside&&live.typing&&!live.open&&<form className="live-quick" onSubmit={send}><input ref={box} aria-label="Message to everyone here" placeholder="Say something, then Enter" maxLength={280} value={line} onChange={e=>setLine(e.target.value)} onBlur={()=>{if(!line.trim()){live.typing=false;live.changed()}}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setLine('');live.typing=false;live.changed()}}}/><button type="submit">Send</button></form>}
+  {meet&&!live.open&&<button type="button" className="live-yes" disabled={live.busy==='step'} onClick={()=>void live.run('step',()=>live.client.step(meet.activity.id,meet.step.step))}>{meet.step.label}</button>}
   <div className="live-bar" role="group" aria-label="Play together">
    <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" aria-expanded={live.open} onClick={e=>{e.currentTarget.blur();if(live.open)live.hide();else live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/>{live.inside||s.phase==='entering'?state:online?online+(online===1?' friend online':' friends online'):'Play together'}</button>
    {live.inside&&<><button type="button" aria-label={'Chat'+(live.unread?', '+live.unread+' new':'')+' (Y)'} title="Chat (Y)" onClick={()=>live.show('chat')}><MessageCircle size={18}/>{live.unread>0&&<em>{live.unread}</em>}</button>
