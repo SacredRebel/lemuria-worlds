@@ -20,6 +20,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - Earth Berm living hall at 390 px: the walk-in camera angle was kept for good, so the view depended on the way in and sometimes failed "one surface fills the view". The camera now returns to the room's preferred angle once it has stayed clear.
   - Voice invitation (local preview; voice stays off in production): the 30 s limit kept running after the other person accepted, so a late yes dropped the call while the inviter was reaching for the button. Acceptance now restarts it, and the voice check waits past 30 s on purpose. This one is on `main` too.
   - `check:xr` now opens the Sanctuary's AR / VR and comfort sheets first. The closed-tab check is now two: the tab sends its goodbye on pagehide, and a tab the browser ends without a goodbye (seen in 2 of 4 closures on a loaded machine) is removed by that limit.
+  - `check:browser` on slow runners: it watches for the 2.6 s wave from before the click, waits for a 3D tab that is still loading, and allows 90 s for page screenshots. No limit on what the app must do changed.
   - `check:browser` ended on a heading that moved to About with the game screen; it now expects Home.
   - `worlds/L63-green` (tours one at a time, failure notes) is merged in. The map check now uses Spatial `main` (0010777), which contains PR 15.
 - **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.

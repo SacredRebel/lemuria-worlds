@@ -171,6 +171,9 @@ function settleContextLoss(page) {
 
 async function open(context, path, label, errors) {
   const page = await context.newPage();
+  // A full software-rendered 3D page can take longer than the default 30 s to photograph on a shared runner.
+  const photograph = page.screenshot.bind(page);
+  page.screenshot = (options = {}) => photograph({timeout: 90000, ...options});
   const loss = {label, errors, logs: 0, intentional: 0};
   contextLoss.set(page, loss);
   await page.exposeFunction('__lemuriaContextLost', ({attached, path: at}) => {
@@ -835,8 +838,14 @@ try {
         await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Meditation', null, {timeout: 10000});
         await canvas.screenshot({path: join(out, tag + '-village-meditating.png')});
         record.restStep = 'wave';
+        // A wave lasts 2.6 s: watch from before the click, or a slow runner starts looking after it is over.
+        await page.evaluate(() => {
+          window.__waved = false; const canvas = document.querySelector('canvas');
+          const watch = new MutationObserver(() => { if (canvas.dataset.renderedClip === 'Wave') { window.__waved = true; watch.disconnect(); } });
+          watch.observe(canvas, {attributes: true, attributeFilter: ['data-rendered-clip']});
+        });
         await page.getByRole('button', {name: 'Wave', exact: true}).click();
-        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Wave', null, {timeout: 10000});
+        await page.waitForFunction(() => window.__waved === true, null, {timeout: 10000});
         record.rest = {sat: true, meditated: true, waved: true};
         delete record.restStep;
         await checkOverflow(page, label);
