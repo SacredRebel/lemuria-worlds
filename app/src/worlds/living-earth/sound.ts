@@ -3,7 +3,7 @@
 import {daylight,sunAt,type Climate} from './climate';
 import type {Gait} from './movement';
 
-export type Hearing=Climate&{/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** 0 open to 1 wooded. */trees:number;surface:'grass'|'path'|'floor'};
+export type Hearing=Climate&{/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** Metres to the shore of standing water; 0 in it. Left out where there is none. */shore?:number;/** 0 open to 1 wooded. */trees:number;surface:'grass'|'path'|'floor'|'water'};
 export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:number;birds:number;muffle:number};
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 /** How loud each layer should be, before volume. Pure, so it can be tested without speakers. */
@@ -11,8 +11,8 @@ export function levels(h:Hearing):Levels{
  const day=daylight(h.hour,h.season),up=sunAt(h.hour,h.season).y,dry=1-clamp(h.rain*1.6),dawn=Math.exp(-(((up-.05)/.16)**2))*(h.hour<12?1:.35);
  const warm=h.season==='summer'?1:h.season==='autumn'?.8:h.season==='spring'?.45:.04;
  return{wind:.05+.5*clamp(h.wind)*(.7+.6*clamp((h.height+20)/260)),leaves:.4*clamp(h.wind)*(.25+.75*clamp(h.trees)),rain:clamp(h.rain*1.15),
-  // Water is heard only while it rains: the map records drainage lines, not streams.
-  water:clamp(h.rain*1.4)*clamp(1-h.channel/34),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000};
+  // Drainage lines are heard only while it rains: the map records no stream in them. The pond laps at its shore, more in wind.
+  water:Math.max(clamp(h.rain*1.4)*clamp(1-h.channel/34),clamp(1-(h.shore??99)/26)**2*(.16+.3*clamp(h.wind))*(h.indoors?.4:1)),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000};
 }
 /** Metres between footfalls. */
 export const stride=(g:Gait)=>g==='crouch'?.55:g==='walk'?.72:g==='jog'?1.15:g==='sprint'?1.7:Infinity;
@@ -32,7 +32,7 @@ export function createSoundscape(volume=.35):Soundscape{
  const hidden=()=>{if(!ctx||dead)return;settle();if(document.hidden)window.setTimeout(()=>{if(document.hidden&&ctx&&!dead)void ctx.suspend().catch(()=>{})},400);else void ctx.resume().catch(()=>{})};
  /** One short note that slides between two pitches. */
  const note=(at:number,from:number,to:number,long:number,gain:number,pan:number,type:OscillatorType='sine')=>{const c=ctx!,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(from,at);o.frequency.exponentialRampToValueAtTime(to,at+long);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+Math.min(.02,long*.3));g.gain.exponentialRampToValueAtTime(.0001,at+long);o.connect(g);let last:AudioNode=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);last=p}last.connect(graph!.muffle);o.start(at);o.stop(at+long+.02)};
- const thud=(surface:Hearing['surface'],gait:Gait)=>{const c=ctx!,t=c.currentTime,src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),hard=surface==='floor',power=gait==='sprint'?1:gait==='jog'?.75:gait==='walk'?.5:.22;src.buffer=graph!.noise;f.type=hard?'lowpass':'bandpass';f.frequency.value=(hard?320:surface==='path'?1500:2300)*(.85+Math.random()*.3);f.Q.value=hard?1.4:.7;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(power*(hard?.5:surface==='path'?.2:.13),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+(hard?.11:.16));src.connect(f);f.connect(g);g.connect(graph!.muffle);src.start(t,Math.random()*3,.2);if(!hard)note(t,95,55,.07,power*.12,0)};
+ const thud=(surface:Hearing['surface'],gait:Gait)=>{const c=ctx!,t=c.currentTime,src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),hard=surface==='floor',power=gait==='sprint'?1:gait==='jog'?.75:gait==='walk'?.5:.22;src.buffer=graph!.noise;f.type=hard?'lowpass':'bandpass';f.frequency.value=(hard?320:surface==='path'?1500:surface==='water'?880:2300)*(.85+Math.random()*.3);f.Q.value=hard?1.4:.7;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(power*(hard?.5:surface==='water'?.42:surface==='path'?.2:.13),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+(hard?.11:surface==='water'?.34:.16));src.connect(f);f.connect(g);g.connect(graph!.muffle);src.start(t,Math.random()*3,.2);if(!hard)note(t,95,55,.07,power*.12,0)};
  return{
   start(){if(dead||!Make)return;try{if(!ctx){ctx=new Make();graph=wire(ctx);document.addEventListener('visibilitychange',hidden)}void ctx.resume().catch(()=>{});settle()}catch{ctx=null;graph=null}},
   update(h){

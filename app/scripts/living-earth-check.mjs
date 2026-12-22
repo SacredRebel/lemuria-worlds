@@ -1,6 +1,7 @@
 // L63-07 browser acceptance: plays Living Earth in the built app with real keys, mouse, touch and a scripted gamepad.
-// Eight parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, phone (390 px touch),
-// gamepad, together (two tabs) and genesis (homes on the land, a community project, film, library).
+// Nine parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, phone (390 px touch),
+// gamepad, together (two tabs), genesis (homes on the land, a community project, film, library)
+// and lake (the recorded pond: wading, swimming, fish).
 // Usage (after `npm run assets && npm run build`): node scripts/living-earth-check.mjs [part ...]
 import {createServer} from 'node:http';
 import {existsSync,mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
@@ -150,6 +151,18 @@ const parts={
   await step('film: two keys, play to the end, one shot counted',async()=>{
    await p.getByRole('button',{name:'Film',exact:true}).click();const d=p.getByTestId('earth-cinema');await d.waitFor();await until(p,()=>window.__livingEarth.shown==='free');await d.getByLabel(/after/).fill('1');await d.getByRole('button',{name:'Set key'}).click();await p.keyboard.down('KeyS');await p.waitForTimeout(700);await p.keyboard.up('KeyS');await d.getByRole('button',{name:'Set key'}).click();await shot(p,'desktop-film');await d.getByRole('button',{name:'Play',exact:true}).click();await until(p,()=>window.__livingEarth.filmT>=1&&!window.__livingEarth.filmPlaying);await until(p,()=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).shots===1);await d.getByRole('button',{name:'Close film'}).click()});
   await step('a bad place link is ignored',async()=>{await p.goto(base+'/worlds/living-earth?place=%3Cscript%3E',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Continue Game',exact:true}).click({timeout:45000*slow});await until(p,()=>window.__livingEarth?.arrived,null,45000)});
+  await c.close();
+ },
+ async lake(browser,step,errors){
+  const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'lake'),q=world.waters[0],water=()=>p.evaluate(()=>window.__earthWater);
+  await step('travel to the lake: water, reeds and fish, seen from a dry bank',async()=>{
+   await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);await travel(p,q.name);await until(p,()=>window.__earthWater?.drawn&&window.__earthWater.fish>0,null,45000);const w=await water();assert.equal(w.depth,0);assert.equal(w.wading,'dry');assert.ok(w.nearest.y<q.level,'a fish above the water');await p.waitForTimeout(900);await shot(p,'desktop-lake')});
+  await step('wade in, then swim at the surface; rings spread, no running or jumping',async()=>{
+   await p.keyboard.down('KeyW');await p.keyboard.down('ShiftLeft');
+   try{await until(p,()=>window.__earthWater.wading==='wade',null,40000);await frames(p,3);assert.ok((await st(p)).speed<2.6,'ran in the water');await shot(p,'desktop-lake-wade');await until(p,()=>window.__earthWater.wading==='swim',null,60000)}finally{await p.keyboard.up('ShiftLeft')}
+   await until(p,()=>window.__earthWater.rings>0);await p.keyboard.press('Space');await frames(p,4);const s=await st(p);await p.keyboard.up('KeyW');assert.equal(s.grounded,true,'jumped out of depth');assert.ok(Math.abs(s.y-(q.level-1.24))<.12,'floats at '+(s.y-q.level).toFixed(2));await shot(p,'desktop-lake-swim')});
+  await step('swim back and stand on dry ground',async()=>{await walk(p,[q.bank.x,q.bank.z],1.4,60000);await until(p,()=>window.__earthWater.wading==='dry');assert.ok((await st(p)).y>q.level)});
+  await step('dusk over the lake',async()=>{await p.evaluate(()=>{window.__earthClimate={hour:18.1,rain:0}});await p.waitForTimeout(2600);await shot(p,'desktop-lake-dusk');await p.evaluate(()=>{delete window.__earthClimate})});
   await c.close();
  },
 };

@@ -2,6 +2,7 @@
 // It is scenery, not a vegetation survey.
 import {padWeight,type Ground} from './terrain';
 import type {Solid} from './movement';
+import {toShore} from './water';
 export type Plant={kind:'oak'|'sycamore'|'shrub'|'sage'|'rock';x:number;y:number;z:number;size:number;yaw:number;tone:number};
 export function hash(a:number,b:number,c=0){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647-1))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 /** Smooth noise, 0 to 1, for patches of cover. */
@@ -21,7 +22,7 @@ export function plantsIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
  const o=g.tileOrigin(key),n=g.world.tile.cells*g.world.grid.cell/PLANT_CELL,out:Plant[]=[];
  for(let k=0;k<n;k++)for(let i=0;i<n;i++){
   const a=Math.round(o.x/PLANT_CELL)+i,b=Math.round(o.z/PLANT_CELL)+k,x=o.x+(i+hash(a,b,1))*PLANT_CELL,z=o.z+(k+hash(a,b,2))*PLANT_CELL;
-  if(!g.inside(x,z,3)||g.pads.some(p=>padWeight({...p,hx:p.hx+3,hz:p.hz+3},x,z)>0)||hash(a,b,9)>density)continue;
+  if(!g.inside(x,z,3)||g.pads.some(p=>padWeight({...p,hx:p.hx+3,hz:p.hz+3},x,z)>0)||hash(a,b,9)>density||toShore(g,x,z,6)<5)continue;
   const s=g.slope(x,z,4),steep=Math.hypot(s.x,s.z),wet=c.near(x,z),roll=hash(a,b,3),wood=patch(x,z,170,5);
   // Sycamores keep to the drainage lines; oaks fill the woods; chaparral thickens on slopes, with sage on the driest of it.
   const brush=roll>.62&&roll<.62+(steep>.3?.34:.1)*patch(x,z,70,6)*1.4;

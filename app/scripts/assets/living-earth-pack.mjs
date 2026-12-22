@@ -87,3 +87,47 @@ export function padFit(height, o) {
   for (let i = 0; i <= 8; i++) for (let k = 0; k <= 8; k++) { const p = turn(o, (i / 4 - 1) * o.hx, (k / 4 - 1) * o.hz), h = height(p.x, p.z); if (!Number.isFinite(h)) return {low: NaN, high: NaN}; low = Math.min(low, h); high = Math.max(high, h); }
   return {low, high};
 }
+
+/** Signed metres to a closed ring of [x, z] points: above 0 inside. */
+export function insideBy(ring, x, z) {
+  let best = Infinity, inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[j], [bx, bz] = ring[i], dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
+  }
+  return inside ? best : -best;
+}
+/** The deepest the illustrative bottom goes, and how it falls away from the shore. */
+export const DEEPEST = 3.2;
+export const bottomAt = (d) => d <= 0 ? 0 : DEEPEST * (1 - Math.exp(-((d / 11) ** 1.25)));
+/**
+ * The elevation data records a pond as its flat surface. This lowers the samples inside the shoreline to an illustrative
+ * bottom, so there is something under the water. Nothing outside the ring changes. `recorded` is that surface in grid units.
+ */
+export function carveWater(grid, {ring, x0, z0, cell, recorded, unit, slack = .9}) {
+  const data = Uint16Array.from(grid.data); let carved = 0;
+  const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+  for (let r = Math.floor((Math.min(...zs) - z0) / cell); r <= Math.ceil((Math.max(...zs) - z0) / cell); r++) for (let c = Math.floor((Math.min(...xs) - x0) / cell); c <= Math.ceil((Math.max(...xs) - x0) / cell); c++) {
+    if (r < 0 || c < 0 || r >= grid.height || c >= grid.width) continue;
+    const d = insideBy(ring, x0 + c * cell, z0 + r * cell); if (d <= 0) continue;
+    const at = r * grid.width + c;
+    // A sample inside the outline that stands above the level surface is bank, not water: the outline is drawn, the heights are measured.
+    if ((data[at] - recorded) * unit > slack) continue;
+    data[at] = Math.max(0, Math.round(recorded - bottomAt(d) / unit)); carved++;
+  }
+  return {width: grid.width, height: grid.height, data, carved};
+}
+/** Open, gentle ground a few metres from the shore, looking at the widest water. */
+export function openBank({ring, height, level, clear = () => true}) {
+  const mx = ring.reduce((a, p) => a + p[0], 0) / ring.length, mz = ring.reduce((a, p) => a + p[1], 0) / ring.length; let best = null;
+  for (let a = 0; a < 360; a += 5) {
+    const dx = Math.sin(a * Math.PI / 180), dz = Math.cos(a * Math.PI / 180); let d = 0; while (d < 400 && insideBy(ring, mx + dx * d, mz + dz * d) > -7) d++;
+    const x = mx + dx * d, z = mz + dz * d, h = height(x, z), up = h - level, steep = Math.hypot(height(x + 3, z) - height(x - 3, z), height(x, z + 3) - height(x, z - 3)) / 6;
+    if (!Number.isFinite(h) || up < .3 || up > 3 || steep > .5 || !clear(x, z)) continue;
+    const cost = steep * 4 + up * .5; if (!best || cost < best.cost) best = {x, z, yaw: Math.atan2(dx, dz), cost};
+  }
+  if (!best) throw Error('No open bank beside the water');
+  return {x: Math.round(best.x * 10) / 10, z: Math.round(best.z * 10) / 10, yaw: Math.round(best.yaw * 1000) / 1000};
+}

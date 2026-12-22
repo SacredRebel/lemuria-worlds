@@ -1,6 +1,7 @@
 // The real ground of the Black Mountain proposal, streamed in tiles around the player. Heights come from the pinned
 // geographic pack (scripts/assets/build-living-earth.mjs): metres, x east, z south, y up, from a local origin.
 // Pure data and maths: no React, no three.js.
+import type {Water} from './water';
 /** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
 export const FOLDERS=['village','residences','sacred','drawn'] as const;
 export type Folder=typeof FOLDERS[number];
@@ -16,7 +17,7 @@ export type CivicSite={id:string;x:number;z:number;r:number;pad:number|null;yaw:
 export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:string;
  grid:{cols:number;rows:number;cell:number;x0:number;z0:number;low:number;range:number};
  tile:{cells:number;cols:number;rows:number};overview:{step:number;cols:number;rows:number};
- buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];areas:Area[];channels:number[][];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
+ buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
  /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};
@@ -29,7 +30,7 @@ export function readWorld(v:unknown):EarthWorld{
  const w=v as EarthWorld;
  if(!w||typeof w!=='object'||w.schema!=='lemuria.living-earth.v1'||!w.grid||!w.tile||!w.overview||!w.grounds||
   !finite(w.grid.cols,w.grid.rows,w.grid.cell,w.grid.x0,w.grid.z0,w.grid.low,w.grid.range,w.tile.cells,w.tile.cols,w.tile.rows,w.overview.step,w.overview.cols,w.overview.rows)||
-  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
+  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||(w.waters!==undefined&&(!Array.isArray(w.waters)||w.waters.some(q=>!finite(q.level,q.bank?.x,q.bank?.z,q.bank?.yaw)||!Array.isArray(q.ring)||q.ring.length<6||q.ring.length%2!==0||!finite(...q.ring))))||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
  return w;
 }
 /** Local coordinates of a world point in a frame turned by `yaw` (three.js rotation.y), and back. */

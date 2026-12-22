@@ -3,6 +3,7 @@
 import {daylight,sunAt,type Climate} from './climate';
 import {coverAt,flowerPatch,hash,type Channels,type Plant} from './scatter';
 import {padWeight,type Ground} from './terrain';
+import {toShore} from './water';
 
 export type AnimalId='deer'|'rabbit'|'quail'|'hawk'|'finch'|'owl'|'bat'|'butterfly'|'bee';
 /** `see`: how close, in metres, a person must be to have properly seen one. */
@@ -54,6 +55,7 @@ export class Wild{
  constructor(private ground:Ground,private channels:Channels,private most:Budget,/** Flower beds and other places insects visit, as well as wild flower patches. */private beds:readonly{x:number;z:number}[]=[]){}
  /** Animals on foot stay on real, open ground: never on a pad, a cliff, or land that has not arrived. */
  open(x:number,z:number,steepest=.75){
+  if(toShore(this.ground,x,z,2)<1)return false;
   if(!this.ground.ready(x,z)||this.ground.pads.some(p=>Math.abs(p.x-x)<50&&Math.abs(p.z-z)<50&&padWeight({...p,hx:p.hx+1,hz:p.hz+1},x,z)>0))return false;
   const s=this.ground.slope(x,z,1.5);return Math.hypot(s.x,s.z)<steepest;
  }

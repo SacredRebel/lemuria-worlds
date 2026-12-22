@@ -54,6 +54,7 @@ export function Sky({air,where,shadow,view}:{air:Air;where:()=>{x:number;y:numbe
  useFrame(({camera,scene})=>{
   const m=lightAt(air.sun.y),u=material.uniforms,dull=Math.min(1,air.rain.value*1.25),over=Math.max(dull,air.cloud.value*.35),bright=.16+.84*air.day.value;
   u.top.value.copy(m.top).lerp(grey.copy(GREY_TOP).multiplyScalar(bright),dull*.8);u.low.value.copy(m.low).lerp(grey.copy(GREY).multiplyScalar(bright),dull*.8);u.glow.value.copy(m.glow);u.lit.value.copy(m.sun);
+  for(const k of['top','low','glow','lit'] as const)air.sky[k].copy(u[k].value);
   u.night.value=Math.min(1,Math.max(0,(-.02-air.sun.y)/.16));
   dome.current?.position.copy(camera.position);
   if(scene.fog instanceof Fog){scene.fog.color.copy(u.low.value).lerp(u.top.value,.14);scene.fog.near=view*.1*(1-dull*.85);scene.fog.far=view*(1-dull*.62)}

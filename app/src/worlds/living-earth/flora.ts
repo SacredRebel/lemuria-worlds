@@ -1,9 +1,11 @@
-// Trees, brush and flowers drawn from code: leaf cards over a dark core, with leaf shapes painted into small textures at
-// start-up. No asset files. Illustrative: coast live oak, sycamore, chamise-like brush and sage.
-import {BufferAttribute,BufferGeometry,Color,CylinderGeometry,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,Quaternion,RGBAFormat,SRGBColorSpace,Vector3} from 'three';
+// Trees, brush and flowers drawn from code. Trees come from tree.ts, limb by limb; brush is leaf cards over a dark core.
+// Leaf shapes are painted into small textures at start-up. No asset files. Illustrative: coast live oak, sycamore,
+// chamise-like brush and sage.
+import {BufferAttribute,BufferGeometry,Color,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RGBAFormat,SRGBColorSpace,Vector3} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
 import {hash} from './scatter';
+import {BARK,growTree,leafPixels,LEAVES,type Kind} from './tree';
 
 type RGB=[number,number,number];
 const lin=(hex:string):RGB=>new Color(hex).toArray() as RGB,mix=(a:RGB,b:RGB,t:number):RGB=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
@@ -21,6 +23,8 @@ export function sprayTexture(){
  const dabs=Array.from({length:230},(_,i)=>{const a=hash(i,1,40)*6.283,r=Math.pow(hash(i,2,40),.62)*52*(.8+.2*Math.sin(a*5));return{x:64+Math.cos(a)*r,y:64+Math.sin(a)*r,a:a+(hash(i,3,40)-.5)*1.8,l:6+hash(i,4,40)*4,w:2.7+hash(i,5,40)*1.4,t:.62+.38*hash(i,6,40)}});
  for(let i=0;i<14;i++)dabs.unshift({x:58+hash(i,7,40)*12,y:58+hash(i,8,40)*12,a:i,l:10,w:8,t:.62});return paint(dabs);
 }
+/** The leaves of one kind of tree, sharp enough to stand under. */
+export function leafTexture(kind:Kind){const m=new DataTexture(leafPixels(kind),LEAVES,LEAVES,RGBAFormat);m.colorSpace=SRGBColorSpace;m.generateMipmaps=true;m.minFilter=LinearMipmapLinearFilter;m.magFilter=LinearFilter;m.anisotropy=4;m.needsUpdate=true;return m}
 /** A whole crown on its trunk, for trees too far away to be worth their leaves. Row 0 is the ground. */
 export function crownTexture(){
  const dabs:Parameters<typeof paint>[0]=[];for(let i=0;i<20;i++)dabs.push({x:64+Math.sin(i*.5)*2,y:i*2.2,a:1.57,l:5,w:3.4,t:.34});
@@ -34,10 +38,6 @@ function part(g:BufferGeometry,low:string,high:string,leaf=0){
  const q=g.index?g.toNonIndexed():g,p=q.getAttribute('position'),n=p.count,c=new Float32Array(n*3),a=lin(low),b=lin(high);q.computeBoundingBox();const y0=q.boundingBox!.min.y,y1=q.boundingBox!.max.y;
  for(let i=0;i<n;i++)c.set(mix(a,b,(p.getY(i)-y0)/(y1-y0||1)),i*3);
  q.setAttribute('color',new BufferAttribute(c,3));q.setAttribute('leaf',new BufferAttribute(new Float32Array(n).fill(leaf),1));q.setAttribute('uv',new BufferAttribute(new Float32Array(n*2).fill(.5),2));return q;
-}
-function limb(a:RGB,b:RGB,r0:number,r1:number,low:string,high:string,sides=5){
- const v=new Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),l=v.length(),g=new CylinderGeometry(r1,r0,l,sides,1,true);g.translate(0,l/2,0);
- g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0,1,0),v.normalize()));g.translate(...a);return part(g,low,high);
 }
 /** Leaf cards over a set of lobes (x, y, z, radius, flatness). Light treats the whole crown as one soft shape. */
 function cards(lobes:number[][],count:number,size:number,low:string,high:string,seed:number){
@@ -55,16 +55,16 @@ function cards(lobes:number[][],count:number,size:number,low:string,high:string,
 /** The shaded inside of a crown, so gaps between leaves look into leaves and not at sky. */
 const core=(o:number[],low:string,high:string,k=.74)=>{const g=new IcosahedronGeometry(o[3]*k,1);g.scale(1,o[4],1);g.translate(o[0],o[1],o[2]);return part(g,low,high)};
 export type FloraKind='oak'|'sycamore'|'shrub'|'sage'|'rock';
-export function flora(rich:boolean):Record<FloraKind,BufferGeometry>{
+/** How many different individuals of each tree there are; every place always gets the same one. */
+export const TREES=4;
+export function flora(rich:boolean):Record<FloraKind,BufferGeometry[]>{
  const m=(l:BufferGeometry[])=>{const g=mergeGeometries(l.map(q=>{for(const k of Object.keys(q.attributes))if(!['position','normal','uv','color','leaf'].includes(k))q.deleteAttribute(k);return q}))!;g.computeBoundingSphere();return g},n=(v:number)=>Math.round(v*(rich?1:.6)),big=rich?1:1.28;
- const bark='#4b3f33',bark2='#7b6a55',pale='#b7ac98',pale2='#ded6c4';
- const O=[[0,.74,0,.27,.8],[.29,.6,.07,.22,.8],[-.28,.6,-.08,.23,.8],[.05,.6,.29,.21,.8],[-.06,.61,-.29,.22,.8],[.17,.8,-.13,.18,.8]],S=[[0,1.14,0,.2,1.1],[.17,.92,.06,.2,1],[-.17,.88,-.05,.2,1],[.02,.74,.17,.17,.95],[-.03,.98,-.17,.18,1],[.1,.68,-.15,.14,.9]],B=[[0,.36,0,.36,.8],[.33,.27,.14,.27,.8],[-.29,.26,-.17,.27,.8]],G=[[0,.24,0,.34,.62],[.28,.18,.12,.24,.6],[-.24,.18,.12,.24,.6]];
- const oak=m([limb([0,-.06,0],[.02,.3,.01],.062,.044,bark,bark2,7),limb([.02,.27,0],[.25,.56,.06],.038,.014,bark,bark2),limb([.01,.25,0],[-.24,.56,-.07],.036,.014,bark,bark2),limb([.02,.28,0],[.04,.58,.25],.03,.012,bark,bark2),limb([.01,.28,0],[-.05,.62,-.22],.03,.012,bark,bark2),...O.slice(0,5).map(o=>core(o,'#1b2816','#3a4f26')),cards(O,n(150),.115*big,'#34491f','#80944a',1)]);
- const sycamore=m([limb([0,-.06,0],[.03,.42,.01],.046,.034,pale,pale2,7),limb([.03,.4,.01],[-.02,1.08,0],.034,.01,pale,pale2),limb([.02,.36,0],[.18,.88,.06],.022,.008,pale,pale2),limb([.02,.38,0],[-.17,.84,-.05],.022,.008,pale,pale2),limb([.01,.5,0],[.02,.74,.17],.016,.006,pale,pale2),limb([.01,.56,0],[-.03,.98,-.16],.016,.006,pale,pale2),cards(S,n(150),.105*big,'#54752f','#a3b85a',2)]);
+ const B=[[0,.36,0,.36,.8],[.33,.27,.14,.27,.8],[-.29,.26,-.17,.27,.8]],G=[[0,.24,0,.34,.62],[.28,.18,.12,.24,.6],[-.24,.18,.12,.24,.6]];
+ const grown=(kind:Kind)=>Array.from({length:rich?TREES:2},(_,i)=>{const t=growTree(kind,i+1,rich),g=new BufferGeometry();for(const[name,v,k]of[['position',t.position,3],['normal',t.normal,3],['uv',t.uv,2],['color',t.color,3],['leaf',t.leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));g.computeBoundingSphere();return g});
  const shrub=m([...B.map(o=>core(o,'#232d1b','#46552f',.8)),cards(B,n(54),.17*big,'#46552d','#8d9a58',3)]);
  const sage=m([...G.map(o=>core(o,'#3d4636','#74806a',.82)),cards(G,n(40),.14*big,'#6b7660','#b3bda0',4)]);
  const stone=new DodecahedronGeometry(.8,1);{const p=stone.getAttribute('position');for(let i=0;i<p.count;i++){const k=.84+.3*hash(Math.round(p.getX(i)*30),Math.round(p.getY(i)*30)*7+Math.round(p.getZ(i)*30),9);p.setXYZ(i,p.getX(i)*k*1.2,p.getY(i)*k*.72,p.getZ(i)*k)}stone.computeVertexNormals()}
- return{oak,sycamore,shrub,sage,rock:m([part(stone,'#716b5e','#b3ab98')])};
+ return{oak:grown('oak'),sycamore:grown('sycamore'),shrub:[shrub],sage:[sage],rock:[m([part(stone,'#716b5e','#b3ab98')])]};
 }
 
 const SWAY=`#ifdef USE_INSTANCING
@@ -75,16 +75,21 @@ const SWAY=`#ifdef USE_INSTANCING
 /** One material per plant kind. `kind` decides what the season does to it: sycamores turn and drop, brush dries a little, oaks stay. */
 export function plantMaterial(air:Air,map:DataTexture,kind:FloraKind){
  if(kind==='rock')return new MeshLambertMaterial({vertexColors:true});
- const m=new MeshLambertMaterial({vertexColors:true,map,alphaTest:.42,side:DoubleSide});
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:air.time,uWind:air.wind,uLeaf:air.leaf,uTint:air.leafTint,uGreen:air.green,uWet:air.wet});
-  s.vertexShader='attribute float leaf;uniform float uTime,uWind;varying float vLeaf;varying vec2 vSeat;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLeaf=leaf;vSeat=vec2(0.);\n#ifdef USE_INSTANCING\nvSeat=instanceMatrix[3].xz;\n#endif\n'+SWAY);
-  s.fragmentShader='uniform float uLeaf,uGreen,uWet;uniform vec3 uTint;varying float vLeaf;varying vec2 vSeat;\n'+s.fragmentShader
+ const m=new MeshLambertMaterial({vertexColors:true,map,alphaTest:.42,side:DoubleSide}),tree=kind==='oak'||kind==='sycamore',size=tree?LEAVES:SIZE;
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:air.time,uWind:air.wind,uLeaf:air.leaf,uTint:air.leafTint,uGreen:air.green,uWet:air.wet,uSun:{value:air.sun},uLit:{value:air.sky.lit},uDay:air.day,uCloud:air.cloud,uRain:air.rain});
+  s.vertexShader='attribute float leaf;uniform float uTime,uWind;varying float vLeaf;varying vec2 vSeat;varying vec3 vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLeaf=leaf;vAt=position;vSeat=vec2(0.);\n#ifdef USE_INSTANCING\nvSeat=instanceMatrix[3].xz;\n#endif\n'+SWAY);
+  s.fragmentShader='uniform float uLeaf,uGreen,uWet,uDay,uCloud,uRain;uniform vec3 uTint,uSun,uLit;varying float vLeaf;varying vec2 vSeat;varying vec3 vAt;\n'+(tree?BARK:'')+s.fragmentShader
    // Small mips lose leaf area, so alpha is lifted with distance; trunks and cores stay solid.
    .replace('#include <map_fragment>',`#include <map_fragment>
- {vec2 px=vMapUv*${SIZE}.;float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));diffuseColor.a=mix(1.,diffuseColor.a*(1.+lod*.32),step(.5,vLeaf));}
+ {vec2 px=vMapUv*${size}.;float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));diffuseColor.a=mix(1.,diffuseColor.a*(1.+lod*.32),step(.5,vLeaf));}
 `+(kind==='sycamore'?'if(vLeaf>.5){float drop=fract(sin(dot(floor(vMapUv*7.)+floor(vSeat),vec2(12.9898,78.233)))*43758.5453);if(drop>uLeaf)discard;}\n':''))
-   .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='sycamore'?'diffuseColor.rgb*=mix(vec3(1.),uTint,vLeaf);':kind==='oak'?'':'diffuseColor.rgb*=mix(vec3(1.16,1.02,.8),vec3(.94,1.05,.88),uGreen);')+'\ndiffuseColor.rgb*=1.-.14*uWet;')
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');};
+   .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='sycamore'?'diffuseColor.rgb*=mix(vec3(1.),uTint,vLeaf);':kind==='oak'?'':'diffuseColor.rgb*=mix(vec3(1.16,1.02,.8),vec3(.94,1.05,.88),uGreen);')+'\ndiffuseColor.rgb*=1.-.14*uWet;'+(tree?`
+ // Wood gets its bark; the heart of a crown stays in its own shade.
+ float open=vLeaf>.5?clamp(length(vAt.xz)*.8+vAt.y*.35+.12,.42,1.):clamp(1.25-vAt.y*1.1,.45,1.);
+ if(vLeaf<.5)diffuseColor.rgb=bark(vColor.rgb,vAt,${kind==='sycamore'?'1.':'0.'})*(1.-.25*uWet);else diffuseColor.rgb*=1.75;diffuseColor.rgb*=open;`:''))
+   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+   // Sunlight comes through leaves when they stand between the eye and the sun.
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(tree?'{vec3 s=normalize((viewMatrix*vec4(uSun,0.)).xyz);float through=max(dot(-normalize(vViewPosition),s),0.);totalEmissiveRadiance+=vLeaf*diffuseColor.rgb*vec3(1.2,1.3,.5)*uLit*through*through*.55*uDay*smoothstep(-.02,.08,uSun.y)*(1.-uCloud*.4)*(1.-uRain);}':''));};
  m.customProgramCacheKey=()=>'earth-plant-'+kind;return m;
 }
 

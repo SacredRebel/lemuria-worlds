@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65-XR on `worlds/L65-XR-living-nature`: the lake, fish and grown trees in Living Earth (Worlds lane → Paul, Genesis, L02). No PR, not merged, not deployed
+- **Built on** `worlds/L65-candidate` @ `b81cbd6`. It does not contain the save repairs of `worlds/L65-CC-integration`; the files do not overlap apart from the CI branch list and this note.
+- **Why:** the map records a pond (3.12 acres, level in the 2018 lidar). Living Earth drew it as flat dry ground, had no standing water and no fish.
+- **New for a player:** *Map → The Lake*. Water with reflections, refraction, sunlight on the bottom, wind, rain and rings; wading and swimming at the surface; two kinds of native fish in schools that part around people and rise at dusk; reeds; lapping sound. Oaks and sycamores are grown limb by limb with bark and light through the leaves, four individuals of each.
+- **Truth:** shoreline and level are recorded. The depth (3.2 m at most), reeds and fish are illustrative, and the map says so. Nobody has surveyed the pond's fish.
+- **Paul, please decide:** the name "The Lake" (the map only says "mapped pond"), and which branch goes first.
+- **L02:** `waterscape.geojson` is read from `3ae2923` by hash. Please say here if the outline or level changes.
+- **Not done:** diving and an underwater view, a swimming animation (the body floats upright), streams, screen-space reflections of buildings and trees, measurement on real graphics hardware.
+- **Turn it off:** remove `waters` from the land file in `build-living-earth.mjs`; everything here then does nothing except the trees.
+
 ## 2026-12-22 — L65: `worlds/L65-candidate` now contains `worlds/L65-CC-integration` `cbc997d` (→ Paul, and that session). No PR, not merged, not deployed
 - **One candidate, not two.** That branch contained this one, so this one moved forward onto it. That branch itself was not changed. Please add to this branch or leave a note, rather than start a third.
 - **Repaired:** in the Sanctuary, a wave or heart greeting could end without being drawn on a slow device, and an earlier one could cut the next one short. This is the "desktop village" failure in Browser acceptance, which `main` has too.

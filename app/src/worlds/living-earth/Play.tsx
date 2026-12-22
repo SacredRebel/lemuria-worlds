@@ -13,6 +13,7 @@ import {useFilmHook} from './film-hook';
 import {readPad,RIM,type Action} from './input';
 import {pose,type Gait,type Land,type Move,type Solid} from './movement';
 import type {Ground} from './terrain';
+import {depthAt,footing,footingSlope,overWater,wading} from './water';
 import {back,boom,easeBoom,flyover,holdFree,type V3,type View} from './view';
 import {placeWalker,roomOf,stepWalker,type House,type Walker} from './world-walk';
 
@@ -31,7 +32,7 @@ export type Tuning={view:View;sensitivity:number;invert:boolean;reduced:boolean;
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
 export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
- const land=useMemo<Land>(()=>({height:(x,z)=>ground.height(x,z),slope:(x,z)=>ground.slope(x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
+ const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
  const motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0),ahead=useRef(new Vector3());
  const camera=useThree(s=>s.camera);useFilmHook(sim,ground,()=>houses.current.length);
  useEffect(()=>()=>{delete window.__livingEarth},[]);
@@ -51,6 +52,8 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
    if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
   }
   s.look.x=s.look.y=0;
+  // Water slows everybody: no running in it, and out of depth no jumping or ducking either.
+  const afloat=s.walker.inside?'dry':wading(depthAt(ground,s.walker.body.x,s.walker.body.z)),here=s.walker.body.grounded?afloat:'dry';if(here!=='dry'){sprint=false;walk=true}if(here==='swim'){s.crouch=false;s.jump=false}
   const dir=relative(mx,mz,s.yaw),filming=t.view==='free'||t.view==='flyover',move:Move={x:filming?0:dir.x,z:filming?0:dir.z,sprint,crouch:s.crouch&&!filming,walk,jump:s.jump&&!filming&&!paused};
   if(move.jump)s.jumped++;
   const was=s.walker.body;
@@ -71,12 +74,12 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
    const d=Math.hypot(q.look.x-q.eye.x,q.look.y-q.eye.y,q.look.z-q.eye.z),at=(k:number)=>({x:q.eye.x+(q.look.x-q.eye.x)/d*k,y:q.eye.y+(q.look.y-q.eye.y)/d*k,z:q.eye.z+(q.look.z-q.eye.z)/d*k});let k=4;while(k<90&&at(k).y>ground.height(at(k).x,at(k).z)+1)k+=4;const g=at(Math.min(k,d>8?d:k));s.focus={x:g.x,y:ground.height(g.x,g.z),z:g.z};
    if(c.isPerspectiveCamera&&c.fov!==q.fov){c.fov=q.fov;c.updateProjectionMatrix()}fov=q.fov;
   }else if(shown==='flyover'){
-   if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>ground.height(x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52;
+   if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>overWater(ground,x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52;
   }else{
    const look=back(s.yaw,s.pitch);
    if(shown==='free'){
     const at=s.free??{x:camera.position.x,y:camera.position.y,z:camera.position.z},v=(sprint?16:6)*dt;
-    s.free=holdFree({x:at.x+dir.x*v,y:at.y+(Number(wantsUp)-Number(s.held.has('crouch')||s.crouch))*v*.7-mz*look.y*-v*.6,z:at.z+dir.z*v},{x:b.x,y:b.y,z:b.z},(x,z)=>ground.height(x,z));
+    s.free=holdFree({x:at.x+dir.x*v,y:at.y+(Number(wantsUp)-Number(s.held.has('crouch')||s.crouch))*v*.7-mz*look.y*-v*.6,z:at.z+dir.z*v},{x:b.x,y:b.y,z:b.z},(x,z)=>overWater(ground,x,z));
     camera.position.set(s.free.x,s.free.y,s.free.z);fov=s.lens??50;
    }else{
     s.free=null;
@@ -87,7 +90,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
      const yaw=s.yaw+(film?Math.sin(drift.current*.16)*.55:0),pitch=film?Math.max(-.5,Math.min(.18,s.pitch*.6+.02)):s.pitch,d=back(yaw,pitch),want=film?8.5:s.zoom;
      side.current+=((film?0:.42)*Math.min(1,length.current/2.5)-side.current)*damp(8,dt);
      const pivot={x:b.x+Math.cos(yaw)*side.current,y:pivotY.current+(film?1.15:1.58)-low,z:b.z-Math.sin(yaw)*side.current};
-     const clear=boom(pivot,d,want,(x,z)=>ground.height(x,z),houses.current,s.walker.inside);
+     const clear=boom(pivot,d,want,(x,z)=>overWater(ground,x,z),houses.current,s.walker.inside);
      length.current=Math.max(.35,easeBoom(length.current,clear,dt));camera.position.set(pivot.x+d.x*length.current,pivot.y+d.y*length.current,pivot.z+d.z*length.current);
      if(body.current)body.current.visible=length.current>.8;if(film)fov=40;
      look.x=d.x;look.y=d.y;look.z=d.z;
@@ -101,7 +104,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
 
   camera.getWorldDirection(ahead.current);const e=camera.position,h=ahead.current;s.pose={eye:{x:e.x,y:e.y,z:e.z},look:{x:e.x+h.x*20,y:e.y+h.y*20,z:e.z+h.z*20},fov:c.fov};
   since.current+=raw;if(since.current<.1)return;since.current=0;
-  const g=place?{x:0,z:0}:ground.slope(b.x,b.z);
+  const g=place?{x:0,z:0}:footingSlope(ground,b.x,b.z);
   const r:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...r,house:null,view:t.view,boom:length.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared};onReport(r);
  },-1);
