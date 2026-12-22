@@ -92,3 +92,11 @@ for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'asset
   await buildMotionKit({cache, out});
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
+
+// World life and sound (CC0): Quaternius farm animals and Kenney footsteps / jump / land, loaded lazily by kit/Life.tsx and kit/Sound.tsx.
+{
+  const t = Date.now(); process.stdout.write('Life and sound kit … ');
+  const {buildLifeKit} = await import('./build-life-kit.mjs');
+  await buildLifeKit({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
