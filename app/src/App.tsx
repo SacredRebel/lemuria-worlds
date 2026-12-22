@@ -37,6 +37,7 @@ const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
 const Library = lazy(() => import('./worlds/library/Library.tsx'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
+const FoundingEstates = lazy(() => import('./worlds/estates/FoundingEstates'));
 
 function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
@@ -82,6 +83,7 @@ export function AppRoutes() {
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
     <Route path="/worlds/library" element={<Library/>}/>
     <Route path="/worlds/drawn" element={<DrawnBuildings/>}/>
+    <Route path="/worlds/estates" element={<FoundingEstates/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
     <Route path="/worlds/living-earth" element={<LivingEarth/>}/>
     <Route path="/worlds/skysea" element={<Skysea/>}/>

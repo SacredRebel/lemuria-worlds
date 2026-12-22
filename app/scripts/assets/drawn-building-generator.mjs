@@ -25,7 +25,10 @@ const surface = (name) => (WALLS.find(([re]) => re.test(name)) ?? [0, 'plaster']
 // Furniture as simple solids: [base material, height, top material, top thickness]. Plan sizes are the drawings'.
 const PIECES = {bed: ['timber', 0.3, 'linen', 0.25], sofa: ['timber', 0.25, 'linen', 0.5], armchair: ['timber', 0.25, 'linen', 0.5], seat: ['timber_light', 0.45], cushion: ['linen', 0.14], bench: ['timber', 0.45],
   desk: ['timber', 0.74], table6: ['timber', 0.74], island: ['limestone', 0.86, 'timber', 0.05], counter: ['timber_light', 0.86, 'limestone', 0.05], wardrobe: ['timber', 2.1], shelving: ['timber', 1.9], nightstand: ['timber', 0.5],
-  wc: ['plaster', 0.42], lavatory: ['plaster', 0.82], shower: ['limestone', 0.03], 'treatment-table': ['timber', 0.55, 'linen', 0.15], planter: ['fieldstone', 0.45, 'chaparral', 0.4], rug: ['linen', 0.015]};
+  wc: ['plaster', 0.42], lavatory: ['plaster', 0.82], shower: ['limestone', 0.03], 'treatment-table': ['timber', 0.55, 'linen', 0.15], planter: ['fieldstone', 0.45, 'chaparral', 0.4], rug: ['linen', 0.015],
+  'rest-lounger': ['timber', 0.3, 'linen', 0.12], steam: ['limestone', 0.45]};
+/** Water set into the terrace: a stone kerb and a surface. Nobody walks into it. */
+const BASINS = new Set(['pool', 'plunge']);
 
 const inside = (poly, x, y) => { let hit = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit; } return hit; };
 /** Height of the roof's underside over a plan point, or null outside every roof plane. */
@@ -42,6 +45,20 @@ export function roofAt(b, x, y) {
     if (top === null || z > top) top = z;
   }
   return top;
+}
+
+/** Triangles of a flat outline in space, gables and saw-teeth included (ear clipping on its two widest axes). */
+export function outline(points) {
+  const p = points.filter((q, i) => { const n = points[(i + 1) % points.length]; return Math.hypot(q[0] - n[0], q[1] - n[1], q[2] - n[2]) > 1e-3; }), N = [0, 0, 0];
+  p.forEach((q, i) => { const n = p[(i + 1) % p.length]; N[0] += (q[1] - n[1]) * (q[2] + n[2]); N[1] += (q[2] - n[2]) * (q[0] + n[0]); N[2] += (q[0] - n[0]) * (q[1] + n[1]); });
+  const drop = N.map(Math.abs).indexOf(Math.max(...N.map(Math.abs))), [u, v] = [[1, 2], [2, 0], [0, 1]][drop], sign = Math.sign(N[drop]), left = p.map((_, i) => i), out = [];
+  const turn = (a, b, c) => sign * ((p[b][u] - p[a][u]) * (p[c][v] - p[a][v]) - (p[b][v] - p[a][v]) * (p[c][u] - p[a][u]));
+  for (let guard = 0; left.length > 2 && guard < 999; guard++) {
+    const i = left.findIndex((b, k) => { const a = left[(k + left.length - 1) % left.length], c = left[(k + 1) % left.length]; return turn(a, b, c) > 1e-9 && left.every((q) => q === a || q === b || q === c || !(turn(a, b, q) >= 0 && turn(b, c, q) >= 0 && turn(c, a, q) >= 0)); });
+    if (i < 0) { const flat = left.findIndex((b, k) => Math.abs(turn(left[(k + left.length - 1) % left.length], b, left[(k + 1) % left.length])) <= 1e-9); if (flat < 0) break; left.splice(flat, 1); continue; }
+    out.push([p[left[(i + left.length - 1) % left.length]], p[left[i]], p[left[(i + 1) % left.length]]]); left.splice(i, 1);
+  }
+  return out;
 }
 
 /** A wall as a line in plan: length, direction, and the openings that fall on it (clipped to its ends). */
@@ -102,11 +119,12 @@ export function buildDrawn(b, lod) {
     const doors = line.cuts.filter((c) => c.o.type === 'door').sort((p, q) => p.s0 - q.s0);
     let s = -pad[0];
     const solid = (p, q) => { if (q - p < 0.005) return; const [ax, ay] = line.at(p), [bx, by] = line.at(q), h = w.t / 2; alongX ? block(colliders, 'wall', ax, ay - h, bx, by + h, z0, z1) : block(colliders, 'wall', ax - h, ay, bx + h, by, z0, z1); };
-    for (const c of doors) { solid(s, c.s0); s = Math.max(s, c.s1); }
+    // `gap`: the L61 drawings leave at least this much collision-free width at a door; the drawn width stays in doors[].width.
+    for (const c of doors) { const more = Math.max(0, ((b.gap ?? 0) - (c.s1 - c.s0)) / 2); solid(s, c.s0 - more); s = Math.max(s, c.s1 + more); }
     solid(s, line.L + pad[1]);
 
     // Gable ends: carry the exterior wall up to the underside of the roof planes.
-    if (w.type === 'exterior') {
+    if (w.type === 'exterior' && !b.closures) {
       const marks = new Set([0, line.L]);
       for (const f of b.roof) f.pts.forEach((p, i) => { const q = f.pts[(i + 1) % f.pts.length], c = alongX ? 1 : 0, o = 1 - c, wall = w.a[c]; if ((p[c] - wall) * (q[c] - wall) < 0) { const t = (wall - p[c]) / (q[c] - p[c]), v = p[o] + (q[o] - p[o]) * t, sv = (v - w.a[o]) * (alongX ? line.ux : line.uy); if (sv > 0.01 && sv < line.L - 0.01) marks.add(+sv.toFixed(3)); } else if (Math.abs(p[c] - q[c]) > 0.01 && Math.abs(p[c] - wall) < 1e-6) { const sv = (p[o] - w.a[o]) * (alongX ? line.ux : line.uy); if (sv > 0.01 && sv < line.L - 0.01) marks.add(+sv.toFixed(3)); } });
       const list = [...marks].sort((p, q) => p - q);
@@ -122,13 +140,22 @@ export function buildDrawn(b, lod) {
     }
   }
 
+  // Drawings that say how the shell closes above the walls are followed, not guessed at.
+  const sheet = (k, pts, dx = 0, dy = 0) => { for (const t of outline(pts)) { const [p, q, s] = t.map(([x, y, z]) => [x + dx, z + FLOOR, -(y + dy)]); m.tri(k, p, q, s); if (!lo) m.tri(k, s, q, p); } };
+  for (const c of b.closures ?? []) {
+    if (lo && c.type !== 'exterior') continue;
+    const w = b.walls[c.wall], x = Math.abs(w.a[1] - w.b[1]) < 0.01, k = surface(w.material), h = c.t / 2 - 0.004;
+    for (const o of lo ? [0] : [-h, h]) sheet(k, c.pts, x ? 0 : o, x ? o : 0);
+  }
+  for (const f of b.faces ?? []) sheet(f.kind === 'glass' ? 'glass' : f.kind === 'post' ? 'timber' : f.role === 'fascia' ? 'roof_metal' : surface(b.materials.wall), f.pts);
+
   // Roof planes with thickness, both faces and a fascia. Skylights sit just proud of the surface.
   const roofK = /hoop|polycarbonate/i.test(b.materials.roof) ? 'glass' : 'roof_metal', T = 0.2;
   for (const f of b.roof) {
     const p = f.pts.map(([x, y, z]) => [x, z + FLOOR, -y]), up = p.map((q) => [q[0], q[1] + (roofK === 'glass' ? 0.03 : T), q[2]]);
     const area = f.pts.reduce((a, q, i) => { const n = f.pts[(i + 1) % f.pts.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0);
     const top = area > 0 ? up : [...up].reverse(), under = area > 0 ? [...p].reverse() : p;
-    for (let i = 1; i + 1 < p.length; i++) { m.tri(roofK, top[0], top[i], top[i + 1]); if (!lo) m.tri(roofK === 'glass' ? 'glass' : 'timber_light', under[0], under[i], under[i + 1]); }
+    for (let i = 1; i + 1 < p.length; i++) { m.tri(f.sod ? 'roof_sod' : roofK, top[0], top[i], top[i + 1]); if (!lo) m.tri(roofK === 'glass' ? 'glass' : 'timber_light', under[0], under[i], under[i + 1]); }
     if (!lo && roofK !== 'glass') for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; area > 0 ? m.quad('timber', p[i], p[j], up[j], up[i]) : m.quad('timber', p[j], p[i], up[i], up[j]); }
   }
   if (!lo) for (const s of b.skylights) {
@@ -141,7 +168,7 @@ export function buildDrawn(b, lod) {
   const frontId = mains[0]?.door ?? b.entrances[0]?.door ?? firstExt?.id;
   const doors = b.openings.filter((o) => o.type === 'door').map((o) => {
     const ext = !!o.between?.[1]?.startsWith('ext:'), leaf = o.leaf === 'none' || o.leaf === 'strip curtain' || o.w > 2.6 ? 'none' : ['sliding', 'pocket'].includes(o.leaf) ? o.leaf : 'hinged';
-    return {name: `${drawnId(b.id)}-${o.id}`.toLowerCase(), id: o.id, position: [r3(o.at[0]), FLOOR, r3(-o.at[1])], normal: [o.n[0], o.n[1] === 0 ? 0 : -o.n[1]], width: o.w, height: r2(o.z1 - o.z0), opens: 'inward', leaf, interaction: o.id === frontId ? 'enter' : ext ? 'outside' : 'pass', level: 0};
+    return {name: `${b.as ?? drawnId(b.id)}-${o.id}`.toLowerCase(), id: o.id, position: [r3(o.at[0]), FLOOR, r3(-o.at[1])], normal: [o.n[0], o.n[1] === 0 ? 0 : -o.n[1]], width: o.w, height: r2(o.z1 - o.z0), opens: 'inward', leaf, interaction: o.id === frontId ? 'enter' : ext ? 'outside' : 'pass', level: 0};
   }).sort((p, q) => (q.interaction === 'enter') - (p.interaction === 'enter'));
   const front = doors.find((d) => d.interaction === 'enter');
   if (!front) throw Error(b.id + ' has no exterior door');
@@ -160,6 +187,11 @@ export function buildDrawn(b, lod) {
   }
 
   for (const f of b.furniture) {
+    if (BASINS.has(f.kind)) {
+      const [x0, y0, x1, y1] = f.bb, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, d = y1 - y0, k = 0.3;
+      if (!lo) { box('water', cx, cy, FLOOR, w - k * 2, 0.05, d - k * 2); for (const i of [-1, 1]) { box('limestone', cx, cy + i * (d - k) / 2, FLOOR, w, 0.07, k); box('limestone', cx + i * (w - k) / 2, cy, FLOOR, k, 0.07, d - k * 2); } }
+      block(obstacles, 'water', x0 + k, y0 + k, x1 - k, y1 - k, FLOOR, FLOOR + 0.5); continue; // the kerb itself can be walked on
+    }
     const piece = PIECES[f.kind]; if (!piece) throw Error('No shape for furniture kind ' + f.kind);
     const [x0, y0, x1, y1] = f.bb, [k, h, k2, h2 = 0] = piece, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, d = y1 - y0;
     if (!lo) {
@@ -181,6 +213,8 @@ export function buildDrawn(b, lod) {
   const rooms = b.floor.rooms.map((r) => {
     const {x0, x1, y0, y1} = r.box, cx = (x0 + x1) / 2, cz = -(y0 + y1) / 2; let spot = null, best = Infinity;
     for (let i = Math.ceil((x0 + 0.3) * 4); i <= (x1 - 0.3) * 4; i++) for (let k = Math.ceil((-y1 + 0.3) * 4); k <= (-y0 - 0.3) * 4; k++) { const d = Math.hypot(i / 4 - cx, k / 4 - cz); if (d < best && reach.has(i * 2 + ',' + k * 2) && clear(i / 4, k / 4)) { best = d; spot = [i / 4, FLOOR, k / 4]; } }
+    // Too shallow to stand in the middle of (a closet): just inside its own door, as the L61 interaction files do.
+    if (!spot && b.gap) for (const o of b.openings.filter((q) => q.type === 'door' && q.between?.includes(r.id))) for (const deep of [0.38, 0.32, 0.26]) { if (spot) break; const side = (o.at[0] - cx) * o.n[0] + (-o.at[1] - cz) * -o.n[1] > 0 ? -1 : 1, p = [r3(o.at[0] + o.n[0] * side * deep), FLOOR, r3(-o.at[1] - o.n[1] * side * deep)]; if (solids.every((q) => Math.hypot(Math.max(q.min[0] - p[0], 0, p[0] - q.max[0]), Math.max(q.min[2] - p[2], 0, p[2] - q.max[2])) > 0.385)) spot = p; }
     return {name: r.name, use: r.kind === 'open' ? 'terrace' : (USES.find(([re]) => re.test(r.name)) ?? [0, r.kind])[1], level: 0, rect: {x0: r2(x0), x1: r2(x1), z0: r2(-y1), z1: r2(-y0)}, spot, code: r.id, area: r.area};
   });
   const seen = {}; for (const r of rooms) seen[r.name] = (seen[r.name] ?? 0) + 1; // the walk and the save know rooms by name
@@ -194,11 +228,12 @@ export function buildDrawn(b, lod) {
 }
 
 const srgb = (q) => Math.round(255 * Math.min(1, q <= 0.0031308 ? 12.92 * q : 1.055 * q ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0');
-export function compileDrawn(b, lod) {
+/** `as` lets another set of drawings use the same compiler with its own source line and budget. */
+export function compileDrawn(b, lod, as = {family, budget: BUDGET, revision: DRAWING_SOURCE.revision}) {
   const {W, D, top} = b.envelope, height = r2(top + FLOOR + 0.2), built = buildDrawn(b, lod), used = Object.keys(built.mesh.parts);
-  const c = {id: drawnId(b.id), name: b.name, family, budget: BUDGET, envelope: {width: W, depth: D, height}, drawing: {id: b.id, revision: DRAWING_SOURCE.revision, sha256: b.source.production}};
+  const c = {id: b.as ?? drawnId(b.id), name: b.name, family: as.family, budget: as.budget, envelope: {width: W, depth: D, height}, drawing: {id: b.id, revision: as.revision, sha256: b.source.production}};
   const r = writeGlb(c, lod, built, {width: W, depth: D, height, centre: [0, 0]});
-  return {...r, id: c.id, summary: {idea: `${b.use ? b.use[0].toUpperCase() + b.use.slice(1) + '. ' : ''}Built from the L59 drawings: ${b.floor.rooms.length} room${b.floor.rooms.length === 1 ? '' : 's'}, ${Math.round(b.floor.rooms.reduce((a, q) => a + q.area, 0))} m².`,
+  return {...r, id: c.id, summary: {idea: `${b.use ? b.use[0].toUpperCase() + b.use.slice(1) + '. ' : ''}Built from the ${as.revision} drawings: ${b.floor.rooms.length} room${b.floor.rooms.length === 1 ? '' : 's'}, ${Math.round(b.floor.rooms.reduce((a, q) => a + q.area, 0))} m².`,
     drawing: {...c.drawing, twinCandidates: b.twinCandidates}, materials: Object.keys(PALETTE).filter((k) => used.includes(k)).map((k) => ({key: k, name: MATERIAL_NAMES[k], hex: '#' + PALETTE[k][0].map(srgb).join('')})),
     roomNames: built.rooms.map((q) => q.name), floors: 1, doorways: built.doors.length, stair: null, footprint: {width: r2(W), depth: r2(D), height: +height.toFixed(1)}}};
 }

@@ -11,14 +11,15 @@ import {clearLine, planPath, restingLocomotion, stepLocomotion, type Locomotion,
 export type Vec3 = [number, number, number];
 export type Rect = {x0: number; x1: number; z0: number; z1: number};
 export type Box = {min: Vec3; max: Vec3; kind: string};
-export type ResidenceDoor = {name: string; position: Vec3; normal: [number, number]; width: number; height: number; interaction: 'enter' | 'pass' | 'outside'; level: number};
+export type ResidenceDoor = {name: string; position: Vec3; normal: [number, number]; width: number; height: number; interaction: 'enter' | 'pass' | 'outside'; level: number; /** 'none': the model already shows its leaf standing open, so the game hangs no other. */ leaf?: 'none'};
 export type ResidenceStair = {name: string; from: number; to: number; bottom: Vec3; top: Vec3; width: number; risers: number; riser: number; going: number; rect: Rect};
-export type ResidenceRoom = {name: string; use: string; level: number; rect: Rect; spot: Vec3 | null};
+export type ResidenceRoom = {name: string; use: string; level: number; rect: Rect; spot: Vec3 | null; /** The room's true outline as small rectangles, where it is not itself a rectangle. */ parts?: Rect[]};
 export type ResidenceLevel = {index: number; y: number; name: string; floors?: Rect[]};
 export type ResidenceInteraction = {
   markers: {entry: Vec3; exit: Vec3; insideSpawn: Vec3};
   doors: ResidenceDoor[]; colliders: Box[]; obstacles: Box[]; levels: ResidenceLevel[];
   stairs: ResidenceStair[]; rooms: ResidenceRoom[]; raised: (Rect & {y: number})[]; site: Rect;
+  /** Walls at every angle: the body is round (sanctuary.ts). */ round?: boolean;
 };
 /** `floors` are walked; `routeFloors` are the same floors with every collider 3 cm larger, so planned
  * routes never graze what the body actually touches (grid points can otherwise sit exactly tangent). */
@@ -81,7 +82,7 @@ export function floorManifest(ix: ResidenceInteraction, level: number): Sanctuar
     }
   }
   const spawn = level ? {x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2} : {x: ix.markers.entry[0], z: ix.markers.entry[2]};
-  return {schema: 'lemuria.residence-floor.v1', id: L.name, provenance: 'residence interaction extras', spawn, bounds, colliders, portals: [], gathering: [], lighting: LIGHT};
+  return {schema: 'lemuria.residence-floor.v1', id: L.name, provenance: 'residence interaction extras', spawn, bounds, colliders, ...(ix.round ? {round: true} : {}), portals: [], gathering: [], lighting: LIGHT};
 }
 
 const MARGIN = 0.03;
@@ -229,6 +230,6 @@ export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: 
 
 /** The room the traveller stands in: an interior room before a court or terrace that overlaps it. */
 export function roomAt(ix: ResidenceInteraction, level: number, p: {x: number; z: number}) {
-  const here = ix.rooms.filter((r) => r.level === level && inRect(r.rect, p));
+  const here = ix.rooms.filter((r) => r.level === level && inRect(r.rect, p) && (!r.parts || r.parts.some((q) => inRect(q, p, 1e-3))));
   return here.find((r) => !['court', 'terrace'].includes(r.use)) ?? here[0] ?? null;
 }

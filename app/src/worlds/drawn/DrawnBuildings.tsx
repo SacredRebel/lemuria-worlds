@@ -33,7 +33,7 @@ export default function DrawnBuildings() {
         <h1 className="mt-2 font-serif text-3xl md:text-5xl">Drawn buildings</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">These buildings come straight from the project's architectural drawings: every wall, door, window, roof and piece of furniture is where the drawings put it. Choose one and walk in.</p>
         <p className="mt-3 max-w-3xl text-xs leading-relaxed text-[#eacc88]">Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.</p>
-        <nav aria-label="Other places" className="mt-4 flex flex-wrap gap-2"><Link className={link} to="/worlds/village">Lemuria Village</Link><Link className={link} to="/worlds/residences">Founders Collection</Link><Link className={link} to="/worlds/black-mountain">Black Mountain</Link></nav>
+        <nav aria-label="Other places" className="mt-4 flex flex-wrap gap-2"><Link className={link} to="/worlds/village">Lemuria Village</Link><Link className={link} to="/worlds/estates">Founding estates</Link><Link className={link} to="/worlds/residences">Founders Collection</Link><Link className={link} to="/worlds/black-mountain">Black Mountain</Link></nav>
       </header>}
       {failed && <div role="alert" data-testid="drawn-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The buildings did not load. Check your connection and try again.</span>
         <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button></div>}

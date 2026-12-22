@@ -1,11 +1,23 @@
 export type Point={x:number;z:number};
 export type Collider=({kind:'circle';r:number}|{kind:'box';w:number;d:number})&Point;
 export type VillageDistrict=Point&{id:string;label:string;description:string};
-export type SanctuaryManifest={schema:string;id:string;provenance:string;spawn:Point;bounds:{minX:number;maxX:number;minZ:number;maxZ:number};colliders:Collider[];/** Camera-only obstruction footprints (tree canopies); never used for walking. */cameraOccluders?:Collider[];/** Benches and meditation places; standable points beside each seat. */seats?:(Point&{id:string;label:string;action:'Sit'|'Meditation'})[];districts?:VillageDistrict[];/** Roofs hidden from the follow camera while the explorer is beneath them (eave footprint). */cutaways?:(Point&{id:string;materials:string[];r:number})[];portals:(Point&{id:string;title:string;category:string})[];gathering:(Point&{id:string;radius:number;capacityTarget:number})[];lighting:{hemisphere:{sky:string;ground:string;intensity:number};sun:{position:[number,number,number];intensity:number}}};
+export type SanctuaryManifest={schema:string;id:string;provenance:string;spawn:Point;bounds:{minX:number;maxX:number;minZ:number;maxZ:number};colliders:Collider[];/** The body is round against boxes (a house with walls at every angle); otherwise a square that never turns. */round?:boolean;/** Camera-only obstruction footprints (tree canopies); never used for walking. */cameraOccluders?:Collider[];/** Benches and meditation places; standable points beside each seat. */seats?:(Point&{id:string;label:string;action:'Sit'|'Meditation'})[];districts?:VillageDistrict[];/** Roofs hidden from the follow camera while the explorer is beneath them (eave footprint). */cutaways?:(Point&{id:string;materials:string[];r:number})[];portals:(Point&{id:string;title:string;category:string})[];gathering:(Point&{id:string;radius:number;capacityTarget:number})[];lighting:{hemisphere:{sky:string;ground:string;intensity:number};sun:{position:[number,number,number];intensity:number}}};
 export const PLAYER_RADIUS=.35;
+const stops=(c:Collider,p:Point,r:number,round?:boolean)=>c.kind==='circle'?Math.hypot(p.x-c.x,p.z-c.z)<c.r+r
+ :round?Math.hypot(Math.max(0,Math.abs(p.x-c.x)-c.w/2),Math.max(0,Math.abs(p.z-c.z)-c.d/2))<r:Math.abs(p.x-c.x)<c.w/2+r&&Math.abs(p.z-c.z)<c.d/2+r;
+/** Places with many colliders (a curved house has thousands of small boxes) are looked up by 2 m square instead of one by one. */
+const indexes=new WeakMap<Collider[],Map<string,Collider[]>>(),MANY=400,SQUARE=2;
+function nearColliders(all:Collider[],p:Point){
+ if(all.length<MANY)return all;
+ let index=indexes.get(all);
+ if(!index){index=new Map();for(const c of all){const w=(c.kind==='circle'?c.r:c.w/2)+PLAYER_RADIUS,d=(c.kind==='circle'?c.r:c.d/2)+PLAYER_RADIUS;
+  for(let i=Math.floor((c.x-w)/SQUARE);i<=Math.floor((c.x+w)/SQUARE);i++)for(let k=Math.floor((c.z-d)/SQUARE);k<=Math.floor((c.z+d)/SQUARE);k++){const key=i+','+k,at=index.get(key);if(at)at.push(c);else index.set(key,[c]);}}
+  indexes.set(all,index);}
+ return index.get(Math.floor(p.x/SQUARE)+','+Math.floor(p.z/SQUARE))??[];
+}
 export function canWalk(m:SanctuaryManifest,p:Point){
  const r=PLAYER_RADIUS,b=m.bounds;
- return Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=b.minX+r&&p.x<=b.maxX-r&&p.z>=b.minZ+r&&p.z<=b.maxZ-r&&!m.colliders.some(c=>c.kind==='circle'?Math.hypot(p.x-c.x,p.z-c.z)<c.r+r:Math.abs(p.x-c.x)<c.w/2+r&&Math.abs(p.z-c.z)<c.d/2+r);
+ return Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=b.minX+r&&p.x<=b.maxX-r&&p.z>=b.minZ+r&&p.z<=b.maxZ-r&&!nearColliders(m.colliders,p).some(c=>stops(c,p,r,m.round));
 }
 export function walk(m:SanctuaryManifest,p:Point,dx:number,dz:number):Point{
  if(!Number.isFinite(dx)||!Number.isFinite(dz))return p;

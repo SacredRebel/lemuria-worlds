@@ -32,7 +32,7 @@ export function houseRect(ix: ResidenceInteraction, pad = CUT_PAD): Rect {
     z0: Math.min(...b.map((c) => c.min[2])) - pad, z1: Math.max(...b.map((c) => c.max[2])) + pad};
 }
 
-export const floorY = (ix: ResidenceInteraction, level: number) => (level > 0 ? ix.levels[level]?.y ?? GROUND_FLOOR : GROUND_FLOOR);
+export const floorY = (ix: ResidenceInteraction, level: number) => Math.max(GROUND_FLOOR, ix.levels[level]?.y ?? 0);
 
 /** A court that holds a tree is shown whole, so its canonical oak is never sectioned. */
 const treeIn = (ix: ResidenceInteraction, room: ResidenceRoom) => ix.obstacles.some((o) => o.kind === 'tree' && inRect(room.rect, {x: (o.min[0] + o.max[0]) / 2, z: (o.min[2] + o.max[2]) / 2}));
@@ -90,11 +90,15 @@ export function cameraCandidates(interior: boolean): Vec3[] {
 const CANDIDATES = {inside: cameraCandidates(true), outside: cameraCandidates(false)};
 
 /** The house as drawn triangles, one soup per material (mesh space = residence frame), with bounds. */
-export type Occluder = {material: string; tris: ArrayLike<number>; min: Vec3; max: Vec3};
+export type Occluder = {material: string; tris: ArrayLike<number>; min: Vec3; max: Vec3; /** Bounds of each run of BLOCK triangles, six numbers each, so a large house is not tested triangle by triangle. */ blocks: Float32Array};
+const BLOCK = 32;
 export function occluder(material: string, tris: ArrayLike<number>): Occluder {
   const min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < tris.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], tris[i + k]); max[k] = Math.max(max[k], tris[i + k]); }
-  return {material, tris, min, max};
+  const n = Math.ceil(tris.length / 9 / BLOCK), blocks = new Float32Array(n * 6);
+  for (let b = 0; b < n; b++) { for (let k = 0; k < 3; k++) { blocks[b * 6 + k] = Infinity; blocks[b * 6 + 3 + k] = -Infinity; }
+    for (let i = b * BLOCK * 9; i < Math.min(tris.length, (b + 1) * BLOCK * 9); i += 3) for (let k = 0; k < 3; k++) { blocks[b * 6 + k] = Math.min(blocks[b * 6 + k], tris[i + k]); blocks[b * 6 + 3 + k] = Math.max(blocks[b * 6 + 3 + k], tris[i + k]); } }
+  return {material, tris, min, max, blocks};
 }
 
 /** Möller–Trumbore: the point where segment a→b crosses triangle i of `t` strictly between its ends, or null. */
@@ -118,7 +122,12 @@ export function sightBlocked(occ: Occluder[], view: Presentation, a: Vec3, b: Ve
     if (o.material === 'glass' || (view.ghostFoliage && UNCUT.has(o.material))) continue;
     if (!segmentHitsBox(a, b, o, -0.01)) continue;
     const cuttable = !UNCUT.has(o.material);
-    for (let i = 0; i + 8 < o.tris.length; i += 9) { const x = segmentTriangle(a, b, o.tris, i); if (x && (!cuttable || drawn(view.section, x))) return o.material; }
+    for (let q = 0; q * 6 < o.blocks.length; q++) {
+      const at = q * 6; let near = true;
+      for (let k = 0; k < 3 && near; k++) near = Math.max(a[k], b[k]) >= o.blocks[at + k] - 0.001 && Math.min(a[k], b[k]) <= o.blocks[at + 3 + k] + 0.001;
+      if (!near || !segmentHitsBox(a, b, {min: [o.blocks[at], o.blocks[at + 1], o.blocks[at + 2]], max: [o.blocks[at + 3], o.blocks[at + 4], o.blocks[at + 5]]}, -0.01)) continue;
+      for (let i = q * BLOCK * 9; i + 8 < Math.min(o.tris.length, (q + 1) * BLOCK * 9); i += 9) { const x = segmentTriangle(a, b, o.tris, i); if (x && (!cuttable || drawn(view.section, x))) return o.material; }
+    }
   }
   return null;
 }
