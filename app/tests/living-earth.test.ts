@@ -218,7 +218,8 @@ describe('Living Earth save',()=>{
  it('rejects junk, recovers the previous copy and leaves a newer save alone',()=>{
   for(const raw of[null,'','{','[]','{"version":2}','x'.repeat(30000)])expect(decodeEarth(raw)).toBeNull();expect(decodeEarth('{"version":1,"__proto__":{"a":1}}')).toBeTruthy();
   const s=store();writeEarth(s,'guest',played());writeEarth(s,'guest',{...played(),photos:2});s.m.set(saveKey('guest'),'{broken');const r=readEarth(s,'guest');expect(r.recovered).toBe(true);expect(r.earth?.areas).toEqual(['area-a']);
-  s.m.set(saveKey('guest'),'{"version":2}');expect(readEarth(s,'guest')).toEqual({earth:null,recovered:false,newer:true});
+  s.m.set(saveKey('guest'),'{"version":2}');expect(readEarth(s,'guest')).toEqual({earth:null,recovered:false,newer:true,damaged:false});
+  const lone=store();lone.m.set(saveKey('guest'),'{broken');expect(readEarth(lone,'guest')).toEqual({earth:null,recovered:false,newer:false,damaged:true});
   expect(writeEarth({getItem:()=>null,setItem:()=>{throw Error('full')}},'guest',freshEarth())).toBe(false);
  });
  it('exports and imports, and notices damage',async()=>{const e=played(),t=await exportEarth(e);expect(await importEarth(t)).toEqual(e);const v=JSON.parse(t);expect(v.sha256).toBe(createHash('sha256').update(v.data).digest('hex'));await expect(importEarth(JSON.stringify({...v,data:v.data.replace('sage','bean')}))).rejects.toThrow(/damaged/);await expect(importEarth('hello')).rejects.toThrow(/not a/)});

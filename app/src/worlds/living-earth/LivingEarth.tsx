@@ -68,12 +68,12 @@ export default function LivingEarth(){
 
 function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boolean}){
  const world=ground.world,{value:self}=useHigherSelf(),channels=useMemo(()=>new Channels(world.channels),[world]);
- const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false}}});
+ const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false,damaged:false}}});
  const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
  const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<{text:string;id:number;at:number}|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
  const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[crouch,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)')),[told,setTold]=useState('');
- const [parts,setParts]=useState<string[]>([]),[past,setPast]=useState(noPast),account=useAccountSave(),onAccount=signedIn&&account.state!=='off'&&account.state!=='unavailable';
+ const [parts,setParts]=useState<string[]>([]),[past,setPast]=useState(noPast),account=useAccountSave(),[brought,setBrought]=useState(false),onAccount=signedIn&&account.state!=='off'&&account.state!=='unavailable';
  const [peers,setPeers]=useState<Peer[]>([]),[shared,setShared]=useState<SharedBed[]|null>(null),session=useRef<Session|null>(null);
  const comfort=earth.comfort,reduced=comfort.reduced||media('(prefers-reduced-motion: reduce)'),keys=useMemo(()=>keysFrom(earth.keys),[earth.keys]);
  const detail=(comfort.detail==='auto'?window.innerWidth<760||(navigator.hardwareConcurrency??8)<=4:comfort.detail==='light')?LIGHT:RICH;
@@ -81,7 +81,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  // A new game opens facing the first building of the first mission.
  const home=useMemo(()=>{const at={x:14,z:-21},to=whereIs(MISSIONS[0].steps[0].where,world,at,[],channels)??at;return{...at,yaw:Math.atan2(at.x-to.x,at.z-to.z)}},[world,channels]);
  const sim=useRef<Sim>(null as unknown as Sim);
- if(!sim.current){const w=earth.where??home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
+ if(!sim.current){const w=earth.where&&ground.inside(earth.where.x,earth.where.z)?earth.where:home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
  sim.current.shared=shared?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:playing&&sheet!==null};
@@ -125,7 +125,11 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // Finished missions and building stages from another device; and a journey started over elsewhere.
  useEffect(()=>{if(!signedIn)return;if(account.state==='cleared-elsewhere'){change(dropMarks);save();return}
-  const stored=readEarth(localStorage,scope).earth;if(!stored)return;const next=addMarks(latest.current,marksOf(stored));if(next!==latest.current){change(()=>next);say('Your account brought finished missions and buildings from another device.')}
+  const stored=readEarth(localStorage,scope).earth;if(!stored)return;const marked=addMarks(latest.current,marksOf(stored));
+  // The account can answer after this page opened: a device that has never stood here then starts where the player left off.
+  const w=!playing&&!latest.current.where&&stored.where&&ground.inside(stored.where.x,stored.where.z)?stored.where:null;
+  if(w){sim.current.yaw=w.yaw;sim.current.walker=outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI));sim.current.goto={...w,yaw:w.yaw+Math.PI};sim.current.arrived=false}
+  if(w||marked!==latest.current){change(()=>w?{...marked,where:w}:marked);setBrought(true);say(w?'Your account brought your place and progress from another device.':'Your account brought finished missions and buildings from another device.')}
  },[account.revision,account.state,signedIn,scope,change,save,say]);
 
  // ---- What the player does ----
@@ -186,8 +190,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    if(document.querySelector('.earth-sheet')){if(!e.repeat&&(a==='journal'||a==='map'||a==='pack'||a==='guide')){e.preventDefault();act(a)}return}
    if((e.code==='Space')&&e.target instanceof HTMLElement&&e.target.closest('button,a'))return;
    e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)act(a)}else if(!HELD.includes(a))act(a);setTouch(false)};
+  // Escape frees the mouse and closes sheets; while playing it never leaves the game. The bar's own keys do that.
+  const stay=(e:KeyboardEvent)=>{if(e.key==='Escape'&&playing&&!document.querySelector('[role="dialog"],[role="alertdialog"]'))e.preventDefault()};window.addEventListener('keydown',stay,true);
   const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(a)s.held.delete(a)},clear=()=>s.held.clear();
-  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);return()=>{window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
  },[act,playing]);
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
@@ -254,7 +260,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={earth.plot} areas={earth.areas} at={report} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} onBegin={begin}/>}
+  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} onBegin={begin}/>}
   {playing&&<>
    {!report.arrived&&<p className="earth-arriving" role="status">{landLate?'The land is slow to arrive. Still trying…':'Arriving…'}</p>}
    {report.arrived&&landLate&&<p className="earth-arriving" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
@@ -286,7 +292,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   {sheet==='pack'&&<Panel title="Pack" close={()=>setSheet(null)}><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></Panel>}
   {sheet==='guide'&&<Panel title="Higher Self" close={()=>setSheet(null)}><GuideSheet earth={earth} line={line.text} on={comfort.guide} toggle={v=>change(e=>({...e,comfort:{...e.comfort,guide:v}}))}/></Panel>}
   {sheet==='together'&&<Panel title="Play together" close={()=>setSheet(null)}><p>Two tabs of this browser can share this land, wave, tend one row of eight shared beds, and raise the commons frame by taking turns. The Community and Journal sheets are your own. Nothing leaves this device, and your own garden and missions stay yours.</p><button type="button" className="earth-main" onClick={()=>together(shared===null)}>{shared===null?'Start same-browser session':'Leave session'}</button><p role="status" data-testid="earth-peers">{shared===null?'Playing alone.':peers.length?peers.length+(peers.length===1?' other traveller':' other travellers')+' here now.':'Waiting. Open Living Earth in another tab and start a session there too.'}</p>{shared!==null&&<p data-testid="earth-parts">Commons frame: {parts.length} of {PARTS} parts raised.</p>}<p className="earth-dim">{onlineStatusText(import.meta.env.VITE_SOCIAL_WORLD_BETA,Boolean(backend),signedIn)}</p></Panel>}
-  {sheet==='settings'&&<Panel title="Settings" close={()=>setSheet(null)}><Settings earth={earth} change={change} view={view} setView={v=>{setSheet(null);goView(v)}} lock={()=>{setSheet(null);viewport.current?.requestPointerLock?.()}} load={e=>{latest.current=e;setEarth(e);if(e.where)travel(e.where.x,e.where.z,'your saved place');save()}} say={say}/></Panel>}
+  {sheet==='settings'&&<Panel title="Settings" close={()=>setSheet(null)}><Settings earth={earth} change={change} view={view} setView={v=>{setSheet(null);goView(v)}} lock={()=>{setSheet(null);viewport.current?.requestPointerLock?.()}} load={e=>{latest.current=e;setEarth(e);if(e.where&&ground.inside(e.where.x,e.where.z))travel(e.where.x,e.where.z,'your saved place');save()}} say={say}/></Panel>}
   {directing&&playing&&<Cinema sim={sim} report={report} canvas={()=>viewport.current?.querySelector('canvas')??null} picture={()=>shot.current?.()} say={say} played={onShot} close={()=>setDirecting(false)}/>}
   {pausedNow&&playing&&<span className="sr-only">Paused</span>}
  </main>;
@@ -340,20 +346,24 @@ function Compass({yaw,at,goal}:{yaw:number;at:{x:number;z:number};goal:{x:number
 
 function Panel({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
  const box=useRef<HTMLElement>(null);
- useEffect(()=>{const was=document.activeElement as HTMLElement|null;box.current?.focus();return()=>{if(was&&was!==document.body&&document.contains(was)&&!was.closest('.earth-side'))was.focus?.()}},[]);
+ useEffect(()=>{const was=document.activeElement as HTMLElement|null;box.current?.focus();return()=>{if(was&&was!==document.body&&document.contains(was)&&!was.closest('.earth-side'))was.focus?.();else document.querySelector<HTMLElement>('.earth-view')?.focus({preventScroll:true})}},[]);
  return<div className="earth-shade" onClick={e=>{if(e.target===e.currentTarget)close()}}><section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="earth-sheet" onKeyDown={e=>{if(e.key!=='Tab')return;const all=[...(box.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input,select,summary')??[])].filter(q=>q.offsetParent),a=all[0],z=all[all.length-1];if(!a)return;if(e.shiftKey&&(document.activeElement===a||document.activeElement===box.current)){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}}>
   <header><h2>{title}</h2><button type="button" aria-label={'Close '+title.toLowerCase()} onClick={close}><X size={20}/></button></header><div>{children}</div></section></div>;
 }
 
-function StartCard({kept,earth,opened,scope,signedIn,onBegin}:{kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
- const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
+function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{brought:boolean;opening:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
+ const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
+ // Starting before the account answers would put the village in place of where the player left off.
+ useEffect(()=>{if(!opening){setLate(false);return}const t=window.setTimeout(()=>setLate(true),10000);return()=>window.clearTimeout(t)},[opening]);
  const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>
   <p className="earth-note">{STATUS}. The ground follows public elevation data; buildings, plants and places are concepts.</p>
   <fieldset disabled={loading}><legend>Who will you walk as?</legend><div>{bodies.map(b=><button key={b.id} type="button" aria-pressed={b.on} onClick={()=>void b.pick()}>{b.label}</button>)}</div><p role="status">{loading?'Your character is arriving…':error?'That character did not load. The simple figure stands in.':model?'Ready.':'The simple figure is ready.'} <Link to="/avatar">Change hair, colours and more</Link></p></fieldset>
-  <button type="button" className="earth-main" onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
+  <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
   <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All '+MISSIONS.length+' missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
+  {opening&&!returning&&<p role="status">{late?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
+  {opened.damaged&&<p role="status">The save on this device was damaged and had no earlier copy, so this is a fresh start.</p>}
   {opened.recovered&&<p role="status">Your last save was damaged, so the one before it was restored.</p>}
   {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and {kept?'unfinished steps. Finished missions stay on your account':'missions here'}.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
   <p className="earth-dim">{signedIn?'Signed in with Playground. '+(kept?kept+': finished missions, community buildings and where you stood. Your garden and sanctuary design stay on this device; a backup file can move them.':'This game saves on this device only.'):'Playing as a guest. Saves on this device only.'} No purchase, token or wallet is needed or used.</p>
@@ -414,5 +424,5 @@ function Settings({earth,change,view,setView,lock,load,say}:{earth:Earth;change:
   <h3>Keys</h3><p className="earth-dim">Arrow keys always move. Choose a key to change it; two actions swap if they clash.</p><ul className="earth-list">{ACTIONS.map(a=><li key={a.id}><span>{a.label}</span><button type="button" aria-label={'Change key for '+a.label} onClick={()=>setWait(a.id)}>{wait===a.id?'Press a key…':keyName(keys[a.id])}</button></li>)}</ul><p role="status">{msg}</p><button type="button" onClick={()=>change(e=>({...e,keys:{}}))}>Restore keys</button>
   <h3>Gamepad</h3><ul>{PAD_HELP.map(([a,b])=><li key={a}>{a}: {b}</li>)}</ul>
   <h3>Your save</h3><p className="earth-dim">Kept on this device, separately for each account. A backup file lets you keep or move it.</p><div className="earth-row"><button type="button" onClick={()=>void exportEarth(earth).then(t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='living-earth-backup.json';a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000)}).catch(()=>setMsg('This browser could not make a backup.'))}>Download backup</button>
-  <label className="earth-file">Restore backup<input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void f.text().then(importEarth).then(q=>{load(q);say('Backup restored.')}).catch(x=>setMsg(x instanceof Error?x.message:'That backup could not be read.'))}}/></label></div></>;
+  <label className="earth-file">Restore backup<input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void f.text().then(importEarth).then(q=>{load(q);setMsg('');say('Backup restored.')}).catch(x=>setMsg(x instanceof Error?x.message:'That backup could not be read.'))}}/></label></div></>;
 }
