@@ -200,8 +200,20 @@ export function buildSacred(src, lod = 0) {
   const P = src.plinth, xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
   const raised = [{x0: r2(Math.min(...xs)), x1: r2(Math.max(...xs)), z0: r2(Math.min(...zs)), z1: r2(Math.max(...zs)), y: F}];
   const hall = src.rooms[0];
-  const markers = {entry: [src.entry[0], F, src.entry[1]], exit: [src.entry[0], 0, r2(Math.min(src.site.z1 - 0.5, src.entry[1] + 3.5))], insideSpawn: hall.spot};
+  // Inside spawn: the entry room's standing place (the front door's room), as the founding residences use their
+  // first room, so stepping in stops just past the front door and its leaf is seen open.
+  const entryRoom = src.rooms.find((r) => r.id === 'ENT') ?? hall;
+  const markers = {entry: [src.entry[0], F, src.entry[1]], exit: [src.entry[0], 0, r2(Math.min(src.site.z1 - 0.5, src.entry[1] + 3.5))], insideSpawn: null};
   const rooms = src.rooms.map((r) => ({name: r.name, use: r.use, level: 0, rect: r.rect, spot: clearSpot(r, [...colliders, ...obstacles], F)}));
+  // Stepping in stops within 3 m of the front door (its leaf closes at 3 m), on the nearest clear 0.25 m point.
+  const front = doors.find((d) => d.interaction === 'enter'), boxes = [...colliders, ...obstacles];
+  const clear = (x, z) => inPoly(entryRoom.poly, x, z) && boxes.every((b) => b.max[1] <= F + 0.25 || x < b.min[0] - 0.5 || x > b.max[0] + 0.5 || z < b.min[2] - 0.5 || z > b.max[2] + 0.5);
+  let spawn = null;
+  for (let k = 1.5; k <= 2.75 && !spawn; k += 0.25) for (const lat of [0, 0.5, -0.5, 1, -1]) {
+    const x = r2(front.position[0] - front.normal[0] * k + front.normal[1] * lat), z = r2(front.position[2] - front.normal[1] * k - front.normal[0] * lat);
+    if (Math.hypot(x - front.position[0], z - front.position[2]) < 2.9 && clear(x, z)) { spawn = [x, F, z]; break; }
+  }
+  markers.insideSpawn = spawn ?? rooms[src.rooms.indexOf(entryRoom)].spot;
   // The front door is named `<id>-door`, as in the residence family (the explorer swings its leaf open on entry).
   for (const d of doors) if (d.interaction === 'enter') d.name = `${src.id}-door`;
   return {mesh: m, colliders, obstacles, doors: doors.map(({rooms: _r, ...d}) => d), markers, levels: [{index: 0, y: 0, name: 'ground'}], stairs: [], rooms, raised, site: src.site};

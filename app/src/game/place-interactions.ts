@@ -183,6 +183,8 @@ export const roomInsights: Readonly<Record<string, RoomInsight>> = {
   shop: {theme: 'Local exchange', topic: 'community', text: 'A village shop keeps everyday trade close to home, so value stays with the growers and makers around it.'},
   cafe: {theme: 'Food culture', topic: 'soil', text: 'A café and bakery turn the harvest into daily food. Seasonal menus follow what the soil can give.'},
   gallery: {theme: 'Makers', topic: 'creative', text: 'Work made in the studios upstairs is shown and sold where it was made, so people meet the makers.'},
+  entry: {theme: 'Threshold', topic: 'architecture', text: 'A boot room at the door keeps dust, mud and seeds on the way in out of the living rooms, and gives coats and wet gear a place to dry.'},
+  bath: {theme: 'Water care', topic: 'water', text: 'Fixtures grouped on one wall keep pipe runs short. Water from basins and showers can be kept apart from the toilet, so a greywater garden is possible later.'},
   studio: {theme: 'Creative production', topic: 'creative', text: 'Studios above the shops let people live near their work. Making and living share one roof, a stair apart.'},
 };
 export const roomInsight = (room: Pick<ResidenceRoom, 'use'> | null | undefined): RoomInsight | null =>
