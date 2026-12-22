@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
-    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis']
+    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-start-spots-on-genesis']
   workflow_dispatch:
 permissions:
   contents: read

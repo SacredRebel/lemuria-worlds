@@ -38,6 +38,7 @@ import {Play,type Report,type Sim,type Tuning} from './Play';
 import {ACCENTS,centre,cleanName,GROUNDS,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
 import {exportEarth,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
+import {startAt,startSpots} from './start-spots';
 import {loadGround,toWorld,type Ground} from './terrain';
 import {GardenView,Goal,Markers,PeerView,PlotView,SharedBeds} from './Things';
 import {Village} from './Buildings';
@@ -235,9 +236,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>()=>{session.current?.close();session.current=null},[]);
 
  const travel=(x:number,z:number,name:string,to?:{x:number;z:number})=>{if(to)sim.current.yaw=Math.atan2(x-to.x,z-to.z);sim.current.walker=outdoors(standing(x,ground.far(x,z),z,sim.current.yaw+Math.PI));sim.current.goto={x,z,yaw:sim.current.yaw+Math.PI};sim.current.arrived=false;setSheet(null);if(filming)setView('third');say('Travelling to '+name+'.')};
- // ?place=<building id> arrives in front of that building. Only ids in the land file count; anything else is ignored.
- const [asked]=useSearchParams(),linked=useMemo(()=>world.buildings.find(b=>b.id===asked.get('place'))??null,[asked,world]);
- const visit=()=>{if(linked){const at=toWorld({x:0,z:linked.d/2+9},linked);travel(at.x,at.z,linked.name,linked);setView('third')}};
+ // ?at=<place id> starts at that place (start-spots.ts). Used once: a reload then continues from where the player got to.
+ const [asked,setAsked]=useSearchParams(),linked=useMemo(()=>startAt(asked,world),[asked,world]);
+ const visit=()=>{if(linked){travel(linked.x,linked.z,linked.label,linked.to);setView('third')}
+  if(asked.has('at')||asked.has('place'))setAsked(q=>{const n=new URLSearchParams(q);n.delete('at');n.delete('place');return n},{replace:true})};
  const begin=(fresh:boolean)=>{
   if(fresh){latest.current=addMarks({...freshEarth(),comfort,keys:earth.keys},onAccount?marksOf(latest.current):{});setPast(pastNow.current=noPast());setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
   try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});visit();
@@ -261,7 +263,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={earth.plot} areas={earth.areas} at={report} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} onBegin={begin}/>}
+  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} startsAt={linked?.label??null} onBegin={begin}/>}
   {playing&&<>
    {!report.arrived&&<p className="earth-arriving" role="status">{landLate?'The land is slow to arrive. Still trying…':'Arriving…'}</p>}
    {report.arrived&&landLate&&<p className="earth-arriving" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
@@ -352,7 +354,7 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
   <header><h2>{title}</h2><button type="button" aria-label={'Close '+title.toLowerCase()} onClick={close}><X size={20}/></button></header><div>{children}</div></section></div>;
 }
 
-function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{brought:boolean;opening:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
+function StartCard({kept,earth,opened,scope,signedIn,brought,opening,startsAt,onBegin}:{startsAt:string|null;brought:boolean;opening:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
  const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
  // Starting before the account answers would put the village in place of where the player left off.
  useEffect(()=>{if(!opening){setLate(false);return}const t=window.setTimeout(()=>setLate(true),10000);return()=>window.clearTimeout(t)},[opening]);
@@ -364,6 +366,7 @@ function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{b
   <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
   <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All '+MISSIONS.length+' missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
   {opening&&!returning&&<p role="status">{late?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
+  {startsAt&&<p data-testid="earth-start-at">This link starts you at: {startsAt}.</p>}
   {opened.damaged&&<p role="status">The save on this device was damaged and had no earlier copy, so this is a fresh start.</p>}
   {opened.recovered&&<p role="status">Your last save was damaged, so the one before it was restored.</p>}
   {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and {kept?'unfinished steps. Finished missions stay on your account':'missions here'}.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
@@ -383,12 +386,12 @@ function Journal({earth,follow,answer,wait}:{wait:(until:number)=>void;earth:Ear
 }
 
 function MapSheet({ground,earth,at,yaw,goal,travel,fly}:{ground:Ground;earth:Earth;at:{x:number;z:number};yaw:number;goal:{x:number;z:number;label:string}|null;travel:(x:number,z:number,name:string,to?:{x:number;z:number})=>void;fly:()=>void}){
- const w=ground.world,places=[{id:'village',label:'Lemuria Village',x:14,z:-21,to:{x:0,z:0}},{id:'garden',label:'Garden',x:w.grounds.garden.x,z:w.grounds.garden.z+9,to:w.grounds.garden},{id:'sanctuary',label:'Your sanctuary: '+earth.plot.name,x:w.grounds.sanctuary.x,z:w.grounds.sanctuary.z+10,to:w.grounds.sanctuary}],areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
+ const w=ground.world,spots=startSpots(w),places=spots.filter(p=>p.kind==='place').map(p=>p.id==='sanctuary'?{...p,label:p.label+': '+earth.plot.name}:p),areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
  const pins:Pin[]=[...areas.map(a=>({id:a.id,x:a.x,z:a.z,label:a.name,kind:earth.areas.includes(a.id)?'found' as const:'area' as const})),{id:'village',x:0,z:0,label:'Lemuria Village',kind:'place'},...(goal?[{id:'goal',x:goal.x,z:goal.z,label:goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}];
  return<><EarthMap ground={ground} pins={pins} yaw={yaw}/><p className="earth-dim">North is up. Contours every 40 m. {STATUS}. {w.credit}.</p>
   <button type="button" onClick={fly}>Fly over the land</button>
   <h3>Travel</h3><ul className="earth-list">{places.map(p=><li key={p.id}><span>{p.label}</span><button type="button" onClick={()=>travel(p.x,p.z,p.label,p.to)}>Go<span className="sr-only"> to {p.label}</span></button></li>)}
-  {areas.map(a=>{const known=earth.areas.includes(a.id);return<li key={a.id}><span>{a.name}<small>Proposed {a.type} area · {distance(at,a)} {cardinal(bearing(at,a)??0)}</small></span>{known?<button type="button" onClick={()=>travel(a.x+5,a.z+5,a.name,a)}>Go<span className="sr-only"> to {a.name}</span></button>:<small>Walk there first</small>}</li>})}</ul></>;
+  {areas.map(a=>{const known=earth.areas.includes(a.id);return<li key={a.id}><span>{a.name}<small>Proposed {a.type} area · {distance(at,a)} {cardinal(bearing(at,a)??0)}</small></span>{known?<button type="button" onClick={()=>{const s=spots.find(q=>q.id===a.id)!;travel(s.x,s.z,a.name,a)}}>Go<span className="sr-only"> to {a.name}</span></button>:<small>Walk there first</small>}</li>})}</ul></>;
 }
 
 function Pack({setPlot,say,earth,change,did,seed,setSeed,pick,setPick}:{setPlot:(p:Plot)=>void;say:(t:string)=>void;earth:Earth;change:(f:(e:Earth)=>Earth)=>void;did:(d:Doing)=>void;seed:SpeciesId;setSeed:(s:SpeciesId)=>void;pick:PieceId;setPick:(p:PieceId)=>void}){

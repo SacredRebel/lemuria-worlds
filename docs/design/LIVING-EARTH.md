@@ -18,7 +18,7 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 | Wildlife and sound | `wildlife.ts`, `Wildlife.tsx`, `sound.ts` | Nine Californian kinds with habitats and hours; a richer community brings more. Sound is made in the browser; no recordings |
 | Community projects | `civic.ts`, `CivicThings.tsx`, `Community.tsx` | Water, energy, food, housing, learning, making, wildlife. Eleven projects in three stages, three standing choices, why each store moves. **A teaching model with invented numbers** |
 | Film | `director.ts`, `Cinema.tsx` | Camera keys, lens, time of day, pictures, video, shot files. `?film=1` opens a frame-exact hook on localhost only |
-| Links | `?place=<building id>` | Arrives in front of that building; anything not in the land file is ignored |
+| Links | `start-spots.ts` | `?at=<place id>` (or `?place=`) starts at a building, area, community project, the village, garden or sanctuary, once; anything else is ignored |
 | Missions | `missions.ts` | 25, each step proved by something the player did |
 | Higher Self | `guide.ts` | Optional written tips, always labelled "AI-written guidance". No model is called and nothing is sent |
 | Save | `save.ts` | `lemuria:living-earth:v1:<guest or account>` with the previous copy kept; checked backup files; one tab at a time writes |

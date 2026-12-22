@@ -2,6 +2,20 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L64 start spots on `worlds/L64-start-spots-on-genesis` (no PR opened): `/worlds/living-earth?at=<place id>` (Worlds lane → Paul, Genesis, L64-B)
+- **Built on** `worlds/L64-genesis` @ `d0f08ff`; merge Genesis first. **Replaces** `worlds/L64-living-earth-start-spots`, which was built on `main`: do not merge that one.
+- **What:** Genesis's `?place=<building id>` now also reaches areas, community projects, the village, the garden and the sanctuary. `?at=` is the name Paul asked for; `?place=` means the same, so existing links keep working. The start card names the place. Unknown, repeated or missing ids start the game as before.
+- **Place ids (74):**
+  - Places: `village`, `garden`, `sanctuary`.
+  - Buildings (42): the map's own record ids, such as `b003`, and `s-l63-sg-01` for Octave Hearth House. Readable names: `farm-stand`, `visitor-centre`, `octave-hearth`. The rest are `buildings` in the generated `worlds/living-earth/world.json`. 32 of them are concept placements awaiting Paul's approval, so their links stop working if a building is taken off the land.
+  - Community projects (12): `commons`, `open-kitchen`, `rain-tanks`, `solar-roof`, `battery`, `seed-library`, `makers`, `earth-home`, `reed-bed`, `food-forest`, `hedgerow`, `creek`.
+  - Areas (17): `area-a` to `area-r`, by territory letter. There is no `area-g`: the game leaves it out. `area-l` is the village.
+- **Changed for existing `?place=` links:** the player now arrives 5 m from the building's front instead of 9 m. At 9 m, 13 of the 42 stood on a bank steeper than 15° (up to 37°); now all are on gentle ground. The parameter is removed once play starts, so a reload keeps the player's own position.
+- **Fixed on the way (Genesis):** the Map's Travel point for `area-e`, `area-h` and `area-o` was inside the Retreat hall, the Market farm barn and the Swim and boathouse. Map travel and links now share one list that picks a clear side of the marker.
+- **Good to know:** starting at an area counts as reaching it. It opens map travel there and can complete that mission step.
+- **Tested here:** `tests/living-earth-links.test.ts`, run with a small stand-in for Vitest, including all 74 places on the real generated land (inside the map, clear of every building, gentle ground).
+- **Not run here (no packages in this container):** full typecheck, the full Vitest suite, build and browser check. This branch is added to the CI push list, and `living-earth-check.mjs` has a new step for the link.
+
 ## 2026-12-22 — L64 Genesis release candidate on `worlds/L64-genesis` (no PR opened): the campaign, 42 buildings on the land, a living climate, a simulated community, film (Worlds lane → Paul, L01, L02)
 - **Built on** `main` @ `5f40b09`, plus the check fixes on `worlds/L63-release-candidate` (`4589f02`). Nothing was merged or deployed.
 - **Two releases went out untested:** the merge `23f6fe8` left `ci.yml` unreadable, so `6cc95b9` and `12cf94b` reached production without CI. `5f40b09` repaired it.
