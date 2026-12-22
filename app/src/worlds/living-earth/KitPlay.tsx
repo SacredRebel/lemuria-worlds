@@ -84,6 +84,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const rb=useRef<RapierRigidBody>(null),face=useRef<Group>(null),controls=useRef<CameraControls>(null),body=useRef<Group>(null);
  const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0);
  // `kinematic`: the capsule is a kinematic body that Mark's walk carries along (indoors, or on slow frames); else physics moves it.
+ const shown=useRef<Shown>('third');// the view drawn now, read by Fade
  const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false);
  const [,wake]=useState(0);
  const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
@@ -188,7 +189,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const mo=motion.current;mo.x=b.x;mo.y=b.y;mo.z=b.z;mo.yaw=b.yaw;mo.speed=paused?0:b.grounded?speed:Math.min(speed,1);prev.current=b;
 
   // Camera
-  const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),view:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;let filmHour:number|null=null;if(view!=='free')s.free=null;
+  const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),view:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;shown.current=view;let filmHour:number|null=null;if(view!=='free')s.free=null;
   const c=controls.current,cam=camera as PerspectiveCamera,low=s.crouch?.5:0;let fov=62;
   if(c)c.enabled=walking(view);
   if(walking(view)&&c){

@@ -65,7 +65,7 @@ import {GardenView,Goal,Markers,Meet,PeerView,PlotView,SharedBeds} from './Thing
 import {Village} from './Buildings';
 import {Rain,Sky} from './Sky';
 import {Wildlife} from './Wildlife.tsx';
-import {Waters} from './Water';
+import {Waters} from './Water.tsx';
 import {depthAt,toShore} from './water';
 import {FISH,type FishId} from './fish';
 import {LIGHT_LIFE,RICH_LIFE,WILDLIFE,type AnimalId} from './wildlife';
