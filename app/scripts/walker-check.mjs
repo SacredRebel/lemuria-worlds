@@ -39,4 +39,26 @@ async function at(fps){
  }catch(e){failed=1;out.push('FAIL '+fps+' fps: '+String(e.message).split('\n')[0])}finally{await browser.close()}
  console.log(out.join('\n'));
 }
-await Promise.all(rates.map(at));server.close();process.exit(failed);
+/** The lake at a full frame rate, where the physics walker carries the player on land: wade, slow down, float, come out running. */
+async function lake(fps){
+ const out=[],say=(ok,name,more)=>{if(!ok)failed=1;out.push((ok?'ok   ':'FAIL ')+fps+' fps, lake: '+name+' ('+more+')')},level=JSON.parse(readFileSync(join(dist,'worlds/living-earth/world.json'),'utf8')).waters[0].level;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ try{
+  const c=await browser.newContext({viewport:{width:480,height:320},deviceScaleFactor:1});await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
+  await c.addInitScript(fps=>{const raf=window.requestAnimationFrame.bind(window);let t=performance.now(),frame=-1;performance.now=()=>t;window.requestAnimationFrame=f=>raf(real=>{if(real!==frame){frame=real;t+=1000/fps}f(t)})},fps);
+  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(120000);
+  await p.goto('http://localhost:'+server.address().port+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Start Game',exact:true}).click();
+  await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,{timeout:120000});
+  await p.keyboard.press('KeyM');await p.getByRole('dialog',{name:'Map'}).getByRole('button',{name:'Go to The Lake'}).first().click();await p.waitForFunction(()=>window.__livingEarth.arrived&&window.__earthWater?.drawn);
+  const run=s=>p.evaluate(({n})=>new Promise(done=>{const seen=[];let k=0;const f=()=>{const s=window.__livingEarth,w=window.__earthWater;seen.push({y:s.y,speed:s.speed,carried:s.carried,depth:w.depth,wading:w.wading});if(++k>=n)done(seen);else requestAnimationFrame(f)};requestAnimationFrame(f)}),{n:Math.ceil(s*fps)});
+  let l=await run(3);say(l.at(-1).carried===false,'the physics walker has the player on the bank',l.at(-1).wading);
+  await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');l=await run(22);
+  // A few frames to slow down in, then nobody runs through water.
+  const wet=l.filter((q,i)=>q.wading!=='dry'&&l[Math.max(0,i-20)].wading!=='dry');say(wet.length>60&&Math.max(...wet.map(q=>q.speed))<2.6,'no running in the water',wet.length+' wet frames, fastest '+Math.max(0,...wet.map(q=>q.speed)).toFixed(1)+' m/s');
+  const deep=l.filter(q=>q.wading==='swim');say(deep.length>30&&Math.min(...deep.map(q=>q.y))>level-1.24-.15,'floats at the shoulders',deep.length?'lowest feet '+(level-Math.min(...deep.map(q=>q.y))).toFixed(2)+' m under':'never swam');
+  await p.keyboard.up('KeyW');await p.keyboard.down('KeyS');l=await run(26);await p.keyboard.up('KeyS');await p.keyboard.up('ShiftLeft');say(l.at(-1).wading==='dry'&&l.at(-1).speed>4,'comes out and runs again',l.at(-1).wading+' at '+l.at(-1).speed.toFixed(1)+' m/s');
+  say(!errors.length,'no page errors',errors[0]??'none');
+ }catch(e){failed=1;out.push('FAIL '+fps+' fps, lake: '+String(e.message).split('\n')[0])}finally{await browser.close()}
+ console.log(out.join('\n'));
+}
+await Promise.all([...rates.map(at),...(rates.includes(60)?[lake(60)]:[])]);server.close();process.exit(failed);

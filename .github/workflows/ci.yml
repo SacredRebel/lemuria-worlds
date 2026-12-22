@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
-    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-founding-estates', 'worlds/L65-oak-sanctuary', 'worlds/L65-XR-living-nature']
+    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-founding-estates', 'worlds/L65-oak-sanctuary', 'worlds/L65-XR-living-nature', 'worlds/L65-XR-living-vr']
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,6 +62,11 @@ jobs:
       - name: Living Earth gameplay (desktop + 390 px touch + gamepad + two tabs)
         if: matrix.part == 'land'
         run: node scripts/living-earth-check.mjs
+      # The same walker with the page's clock driven by its frames: 60 frames a second is 60 here too, so the physics
+      # walker is tested as a real computer runs it (a slow runner only ever uses the land walker). Includes the lake.
+      - name: Living Earth walker at 60 and 8 frames a second, on land and in the lake
+        if: "!cancelled() && matrix.part == 'land'"
+        run: node scripts/walker-check.mjs 60 8
       # V29: all ten residences chosen, entered and toured room by room (stairs included) in the real renderer.
       - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
         if: matrix.part == 'homes'

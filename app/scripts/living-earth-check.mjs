@@ -46,7 +46,8 @@ async function begin(p,name='Start Game'){await p.getByRole('button',{name,exact
 /** Steers with real mouse drags and walks with a real key until within `near` metres. */
 async function walk(p,[x,z],near=.6,ms=40000){
  const end=Date.now()+ms*slow,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false,best=1e9,stuck=0;
- try{for(;;){const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps)))return s;// never finer than one frame of walking
+ try{for(;;){const next=p.getByTestId('earth-next').getByRole('button').first();if(await next.count())await next.click().catch(()=>{});// a finished mission's card is put away, as a player would
+  const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps)))return s;// never finer than one frame of walking
   if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} (${d.toFixed(1)} m away) in ${s.room??'the open'}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want)),px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));
   if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p,2);if(d<1.6&&Math.abs(off)>.3)continue}

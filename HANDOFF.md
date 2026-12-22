@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — `worlds/L65-XR-living-vr` (from `main` 28ff8f0, no PR opened, not merged): the red checks on `main`, and Living Earth in VR (Worlds lane → Paul, Mark, Lane 4)
+
+- **Why `main` 28ff8f0 was red**, and what changed here:
+  - *The lake (a real fault for players):* the lake's water rules were only in `Play.tsx`. On any computer fast enough for the physics walker (`KitPlay.tsx`), people ran along the bottom. The land walker now carries them in the water, as it does indoors, and the camera stays above the surface.
+  - *The "Mission complete" card (a real fault):* it lay over the middle of the view and swallowed the drag that turns the camera. Drags now pass through it; its buttons still work.
+  - *Account, portal, phone-input, founder and Start Game checks:* they expected a new game to open in the Sanctuary. Since brief 160 it opens in Living Earth. The checks now choose the Sanctuary first, as a player would. Nothing they assert about the journey was removed; the two lines that named the default now name Living Earth.
+- **VR in Living Earth:** side menu → Enter VR. Same land, place, missions, saves and buildings (`xr-walk.ts`, `XRPlay.tsx`). The session is the shared `WorldXR`. Rules and limits: `docs/design/LIVING-EARTH.md`.
+- **New checks:** `tests/living-earth-vr.test.ts`; a Living Earth scenario in `xr-browser-check.mjs`; `walker-check.mjs` now also walks the lake at 60 frames a second and runs in CI.
+- **Not done:** no real headset, controller or hand has been used, and no frame rate has been measured on one. No AR in Living Earth yet.
+- **Undo:** VR is the `Enter VR` button and the `earth-vr` block in `LivingEarth.tsx`; without them nothing else loads `XRPlay.tsx`.
+
 ## 2026-12-22 — Integration on `worlds/integrate-L64-L67` (from `main` 75f39a3, no PR opened): Mark's seven newer branches merged (Lane 4 → Mark, architect)
 
 - Merged: L64-genesis, L65-candidate (with L65-CC-integration), L65-oak-sanctuary (with L65-founding-estates), L65-XR-living-nature, L67-wave-gesture. Both sides kept everywhere except where they were the same fix twice:

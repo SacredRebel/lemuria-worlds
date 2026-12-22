@@ -62,6 +62,8 @@ try {
   await step('computer: signed in, new game, account checked', async () => { pc = await device('computer', A, {width: 1280, height: 800}); await pc.state('idle'); });
   await step('computer: play, and the journey reaches the account', async () => {
     await pc.page.getByText('Having trouble? Use a simple character').click(); await pc.page.getByRole('button', {name: 'Use lightweight character'}).click();
+    // New games open in Living Earth by default; this step follows the Sanctuary journey, so it is chosen like a player would.
+    await pc.page.getByText('Choose another place').click(); await pc.page.getByRole('radio', {name: /Central Lemurian Sanctuary/}).check();
     await pc.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Start Game', exact: true}).click(); await pc.page.locator('[aria-label="Portal position"]').first().waitFor({state: 'attached', timeout: 60000});
     for (let i = 0; i < 8 && !(await pc.journey(A))?.moved; i++) { await pc.page.keyboard.press('ArrowUp'); await pc.page.waitForTimeout(400); }
     assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');

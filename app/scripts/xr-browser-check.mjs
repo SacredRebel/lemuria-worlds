@@ -340,6 +340,66 @@ await scenario('VR teleport and portal travel return to browser gameplay (seven 
   assert.equal(await page.getByRole('button', {name: 'Exit immersive mode'}).count(), 0);
 }, {route: '/worlds'});
 
+// L65-XR: the open land itself in a headset. Same place, same save and the game's own ground, not a separate scene.
+await scenario('Living Earth: enter VR where you stand, teleport, turn, step, use, exit and return', async (page) => {
+  const st = () => page.evaluate(() => { const s = window.__livingEarth; return {x: s.x, y: s.y, z: s.z, yaw: s.yaw, frames: s.frames, moved: s.moved, arrived: s.arrived}; });
+  const vr = () => page.evaluate(() => window.__earthVR);
+  const until = (f, arg, timeout = 120000) => page.waitForFunction(f, arg, {timeout, polling: 100});
+  const drawn = async (n = 4) => { const f = (await st()).frames; await until((k) => window.__livingEarth?.frames >= k, f + n); };
+  const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const start = async () => {
+    await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await enter(page, 'VR preview');
+    await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived); await drawn(3);
+  };
+  await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 120000});
+  await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 3);
+  // The closed panel must not count as an open dialog: the keys still work before VR is ever used.
+  await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await xrButton(page, 'VR preview').click(); await page.keyboard.press('Escape');
+  await page.keyboard.down('KeyS'); await until(() => window.__livingEarth.speed > 1); await page.keyboard.up('KeyS'); await until(() => window.__livingEarth.speed < .1);
+  await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await page.getByRole('button', {name: 'Cancel', exact: true}).click(); await page.keyboard.press('Escape');
+  const before = await st();
+  await start();
+  const a = await st(), v = await vr();
+  assert.ok(far(a, before) < .5, 'VR starts where the player stood: ' + far(a, before).toFixed(2) + ' m away');
+  assert.ok(Math.abs(v.head.y - a.y - 1.6) < .05, 'eyes 1.6 m over the ground: ' + (v.head.y - a.y).toFixed(2));
+  assert.ok(Math.hypot(v.camera.x - v.head.x, v.camera.y - v.head.y, v.camera.z - v.head.z) < .2, 'three.js draws from the head: ' + JSON.stringify(v));
+  assert.ok(Math.abs(Math.atan2(Math.sin(a.yaw - before.yaw), Math.cos(a.yaw - before.yaw))) < .05, 'faces the way the player faced');
+  // Teleport along the ground, in whichever direction is open.
+  await page.evaluate(() => window.__xr.setInputs([{handedness: 'right', origin: {x: .2, y: 1.2, z: 0}, dir: {x: 0, y: -.35, z: -1}, axes: [0, 0, 0, 0], buttons: [false, false, false, false, false, false]}]));
+  let hop = 0;
+  for (const deg of [0, 45, -45, 90, -90, 135, -135, 180]) {
+    const r = deg * Math.PI / 180; await page.evaluate((d) => window.__xr.updateInput(0, {dir: d}), {x: Math.sin(r), y: -.35, z: -Math.cos(r)}); await drawn();
+    if ((await vr()).aim !== 'ok') continue;
+    const p = await st(); await page.evaluate(() => window.__xr.select(0)); await drawn(); hop = far(await st(), p); break;
+  }
+  const b = await st(), w = await vr();
+  assert.ok(hop > 1.5 && hop < 13, 'a teleport moves the player: ' + hop.toFixed(2) + ' m'); assert.equal(w.teleports, 1);
+  assert.ok(Math.abs(w.head.y - b.y - 1.6) < .05, 'still 1.6 m over the ground after it');
+  await page.screenshot({path: join(out, 'xr-living-earth-desktop.png')});
+  // One flick turns 30 degrees to the right about the head and moves nobody.
+  await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, .95, 0]})); await drawn(); await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, 0, 0]})); await drawn();
+  const c = await st(), turn = Math.atan2(Math.sin(b.yaw - c.yaw), Math.cos(b.yaw - c.yaw)) * 180 / Math.PI;
+  assert.ok(Math.abs(turn - 30) < 1, 'turns 30 degrees right: ' + turn.toFixed(1)); assert.ok(far(b, c) < .05, 'the turn moves nobody');
+  // Half a metre in the real room is half a metre on the land.
+  await page.evaluate(() => window.__xr.setHead({x: .3, z: .4})); await drawn(); const d = await st();
+  assert.ok(Math.abs(far(c, d) - .5) < .12, 'a real step is a step: ' + far(c, d).toFixed(2) + ' m');
+  // A uses what is in reach; so does a pinch or trigger that points away from the ground.
+  await page.evaluate(() => window.__xr.updateInput(0, {buttons: [false, false, false, false, true, false]})); await drawn(); await page.evaluate(() => window.__xr.updateInput(0, {buttons: [false, false, false, false, false, false], dir: {x: 0, y: 1, z: -.05}, origin: {x: 0, y: 1.2, z: 0}})); await drawn();
+  assert.equal((await vr()).used, 1, 'A uses once per press');
+  // Lost tracking pauses the walk and brings the player back to the same spot.
+  await page.evaluate(() => window.__xr.setTracking('lost')); await drawn(); await page.evaluate(() => { window.__xr.setHead({x: 2.6, z: -2.2}); window.__xr.setTracking('tracked'); }); await until(() => window.__earthVR.tracked); await drawn();
+  assert.ok(far(d, await st()) < .05, 'tracking loss never moves the player');
+  await exitXR(page);
+  await until(() => window.__earthVR === undefined && window.__livingEarth?.arrived); await drawn(6);
+  const e = await st(); assert.ok(far(e, d) < .6, 'back on the screen where VR ended: ' + far(e, d).toFixed(2) + ' m');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).where); assert.ok(far(kept, d) < .6, 'the place is saved');
+  await page.keyboard.down('KeyS'); await until((m) => window.__livingEarth.moved > m + .5, e.moved); await page.keyboard.up('KeyS');
+  // A second session starts clean, with nothing left over from the first one's floor.
+  await start(); const f = await st(), g = await vr(); assert.ok(Math.hypot(g.camera.x - f.x, g.camera.z - f.z) < .3 && Math.abs(g.camera.y - f.y - 1.6) < .2, 'the second visit draws from the player: ' + JSON.stringify({g, f})); await exitXR(page);
+  const l = await log(page); assert.equal(l.sessions, 2); assert.equal(l.ended, 2);
+  assert.deepEqual(l.requests[0].init, {requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'], domOverlay: false});
+}, {route: '/worlds/living-earth', width: 1024, height: 600});
+
 await browser.close(); server.close();
 writeFileSync(join(out, 'xr-results.json'), JSON.stringify({base, results}, null, 2));
 const failed = results.filter((r) => !r.ok);
