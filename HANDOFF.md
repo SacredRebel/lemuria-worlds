@@ -13,6 +13,31 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - *Touch:* ecctrl's unused camera no longer listens on the canvas.
   - *Checks:* `npm run check:walker` tests chosen frame rates and gives the same result on any machine. `living-earth-check.mjs` and `live/journey-check.mjs` now use the new keys and views.
 
+## 2026-12-22 — Brief 160 round 4 on `worlds/one-game-160c` (no PR opened): "Explore the village" opens Living Earth; the phone's first five minutes polished (Lane 4 → Mark, architect)
+- **In one line:** front page → Start Game → character → Start → the first mission was played on a 390 px phone and filmed. In the game, no buttons overlap, no text is under 12 px and no tap lands on something covering it.
+- **Explore the village** (front page) now opens `/worlds/living-earth?place=village` and the Start button lands at the Lemuria Village stop (14, −21). The Sanctuary is still on the Start card under "Choose another place" and in the top bar. "Recommended first" now sits on Living Earth, the default start.
+- **Phone game screen** (`living-earth.css`, phone rules only, plus `.earth-start a`):
+  - The proposal and save lines are 12 px on a dark backdrop; they were 11 px straight over the sky.
+  - The mission card and the Higher Self tip are 14 px, their small lines 12 px. The mission card sits below the status lines.
+  - The side menu stops above Jump, Crouch and Sprint (it had overlapped Sprint) and scrolls on short phones.
+  - A "Done … Discovered …" message hides the tip while it shows; the two used to print over each other.
+  - The "Change hair, colours and more" link is 44 px tall.
+- **For Mark / Playground:** the character picker frames Playground, whose CSP allows only `lemuria-worlds.vercel.app`, so it shows blank on any other domain, including localhost and previews. The "Not showing? Open on Playground" link covers that.
+
+## 2026-12-22 — Brief 160 round 3 on `worlds/one-game-160b` (no PR opened): the yard sign on phones, villagers keep apart, the front door opens Living Earth (Lane 4 → Mark, architect)
+- **In one line:** the A-to-Z run (front page → Start Game → Living Earth → village → map to each of the 7 worlds → back to Lemuria Village) now passes on laptop and phone with no page errors and 16–17 ms a frame, filmed.
+- **Front door:** a new player's Start Game card now suggests Living Earth (`suggestedDestination` in `src/game/start-game.ts`) instead of the Central Sanctuary, as brief 160 asks; the Sanctuary is still one choice under "Choose another place", and returning players still go back to where they last went.
+- **Villagers** (`kit/Life.tsx`): Reynolds separation plus steering. A walker bends around other villagers, animals and the player, steps to the right when meeting head-on, and never leaves the walkable ground (it keeps to its path if a side step would). Someone standing still is nudged aside when the player walks into them. Tests: `tests/living-earth-life-steer.test.ts`. In the browser, the closest two bodies over 40 s came to 2.1 m apart and the player never came closer than 3.4 m.
+- **Concept yard sign:** it is lower and stands at the yard's front row, so on phones it no longer covers the mission card.
+- **Wave clip: not changed, for lack of a source.** No free source with a known licence has a wave. Checked: Quaternius UAL 1 and 2 (every clip), the Quaternius 2017 and 2019 animated men and women, and the RPM animation library (785 files). The RPM hand-raised expression stays as the stand-in. Mark: if you have a wave clip you made, PLAN.wave in `scripts/assets/build-motion-kit.mjs` is the one line to point at it.
+
+## 2026-12-22 — Brief 160 round 2 on `worlds/one-game-160` (no PR opened): every one of Mark's models is on the land; one sound control (Lane 4 → Mark, architect)
+- **In one line:** Living Earth now shows the 9 drawn models Genesis had no box for (a concept yard) and the 7 concept worlds (each in its own level clearing), with map stops; the side sound button now mutes and restores the Settings sound slider.
+- **Mark's Genesis rules are untouched:** `buildings` and `notPlaced` in world.json are as Genesis writes them. Two new keys sit beside them: `yard` (the notPlaced drawn models laid out together, district "Concept yard", basis concept) and `worlds` (a level clearing per Seven Worlds id). `readWorld` adds `yard` to `buildings` in memory only, so walk-in, LOD and pads work as for any building. A test checks that the yard holds exactly the notPlaced models and that every clearing is level and clear of buildings.
+- **The worlds** (`ConceptWorlds.tsx`, lazy): base + detail + landmark models of the Seven Worlds page, loaded within 420 m and let go past 520 m, their own far hills trimmed past 44 m so the land's ground shows instead, colliders from `seven-worlds.v1.json`. Sign: "Concept world · a story place, not part of the land plan".
+- **Sound:** `kit/Sound.tsx` no longer has its own mute or its own wind and birds; its level is `comfort.volume` (Settings → Sound, saved). The side button sets it to 0 and back. Mark's soundscape (`sound.ts`) leaves its footstep thud out while the kit's recorded steps are loaded (`ownSteps`), so steps are not heard twice.
+- **For Mark:** if Genesis later finds a real box for a yard model, it leaves the yard by itself (the yard is built from `notPlaced`). sanctuary-kit's 11 parts are the parts the Lemurian Sanctuary world is built from; they show inside that world and are not placed twice.
+
 ## 2026-12-21 — Brief 161 on `worlds/game-kits` (no PR opened): the walker, camera and moves now come from ready-made kits (Lane 4 → Paul, Mark, architect)
 - **In one line:** swapped the home-made walker for ecctrl + Rapier + the RPM clips; same save format.
 - **What changed:**

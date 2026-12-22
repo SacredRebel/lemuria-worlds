@@ -39,7 +39,9 @@ async function open(context,errors,tag){
  await context.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));const p=await context.newPage();p.setDefaultTimeout(30000*slow);
  p.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,240))});return p;
 }
-async function begin(p,name='Start Game'){await p.getByRole('button',{name,exact:true}).click({timeout:45000*slow});await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.view!=='flyover'&&window.__livingEarth.houses>=3,null,45000)}// not the buildings the start card's tour flew past
+async function begin(p,name='Start Game'){await p.getByRole('button',{name,exact:true}).click({timeout:45000*slow});
+ // The start card's tour lets go of the buildings it flew past just after the start: wait until those near the player have stayed a second.
+ await until(p,()=>{const s=window.__livingEarth,n=s?.arrived&&s.view!=='flyover'?s.houses:0,w=window.__near??={n:0,at:0};if(n!==w.n){w.n=n;w.at=performance.now()}return n>=3&&performance.now()-w.at>1000},null,45000)}
 /** Steers with real mouse drags and walks with a real key until within `near` metres. */
 async function walk(p,[x,z],near=.6,ms=40000){
  const end=Date.now()+ms*slow,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false,best=1e9,stuck=0;

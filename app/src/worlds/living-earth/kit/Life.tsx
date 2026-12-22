@@ -42,6 +42,19 @@ const rand=(a:number,b:number)=>a+Math.random()*(b-a);
 const turn=(from:number,to:number,k:number)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k;
 function play(a:Agent,name:keyof Agent['acts']){const next=a.acts[name]??a.acts.idle;if(!next||next===a.now)return;next.reset().setEffectiveWeight(1).fadeIn(.35).play();a.now?.fadeOut(.35);a.now=next}
 const clipName=(a:Agent)=>a.now?.getClip().name??'';
+/** Body radius for keeping apart: a person, else the animal's size. */
+const radius=(a:Agent)=>a.kind==='human'?.4:Math.max(.35,(a.root.userData.h as number??1)*.45);
+/** Reynolds separation: a push away from every body nearer than both radii plus `gap`, strongest when touching. */
+export function separation(x:number,z:number,r:number,others:readonly{x:number;z:number;r:number}[],gap=1){
+ let px=0,pz=0;for(const o of others){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),reach=r+o.r+gap;if(d>=reach||d<1e-6)continue;const w=(reach-d)/reach;px+=dx/d*w;pz+=dz/d*w}
+ return{x:px,z:pz};
+}
+/** The heading to walk: towards the waypoint, bent away from neighbours; head-on, it steps to the right instead of stalling. */
+export function steer(dx:number,dz:number,push:{x:number;z:number}){
+ const len=Math.hypot(dx,dz)||1,ux=dx/len,uz=dz/len,m=Math.hypot(push.x,push.z);if(m<1e-6)return{x:ux,z:uz};
+ let vx=ux+push.x*1.6,vz=uz+push.z*1.6;if((push.x*ux+push.z*uz)/m<-.7){vx+=-uz*m;vz+=ux*m}// right of the path
+ const l=Math.hypot(vx,vz);return l<1e-6?{x:-uz,z:ux}:{x:vx/l,z:vz/l};
+}
 
 async function loadHuman(id:HumanId):Promise<GLTF>{
  const file=id==='aarav'||id==='ananya'?await downloadStockAvatar(id):await fetchLook(id);
@@ -60,7 +73,7 @@ function fitted(scene:Object3D,height:number,shadow:boolean){
 
 export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
  const camera=useThree(s=>s.camera),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',tris:0,groups:0,pois:0,agents:[]});
- const nav=useRef<{pf:Pathfinding;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()});
+ const nav=useRef<{pf:Pathfinding;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
 
  useEffect(()=>{
   let live=true,quietSince=0,lastHouses=-1,timer=0;const L=life.current,owned:GLTF[]=[];
@@ -78,6 +91,7 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
    for(const s of solids.current(x,z))if(Math.hypot(s.x-x,s.z-z)<s.r+.6)return true;
    return false;
   };
+  free.current=(x,z)=>Math.abs(x-CENTRE.x)<HALF&&Math.abs(z-CENTRE.z)<HALF&&!blocked(x,z);
   const build=()=>{
    const t0=performance.now(),geo=navGeometry({cx:CENTRE.x,cz:CENTRE.z,half:HALF,cell:CELL,height:(x,z)=>ground.height(x,z),blocked});
    const pf=new Pathfinding(),zone=Pathfinding.createZone(geo);pf.setZoneData(ZONE,zone);
@@ -101,7 +115,7 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
    const kinds=new Map<Species,Promise<GLTF>>();for(const s of cast.animals)if(!kinds.has(s))kinds.set(s,new GLTFLoader().loadAsync('/assets/life/'+s+'.glb'));
    for(const[i,s]of cast.animals.entries()){
     const gltf=await kinds.get(s)!;if(!live)return;if(!owned.includes(gltf))owned.push(gltf);
-    const sp=SPECIES[s],{root,inner}=fitted(gltf.scene,sp.h*rand(.92,1.06),shadow),mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
+    const sp=SPECIES[s],{root,inner}=fitted(gltf.scene,sp.h*rand(.92,1.06),shadow);root.userData.h=sp.h;const mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
     const acts={idle:clip('Idle'),idle2:clip('Idle_2'),walk:clip('Walk'),eat:clip('Eating')};if(acts.walk)acts.walk.timeScale=sp.speed/sp.pace;
     // the dog keeps to the village square; the grazing animals to the open ground round the garden
     add('animal',root,mixer,acts,sp.speed,s==='shibainu'?CENTRE:{x:garden.x+(i%2?18:-14),z:garden.z+(i%3)*6},s==='shibainu'?35:22);
@@ -139,6 +153,8 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
  useFrame((_,raw)=>{
   const L=life.current,n=nav.current;if(!n||!L.agents.length)return;
   const dt=Math.min(raw,.1),p=sim.current.walker.body,{a:from,b:to}=tmp.current;
+  // who is near whom this frame: the visible bodies and the player
+  const bodies=L.agents.map(a=>({x:a.x,z:a.z,r:radius(a),a}));bodies.push({x:p.x,z:p.z,r:.45,a:null as unknown as Agent});
   for(const a of L.agents){
    const d=Math.hypot(a.x-p.x,a.z-p.z),seen=d<NEAR;if(seen!==a.near){a.near=seen;a.root.visible=seen}if(!seen)continue;
    a.waved-=dt;
@@ -147,10 +163,15 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
     if(a.kind==='human'&&d<1.8&&a.waved<0){a.state='pause';a.wait=rand(2,3.5);a.face=Math.atan2(p.x-a.x,p.z-a.z);a.waved=20;play(a,'wave')}
     else{
      const t=a.path[a.at],dx=t.x-a.x,dz=t.z-a.z,len=Math.hypot(dx,dz),step=a.speed*dt;
-     if(len<=step){a.x=t.x;a.z=t.z;if(++a.at>=a.path.length)arrive(a,L.agents,p)}else{a.x+=dx/len*step;a.z+=dz/len*step}
-     if(len>.01)a.yaw=turn(a.yaw,Math.atan2(dx,dz),1-Math.exp(-8*dt));
+     const push=separation(a.x,a.z,radius(a),bodies.filter(b=>b.a!==a),1.2),h=steer(dx,dz,push);
+     if(len<=step){a.x=t.x;a.z=t.z;if(++a.at>=a.path.length)arrive(a,L.agents,p)}
+     else{const nx=a.x+h.x*step,nz=a.z+h.z*step;// a step that would leave the walkable ground keeps to the path
+      if(free.current(nx,nz)){a.x=nx;a.z=nz}else{a.x+=dx/len*step;a.z+=dz/len*step}}
+     if(len>.01)a.yaw=turn(a.yaw,Math.atan2(h.x,h.z),1-Math.exp(-8*dt));
     }
    }else{
+    // standing: step aside a little when someone overlaps (the player walking through, a villager arriving)
+    const push=separation(a.x,a.z,radius(a),bodies.filter(b=>b.a!==a),0);if(push.x||push.z){const nx=a.x+push.x*1.5*dt,nz=a.z+push.z*1.5*dt;if(free.current(nx,nz)){a.x=nx;a.z=nz}}
     a.yaw=turn(a.yaw,a.face,1-Math.exp(-5*dt));a.wait-=dt;
     if(a.wait<=0){
      const goal=a.kind==='human'?n.pois[Math.floor(Math.random()*n.pois.length)]:a.home;
@@ -162,6 +183,7 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
     }
    }
    a.root.position.set(a.x,ground.height(a.x,a.z),a.z);a.root.rotation.y=a.yaw;a.mixer.update(dt);
+   const me=bodies.find(b=>b.a===a);if(me){me.x=a.x;me.z=a.z}
   }
  });
  return<group ref={holder}/>;

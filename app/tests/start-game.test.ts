@@ -13,8 +13,8 @@ describe('L61-07 start game',()=>{
   expect(DESTINATIONS.find(d=>d.id==='black-mountain')!.status).toMatch(/not surveyed.*georeferenced.*acquired.*entitled/);
   expect(DESTINATIONS.every(d=>!/\b(token|wallet|reward|xp)s?\b/i.test(d.summary+d.firstActivity))).toBe(true);
  });
- it('suggests the guided Sanctuary first, then the last destination',()=>{
-  expect(suggestedDestination(null)).toBe('sanctuary');
+ it('suggests Living Earth first, then the last destination',()=>{
+  expect(suggestedDestination(null)).toBe('living-earth');
   expect(suggestedDestination({destination:'village',at:'2026-12-21T10:00:00.000Z'})).toBe('village');
  });
  it('saves and reads the start record per scope, strictly',()=>{

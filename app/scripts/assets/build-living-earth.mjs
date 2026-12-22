@@ -111,13 +111,32 @@ export async function buildLivingEarth({cache, out}) {
     const why = []; if (!free.some((b) => { const w = put(m, b.id, NAMES[m.id] ?? design.name.replace(/ \(.*\)$/, '').replace(/ \d+$/, ''), b.territory, b); why.push(w); return !w; })) drop(m.id, why.join('; '));
   }
 
+  // ---- Showcase (brief 160): what has no honest box still shows, on open level ground that claims no site. ----
+  // The concept yard holds every drawn model the map has no box for; the seven concept worlds each get a level clearing.
+  // Neither is a placement in the plan, and both say so (see `yard[].district` and the client's labels).
+  const sevenWorlds = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/worlds/seven-worlds/data/seven-worlds.v1.json', import.meta.url)), 'utf8')).worlds;
+  const builtOn = [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))];
+  const yardModels = models('drawn').filter((m) => dropped.some((q) => q.model === m.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const size = (m) => ({w: r1(2 * Math.max(-m.core.x0, m.core.x1)), d: r1(2 * Math.max(-m.core.z0, m.core.z1))});
+  const cols = 3, cell = Math.max(...yardModels.map((m) => { const q = size(m); return Math.max(q.w, q.d); }), 10) + 10, rows = Math.ceil(yardModels.length / cols);
+  const shown = [garden, sanctuary];
+  const yardSpot = yardModels.length ? levelSpot({height, footprints: builtOn, near: {x: 0, z: 0}, min: 90, max: 420, clear: 10, radius: Math.hypot(cols, rows) * cell / 2, taken: shown}) : null;
+  if (yardSpot) shown.push(yardSpot);
+  const yard = yardModels.map((m, i) => {
+    const q = size(m), at = {x: r1(yardSpot.x + ((i % cols) - (cols - 1) / 2) * cell), z: r1(yardSpot.z + (Math.floor(i / cols) - (rows - 1) / 2) * cell)};
+    const fit = padFit(height, {...at, yaw: 0, hx: q.w / 2, hz: q.d / 2, y: 0});
+    return {id: 'yard-' + m.id, model: m.id, name: NAMES[m.id] ?? m.name, folder: 'drawn', district: 'Concept yard', basis: 'concept', site: 'yard', ...at, yaw: 0, ...q, pad: yardSpot.pad, blend: Math.round(Math.min(14, Math.max(6, (fit.high - fit.low)))) };
+  });
+  // A world's landmarks reach about 43 m from its middle and its batched hills further: the clearing is its bound and 14 m.
+  const worlds = sevenWorlds.map((v) => { const g = levelSpot({height, footprints: builtOn, near: {x: 0, z: 0}, min: 160, max: 900, clear: 12, radius: v.bound + 14, taken: shown}); shown.push(g); return {id: v.id, title: v.title, ...g}; });
+
   // Where a building now stands on an area's own point, its marker moves to the open ground in front of the door side.
   const inFront = (p) => {
     const o = solid.find((q) => boxesMeet({...p, yaw: q.yaw, core: {x0: -1, x1: 1, z0: -1, z1: 1}}, q)); if (!o) return p;
     const c = Math.cos(o.yaw), n = Math.sin(o.yaw), x = 6, z = o.d / 2 + 6; return {x: r1(o.x + c * x + n * z), z: r1(o.z - n * x + c * z)};
   };
   const channels = twin.streams.map((s) => s.p.map(([x, y]) => [r1(X(x)), r1(Z(y))]));
-  const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [garden, sanctuary, {x: 14, z: -21, r: 7}], channels});
+  const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [...shown, {x: 14, z: -21, r: 7}], channels});
   const world = {
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}},
@@ -127,6 +146,7 @@ export async function buildLivingEarth({cache, out}) {
     tile: {cells: TILE, cols: Math.ceil((grid.width - 1) / TILE), rows: Math.ceil((grid.height - 1) / TILE)},
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
     buildings: placed, notPlaced: dropped,
+    yard, worlds,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
     channels: channels.map((c) => c.flat()), civic,

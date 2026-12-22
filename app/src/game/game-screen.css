@@ -53,6 +53,8 @@
 .game-panel[data-size=side]>header{flex-wrap:wrap}
 .game-panel[data-size=side]>header nav{order:3;width:100%;padding-bottom:6px}
 .game-panel-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+/* a control scrolled into view (keyboard focus, in-page jumps) stops clear of the bottom bar and the top edge */
+.game-screen .dash-portal,.game-panel-body{scroll-padding-block:16px 24px}
 .game-panel-body{color:hsl(var(--foreground));color-scheme:dark}
 .game-panel:not([data-size=side]) .game-panel-body{background:hsl(var(--background))}
 .game-panel:not([data-size=side]) .dash-about{padding:14px 16px 0;text-shadow:none}
