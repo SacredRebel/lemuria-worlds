@@ -11,7 +11,7 @@ const load=():Shot=>{try{return decodeShot(localStorage.getItem(KEEP))??freshSho
 const save=(blob:Blob,name:string)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 const videoType=()=>typeof MediaRecorder==='undefined'?null:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))??null;
 
-export function Cinema({sim,report,canvas,picture,say,close}:{sim:MutableRefObject<Sim>;report:Report;canvas:()=>HTMLCanvasElement|null;picture:()=>Promise<void>|undefined;say:(t:string)=>void;close:()=>void}){
+export function Cinema({sim,report,canvas,picture,say,played,close}:{played:()=>void;sim:MutableRefObject<Sim>;report:Report;canvas:()=>HTMLCanvasElement|null;picture:()=>Promise<void>|undefined;say:(t:string)=>void;close:()=>void}){
  const[shot,setShot]=useState(load),[lens,setLens]=useState(LENS.normal),[sun,setSun]=useState<number|null>(null),[gap,setGap]=useState(4),[bars,setBars]=useState(true),[hidden,setHidden]=useState(false),[recording,setRecording]=useState(false),[msg,setMsg]=useState('');
  const root=useRef<HTMLElement>(null),recorder=useRef<MediaRecorder|null>(null),wrong=problem(shot),end=length(shot),t=report.filmT??0,playing=Boolean(report.filmPlaying),onFilm=report.filmT!==null&&report.filmT!==undefined;
  const video=videoType(),canRecord=Boolean(video)&&typeof HTMLCanvasElement.prototype.captureStream==='function';
@@ -22,6 +22,9 @@ export function Cinema({sim,report,canvas,picture,say,close}:{sim:MutableRefObje
  useEffect(()=>{if(!hidden)return;const on=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();setHidden(false)}};window.addEventListener('keydown',on,true);return()=>window.removeEventListener('keydown',on,true)},[hidden]);
  useEffect(()=>{if(recording&&!playing&&onFilm&&t>=end&&recorder.current?.state==='recording')recorder.current.stop()},[recording,playing,onFilm,t,end]);
 
+ // Only a shot that ran to its last key counts as played; dragging the position does not.
+ const ran=useRef(false),tell=useRef(played);tell.current=played;
+ useEffect(()=>{if(ran.current&&!playing&&onFilm&&t>=end)tell.current();ran.current=playing},[playing,onFilm,t,end]);
  const edit=(e:Edit)=>{setMsg(e.why);if(!e.ok)return;setShot(e.shot);if(sim.current.film)sim.current.film=e.shot.keys.length?{shot:e.shot,t:Math.min(sim.current.film.t,length(e.shot)),playing:false}:null;
   try{if(problem(e.shot))localStorage.removeItem(KEEP);else localStorage.setItem(KEEP,encodeShot(e.shot))}catch{setMsg(e.why+' This device is not keeping the shot; export it to keep it.')}};
  const here=()=>{const p=sim.current.pose;return p?{eye:p.eye,look:p.look,fov:Math.max(LENS.min,Math.min(LENS.max,p.fov)),...(sun===null?{}:{hour:sun})}:null};

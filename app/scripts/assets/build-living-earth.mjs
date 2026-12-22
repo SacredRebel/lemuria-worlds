@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {civicSites} from './living-earth-civic.mjs';
 import {boxesMeet, coreRect, cutTile, decodeGrey16, levelSpot, padFit, readExtras} from './living-earth-pack.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
@@ -115,6 +116,8 @@ export async function buildLivingEarth({cache, out}) {
     const o = solid.find((q) => boxesMeet({...p, yaw: q.yaw, core: {x0: -1, x1: 1, z0: -1, z1: 1}}, q)); if (!o) return p;
     const c = Math.cos(o.yaw), n = Math.sin(o.yaw), x = 6, z = o.d / 2 + 6; return {x: r1(o.x + c * x + n * z), z: r1(o.z - n * x + c * z)};
   };
+  const channels = twin.streams.map((s) => s.p.map(([x, y]) => [r1(X(x)), r1(Z(y))]));
+  const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [garden, sanctuary], channels});
   const world = {
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}},
@@ -126,7 +129,7 @@ export async function buildLivingEarth({cache, out}) {
     buildings: placed, notPlaced: dropped,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
-    channels: twin.streams.map((s) => s.p.flatMap(([x, y]) => [r1(X(x)), r1(Z(y))])),
+    channels: channels.map((c) => c.flat()), civic,
     grounds: {garden, sanctuary},
     spawn: {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))},
   };
