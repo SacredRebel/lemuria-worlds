@@ -7,8 +7,8 @@ const fresh=()=>decodeCampaign(null);
 
 describe('L61-07 start game',()=>{
  it('is on unless the build sets off',()=>{expect(startGameEnabled(undefined)).toBe(true);expect(startGameEnabled('on')).toBe(true);expect(startGameEnabled('off')).toBe(false)});
- it('offers six destinations on existing routes, with honest status',()=>{
-  expect(DESTINATIONS.map(d=>d.id)).toEqual(['sanctuary','village','residences','black-mountain','future-earth','seven-worlds']);
+ it('offers seven destinations on existing routes, with honest status',()=>{
+  expect(DESTINATIONS.map(d=>d.id)).toEqual(['sanctuary','living-earth','village','residences','black-mountain','future-earth','seven-worlds']);
   for(const d of DESTINATIONS){expect(d.href.startsWith('/')).toBe(true);expect(d.status.length).toBeGreaterThan(3);expect(d.firstActivity.length).toBeGreaterThan(10)}
   expect(DESTINATIONS.find(d=>d.id==='black-mountain')!.status).toMatch(/not surveyed.*georeferenced.*acquired.*entitled/);
   expect(DESTINATIONS.every(d=>!/\b(token|wallet|reward|xp)s?\b/i.test(d.summary+d.firstActivity))).toBe(true);
