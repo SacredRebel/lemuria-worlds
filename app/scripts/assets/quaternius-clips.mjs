@@ -15,6 +15,7 @@ const QFILES = {
 /** move -> source clip. `end` freezes the clip's last pose (the library has no block: the guard raised by Punch_Enter). */
 export const QPLAN = {
   punch: {src: 'Punch_Jab'},
+  block: {src: 'Punch_Enter', end: true, note: 'The library has no block: the guard Punch_Enter raises, held on its last pose'},
   jumpLand: {src: 'Jump_Land'},
   hit: {src: 'Hit_Chest'},
   hitHead: {src: 'Hit_Head'},

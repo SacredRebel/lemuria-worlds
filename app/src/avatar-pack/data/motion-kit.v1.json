@@ -20,11 +20,6 @@
     "commit": "e24c23cf2a1323488a3faa226ea7ea21f644b73e",
     "license": "CC0 1.0 (Quaternius Universal Animation Library)"
   },
-  "mixamo": {
-    "source": "Tools & Skills/Game - dev/godot4-3d-characters-main.zip (animations/custom-attack-punch-kick-pack)",
-    "sha256": "9560053f6776c71402347bf41beb78642307f9ea21b9d2fdacefa1ba07115028",
-    "license": "Mixamo clips as supplied in the owner's library (no licence text in the zip)"
-  },
   "moves": {
     "idle": {
       "rig": "rpm",
@@ -170,6 +165,20 @@
         "sha256": "e64d786d2962651e6f76b74c0c9bedfb77323d75297e719929a37c04aa2e8292"
       }
     },
+    "kick": {
+      "rig": "rpm",
+      "note": "RPM has no kick: the dance with the highest foot",
+      "masculine": {
+        "path": "masculine/glb/dance/M_Dances_009",
+        "size": 223748,
+        "sha256": "dbe65684689b338931f4af2761fc347462a67bde29e3d76eb75a93658b7c0594"
+      },
+      "feminine": {
+        "path": "masculine/glb/dance/M_Dances_009",
+        "size": 223748,
+        "sha256": "dbe65684689b338931f4af2761fc347462a67bde29e3d76eb75a93658b7c0594"
+      }
+    },
     "dance4": {
       "rig": "rpm",
       "masculine": {
@@ -194,6 +203,21 @@
         "path": "Punch_Jab",
         "size": 39032,
         "sha256": "9b48e6804e1c3cfd1e90888cc9c4852ebdb67396eb94444297f9fd1529dc3457"
+      }
+    },
+    "block": {
+      "rig": "quaternius",
+      "note": "The library has no block: the guard Punch_Enter raises, held on its last pose",
+      "hold": true,
+      "masculine": {
+        "path": "Punch_Enter",
+        "size": 31632,
+        "sha256": "bdf905065668fc65e84bbcd6b5e13ba4545571f06046194b6107810a38fa9747"
+      },
+      "feminine": {
+        "path": "Punch_Enter",
+        "size": 31632,
+        "sha256": "bdf905065668fc65e84bbcd6b5e13ba4545571f06046194b6107810a38fa9747"
       }
     },
     "jumpLand": {
@@ -272,34 +296,6 @@
         "path": "Idle_Talking_Loop",
         "size": 90608,
         "sha256": "0311fd0aea33827b13abb58dcc9444dfbb6c60ea7c103dbec99be322a52982ff"
-      }
-    },
-    "kick": {
-      "rig": "mixamo",
-      "masculine": {
-        "path": "Kicking",
-        "size": 70176,
-        "sha256": "ce794277057e8431233850a4bbf6d89c7d5bcfe55899d575414cd3b60a6abe3b"
-      },
-      "feminine": {
-        "path": "Kicking",
-        "size": 70176,
-        "sha256": "ce794277057e8431233850a4bbf6d89c7d5bcfe55899d575414cd3b60a6abe3b"
-      }
-    },
-    "block": {
-      "rig": "mixamo",
-      "note": "Mixamo Center Block, frozen on the raised guard",
-      "hold": true,
-      "masculine": {
-        "path": "Center Block",
-        "size": 39552,
-        "sha256": "06bdb330f5039599b6b26003550ec28925cdac649c417684bb506da58d70fb48"
-      },
-      "feminine": {
-        "path": "Center Block",
-        "size": 39552,
-        "sha256": "06bdb330f5039599b6b26003550ec28925cdac649c417684bb506da58d70fb48"
       }
     }
   }

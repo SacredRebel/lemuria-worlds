@@ -17,4 +17,10 @@ fi
 PYTHON="$venv/bin/python" npm run assets
 test -s ../assets/export/assets/avatars/lemurian-linen-feminine.glb
 test -s ../assets/export/assets/avatars/lemurian-linen-masculine.glb
+# The game kits (brief 161): mocap clips, animals and sounds are built from pinned, hash-checked CC0/free sources by
+# build-all.mjs above and are not in git. Without them the walker, villagers and sound 404 in production, so fail instead.
+test -s ../assets/export/assets/motion/masculine-kick.glb
+test -s ../assets/export/assets/motion/feminine-block.glb
+test -s ../assets/export/assets/life/cow.glb
+test -s ../assets/export/assets/sound/steps-grass.ogg
 npm run build

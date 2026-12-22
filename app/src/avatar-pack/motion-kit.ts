@@ -3,7 +3,7 @@ import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import manifest from './data/motion-kit.v1.json';
 
 /** Ready Player Me mocap (mixed, mostly in place) plus Quaternius (CC0) clips RPM lacks (punch, hit, crouch idle, sit, talk,
- *  landing) and Mixamo fight clips from the owner's library (kick, block), for Rocketbox bodies, loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
+ *  landing) for Rocketbox bodies, loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
 export type KitMove = keyof typeof manifest.moves;
 export const kitMoves = Object.keys(manifest.moves) as KitMove[];
 
@@ -36,7 +36,7 @@ const loadRest = () => (restFile ??= fetch('/assets/motion/rest.json').then((r) 
 /** Quaternius clips are cut at build time with bones already named like Rocketbox's; their rest pose is rest.json's `quaternius`. */
 const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => {
   const rig = (manifest.moves[move] as {rig?: string}).rig;
-  return rig === 'quaternius' || rig === 'mixamo' ? rests[rig] : rests[sex];
+  return rig === 'quaternius' ? rests[rig] : rests[sex];
 };
 const urlOf = (sex: string, move: string) => `/assets/motion/${sex}-${move}.glb`;
 

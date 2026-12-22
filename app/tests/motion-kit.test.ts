@@ -22,10 +22,9 @@ describe('motion kit', () => {
       expect(m[s].sha256).toMatch(/^[0-9a-f]{64}$/); expect(m[s].size).toBeGreaterThan(1000);
     }
     expect(manifest.quaternius.commit).toMatch(/^[0-9a-f]{40}$/);
-    for (const m of kitMoves) expect(['rpm', 'quaternius', 'mixamo']).toContain((manifest.moves[m] as any).rig);
-    for (const m of ['punch', 'jumpLand', 'hit', 'hitHead', 'crouchIdle', 'sit', 'talk']) expect((manifest.moves[m] as any).rig).toBe('quaternius');
-    for (const m of ['kick', 'block']) expect((manifest.moves[m] as any).rig).toBe('mixamo');
-    expect(manifest.mixamo.sha256).toMatch(/^[0-9a-f]{64}$/);
+    for (const m of kitMoves) expect(['rpm', 'quaternius']).toContain((manifest.moves[m] as any).rig);
+    for (const m of ['punch', 'block', 'jumpLand', 'hit', 'hitHead', 'crouchIdle', 'sit', 'talk']) expect((manifest.moves[m] as any).rig).toBe('quaternius');
+    expect((manifest as any).mixamo).toBeUndefined();
     expect(manifest.rest.masculine.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it('blends locomotion by speed: two neighbours, weights sum to 1', () => {
