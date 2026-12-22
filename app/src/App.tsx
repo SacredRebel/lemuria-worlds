@@ -31,6 +31,7 @@ const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const FoundersCollection = lazy(() => import('./worlds/residences/FoundersCollection'));
 const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollection').then((m) => ({default: m.ResidencePathLink})));
 const LivingEarth = lazy(() => import('./worlds/living-earth/LivingEarth'));
+const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
 
