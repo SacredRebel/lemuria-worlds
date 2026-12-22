@@ -9,14 +9,14 @@ import {Character} from './Character';
 import {useHumanAvatar} from './HumanAvatarContext';
 import {defaultSelf} from './higher-self';
 import type {PilotClip} from './avatar-pilot.mjs';
-import {avatarClips, lemurianLooks, readLook, type LookId} from './wardrobe';
+import {avatarClips, hasSavedLook, lemurianLooks, readLook, type LookId} from './wardrobe';
 
 export default function AvatarStudio() {
   const {model, loading, error, loadLook} = useHumanAvatar();
   const [pendingLook, setPendingLook] = useState<LookId | null>(null);
   // The provider's accepted model is authoritative, including bootstrap and rollback.
   const acceptedLook = lemurianLooks.find(l => l.url.split('/').pop() === model?.name)?.id;
-  const look = pendingLook ?? acceptedLook ?? readLook();
+  const look = pendingLook ?? acceptedLook ?? (hasSavedLook() ? readLook() : null);
   const [clip, setClip] = useState<PilotClip>('Idle');
   const [notice, setNotice] = useState('');
   const selection = useRef(0);

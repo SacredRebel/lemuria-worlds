@@ -17,6 +17,7 @@ import WorldPortal from './game/WorldPortal';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import {PlaygroundPanel} from './game/PlaygroundPanel';
+import {LiveProvider} from './multiplayer/live/LiveProvider';
 import {useExplorationMark} from './game/journey-marks';
 // Panels load the first time they are opened.
 const SanctuaryJourney = lazy(() => import('./worlds/sanctuary/SanctuaryJourney'));
@@ -34,6 +35,7 @@ const LivingEarth = lazy(() => import('./worlds/living-earth/LivingEarth'));
 const Skysea = lazy(() => import('./worlds/skysea/Skysea'));
 const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
+const Library = lazy(() => import('./worlds/library/Library'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
 
 function Gallery() {
@@ -78,6 +80,7 @@ export function AppRoutes() {
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
+    <Route path="/worlds/library" element={<Library/>}/>
     <Route path="/worlds/drawn" element={<DrawnBuildings/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
     <Route path="/worlds/living-earth" element={<LivingEarth/>}/>
@@ -109,7 +112,7 @@ export function AppRoutes() {
 export default function App() {
   return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><AccountSaveProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
-      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></BrowserRouter>
+      <BrowserRouter><LiveProvider><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></LiveProvider></BrowserRouter>
     </TooltipProvider>
   </HumanAvatarProvider></AccountSaveProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }

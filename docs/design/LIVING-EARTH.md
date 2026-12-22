@@ -1,9 +1,9 @@
-# Living Earth (L63-07)
+# Living Earth (L63-07, grown into the Genesis campaign by L64)
 
 `/worlds/living-earth` is one open, walkable landscape on the recorded ground of the Black Mountain **proposal**. It is not surveyed, georeferenced, acquired or entitled, and the game says so on the start card, in play and on the map. Everything is practice on the player's device: no XP, token, wallet, purchase, land access or verified impact.
 
 ## What the player does
-Start or continue, choose who to walk as, then follow or ignore ten missions in five themes (architecture, ecology, education, creativity, community).
+Start or continue, choose who to walk as, then follow or ignore 25 missions in four chapters of the campaign *Genesis: the Awakening of Living Earth*.
 
 | Area | Rules live in | Notes |
 |---|---|---|
@@ -12,19 +12,25 @@ Start or continue, choose who to walk as, then follow or ignore ten missions in 
 | Camera | `view.ts`, `Play.tsx` | Third person with collision, first person, cinematic walk, flyover, photo camera |
 | Input | `input.ts` | Keyboard (keys can be changed), mouse, touch, standard gamepad. Keys 1–7, Escape and pad buttons 1, 4, 5 stay with the game screen |
 | Garden | `garden.ts` | Eight beds; water, soil life, mulch, six species. A teaching model, not agronomy advice. Nothing dies while the player is away |
-| Sanctuary | `plot.ts` | 14 × 14 m, twelve pieces, grounds, accents, a name. A private design that claims no land |
-| Missions | `missions.ts` | Ten, each step proved by something the player did |
+| Sanctuary | `plot.ts` | 14 × 14 m, seventeen pieces (five unlocked by missions), undo and redo, share codes, grounds, accents, a name. A private design that claims no land |
+| Buildings | `Buildings.tsx`, `build-living-earth.mjs` | 42 walk-in buildings: ten where the map names the model, 32 on our own **concept** placements, awaiting approval. The build refuses a spot that would need more than 6 m of cut or fill or meets another building, and lists what it could not place in `world.json` `notPlaced`. Loaded by distance |
+| Sun, weather, seasons | `climate.ts`, `air.ts`, `Sky.tsx` | One moving clock: a sun day of 16 minutes, a season of 12 garden days, rain that starts and ends inside its day |
+| Wildlife and sound | `wildlife.ts`, `Wildlife.tsx`, `sound.ts` | Nine Californian kinds with habitats and hours; a richer community brings more. Sound is made in the browser; no recordings |
+| Community projects | `civic.ts`, `CivicThings.tsx`, `Community.tsx` | Water, energy, food, housing, learning, making, wildlife. Eleven projects in three stages, three standing choices, why each store moves. **A teaching model with invented numbers** |
+| Film | `director.ts`, `Cinema.tsx` | Camera keys, lens, time of day, pictures, video, shot files. `?film=1` opens a frame-exact hook on localhost only |
+| Links | `?place=<building id>` | Arrives in front of that building; anything not in the land file is ignored |
+| Missions | `missions.ts` | 25, each step proved by something the player did |
 | Higher Self | `guide.ts` | Optional written tips, always labelled "AI-written guidance". No model is called and nothing is sent |
 | Save | `save.ts` | `lemuria:living-earth:v1:<guest or account>` with the previous copy kept; checked backup files; one tab at a time writes |
 | Together | `coop.ts` | Strict message contract over a transport. Today: two tabs of one browser. Online rooms stay behind `online-gate.ts` |
 
 ## Truth and privacy
-- Buildings are the village family (`village-01` to `03`) on ten recorded spots. Plants are illustrative.
+- No building placement is approved, surveyed or entitled. Plants and animals are illustrative.
 - Drainage lines are lines only: the pack does not record flow, so the game never says there is water in them.
-- The area of a ceremonial kind in the pack is left out. No parcel, address, well or coordinate is copied or shown.
+- The area of a ceremonial kind in the pack is left out, and the build refuses to place anything there. No parcel, address, well or coordinate is copied or shown.
 
 ## Checks
-`tests/living-earth.test.ts` covers the rules. `npm run check:living-earth` plays the built game in seven parts; pass part names to run some of them.
+`tests/living-earth.test.ts` covers the rules. `npm run check:living-earth` plays the built game in eight parts; pass part names to run some of them.
 
 ## Next
-Online rooms once their security acceptance passes, an account-side save on Playground, sound, and testing on real phones and graphics cards.
+Online rooms once their security acceptance passes, an account save for the garden, sanctuary and unfinished steps (today the account keeps finished missions and the last place), and testing on real phones and graphics cards.
