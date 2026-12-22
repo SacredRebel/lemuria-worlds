@@ -8,7 +8,7 @@ import {cutTile,decodeGrey16,levelSpot} from '../scripts/assets/living-earth-pac
 import {Ground,padWeight,readWorld,toLocal,toWorld,wantedTiles,type EarthWorld} from '../src/worlds/living-earth/terrain';
 import {CLIMB,gradeFactor,pushOut,SPEED,standing,stepBody,still,type Body,type Land,type Move} from '../src/worlds/living-earth/movement';
 import {placeHouse,placeWalker,roomOf,stepWalker,outdoors,type Walker} from '../src/worlds/living-earth/world-walk';
-import {back,boom,easeBoom,flyover,holdFree,nextView} from '../src/worlds/living-earth/view';
+import {back,boom,easeBoom,flyover,holdFree,nextView,thin} from '../src/worlds/living-earth/view';
 import {ctrlTap,landTrauma,shake,stepRate} from '../src/worlds/living-earth/kit/feel-math';
 import {BEDS,DAY_SECONDS,freshGarden,gather,nextDay,refill,ripe,share,SPECIES,suggestTool,tick,work,type Garden} from '../src/worlds/living-earth/garden';
 import {canPlace,cellOf,centre,cleanName,freshPlot,itemAt,PIECES,place,remove} from '../src/worlds/living-earth/plot';
@@ -135,6 +135,9 @@ describe.skipIf(!existsSync(glb('village-03-shop-row')))('Living Earth buildings
   const house=h(),eye={x:at.x,y:1.7,z:at.z},dir=back(0,-.2);
   const inside={house:'b115',lift:0,walk:drive(house,outdoors(standing(...((p:{x:number;z:number})=>[p.x,0,p.z] as const)(toWorld({x:0,z:9},at)))),{x:0,z:0},10).inside!.walk};
   const b=boom(eye,dir,8,()=>0,[house],inside);expect(b).toBeLessThan(6);
+  // a thin post right behind the player is faded, not stopped at; a thick one still stops the boom
+  const q=toLocal({x:eye.x+dir.x*.8,z:eye.z+dir.z*.8},at),box=(r:number)=>({min:[q.x-r,-50,q.z-r] as [number,number,number],max:[q.x+r,50,q.z+r] as [number,number,number],kind:'post'}),withPost=(r:number)=>({...house,ix:{...house.ix,obstacles:[...house.ix.obstacles,box(r)]}});
+  expect(thin(box(.1))).toBe(true);expect(thin(box(1))).toBe(false);expect(boom(eye,dir,8,()=>0,[withPost(.1)],inside)).toBe(b);expect(boom(eye,dir,8,()=>0,[withPost(1)],inside)).toBeLessThan(.8);
   const o=toWorld({x:0,z:14},at);expect(boom({x:o.x,y:1.6,z:o.z},{x:(at.x-o.x)/14,y:.05,z:(at.z-o.z)/14},12,()=>0,[house],null)).toBeLessThan(9);
   expect(boom({x:500,y:1.6,z:0},back(0,-.3),5,()=>0,[house],null)).toBeCloseTo(5,6);expect(boom({x:500,y:1.6,z:0},back(0,.6),8,()=>0,[house],null)).toBeLessThan(2.6);
  });

@@ -14,10 +14,13 @@ export const back=(yaw:number,pitch:number):V3=>({x:Math.sin(yaw)*Math.cos(pitch
 const hit=(b:Box,x:number,y:number,z:number,r:number)=>x>b.min[0]-r&&x<b.max[0]+r&&y>b.min[1]-r&&y<b.max[1]+r&&z>b.min[2]-r&&z<b.max[2]+r;
 
 /** Longest clear boom from `pivot` along `dir`, up to `want` metres. Ground, walls and whole buildings block it. */
+/** Metres across, both ways, under which a post, pole or lamp is thin: the camera fades it (kit/Fade.tsx) rather than stopping for it. */
+export const THIN=.6;
+export const thin=(b:Box)=>Math.max(b.max[0]-b.min[0],b.max[2]-b.min[2])<THIN;
 export function boom(pivot:V3,dir:V3,want:number,height:(x:number,z:number)=>number,houses:readonly House[],inside:Inside|null){
  const n=Math.max(1,Math.ceil(want/.12)),home=inside&&houses.find(h=>h.at.id===inside.house);
  const near=houses.filter(h=>Math.hypot(h.at.x-pivot.x,h.at.z-pivot.z)<want+30);
- const room=home?[...home.ix.colliders,...home.ix.obstacles].filter(b=>b.kind!=='tree'):[];
+ const room=home?[...home.ix.colliders,...home.ix.obstacles].filter(b=>b.kind!=='tree'&&!thin(b)):[];
  const ceiling=home?home.at.pad+home.ix.levels[inside!.walk.level].y+2.45:Infinity;
  let clear=0;
  for(let i=1;i<=n;i++){

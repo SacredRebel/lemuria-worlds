@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Top tier 2 on `worlds/camera-fade` (stacked on `worlds/first-minute`, no PR opened): the camera fades thin props (Lane 4 → Mark, architect)
+
+- `view.ts`: the boom no longer stops for thin colliders (under 0.6 m across both ways: posts, poles, lamps; `thin()`, `THIN`). Walls, ceilings, the ground and whole buildings still stop it, as before.
+- `kit/Fade.tsx` (new, mounted in `KitPlay.tsx` for third-person views): anything left between the camera and the player's head is dithered away in the shader (a narrow tube, 0.25 m at the camera to 0.6 m by the head, 3 of 4 pixels cut). No transparency, no sorting, no raycasts; skinned people are never touched. Materials near the player are patched a dozen a second, so compiles never come in one lump. Mark: Mark's posts are merged into whole building meshes, which is why it works per pixel rather than per mesh.
+- The phone look hint moved up a little (`top:max(38%,306px)`), clear of the Higher Self card.
+- Checked: tsc, vitest 740 passed + 1 skipped (a new case: a thin post behind the player leaves the boom whole, a thick one still stops it), eslint clean on the touched files, build; phone walk to the Farm Stand at 60 fps with the boom at 4.2 m under the roof; the cut-out proven with a deliberately wide tube in a throwaway build; phone audit 0 overlaps on screens 05–09. Not checked on a real phone or iOS Safari.
+
 ## 2026-12-22 — Top tier 1 on `worlds/first-minute` (no PR opened): the first minute (Lane 4 → Mark, architect)
 - **A reward at each door:** a mission step done plays a soft two-note bell (three notes for a whole mission) and lifts a small burst of gold motes at the player. The bell is made in the browser, not a recording, and follows the one sound control. There are no motes when motion is reduced, and fewer on Low. Both ride the kit's event bus (`kit/events.ts` → `reward`), so `kit/Sound.tsx` and `kit/Feel.tsx` each stay removable alone.
 - **What's next:** a finished mission opens a card with what was learned, the next mission and its first step. **Follow the marker** closes it; **Choose another** opens the journal. It replaces the old mission-complete toast, so nothing prints twice.

@@ -25,6 +25,7 @@ import type {Report,Sim,Tuning} from './Play';
 import {emitKit} from './kit/events';
 import {ctrlTap,stepRate} from './kit/feel-math';
 import Feel from './kit/Feel';
+import Fade from './kit/Fade';
 
 /** Capsule: half height, radius and the float under it (ecctrl keeps the capsule hovering by a spring). */
 const CH=.5,CR=.3,FLOAT=.2,FEET=CH+CR+FLOAT;
@@ -233,6 +234,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
     <group ref={face}/>
    </Ecctrl>
   </Physics>
+  <Fade on={()=>walking(shown.current)&&shown.current!=='first'} head={()=>{const b=sim.current.walker.body;return{x:b.x,y:b.y+1.45,z:b.z}}}/>
   <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside}/>
   <group ref={body}><Character act={act} appearance={self} motion={motion} kit={drive} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
  </>;
