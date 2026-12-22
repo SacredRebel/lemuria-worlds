@@ -15,7 +15,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Fixed on top of `one-game-screen` (Paul, both are on your branch too):**
   - On a phone, the destination cards covered the arrow buttons and Camera. Their titles now stay on one line.
   - Opening the full Sanctuary from inside the world left the hidden courtyard scene in memory. It is now released; the player's place is kept.
-  - Progress saved by a page opened over the running world (districts, worlds, Black Mountain, houses) was overwritten by the world's next save. The world now joins it in. `check:start` covers this; it fails on the build before the fix.
+  - Progress saved by a page opened over the running world (districts, worlds, Black Mountain, houses) was overwritten by the world's next save. The world now joins it in. `node scripts/start-game-check.mjs` covers this; it fails on the build before the fix.
   - Saving a world in the World Builder did not finish its chapter until the page was reloaded. It does now.
   - Still open: the Earth Berm living hall at 390 px sometimes fails the "one surface fills the view" check (0.75 against a limit of 0.72) on your branch and on `L63-one-canvas`. It depends on which camera angle wins.
 - **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.
