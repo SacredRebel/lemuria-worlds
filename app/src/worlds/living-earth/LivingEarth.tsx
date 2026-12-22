@@ -24,6 +24,8 @@ import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {LandView,LIGHT,RICH} from './Land';
+import {Look} from './kit/Look';
+import {autoQuality,setQuality} from './kit/quality';
 import {current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,stepCount,stepDone,type Doing} from './missions';
 import {standing,type Solid} from './movement';
 import {Play,type Report,type Sim,type Tuning} from './Play';
@@ -72,7 +74,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[crouch,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)')),[told,setTold]=useState('');
  const [peers,setPeers]=useState<Peer[]>([]),[shared,setShared]=useState<SharedBed[]|null>(null),session=useRef<Session|null>(null);
  const comfort=earth.comfort,reduced=comfort.reduced||media('(prefers-reduced-motion: reduce)'),keys=useMemo(()=>keysFrom(earth.keys),[earth.keys]);
- const detail=(comfort.detail==='auto'?window.innerWidth<760||(navigator.hardwareConcurrency??8)<=4:comfort.detail==='light')?LIGHT:RICH;
+ // Low / High (saved as 'light' / 'rich'). Automatic is Low on phones, small or four-core machines and PCs without a graphics card.
+ const q=comfort.detail==='auto'?autoQuality():comfort.detail==='light'?'low':'high';setQuality(q);const detail=q==='low'?LIGHT:RICH;
 
  // A new game opens facing the first building of the first mission.
  const home=useMemo(()=>{const at={x:14,z:-21},to=whereIs(MISSIONS[0].steps[0].where,world,at,[],channels)??at;return{...at,yaw:Math.atan2(at.x-to.x,at.z-to.z)}},[world,channels]);
@@ -231,7 +234,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
-   <WorldCanvasBoundary><Canvas shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:detail===RICH,powerPreference:'high-performance'}}>
+   <WorldCanvasBoundary><Canvas shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:false,stencil:false,powerPreference:'high-performance'}}>
     <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared,shot}} garden={earth.garden} plot={earth.plot} areas={earth.areas} at={report} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
@@ -296,6 +299,7 @@ function Scene(p:SceneProps){
   <MMarkers areas={p.ground.world.areas} ground={p.ground} found={p.areas} at={spot}/>
   {p.goal&&<MGoal at={p.goal} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
+  <Look sim={p.sim} ground={p.ground} high={p.detail===RICH}/>
  </>;
 }
 
@@ -373,7 +377,7 @@ function Settings({earth,change,view,setView,lock,load,say}:{earth:Earth;change:
  useEffect(()=>{if(!wait)return;const on=(e:KeyboardEvent)=>{e.preventDefault();e.stopPropagation();if(e.code!=='Escape'){const n=rebind(keysFrom(earth.keys),wait,e.code);if(n){change(q=>({...q,keys:n}));setMsg('')}else setMsg('That key is kept for the game screen. Choose another.')}setWait(null)};window.addEventListener('keydown',on,true);return()=>window.removeEventListener('keydown',on,true)},[wait,earth.keys,change]);
  return<><h3>View</h3><div className="earth-row" role="group" aria-label="View">{VIEWS.map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{VIEW_NAMES[v]}</button>)}<button type="button" onClick={lock}>Mouse look (Escape frees the mouse)</button></div>
   <label>Look speed <input type="range" min={.3} max={2.5} step={.1} value={c.sensitivity} onChange={e=>set({sensitivity:Number(e.target.value)})}/></label>
-  <label>Detail <select value={c.detail} onChange={e=>set({detail:e.target.value as Comfort['detail']})}><option value="auto">Automatic</option><option value="rich">Rich</option><option value="light">Light, for phones</option></select></label>
+  <label>Detail <select value={c.detail} onChange={e=>set({detail:e.target.value as Comfort['detail']})}><option value="auto">Automatic</option><option value="rich">High</option><option value="light">Low</option></select></label>
   {check('invert','Invert up and down')}{check('indoorFirst','First person indoors')}{check('hold','Hold to sprint (off: press once)')}{check('reduced','Reduce motion')}{check('largeText','Larger text')}{check('contrast','Stronger contrast')}
   <h3>Keys</h3><p className="earth-dim">Arrow keys always move. Choose a key to change it; two actions swap if they clash.</p><ul className="earth-list">{ACTIONS.map(a=><li key={a.id}><span>{a.label}</span><button type="button" aria-label={'Change key for '+a.label} onClick={()=>setWait(a.id)}>{wait===a.id?'Press a key…':keyName(keys[a.id])}</button></li>)}</ul><p role="status">{msg}</p><button type="button" onClick={()=>change(e=>({...e,keys:{}}))}>Restore keys</button>
   <h3>Gamepad</h3><ul>{PAD_HELP.map(([a,b])=><li key={a}>{a}: {b}</li>)}</ul>
