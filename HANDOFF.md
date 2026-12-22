@@ -2,6 +2,10 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Wave fix and the red checks on `main`, on `worlds/L67-wave-gesture` (no PR opened) (Worlds lane → Paul, Mark, Lane 4)
+- **Sanctuary, Wave and heart greeting:** both ran on a 2.6 s timer started by the button. On a slow device that timer could run out before one frame was drawn, so the gesture never showed. This is the "desktop village failed … `restStep: wave`" that kept `production` and sometimes `ci` red. The time now counts from the first drawn frame (`app/src/worlds/sanctuary/shown-gesture.ts`), and pressing again half way starts a new full gesture. Check: `node scripts/gesture-check.mjs` in `app/`.
+- **`ecctrl` is pinned to exactly `1.0.92`:** all three jobs on `c1025cb` stopped at `npm install --no-save … vitest playwright`. That step ignores the lockfile, so `^1.0.92` picked 1.0.97, which needs React Three Fiber 9; this app uses 8. Please keep the pin until the app moves to 9.
+
 ## 2026-12-21 — Brief 161 on `worlds/game-kits` (no PR opened): the walker, camera and moves now come from ready-made kits (Lane 4 → Paul, Mark, architect)
 - **In one line:** swapped the home-made walker for ecctrl + Rapier + the RPM clips; same save format.
 - **What changed:**
