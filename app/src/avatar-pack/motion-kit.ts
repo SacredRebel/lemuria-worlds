@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import manifest from './data/motion-kit.v1.json';
 
-/** Ready Player Me mocap (mixed, mostly in place) plus a few Quaternius (CC0) clips RPM lacks (punch, block, hit, sit, talk,
- *  landing), for Rocketbox bodies, loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
+/** Ready Player Me mocap (mixed, mostly in place) plus Quaternius (CC0) clips RPM lacks (punch, hit, crouch idle, sit, talk,
+ *  landing) and Mixamo fight clips from the owner's library (kick, block), for Rocketbox bodies, loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
 export type KitMove = keyof typeof manifest.moves;
 export const kitMoves = Object.keys(manifest.moves) as KitMove[];
 
@@ -34,7 +34,10 @@ type Rest = Record<string, {p: number[]; q: number[]}>;
 let restFile: Promise<Record<string, Rest>> | undefined;
 const loadRest = () => (restFile ??= fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }));
 /** Quaternius clips are cut at build time with bones already named like Rocketbox's; their rest pose is rest.json's `quaternius`. */
-const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => ((manifest.moves[move] as {rig?: string}).rig === 'quaternius' ? rests.quaternius : rests[sex]);
+const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => {
+  const rig = (manifest.moves[move] as {rig?: string}).rig;
+  return rig === 'quaternius' || rig === 'mixamo' ? rests[rig] : rests[sex];
+};
 const urlOf = (sex: string, move: string) => `/assets/motion/${sex}-${move}.glb`;
 
 const skinnedMeshOf = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | undefined; o.traverse((c) => { if (!s && (c as THREE.SkinnedMesh).isSkinnedMesh) s = c as THREE.SkinnedMesh; }); return s; };
@@ -54,7 +57,7 @@ function restPose(skin: THREE.SkinnedMesh, from: THREE.Object3D) {
  * turned from its rest pose (both rigs rest in a T-pose), after the rigs' facing is lined up. Hip travel is scaled to the
  * target's leg length and kept vertical, so the clip plays in place.
  */
-export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, clip: THREE.AnimationClip, name: string, rest: Rest, hold = false, restFrom?: THREE.Object3D): THREE.AnimationClip {
+export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, clip: THREE.AnimationClip, name: string, rest: Rest, hold = false, restFrom?: THREE.Object3D, loop = false): THREE.AnimationClip {
   const bones = skin.skeleton.bones.filter((b) => kitBoneName(b.name) && src.getObjectByName(b.name));
   if (restFrom) restPose(skin, restFrom); else skin.skeleton.pose();
   src.traverse((o) => { const r = rest[o.name]; if (r) { o.position.fromArray(r.p); o.quaternion.fromArray(r.q); } });
@@ -99,9 +102,28 @@ export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, cl
   }
   mixer.stopAllAction();
   const t = hold ? [0, 1] : sample, two = (a: number[], n: number) => (hold ? [...a, ...a] : a).slice(0, t.length * n);
-  const tracks: THREE.KeyframeTrack[] = bones.map((b) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, t, two(quat.get(b)!, 4)));
-  tracks.push(new THREE.VectorKeyframeTrack('Hips.position', t, two(hipPos, 3)));
+  const seam = loop && !hold;
+  const tracks: THREE.KeyframeTrack[] = bones.map((b) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, t, seam ? closeLoop(quat.get(b)!, 4, true) : two(quat.get(b)!, 4)));
+  tracks.push(new THREE.VectorKeyframeTrack('Hips.position', t, seam ? closeLoop(hipPos, 3, false) : two(hipPos, 3)));
   return new THREE.AnimationClip(name, hold ? 1 : clip.duration, tracks);
+}
+
+/** Moves that repeat; their last frame is eased onto their first so the loop has no seam (RPM's run and jog snap ~11 deg). */
+export const KIT_LOOPS = new Set<KitMove>(['idle', 'walk', 'jog', 'run', 'crouchIdle', 'crouchWalk', 'sit', 'talk', 'dance1', 'dance2', 'dance3', 'dance4'] as KitMove[]);
+/** Eases the last `frac` of a flat key array (`stride` numbers per key) onto its first key; rotations are nlerped on the short arc. */
+export function closeLoop(vals: number[], stride: number, quat: boolean, frac = 0.25): number[] {
+  const n = vals.length / stride, m = Math.max(2, Math.ceil(n * frac)), out = vals.slice();
+  if (n < 4) return out;
+  const first = vals.slice(0, stride);
+  for (let i = n - m; i < n; i++) {
+    const u = (i - (n - m) + 1) / m, w = u * u * (3 - 2 * u); // smoothstep, 1 on the last key
+    const a = vals.slice(i * stride, (i + 1) * stride);
+    const sign = quat && a.reduce((d, x, k) => d + x * first[k], 0) < 0 ? -1 : 1;
+    const r = a.map((x, k) => x * (1 - w) + first[k] * sign * w);
+    const len = quat ? Math.hypot(...r) : 1;
+    r.forEach((x, k) => { out[i * stride + k] = x / len; });
+  }
+  return out;
 }
 
 /** Loads (once per file) and retargets the requested moves onto `target`; default is every move. */
@@ -112,7 +134,7 @@ export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'f
   await Promise.all(moves.map(async (m) => {
     const g = await loadFile(urlOf(sex, m));
     // the source scene is shared between calls, so retarget from a fresh copy
-    out[m] = g.animations[0] && retargetKitClip(skin, g.scene.clone(true), g.animations[0], m, restOf(rests, sex, m), 'hold' in manifest.moves[m], restFrom);
+    out[m] = g.animations[0] && retargetKitClip(skin, g.scene.clone(true), g.animations[0], m, restOf(rests, sex, m), 'hold' in manifest.moves[m], restFrom, KIT_LOOPS.has(m));
   }));
   return out;
 }
@@ -122,6 +144,21 @@ export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'f
 export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number}};
 /** Natural ground speed of each travelling clip in m/s, so the feet keep pace when the body moves faster or slower. */
 export const KIT_PACE: Partial<Record<KitMove, number>> = {walk: 1.5, jog: 3.4, run: 5.8, crouchWalk: 1.2};
+/** Speed-blended ground and crouch moves: [clip, natural pace in m/s], slowest first. The blend tree weights the two nearest by speed. */
+export const KIT_LOCO: Record<'ground' | 'crouch', [KitMove, number][]> = {
+  ground: [['idle', 0], ['walk', KIT_PACE.walk!], ['jog', KIT_PACE.jog!], ['run', KIT_PACE.run!]] as [KitMove, number][],
+  crouch: [['crouchIdle', 0], ['crouchWalk', KIT_PACE.crouchWalk!]] as [KitMove, number][],
+};
+/** 1D blend tree: weight of each clip at `speed` (linear between the two neighbouring paces, summing to 1). */
+export function locoWeights(points: [string, number][], speed: number): Record<string, number> {
+  const out: Record<string, number> = Object.fromEntries(points.map(([n]) => [n, 0]));
+  const s = Math.max(0, speed), last = points.length - 1;
+  if (s >= points[last][1]) { out[points[last][0]] = 1; return out; }
+  const i = points.findIndex(([, p], k) => k < last && s < points[k + 1][1] && s >= p);
+  const t = (s - points[i][1]) / (points[i + 1][1] - points[i][1]);
+  out[points[i][0]] = 1 - t; out[points[i + 1][0]] = t;
+  return out;
+}
 /** Which of the four humans' rig family a loaded model belongs to. */
 export const kitSexOf = (m: {name: string; stockId?: string; lookId?: string}) =>
   /ananya|feminine/i.test(`${m.stockId ?? ''} ${m.lookId ?? ''} ${m.name}`) ? 'feminine' as const : 'masculine' as const;

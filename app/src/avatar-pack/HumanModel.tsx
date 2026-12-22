@@ -10,7 +10,7 @@ import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type { Position } from './higher-self';
 import type { BodyMotion } from './Character';
-import {KIT_PACE,kitSexOf,loadKitClips,type KitDrive} from './motion-kit';
+import {KIT_LOCO,KIT_PACE,kitSexOf,loadKitClips,locoWeights,type KitDrive} from './motion-kit';
 
 const pitch = new Vector3(1, 0, 0);
 
@@ -83,10 +83,10 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
 
   // The motion kit: mocap clips retargeted onto this body, loaded lazily the first time a kit driver asks.
   const [kitActs,setKitActs]=useState<Map<string,AnimationAction>|null>(null);
-  const kitPlay=useRef<{base:AnimationAction|null;act:AnimationAction|null;actId:number}>({base:null,act:null,actId:0});
+  const kitPlay=useRef<{base:AnimationAction|null;act:AnimationAction|null;actId:number;w:Record<string,number>}>({base:null,act:null,actId:0,w:{}});
   const wantKit=Boolean(kit);
   useEffect(()=>{
-    setKitActs(null);kitPlay.current={base:null,act:null,actId:kit?.current.actId??0};
+    setKitActs(null);kitPlay.current={base:null,act:null,actId:kit?.current.actId??0,w:{}};
     if(!wantKit||!prepared||!model)return;let live=true;
     loadKitClips(prepared.object,kitSexOf(model),undefined,model.gltf.scene).then(clips=>{if(!live)return;const m=new Map<string,AnimationAction>();for(const[k,clip]of Object.entries(clips))if(clip)m.set(k,prepared.mixer.clipAction(clip));setKitActs(m)})
       .catch(e=>console.warn('Motion kit unavailable; the body keeps its own moves.',e));
@@ -109,16 +109,34 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     };
   }, [prepared, canvas]);
 
-  /** One frame of the kit: the act on top while it plays, else the base move, cross-faded and paced to the speed. */
-  function kitStep(fallback:AnimationAction|null){
-    const d=kit!.current,acts=kitActs!,k=kitPlay.current,base=acts.get(d.base)??acts.get('idle')??fallback;
+  /** One frame of the kit: an act on top while it plays, else the ground/crouch moves blended by speed (idle-walk-jog-run on
+   *  a 1D tree, each clip paced to its natural speed and phase-locked so the feet stay in step), else a one-off base (jump). */
+  function kitStep(fallback:AnimationAction|null,dt:number){
+    const d=kit!.current,acts=kitActs!,k=kitPlay.current;
+    const fam=d.base==='crouchIdle'||d.base==='crouchWalk'?'crouch':d.base==='idle'||d.base==='walk'||d.base==='jog'||d.base==='run'?'ground':null;
+    const want=k.act||fam?null:acts.get(d.base)??acts.get('idle')??fallback;
     if(d.actId!==k.actId){k.actId=d.actId;const a=d.act?acts.get(d.act):undefined;
       if(a){const loop=/^(dance|sit|talk)/.test(d.act!);k.act?.fadeOut(.1);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.12).play();k.base?.fadeOut(.12);k.base=null;k.act=a}}
     if(k.act&&(d.act===null||(k.act.loop===LoopOnce&&k.act.time>=k.act.getClip().duration-.12))){k.act.fadeOut(.22);k.act=null}
-    if(!k.act&&base!==k.base){k.base?.fadeOut(.2);if(base){const once=/^jump/.test(base.getClip().name);base.reset().setLoop(once?LoopOnce:LoopRepeat,once?1:Infinity);base.clampWhenFinished=once;base.setEffectiveWeight(1).fadeIn(.2).play()}k.base=base}
-    const pace=k.base&&!k.act?KIT_PACE[k.base.getClip().name as keyof typeof KIT_PACE]:undefined;
-    k.base?.setEffectiveTimeScale(pace&&d.speed>.1?MathUtils.clamp(d.speed/pace,.6,1.8):1);
-    return k.act??k.base;
+    if(want!==k.base){k.base?.fadeOut(.2);if(want){const once=/^jump/.test(want.getClip().name);want.reset().setLoop(once?LoopOnce:LoopRepeat,once?1:Infinity);want.clampWhenFinished=once;want.setEffectiveWeight(1).fadeIn(.2).play()}k.base=want}
+    // the blend tree: target weights by speed in the base's family, nothing while an act or a jump has the body
+    const target=fam&&!k.act?locoWeights(KIT_LOCO[fam],fam==='ground'&&d.base==='idle'?0:d.speed>.1?d.speed:0):{};
+    const rate=1-Math.exp(-12*dt);let lead:AnimationAction|null=null,lw=0;
+    for(const[name]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){
+      const a=acts.get(name);if(!a)continue;
+      const w=k.w[name]=(k.w[name]??0)+((target[name]??0)-(k.w[name]??0))*rate;
+      if(w<.003&&!target[name]){if(a.isRunning())a.stop();k.w[name]=0;continue}
+      if(!a.isRunning())a.reset().setLoop(LoopRepeat,Infinity).play();
+      a.setEffectiveWeight(w);
+      const pace=KIT_PACE[name as keyof typeof KIT_PACE];
+      a.setEffectiveTimeScale(pace&&d.speed>.1?MathUtils.clamp(d.speed/pace,.5,1.8):1);
+      if(pace&&w>lw){lw=w;lead=a}
+    }
+    if(lead)for(const[name]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){ // phase-lock the other travelling clips to the strongest
+      const a=acts.get(name);if(!a||a===lead||!a.isRunning()||!KIT_PACE[name as keyof typeof KIT_PACE])continue;
+      const l=lead as AnimationAction;a.time=(l.time/l.getClip().duration%1)*a.getClip().duration;
+    }
+    return k.act??k.base??lead??fallback;
   }
 
   useFrame(({ clock }, delta) => {
@@ -151,7 +169,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     const kitOn=Boolean(kit&&kitActs);
     // The body's own move started while the kit loaded; let it go, or it blends 50/50 with every kit clip.
     if(kitOn&&active.current){active.current.fadeOut(.2);active.current=null}
-    const next = kitOn ? kitStep(prepared.idle) : moving ? movement ?? prepared.idle : animated ? prepared.actions.get(worldAction.toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
+    const next = kitOn ? kitStep(prepared.idle,dt) : moving ? movement ?? prepared.idle : animated ? prepared.actions.get(worldAction.toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
     if (!kitOn && next !== active.current) {
       active.current?.fadeOut(0.18);
       if(next){const loop=/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}
