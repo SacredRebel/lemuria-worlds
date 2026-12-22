@@ -7,6 +7,9 @@ import {playground, signOutLocal} from './playground-auth';
 export type Profile = {id: string; display_name: string; avatar_url: string | null; region: string; public_opt_in: boolean};
 type Identity = {session: Session | null; profile: Profile | null; role: string | null; loading: boolean; error: string; refresh: () => Promise<void>; saveAvatar: (url: string | null) => Promise<void>; signOut: () => Promise<void>};
 const Context = createContext<Identity | undefined>(undefined);
+/** Work to finish while the account is still signed in, such as a last save. Sign-out waits three seconds at most. */
+const leaving = new Set<() => Promise<unknown>>();
+export function beforeSignOut(work: () => Promise<unknown>) { leaving.add(work); return () => { leaving.delete(work); }; }
 
 export function IdentityProvider({children}: {children: ReactNode}) {
   const [session, setSession] = useState<Session | null>(null);
@@ -39,7 +42,10 @@ export function IdentityProvider({children}: {children: ReactNode}) {
   useEffect(() => { void refresh(); }, [session?.user.id]);
   async function saveAvatar() { throw Error('Edit your Playground profile on Playground'); }
   // Local sign-out: clear identity first so no in-flight response can repopulate it, then end this device's session.
-  async function signOut() { active.current = null; setProfile(null); setError(''); setSession(null); await signOutLocal(); }
+  async function signOut() {
+    await Promise.race([Promise.allSettled([...leaving].map((w) => w())), new Promise((done) => setTimeout(done, 3000))]);
+    active.current = null; setProfile(null); setError(''); setSession(null); await signOutLocal();
+  }
   return <Context.Provider value={{session, profile, role: session ? 'participant' : null, loading, error, refresh, saveAvatar, signOut}}>{children}</Context.Provider>;
 }
 export function useIdentity() {
