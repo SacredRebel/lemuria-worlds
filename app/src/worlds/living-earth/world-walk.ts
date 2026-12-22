@@ -29,6 +29,12 @@ export function roomOf(w:Walker,houses:readonly House[]):{house:House;room:Resid
  const i=w.inside,h=i&&houses.find(q=>q.at.id===i.house);if(!i||!h)return null;
  return{house:h,room:roomAt(h.ix,i.walk.level,i.walk.loco.position)??null,level:i.walk.level};
 }
+/** The room a point in the world is in, for voices through walls; null outdoors. */
+export function roomNameAt(q:{x:number;y:number;z:number},houses:readonly House[]):string|null{
+ for(const h of houses){const p=toLocal(q,h.at);if(!inRect(h.core,p))continue;
+  const level=h.ix.levels.reduce((best,l,i)=>Math.abs(h.at.pad+l.y-q.y)<Math.abs(h.at.pad+h.ix.levels[best].y-q.y)?i:best,0),room=roomAt(h.ix,level,p);return room?h.at.id+'/'+level+'/'+room.name:null}
+ return null;
+}
 
 function enter(b:Body,h:House):Walker{
  const p=toLocal(b,h.at),v=toLocal({x:b.vx,z:b.vz},{x:0,z:0,yaw:h.at.yaw}),speed=Math.hypot(v.x,v.z),k=speed>4.6?4.6/speed:1;

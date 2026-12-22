@@ -30,7 +30,7 @@ declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps
 export type Tuning={view:View;sensitivity:number;invert:boolean;reduced:boolean;indoorFirst:boolean;hold:boolean;paused:boolean};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
-export function Play({sim,ground,houses,solids,tuning,self,tour,onAction,onReport}:{sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
+export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const land=useMemo<Land>(()=>({height:(x,z)=>ground.height(x,z),slope:(x,z)=>ground.slope(x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
  const motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0),ahead=useRef(new Vector3());
  const camera=useThree(s=>s.camera);useFilmHook(sim,ground,()=>houses.current.length);
@@ -105,5 +105,5 @@ export function Play({sim,ground,houses,solids,tuning,self,tour,onAction,onRepor
   const r:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...r,house:null,view:t.view,boom:length.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared};onReport(r);
  },-1);
- return<group ref={body}><Character appearance={self} motion={motion} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>;
+ return<group ref={body}><Character act={act} appearance={self} motion={motion} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>;
 }

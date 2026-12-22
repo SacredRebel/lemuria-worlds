@@ -1,0 +1,33 @@
+// Shared by the live checks: a built app on loopback, fixture accounts on the disposable backend (scripts/live/stack.mjs),
+// and one browser per player with its own synthetic microphone tone. Synthetic sound is never a person speaking.
+import {createServer} from 'node:http';
+import {existsSync,mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {extname,join,normalize,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+export const app=fileURLToPath(new URL('../..',import.meta.url)),dist=process.env.LIVE_DIST||join(app,'dist-live'),out=join(app,'test-results/live');mkdirSync(out,{recursive:true});
+export const API='http://localhost:54321',ANON=process.env.ANON_KEY,ADMIN=process.env.SERVICE_ROLE_KEY;
+if(!ANON||!ADMIN){console.error('Set ANON_KEY and SERVICE_ROLE_KEY to the fixture keys of the local stack');process.exit(2)}
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml'};
+export async function serve(){const s=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});await new Promise(k=>s.listen(0,'127.0.0.1',k));return{base:'http://localhost:'+s.address().port,close:()=>s.close()}}
+const json=async(path,body,key,bearer=key)=>{const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json',apikey:key,authorization:'Bearer '+bearer},body:JSON.stringify(body)}),v=await r.json().catch(()=>null);if(!r.ok)throw Error(v?.message??v?.msg??path+' '+r.status);return v};
+/** A throwaway account and its session. The password exists only in this process. */
+export async function account(tag){const email=tag+'-'+randomUUID().slice(0,8)+'@fixture.test',password=randomBytes(18).toString('base64url');await json('/auth/v1/admin/users',{email,password,email_confirm:true},ADMIN);const signIn=async()=>{const session=await json('/auth/v1/token?grant_type=password',{email,password},ANON);let conn=null;return{email,session,again:signIn,rpc:async(action,data={})=>{const r=await json('/rest/v1/rpc/lemuria_live_v1',{p_action:action,p_data:conn?{conn,...data}:data},ANON,session.access_token);if(r?.conn)conn=r.conn;return r}}};return signIn()}
+/** Four seconds of a steady tone with short gaps, as a 48 kHz mono file. */
+function tone(hz){const n=48000*4,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/48000)*9000),44+i*2);const f=join(out,'tone-'+hz+'.tmp');writeFileSync(f,b);return f}
+export async function player(tag,hz,{errors,viewport={width:760,height:440},touch=false,scale=1,video=false,relay=false}={}){
+ const who=await account(tag),browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+tone(hz),'--autoplay-policy=no-user-gesture-required','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const context=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,deviceScaleFactor:scale,permissions:['microphone'],...(video?{recordVideo:{dir:out,size:viewport}}:{})});
+ await context.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
+ await context.addInitScript(([s,forced])=>{if(!sessionStorage.getItem('live-signed')){localStorage.setItem('sb-localhost-auth-token',s);sessionStorage.setItem('live-signed','1')}if(forced)window.__liveRelayOnly=true;
+  window.__mics=[];const m=navigator.mediaDevices,real=m.getUserMedia.bind(m);m.getUserMedia=async c=>{const r=await real(c);window.__mics.push(...r.getTracks());return r}},[JSON.stringify(who.session),relay]);
+ const page=await context.newPage();page.setDefaultTimeout(30000);if(errors){page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost|Failed to load resource|ERR_INTERNET/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,300))})}
+ return{tag,hz,who,browser,context,page,errors};
+}
+export const until=(p,f,arg,ms=25000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
+export const land=async(p,name=/^(Start|Continue) Game$/)=>{await p.getByRole('button',{name}).first().click({timeout:60000});await until(p,()=>window.__livingEarth?.arrived,null,60000)};
+export const st=p=>p.evaluate(()=>window.__livingEarth);
+/** Loudest frequency arriving from one person, straight off the wire, and how loudly it is played. */
+export const hearing=(p,name)=>p.evaluate(n=>{const l=window.__live,q=l.snap.peers.find(x=>x.name===n),k=q&&l.voice.links.get(q.id);if(!k?.meter)return null;const a=k.meter,b=new Float32Array(a.frequencyBinCount),t=new Float32Array(a.fftSize);a.getFloatFrequencyData(b);a.getFloatTimeDomainData(t);let i=0;b.forEach((v,j)=>{if(v>b[i])i=j});return{hz:i*a.context.sampleRate/a.fftSize,level:Math.sqrt(t.reduce((s,v)=>s+v*v,0)/t.length),played:l.voice.loudnessOf(q.id)}},name);
+export const mics=p=>p.evaluate(()=>window.__mics.filter(t=>t.readyState==='live').length);

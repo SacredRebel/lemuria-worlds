@@ -4,12 +4,15 @@ import {Component, Suspense, useEffect, useMemo, useRef, useState, type MouseEve
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
 import {Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3D} from 'three';
-import {Character} from '../../avatar-pack/Character';
+import {Character, type BodyMotion} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
+import {useLive, useLiveState} from '../../multiplayer/live/LiveProvider';
+import {housePlace} from '../../multiplayer/live/places';
+import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {chooseView, drawn, GHOST_OPACITY, occluder, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
-import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
+import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, standBeside, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
 const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]};
@@ -154,6 +157,9 @@ function Walker({world, state, input, guide, onCommit, onArrive}: {
   return null;
 }
 
+/** Which way the listener faces, for hearing which side a voice comes from. */
+function Ears({yaw, target}: {yaw: MutableRefObject<number>; target: MutableRefObject<Vector3>}) { useFrame(({camera}) => { yaw.current = Math.atan2(camera.position.x - target.current.x, camera.position.z - target.current.z); }); return null; }
+
 export function ResidenceExplorer({id, name, root = residenceRoot, command, onStatus, onRooms, onInteraction}: {id: string; name: string; root?: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
   const {value} = useHigherSelf();
   const [ix, setIx] = useState<ResidenceInteraction | null>(null), [attempt, setAttempt] = useState(0);
@@ -172,6 +178,27 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
   const report = useRef<ResidenceView>({cut: null, ghost: false, step: 0, camera: 0, clear: true, visible: false, inFrame: false, settled: false, frames: 0});
   where.current = {level: shown.level, room};
   target.current.set(p.x, y, p.z);
+
+  // Playing together: this house is a place of its own, and everyone in it is seen where they stand.
+  const {live} = useLive(); useLiveState(live);
+  const together = Boolean(live?.inside), ears = useRef(0), here = useRef<ResidenceInteraction | null>(null), acting = useRef<string>('idle');
+  const body = useRef<BodyMotion['current']>({x: p.x, y, z: p.z, yaw: Math.PI, speed: 0});
+  here.current = ix; acting.current = together ? live!.me().act : 'idle';
+  const v = shown.loco.velocity, pace = Math.hypot(v.x, v.z);
+  Object.assign(body.current, {x: p.x, y, z: p.z, speed: pace, yaw: pace > 0.2 ? Math.atan2(v.x, v.z) : body.current.yaw});
+  useEffect(() => {
+    if (!live || !world) return;
+    return live.enterScene({pose: () => ({place: housePlace(id), ...body.current, speed: Math.min(20, body.current.speed), act: body.current.speed > 3.2 ? 'run' : body.current.speed > 0.15 ? 'walk' : 'idle'}), yaw: () => ears.current,
+      room: (q) => { const h = here.current; if (!h) return null; const level = h.levels.reduce((b, l, i) => (Math.abs(l.y - q.y) < Math.abs(h.levels[b].y - q.y) ? i : b), 0), r = roomAt(h, level, q); return r && !['court', 'terrace'].includes(r.use) ? level + '/' + r.name : null; }});
+  }, [live, world, id]);
+  // Arriving beside someone: a clear spot near them when the walker can reach one, otherwise the usual gate.
+  useEffect(() => {
+    if (!live?.arrival || live.arrival.place !== housePlace(id) || !world || !ix) return;
+    const a = live.takeArrival(housePlace(id)); if (!a) return;
+    const level = a.y === undefined ? 0 : ix.levels.reduce((b, l, i) => (Math.abs(l.y - a.y!) < Math.abs(ix.levels[b].y - a.y!) ? i : b), 0);
+    const spot = standBeside(world, start, level, a); if (!spot) return;
+    state.current = restingWalk(spot); guide.current = null; setGuiding(null); setShown(state.current); live.leapt();
+  }, [live, live?.arrival, world, ix, id, start]);
 
   // Guided walking: a command from the panel plans a route through doors and stairs and walks it.
   useEffect(() => {
@@ -229,7 +256,8 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
             <mesh position={[ix.markers.exit[0], 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
             {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
             <PlaceDoors ix={ix} traveller={traveller}/>
-            <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>
+            {together ? <Character appearance={value} motion={body} act={acting} animated/> : <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>}
+            {together && <><Ears yaw={ears} target={target}/><RemotePlayers live={live!} place={housePlace(id)} hide={(h) => !!view.section && h > view.section.y - 0.3}/></>}
           </>}
           <Follow target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
         </Suspense>
