@@ -45,16 +45,17 @@ const place = (on) => {
 const missing = (s) => [...(s.on ? [s.on] : []), ...(s.needs ?? [])].filter((id) => !place(id));
 const lens = (fov, w, h) => w >= h ? fov : Math.min(88, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.45) * 180 / Math.PI);
 
-// The film's garden was planted before the camera rolled; the label on that shot says so.
+// The film's garden was planted and its sanctuary laid out before the camera rolled; the labels on those shots say so.
 const crops = ['sage', 'tomato', 'beans', 'squash', 'clover', 'yarrow', 'tomato', 'beans'];
-const SAVE = JSON.stringify({version: 1, comfort: {detail: 'rich', reduced: false, guide: false}, learned: ['look', 'move', 'talk'], garden: {day: 6, clock: 20, beds: crops.map((crop, i) => ({crop, growth: [1, .9, .8, 1, .95, 1, .7, 1][i], health: 1, water: .7, life: .7, mulch: .6}))}});
+const pieces = [['arch', 5, 11], ['arch', 5, 4], ['lantern', 4, 13], ['lantern', 9, 13], ['lantern', 4, 8], ['lantern', 9, 8], ['tree', 0, 0], ['tree', 12, 0], ['tree', 0, 9], ['tree', 12, 9], ['water', 6, 1], ['bench', 2, 5], ['bench', 10, 5], ['table', 10, 2], ['planter', 1, 3], ['planter', 2, 12], ['planter', 10, 12], ['stones', 4, 1], ['stones', 9, 1], ['birdhouse', 0, 5], ['path', 6, 5], ['path', 7, 6], ['path', 6, 7], ['path', 7, 8], ['path', 6, 9], ['path', 7, 10], ['path', 7, 12], ['flowers', 3, 13], ['flowers', 10, 13], ['flowers', 3, 8], ['flowers', 10, 8], ['flowers', 3, 9], ['flowers', 10, 9], ['flowers', 3, 10], ['flowers', 10, 10], ['flowers', 2, 7], ['flowers', 11, 7], ['flowers', 5, 2], ['flowers', 8, 2], ['flowers', 5, 1], ['flowers', 8, 1], ['flowers', 0, 12], ['flowers', 13, 12], ['flowers', 1, 13], ['flowers', 12, 13]];
+const SAVE = JSON.stringify({version: 1, plot: {name: 'Quiet Oak', ground: 'clover', accent: 'terracotta', items: pieces.map(([piece, x, z]) => ({piece, x, z, turn: 0}))}, comfort: {detail: 'rich', reduced: false, guide: false}, learned: ['look', 'move', 'talk'], garden: {day: 6, clock: 20, beds: crops.map((crop, i) => ({crop, growth: [1, .9, .8, 1, .95, 1, .7, 1][i], health: 1, water: .7, life: .7, mulch: .6}))}});
 
 async function gamePage(browser, w, h, hud) {
   const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1}); await context.route(/^https:\/\//, (r) => r.abort());
   await context.addInitScript((s) => { localStorage.setItem('lemuria:living-earth:v1:guest', s); }, SAVE);
   const page = await context.newPage(), flight = {n: 0, errors: []}; page.on('request', () => flight.n++); for (const e of ['requestfinished', 'requestfailed']) page.on(e, () => flight.n--); page.on('pageerror', (e) => flight.errors.push(e.message));
   await page.goto(site + '/worlds/living-earth?film=1'); await page.addStyleTag({content: '.earth{position:fixed!important;inset:0!important;z-index:9999}.earth[data-cinema]::before,.earth[data-cinema]::after{display:none!important}' + (hud ? '' : '.earth>:not(.earth-view){display:none!important}')});
-  const go = page.getByRole('button', {name: /^(Start|Continue|Resume) Game$/}); await go.waitFor({state: 'attached', timeout: 90000}); await go.evaluate((b) => b.click());
+  const go = page.getByRole('button', {name: /^(Start|Continue|Resume) Game$/, includeHidden: true}); await go.waitFor({state: 'attached', timeout: 90000}); await go.evaluate((b) => b.click());
   await page.waitForFunction(() => window.__livingEarthFilm, null, {timeout: 60000}); return {page, context, flight};
 }
 const still = async (flight) => { const until = Date.now() + 20000; while (flight.n > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 4)); };
@@ -97,7 +98,7 @@ async function shoot(s, dir, w, h, fps, part, times) {
           const dt = t - last, n = Math.max(1, Math.ceil(dt / .05)); if (n > 1) await film1(([d, k]) => window.__livingEarthFilm.step(d, k), [dt / n, n - 1]); last = t;
           const url = await film1((d) => window.__livingEarthFilm.frame(d, 'image/jpeg', .95), dt / n); if (i >= lead.length) write(i - lead.length, s.hud ? await page.screenshot({type: 'jpeg', quality: 95}) : url);
         } else {
-          await film1((q) => window.__livingEarthFilm.seek(q), t); if (times) { await film1(() => window.__livingEarthFilm.settle()); }
+          await film1((q) => window.__livingEarthFilm.seek(q), t); if (times) await film1(() => window.__livingEarthFilm.step(.12, 6));
           write(i, await film1((d) => window.__livingEarthFilm.frame(d, 'image/jpeg', .95), times ? 1 / fps : t - last)); last = t;
         }
         await still(flight);
