@@ -1023,7 +1023,10 @@ try {
       await pages[1].bringToFront();
       await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
       settleContextLoss(c);
+      // Time the goodbye from the tab's real end: a busy runner can take seconds to shut a 3D tab it was asked to close.
+      const closed = c.waitForEvent('close', {timeout: 60000});
       await c.close({runBeforeUnload: true});
+      await closed;
       const closedAt = Date.now();
       await roomCount(pages[1], 'No other travelers here yet.', 4500);
       const tabCloseMs = Date.now() - closedAt;

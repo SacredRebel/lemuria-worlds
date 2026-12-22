@@ -65,7 +65,14 @@ async function scenario(name, fn, {width = 1280, height = 900, config = {}, rout
 const xrButton = (page, label) => page.getByRole('button', {name: label, exact: true});
 const trackingStatus = (page) => page.getByRole('status', {name: 'Immersive tracking status'});
 const log = (page) => page.evaluate(() => window.__xr.log);
+// The Sanctuary keeps its AR and VR buttons and its comfort settings in sheets over the walk; open them as a player would.
+async function openSheet(page, id) {
+  const tab = page.locator(`[aria-controls="sheet-${id}"]`);
+  await tab.waitFor({timeout: 60000});
+  if (await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
+}
 async function sanctuaryReady(page) {
+  await openSheet(page, 'xr');
   await xrButton(page, 'VR preview').waitFor({timeout: 30000});
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'VR preview' && !b.disabled), null, {timeout: 30000});
 }
@@ -112,6 +119,7 @@ const frames = (page, n = 6) => page.evaluate((n) => new Promise((r) => { const 
 console.log('L-07 mocked-WebXR browser acceptance (' + base + ')');
 
 await scenario('no WebXR: accessible fallback, nothing requested', async (page) => {
+  await openSheet(page, 'xr');
   await page.getByRole('button', {name: 'VR preview', exact: true}).waitFor({timeout: 30000});
   await page.waitForTimeout(500);
   assert.equal(await xrButton(page, 'VR preview').isDisabled(), true);
@@ -228,7 +236,9 @@ await scenario('VR lifecycle, comfort, tracking and exit (desktop)', async (page
 
 await scenario('VR seated mode raises the eye point', async (page) => {
   await sanctuaryReady(page);
+  await openSheet(page, 'comfort');
   await page.getByLabel(/Seated mode/).check();
+  await openSheet(page, 'xr');
   await enter(page, 'VR preview'); await waitActive(page); await frames(page, 4);
   const v = await viewer(page);
   assert.ok(Math.abs(v.y - (1.6 + .45)) < 1e-3, 'seated lift applied: ' + v.y);
