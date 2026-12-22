@@ -2,6 +2,8 @@
 
 **W-01 is complete. Move done at `ff9c410b49e7b264853b3a11557c288e7d555faf`.** Mark's Claude owns this repository from that commit on (AGENTS.md → Ownership). Live at https://lemuria-worlds.vercel.app (Vercel production of `main`).
 
+**Waiting for Paul:** `worlds/L64-genesis`, the Living Earth Genesis release candidate. What it holds, what to decide and how to undo it: HANDOFF.md, 22 December 2026.
+
 ## Release history on `main`
 | Commit | What | Verification |
 |---|---|---|

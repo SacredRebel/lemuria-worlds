@@ -20,10 +20,20 @@ export function placeHouse(at:Placed,ix:ResidenceInteraction):House{
  const solids=[...ix.colliders,...ix.obstacles].flatMap(b=>{const p={x:(b.min[0]+b.max[0])/2,z:(b.min[2]+b.max[2])/2};if(inRect(core,p)||b.min[1]>1.8)return[];return[{...toWorld(p,at),r:Math.min(1.2,Math.max(b.max[0]-b.min[0],b.max[2]-b.min[2])/2)}]});
  return{at,ix,world,core,top:Math.max(...ix.colliders.map(c=>c.max[1]))+1.6,solids};
 }
+/** Buildings whose walls and doors have not arrived (Buildings.tsx keeps this list). Nobody walks onto their ground, and
+ * whoever would be put down there stands in front instead, so nobody is ever caught inside a building as it appears. */
+export const shut=new Map<string,Placed>();
+const shutAt=(p:{x:number;z:number})=>{for(const b of shut.values()){if(Math.abs(b.x-p.x)>60||Math.abs(b.z-p.z)>60)continue;const q=toLocal(p,b);if(Math.abs(q.x)<b.w/2&&Math.abs(q.z)<b.d/2)return b}return null};
 export const outdoors=(body:Body):Walker=>({body,inside:null});
 export function roomOf(w:Walker,houses:readonly House[]):{house:House;room:ResidenceRoom|null;level:number}|null{
  const i=w.inside,h=i&&houses.find(q=>q.at.id===i.house);if(!i||!h)return null;
  return{house:h,room:roomAt(h.ix,i.walk.level,i.walk.loco.position)??null,level:i.walk.level};
+}
+/** The room a point in the world is in, for voices through walls; null outdoors. */
+export function roomNameAt(q:{x:number;y:number;z:number},houses:readonly House[]):string|null{
+ for(const h of houses){const p=toLocal(q,h.at);if(!inRect(h.core,p))continue;
+  const level=h.ix.levels.reduce((best,l,i)=>Math.abs(h.at.pad+l.y-q.y)<Math.abs(h.at.pad+h.ix.levels[best].y-q.y)?i:best,0),room=roomAt(h.ix,level,p);return room?h.at.id+'/'+level+'/'+room.name:null}
+ return null;
 }
 
 function enter(b:Body,h:House):Walker{
@@ -40,10 +50,14 @@ export function stepWalker(land:Land,houses:readonly House[],w:Walker,m:Move,dt:
 function once(land:Land,houses:readonly House[],w:Walker,m:Move,dt:number):Walker{
  const i=w.inside;
  if(!i){
-  const body=stepBody(land,w.body,m,dt),h=houses.find(q=>inRect(q.core,toLocal(body,q.at)));
+  // Nobody walks into a building's ground from outside without going through `enter`, so whoever is already there when
+  // it arrives (a saved place, a slow connection) is set down at its door instead of inside a wall.
+  if(shutAt(w.body)||houses.some(q=>inRect(q.core,toLocal(w.body,q.at))))return placeWalker(land,houses,w.body.x,w.body.z,w.body.yaw);
+  const body=stepBody(shut.size?{...land,ready:(x,z)=>land.ready(x,z)&&!shutAt({x,z})}:land,w.body,m,dt),h=houses.find(q=>inRect(q.core,toLocal(body,q.at)));
   return h?enter(body,h):{body,inside:null};
  }
- const h=houses.find(q=>q.at.id===i.house);if(!h)return{body:w.body,inside:null};
+ // A building that is only being fetched again (a new picture setting) keeps its guest standing still until it is back.
+ const h=houses.find(q=>q.at.id===i.house);if(!h)return shut.has(i.house)?w:{body:w.body,inside:null};
  const pace=m.crouch?.6:1,turn=toLocal({x:m.x*pace,z:m.z*pace},{x:0,z:0,yaw:h.at.yaw});
  const walk=stepResidence(h.world,i.walk,{x:turn.x,z:turn.z,run:m.sprint&&!m.crouch},dt),p=walk.loco.position;
  const floor=h.at.pad+heightAt(h.ix,walk.level,p),at=toWorld(p,h.at),v=toWorld(walk.loco.velocity,{x:0,z:0,yaw:h.at.yaw});
@@ -60,6 +74,7 @@ function once(land:Land,houses:readonly House[],w:Walker,m:Move,dt:number):Walke
 /** Put a walker down at a saved or chosen spot; never inside a wall. */
 export function placeWalker(land:Land,houses:readonly House[],x:number,z:number,yaw=0):Walker{
  const h=houses.find(q=>inRect(q.core,toLocal({x,z},q.at)));
- if(h){const p=toWorld({x:h.ix.markers.exit[0],z:Math.max(h.ix.markers.exit[2],h.core.z1+.8)},h.at);return outdoors(standing(p.x,land.height(p.x,p.z),p.z,yaw))}
+ if(h){const p=toWorld(inRect(h.core,{x:h.ix.markers.exit[0],z:h.ix.markers.exit[2]},.4)?{x:h.ix.markers.exit[0],z:h.core.z1+.8}:{x:h.ix.markers.exit[0],z:h.ix.markers.exit[2]},h.at);return outdoors(standing(p.x,land.height(p.x,p.z),p.z,yaw))}
+ const b=shutAt({x,z});if(b){const p=toWorld({x:0,z:b.d/2+2},b);return outdoors(standing(p.x,land.height(p.x,p.z),p.z,yaw))}
  return outdoors(standing(x,land.height(x,z),z,yaw));
 }

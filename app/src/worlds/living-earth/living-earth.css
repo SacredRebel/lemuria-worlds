@@ -1,7 +1,7 @@
 /* Living Earth: the interface sits at the edges so the land keeps the middle of the screen. */
 .earth{--glass:#0e2623d9;--line:#e9d9ad4d;--gold:#ffdd8f;position:absolute;inset:0;overflow:hidden;color:#f7f2e4;background:#b9cdd0;font-size:14px;line-height:1.4}
 .earth[data-large]{font-size:17px}.earth[data-contrast]{--glass:#04100ff7;--line:#ffffffb3}
-.earth-view{position:absolute;inset:0;touch-action:none;outline:none;cursor:grab}.earth-view:active{cursor:grabbing}
+.earth-view{position:absolute;isolation:isolate;z-index:0;inset:0;touch-action:none;outline:none;cursor:grab}.earth-view:active{cursor:grabbing}
 .earth button,.earth select,.earth input:not([type=checkbox],[type=range],[type=file]){min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;background:#ffffff14;font:inherit}
 @media (hover:hover){.earth button:hover{background:#ffffff26}.earth .earth-main:hover{background:#ffe9b8}}.earth button[aria-pressed=true]{color:#17302b;background:var(--gold);border-color:var(--gold)}
 .earth :is(button,a,select,input,summary):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -60,3 +60,19 @@
 }
 @media (max-height:520px){.earth-guide{display:none}.earth-side{grid-template-columns:repeat(2,44px)}.earth-start{max-height:100%}}
 @media (prefers-reduced-motion:reduce){.earth-toast{transition:none}}
+
+/* Community dashboard: one hue for every amount, words for every state. */
+.earth-store{padding:6px 0;border-bottom:1px solid #ffffff1f}.earth-store summary{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:4px 0;cursor:pointer;list-style:none}.earth-store summary::-webkit-details-marker{display:none}.earth-store summary i,.earth-store summary small{grid-column:1/-1}.earth-store li{display:flex;justify-content:space-between}
+:is(.earth-store,.earth-scores) i{display:block;height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}:is(.earth-store,.earth-scores) em{display:block;height:100%;border-radius:0 4px 4px 0;background:#56c6b5}
+.earth-scores li{display:grid;grid-template-columns:100px 1fr 92px;gap:10px;align-items:center;min-height:30px}
+.earth-trends{display:grid;grid-template-columns:1fr 1fr;gap:12px}.earth-trend{margin:0}.earth-trend figcaption{display:flex;gap:8px;align-items:baseline}.earth-trend figcaption small{margin-left:auto;opacity:.8}.earth-trend svg{display:block;width:100%;height:52px;touch-action:none}.earth-line{fill:none;stroke:#56c6b5;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.earth-axis{stroke:#ffffff38;vector-effect:non-scaling-stroke}.earth-cross{stroke:#ffffffa0;vector-effect:non-scaling-stroke}
+.earth-table{max-height:260px;overflow:auto}.earth-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.earth-table :is(th,td){padding:3px 6px;text-align:right}.earth-sheet fieldset legend{margin:8px 0 4px}
+.earth-skills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.earth-skills li{padding:6px 10px;border-radius:10px;background:#ffffff14;font-size:.92em}.earth-skills small{display:block;opacity:.8}
+.earth button:disabled{opacity:.5}
+@media (max-height:680px) and (min-width:761px){.earth-side{grid-template-columns:repeat(2,44px)}}
+@media (max-height:680px) and (min-width:761px) and (max-width:1060px){.earth-top{width:calc(100% - 394px)}}
+@media (max-width:640px){.earth[data-view=free] .earth-bottom{right:66px;left:12px;width:auto;transform:none}}
+/* A tide door asks: what it is, why, and in or not now. */
+.earth-tide{position:absolute;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);width:min(400px,calc(100% - 24px));padding:12px 16px 14px;border:1px solid #7fe3e6;border-radius:16px;background:var(--glass)}.earth-tide h2{font-size:1.3em}.earth-tide p{margin:4px 0}.earth-tide .earth-main{width:auto;flex:1;min-height:46px}
+@media (max-width:640px){.earth-tide{left:12px;right:66px;bottom:80px;width:auto;transform:none;font-size:14px}.earth:has(.earth-touch) .earth-tide{bottom:210px}.earth:has(.earth-tide) .earth-guide{display:none}.earth:has(.earth-tide) .earth-toast{top:172px;left:12px;right:66px;max-width:none;transform:none}}
+@media (max-height:560px){.earth:has(.earth-tide) .earth-toast{display:none}}

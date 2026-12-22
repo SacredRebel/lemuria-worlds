@@ -5,7 +5,9 @@
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {cutTile, decodeGrey16, levelSpot} from './living-earth-pack.mjs';
+import {fileURLToPath} from 'node:url';
+import {civicSites} from './living-earth-civic.mjs';
+import {boxesMeet, coreRect, cutTile, decodeGrey16, levelSpot, padFit, readExtras} from './living-earth-pack.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
 const root = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/' + COMMIT + '/';
@@ -13,22 +15,37 @@ const SOURCES = {
   dem: {path: 'analysis/grids/dem.png', sha256: 'd870b9903c2c907c4bf9585a2acf0fd82023c17a20c7e7c89c0d2bd12b483b0b'},
   twin: {path: 'twin/data/twin.json', sha256: '740ae7c5b77ded764f5854f1d3276a76bf224af76a32f5f36328dd6adfbf15af'},
 };
+/** Where the map itself shows the Octave Hearth House: a labelled candidate site from its own land checks. */
+const SITES = {
+  commit: '4283461db099a7ace19300eca9fb00615d792999', path: 'twin/data/placements.json',
+  sha256: 'a7fed803c7d2b7a89468b1ee4fe9949470caf447c430d0f436c9889da2049133',
+};
 const LOW = 198.49188232421875, HIGH = 860.2869262695312, CELL = 5, TILE = 64, OVERVIEW = 8;
 /** Walk-in buildings: only the ids game/twin-transition.ts already opens from the map. */
 const WALK_IN = [['b029', 'village-01-farm-stand'], ['b105', 'village-02-visitor-centre'], ...['b115', 'b116', 'b117', 'b118', 'b119', 'b120', 'b121', 'b122'].map((id) => [id, 'village-03-shop-row'])];
 /** Proposed areas to walk to. G (a ceremonial proposal) is left out: this game does not depict or stage ceremony. */
 const AREAS = 'ABCDEFHIJKLMNOPQR'.split('');
+/** Short names for the parts of the land, by territory letter. G is absent: nothing is ever placed there. */
+const DISTRICTS = {A: 'Founders Estates', B: 'Earth Village', C: 'Resort & Wellness', D: 'Healing Campus', E: 'Retreat Center', F: 'Majestic Studios', H: 'Regenerative Farm', I: 'Farm Community', K: 'Energy Hub', L: 'Lemuria Village', N: 'Ranch', O: 'Lakeside', P: 'Healing Gardens', Q: 'Research'};
+const VILLAGE_NAMES = {'village-01-farm-stand': 'Farm Stand', 'village-02-visitor-centre': 'Visitor Centre', 'village-03-shop-row': 'Shop Row'};
+/** Drawings whose own size matches no box, and the twin type that shows the same use. Within SPARE metres of the box is accepted. */
+const SAME_USE = {'drawn-h-market-barn-barn': 'barn', 'drawn-h-greenhouses-gh1': 'greenhouse', 'drawn-h-greenhouses-gh2': 'greenhouse', 'drawn-h-greenhouses-gh3': 'greenhouse', 'drawn-i-farmworker-homes-home1': 'farmworker', 'drawn-i-farmworker-homes-home3': 'farmworker'};
+const SPARE = 1.5;
+const NAMES = {'drawn-i-farmworker-homes-home1': 'Farm community home', 'drawn-i-farmworker-homes-home3': 'Farm community family home'};
+/** A building is dropped when levelling its ground would cut or fill more than this many metres. */
+const MOST_CUT = 6;
+const ESTATES = Array.from({length: 10}, (_, i) => 'b' + String(i + 1).padStart(3, '0'));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const r1 = (v) => Math.round(v * 10) / 10;
 
 export async function buildLivingEarth({cache, out}) {
   mkdirSync(cache, {recursive: true});
   const bytes = {};
-  for (const [name, s] of Object.entries(SOURCES)) {
+  for (const [name, s] of Object.entries({...SOURCES, sites: SITES})) {
     const file = join(cache, 'black-mountain-' + name + '-' + s.sha256.slice(0, 12));
     if (!existsSync(file) || sha(readFileSync(file)) !== s.sha256) {
-      const res = await fetch(root + s.path);
-      if (!res.ok) throw Error('Download failed: ' + root + s.path);
+      const from = root.replace(COMMIT, s.commit ?? COMMIT) + s.path, res = await fetch(from);
+      if (!res.ok) throw Error('Download failed: ' + from);
       const got = Buffer.from(await res.arrayBuffer());
       if (sha(got) !== s.sha256) throw Error('Pinned source hash mismatch for ' + s.path);
       writeFileSync(file, got);
@@ -55,18 +72,64 @@ export async function buildLivingEarth({cache, out}) {
   const footprints = twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), r: Math.hypot(b.w, b.d) / 2}));
   const spot = (radius, taken) => levelSpot({height, footprints, near: {x: 0, z: 0}, min: 45, max: 170, clear: 6, radius, taken});
   const garden = spot(13, []), sanctuary = spot(15, [garden]);
+
+  // ---- Concept placements. None is approved: each stands on a box or site the map already shows, and says "concept". ----
+  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => ({...a, folder, core: coreRect(readExtras(readFileSync(join(out, 'worlds', folder, a.file))))}));
+  const placed = WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, name: VILLAGE_NAMES[model], folder: 'village', district: DISTRICTS.L, basis: 'recorded', x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; });
+  const cores = new Map(models('village').map((m) => [m.id, m.core])), solid = placed.map((b) => ({...b, core: cores.get(b.model)})), dropped = [];
+  const used = new Set(placed.map((b) => b.id)), relief = (b) => { const f = padFit(height, {x: X(b.x), z: Z(b.y), yaw: b.rot, hx: b.w / 2, hz: b.d / 2, y: 0}); return f.high - f.low; };
+  const drop = (model, why) => dropped.push({model, why});
+  /** Puts a model on a spot, or says why it cannot stand there honestly. */
+  const put = (m, id, name, letter, b) => {
+    if (!DISTRICTS[letter]) throw Error('No building may be placed in territory ' + letter);
+    // The level ground covers the model's own walk-in core, which can reach past the map's box (terraces, eaves).
+    const at = {x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot}, w = r1(2 * Math.max(-m.core.x0, m.core.x1)), d = r1(2 * Math.max(-m.core.z0, m.core.z1));
+    const fit = padFit(height, {...at, hx: w / 2, hz: d / 2, y: 0}), pad = r1((fit.low + fit.high) / 2), cut = (fit.high - fit.low) / 2;
+    if (!Number.isFinite(cut)) return id + ': outside the mapped ground';
+    if (cut > MOST_CUT) return id + ': levelling would cut and fill ' + cut.toFixed(1) + ' m';
+    const mine = {...at, core: m.core};
+    for (const o of solid) if (boxesMeet(mine, o, 5)) return id + ': too close to ' + o.id;
+    for (const o of twin.buildings) if (o.id !== id && boxesMeet(mine, {x: X(o.x), z: Z(o.y), yaw: o.rot, core: {x0: -o.w / 2, x1: o.w / 2, z0: -o.d / 2, z1: o.d / 2}}, 1)) return id + ': meets ' + o.id + ' (' + o.type + ')';
+    for (const [kind, g] of Object.entries({garden, sanctuary})) if (boxesMeet(mine, {x: g.x, z: g.z, yaw: 0, core: {x0: -g.r, x1: g.r, z0: -g.r, z1: g.r}}, 8)) return id + ': meets the ' + kind;
+    const p = {id, model: m.id, name, folder: m.folder, district: DISTRICTS[letter], basis: 'concept', ...at, w, d, pad, blend: Math.round(Math.min(14, Math.max(6, cut * 2.6)))};
+    placed.push(p); solid.push({...p, core: m.core}); used.add(id); return '';
+  };
+  // Founders homes: no crosswalk is approved, so the rule is only this. The widest home takes the most level estate box, and so on down.
+  const estates = ESTATES.map(building).sort((a, b) => relief(a) - relief(b) || (a.id < b.id ? -1 : 1));
+  const area = (m) => (m.core.x1 - m.core.x0) * (m.core.z1 - m.core.z0);
+  models('residences').sort((a, b) => area(b) - area(a) || (a.id < b.id ? -1 : 1)).forEach((m, i) => { const why = put(m, estates[i].id, m.name, 'A', estates[i]); if (why) drop(m.id, why); });
+  const sites = JSON.parse(bytes.sites.toString('utf8')).placements.filter((p) => p.site);
+  for (const m of models('sacred')) { const s = sites.find((p) => p.model === m.id); const why = s ? put(m, s.site.id, m.name, s.site.territory, s.site) : 'the map shows no site for it'; if (why) drop(m.id, why); }
+  // Drawn buildings: the map's boxes of the same size (architecture.v1.json), else a box of the same use in the same part of the land.
+  const registry = JSON.parse(readFileSync(fileURLToPath(new URL('../../../assets/architecture.v1.json', import.meta.url)), 'utf8'));
+  for (const m of models('drawn')) {
+    const design = registry.designs.find((v) => v.worlds?.model?.endsWith('/' + m.id + '.glb')); if (!design) { drop(m.id, 'not in the architecture registry'); continue; }
+    const boxes = design.spatial.candidates.length ? design.spatial.candidates.map(building)
+      : twin.buildings.filter((b) => b.type === SAME_USE[m.id] && b.territory === design.area && m.footprint.width <= b.w + SPARE && m.footprint.depth <= b.d + SPARE);
+    const free = boxes.filter((b) => !used.has(b.id) && DISTRICTS[b.territory]).sort((a, b) => Number(b.territory === design.area) - Number(a.territory === design.area) || relief(a) - relief(b) || (a.id < b.id ? -1 : 1));
+    if (!free.length) { drop(m.id, boxes.length ? 'every matching box is taken' : 'the map has no box of its size or use'); continue; }
+    const why = []; if (!free.some((b) => { const w = put(m, b.id, NAMES[m.id] ?? design.name.replace(/ \(.*\)$/, '').replace(/ \d+$/, ''), b.territory, b); why.push(w); return !w; })) drop(m.id, why.join('; '));
+  }
+
+  // Where a building now stands on an area's own point, its marker moves to the open ground in front of the door side.
+  const inFront = (p) => {
+    const o = solid.find((q) => boxesMeet({...p, yaw: q.yaw, core: {x0: -1, x1: 1, z0: -1, z1: 1}}, q)); if (!o) return p;
+    const c = Math.cos(o.yaw), n = Math.sin(o.yaw), x = 6, z = o.d / 2 + 6; return {x: r1(o.x + c * x + n * z), z: r1(o.z - n * x + c * z)};
+  };
+  const channels = twin.streams.map((s) => s.p.map(([x, y]) => [r1(X(x)), r1(Z(y))]));
+  const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [garden, sanctuary, {x: 14, z: -21, r: 7}], channels});
   const world = {
     schema: 'lemuria.living-earth.v1',
-    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256},
+    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}},
     credit: 'Elevation: USGS 3D Elevation Program, public domain, resampled to 5 m by black-mountain-spatial',
     status: 'Proposal: not surveyed, georeferenced, acquired or entitled',
     grid: {cols: grid.width, rows: grid.height, cell: CELL, x0, z0, low: LOW - base, range: HIGH - LOW},
     tile: {cells: TILE, cols: Math.ceil((grid.width - 1) / TILE), rows: Math.ceil((grid.height - 1) / TILE)},
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
-    buildings: WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; }),
-    areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, x: r1(X(v.x)), z: r1(Z(v.y))}; }),
+    buildings: placed, notPlaced: dropped,
+    areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
-    channels: twin.streams.map((s) => s.p.flatMap(([x, y]) => [r1(X(x)), r1(Z(y))])),
+    channels: channels.map((c) => c.flat()), civic,
     grounds: {garden, sanctuary},
     spawn: {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))},
   };

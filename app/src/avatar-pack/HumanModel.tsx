@@ -13,7 +13,10 @@ import type { BodyMotion } from './Character';
 
 const pitch = new Vector3(1, 0, 0);
 
-export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion }: {
+const LIVE_CLIP: Record<string,string|undefined> = {sit:'Sit',wave:'Wave',heart:'HeartGreeting',dance:'Dance'};
+export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion, act }: {
+  /** What a live player is doing while standing still: 'sit', 'wave', 'heart' or 'dance'. */
+  act?: {readonly current: string};
   bend?:()=>number;
   position?: Position;
   animated?: boolean;
@@ -121,7 +124,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
 
     const movement = running ? prepared.run ?? prepared.walk : prepared.walk;
     for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
-    const next = moving ? movement ?? prepared.idle : animated ? prepared.actions.get(worldAction.toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
+    const next = moving ? movement ?? prepared.idle : animated ? prepared.actions.get((LIVE_CLIP[act?.current??'']??worldAction).toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
     if (next !== active.current) {
       active.current?.fadeOut(0.18);
       if(next){const loop=/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}

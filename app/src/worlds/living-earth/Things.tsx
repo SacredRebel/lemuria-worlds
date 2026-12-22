@@ -1,38 +1,20 @@
 // Buildings, garden, sanctuary, markers, sky and other players of Living Earth. Everything here is drawn from code or
 // from the village models that npm run assets generates; nothing is a photograph of the land.
-import {Component,Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
+import {Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
-import {BackSide,Color,DirectionalLight,Fog,Mesh,ShaderMaterial,Vector3,type Group,type Material} from 'three';
+import {Color,Mesh,type Group,type Material} from 'three';
 import {ProceduralCharacter,type BodyMotion} from '../../avatar-pack/Character';
 import {defaultSelf} from '../../avatar-pack/higher-self';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {readInteraction} from '../residences/residence-walk';
+import {extraPiece} from './PieceExtras';
 import {bedSpots,species,STATIONS,type Garden} from './garden';
 import {ACCENTS,centre,GROUNDS,SIDE,type Item,type Plot} from './plot';
 import {sharedSpots} from './interact';
 import type {Placed,Spot,Area,Ground} from './terrain';
 import {toLocal} from './terrain';
-import {placeHouse,type House,type Walker} from './world-walk';
 import type {Peer,SharedBed} from './coop';
-
-const villageRoot='/worlds/village/';
-type Loaded={scene:Group;parser:{json:Parameters<typeof readInteraction>[0]}};
-class Quiet extends Component<{children:ReactNode;onFail:()=>void},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}componentDidCatch(){this.props.onFail()}render(){return this.state.failed?null:this.props.children}}
-
-/** One village building on its recorded spot: full model near, the light one far, moving doors for the one in use. */
-function Building({at,where,walker,onReady,shadow}:{at:Placed;where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;shadow:boolean}){
- const near=useGLTF(villageRoot+at.model+'.glb') as unknown as Loaded,far=useGLTF(villageRoot+at.model+'-lod1.glb') as unknown as Loaded;
- const ix=useMemo(()=>readInteraction(near.parser.json),[near]),a=useMemo(()=>near.scene.clone(true),[near]),b=useMemo(()=>far.scene.clone(true),[far]),doors=useRef<Group>(null),nearest=useRef(false);
- useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix))},[ix,at,onReady]);
- useEffect(()=>{a.traverse(o=>{if(o instanceof Mesh){const glass=(o.material as Material).name==='glass';o.castShadow=shadow&&!glass;o.receiveShadow=shadow}})},[a,shadow]);
- useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);a.visible=d<120;b.visible=!a.visible;nearest.current=d<45;if(doors.current)doors.current.visible=nearest.current});
- const traveller=()=>{const w=walker();if(w.inside?.house===at.id)return{level:w.inside.walk.level,...w.inside.walk.loco.position};return{level:0,...toLocal(w.body,at)}};
- return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}><primitive object={a} dispose={null}/><primitive object={b} dispose={null}/>{ix&&<group ref={doors}><PlaceDoors ix={ix} traveller={traveller}/></group>}</group>;
-}
-export function Village(p:{buildings:readonly Placed[];where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;onFail:()=>void;shadow:boolean}){
- return<>{p.buildings.map(at=><Quiet key={at.id} onFail={p.onFail}><Suspense fallback={null}><Building at={at} where={p.where} walker={p.walker} onReady={p.onReady} shadow={p.shadow}/></Suspense></Quiet>)}</>;
-}
 
 const wood='#8a6744',dark='#5b4430';
 function Box({at,size,colour,turn=0}:{at:[number,number,number];size:[number,number,number];colour:string;turn?:number}){return<mesh position={at} rotation={[0,turn,0]} castShadow receiveShadow><boxGeometry args={size}/><meshLambertMaterial color={colour}/></mesh>}
@@ -81,6 +63,7 @@ export function PieceModel({item,accent}:{item:Pick<Item,'piece'>;accent:string}
   case'screen':return<>{Array.from({length:9},(_,i)=><Box key={i} at={[-.8+i*.2,.85,i%2?.03:-.03]} size={[.17,1.6,.03]} colour={i%4===2?accent:'#b08d5b'}/>)}<Box at={[0,1.6,0]} size={[1.8,.07,.1]} colour={dark}/><Box at={[0,.2,0]} size={[1.8,.07,.1]} colour={dark}/></>;
   case'stones':return<>{[[0,.12,0,.42],[.03,.32,0,.34],[-.02,.48,.02,.3]].map(([x,y,z,r],i)=><mesh key={i} position={[x,y,z]} scale={[1,.42,.9]} rotation={[0,i,0]} castShadow><dodecahedronGeometry args={[r,0]}/><meshLambertMaterial color={['#8f8875','#a49c88','#98907c'][i]}/></mesh>)}</>;
   case'birdhouse':return<><mesh position={[0,.9,0]} castShadow><cylinderGeometry args={[.04,.05,1.8,8]}/><meshLambertMaterial color={dark}/></mesh><Box at={[0,1.95,0]} size={[.32,.34,.32]} colour={wood}/><mesh position={[0,2.2,0]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[.33,.24,4]}/><meshLambertMaterial color={accent}/></mesh><mesh position={[0,1.97,.165]}><circleGeometry args={[.06,12]}/><meshBasicMaterial color="#2a1f17"/></mesh></>;
+  default:return<>{extraPiece(item.piece,accent)}</>;
  }
 }
 export function PlotView({spot,plot,ghost}:{spot:Spot;plot:Plot;ghost:{item:Item;ok:boolean}|null}){
@@ -106,22 +89,11 @@ export function Markers({areas,ground,found,at}:{areas:readonly Area[];ground:Gr
 }
 export function Goal({at,ground}:{at:{x:number;z:number};ground:Ground}){const g=useRef<Group>(null);useFrame(({clock})=>{if(g.current)g.current.position.set(at.x,ground.height(at.x,at.z)+3.1+Math.sin(clock.elapsedTime*2)*.15,at.z)});return<group ref={g}><mesh rotation={[Math.PI,0,0]}><coneGeometry args={[.28,.6,4]}/><meshBasicMaterial color="#ffd873"/></mesh></group>}
 
+/** The meeting point a host set: a quiet ring and a tall light everyone can find. */
+export function Meet({at,ground}:{at:{x:number;z:number};ground:Ground}){const y=ground.height(at.x,at.z);return<group position={[at.x,y,at.z]}><mesh position={[0,.08,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.6,1.9,48]}/><meshBasicMaterial color="#7fe0cd"/></mesh><mesh position={[0,40,0]}><cylinderGeometry args={[.25,.25,80,6,1,true]}/><meshBasicMaterial color="#7fe0cd" transparent opacity={.35} depthWrite={false} fog={false}/></mesh></group>}
+
 export function PeerView({peer,ground}:{peer:Peer;ground:Ground}){
  const motion=useRef<BodyMotion['current']>({...peer.pose}),target=useRef(peer);target.current=peer;
  useFrame((_,dt)=>{const m=motion.current,p=target.current.pose,k=1-Math.exp(-10*Math.min(dt,.25)),far=Math.hypot(p.x-m.x,p.z-m.z)>12;m.x+=(p.x-m.x)*(far?1:k);m.z+=(p.z-m.z)*(far?1:k);m.y=Math.max(ground.height(m.x,m.z),m.y+(p.y-m.y)*(far?1:k));m.yaw+=Math.atan2(Math.sin(p.yaw-m.yaw),Math.cos(p.yaw-m.yaw))*k;m.speed=p.speed});
  return<><ProceduralCharacter appearance={defaultSelf} motion={motion}/><Html position={[peer.pose.x,peer.pose.y+2.3,peer.pose.z]} center zIndexRange={[4,0]}><div className="earth-peer">{Date.now()-peer.waved<4000?'👋 ':''}Traveller</div></Html></>;
-}
-
-/** Sky, sun and haze. The light moves gently with the garden's day. */
-export function Sky({day,where,shadow,view}:{day:number;where:()=>{x:number;y:number;z:number};shadow:boolean;view:number}){
- const dome=useRef<Mesh>(null),sun=useRef<DirectionalLight>(null),dir=useMemo(()=>new Vector3(),[]);
- const material=useMemo(()=>new ShaderMaterial({side:BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new Color()},low:{value:new Color()},glow:{value:new Color()},sun:{value:new Vector3()}},vertexShader:'varying vec3 v;void main(){v=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-  fragmentShader:'uniform vec3 top,low,glow,sun;varying vec3 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec3 d=normalize(v);float u=max(d.y,0.);vec3 c=mix(low,top,pow(u,.52));float s=max(dot(d,normalize(sun)),0.);c+=glow*(pow(s,900.)*2.5+pow(s,24.)*.22+pow(s,5.)*.1);if(d.y>.02){vec2 q=d.xz/(d.y+.18)*1.6;float k=n(q)*.55+n(q*2.3)*.3+n(q*5.1)*.15;c=mix(c,vec3(1.,.985,.95),smoothstep(.55,.85,k)*.6*smoothstep(.02,.2,d.y));}gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}),[]);
- useEffect(()=>()=>material.dispose(),[material]);
- const warm=Math.pow(Math.abs(day*2-1),2.2),high=(58-34*warm)*Math.PI/180,turn=(-70+140*day)*Math.PI/180;
- dir.set(Math.sin(turn+Math.PI)*-Math.cos(high),Math.sin(high),Math.cos(turn)*Math.cos(high)).normalize();
- material.uniforms.top.value.set('#4f8fc4').lerp(new Color('#6f8fb8'),warm);material.uniforms.low.value.set('#cfe1e6').lerp(new Color('#f2d3a4'),warm);material.uniforms.glow.value.set('#fff3d6').lerp(new Color('#ffbf73'),warm);material.uniforms.sun.value.copy(dir);
- const haze='#'+new Color('#c5d6d8').lerp(new Color('#e6cda6'),warm).getHexString();
- useFrame(({camera,scene})=>{dome.current?.position.copy(camera.position);if(scene.fog instanceof Fog){scene.fog.color.set(haze);scene.fog.near=view*.12;scene.fog.far=view}const l=sun.current,p=where();if(l){l.position.set(p.x+dir.x*70,p.y+dir.y*70,p.z+dir.z*70);l.target.position.set(p.x,p.y,p.z);l.target.updateMatrixWorld()}});
- return<><mesh ref={dome} material={material} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[50,24,16]}/></mesh><hemisphereLight args={['#e6f0f2','#b39f73',2.15-warm*.4]}/><directionalLight ref={sun} color={new Color('#fff4dd').lerp(new Color('#ffc988'),warm)} intensity={2.7-warm*.5} castShadow={shadow} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-.0005} shadow-normalBias={.05} shadow-camera-left={-34} shadow-camera-right={34} shadow-camera-top={34} shadow-camera-bottom={-34} shadow-camera-near={5} shadow-camera-far={160}/></>;
 }

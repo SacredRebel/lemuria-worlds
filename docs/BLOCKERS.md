@@ -60,8 +60,14 @@ The first move adds about 12 MB of GLBs, and the Blender sources will add more.
 ### P6 — Resolved for the existing generated runtime asset set
 Founder approval recorded 3 December 2026: public redistribution of original generated environments and the licensed jewellery-free linen avatars; build-time source generation instead of LFS for reproducible runtime assets; and synthetic gameplay screenshot publication through the existing PNG-only CI gate. [Approval record](https://github.com/SacredRebel/lemuria-worlds/pull/3#issuecomment-7397577550). Actions repository variable `LEMURIA_PUBLIC_EVIDENCE_APPROVED=true` was created successfully. Preserve the pinned upstream MIT notices, hash verification and generated-asset checks. Other approved non-generated binary authoring sources still use Git LFS. No approval for pendant/cuff jewellery, dressed V5 originals with jewellery, confidential documents, personal data or other unreviewed assets. Do not delete the source archive. Full CI and visual acceptance remain mandatory.
 
-### P7 Online multiplayer — separate security acceptance, disabled
-Do not apply the retired `docs/design/realtime-rooms-policy.sql` or enable `VITE_SOCIAL_WORLD_BETA`. W-01 uses local same-browser preview; the online path delegates to Playground's restored `playground_world_action` RPC. The platform security owner must verify the exact forward migration, authenticated room membership, outsider rejection, moderation, rate limits, reconnect, and independent two-account acceptance before any hosted rollout. No hosted database mutation is part of W-01.
+### P7 Online multiplayer — approve, switch on, and play the first session (updated 22 December 2026)
+Lemuria Live is built and closed ([docs/design/live.md](design/live.md)). It uses a new Playground function, `lemuria_live_v1`, on `platform/l64-live-rooms`. Only Paul can:
+1. Review and merge that migration, then stage it. Nothing has been applied to the hosted project.
+2. Decide on a voice relay (TURN). Without one, voice between two homes may not connect. Choices and costs are in the design note.
+3. Set `VITE_LIVE_ROOMS=true`, record the approval in `community/live-acceptance.json`, and open the server's own switch. All three are needed.
+4. Play the first session with Mark on two devices with real microphones. The steps are in the design note.
+
+Do not apply the retired `docs/design/realtime-rooms-policy.sql` or enable `VITE_SOCIAL_WORLD_BETA`.
 
 ### P9 Restricted archive preservation
 All 43 design-document source blobs were located and individually dispositioned in MOVE-LOG as archive-only. The source archive remains intact; it is not an approved confidential storage destination. Before any archive deletion, verify a restricted durable copy of the originals accessible only to authorized integration owners and confirm necessary design continuity. No private originals are republished in this repository.
