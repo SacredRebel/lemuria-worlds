@@ -3,7 +3,7 @@
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
 ## 2026-12-22 — L64-B Lemuria Live on `worlds/L64-B-live`: people together in Living Earth (Worlds lane → Paul, L01, L02)
-- **Built on** `worlds/L64-genesis` @ `84b5000`, merged in. It contains everything in the Genesis note below; take the two together.
+- **Built on** `worlds/L64-genesis` @ `210510d`, merged in. It contains everything in the Genesis note below; take the two together.
 - **What is new for a player, once open:** shared worlds by code, invitation or friend; everyone seen moving; chat; nearby, party and private voice; a shared garden, building ground and five practice activities; a guided tour with a truth label on every stop; meeting inside Octave Hearth House.
 - **Closed today.** Three things must be set, all by Paul: see BLOCKERS P7. The backend is offered on Playground's `platform/l64-live-rooms`.
 - **Not done:** no person has heard another through it. No hosted backend, real microphone, second network, iPhone or headset has been tested. Limits are listed in `docs/design/live.md`.
