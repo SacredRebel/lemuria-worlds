@@ -1,7 +1,7 @@
 // Living Earth: one continuous, playable landscape on the recorded ground of the Black Mountain proposal, with the
 // village's walk-in buildings, a regenerative garden, a personal sanctuary, a small simulated community and the Genesis missions. The design is in
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
-import {memo,useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
+import {memo,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {Link,useSearchParams} from 'react-router-dom';
 import {Backpack,BookOpen,Sprout,Redo2,Undo2,Camera,Clapperboard,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,X} from 'lucide-react';
@@ -124,7 +124,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  },[change,say,save]);
 
  // Finished missions and building stages from another device; and a journey started over elsewhere.
- useEffect(()=>{if(!signedIn)return;if(account.state==='cleared-elsewhere'){change(dropMarks);save();return}
+ // Before the next paint, so the start card never offers a new game while a saved one is arriving.
+ useLayoutEffect(()=>{if(!signedIn)return;if(account.state==='cleared-elsewhere'){change(dropMarks);save();return}
   const stored=readEarth(localStorage,scope).earth;if(!stored)return;const marked=addMarks(latest.current,marksOf(stored));
   // The account can answer after this page opened: a device that has never stood here then starts where the player left off.
   const w=!playing&&!latest.current.where&&stored.where&&ground.inside(stored.where.x,stored.where.z)?stored.where:null;

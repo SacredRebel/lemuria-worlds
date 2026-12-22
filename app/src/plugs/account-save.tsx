@@ -19,7 +19,7 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
   useEffect(() => {
     if (!playground || !owner) { setView(none); return; }
     const client = playground, store = window.localStorage;
-    let live = true, ready = false, missing = false, last = '', account: Progress | null = null;
+    let live = true, ready = false, missing = false, last = '', account: Progress | null = null, held: SyncState = 'idle';
     const show = (v: Partial<AccountSave>) => { if (live) setView((s) => ({...s, ...v})); };
     const arrived = () => { if (live) setView((s) => ({...s, revision: s.revision + 1})); };
     const guestLeft = () => { try { const g = deviceProgress(store, 'guest'); return !isEmpty(g) && store.getItem('lemuria:guest-added:v1:' + owner) === null; } catch { return false; } };
@@ -34,7 +34,8 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
       onStatus: (s) => {
         if (missing) return;
         if (s.state === 'cleared-elsewhere') { try { clearDevice(store, owner); } catch { /* storage blocked */ } account = null; last = ''; arrived(); }
-        show({state: s.state});
+        // Still 'opening' until this device has taken in what the account holds, so nobody starts a game in between.
+        held = s.state; if (ready) show({state: held});
       },
       onMerged: (s) => { account = s.progress; try { if (addToDevice(store, owner, s.progress)) arrived(); } catch { /* the account still has it */ } },
     });
@@ -66,7 +67,7 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
         }
         if (auto) store.setItem(seenKey(owner), String(auto.revision));
       } catch { /* storage blocked */ }
-      ready = true; tick();
+      ready = true; show({state: held}); tick();
     });
     const timer = setInterval(tick, TICK);
     document.addEventListener('visibilitychange', hide);

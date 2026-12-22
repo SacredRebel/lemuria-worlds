@@ -43,7 +43,7 @@ async function device(tag, uid, viewport, touch = false, path = null) {
   const user = {id: uid, aud: 'authenticated', role: 'authenticated', email: 'traveler@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z'};
   await c.addInitScript(([s]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('sb-localhost-auth-token', s); } }, [JSON.stringify({access_token: b64({alg: 'HS256'}) + '.' + b64({sub: uid, exp, role: 'authenticated'}) + '.x', refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user})]);
   const page = await c.newPage(); page.on('pageerror', (e) => errors.push(tag + ': ' + e.message));
-  if (path) { await page.goto(base + path, {waitUntil: 'domcontentloaded'}); return {page, c}; }
+  if (path) { await page.addInitScript(() => { window.__offered = []; new MutationObserver(() => { const b = document.querySelector('.earth-main'); if (b && !b.disabled && window.__offered.at(-1) !== b.textContent) window.__offered.push(b.textContent); }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true}); }); await page.goto(base + path, {waitUntil: 'domcontentloaded'}); return {page, c}; }
   await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'}); await page.getByRole('region', {name: 'Start Game'}).waitFor({timeout: 60000});
   return {page, c, state: (s) => page.waitForFunction((v) => document.querySelector('[data-testid=account-save]')?.dataset.state === v, s, {timeout: 30000}), journey: (id) => page.evaluate((k) => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:' + k))?.journey ?? null, id)};
 }
@@ -69,8 +69,9 @@ try {
   await step('Living Earth: a new device opened straight into it starts where the player stood', async () => {
     const before = rows[A]; rows[A] = {...before, revision: before.revision + 1, save: {...before.save, destination: 'black-mountain', world: 'living-earth', position: {x: 580, y: 0, z: -68}, orientation: {heading: 90, pitch: 0}}}; slow = 1500;
     const d = await device('living earth', A, {width: 1024, height: 600}, false, '/worlds/living-earth'), go = d.page.getByRole('button', {name: 'Continue Game', exact: true});
-    await d.page.locator('.earth-start').waitFor({timeout: 60000}); await go.waitFor({timeout: 30000}); await go.click();
-    await d.page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000}); const s = await d.page.evaluate(() => window.__livingEarth);
+    await d.page.locator('.earth-start').waitFor({timeout: 60000 * patience}); await go.waitFor({timeout: 30000 * patience}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + (await d.page.locator('.earth-start').innerText().catch(() => 'nothing')).replace(/\s+/g, ' ').slice(-600)); });
+    assert.deepEqual(await d.page.evaluate(() => window.__offered), ['Continue Game'], 'a new game was never offered while the account answered'); await go.click({timeout: 30000 * patience});
+    await d.page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience}); const s = await d.page.evaluate(() => window.__livingEarth);
     assert.ok(Math.hypot(s.x - 580, s.z + 68) < 6, 'stands at ' + s.x + ', ' + s.z); await d.page.keyboard.press('Escape'); await d.page.waitForTimeout(12000);
     assert.equal(new URL(d.page.url()).pathname, '/worlds/living-earth', 'Escape stays in the game'); const p = rows[A].save.position; assert.ok(p && Math.hypot(p.x - 580, p.z + 68) < 8, 'the account keeps the place: ' + JSON.stringify(p));
     await d.page.screenshot({timeout: 90000, path: join(out, 'account-save-living-earth.png')}); await d.c.close(); slow = 0;
