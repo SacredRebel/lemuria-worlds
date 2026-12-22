@@ -9,14 +9,21 @@ on:
 permissions:
   contents: read
 jobs:
-  ci:
+  # L64: one job after another took 82 min, and 110 on a slow runner, where the time limit cut the last checks off.
+  # The same checks now run in four parts side by side; the ci job below is green only when all four are.
+  checks:
+    name: checks (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [land, homes, journeys, browser]
     runs-on: ubuntu-24.04
     # Browser acceptance alone takes 19-24 min on the CPU runner (it waits on rendered frames), which left XR
     # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate. V32: the
     # Founders Collection check now settles and inspects every room (desktop and four houses at 390 px).
     # V34: it also tours the Lemuria Village; on a slow runner the Founders and browser steps took 27 and 25+ min.
-    # L63: the drawn-buildings tours run one after another (about 10-15 min), so the bound grew from 80.
-    timeout-minutes: 110
+    # L64: the longest part takes 35-50 min; the bound allows for a runner half as fast again.
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: app
@@ -43,23 +50,29 @@ jobs:
         run: npm run assets
       # Same temporary pinned tools as the source platform gate (not in package.json yet).
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
-      - run: npm run typecheck
-      - run: npm test
+      - if: matrix.part == 'land'
+        run: npm run typecheck
+      - if: matrix.part == 'land'
+        run: npm test
       - run: npm run build
         env:
           VITE_LOCAL_VOICE_TEST: 'true'
       - run: npx playwright install --with-deps chromium
       # L63-07: plays Living Earth: movement, doors, stairs, garden, sanctuary, open land, touch, gamepad, two tabs, reload.
       - name: Living Earth gameplay (desktop + 390 px touch + gamepad + two tabs)
+        if: matrix.part == 'land'
         run: node scripts/living-earth-check.mjs
       # V29: all ten residences chosen, entered and toured room by room (stairs included) in the real renderer.
       - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
+        if: matrix.part == 'homes'
         run: npm run check:residences
       # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
       - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
+        if: matrix.part == 'land'
         run: node scripts/drawn-check.mjs
       # L63: a signed-in journey reaches the account and resumes on a second device (contract stand-in; Playground tests the database).
       - name: Account saves (computer to phone, account switch, saves not installed)
+        if: matrix.part == 'journeys'
         env:
           VITE_APP_ENV: development
           VITE_PLAYGROUND_SUPABASE_URL: http://localhost:54321
@@ -71,32 +84,40 @@ jobs:
       # L63: both sides are real. The map is the public Spatial repository, pinned to its main
       # after Paul merged PR 15 (22 December 2026).
       - uses: actions/checkout@v4
+        if: matrix.part == 'journeys'
         with:
           repository: SacredRebel/black-mountain-spatial
           ref: 001077735b9c9dc19d6d5a13bb67f10c0fe52b1d
           path: spatial
           persist-credentials: false
       - name: The map's own pinned three.js (the app uses a newer one)
+        if: matrix.part == 'journeys'
         run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/twin-three" three@0.170.0
       - name: Twin transitions (map to building to map, desktop + 390 px)
+        if: matrix.part == 'journeys'
         env:
           TWIN_DIR: ${{ github.workspace }}/spatial
           THREE_DIR: ${{ runner.temp }}/twin-three/node_modules/three
         run: node scripts/twin-transition-check.mjs
       # L61-07: Start Game -> destination -> world -> movement -> compass/map -> first activity -> saved -> resume.
       - name: Start Game first-time journey (desktop + 390 px)
+        if: matrix.part == 'journeys'
         run: node scripts/start-game-check.mjs
       - name: Lint (informational until the existing findings are cleared)
+        if: matrix.part == 'land'
         continue-on-error: true
         run: npm run lint
       - name: Browser acceptance (desktop + 390 px, avatar, two-traveler room)
+        if: matrix.part == 'browser'
         run: npm run check:browser
       # L-07: real WorldXR/three.js/stage code against a scripted WebXR runtime (scripts/xr-emulator.js).
       # Browser-verifiable only; physical headset and phone acceptance is a separate manual procedure.
       # PR-only on purpose: the production job tests the already-deployed build.
       - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
+        if: matrix.part == 'journeys'
         run: npm run check:xr
       - name: Phone input acceptance (isolated configured origin, actual Worlds renderer)
+        if: matrix.part == 'journeys'
         env:
           VITE_PLAYGROUND_ORIGIN: https://playground.example
         run: |
@@ -120,13 +141,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success() && vars.LEMURIA_PUBLIC_EVIDENCE_APPROVED == 'true'
         with:
-          name: browser-evidence-${{ github.event.pull_request.head.sha || github.sha }}
+          name: browser-evidence-${{ matrix.part }}-${{ github.event.pull_request.head.sha || github.sha }}
           path: app/test-results/browser/*.png
           if-no-files-found: error
           retention-days: 14
       - name: Screenshot contact sheets (same publication gate as the artifact)
         if: success() && vars.LEMURIA_PUBLIC_EVIDENCE_APPROVED == 'true'
         run: node scripts/contact-sheet.mjs
+
+  ci:
+    needs: checks
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.checks.result }}" = success
 
   # V32 production media: stills and short films from the running environments (actual gameplay captures of a
   # synthetic local session), printed to the log by scripts/media-capture.mjs. Same publication gate as the
