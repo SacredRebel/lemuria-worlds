@@ -110,13 +110,16 @@ export function hoof(phase:number,g:ReturnType<typeof gait>,leg:number){
 // ---- Save: found things and comfort settings, on this device only.
 export const SAVE_KEY='lemuria:skysea:v1';
 export type Settings={volume:number;look:number;invert:boolean;quality:'auto'|'light'|'full';fps:boolean;calm:boolean};
-export type Save={found:FindId[];ended:boolean;settings:Settings};
-export const freshSave=():Save=>({found:[],ended:false,settings:{volume:.7,look:1,invert:false,quality:'auto',fps:false,calm:false}});
+/** The calls a traveller can answer; calls.ts says how each one goes. */
+export const CALL_IDS=['lamps','bell','meadow','gallop','herd','gate'] as const;export type CallId=typeof CALL_IDS[number];
+export type Save={found:FindId[];ended:boolean;/** Calls answered, in the order above. */calls:CallId[];settings:Settings};
+export const freshSave=():Save=>({found:[],ended:false,calls:[],settings:{volume:.7,look:1,invert:false,quality:'auto',fps:false,calm:false}});
 export function readSave(raw:string|null):Save{
- const s=freshSave();let v:{found?:unknown;ended?:unknown;settings?:Record<string,unknown>};try{v=JSON.parse(raw??'')}catch{return s}
+ const s=freshSave();let v:{found?:unknown;ended?:unknown;calls?:unknown;settings?:Record<string,unknown>};try{v=JSON.parse(raw??'')}catch{return s}
  if(!v||typeof v!=='object')return s;
  const got=v.found;if(Array.isArray(got))s.found=FINDS.map(f=>f.id).filter(id=>got.includes(id));
  s.ended=v.ended===true&&s.found.length===FINDS.length;
+ const c=v.calls;if(Array.isArray(c))s.calls=CALL_IDS.filter(id=>c.includes(id));
  const o=v.settings;if(o&&typeof o==='object'){
   const num=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
   if(num(o.volume))s.settings.volume=clamp(o.volume);if(num(o.look))s.settings.look=clamp(o.look,.3,2.5);

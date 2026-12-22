@@ -1,18 +1,18 @@
 // Names and routes for the places travellers can be in, tour stops, and the shared practice activities. Pure.
 import type {Peer,Pose,Shared} from './protocol';
-export const EARTH='earth',housePlace=(id:string)=>'house:'+id;
+export const EARTH='earth',SKYSEA='skysea',housePlace=(id:string)=>'house:'+id;
 export const DISTRICTS=[{id:'village',name:'Lemuria Village',x:0,z:0,r:95},{id:'garden',name:'Garden',x:26,z:-46,r:16},{id:'ground',name:'Shared ground',x:0,z:-85,r:12},{id:'founders',name:'Founders Estates',x:650,z:-30,r:160},{id:'studios',name:'Majestic Studios',x:-620,z:-50,r:140},
  {id:'healing-gardens',name:'Healing Gardens',x:-1460,z:160,r:160},{id:'resort',name:'Resort & Wellness',x:-160,z:40,r:70},{id:'retreat',name:'Retreat Center',x:-610,z:1770,r:160},{id:'water',name:'Water & Recreation',x:-980,z:1180,r:160},{id:'conservation',name:'Conservation Sanctuary',x:-1120,z:-210,r:160},{id:'healing-campus',name:'Healing Campus',x:-680,z:260,r:140},{id:'ridge',name:'Ridge Retreat',x:70,z:1420,r:160}] as const;
 const words=(s:string)=>s.split('-').map(w=>w.length<2?w.toUpperCase():w[0].toUpperCase()+w.slice(1)).join(' ');
 /** 'house:residence-01-oak-court' is Oak Court. */
 export function placeName(place:string,at?:{x:number;z:number}){
  if(place.startsWith('house:'))return words(place.slice(6).replace(/^residence-\d+-/,'').replace(/^l63-[a-z]{2}-\d{2}-/,'').replace(/^drawn-/,''));
- if(place!==EARTH)return'In the menus';if(!at)return'Black Mountain';
+ if(place===SKYSEA)return'Skysea';if(place!==EARTH)return'In the menus';if(!at)return'Black Mountain';
  const d=DISTRICTS.filter(q=>Math.hypot(q.x-at.x,q.z-at.z)<q.r).sort((a,b)=>a.r-b.r)[0];return d?d.name:'Black Mountain';
 }
 /** The page that shows a place, or null when it has none. */
 export function placeRoute(place:string):string|null{
- if(place===EARTH)return'/worlds/living-earth';if(!place.startsWith('house:'))return null;const id=place.slice(6);
+ if(place===EARTH)return'/worlds/living-earth';if(place===SKYSEA)return'/worlds/skysea';if(!place.startsWith('house:'))return null;const id=place.slice(6);
  if(/^residence-\d+-[a-z0-9-]+$/.test(id))return'/worlds/residences?residence='+id.replace(/^residence-\d+-/,'');
  if(/^l63-[a-z]{2}-\d{2}-[a-z0-9-]+$/.test(id))return'/worlds/sacred?building='+id.replace(/^l63-[a-z]{2}-\d{2}-/,'');
  return/^drawn-[a-z0-9-]+$/.test(id)?'/worlds/drawn?building='+id.replace(/^drawn-/,''):null;

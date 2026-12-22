@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L66 Skysea together on `worlds/L66-skysea-together` (no PR opened): missions, company, and doors from Lemuria (Worlds lane → Paul, Mark; Genesis and L64-B sessions)
+- **Is:** `worlds/L65-skysea` `9848ce4` + `worlds/L65-candidate` `c4deed8`, plus this. It needs the candidate, because Skysea's shared play uses Lemuria Live. **Paul:** the request below to add Skysea now still stands and is unchanged. This one goes in after the candidate.
+- **What a player can do:** walk the village in Living Earth, come to one of six tide doors, be asked into a mission, answer it in Skysea alone or with others, and come back out at the same door with it marked in the Journal. Design: `docs/design/skysea/README.md`.
+- **Works without any switch:** alone, and between two tabs of one browser. **Between people, it waits for Lemuria Live,** which stays closed until the steps in `docs/design/live.md` are done. No server, database or migration change is needed for Skysea itself.
+- **Lines changed in others' files, please keep them when merging:**
+  - *L64-B:* `live/protocol.ts` (`splitPlace`, `wirePlace`, an optional `run` on a pose), `live/live-client.ts` (sends `wirePlace`), `live/places.ts` (Skysea's name and route).
+  - *Genesis:* `living-earth/LivingEarth.tsx` (one hook, one scene child, one card, one Journal section, map entries), `interact.ts` (a `tide` target), `living-earth.css` (the card). The rest is in the new `TideDoors.tsx`.
+- **Truth:** calls give no XP, points or rewards and do not touch Playground missions. Progress stays on the device.
+- **To remove it:** revert the branch's own commits. It adds no dependency or environment value.
+- **Checked:** see the end of this entry once the branch is finished.
+
 ## 2026-12-22 — L65 Skysea on `worlds/L65-skysea` (no PR opened): a small complete game, on foot and by stag (Worlds lane → Paul, Mark)
 - **Paul, please add this now (Mark's request):** merge `worlds/L65-skysea` into `main`, which deploys it, then add it to lemuria.life. The website note is on `lemuria-life`, branch `handoff/worlds-to-paul-20261222`.
 - **Stands on** `main` at `5f40b09`. It merges cleanly with `main` and with PR 36. No pull request is open for it because 36 and 37 are (one per lane); this lane opens it once they are merged, or sooner if you say so.
