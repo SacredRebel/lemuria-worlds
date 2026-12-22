@@ -18,8 +18,8 @@ export function LiveProvider({children}:{children:ReactNode}){
    const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);window.clearTimeout(t);if(error)throw Error(error.message);return out});
   // Checks against a disposable local backend may look inside; a deployment never sets this flag.
   if(env.VITE_LIVE_LOCAL_STACK==='true')(window as unknown as {__live?:Live}).__live=l;
-  setLive(l);void l.refresh().then(()=>l.resume());const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);
-  return()=>{off();window.clearInterval(t);setLive(null);l.dispose()};
+  let mine=true;setLive(l);void l.refresh().then(()=>{if(mine)return l.resume()});const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);
+  return()=>{mine=false;off();window.clearInterval(t);setLive(null);l.dispose()};
  },[gate.open,uid,loading]);
  useEffect(()=>{if(live)live.go=r=>navigate(r)},[live,navigate]);
  useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:'default'}},[live,model]);

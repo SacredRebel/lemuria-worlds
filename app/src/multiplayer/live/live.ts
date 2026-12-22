@@ -50,11 +50,11 @@ export class Live{
  async refresh(){try{this.home=await this.client.home();this.changed()}catch{/* shown when they act */}}
  // ---- Entering and leaving ----
  async join(by:EnterBy,near:string|null,takeover=false){
-  try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.join(by,near,true);return}throw e}
+  await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.join(by,near,true);return}throw e}
   this.arriveBy=near??'';this.open=false;this.changed();
  }
  async start(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false):Promise<void>{
-  try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.start(o,true);return}throw e}
+  await this.hush();try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.start(o,true);return}throw e}
   this.changed();void this.refresh();if(!this.scene)this.go('/worlds/living-earth');
  }
  async leave(){this.quiet();this.forget();await this.client.leave();void this.refresh()}
@@ -75,6 +75,11 @@ export class Live{
  // ---- Voice ----
  private mic(){return{device:this.choices.device||undefined,echo:this.choices.echo,noise:this.choices.noise,gain:this.choices.gain}}
  private quiet(){this.mode='off';this.before=null;this.listening=false;this.held.clear();this.voice.stop();this.client.setup=false}
+ /** Voice was agreed to among the people of one world. Going to another closes the microphone and forgets what to go back to. */
+ private async hush(){
+  if(!this.inside||(this.mode==='off'&&!this.before&&!this.voice.hasMic))return;const c=this.snap.call;this.quiet();this.changed();
+  if(c&&c.state!=='ended')await this.client.hangup(c.id);this.quiet();await this.client.voice('off',false).catch(()=>{/* leaving says the same */});
+ }
  async talk(mode:'off'|'near'|'party',listenOnly=false){
   if(mode==='off'){const was=this.mode;if(this.snap.call&&this.snap.call.state!=='ended')void this.client.hangup(this.snap.call.id);this.quiet();this.changed();if(was!=='off')this.tellVoice();return}
   if(this.snap.call&&this.snap.call.state!=='ended')throw Error('End your call first');

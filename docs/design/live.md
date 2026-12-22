@@ -9,7 +9,7 @@ How shared worlds work, what protects people, and how to switch them on, run a s
 - **Smooth movement.** Others are drawn slightly in the past, between known positions. While two people talk, positions also travel directly between their browsers; they are believed only while they agree with the server.
 - **Who sees whom.** Quick updates carry travellers within 250 m, and a full list follows every two seconds. The nearest four within 26 m get the full human model; the rest are simple figures up to 260 m.
 - **Places.** `earth` is the open land; `house:<id>` is the inside of one building. A meeting point can be set in either. Everyone chooses for themselves whether to go there.
-- **Building and activities.** A shared world has its own ground and beds. A player's own sanctuary, garden and missions are never touched. Five practice activities finish once per world and give one keepsake per account. They are simulations: no XP, token, land access or physical result.
+- **Building and activities.** A shared world has its own ground and beds. A player's own sanctuary, garden and saved place are never touched; missions finished along the way count as usual. Five practice activities finish once per world and give one keepsake per account. They are simulations: no XP, token, land access or physical result.
 
 ## Voice
 - **Direct between browsers** (WebRTC), set up through the same function. Modes: nearby (fades out by 18 m, adjustable), party (up to seven, any distance) and private calls.

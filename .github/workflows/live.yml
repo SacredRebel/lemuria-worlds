@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SacredRebel/playground-app
-          ref: 6ac1065524a6256e3e7d8a38c800114e34c7f709
+          ref: ff83cd7e6d20b2a812dba9e62d973b46aec3d384
           path: playground
           persist-credentials: false
       - uses: actions/setup-node@v4

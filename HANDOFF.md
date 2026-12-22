@@ -2,6 +2,23 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65: stabilization candidate `worlds/L65-candidate` (→ Paul; Genesis, L64-B and start-spots sessions). No PR, not merged, not deployed
+- **Is:** `worlds/L64-genesis` `d0f08ff` + PR 37 `ff09780`, with repairs only. Its backend is `platform/L65-candidate` in Playground. Neither source branch was changed.
+- **Repaired:**
+  - *Account place lost on slow devices.* The start card gave up on the account after one 10 s timer. A device that froze while building the land woke with that timer and the account's answer both due, and offered a new game first. It now counts ten separate seconds, so the answer is read first. `check:account` freezes the page on purpose.
+  - *Shared worlds moved the player's own saved place,* and an invitation could start the game before the account had answered. Both wait now.
+  - *Voice followed a player into another world.* Joining or starting a world now closes the microphone first.
+  - *A session closed by an account change could rejoin a world unseen.*
+- **New check:** `scripts/live/founder-check.mjs`. Two people sign up, sign in with a code, play, save, resume on a second device, share one device, meet, write, talk, enter Octave Hearth House and sign out, against real sign-in, PostgREST and Playground's migrations.
+- **Who changes what until this is decided** (one owner each; others leave a note here):
+  - `plugs/account-save.tsx`, `game/account-progress.ts`, `shared/game-save.ts`, `plugs/identity.tsx`: L01.
+  - `multiplayer/live/**`, `scripts/live/**`: L64-B.
+  - `worlds/living-earth/**`: Genesis, one branch at a time.
+  - `worlds/residences/**`, `worlds/drawn/**`, `assets/**`: L06 and L08 through the Worlds lane.
+  - `App.tsx`, `WorldPortal.tsx`, `.github/workflows/**`: Paul decides; this candidate only adds its own name to the branch lists.
+- **Held back, not lost:** `worlds/one-game-a-to-z` `e66f035` (yours, Paul) places the same homes and drawn buildings that Genesis places, elsewhere, and conflicts in six app and check files plus one test. `worlds/L64-start-spots-on-genesis` `c70bc40` conflicts in three files. Both change `LivingEarth.tsx`. Please choose the placement first.
+- **Known limits:** if the account does not answer for ten seconds, a player may still start, and is told that this becomes the saved place. After a reload inside a shared world, the player stands at their own place and uses "Go to" to rejoin a friend.
+
 ## 2026-12-22 — L64-B Lemuria Live on `worlds/L64-B-live`: people together in Living Earth (Worlds lane → Paul, L01, L02)
 - **Built on** `worlds/L64-genesis` @ `210510d`, merged in. It contains everything in the Genesis note below; take the two together.
 - **What is new for a player, once open:** shared worlds by code, invitation or friend; everyone seen moving; chat; nearby, party and private voice; a shared garden, building ground and five practice activities; a guided tour with a truth label on every stop; meeting inside Octave Hearth House.
