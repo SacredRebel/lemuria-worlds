@@ -22,8 +22,8 @@ export const DESTINATIONS:readonly Destination[]=[
 ];
 export const isDestination=(v:unknown):v is DestinationId=>DESTINATIONS.some(d=>d.id===v);
 export const destination=(id:DestinationId)=>DESTINATIONS.find(d=>d.id===id)!;
-/** First-time players are steered to the guided start; returning players to where they last went. */
-export function suggestedDestination(last:StartRecord|null):DestinationId{return last?.destination??'sanctuary'}
+/** First-time players start in Living Earth, the one game (brief 160); returning players go back to where they last went. */
+export function suggestedDestination(last:StartRecord|null):DestinationId{return last?.destination??'living-earth'}
 
 /** The device record of the last start: which destination and when. Strictly validated on read. */
 export type StartRecord={destination:DestinationId;at:string};
