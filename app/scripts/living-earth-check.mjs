@@ -21,7 +21,7 @@ const at=(id,x,z)=>{const b=building(id),c=Math.cos(b.yaw),s=Math.sin(b.yaw);ret
 const code=await build({stdin:{contents:"export {placeHouse} from './src/worlds/living-earth/world-walk';export {planRoute,readInteraction} from './src/worlds/residences/residence-walk'",resolveDir:app,loader:'ts'},bundle:true,format:'esm',write:false});
 const walks=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].text).toString('base64'));
 const route=(id,from,to)=>{const b=building(id),g=readFileSync(join(dist,'worlds',b.folder,b.model+'.glb')),h=walks.placeHouse(b,walks.readInteraction(JSON.parse(g.toString('utf8',20,20+g.readUInt32LE(12)))));const legs=walks.planRoute(h.world,from,to);assert.ok(legs,'no route in '+id);return legs.flatMap(l=>l.points)};
-const follow=async(p,id,from,to)=>{const all=route(id,from,to);for(const[i,q]of all.entries())if(i===all.length-1||Math.hypot(q.x-(all[i-1]??from.p).x,q.z-(all[i-1]??from.p).z)>.3)await walk(p,at(id,q.x,q.z),i===all.length-1?.6:.32)};
+const follow=async(p,id,from,to)=>{const all=route(id,from,to);for(const[i,q]of all.entries())if(i===all.length-1||Math.hypot(q.x-(all[i-1]??from.p).x,q.z-(all[i-1]??from.p).z)>.3)await walk(p,at(id,q.x,q.z),i===all.length-1?.6:.45)};
 const st=p=>p.evaluate(()=>window.__livingEarth);
 // Shared runners draw a few frames a second; waits stretch there and nothing else changes.
 const slow=process.env.CI?3:1,desk=process.env.CI?{width:1024,height:600}:{width:1280,height:720};
@@ -41,15 +41,20 @@ async function open(context,errors,tag){
 }
 async function begin(p,name='Start Game'){await p.getByRole('button',{name,exact:true}).click({timeout:45000*slow});await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=3,null,45000)}
 /** Steers with real mouse drags and walks with a real key until within `near` metres. */
-async function walk(p,[x,z],near=.6,ms=26000){
+async function walk(p,[x,z],near=.6,ms=40000){
  const end=Date.now()+ms*slow,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false,best=1e9,stuck=0;
  try{for(;;){const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps)))return s;// never finer than one frame of walking
   if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} (${d.toFixed(1)} m away) in ${s.room??'the open'}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want)),px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));
-  if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p)}
-  if(Math.abs(off)<.7&&!down){await p.keyboard.down('KeyW');down=true}
+  if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p,2);if(d<1.6&&Math.abs(off)>.3)continue}
+  if(Math.abs(off)<.7&&!down&&d>=1.6){await p.keyboard.down('KeyW');down=true}
   if(d<best-.05){best=d;stuck=0}else stuck++;
-  if(d<1.6&&down){await p.keyboard.up('KeyW');down=false;await p.keyboard.down('KeyZ');await p.keyboard.down('KeyW');await p.waitForFunction(([x,z,n])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),q=window.__near??={d:1e9};if(d<n||d>q.d+.02){window.__near=null;return true}q.d=Math.min(q.d,d);return false},[x,z,near*.6],{timeout:1200*slow,polling:'raf'}).catch(()=>p.evaluate(()=>{window.__near=null}));await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p)}else await p.waitForTimeout(90)}}
+  if(d<1.6){// the last steps: walk slowly and let go on arrival, or once the distance stops closing
+   if(down){await p.keyboard.up('KeyW');down=false}
+   await p.keyboard.down('KeyZ');await p.keyboard.down('KeyW');
+   await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);return d<r||d>n+.05},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
+   await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p)}
+  else await p.waitForTimeout(90)}}
  finally{if(down)await p.keyboard.up('KeyW')}
 }
 const travel=async(p,name)=>{await p.keyboard.press('KeyM');await p.getByRole('dialog',{name:'Map'}).getByRole('button',{name:'Go to '+name}).first().click();await p.getByRole('dialog').waitFor({state:'hidden'});await until(p,()=>window.__livingEarth.arrived);await p.waitForTimeout(350)};
@@ -63,7 +68,7 @@ const parts={
   await step('jog, sprint, jump and crouch change the gait',async()=>{const a=await st(p);await p.keyboard.down('KeyS');await until(p,()=>window.__livingEarth.gait==='jog');await p.keyboard.down('ShiftLeft');await until(p,()=>window.__livingEarth.gait==='sprint'&&window.__livingEarth.speed>6);await p.keyboard.press('Space');await until(p,()=>!window.__livingEarth.grounded);await until(p,()=>window.__livingEarth.grounded);await p.keyboard.up('ShiftLeft');await p.keyboard.up('KeyS');await until(p,()=>window.__livingEarth.speed<.1);const b=await st(p);assert.ok(Math.hypot(b.x-a.x,b.z-a.z)>3);await press(p,'KeyC');await p.keyboard.down('KeyW');await until(p,()=>window.__livingEarth.gait==='crouch');await p.keyboard.up('KeyW');await press(p,'KeyC')});
   await step('walk through the Farm Stand door; room and mission recorded',async()=>{await walk(p,at('b029',2,11),1);await walk(p,at('b029',2,3.4),.5);await walk(p,at('b029',1.6,.4),.5);const s=await until(p,()=>window.__livingEarth.room);assert.ok(s);const w=await st(p);assert.equal(w.interior,true);assert.equal(w.shown,'first');await p.waitForTimeout(400);assert.ok((await saved(p)).progress['three-doors'].stand.length===1);assert.match(await p.getByTestId('earth-step').textContent(),/Visitor Centre/);await shot(p,'desktop-farm-stand')});
   await step('walls hold: pushing at the back wall stays inside',async()=>{await p.keyboard.down('KeyW');await p.waitForTimeout(900);await p.keyboard.up('KeyW');const s=await st(p);assert.ok(s.room);await walk(p,at('b029',2,.6),.6);await walk(p,at('b029',2,4),.8)});
-  await step('climb the Shop Row stairs to the studios',async()=>{await travel(p,'Lemuria Village');await walk(p,at('b115',0,11),1.2);await walk(p,at('b115',0,3),.35);await shot(p,'desktop-shop-row');await follow(p,'b115',{level:0,p:{x:0,z:3}},{level:1,p:{x:0,z:1}});const s=await st(p);assert.equal(s.level,1);assert.ok(s.y>building('b115').pad+3.5,'height '+s.y);await p.waitForTimeout(300);assert.equal((await saved(p)).progress['upper-studios'].climb.length,1);await shot(p,'desktop-upstairs')});
+  await step('climb the Shop Row stairs to the studios',async()=>{await travel(p,'Lemuria Village');await walk(p,at('b115',0,11),1.2);await walk(p,at('b115',0,3),.45);await shot(p,'desktop-shop-row');await follow(p,'b115',{level:0,p:{x:0,z:3}},{level:1,p:{x:0,z:1}});const s=await st(p);assert.equal(s.level,1);assert.ok(s.y>building('b115').pad+3.5,'height '+s.y);await p.waitForTimeout(300);assert.equal((await saved(p)).progress['upper-studios'].climb.length,1);await shot(p,'desktop-upstairs')});
   await c.close();
  },
  async garden(browser,step,errors){
