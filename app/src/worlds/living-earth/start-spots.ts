@@ -6,7 +6,7 @@ type P={x:number;z:number};
 /** Stand at x, z and look towards `to`. */
 export type StartSpot={id:string;label:string;kind:'place'|'building'|'project'|'area';x:number;z:number;to:P};
 /** Readable names for buildings there is only one of. */
-const ALIASES:Readonly<Record<string,string>>={'farm-stand':'b029','visitor-centre':'b105','octave-hearth':'s-l63-sg-01'};
+const ALIASES:ReadonlyMap<string,string>=new Map([['farm-stand','b029'],['visitor-centre','b105'],['octave-hearth','s-l63-sg-01']]);
 const VILLAGE={label:'Lemuria Village',x:14,z:-21,to:{x:0,z:0}};
 
 /** 5 m to a corner of an area's marker: the first corner that is not in or against a building. */
@@ -31,5 +31,5 @@ export function startSpots(w:EarthWorld):StartSpot[]{
 /** The place a link asks for, or null for none, an unknown one, or more than one. */
 export function startAt(q:URLSearchParams,w:EarthWorld):StartSpot|null{
  const all=[...q.getAll('at'),...q.getAll('place')];if(all.length!==1)return null;
- const id=Object.hasOwn(ALIASES,all[0])?ALIASES[all[0]]:all[0];return startSpots(w).find(s=>s.id===id)??null;
+ const id=ALIASES.get(all[0])??all[0];return startSpots(w).find(s=>s.id===id)??null;
 }
