@@ -1,6 +1,7 @@
 /* Lemuria Live: a small bar at the edge of the game screen, and one side panel. Same glass and gold as Living Earth. */
 .live{--glass:#0e2623ec;--line:#e9d9ad4d;--gold:#ffdd8f;position:fixed;z-index:60;right:12px;bottom:calc(66px + var(--live-lift,0px));display:grid;justify-items:end;gap:8px;max-width:calc(100vw - 24px);color:#f7f2e4;font-size:14px;line-height:1.4;pointer-events:none}
-:root:has(.earth-touch){--live-lift:128px}
+/* Clear of the three rows of touch actions, and the side menu ends above the bar (it scrolls when it must). */
+:root:has(.earth-touch){--live-lift:188px}:root:has(.live-bar) .earth:has(.earth-touch) .earth-side{max-height:calc(100% - 274px)}
 .live[data-large]{font-size:17px}.live>*{pointer-events:auto}
 .live button,.live input:not([type=checkbox],[type=radio],[type=range]),.live select{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;background:#ffffff14;font:inherit}
 .live button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.live button:disabled{opacity:.5}.live select option{color:#17302b}
