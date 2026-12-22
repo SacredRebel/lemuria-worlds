@@ -79,6 +79,8 @@ async function fps(page, ms = 2500) {
 const RESIDENCES = {short, card: 'residence-card-', collection: 'residence-collection', shot: 'residences'};
 const villageShort = (id) => id.replace(/^village-\d+-/, '');
 const VILLAGE = {short: villageShort, card: 'village-card-', collection: 'village-collection', shot: 'territory-l'};
+const sacredShort = (id) => id.replace(/^l63-[a-z]{2}-\d{2}-/, '');
+const SACRED = {short: sacredShort, card: 'sacred-card-', collection: 'sacred-collection', shot: 'sacred'};
 async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} = {}) {
   const t0 = Date.now(), id = kind.short(house.id), steps = [];
   await page.getByTestId(kind.card + id).click();
@@ -234,6 +236,33 @@ try {
     results.errors.push(...errors);
     await context.close();
   }
+  // Sacred Collection (L63-06): the Octave Hearth House toured room by room at desktop and 390 px, plus its links.
+  const sacred = JSON.parse(readFileSync(join(app, '../assets/export/worlds/sacred/manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0);
+  results.sacred = {collection: [], tours: [], links: []};
+  for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
+    const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1, hasTouch: tag !== 'desktop'});
+    const errors = [], page = await open(context, tag + ' sacred', errors);
+    await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle', timeout: 60000});
+    await page.getByTestId('sacred-collection').waitFor({timeout: 30000});
+    const cards = await page.locator('[data-testid^="sacred-card-"]').count(), overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.screenshot({path: join(out, `${tag}-sacred-collection.png`), fullPage: tag !== 'desktop'});
+    results.sacred.collection.push({tag, cards, overflow});
+    if (cards !== sacred.length) errors.push(`${tag}: ${cards} sacred cards, expected ${sacred.length}`);
+    if (overflow > 2) errors.push(`${tag} sacred: page overflows by ${overflow}px`);
+    for (const house of sacred) {
+      try { results.sacred.tours.push({tag, ...await tour(page, house, tag, errors, {kind: SACRED})}); }
+      catch (e) { errors.push(`${tag} sacred ${sacredShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle'}); }
+    }
+    if (tag === 'desktop') {
+      const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);
+      try { await page.goto(base + '/worlds/sacred?building=sg-01', {waitUntil: 'domcontentloaded'}); await opened(sacred[0].id); await page.waitForFunction((s) => new URL(location.href).searchParams.get('building') === s, sacredShort(sacred[0].id), {timeout: 10000}); results.sacred.links.push({link: 'sg-01', canonical: sacredShort(sacred[0].id)}); }
+      catch { errors.push('sacred link ?building=sg-01 did not open the Octave Hearth House'); }
+      try { await page.goto(base + '/worlds/sacred?building=no-such-building', {waitUntil: 'domcontentloaded'}); await page.getByTestId('sacred-unknown').waitFor({timeout: 30000}); results.sacred.links.push({link: 'unknown', notice: true}); }
+      catch { errors.push('an unknown sacred link did not show the collection with a notice'); }
+    }
+    results.errors.push(...errors);
+    await context.close();
+  }
 } catch (e) {
   results.errors.push('check failed: ' + (e instanceof Error ? e.message : String(e)));
 } finally {
@@ -241,8 +270,9 @@ try {
   server.close();
   writeFileSync(join(out, 'residences-results.json'), JSON.stringify(results, null, 2));
   const brief = (t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''} ${s.view.settleMs} ms ${s.fps} fps]` : ''}`).join(' → ')});
-  console.log(JSON.stringify({...results, tours: results.tours.map(brief), village: results.village && {...results.village, tours: results.village.tours.map(brief)}}, null, 2));
+  console.log(JSON.stringify({...results, tours: results.tours.map(brief), village: results.village && {...results.village, tours: results.village.tours.map(brief)}, sacred: results.sacred && {...results.sacred, tours: results.sacred.tours.map(brief)}}, null, 2));
 }
 const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch
-  || (results.village?.tours ?? []).filter((t) => t.tag === 'desktop').length !== 3;
+  || (results.village?.tours ?? []).filter((t) => t.tag === 'desktop').length !== 3
+  || (results.sacred?.tours ?? []).length !== 2;
 process.exit(bad ? 1 : 0);

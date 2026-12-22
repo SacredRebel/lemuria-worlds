@@ -37,6 +37,8 @@ step('Temple and garden', () => node('generate-lemuria-assets.mjs'));
 step('Founding residences', () => node('residence-family-generator.mjs'));
 // Lemuria Village (arrival, territory L; Black Mountain proposal, conceptual): 3 buildings on the residence kit.
 step('Lemuria Village', () => node('village-family-generator.mjs'));
+// Sacred Collection (L63-06 sacred architecture; Black Mountain proposal, conceptual): walkable concepts from the L63 source.
+step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
