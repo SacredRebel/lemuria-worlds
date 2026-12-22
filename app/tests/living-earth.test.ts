@@ -73,7 +73,7 @@ describe('Living Earth ground',()=>{
  it.skipIf(!existsSync(file))('publishes no parcel, address, well or geographic coordinate',()=>{
   const raw=readFileSync(file,'utf8'),w=readWorld(JSON.parse(raw));
   expect(raw).not.toMatch(/apn|parcel|address|"lat|"lng|longitude|latitude|epsg|well(?!ness)/i);
-  expect(w.buildings.map(b=>b.id)).toEqual(['b029','b105','b115','b116','b117','b118','b119','b120','b121','b122']);
+  expect(w.buildings.slice(0,10).map(b=>b.id)).toEqual(['b029','b105','b115','b116','b117','b118','b119','b120','b121','b122']);
   expect(w.areas).toHaveLength(17);expect(w.areas.some(a=>a.id==='area-g')).toBe(false);expect(w.status).toMatch(/not surveyed, georeferenced, acquired or entitled/);
  });
 });

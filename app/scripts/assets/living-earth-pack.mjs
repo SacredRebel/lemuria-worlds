@@ -58,3 +58,32 @@ export function levelSpot({height, footprints, near, min, max, clear, radius, ta
   if (!best) throw Error('No level spot found');
   return {x: best.x, z: best.z, r: best.r, pad: Math.round(best.pad * 100) / 100};
 }
+
+/** The walk-in data a building model carries (residence-walk.ts `readInteraction`). */
+export function readExtras(glb) {
+  const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+  const ix = json.nodes?.find((n) => n.extras && 'markers' in n.extras && 'levels' in n.extras)?.extras;
+  if (!ix) throw Error('A building model has no walk-in data');
+  return ix;
+}
+/** The ground a building needs for itself, in its own frame. The same rule as world-walk.ts `coreOf`. */
+export function coreRect(ix, margin = .95) {
+  const b = [...ix.raised, ...ix.colliders.filter((c) => c.kind !== 'tree').map((c) => ({x0: c.min[0], x1: c.max[0], z0: c.min[2], z1: c.max[2]}))];
+  return {x0: Math.min(...b.map((q) => q.x0)) - margin, x1: Math.max(...b.map((q) => q.x1)) + margin, z0: Math.min(...b.map((q) => q.z0)) - margin, z1: Math.max(...b.map((q) => q.z1)) + margin};
+}
+const turn = (o, x, z) => ({x: o.x + Math.cos(o.yaw) * x + Math.sin(o.yaw) * z, z: o.z - Math.sin(o.yaw) * x + Math.cos(o.yaw) * z});
+const corners = ({core: c, ...o}) => [[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]].map(([x, z]) => turn(o, x, z));
+/** Whether two turned rectangles come closer than `gap` metres (separating axes, so a little cautious at corners). */
+export function boxesMeet(a, b, gap = 0) {
+  const p = corners(a), q = corners(b);
+  return ![a.yaw, b.yaw].flatMap((y) => [[Math.cos(y), -Math.sin(y)], [Math.sin(y), Math.cos(y)]]).some(([ux, uz]) => {
+    const u = p.map((v) => v.x * ux + v.z * uz), v = q.map((w) => w.x * ux + w.z * uz);
+    return Math.min(...u) - Math.max(...v) >= gap || Math.min(...v) - Math.max(...u) >= gap;
+  });
+}
+/** Lowest and highest recorded ground under a turned rectangle. */
+export function padFit(height, o) {
+  let low = Infinity, high = -Infinity;
+  for (let i = 0; i <= 8; i++) for (let k = 0; k <= 8; k++) { const p = turn(o, (i / 4 - 1) * o.hx, (k / 4 - 1) * o.hz), h = height(p.x, p.z); if (!Number.isFinite(h)) return {low: NaN, high: NaN}; low = Math.min(low, h); high = Math.max(high, h); }
+  return {low, high};
+}
