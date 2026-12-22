@@ -1,31 +1,47 @@
-// Draws the streamed ground, its drainage lines and illustrative planting. Data and rules live in terrain.ts and scatter.ts.
-import {useEffect,useMemo,useRef,useState} from 'react';
+// Draws the streamed ground, its drainage lines and illustrative planting. Data and rules live in terrain.ts and scatter.ts;
+// plant shapes in flora.ts; season, wind and wetness arrive as uniforms from air.ts.
+import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
-import {BufferAttribute,BufferGeometry,Color,DodecahedronGeometry,CylinderGeometry,DoubleSide,Euler,IcosahedronGeometry,InstancedMesh,Matrix4,MeshLambertMaterial,Quaternion,Vector3,type IUniform} from 'three';
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Euler,InstancedBufferAttribute,InstancedBufferGeometry,InstancedMesh,Matrix4,Mesh,MeshLambertMaterial,Quaternion,Vector3} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type {Air} from './air';
+import {crownMaterial,crownTexture,flora,plantMaterial,sprayTexture,type FloraKind} from './flora';
 import {padWeight,wantedTiles,loadTile,type Ground} from './terrain';
-import {hash,patch,plantsIn,type Channels,type Plant} from './scatter';
+import {flowerPatch,hash,patch,plantsIn,type Channels,type Plant} from './scatter';
 
 type RGB=[number,number,number];
-const mix=(a:RGB,b:RGB,t:number):RGB=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const lin=(hex:string):RGB=>new Color(hex).toArray() as RGB;
-const GOLD=lin('#b9a45c'),GREEN=lin('#7d9450'),BRUSH=lin('#5f7443'),EARTH=lin('#a08258'),STONE=lin('#9b9482'),DAMP=lin('#6c7d47'),PATH=lin('#c3b28a');
-/** Ground colour from slope, noise and drainage: grass, brush, bare earth and rock. */
-function tint(g:Ground,c:Channels,x:number,z:number,steep:number,detail:boolean):RGB{
- let v=mix(GOLD,GREEN,Math.min(1,Math.max(0,patch(x,z,120,1)*1.5-.35)));
- v=mix(v,BRUSH,Math.min(1,Math.max(0,steep*1.7-.25))*.8);
- v=mix(v,EARTH,Math.max(0,patch(x,z,46,2)-.62)*1.6);
- v=mix(v,STONE,Math.min(1,Math.max(0,steep-.72)*2.2));
- if(detail){const d=c.near(x,z);v=mix(v,DAMP,Math.max(0,1-d/22)*.8);let w=0;for(const p of g.pads)w=Math.max(w,padWeight(p,x,z));v=mix(v,PATH,w*.38)}
- return v;
+const BRUSH=lin('#5f6d3c'),EARTH=lin('#a08258'),STONE=lin('#9b9482'),PATH=lin('#c3b28a');
+/** What the ground is made of: a fixed colour for brush, earth, rock and paths, then the share of grass, how damp the grass stays and which
+ *  flowers grow there. The season colours the grass in the shader, so spring and summer never rebuild a tile. */
+type Tint=[number,number,number,number,number,number];
+function tint(g:Ground,c:Channels,x:number,z:number,steep:number,detail:boolean):Tint{
+ let r=0,q=0,b=0,grass=1,damp=Math.min(1,Math.max(0,patch(x,z,120,1)*1.5-.35));
+ const over=(k:RGB,t:number)=>{r+=(k[0]-r)*t;q+=(k[1]-q)*t;b+=(k[2]-b)*t;grass*=1-t};
+ over(BRUSH,Math.min(1,Math.max(0,steep*1.7-.25))*.72);over(EARTH,Math.min(.8,Math.max(0,patch(x,z,46,2)-.62)*1.6));over(STONE,Math.min(1,Math.max(0,steep-.72)*2.2));
+ if(detail){damp=Math.min(1.6,damp+Math.max(0,1-c.near(x,z)/24)*1.1);let w=0;for(const p of g.pads)w=Math.max(w,padWeight(p,x,z));over(PATH,w*.38)}
+ return[r,q,b,grass,damp,flowerPatch(x,z)*Math.max(0,1-steep*1.6)];
 }
-/** Adds close-up grain to the vertex colours, so ground stays crisp underfoot without any texture file. */
-function groundMaterial(){
+const NOISE='float gh(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+vec2(1.,1.)),f.x),f.y);}\n';
+/** Grass by season: gold when dry, green after rain, and always greener where water gathers. Shared by the ground and the tufts on it. */
+const GRASS=`uniform float uGreen,uBloom,uWet;
+vec3 grassAt(float damp){float g=clamp(uGreen*1.1+(damp-.45)*.42*(.35+uGreen),0.,1.);return mix(mix(vec3(.55,.40,.165),vec3(.40,.335,.115),smoothstep(0.,.35,g)),mix(vec3(.235,.275,.07),vec3(.135,.215,.05),smoothstep(.62,1.,g)),smoothstep(.12,.72,g));}
+`;
+const season=(air:Air)=>({uGreen:air.green,uBloom:air.bloom,uWet:air.wet});
+/** Adds close-up grain to the ground, so it stays crisp underfoot without any texture file. */
+function groundMaterial(air:Air){
  const m=new MeshLambertMaterial({vertexColors:true});
  m.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 vWorld;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='varying vec3 vWorld;\nfloat gh(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+vec2(1.,1.)),f.x),f.y);}\n'+
-   s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat near=1.-smoothstep(40.,260.,length(vWorld-cameraPosition));vec2 gp=mod(vWorld.xz,1024.);float grain=gn(gp*.35)*.5+(gn(gp*2.3)*.32+gn(gp*11.)*.22)*near+.27*(1.-near);diffuseColor.rgb*=.72+.56*grain;');
+  Object.assign(s.uniforms,season(air));
+  s.vertexShader='attribute vec3 cover;varying vec3 vWorld,vCover;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCover=cover;vWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vWorld,vCover;\n'+NOISE+GRASS+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ {float away=length(vWorld-cameraPosition),near=1.-smoothstep(40.,260.,away);vec2 gp=mod(vWorld.xz,1024.);
+ float broad=gn(gp*.045),mid=gn(gp*.35),fine=mix(.5,gn(gp*2.3)*.6+gn(gp*11.)*.4,near);
+ vec3 grass=grassAt(vCover.y+(broad-.5)*.7);
+ // Far off, the tops of the grass catch the light and hide the soil between.
+ grass*=mix(.9,1.12,smoothstep(15.,70.,away));
+ float f=abs(vCover.z)*uBloom*smoothstep(.35,.75,gn(gp*.9)*.6+mid*.4+.1);grass=mix(grass,vCover.z>0.?vec3(.78,.27,.03):vec3(.2,.16,.42),clamp(f*.62,0.,.6));
+ diffuseColor.rgb=(diffuseColor.rgb+grass*vCover.x)*(.7+.24*mid+.36*fine)*(1.-.26*uWet);}`);
  };
  return m;
 }
@@ -34,16 +50,16 @@ function geometry(position:number[],colour:number[],index:number[],normal?:numbe
  g.setIndex(index);if(normal)g.setAttribute('normal',new BufferAttribute(new Float32Array(normal),3));else g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 /** A grid patch with the split terrain.ts walks on, and a skirt that hides hairline joins between detail levels. */
-function sheet(ox:number,oz:number,step:number,n:number,height:(x:number,z:number)=>number,colour:(x:number,z:number,steep:number)=>RGB,skip:(cx:number,cz:number)=>boolean,skirt:number){
- const pos:number[]=[],col:number[]=[],nor:number[]=[],idx:number[]=[],w=n+1,h=new Float32Array(w*w);
+function sheet(ox:number,oz:number,step:number,n:number,height:(x:number,z:number)=>number,colour:(x:number,z:number,steep:number)=>Tint,skip:(cx:number,cz:number)=>boolean,skirt:number){
+ const pos:number[]=[],col:number[]=[],cov:number[]=[],nor:number[]=[],idx:number[]=[],w=n+1,h=new Float32Array(w*w);
  for(let r=0;r<w;r++)for(let c=0;c<w;c++)h[r*w+c]=height(ox+c*step,oz+r*step);
  for(let r=0;r<w;r++)for(let c=0;c<w;c++){const x=ox+c*step,z=oz+r*step,at=(a:number,b:number)=>a<0||b<0||a>n||b>n?height(ox+a*step,oz+b*step):h[b*w+a];
   // The slope looks past the edge, so neighbouring sheets are lit alike and no seam shows.
-  const sx=(at(c+1,r)-at(c-1,r))/(step*2),sz=(at(c,r+1)-at(c,r-1))/(step*2),l=Math.hypot(sx,1,sz);nor.push(-sx/l,1/l,-sz/l);pos.push(x-ox,h[r*w+c],z-oz);col.push(...colour(x,z,Math.hypot(sx,sz)))}
+  const sx=(at(c+1,r)-at(c-1,r))/(step*2),sz=(at(c,r+1)-at(c,r-1))/(step*2),l=Math.hypot(sx,1,sz);nor.push(-sx/l,1/l,-sz/l);pos.push(x-ox,h[r*w+c],z-oz);const t=colour(x,z,Math.hypot(sx,sz));col.push(t[0],t[1],t[2]);cov.push(t[3],t[4],t[5])}
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(skip(ox+(c+.5)*step,oz+(r+.5)*step))continue;const a=r*w+c;idx.push(a,a+w,a+1,a+1,a+w,a+w+1)}
- if(skirt){const edge=(a:number,b:number)=>{const k=pos.length/3;for(const v of[a,b]){pos.push(pos[v*3],pos[v*3+1]-skirt,pos[v*3+2]);nor.push(nor[v*3],nor[v*3+1],nor[v*3+2]);col.push(col[v*3],col[v*3+1],col[v*3+2])}idx.push(a,b,k,b,k+1,k,a,k,b,b,k,k+1)};
+ if(skirt){const edge=(a:number,b:number)=>{const k=pos.length/3;for(const v of[a,b]){pos.push(pos[v*3],pos[v*3+1]-skirt,pos[v*3+2]);nor.push(nor[v*3],nor[v*3+1],nor[v*3+2]);col.push(col[v*3],col[v*3+1],col[v*3+2]);cov.push(cov[v*3],cov[v*3+1],cov[v*3+2])}idx.push(a,b,k,b,k+1,k,a,k,b,b,k,k+1)};
   for(let i=0;i<n;i++){edge(i,i+1);edge(n*w+i,n*w+i+1);edge(i*w,(i+1)*w);edge(i*w+n,(i+1)*w+n)}}
- return geometry(pos,col,idx,nor);
+ const g=geometry(pos,col,idx,nor);g.setAttribute('cover',new BufferAttribute(new Float32Array(cov),3));return g;
 }
 
 /** Ribbons along the recorded drainage lines inside one tile, laid on the ground. */
@@ -59,42 +75,53 @@ function ribbons(g:Ground,c:Channels,key:string){
  return idx.length?geometry(pos,col,idx):null;
 }
 
-const shade=(g:BufferGeometry,hex:string,top=hex)=>{const a=lin(hex),b=lin(top),p=g.getAttribute('position'),c=new Float32Array(p.count*3);g.computeBoundingBox();const lo=g.boundingBox!.min.y,hi=g.boundingBox!.max.y;for(let i=0;i<p.count;i++){const v=mix(a,b,(p.getY(i)-lo)/(hi-lo||1));c.set(v,i*3)}g.setAttribute('color',new BufferAttribute(c,3));g.deleteAttribute('uv');return g.index?g.toNonIndexed():g};
-/** Rough, rounded lumps for canopies and shrubs, drawn from code: no asset files. */
-const lump=(x:number,y:number,z:number,r:number,seed:number,low:string,high:string,detail=2)=>{const g=new IcosahedronGeometry(r,detail),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=.82+.36*hash(Math.round(a*40/r),Math.round(b*40/r)*7+Math.round(c*40/r),seed);p.setXYZ(i,a*k+x,b*k*.86+y,c*k+z)}const q=g.getAttribute('normal');for(let i=0;i<p.count;i++){const a=p.getX(i)-x,b=p.getY(i)-y+r*.25,c=p.getZ(i)-z,l=Math.hypot(a,b,c)||1;q.setXYZ(i,a/l,b/l,c/l)}return shade(g,low,high)};
-function kinds(){
- const trunk=(x:number,z:number,h:number,lean:number)=>{const g=new CylinderGeometry(.028,.055,h,6,1);g.translate(0,h/2,0);g.rotateZ(lean);g.translate(x,0,z);return shade(g,'#5c4a38','#75614a')};
- const oak=mergeGeometries([trunk(0,0,.5,.06),trunk(.02,0,.52,-.42),trunk(0,.02,.5,.5),lump(0,.76,0,.3,1,'#3f5a30','#7f9650'),lump(.27,.6,.06,.23,2,'#3a552d','#76904b'),lump(-.26,.58,-.05,.24,3,'#3c572e','#7a934d'),lump(.02,.6,.27,.21,4,'#385229','#728b47'),lump(-.04,.62,-.27,.22,5,'#3b562c','#789049')])!;
- const shrub=mergeGeometries([lump(0,.36,0,.5,6,'#56683c','#93a062'),lump(.36,.26,.16,.34,7,'#51633a','#8a9a5c'),lump(-.3,.24,-.2,.32,8,'#5a6a3c','#99a468')])!;
- const stone=new DodecahedronGeometry(.8,0);stone.scale(1.2,.7,1);const rock=shade(stone,'#7d7768','#aba491');
- for(const g of[oak,shrub,rock])g.computeBoundingSphere();return{oak,shrub,rock};
-}
-
-export type Wind={uTime:IUniform<number>};
-function plantMaterial(wind:Wind|null){
- const m=new MeshLambertMaterial({vertexColors:true,flatShading:false});
- if(wind)m.onBeforeCompile=s=>{s.uniforms.uTime=wind.uTime;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat sway=sin(uTime*1.3+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17+position.y*3.)*.018*max(0.,position.y-.25);transformed.x+=sway;transformed.z+=sway*.6;\n#endif')};
- return m;
-}
-
-function Plants({plants,origin,parts,material,shadow}:{plants:Plant[];origin:{x:number;z:number};parts:ReturnType<typeof kinds>;material:Record<Plant['kind'],MeshLambertMaterial>;shadow:boolean}){
- const meshes=useMemo(()=>(['oak','shrub','rock'] as const).flatMap(kind=>{
+const KINDS=['oak','sycamore','shrub','sage','rock'] as const;
+type Parts=ReturnType<typeof flora>;
+function Plants({plants,origin,parts,material,shadow}:{plants:Plant[];origin:{x:number;z:number};parts:Parts;material:Record<FloraKind,MeshLambertMaterial>;shadow:boolean}){
+ const meshes=useMemo(()=>KINDS.flatMap(kind=>{
   const own=plants.filter(p=>p.kind===kind);if(!own.length)return[];
-  const mesh=new InstancedMesh(parts[kind],material[kind],own.length),m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color();
-  own.forEach((p,i)=>{e.set(0,p.yaw,0);q.setFromEuler(e);const tall=.86+p.tone*.3;m.compose(v.set(p.x-origin.x,p.y-(kind==='oak'?.12:.08),p.z-origin.z),q,s.set(p.size,p.size*tall,p.size));mesh.setMatrixAt(i,m);const t=.82+p.tone*.34;mesh.setColorAt(i,c.setRGB(t*(.96+p.tone*.1),t,t*.95))});
+  const mesh=new InstancedMesh(parts[kind],material[kind],own.length),m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),tree=kind==='oak'||kind==='sycamore';
+  own.forEach((p,i)=>{e.set(0,p.yaw,0);q.setFromEuler(e);const tall=.86+p.tone*.3;m.compose(v.set(p.x-origin.x,p.y-(tree?.1:.06),p.z-origin.z),q,s.set(p.size,p.size*tall,p.size));mesh.setMatrixAt(i,m);const t=.8+p.tone*.38;mesh.setColorAt(i,c.setRGB(t*(.94+p.tone*.14),t,t*.95))});
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=shadow&&kind!=='rock';mesh.receiveShadow=true;return[mesh];
  }),[plants,origin,parts,material,shadow]);
  useEffect(()=>()=>meshes.forEach(m=>m.dispose()),[meshes]);
  return<group position={[origin.x,0,origin.z]}>{meshes.map((m,i)=><primitive key={i} object={m}/>)}</group>;
 }
 
-type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:Plant[];origin:{x:number;z:number}};
-export type Detail={near:number;plants:number;density:number;grass:number;shadows:boolean};
-export const RICH:Detail={near:620,plants:330,density:1,grass:9000,shadows:true},LIGHT:Detail={near:230,plants:120,density:.55,grass:1500,shadows:false};
+/** Every tree that is too far for its leaves, out to `reach`, in one draw of camera-facing crowns. Tiles beyond the detailed land are planted from the overview, one a frame. */
+function Woods({ground,channels,where,near,tiles,air,detail}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};near:MutableRefObject<ReadonlySet<string>>;tiles:MutableRefObject<ReadonlyMap<string,Tile>>;air:Air;detail:Detail}){
+ const map=useMemo(crownTexture,[]),material=useMemo(()=>crownMaterial(air,map),[air,map]);
+ const mesh=useMemo(()=>{
+  const g=new InstancedBufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0]),3));g.setAttribute('normal',new BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));g.setIndex([0,1,2,0,2,3]);
+  g.setAttribute('seat',new InstancedBufferAttribute(new Float32Array(detail.woods*3),3));g.setAttribute('tree',new InstancedBufferAttribute(new Float32Array(detail.woods*4),4));g.instanceCount=0;const m=new Mesh(g,material);m.frustumCulled=false;return m;
+ },[material,detail]);
+ useEffect(()=>()=>{mesh.geometry.dispose();material.dispose();map.dispose()},[mesh,material,map]);
+ const known=useRef(new Map<string,Plant[]>()),last=useRef(''),clock=useRef(0);useEffect(()=>{const k=known.current;return()=>k.clear()},[ground,detail]);
+ useFrame((_,dt)=>{
+  const p=where(),keys=wantedTiles(ground.world,p.x,p.z,detail.reach),todo=keys.find(k=>!tiles.current.has(k)&&!known.current.has(k));
+  // Far away one tree stands for its neighbours, so the count stays small and the line of the woods stays whole.
+  if(todo)known.current.set(todo,plantsIn(ground,channels,todo,detail.density*.62).filter(q=>q.kind==='oak'||q.kind==='sycamore'));
+  clock.current+=dt;if(clock.current<.4)return;clock.current=0;
+  const sign=keys.length+'|'+[...near.current].join()+'|'+known.current.size+'|'+tiles.current.size+'|'+keys[0];if(sign===last.current)return;last.current=sign;
+  if(known.current.size>260){const keep=new Set(keys);for(const k of known.current.keys())if(!keep.has(k))known.current.delete(k)}
+  const g=mesh.geometry as InstancedBufferGeometry,seat=g.getAttribute('seat') as InstancedBufferAttribute,tree=g.getAttribute('tree') as InstancedBufferAttribute;let n=0;
+  for(const k of keys){if(near.current.has(k))continue;for(const q of tiles.current.get(k)?.plants??known.current.get(k)??[]){if(n>=detail.woods)break;const syc=q.kind==='sycamore';if(!syc&&q.kind!=='oak')continue;
+   const far=tiles.current.has(k)?1:1.22;seat.setXYZ(n,q.x,q.y-.2,q.z);tree.setXYZW(n,q.size*(syc?.9:1.18)*far,q.size*(syc?1.42:1.08)*(.86+q.tone*.3),.8+q.tone*.38,syc?1:0);n++}}
+  g.instanceCount=n;seat.needsUpdate=true;tree.needsUpdate=true;
+ });
+ return<primitive object={mesh}/>;
+}
 
-export function LandView({ground,channels,where,detail,onTiles,onError,reduced}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;reduced:boolean}){
- const material=useMemo(groundMaterial,[]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
- const parts=useMemo(kinds,[]),wind=useMemo<Wind>(()=>({uTime:{value:0}}),[]),leaf=useMemo(()=>{const w=plantMaterial(wind);return{oak:w,shrub:w,rock:plantMaterial(null)}},[wind]);
+type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:Plant[];origin:{x:number;z:number}};
+/** `near`: detailed ground; `plants`: full plants; `reach` and `woods`: how far and how many distant crowns. */
+export type Detail={near:number;plants:number;density:number;grass:number;flowers:number;reach:number;woods:number;shadows:boolean};
+export const RICH:Detail={near:620,plants:190,density:1,grass:8500,flowers:1500,reach:2300,woods:14000,shadows:true},LIGHT:Detail={near:230,plants:70,density:.55,grass:1700,flowers:320,reach:900,woods:2600,shadows:false};
+
+export function LandView({ground,channels,where,detail,onTiles,onError,air}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;air:Air}){
+ const material=useMemo(()=>groundMaterial(air),[air]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
+ const spray=useMemo(sprayTexture,[]),parts=useMemo(()=>flora(detail.shadows),[detail]),leaf=useMemo(()=>Object.fromEntries(KINDS.map(k=>[k,plantMaterial(air,spray,k)])) as Record<FloraKind,MeshLambertMaterial>,[air,spray]);
+ useEffect(()=>()=>{spray.dispose();material.dispose();strip.dispose();Object.values(leaf).forEach(m=>m.dispose())},[spray,material,strip,leaf]);useEffect(()=>()=>Object.values(parts).forEach(g=>g.dispose()),[parts]);
+ const full=useRef<ReadonlySet<string>>(new Set());
  const[tiles,setTiles]=useState<Tile[]>([]),kept=useRef(new Map<string,Tile>()),busy=useRef(new Set<string>()),clock=useRef(1),fails=useRef(0),waitUntil=useRef(0),live=useRef(true),[spot,setSpot]=useState({x:0,z:0});
  const far=useMemo(()=>{const{world:w}=ground,s=w.tile.cells*w.grid.cell,out:{key:string;geometry:BufferGeometry;x:number;z:number}[]=[];
   for(let k=0;k<w.tile.rows;k++)for(let i=0;i<w.tile.cols;i++){const x=w.grid.x0+i*s,z=w.grid.z0+k*s;out.push({key:i+'-'+k,x,z,geometry:sheet(x,z,w.grid.cell*w.overview.step,w.tile.cells/w.overview.step,(a,b)=>ground.far(a,b),(a,b,st)=>tint(ground,channels,a,b,st*1.15,false),()=>false,14)})}return out},[ground,channels]);
@@ -109,7 +136,7 @@ export function LandView({ground,channels,where,detail,onTiles,onError,reduced}:
   return{key,ground:whole,channel:ribbons(ground,channels,key),plants:plantsIn(ground,channels,key,detail.density),origin:o};
  };
  useFrame((_,dt)=>{
-  if(!reduced)wind.uTime.value+=Math.min(dt,.1);
+  strip.color.setScalar(1-.45*air.wet.value);
   clock.current+=dt;if(clock.current<.3)return;clock.current=0;
   const p=where(),want=wantedTiles(ground.world,p.x,p.z,detail.near),keep=new Set(wantedTiles(ground.world,p.x,p.z,detail.near+160));let changed=false;
   for(const[key,t]of kept.current)if(!keep.has(key)){kept.current.delete(key);ground.drop(key);changed=true;window.setTimeout(()=>{t.ground.dispose();t.channel?.dispose()},400)}
@@ -120,33 +147,52 @@ export function LandView({ground,channels,where,detail,onTiles,onError,reduced}:
  });
  const publish=()=>{const all=[...kept.current.values()];setTiles(all);onTiles(new Map(all.map(t=>[t.key,t.plants])))};
  const shown=new Set(tiles.map(t=>t.key)),s=ground.world.tile.cells*ground.world.grid.cell;
+ const away=(t:Tile)=>Math.hypot(Math.max(t.origin.x-spot.x,0,spot.x-t.origin.x-s),Math.max(t.origin.z-spot.z,0,spot.z-t.origin.z-s));
+ full.current=new Set(tiles.filter(t=>away(t)<detail.plants).map(t=>t.key));
  return<group>
   {far.map(t=><mesh key={t.key} geometry={t.geometry} material={material} position={[t.x,0,t.z]} visible={!shown.has(t.key)}/>)}
-  {tiles.map(t=>{const d=Math.hypot(Math.max(t.origin.x-spot.x,0,spot.x-t.origin.x-s),Math.max(t.origin.z-spot.z,0,spot.z-t.origin.z-s));return<group key={t.key}>
+  {tiles.map(t=><group key={t.key}>
    <mesh geometry={t.ground} material={material} position={[t.origin.x,0,t.origin.z]} receiveShadow={detail.shadows}/>
    {t.channel&&<mesh geometry={t.channel} material={strip} position={[t.origin.x,0,t.origin.z]}/>}
-   {d<detail.plants&&<Plants plants={t.plants} origin={t.origin} parts={parts} material={leaf} shadow={detail.shadows}/>}
-  </group>})}
-  <Grass ground={ground} channels={channels} where={where} count={detail.grass} wind={wind}/>
+   {full.current.has(t.key)&&<Plants plants={t.plants} origin={t.origin} parts={parts} material={leaf} shadow={detail.shadows}/>}
+  </group>)}
+  <Woods ground={ground} channels={channels} where={where} near={full} tiles={kept} air={air} detail={detail}/>
+  <Grass ground={ground} channels={channels} where={where} count={detail.grass} flowers={detail.flowers} air={air}/>
  </group>;
 }
 
-/** Gusts over the meadow (look layer): a slow wave of wind rolls across the grass, bends the tufts further and lights their tips. Frozen with the wind when motion is reduced. */
-const gusts=(s:{vertexShader:string;fragmentShader:string})=>{
- s.vertexShader='varying float vGust;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGust=0.;\n#ifdef USE_INSTANCING\nvec2 gw=instanceMatrix[3].xz;float gust=sin(dot(gw,vec2(.083,.057))-uTime*1.6+sin(gw.x*.021+uTime*.3)*1.4)*.5+.5;gust*=gust*gust;float tip=clamp(position.y/.34,0.,1.);transformed.x+=gust*.11*tip;transformed.z+=gust*.07*tip;vGust=gust*tip;\n#endif');
- s.fragmentShader='varying float vGust;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.+.32*vGust;');
-};
-const BLADE=(()=>{const g=new BufferGeometry(),p:number[]=[],c:number[]=[],low:RGB=[.8,.8,.75],high:RGB=[1.75,1.7,1.5];for(let i=0;i<9;i++){const a=i*2.4,o=.05+.016*i,x=Math.cos(a)*o,z=Math.sin(a)*o,w=.012,h=.17+.17*hash(i,3),lx=Math.cos(a)*.13,lz=Math.sin(a)*.13;p.push(x-w*Math.sin(a),0,z+w*Math.cos(a),x+w*Math.sin(a),0,z-w*Math.cos(a),x+lx,h,z+lz);c.push(...low,...low,...high)}g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new BufferAttribute(new Float32Array(c),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
-/** Grass close to the player, always the same tufts in the same places. */
-function Grass({ground,channels,where,count,wind}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};count:number;wind:Wind}){
- const material=useMemo(()=>{const m=plantMaterial(wind),sway=m.onBeforeCompile;m.side=DoubleSide;m.onBeforeCompile=(s,g)=>{sway.call(m,s,g);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');gusts(s)};return m},[wind]),mesh=useMemo(()=>{const m=new InstancedMesh(BLADE,material,count);m.count=0;m.frustumCulled=false;m.receiveShadow=true;return m},[material,count]);
- const at=useRef({x:1e9,z:1e9,n:0});useEffect(()=>()=>{mesh.dispose()},[mesh]);
+const BLADE=(()=>{const g=new BufferGeometry(),p:number[]=[],c:number[]=[];for(let i=0;i<9;i++){const a=i*2.4,o=.05+.02*i,x=Math.cos(a)*o,z=Math.sin(a)*o,w=.013,h=.15+.17*hash(i,3),lx=Math.cos(a)*.1,lz=Math.sin(a)*.1;p.push(x-w*Math.sin(a),0,z+w*Math.cos(a),x+w*Math.sin(a),0,z-w*Math.cos(a),x+lx,h,z+lz);c.push(.82,.82,.8,.82,.82,.8,1.5,1.45,1.3)}g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new BufferAttribute(new Float32Array(c),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
+/** Five small heads on stems. Alpha-free: a head is two crossed triangles pairs, which reads as petals at this size. */
+const BLOSSOM=(()=>{const g=new BufferGeometry(),p:number[]=[],c:number[]=[];for(let i=0;i<5;i++){const a=i*2.4,o=.05+.06*i,x=Math.cos(a)*o,z=Math.sin(a)*o,h=.2+.12*hash(i,5),r=.034;p.push(x-.004,0,z,x+.004,0,z,x,h,z);c.push(-1,-1,-1,-1,-1,-1,-1,-1,-1);
+ for(const t of[0,1.05,2.1]){const u=Math.cos(t)*r,v=Math.sin(t)*r;p.push(x-u,h+.012,z-v,x+u*.3,h-.012,z+v*.3-.01,x+u,h+.02,z+v);c.push(1,1,1,.7,.7,.7,1.15,1.15,1.15)}}
+ g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new BufferAttribute(new Float32Array(c),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
+/** Tufts read their colour from the same season function as the ground; in each instance colour, red is tone and green is dampness. */
+function tuftMaterial(air:Air,flowers:boolean){
+ const m=new MeshLambertMaterial({vertexColors:true,side:DoubleSide});
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,season(air),{uTime:air.time,uWind:air.wind});
+  s.vertexShader='uniform float uTime,uWind;varying vec3 vInst;\n'+GRASS+s.vertexShader.replace('#include <color_vertex>',flowers?'vColor=color.r<0.?grassAt(.8):instanceColor*color;':'vColor=grassAt(instanceColor.g)*instanceColor.r*color;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vec2 seat=instanceMatrix[3].xz;float gust=.5+.5*sin(uTime*.7+seat.x*.09+seat.y*.06);
+`+(flowers?'float t=fract(seat.x*7.31+seat.y*3.17);transformed*=smoothstep(t*.9,t*.9+.12,uBloom);\n':'')+`float bend=position.y*uWind*(.35+gust);transformed.x+=bend*(.35+.35*sin(uTime*2.6+seat.x*1.7));transformed.z+=bend*.22*sin(uTime*2.1+seat.y*1.9);`);
+  s.fragmentShader='uniform float uWet;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.-.2*uWet;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
+ m.customProgramCacheKey=()=>'earth-tuft-'+flowers;return m;
+}
+const POPPY=[new Color('#ff8a1c'),new Color('#ffa52e'),new Color('#f7d23c')],LUPINE=[new Color('#6a5ec8'),new Color('#8a78d8'),new Color('#d98fbc')];
+/** Grass and wildflowers close to the player, always the same ones in the same places. */
+function Grass({ground,channels,where,count,flowers,air}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};count:number;flowers:number;air:Air}){
+ const[blades,heads]=useMemo(()=>([[BLADE,count,false],[BLOSSOM,flowers,true]] as const).map(([g,n,f])=>{const m=new InstancedMesh(g,tuftMaterial(air,f),n);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.setColorAt(0,new Color());return m}),[air,count,flowers]);
+ const at=useRef({x:1e9,z:1e9,n:0});useEffect(()=>{at.current.n=-1;return()=>{for(const m of[blades,heads]){m.dispose();(m.material as MeshLambertMaterial).dispose()}}},[blades,heads]);
  useFrame(()=>{
-  const p=where();if((Math.hypot(p.x-at.current.x,p.z-at.current.z)<5&&at.current.n===ground.loaded)||!ground.ready(p.x,p.z))return;at.current={x:p.x,z:p.z,n:ground.loaded};
-  const cell=.62,r=Math.sqrt(count*cell*cell/Math.PI),m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color();let n=0;const a=Math.round(p.x/cell),b=Math.round(p.z/cell),k=Math.ceil(r/cell);
-  for(let i=a-k;i<=a+k;i++)for(let j=b-k;j<=b+k;j++){if(n>=count)break;const x=(i+hash(i,j,1))*cell,z=(j+hash(i,j,2))*cell,d=Math.hypot(x-p.x,z-p.z);if(d>r||hash(i,j,3)>.35+patch(x,z,18,8)*.75||ground.pads.some(o=>padWeight(o,x,z)>.35)||channels.near(x,z)<1.6)continue;
-   const size=(.7+hash(i,j,4)*.9)*Math.min(1,(r-d)/5+.15);e.set(0,hash(i,j,5)*6.28,0);q.setFromEuler(e);m.compose(v.set(x,ground.height(x,z)-.02,z),q,s.set(size,size,size));mesh.setMatrixAt(n,m);const t=.85+hash(i,j,6)*.3,g=tint(ground,channels,x,z,0,false),hue=hash(i,j,7)-.5;mesh.setColorAt(n,c.setRGB(g[0]*t*(1+hue*.16),g[1]*t,g[2]*t*(1-hue*.2)));n++}
-  mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  heads.visible=air.bloom.value>.01;
+  const p=where();if((Math.hypot(p.x-at.current.x,p.z-at.current.z)<4&&at.current.n===ground.loaded)||!ground.ready(p.x,p.z))return;at.current={x:p.x,z:p.z,n:ground.loaded};
+  const m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),open=(x:number,z:number)=>!ground.pads.some(o=>padWeight(o,x,z)>.35)&&channels.near(x,z)>=1.6;
+  const fill=(mesh:InstancedMesh,cell:number,most:number,want:(i:number,j:number,x:number,z:number)=>number,paint:(i:number,j:number,x:number,z:number)=>void)=>{
+   const r=Math.sqrt(most*cell*cell/Math.PI)*1.12,a=Math.round(p.x/cell),b=Math.round(p.z/cell),k=Math.ceil(r/cell);let n=0;
+   for(let i=a-k;i<=a+k;i++)for(let j=b-k;j<=b+k;j++){if(n>=most)break;const x=(i+hash(i,j,1))*cell,z=(j+hash(i,j,2))*cell,d=Math.hypot(x-p.x,z-p.z);if(d>r)continue;const size=want(i,j,x,z);if(!size||!open(x,z))continue;
+    // Tufts shrink into the ground toward the rim, so there is no edge to see.
+    const k2=size*Math.min(1,(r-d)/(r*.45)+.08);e.set(0,hash(i,j,5)*6.28,0);q.setFromEuler(e);m.compose(v.set(x,ground.height(x,z)-.02,z),q,s.set(k2*1.15,k2,k2*1.15));mesh.setMatrixAt(n,m);paint(i,j,x,z);mesh.setColorAt(n,c);n++}
+   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true};
+  fill(blades,.56,count,(i,j,x,z)=>hash(i,j,3)>.42+patch(x,z,18,8)*.6?0:.75+hash(i,j,4)*.95,(i,j,x,z)=>c.setRGB(.84+hash(i,j,6)*.32,Math.min(1,Math.max(0,patch(x,z,120,1)*1.5-.35)),0));
+  fill(heads,.5,flowers,(i,j,x,z)=>hash(i,j,13)>Math.abs(flowerPatch(x,z))*.85+.012?0:.8+hash(i,j,14)*.6,(i,j,x,z)=>{const f=flowerPatch(x,z),l=f===0?(hash(i,j,16)>.5?POPPY:LUPINE):f>0?POPPY:LUPINE;c.copy(l[hash(i,j,15)<.72?0:hash(i,j,17)<.6?1:2])});
  });
- return<primitive object={mesh}/>;
+ return<><primitive object={blades}/><primitive object={heads}/></>;
 }

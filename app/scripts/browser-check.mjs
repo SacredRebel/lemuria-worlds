@@ -67,7 +67,7 @@ async function observeClip(page, model, clip) {
 async function sheet(page, id, open = true) {
   const tab = page.locator(`[aria-controls="sheet-${id}"]`);
   await tab.waitFor({state: 'visible', timeout: 60000});
-  if ((await tab.getAttribute('aria-expanded') === 'true') !== open) await tab.click();
+  if ((await tab.getAttribute('aria-expanded') === 'true') !== open) await tab.click({timeout: 90000}); // a tab still loading its 3D world answers late without a GPU
 }
 async function observeAvatar(page, model, timeout = 60000) {
   const canvas = page.locator('canvas');
@@ -171,6 +171,9 @@ function settleContextLoss(page) {
 
 async function open(context, path, label, errors) {
   const page = await context.newPage();
+  // A full software-rendered 3D page can take longer than the default 30 s to photograph on a shared runner.
+  const photograph = page.screenshot.bind(page);
+  page.screenshot = (options = {}) => photograph({timeout: 90000, ...options});
   const loss = {label, errors, logs: 0, intentional: 0};
   contextLoss.set(page, loss);
   await page.exposeFunction('__lemuriaContextLost', ({attached, path: at}) => {
@@ -835,8 +838,14 @@ try {
         await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Meditation', null, {timeout: 10000});
         await canvas.screenshot({path: join(out, tag + '-village-meditating.png')});
         record.restStep = 'wave';
+        // A wave lasts 2.6 s: watch from before the click, or a slow runner starts looking after it is over.
+        await page.evaluate(() => {
+          window.__waved = false; const canvas = document.querySelector('canvas');
+          const watch = new MutationObserver(() => { if (canvas.dataset.renderedClip === 'Wave') { window.__waved = true; watch.disconnect(); } });
+          watch.observe(canvas, {attributes: true, attributeFilter: ['data-rendered-clip']});
+        });
         await page.getByRole('button', {name: 'Wave', exact: true}).click();
-        await page.waitForFunction(() => document.querySelector('canvas')?.dataset.renderedClip === 'Wave', null, {timeout: 10000});
+        await page.waitForFunction(() => window.__waved === true, null, {timeout: 10000});
         record.rest = {sat: true, meditated: true, waved: true};
         delete record.restStep;
         await checkOverflow(page, label);
@@ -865,7 +874,7 @@ try {
       await page.bringToFront();
       await locator.waitFor({state: 'visible', timeout: 30000});
       await locator.evaluate(el => el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'}));
-      await locator.click({timeout: 30000});
+      await locator.click({timeout: 90000}); // up to three software-rendered 3D tabs share the runner here
     }
     async function inspectRoom(page, label) {
       const state = await panel(page).innerText({timeout: 5000}).catch(() => 'Panel unavailable');
@@ -1023,14 +1032,20 @@ try {
       await pages[1].bringToFront();
       await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
       settleContextLoss(c);
-      // The goodbye itself: seen before the 6 s silence limit (STALE_MS) could have removed the traveler instead.
+      // The goodbye itself, read from what the tab sends so a slow runner's frames cannot blur it with the silence limit.
       const goodbyeAt = Date.now();
-      await c.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true})));
-      await roomCount(pages[1], 'No other travelers here yet.', 5500);
+      const sent = await c.evaluate(() => {
+        const kinds = [], proto = BroadcastChannel.prototype, post = proto.postMessage;
+        proto.postMessage = function (m) { kinds.push(m?.kind); return post.call(this, m); };
+        try { window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true})); } finally { proto.postMessage = post; }
+        return kinds;
+      });
+      assert.deepEqual(sent, ['leave'], 'a tab going away says goodbye once');
+      await roomCount(pages[1], 'No other travelers here yet.', 15000);
       const goodbyeMs = Date.now() - goodbyeAt;
       // Back from the browser's page cache: present again.
       await c.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
-      await roomCount(pages[1], '1 nearby · 1 in this room');
+      await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
       // A real close. Chromium may end a busy 3D tab before pagehide runs, so either the goodbye or the silence limit
       // (6 s, checked every second) removes the traveler; the rest allows for a slow runner's frames.
       const closed = c.waitForEvent('close', {timeout: 60000});
@@ -1183,7 +1198,8 @@ try {
         await click(page, panel(page).getByRole('button', {name: 'People', exact: true}));
       }
       const [a, b] = pages;
-      const invite = async () => {
+      let sentAt = 0;
+      const invite = async (notBefore = 0) => {
         // Receiving an invite requires the sender to exist in the recipient's nearby roster.
         // Wait for both connected views and for the previous call's cleanup, not just A's button.
         for (const page of [b, a]) {
@@ -1194,21 +1210,24 @@ try {
           await panel(page).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}).waitFor({timeout: 30000});
         }
         await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
+        sentAt = Date.now();
         await status(a, 'Invitation sent; waiting for consent');
         await b.bringToFront();
         await status(b, 'Voice invitation');
+        await b.waitForTimeout(Math.max(0, notBefore - (Date.now() - sentAt)));
         await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'}));
       };
       // 1. Consent on both ends, connect, mute/unmute, end.
       voiceStep = '1 consent, connect, mute, end';
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
       assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
-      const invitedAt = Date.now();
-      await invite();
+      // The yes gives the inviter 30 s more. Not before 6 s, so that the press below is past the invitation's own
+      // 30 s and still well inside the inviter's. After an instant yes, the inviter's time ended before the press.
+      await invite(6000);
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'inviter has not consented to mic yet');
       // The invitation itself lapses after 30 s, but an accepted one must not: the inviter still has to press the button.
       await status(a, /^Peer accepted/);
-      await a.waitForTimeout(Math.max(0, 33000 - (Date.now() - invitedAt)));
+      await a.waitForTimeout(Math.max(0, 31000 - (Date.now() - sentAt)));
       await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
       await status(a, 'Voice connected'); await status(b, 'Voice connected');
       assert.ok((await tracks(a)).some(t => t.state === 'live') && (await tracks(b)).some(t => t.state === 'live'), 'live microphone tracks');

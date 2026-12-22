@@ -5,7 +5,7 @@ import type {View} from './view';
 export const GUIDE_LABEL='AI-written guidance';
 export const GUIDE_NOTE='These lines were written with AI and are picked by simple rules on your device. This is not a live AI, and nothing you do is sent to one. It can be wrong; trust your own judgement.';
 export type Topic='start'|'explore'|'learn'|'create';
-export type GuideContext={learned:readonly string[];inside:string|null;near:'garden'|'sanctuary'|'channel'|null;progress:Progress;followed:string|null;steep:boolean;dryBeds:number;ripeBeds:number;pieces:number;view:View;touch:boolean};
+export type GuideContext={learned:readonly string[];inside:string|null;/** What the community needs, when standing at one of its projects. */project?:string|null;near:'garden'|'sanctuary'|'channel'|null;progress:Progress;followed:string|null;steep:boolean;dryBeds:number;ripeBeds:number;pieces:number;view:View;touch:boolean};
 export type Line={topic:Topic;text:string};
 
 export const FIRST_STEPS=[
@@ -29,6 +29,7 @@ export function guideLine(c:GuideContext):Line{
   if(c.dryBeds)return{topic:'learn',text:'Some beds are dry. Water them once, then mulch, and they will need you less.'};
   return{topic:'learn',text:'The beds look well. Rest at the bench to see tomorrow, or plant something new beside them.'};
  }
+ if(c.project)return{topic:'learn',text:c.project};
  if(c.near==='sanctuary')return{topic:'create',text:c.pieces<3?'Start with one thing you would sit beside, then add a path to it.':c.pieces>25?'What could you take away and still love this place?':'Try leaving one quarter empty. Space is part of the design.'};
  if(c.near==='channel')return{topic:'learn',text:'You are at a drainage line. Look uphill: how much land sends its rain here?'};
  if(c.view==='free'||c.view==='cinematic')return{topic:'create',text:'Put something close at the edge of the frame, and the distance will feel larger.'};

@@ -4,6 +4,7 @@ import {emptyProgress, mergeProgress, newGame, progressFromDevice, type GameSave
 import {placeProgressKey} from './place-interactions';
 import {campaignKey} from './sanctuary-campaign';
 import {isDestination, readStart, startKey} from './start-game';
+import {addToEarth, adoptPlace, deviceMarks, dropFromEarth, EARTH_WORLD, isEarthMark, placeOf} from '../worlds/living-earth/account';
 import {legacyStewardshipKey, stewardshipKey} from '../worlds/sanctuary/stewardship-progress';
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -14,22 +15,29 @@ const stable = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (x 
 
 export function deviceProgress(store: Store, scope: string): Progress {
   const steward = store.getItem(stewardshipKey(scope)) ?? (scope === 'guest' ? store.getItem(legacyStewardshipKey) : null);
-  return progressFromDevice({campaign: store.getItem(campaignKey(scope)), places: store.getItem(placeProgressKey(scope)), stewardship: steward});
+  const p = progressFromDevice({campaign: store.getItem(campaignKey(scope)), places: store.getItem(placeProgressKey(scope)), stewardship: steward});
+  // Living Earth keeps its own save; its finished missions and building stages travel as activities.
+  return {...p, activities: {...p.activities, ...deviceMarks(store, scope)}};
 }
 export const isEmpty = (p: Progress) => same(p, emptyProgress());
 
-/** What the account should hold for this device: destination and progress. The game keeps no resumable position yet, so it is the arrival point. */
+/** What the account should hold for this device: destination and progress, and in Living Earth where the player stood. */
 export function deviceSave(store: Store, scope: string): GameSave {
   const d = readStart(store, scope)?.destination ?? 'sanctuary';
   // The account contract predates Living Earth, which stands on the Black Mountain ground.
-  return {...newGame(d === 'living-earth' ? 'black-mountain' : d), progress: deviceProgress(store, scope)};
+  const save = {...newGame(d === 'living-earth' ? 'black-mountain' : d), progress: deviceProgress(store, scope)}, place = d === 'living-earth' ? placeOf(store, scope) : null;
+  return d === 'living-earth' ? {...save, world: EARTH_WORLD, ...place} : save;
 }
 
 /** Add progress to the device's copy. Only ever adds; returns whether anything changed. */
 export function addToDevice(store: Store, scope: string, add: Progress): boolean {
   const mine = deviceProgress(store, scope), all = mergeProgress(mine, add);
   if (same(mine, all)) return false;
-  const {places, stewardship, ...campaign} = all;
+  const {places, stewardship, ...rest} = all, marks = Object.fromEntries(Object.entries(all.activities).filter(([id]) => isEarthMark(id)));
+  const campaign = {...rest, activities: Object.fromEntries(Object.entries(all.activities).filter(([id]) => !isEarthMark(id)))};
+  const {places: hadPlaces, stewardship: hadSteps, ...had} = mine, before = {...had, activities: Object.fromEntries(Object.entries(mine.activities).filter(([id]) => !isEarthMark(id)))};
+  const earth = addToEarth(store, scope, marks);
+  if (same({...before, places: hadPlaces, stewardship: hadSteps}, {...campaign, places, stewardship})) return earth;
   store.setItem(campaignKey(scope), JSON.stringify(campaign));
   store.setItem(placeProgressKey(scope), JSON.stringify(places));
   store.setItem(stewardshipKey(scope), String(stewardship));
@@ -38,9 +46,12 @@ export function addToDevice(store: Store, scope: string, add: Progress): boolean
 /** A device that has never started here resumes at the account's last destination. */
 export function adoptStart(store: Store, scope: string, save: GameSave, savedAt: string) {
   if (readStart(store, scope) || !isDestination(save.destination)) return false;
-  store.setItem(startKey(scope), JSON.stringify({destination: save.destination, at: new Date(savedAt).toISOString()}));
+  const earth = save.world === EARTH_WORLD;
+  if (earth && save.position && save.orientation) adoptPlace(store, scope, {position: save.position, orientation: save.orientation});
+  store.setItem(startKey(scope), JSON.stringify({destination: earth ? 'living-earth' : save.destination, at: new Date(savedAt).toISOString()}));
   return true;
 }
 export function clearDevice(store: Store, scope: string) {
+  dropFromEarth(store, scope);
   for (const k of [campaignKey(scope), placeProgressKey(scope), stewardshipKey(scope), startKey(scope)]) store.removeItem(k);
 }

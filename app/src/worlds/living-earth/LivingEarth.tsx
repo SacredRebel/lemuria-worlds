@@ -1,10 +1,10 @@
 // Living Earth: one continuous, playable landscape on the recorded ground of the Black Mountain proposal, with the
-// village's walk-in buildings, a regenerative garden, a personal sanctuary and ten practice missions. The design is in
+// village's walk-in buildings, a regenerative garden, a personal sanctuary, a small simulated community and the Genesis missions. The design is in
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
-import {Component,lazy,memo,Suspense,useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
+import {Component,lazy,memo,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
-import {Link} from 'react-router-dom';
-import {Backpack,BookOpen,Camera,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,X} from 'lucide-react';
+import {Link,useSearchParams} from 'react-router-dom';
+import {Backpack,BookOpen,Sprout,Redo2,Undo2,Camera,Clapperboard,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,X} from 'lucide-react';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {lemurianLooks} from '../../avatar-pack/wardrobe';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
@@ -12,22 +12,36 @@ import type {HigherSelf} from '../../avatar-pack/higher-self';
 import {recordVisit,roomInsight,updatePlaceProgress} from '../../game/place-interactions';
 import {ago,bearing,cardinal,writeStart} from '../../game/start-game';
 import {onlineStatusText} from '../../multiplayer/online-gate';
+import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
+import type {Live} from '../../multiplayer/live/live';
+import {ACTIVITIES,EARTH,progress as liveProgress,stepDone as liveStepDone,stepHere} from '../../multiplayer/live/places';
+import type {Act} from '../../multiplayer/live/protocol';
+import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {useIdentity} from '../../plugs/identity';
 import {backend} from '../../shared/client';
 import {useWorldInput} from '../../plugs/world-input';
 import {Stick} from '../sanctuary/ExploreRig';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {EarthMap,type Pin} from './EarthMap';
-import {browserTransport,Session,type Peer,type SharedBed} from './coop';
-import {DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
+import {accountSaveLine,useAccountSave} from '../../plugs/account-save';
+import {addMarks,dropMarks,marksOf} from './account';
+import {advice,balanced,catchUp,choose,shareIn,workOn,WORKS,type ChoiceId,type Choices,type WorkId} from './civic';
+import {CivicThings} from './CivicThings';
+import {commonsSolids,workSolids} from './civic-models';
+import {hourOf,SUN_SECONDS} from './climate';
+import {Community} from './Community';
+import {browserTransport,PARTS,Session,type Peer,type SharedBed} from './coop';
+import {DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
 import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {LandView,LIGHT,RICH} from './Land';
 import {Look} from './kit/Look';
 import {autoQuality,setQuality} from './kit/quality';
-import {current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,stepCount,stepDone,type Doing} from './missions';
+import {Cinema} from './Cinema';
+import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,skill,stepCount,stepDone,THEMES,type Chapter,type Doing} from './missions';
 import {standing,type Solid} from './movement';
+import {afterTicks} from './patience';
 import {Play,type Report,type Sim,type Tuning} from './Play';
 import type {KitMove} from '../../avatar-pack/motion-kit';
 // The walker, camera and moves from ready-made kits (ecctrl on Rapier physics, camera-controls, mocap clips). Loaded
@@ -43,16 +57,26 @@ class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed
  render(){return this.state.failed?this.props.fallback:this.props.children}
 }
 const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Spin'},{move:'dance4',label:'Celebrate'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
-import {ACCENTS,centre,cleanName,GROUNDS,piece,PIECES,place,remove,type Item,type PieceId} from './plot';
-import {exportEarth,freshEarth,importEarth,readEarth,writeEarth,type Comfort,type Earth} from './save';
+import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
+import {exportEarth,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
-import {loadGround,type Ground} from './terrain';
-import {GardenView,Goal,Markers,PeerView,PlotView,SharedBeds,Sky,Village} from './Things';
+import {loadGround,toWorld,type Ground} from './terrain';
+import {GardenView,Goal,Markers,Meet,PeerView,PlotView,SharedBeds} from './Things';
+import {Village} from './Buildings';
+import {Rain,Sky} from './Sky';
+import {Wildlife} from './Wildlife.tsx';
+import {LIGHT_LIFE,RICH_LIFE,WILDLIFE,type AnimalId} from './wildlife';
+import {climateAt,type Climate} from './climate';
+import {useAir} from './air';
+import {createSoundscape} from './sound';
 import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
-import {outdoors,type House} from './world-walk';
+import {outdoors,roomNameAt,type House} from './world-walk';
+import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
+import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
 import './living-earth.css';
 
-type Sheet='journal'|'map'|'pack'|'guide'|'settings'|'together'|null;
+const LIVE_ACT:Record<Report['gait'],Act>={idle:'idle',crouch:'crouch',walk:'walk',jog:'run',sprint:'run',jump:'air',fall:'air',slide:'walk'};
+type Sheet='journal'|'map'|'pack'|'guide'|'settings'|'together'|'community'|null;
 const STATUS='Proposal: not surveyed, georeferenced, acquired or entitled';
 const media=(q:string)=>{try{return window.matchMedia(q).matches}catch{return false}};
 const start:Report={x:0,y:0,z:0,yaw:0,face:0,gait:'idle',speed:0,steep:0,house:null,room:null,interior:false,level:0,arrived:false,shown:'third',moved:0,turned:0,jumped:0,sprinted:0};
@@ -69,12 +93,17 @@ export default function LivingEarth(){
 
 function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boolean}){
  const world=ground.world,{value:self}=useHigherSelf(),channels=useMemo(()=>new Channels(world.channels),[world]);
- const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false}}});
+ const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false,damaged:false}}});
  const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
  const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<{text:string;id:number;at:number}|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
- const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[crouch,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)')),[told,setTold]=useState('');
+ const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[crouch,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)')),[told,setTold]=useState('');
+ const [parts,setParts]=useState<string[]>([]),[past,setPast]=useState(noPast),account=useAccountSave(),[brought,setBrought]=useState(false),onAccount=signedIn&&account.state!=='off'&&account.state!=='unavailable';
  const [peers,setPeers]=useState<Peer[]>([]),[shared,setShared]=useState<SharedBed[]|null>(null),session=useRef<Session|null>(null);
+ // In a live world the shared ground and beds come from the server; the player's own sanctuary waits untouched.
+ const {live}=useLive();useLiveState(live);const liveWorld=live?.inside?live.snap.shared:null;
+ const liveBeds=useMemo<SharedBed[]|null>(()=>liveWorld?sharedRow(liveWorld.beds):null,[liveWorld]),livePlot=useMemo(()=>liveWorld?{...freshPlot(),name:liveWorld.title,ground:'clover' as const,items:liveWorld.pieces.filter(q=>isPiece(q.piece)).map(q=>({piece:q.piece as PieceId,x:q.x,z:q.z,turn:q.turn}))}:null,[liveWorld]);
+ const plot=livePlot??earth.plot,bedsShown=liveBeds??shared;
  const comfort=earth.comfort,reduced=comfort.reduced||media('(prefers-reduced-motion: reduce)'),keys=useMemo(()=>keysFrom(earth.keys),[earth.keys]);
  // Low / High (saved as 'light' / 'rich'). Automatic is Low on phones, small or four-core machines and PCs without a graphics card.
  const q=comfort.detail==='auto'?autoQuality():comfort.detail==='light'?'low':'high';setQuality(q);const detail=q==='low'?LIGHT:RICH;
@@ -82,19 +111,21 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  // A new game opens facing the first building of the first mission.
  const home=useMemo(()=>{const at={x:14,z:-21},to=whereIs(MISSIONS[0].steps[0].where,world,at,[],channels)??at;return{...at,yaw:Math.atan2(at.x-to.x,at.z-to.z)}},[world,channels]);
  const sim=useRef<Sim>(null as unknown as Sim);
- if(!sim.current){const w=earth.where??home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
- sim.current.shared=shared?.map(b=>b.crop)??[];
+ if(!sim.current){const w=earth.where&&ground.inside(earth.where.x,earth.where.z)?earth.where:home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
+ sim.current.shared=bedsShown?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:playing&&sheet!==null};
 
  // ---- Things that stop the player ----
  const houseList=useRef<House[]>([]);houseList.current=houses;
  const plants=useRef<ReadonlyMap<string,Plant[]>>(new Map());
- const pieces=useMemo<Solid[]>(()=>{const o=world.grounds.sanctuary;return earth.plot.items.flatMap(i=>{const r=piece(i.piece).solid;if(!r)return[];const c=centre(i);return[{x:o.x+c.x,z:o.z+c.z,r}]})},[earth.plot.items,world]);
+ const pieces=useMemo<Solid[]>(()=>{const o=world.grounds.sanctuary;return plot.items.flatMap(i=>{const r=piece(i.piece).solid;if(!r)return[];const c=centre(i);return[{x:o.x+c.x,z:o.z+c.z,r}]})},[plot.items,world]);
+ const raised=parts.length||(missionDone(earth.progress,MISSIONS.find(m=>m.id==='many-hands')!)?PARTS:0),works=earth.civic.works;
+ const civicSolids=useMemo<Solid[]>(()=>(world.civic??[]).flatMap(q=>(q.id==='commons'?commonsSolids(raised):workSolids(q.id as WorkId,works[q.id as WorkId]?.stage??0)).map(v=>({...toWorld(v,q),r:v.r}))),[world,works,raised]);
  const solids=useRef<(x:number,z:number)=>Solid[]>(()=>[]);
  solids.current=(x,z)=>{const out:Solid[]=[];for(const p of plants.current.get(ground.key(x,z))??[])if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3){const s=plantSolid(p);if(s)out.push(s)}
   const g=world.grounds.garden;if(Math.hypot(x-g.x,z-g.z)<16)out.push({x:g.x-10,z:g.z,r:.9},{x:g.x+10,z:g.z-3,r:1},{x:g.x+10,z:g.z+4,r:.8});
-  for(const p of pieces)if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3)out.push(p);for(const h of houseList.current)if(Math.hypot(h.at.x-x,h.at.z-z)<30)out.push(...h.solids);return out};
+  for(const p of pieces)if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3)out.push(p);for(const s of civicSolids)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const h of houseList.current)if(Math.hypot(h.at.x-x,h.at.z-z)<30)out.push(...h.solids);return out};
 
  // ---- Saving ----
  // One tab at a time owns the save. A second tab can play, but never writes over the first.
@@ -103,9 +134,12 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const dirty=useRef(false);
  const change=useCallback((f:(e:Earth)=>Earth)=>{latest.current=f(latest.current);dirty.current=true;setEarth(latest.current)},[]);
  const say=useCallback((text:string)=>{const now=performance.now();setToast(t=>({text:t&&now-t.at<120&&t.text!==text?t.text+' '+text:text,id:(t?.id??0)+1,at:now}))},[]);
+ // Travelling to a friend is not moving house: while a shared world is open, the player's own saved place waits.
+ const stood=useRef<Earth['where']|null>(null),sharing=useRef(false);sharing.current=Boolean(live?.inside);
  const save=useCallback(()=>{
   if(opened.newer||!owner.current){setSaved(false);return}
-  const b=sim.current.walker.body,e={...latest.current,where:sim.current.arrived?{x:Math.round(b.x*100)/100,z:Math.round(b.z*100)/100,yaw:Math.round(sim.current.yaw*1000)/1000}:latest.current.where};
+  const b=sim.current.walker.body;if(sim.current.arrived&&!sharing.current)stood.current={x:Math.round(b.x*100)/100,z:Math.round(b.z*100)/100,yaw:Math.round(sim.current.yaw*1000)/1000};
+  const e={...latest.current,where:stood.current??latest.current.where};
   let ok=false;try{ok=writeEarth(localStorage,scope,e)}catch{/* storage blocked */}setSaved(ok);dirty.current=!ok;
  },[scope,opened.newer]);
  useEffect(()=>{if(!playing)return;const t=window.setInterval(()=>save(),5000),hide=()=>{if(document.visibilityState==='hidden')save()};document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',save);return()=>{window.clearInterval(t);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',save);save()}},[playing,save]);
@@ -113,6 +147,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(playing&&!sheet&&dirty.current&&sim.current.arrived)save()},[playing,sheet,save]);
  useEffect(()=>{if(!toast)return;const t=window.setTimeout(()=>setToast(null),5200);return()=>window.clearTimeout(t)},[toast]);
 
+ // A garden day is a day for the whole community.
+ const newDay=useCallback((e:Earth):Earth=>e.garden.day===e.civic.day?e:{...e,civic:catchUp(e.civic,e.garden)},[]);
  const did=useCallback((d:Doing)=>{
   const r=record(latest.current.progress,d);if(r.progress===latest.current.progress)return;
   change(e=>({...e,progress:r.progress}));
@@ -120,26 +156,53 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   save();
  },[change,say,save]);
 
+ // Finished missions and building stages from another device; and a journey started over elsewhere.
+ // Before the next paint, so the start card never offers a new game while a saved one is arriving.
+ useLayoutEffect(()=>{if(!signedIn)return;if(account.state==='cleared-elsewhere'){change(dropMarks);save();return}
+  const stored=readEarth(localStorage,scope).earth;if(!stored)return;const marked=addMarks(latest.current,marksOf(stored));
+  // The account can answer after this page opened: a device that has never stood here then starts where the player left off.
+  const w=!playing&&!latest.current.where&&stored.where&&ground.inside(stored.where.x,stored.where.z)?stored.where:null;
+  if(w){sim.current.yaw=w.yaw;sim.current.walker=outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI));sim.current.goto={...w,yaw:w.yaw+Math.PI};sim.current.arrived=false}
+  if(w||marked!==latest.current){change(()=>w?{...marked,where:w}:marked);setBrought(true);say(w?'Your account brought your place and progress from another device.':'Your account brought finished missions and buildings from another device.')}
+ },[account.revision,account.state,signedIn,scope,change,save,say]);
+
+ const tides=useTides({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,say,save});
  // ---- What the player does ----
  const where={x:report.x,z:report.z},filming=view==='free'||view==='flyover';
- const target=playing&&!sheet&&report.arrived&&view!=='flyover'?findTarget({world,at:where,yaw:report.face,garden:earth.garden,plot:earth.plot,tool,seed,piece:piecePick,turn,free:view==='free',indoors:Boolean(report.house),shared:shared!==null}):null;
+ const job=playing&&!sheet&&report.arrived&&!filming&&!report.house&&liveWorld?stepHere(liveWorld,{place:EARTH,...where}):null;
+ const found:Target|null=playing&&!sheet&&report.arrived&&view!=='flyover'?findTarget({world,at:where,yaw:report.face,garden:earth.garden,plot,tool,seed,piece:piecePick,turn,free:view==='free',indoors:Boolean(report.house),shared:bedsShown!==null,civic:earth.civic,frame:session.current?{parts,me:session.current.id,others:peers.length}:null}):null;
+ // A job at this spot comes first. Meeting up waits until nothing else is in reach and someone is really here.
+ const offer:Target|null=job?{kind:'live',activity:job.activity.id,step:job.step.step,label:job.step.label,detail:job.activity.title+(job.step.together?' · both of you need to be here':' · simulation')}:null,company=job?.step.together?live!.snap.peers.some(q=>q.place===EARTH&&Math.hypot(q.x-where.x,q.z-where.z)<30):true;
+ const target:Target|null=offer&&company&&(!job!.step.together||!found||found.kind==='read')?offer:tides.target??found;
  const targetNow=useRef<Target|null>(null);targetNow.current=target;
  const learn=useCallback((id:string)=>{if(!latest.current.learned.includes(id))change(e=>({...e,learned:[...e.learned,id]}))},[change]);
  const shot=useRef<(()=>Promise<void>)|null>(null);
 
+ const pastNow=useRef(past);pastNow.current=past;
+ const setPlot=useCallback((plot:Plot)=>{setPast(pastNow.current=remember(pastNow.current,latest.current.plot));change(e=>({...e,plot}))},[change]);
+ const undo=useCallback((way:'back'|'ahead')=>{const r=stepPlot(pastNow.current,latest.current.plot,way);if(!r){say(way==='back'?'Nothing to undo.':'Nothing to redo.');return}setPast(pastNow.current=r.past);change(e=>({...e,plot:r.plot}));say(way==='back'?'Undone.':'Redone.');save()},[change,save,say]);
+ const enterTide=tides.enter;
  const use=useCallback(()=>{
-  const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');const g=latest.current.garden;
+  const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');if(t.kind==='tide'){const d=doorFor(t.id);if(d)enterTide(d);return}const g=latest.current.garden;
+  if(live&&liveWorld){
+   if(t.kind==='live'){void live.run('step',()=>live.client.step(t.activity,t.step)).then(()=>{const a=ACTIVITIES.find(q=>q.id===t.activity),s=live.snap.shared,k=a?.steps.find(q=>q.step===t.step);if(a&&s&&k&&liveStepDone(s,a,k)){const p=liveProgress(s,a);if(!p.complete)say('Done: '+k.label+'. '+p.done+' of '+p.of+'.')}});return}
+   if(t.kind==='shared'){void live.run('tend',()=>live.client.tend(t.bed,seed)).then(()=>{const b=live.snap.shared?.beds.find(q=>q.bed===t.bed);if(b&&isSpecies(b.crop))say(species(b.crop).name+(b.care?', tended '+b.care+(b.care===1?' time.':' times.'):' planted for everyone.'))});return}
+   if(t.kind==='place'){if(!t.ok){say(t.detail);return}void live.run('place',async()=>{await live.client.place(t.item);say(piece(t.item.piece).label+' placed for everyone.')});return}
+   if(t.kind==='remove'){const q=liveWorld.pieces.filter(z=>isPiece(z.piece))[t.index];if(!q)return;if(!q.mine&&!liveWorld.host){say('Someone else placed this. Only they or the host can take it back.');return}void live.run('take',async()=>{await live.client.take(q.id);say('Taken back.')});return}
+  }
   if(t.kind==='bed'){const r=work(g,t.bed,t.tool,seed);say(r.text);if(r.ok){change(e=>({...e,garden:r.garden}));did({kind:'garden',act:t.tool,bed:t.bed,species:t.tool==='plant'?seed:null})}}
   else if(t.kind==='station'){
-   if(t.id==='bench'){change(e=>({...e,garden:nextDay(e.garden)}));say('Day '+(g.day+1)+'. '+(latest.current.garden.stores.water>g.stores.water&&g.stores.water<12?'It rained in the night.':'A new morning in the garden.'));did({kind:'rest'})}
-   else{const r=t.id==='tank'?refill(g):t.id==='heap'?gather(g):share(g);if(r.ok)change(e=>({...e,garden:r.garden}));say(r.text);if(r.ok&&t.id==='table')did({kind:'share'})}}
-  else if(t.kind==='place'){if(!t.ok){say(t.detail);return}change(e=>({...e,plot:place(e.plot,t.item)}));say(piece(t.item.piece).label+' placed.');did({kind:'place',piece:t.item.piece})}
-  else if(t.kind==='remove'){change(e=>({...e,plot:remove(e.plot,t.index)}));say('Back in your pack.')}
+   if(t.id==='bench'){change(e=>newDay({...e,garden:nextDay(e.garden)}));say('Day '+(g.day+1)+'. '+(latest.current.garden.stores.water>g.stores.water&&g.stores.water<12?'It rained in the night.':'A new morning in the garden.'));did({kind:'rest'});if(balanced(latest.current.civic))did({kind:'balance'})}
+   else{const r=t.id==='tank'?refill(g):t.id==='heap'?gather(g):share(g);if(r.ok)change(e=>({...e,garden:r.garden}));say(r.text);if(r.ok&&t.id==='table'){change(e=>({...e,civic:shareIn(e.civic)}));did({kind:'share'})}}}
+  else if(t.kind==='work'){const r=workOn(latest.current.civic,g,t.id);say(r.text);if(r.ok){change(e=>({...e,civic:r.civic,garden:r.garden}));did({kind:'work',id:t.id,stage:r.stage})}}
+  else if(t.kind==='raise'){if(!session.current?.raise())say(t.detail+'.')}
+  else if(t.kind==='place'){if(!t.ok){say(t.detail);return}if(!openedPiece(latest.current.progress,t.item.piece)){say('This piece opens with more practice. The Pack says how.');return}setPlot(place(latest.current.plot,t.item));say(piece(t.item.piece).label+' placed.');did({kind:'place',piece:t.item.piece})}
+  else if(t.kind==='remove'){setPlot(remove(latest.current.plot,t.index));say('Back in your pack.')}
   else if(t.kind==='read')say(t.area.name+' is a proposed '+t.area.type+' area. Nothing is built here, and the land is not acquired.');
   else if(t.kind==='shared')session.current?.tend(t.bed,seed);
   else if(t.kind==='photo'){const b=sim.current.walker.body;change(e=>({...e,photos:e.photos+1}));say('View framed. Use Save picture to keep it on your device.');did({kind:'photo',spot:'at '+Math.round(b.x/40)+','+Math.round(b.z/40)})}
   save();
- },[change,did,learn,save,say,seed]);
+ },[change,did,enterTide,learn,live,liveWorld,newDay,save,say,seed,setPlot]);
 
  const goView=useCallback((v:View)=>{setView(v);if(v==='third'||v==='first'||v==='cinematic')change(e=>({...e,view:v}));say(VIEW_NAMES[v]+(v==='flyover'?'. Press Change view to land.':v==='free'?'. Move to fly the camera; Change view to finish.':''))},[change,say]);
  const note=useCallback(()=>{const r=latest.current,b=sim.current.walker.body,g=ground.slope(b.x,b.z),steep=Math.hypot(g.x,g.z),found=sim.current.walker.inside?[]:noteTopics(steep,channels.near(b.x,b.z));
@@ -159,12 +222,12 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(a==='view'){goView(nextView(tuning.current.view));return}
   const at={x:sim.current.walker.body.x,z:sim.current.walker.body.z};
   if(a==='tool'){setTool(t=>{const all=[null,...TOOLS.map(q=>q.id)],n=all[(all.indexOf(t)+1)%all.length];say('Tool: '+(n?TOOLS.find(q=>q.id===n)!.label:'whatever helps most'));return n});return}
-  if(a==='seed'){if(inPlot(world,at,2))setPiece(p=>{const n=PIECES[(PIECES.findIndex(q=>q.id===p)+1)%PIECES.length];say(n.label);return n.id});else setSeed(s=>{const n=SPECIES[(SPECIES.findIndex(q=>q.id===s)+1)%SPECIES.length];say('Seed: '+n.name);return n.id});return}
+  if(a==='seed'){if(inPlot(world,at,2))setPiece(p=>{const own=PIECES.filter(q=>openedPiece(latest.current.progress,q.id)),n=own[(own.findIndex(q=>q.id===p)+1)%own.length];say(n.label);return n.id});else setSeed(s=>{const n=SPECIES[(SPECIES.findIndex(q=>q.id===s)+1)%SPECIES.length];say('Seed: '+n.name);return n.id});return}
   if(a==='turn'){setTurn(t=>((t+1)%4) as 0|1|2|3);return}
   if(a==='punch'||a==='kick'||a==='block'){move(a);return}
   if(a==='emote'){setDances(d=>!d);return}
-  if(a==='wave'){move('wave');say('You wave a welcome.');session.current?.wave();did({kind:'greet'})}
- },[did,goView,move,note,say,use,world]);
+  if(a==='wave'){move('wave');say('You wave a welcome.');session.current?.wave();live?.gesture('wave');did({kind:'greet'})}
+ },[did,goView,live,move,note,say,use,world]);
 
  // ---- Keyboard ----
  const keysNow=useRef(keys);keysNow.current=keys;
@@ -178,8 +241,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    if(document.querySelector('.earth-sheet')){if(!e.repeat&&(a==='journal'||a==='map'||a==='pack'||a==='guide')){e.preventDefault();act(a)}return}
    if((e.code==='Space')&&e.target instanceof HTMLElement&&e.target.closest('button,a'))return;
    e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)act(a)}else if(!HELD.includes(a))act(a);setTouch(false)};
+  // Escape frees the mouse and closes sheets; while playing it never leaves the game. The bar's own keys do that.
+  const stay=(e:KeyboardEvent)=>{if(e.key==='Escape'&&playing&&!document.querySelector('[role="dialog"],[role="alertdialog"]'))e.preventDefault()};window.addEventListener('keydown',stay,true);
   const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(a)s.held.delete(a)},clear=()=>s.held.clear();
-  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);return()=>{window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
  },[act,playing]);
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
@@ -199,108 +264,146 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const seen=useRef({room:'',house:'',level:0}),clock=useRef(performance.now());
  const onReport=useCallback((r:Report)=>{
   setReport(r);const now=performance.now(),dt=Math.min(1,(now-clock.current)/1000);clock.current=now;if(tuning.current.view==='flyover'&&!r.arrived)return;
-  if(tuning.current.paused||!live.current)return;
-  change(e=>({...e,garden:tick(e.garden,dt),seconds:e.seconds+dt}));
+  if(tuning.current.paused||!inPlay.current)return;
+  const dayWas=latest.current.garden.day;change(e=>newDay({...e,garden:tick(e.garden,dt),seconds:e.seconds+dt}));if(latest.current.garden.day!==dayWas&&balanced(latest.current.civic))did({kind:'balance'});
+  if(!r.house){const h=hourOf(latest.current.seconds),part=h>=17.5&&h<20?'dusk':h>=20||h<5?'night':h<8?'dawn':null;if(part)did({kind:'hour',part})}
   if(r.moved>4)learn('move');if(r.turned>.7)learn('look');if(r.sprinted>6)learn('sprint');if(r.jumped)learn('jump');
   const s=seen.current,h=r.house;
-  if(h&&r.interior&&s.house!==h.at.id){s.house=h.at.id;did({kind:'enter',place:h.at.id,model:h.at.model})}if(!h)s.house='';
+  if(h&&r.interior&&s.house!==h.at.id){s.house=h.at.id;did({kind:'enter',place:h.at.id,model:h.at.model,folder:h.at.folder})}if(!h)s.house='';
   if(h&&r.level>0&&s.level===0)did({kind:'upstairs',place:h.at.id});s.level=r.level;
   const room=h&&r.room?h.at.id+'/'+r.room:'';
   if(room!==s.room){s.room=room;if(h&&r.room&&r.interior){const info=h.ix.rooms.find(q=>q.name===r.room);const before=latest.current.progress;
     let fresh=false;updatePlaceProgress(scope,p=>{const v=recordVisit(p,h.at.model,{room:r.room,inside:true},h.ix.rooms);fresh=v.events.some(q=>q.kind!=='entered');return v.progress});
-    did({kind:'room',place:h.at.id,room:r.room});if(fresh&&latest.current.progress===before)say('Discovered: '+r.room+'. '+(roomInsight(info)?.text??''))}}
+    did({kind:'room',place:h.at.id,room:r.room,folder:h.at.folder});if(fresh&&latest.current.progress===before)say('Discovered: '+r.room+'. '+(roomInsight(info)?.text??''))}}
   if(!h)for(const a of world.areas)if(!latest.current.areas.includes(a.id)&&Math.hypot(a.x-r.x,a.z-r.z)<AREA_REACH){change(e=>({...e,areas:[...e.areas,a.id]}));if(a.id!=='area-l')say('Reached '+a.name+': a proposed '+a.type+' area. You can now travel here from the map.');did({kind:'area',id:a.id})}
- },[change,did,learn,say,scope,world]);
- const live=useRef(false);live.current=playing;
+ },[change,did,learn,newDay,say,scope,world]);
+ const inPlay=useRef(false);inPlay.current=playing;
 
  // ---- Together ----
- const together=useCallback((on:boolean)=>{session.current?.close();session.current=null;setPeers([]);setShared(null);if(!on)return;
-  try{const s=new Session(crypto.randomUUID(),browserTransport(),()=>{setPeers([...s.peers.values()]);setShared(s.beds)});session.current=s;setShared(s.beds)}catch{say('This browser cannot open a shared session.')}},[say]);
+ const together=useCallback((on:boolean)=>{session.current?.close();session.current=null;setPeers([]);setShared(null);setParts([]);if(!on)return;
+  try{const s=new Session(crypto.randomUUID(),browserTransport(),()=>{setPeers([...s.peers.values()]);setShared(s.beds);setParts(s.parts);if(s.parts.length>=PARTS&&s.parts.includes(s.id))did({kind:'raise'})});session.current=s;setShared(s.beds)}catch{say('This browser cannot open a shared session.')}},[did,say]);
  useEffect(()=>{if(shared===null)return;const t=window.setInterval(()=>{const s=session.current,b=sim.current.walker.body;if(!s)return;s.move({x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz))});s.prune();setPeers([...s.peers.values()])},120);return()=>window.clearInterval(t)},[shared===null]);// eslint-disable-line react-hooks/exhaustive-deps -- only whether a session is open
  useEffect(()=>()=>{session.current?.close();session.current=null},[]);
 
- const travel=(x:number,z:number,name:string,to?:{x:number;z:number})=>{if(to)sim.current.yaw=Math.atan2(x-to.x,z-to.z);sim.current.walker=outdoors(standing(x,ground.far(x,z),z,sim.current.yaw+Math.PI));sim.current.goto={x,z,yaw:sim.current.yaw+Math.PI};sim.current.arrived=false;setSheet(null);if(filming)setView('third');say('Travelling to '+name+'.')};
+ const travel=(x:number,z:number,name:string,to?:{x:number;z:number})=>{if(to)sim.current.yaw=Math.atan2(x-to.x,z-to.z);sim.current.walker=outdoors(standing(x,ground.far(x,z),z,sim.current.yaw+Math.PI));sim.current.goto={x,z,yaw:sim.current.yaw+Math.PI};sim.current.arrived=false;setSheet(null);if(filming)setView('third');live?.leapt();say('Travelling to '+name+'.')};
+ // ?place=<building id> arrives in front of that building. Only ids in the land file count; anything else is ignored.
+ const [asked]=useSearchParams(),linked=useMemo(()=>world.buildings.find(b=>b.id===asked.get('place'))??null,[asked,world]);
+ const visit=()=>{if(linked){const at=toWorld({x:0,z:linked.d/2+9},linked);travel(at.x,at.z,linked.name,linked);setView('third')}};
  const begin=(fresh:boolean)=>{
-  if(fresh){latest.current={...freshEarth(),comfort,keys:earth.keys};setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
-  try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});
+  if(fresh){stood.current=null;latest.current=addMarks({...freshEarth(),comfort,keys:earth.keys},onAccount?marksOf(latest.current):{});setPast(pastNow.current=noPast());setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
+  try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});visit();
  };
 
- const mission=current(earth.progress,earth.followed),step=nextStep(earth.progress,mission),goal=useMemo(()=>whereIs(step?.where??null,world,{x:Math.round(report.x/12)*12,z:Math.round(report.z/12)*12},earth.areas,channels),[step,world,report.x,report.z,earth.areas,channels]);
+ // ---- Live: where this player is, for everyone else ----
+ useEffect(()=>{if(!live||!playing)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait]}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you')})},[live,playing]);
+ const travelNow=useRef(travel);travelNow.current=travel;
+ const beginNow=useRef(begin);beginNow.current=begin;
+ useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(account.state==='opening'&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,account.state,opened.earth]);
+ // Out of a tide door: back on the land in front of it, without the start card in between.
+ useEffect(()=>{if(!tides.coming)return;if(!playing){if(account.state==='opening'&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack();if(!b)return;travelNow.current(b.x,b.z,'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,playing,account.state,opened.earth,say]);
+ const togetherNow=useRef(together);togetherNow.current=together;
+ const acting=useRef<string>('idle');acting.current=live?.inside?live.me().act:'idle';
+ const meet=liveWorld?.waypoint?.place===EARTH?liveWorld.waypoint:null;
+ const jobs=useMemo(()=>liveWorld?ACTIVITIES.flatMap(a=>a.steps.filter(k=>k.place===EARTH&&!liveStepDone(liveWorld,a,k))):[],[liveWorld]);
+
+ const mission=current(earth.progress,earth.followed),step=nextStep(earth.progress,mission),asked1=useMemo(()=>whereIs(step?.where??null,world,{x:Math.round(report.x/12)*12,z:Math.round(report.z/12)*12},earth.areas,channels),[step,world,report.x,report.z,earth.areas,channels]),goal=tides.goal??asked1;
  const near=inGarden(world,where)?'garden' as const:inPlot(world,where,1)?'sanctuary' as const:channels.near(where.x,where.z)<8?'channel' as const:null;
- const line=guideLine({learned:earth.learned,inside:report.room&&report.house?'the '+report.room:null,near:report.house?null:near,progress:earth.progress,followed:earth.followed,steep:!report.house&&report.steep>.6,dryBeds:earth.garden.beds.filter(b=>b.crop&&b.water<.3).length,ripeBeds:earth.garden.beds.filter(ripe).length,pieces:earth.plot.items.length,view,touch});
- const lesson=nextLesson(earth.learned),cinema=playing&&(view==='cinematic'||view==='flyover'),bare=view==='free';
+ const line=guideLine({learned:earth.learned,inside:report.room&&report.house?'the '+report.room:null,near:report.house?null:near,project:target?.kind==='work'?advice(earth.civic,earth.garden):null,progress:earth.progress,followed:earth.followed,steep:!report.house&&report.steep>.6,dryBeds:earth.garden.beds.filter(b=>b.crop&&b.water<.3).length,ripeBeds:earth.garden.beds.filter(ripe).length,pieces:plot.items.length,view,touch});
+ const lesson=nextLesson(earth.learned),cinema=playing&&(view==='cinematic'||view==='flyover'||report.shown==='film'),bare=view==='free';
  const tourPoints=useMemo(()=>['area-c','area-f','area-r','area-p','area-j','area-o','area-m','area-a'].map(id=>world.areas.find(a=>a.id===id)!).filter(Boolean),[world]);
  const onHouse=useCallback((h:House)=>setHouses(l=>[...l.filter(q=>q.at.id!==h.at.id),h]),[]),onTiles=useCallback((p:ReadonlyMap<string,Plant[]>)=>{plants.current=p},[]),onMissing=useCallback(()=>setMissing(true),[]);
+ const onGone=useCallback((id:string)=>setHouses(l=>l.filter(q=>q.at.id!==id)),[]);
+ const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your journal.')}did({kind:'seen',species:id})},[change,did,say]);
+ const onShot=useCallback(()=>{change(e=>({...e,shots:e.shots+1}));did({kind:'film'})},[change,did]);
  const ghost=target?.kind==='place'?{item:target.item,ok:target.ok}:null,bed=target?.kind==='bed'?target.bed:null;
 
  return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
    <WorldCanvasBoundary><Canvas shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:false,stencil:false,powerPreference:'high-performance'}}>
-    <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared,shot}} garden={earth.garden} plot={earth.plot} areas={earth.areas} at={report} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
+    <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard earth={earth} opened={opened} scope={scope} signedIn={signedIn} onBegin={begin}/>}
+  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} onBegin={begin}/>}
   {playing&&<>
    {!report.arrived&&<p className="earth-arriving" role="status">{landLate?'The land is slow to arrive. Still trying…':'Arriving…'}</p>}
    {report.arrived&&landLate&&<p className="earth-arriving" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
    {missing&&<p className="sr-only" role="status">A building did not load. The land is still open to explore.</p>}
    <div className="earth-top">
-    <Compass yaw={report.yaw} at={where} goal={goal}/>
+    <Compass yaw={report.yaw} at={where} goal={meet&&Math.hypot(meet.x-where.x,meet.z-where.z)>6?meet:goal}/>
     <p className="earth-status"><span>{STATUS}</span><span data-testid="earth-save" data-saved={saved?'yes':'no'}>{opened.newer?'Not saving: this device has a newer save':elsewhere?'Not saving: open in another tab':saved===false?'Not saved: storage unavailable':'Saved on this device'}</span></p>
    </div>
-   {!cinema&&!bare&&<section className="earth-quest" aria-label="Current mission">{mission?<><p>{mission.theme}</p><h2>{mission.title}</h2><p data-testid="earth-step">{step?.text}{step&&step.need>1?' · '+stepCount(earth.progress,mission,step)+' of '+step.need:''}</p>{goal&&<p className="earth-dim">{goal.label} · {distance(where,goal)}</p>}</>:<><p>All ten missions</p><h2>Complete</h2><p>The land is yours to wander.</p></>}</section>}
+   {!cinema&&!bare&&<section className="earth-quest" aria-label="Current mission">{mission?<><p>{CHAPTERS[mission.chapter].title} · {mission.theme}</p><h2>{mission.title}</h2><p data-testid="earth-step">{step?.text}{step&&step.need>1?' · '+stepCount(earth.progress,mission,step)+' of '+step.need:''}</p>{goal&&<p className="earth-dim">{goal.label} · {distance(where,goal)}</p>}</>:<><p>All {MISSIONS.length} missions</p><h2>Complete</h2><p>The land is yours to wander.</p></>}</section>}
    {!cinema&&!bare&&comfort.guide&&told!==line.text&&<aside className="earth-guide" aria-label="Higher Self guide"><p><Sparkles size={13} aria-hidden="true"/><b>Higher Self</b> <i>{GUIDE_LABEL}</i><button type="button" aria-label="Hide this tip" onClick={()=>setTold(line.text)}><X size={14}/></button></p><p data-testid="earth-guide">{line.text}{lesson&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''}</p></aside>}
    <Suspense fallback={null}><Sound ground={ground}/></Suspense>
    <nav className="earth-side" aria-label="Game menus">
     <Side label="Journal" hint={keyName(keys.journal)} Icon={BookOpen} on={()=>setSheet('journal')}/><Side label="Map" hint={keyName(keys.map)} Icon={MapIcon} on={()=>setSheet('map')}/><Side label="Pack" hint={keyName(keys.pack)} Icon={Backpack} on={()=>setSheet('pack')}/>
-    <Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Play together" Icon={Users} on={()=>setSheet('together')}/><Suspense fallback={null}><SoundToggle/></Suspense><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>
+    <Side label="Community" Icon={Sprout} on={()=>setSheet('community')}/><Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Film" Icon={Clapperboard} on={()=>{setDirecting(v=>!v);if(view!=='free')goView('free')}}/><Side label="Play together" Icon={Users} on={()=>live?live.show():setSheet('together')}/><Suspense fallback={null}><SoundToggle/></Suspense><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>
    </nav>
+   {!cinema&&!bare&&<TideCard tides={tides}/>}
    <div className="earth-bottom">
     {report.house&&<p className="earth-place" data-testid="earth-room">{report.room??houseName(report.house)}{report.house.ix.levels[report.level]&&report.level>0?' · upstairs':''}</p>}
     {near==='garden'&&!report.house&&!bare&&<p className="earth-place">Garden day {earth.garden.day} · water {earth.garden.stores.water} · compost {earth.garden.stores.compost} · mulch {earth.garden.stores.mulch} · harvest {earth.garden.stores.harvest}{bed!==null?' · '+soilLine(earth.garden.beds[bed]):''}</p>}
     {view==='flyover'?<button type="button" className="earth-use" onClick={()=>goView('third')}>Land and walk</button>:view==='cinematic'?null:target?<button type="button" className="earth-use" data-testid="earth-use" data-kind={target.kind} data-ok={target.kind==='place'?target.ok:true} onClick={use}><kbd>{touch?<Hand size={16}/>:keyName(keys.use)}</kbd><span><b>{target.label}</b><small>{target.detail}</small></span></button>:null}
     {bare&&<button type="button" className="earth-use" onClick={()=>void shot.current?.().catch(()=>say('This browser could not save the picture.'))}>Save picture</button>}
-    {near==='sanctuary'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Pieces"><label>Piece <select value={piecePick} onChange={e=>{setPiece(e.target.value as PieceId);e.target.blur()}}>{PIECES.map(p=><option key={p.id} value={p.id}>{p.label} ({earth.plot.items.filter(i=>i.piece===p.id).length} of {p.max})</option>)}</select></label><button type="button" onClick={()=>act('turn')}>Turn{touch?'':' ('+keyName(keys.turn)+')'}</button></div>}
+    {near==='sanctuary'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Pieces"><label>Piece <select value={piecePick} onChange={e=>{setPiece(e.target.value as PieceId);e.target.blur()}}>{PIECES.filter(p=>Boolean(liveWorld)||openedPiece(earth.progress,p.id)).map(p=><option key={p.id} value={p.id}>{p.label} ({plot.items.filter(i=>i.piece===p.id).length} of {p.max})</option>)}</select></label><button type="button" onClick={()=>act('turn')}>Turn{touch?'':' ('+keyName(keys.turn)+')'}</button>{!liveWorld&&<><button type="button" aria-label="Undo" title="Undo" disabled={!past.back.length} onClick={()=>undo('back')}><Undo2 size={18}/></button><button type="button" aria-label="Redo" title="Redo" disabled={!past.ahead.length} onClick={()=>undo('ahead')}><Redo2 size={18}/></button></>}</div>}
     {near==='garden'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Garden tools"><button type="button" aria-pressed={tool===null} onClick={()=>setTool(null)}>Best</button>{TOOLS.map(t=><button key={t.id} type="button" aria-pressed={tool===t.id} onClick={()=>setTool(t.id)}>{t.label}</button>)}<label>Seed <select value={seed} onChange={e=>{setSeed(e.target.value as SpeciesId);e.target.blur()}}>{SPECIES.map(s=><option key={s.id} value={s.id}>{s.name} ({earth.garden.stores.seeds[s.id]})</option>)}</select></label></div>}
    </div>
    {touch&&view!=='flyover'&&<div className="earth-touch"><Stick label="Move" change={v=>{sim.current.stick=v}}/><div role="group" aria-label="Actions"><button type="button" onClick={()=>act('jump')}>Jump</button><button type="button" aria-pressed={crouch} onClick={()=>act('crouch')}>Crouch</button><button type="button" aria-pressed={running} onClick={()=>{act('sprint')}}>Sprint</button><button type="button" onClick={()=>act('note')}><Footprints size={16} aria-hidden="true"/>Note</button><button type="button" onClick={()=>act('punch')}>Punch</button><button type="button" onClick={()=>act('kick')}>Kick</button><button type="button" aria-pressed={dances} onClick={()=>act('emote')}>Dance</button></div></div>}
    {dances&&<DanceWheel close={()=>setDances(false)} pick={m=>{move(m);setDances(false)}}/>}
    <p className="earth-toast" role="status" aria-live="polite" data-testid="earth-toast" data-on={toast?'':undefined}>{toast?.text}</p>
   </>}
-  {sheet==='journal'&&<Panel title="Journal" close={()=>setSheet(null)}><Journal earth={earth} follow={id=>change(e=>({...e,followed:id}))} answer={right=>{if(right)did({kind:'answer',id:QUESTION.id})}}/></Panel>}
+  {sheet==='community'&&<Panel title="Community" close={()=>setSheet(null)}><Community civic={earth.civic} garden={earth.garden} choose={(k:ChoiceId,v)=>{change(e=>({...e,civic:choose(e.civic,k,v as Choices[typeof k])}));did({kind:'choice',about:k})}} go={id=>{const q=world.civic?.find(c=>c.id===id);if(q){const at=toWorld({x:0,z:q.r+1.5},q);travel(at.x,at.z,WORKS.find(w=>w.id===id)!.name,q)}}}/></Panel>}
+  {sheet==='journal'&&<Panel title="Journal" close={()=>setSheet(null)}><Journal wait={until=>{change(e=>({...e,seconds:e.seconds+((until-hourOf(e.seconds)+24)%24)/24*SUN_SECONDS}));setSheet(null);say(until<20?'You rest until dusk.':'You rest until dark.')}} earth={earth} follow={id=>change(e=>({...e,followed:id}))} answer={right=>{if(right)did({kind:'answer',id:QUESTION.id})}}/><TideJournal tides={tides} close={()=>setSheet(null)}/></Panel>}
   {sheet==='map'&&<Panel title="Map" close={()=>setSheet(null)}><MapSheet ground={ground} earth={earth} at={where} yaw={report.yaw} goal={goal} travel={travel} fly={()=>{setSheet(null);goView('flyover')}}/></Panel>}
-  {sheet==='pack'&&<Panel title="Pack" close={()=>setSheet(null)}><Pack earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></Panel>}
+  {sheet==='pack'&&<Panel title="Pack" close={()=>setSheet(null)}><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></Panel>}
   {sheet==='guide'&&<Panel title="Higher Self" close={()=>setSheet(null)}><GuideSheet earth={earth} line={line.text} on={comfort.guide} toggle={v=>change(e=>({...e,comfort:{...e.comfort,guide:v}}))}/></Panel>}
-  {sheet==='together'&&<Panel title="Play together" close={()=>setSheet(null)}><p>Two tabs of this browser can share this land, wave, and tend one row of eight shared beds in the garden. Nothing leaves this device, and your own garden and missions stay yours.</p><button type="button" className="earth-main" onClick={()=>together(shared===null)}>{shared===null?'Start same-browser session':'Leave session'}</button><p role="status" data-testid="earth-peers">{shared===null?'Playing alone.':peers.length?peers.length+(peers.length===1?' other traveller':' other travellers')+' here now.':'Waiting. Open Living Earth in another tab and start a session there too.'}</p><p className="earth-dim">{onlineStatusText(import.meta.env.VITE_SOCIAL_WORLD_BETA,Boolean(backend),signedIn)}</p></Panel>}
-  {sheet==='settings'&&<Panel title="Settings" close={()=>setSheet(null)}><Settings earth={earth} change={change} view={view} setView={v=>{setSheet(null);goView(v)}} lock={()=>{setSheet(null);viewport.current?.requestPointerLock?.()}} load={e=>{latest.current=e;setEarth(e);if(e.where)travel(e.where.x,e.where.z,'your saved place');save()}} say={say}/></Panel>}
+  {sheet==='together'&&<Panel title="Play together" close={()=>setSheet(null)}><p>Two tabs of this browser can share this land, wave, tend one row of eight shared beds, and raise the commons frame by taking turns. The Community and Journal sheets are your own. Nothing leaves this device, and your own garden and missions stay yours.</p><button type="button" className="earth-main" onClick={()=>together(shared===null)}>{shared===null?'Start same-browser session':'Leave session'}</button><p role="status" data-testid="earth-peers">{shared===null?'Playing alone.':peers.length?peers.length+(peers.length===1?' other traveller':' other travellers')+' here now.':'Waiting. Open Living Earth in another tab and start a session there too.'}</p>{shared!==null&&<p data-testid="earth-parts">Commons frame: {parts.length} of {PARTS} parts raised.</p>}<p className="earth-dim">{onlineStatusText(import.meta.env.VITE_SOCIAL_WORLD_BETA,Boolean(backend),signedIn)}</p></Panel>}
+  {sheet==='settings'&&<Panel title="Settings" close={()=>setSheet(null)}><Settings earth={earth} change={change} view={view} setView={v=>{setSheet(null);goView(v)}} lock={()=>{setSheet(null);viewport.current?.requestPointerLock?.()}} load={e=>{latest.current=e;setEarth(e);if(e.where&&ground.inside(e.where.x,e.where.z))travel(e.where.x,e.where.z,'your saved place');save()}} say={say}/></Panel>}
+  {directing&&playing&&<Cinema sim={sim} report={report} canvas={()=>viewport.current?.querySelector('canvas')??null} picture={()=>shot.current?.()} say={say} played={onShot} close={()=>setDirecting(false)}/>}
   {pausedNow&&playing&&<span className="sr-only">Paused</span>}
  </main>;
 }
 
-const houseName=(h:House)=>({'village-01-farm-stand':'Farm Stand','village-02-visitor-centre':'Visitor Centre','village-03-shop-row':'Shop Row'})[h.at.model]??'Building';
+const sharedRow=(beds:readonly{bed:number;crop:string;care:number}[]):SharedBed[]=>Array.from({length:8},(_,i)=>{const b=beds.find(q=>q.bed===i);return{rev:0,by:'',crop:b&&isSpecies(b.crop)?b.crop:null,care:b?.care??0}});
+const houseName=(h:House)=>h.at.name??'Building';
 const distance=(a:{x:number;z:number},b:{x:number;z:number})=>{const d=Math.hypot(a.x-b.x,a.z-b.z);return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'};
 const keyLine=(id:string,k:ReturnType<typeof keysFrom>)=>id==='move'?[k.forward,k.left,k.back,k.right].map(keyName).join(' ')+' or arrows':id==='look'?'drag the view':id==='sprint'?'hold '+keyName(k.sprint):id==='jump'?keyName(k.jump):keyName(k.use);
 function Side({label,hint,Icon,on}:{label:string;hint?:string;Icon:typeof MapIcon;on:()=>void}){return<button type="button" aria-label={label+(hint?' ('+hint+')':'')} title={label+(hint?' ('+hint+')':'')} onClick={e=>{e.currentTarget.blur();on()}}><Icon size={20}/></button>}
 
-type SceneProps={ground:Ground;channels:Channels;sim:MutableRefObject<Sim>;tuning:MutableRefObject<Tuning>;houseList:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;detail:typeof RICH;self:HigherSelf;tourPoints:readonly{x:number;z:number}[];reduced:boolean;houses:House[];ghost:{item:Item;ok:boolean}|null;bed:number|null;peers:Peer[];shared:SharedBed[]|null;shot:MutableRefObject<(()=>Promise<void>)|null>;garden:Earth['garden'];plot:Earth['plot'];areas:string[];at:Report;goal:{x:number;z:number}|null;onAction:(a:Action)=>void;onReport:(r:Report)=>void;onHouse:(h:House)=>void;onTiles:(p:ReadonlyMap<string,Plant[]>)=>void;onLate:(v:boolean)=>void;onMissing:()=>void};
-const MLand=memo(LandView),MVillage=memo(Village),MGarden=memo(GardenView,(a,b)=>a.active===b.active&&a.garden.beds===b.garden.beds),MPlot=memo(PlotView,(a,b)=>a.plot===b.plot&&JSON.stringify(a.ghost)===JSON.stringify(b.ghost)),MSky=memo(Sky),MMarkers=memo(Markers),MGoal=memo(Goal);
+type SceneProps={tides:Tides['done'];live:Live|null;acting:{readonly current:string};jobs:readonly{x:number;z:number;step:string}[];meet:{x:number;z:number}|null;volume:number;seconds:number;onSeen:(id:AnimalId)=>void;onGone:(id:string)=>void;filming:boolean;filmHour:number|null;civic:Earth['civic'];parts:number;ground:Ground;channels:Channels;sim:MutableRefObject<Sim>;tuning:MutableRefObject<Tuning>;houseList:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;detail:typeof RICH;self:HigherSelf;tourPoints:readonly{x:number;z:number}[];reduced:boolean;houses:House[];ghost:{item:Item;ok:boolean}|null;bed:number|null;peers:Peer[];shared:SharedBed[]|null;shot:MutableRefObject<(()=>Promise<void>)|null>;garden:Earth['garden'];plot:Earth['plot'];areas:string[];at:Report;goal:{x:number;z:number}|null;onAction:(a:Action)=>void;onReport:(r:Report)=>void;onHouse:(h:House)=>void;onTiles:(p:ReadonlyMap<string,Plant[]>)=>void;onLate:(v:boolean)=>void;onMissing:()=>void};
+const MLand=memo(LandView),MVillage=memo(Village),MGarden=memo(GardenView,(a,b)=>a.active===b.active&&a.garden.beds===b.garden.beds),MPlot=memo(PlotView,(a,b)=>a.plot===b.plot&&JSON.stringify(a.ghost)===JSON.stringify(b.ghost)),MSky=memo(Sky),MRain=memo(Rain),MWild=memo(Wildlife),MMarkers=memo(Markers),MGoal=memo(Goal);
 function Scene(p:SceneProps){
- const {gl,scene,camera}=useThree(),where=useCallback(()=>p.tuning.current.view==='flyover'?{x:camera.position.x,y:camera.position.y,z:camera.position.z}:p.sim.current.goto??p.sim.current.walker.body,[p.tuning,p.sim,camera]) as()=>{x:number;y:number;z:number},walker=useCallback(()=>p.sim.current.walker,[p.sim]);
+ const {gl,scene,camera}=useThree(),where=useCallback(()=>p.sim.current.film&&p.sim.current.focus?p.sim.current.focus:p.tuning.current.view==='flyover'?{x:camera.position.x,y:camera.position.y,z:camera.position.z}:p.sim.current.goto??p.sim.current.walker.body,[p.tuning,p.sim,camera]) as()=>{x:number;y:number;z:number},walker=useCallback(()=>p.sim.current.walker,[p.sim]);
  p.shot.current=async()=>{gl.render(scene,camera);const blob=await new Promise<Blob|null>(r=>gl.domElement.toBlob(r,'image/png'));if(!blob)throw Error('No picture');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='living-earth-view.png';a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
  const spot=useMemo(()=>({x:Math.round(p.at.x/15)*15,z:Math.round(p.at.z/15)*15}),[Math.round(p.at.x/15),Math.round(p.at.z/15)]);// eslint-disable-line react-hooks/exhaustive-deps -- moves in 15 m steps
+ const now=useRef(p);now.current=p;
+ const climate=useCallback(():Climate=>{const q=now.current,o=(window as unknown as{__earthClimate?:Partial<Climate>}).__earthClimate;return{...climateAt({seconds:q.seconds,day:q.garden.day,part:q.garden.clock/DAY_SECONDS,life:Math.min(1,q.civic.life/100),...(q.filmHour===null?{}:{hour:q.filmHour})}),...o}},[]);
+ const air=useAir(climate,p.reduced),indoors=useCallback(()=>Boolean(now.current.at.house),[]),planted=useRef<ReadonlyMap<string,Plant[]>>(new Map()),plants=useCallback(()=>planted.current,[]),onTiles=useCallback((m:ReadonlyMap<string,Plant[]>)=>{planted.current=m;now.current.onTiles(m)},[]);
+ const watcher=useCallback(()=>{const b=where(),a=now.current.at;return{x:b.x,y:b.y,z:b.z,speed:a.speed,crouch:a.gait==='crouch'}},[where]);
+ const g=p.ground.world.grounds.garden,beds=useMemo(()=>[{x:g.x-4,z:g.z},{x:g.x+4,z:g.z},{x:g.x,z:g.z+3}],[g]);
+ const sound=useMemo(()=>createSoundscape(0),[]),walked=useRef(0);
+ useEffect(()=>{const go=()=>sound.start();window.addEventListener('pointerdown',go);window.addEventListener('keydown',go);const t=window.setInterval(()=>{const q=now.current,b=where();walked.current+=q.at.speed*.1;sound.update({...air.now,height:Number.isFinite(b.y)?b.y:q.ground.height(b.x,b.z),indoors:Boolean(q.at.house),gait:q.at.gait,speed:q.at.speed,moved:walked.current,channel:q.channels.near(b.x,b.z),trees:.4,surface:q.at.house?'floor':'grass'})},100);(window as unknown as{__earthSound?:unknown}).__earthSound=sound;return()=>{window.removeEventListener('pointerdown',go);window.removeEventListener('keydown',go);window.clearInterval(t);sound.dispose()}},[sound,air,where]);
+ useEffect(()=>sound.setVolume(p.volume),[sound,p.volume]);
  return<>
   <fog attach="fog" args={['#c5d6d8',900,7000]}/>
-  {(()=>{const play=<Play sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/>;
-   return classicWalker()?play:<KitGuard fallback={play}><Suspense fallback={play}><KitPlay sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/></Suspense></KitGuard>})()}
-  <MSky day={Math.round((.18+.64*p.garden.clock/DAY_SECONDS)*50)/50} where={where} shadow={p.detail.shadows} view={7600}/>
-  <MLand ground={p.ground} channels={p.channels} where={where} detail={p.detail} onTiles={p.onTiles} onError={p.onLate} reduced={p.reduced}/>
-  <MVillage buildings={p.ground.world.buildings} where={where} walker={walker} onReady={p.onHouse} onFail={p.onMissing} shadow={p.detail.shadows}/>
+  {(()=>{const play=<Play sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} act={p.acting} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/>;
+   return classicWalker()?play:<KitGuard fallback={play}><Suspense fallback={play}><KitPlay sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} act={p.acting} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/></Suspense></KitGuard>})()}
+  <MSky air={air} where={where} shadow={p.detail.shadows} view={7600}/>
+  <MRain air={air} count={p.detail===RICH?1400:420} indoors={indoors}/>
+  <MWild ground={p.ground} channels={p.channels} air={air} watcher={watcher} plants={plants} most={p.detail===RICH?RICH_LIFE:LIGHT_LIFE} beds={beds} indoors={indoors} onSeen={p.onSeen} shadow={p.detail.shadows}/>
+  <MLand ground={p.ground} channels={p.channels} where={where} detail={p.detail} onTiles={onTiles} onError={p.onLate} air={air}/>
+  <MVillage buildings={p.ground.world.buildings} where={where} walker={walker} onReady={p.onHouse} onGone={p.onGone} onFail={p.onMissing} shadow={p.detail.shadows}/>
+  <CivicThings ground={p.ground} civic={p.civic} parts={p.parts} open={p.shared!==null&&!p.live?.inside} at={spot}/>
   <MGarden spot={p.ground.world.grounds.garden} garden={p.garden} active={p.bed}/>
   <MPlot spot={p.ground.world.grounds.sanctuary} plot={p.plot} ghost={p.ghost}/>
   {p.shared&&<SharedBeds spot={p.ground.world.grounds.garden} beds={p.shared}/>}
-  <MMarkers areas={p.ground.world.areas} ground={p.ground} found={p.areas} at={spot}/>
+  {!p.filming&&<MMarkers areas={p.ground.world.areas} ground={p.ground} found={p.areas} at={spot}/>}
+  <TideDoorsView ground={p.ground} at={spot} done={p.tides}/>
   {p.goal&&<MGoal at={p.goal} ground={p.ground}/>}
+  {p.live?.inside&&<RemotePlayers live={p.live} place={EARTH} rich={p.detail===RICH} ground={(x,z)=>p.ground.height(x,z)}/>}
+  {p.jobs.filter(j=>Math.hypot(j.x-p.at.x,j.z-p.at.z)<160).map(j=><MGoal key={j.step} at={j} ground={p.ground}/>)}
+  {p.meet&&<Meet at={p.meet} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
   <Look sim={p.sim} ground={p.ground} high={p.detail===RICH}/>
   {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
@@ -318,37 +421,43 @@ function Compass({yaw,at,goal}:{yaw:number;at:{x:number;z:number};goal:{x:number
 
 function Panel({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
  const box=useRef<HTMLElement>(null);
- useEffect(()=>{const was=document.activeElement as HTMLElement|null;box.current?.focus();return()=>{if(was&&was!==document.body&&document.contains(was)&&!was.closest('.earth-side'))was.focus?.()}},[]);
+ useEffect(()=>{const was=document.activeElement as HTMLElement|null;box.current?.focus();return()=>{if(was&&was!==document.body&&document.contains(was)&&!was.closest('.earth-side'))was.focus?.();else document.querySelector<HTMLElement>('.earth-view')?.focus({preventScroll:true})}},[]);
  return<div className="earth-shade" onClick={e=>{if(e.target===e.currentTarget)close()}}><section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="earth-sheet" onKeyDown={e=>{if(e.key!=='Tab')return;const all=[...(box.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input,select,summary')??[])].filter(q=>q.offsetParent),a=all[0],z=all[all.length-1];if(!a)return;if(e.shiftKey&&(document.activeElement===a||document.activeElement===box.current)){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}}>
   <header><h2>{title}</h2><button type="button" aria-label={'Close '+title.toLowerCase()} onClick={close}><X size={20}/></button></header><div>{children}</div></section></div>;
 }
 
-function StartCard({earth,opened,scope,signedIn,onBegin}:{earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
- const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
+function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{brought:boolean;opening:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
+ const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
+ // Starting before the account answers would put the village in place of where the player left off.
+ useEffect(()=>{if(!opening){setLate(false);return}return afterTicks(10,1000,()=>setLate(true))},[opening]);
  const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>
   <p className="earth-note">{STATUS}. The ground follows public elevation data; buildings, plants and places are concepts.</p>
   <fieldset disabled={loading}><legend>Who will you walk as?</legend><div>{bodies.map(b=><button key={b.id} type="button" aria-pressed={b.on} onClick={()=>void b.pick()}>{b.label}</button>)}</div><p role="status">{loading?'Your character is arriving…':error?'That character did not load. The simple figure stands in.':model?'Ready.':'The simple figure is ready.'} <Link to="/avatar">Change hair, colours and more</Link></p></fieldset>
-  <button type="button" className="earth-main" onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
-  <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All ten missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
+  <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
+  <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All '+MISSIONS.length+' missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
+  {opening&&!returning&&<p role="status">{late?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
+  {opened.damaged&&<p role="status">The save on this device was damaged and had no earlier copy, so this is a fresh start.</p>}
   {opened.recovered&&<p role="status">Your last save was damaged, so the one before it was restored.</p>}
-  {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and missions here.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
-  <p className="earth-dim">{signedIn?'Signed in with Playground. This game still saves on this device only.':'Playing as a guest. Saves on this device only.'} No purchase, token or wallet is needed or used.</p>
+  {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and {kept?'unfinished steps. Finished missions stay on your account':'missions here'}.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
+  <p className="earth-dim">{signedIn?'Signed in with Playground. '+(kept?kept+': finished missions, community buildings and where you stood. Your garden and sanctuary design stay on this device; a backup file can move them.':'This game saves on this device only.'):'Playing as a guest. Saves on this device only.'} No purchase, token or wallet is needed or used.</p>
  </section>;
 }
 
-function Journal({earth,follow,answer}:{earth:Earth;follow:(id:string)=>void;answer:(right:boolean)=>void}){
+function Journal({earth,follow,answer,wait}:{wait:(until:number)=>void;earth:Earth;follow:(id:string)=>void;answer:(right:boolean)=>void}){
  const [reply,setReply]=useState(''),followed=current(earth.progress,earth.followed)?.id;
- return<><p>{doneCount(earth.progress)} of {MISSIONS.length} missions complete. These are practice, saved on this device. Real projects and verified contribution are on Playground.</p>
-  <ul className="earth-missions">{MISSIONS.map(m=>{const done=missionDone(earth.progress,m);return<li key={m.id} data-done={done||undefined} data-mission={m.id}><details open={m.id===followed}><summary><span aria-hidden="true">{done?'✓':'○'}</span> <b>{m.title}</b> <small>{m.theme}{done?' · complete':''}</small></summary><p>{m.why}</p><ol>{m.steps.map(s=><li key={s.id} data-done={stepDone(earth.progress,m,s)||undefined}>{s.text}{s.need>1?' ('+stepCount(earth.progress,m,s)+' of '+s.need+')':''}</li>)}</ol>
+ return<><h3>{CAMPAIGN}</h3><p>{doneCount(earth.progress)} of {MISSIONS.length} missions complete. These are practice, not verified work. Real projects and verified contribution are on Playground.</p>
+  <ul className="earth-skills" aria-label="What you have practised">{THEMES.map(t=>{const q=skill(earth.progress,t);return<li key={t} data-theme={t}><b>{t}</b> {q.level}<small>{q.done} of {q.all}</small></li>})}</ul>
+  {([1,2,3,4] as Chapter[]).map(n=><section key={n}><h3>{n}. {CHAPTERS[n].title}</h3><p className="earth-dim">{CHAPTERS[n].about}</p><ul className="earth-missions">{MISSIONS.filter(m=>m.chapter===n).map(m=>{const done=missionDone(earth.progress,m);return<li key={m.id} data-done={done||undefined} data-mission={m.id}><details open={m.id===followed}><summary><span aria-hidden="true">{done?'✓':'○'}</span> <b>{m.title}</b> <small>{m.theme}{done?' · complete':''}</small></summary><p>{m.why}</p><ol>{m.steps.map(s=><li key={s.id} data-done={stepDone(earth.progress,m,s)||undefined}>{s.text}{s.need>1?' ('+stepCount(earth.progress,m,s)+' of '+s.need+')':''}</li>)}</ol>
    {m.id==='read-slope'&&!stepDone(earth.progress,m,m.steps[2])&&<fieldset><legend>{QUESTION.ask}</legend>{QUESTION.options.map(o=><button key={o.text} type="button" onClick={()=>{setReply(o.reply);answer(o.right)}}>{o.text}</button>)}</fieldset>}{m.id==='read-slope'&&reply&&<p role="status">{reply}</p>}
-   {done?<p><i>{m.learned}</i></p>:<button type="button" aria-pressed={m.id===followed} onClick={()=>follow(m.id)}>{m.id===followed?'Following':'Follow this mission'}</button>}</details></li>})}</ul>
+   {done?<p><i>{m.learned}</i></p>:<button type="button" aria-pressed={m.id===followed} onClick={()=>follow(m.id)}>{m.id===followed?'Following':'Follow this mission'}</button>}{m.id==='night-walk'&&!done&&<span className="earth-row"><button type="button" onClick={()=>wait(18)}>Rest until dusk</button><button type="button" onClick={()=>wait(21)}>Rest until dark</button></span>}</details></li>})}</ul></section>)}
+  <h3>Wildlife</h3><p className="earth-dim">Noticed {earth.seen.length} of {WILDLIFE.length} kinds. Illustrative life of the California coast ranges, not a survey of this land.</p><ul className="earth-list">{WILDLIFE.map(w=>earth.seen.includes(w.id)?<li key={w.id} data-seen><span><b>{w.name}</b> <i>{w.latin}</i><br/>{w.note}</span></li>:<li key={w.id}><span>Not yet noticed <small>{w.where}, {w.when}</small></span></li>)}</ul>
   <h3>Field notes</h3>{earth.notes.length?<ul>{earth.notes.slice().reverse().map(n=><li key={n}>{n}</li>)}</ul>:<p className="earth-dim">None yet. Take one outdoors to record the slope under your feet.</p>}</>;
 }
 
 function MapSheet({ground,earth,at,yaw,goal,travel,fly}:{ground:Ground;earth:Earth;at:{x:number;z:number};yaw:number;goal:{x:number;z:number;label:string}|null;travel:(x:number,z:number,name:string,to?:{x:number;z:number})=>void;fly:()=>void}){
- const w=ground.world,places=[{id:'village',label:'Lemuria Village',x:14,z:-21,to:{x:0,z:0}},{id:'garden',label:'Garden',x:w.grounds.garden.x,z:w.grounds.garden.z+9,to:w.grounds.garden},{id:'sanctuary',label:'Your sanctuary: '+earth.plot.name,x:w.grounds.sanctuary.x,z:w.grounds.sanctuary.z+10,to:w.grounds.sanctuary}],areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
+ const w=ground.world,places=[{id:'village',label:'Lemuria Village',x:14,z:-21,to:{x:0,z:0}},{id:'garden',label:'Garden',x:w.grounds.garden.x,z:w.grounds.garden.z+9,to:w.grounds.garden},{id:'sanctuary',label:'Your sanctuary: '+earth.plot.name,x:w.grounds.sanctuary.x,z:w.grounds.sanctuary.z+10,to:w.grounds.sanctuary},...DOORS.map(d=>{const o=outOf(d);return{id:'tide-'+d.id,label:'Tide door: '+callAt(d).title,x:o.x,z:o.z,to:{x:d.x,z:d.z}}})],areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
  const pins:Pin[]=[...areas.map(a=>({id:a.id,x:a.x,z:a.z,label:a.name,kind:earth.areas.includes(a.id)?'found' as const:'area' as const})),{id:'village',x:0,z:0,label:'Lemuria Village',kind:'place'},...(goal?[{id:'goal',x:goal.x,z:goal.z,label:goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}];
  return<><EarthMap ground={ground} pins={pins} yaw={yaw}/><p className="earth-dim">North is up. Contours every 40 m. {STATUS}. {w.credit}.</p>
   <button type="button" onClick={fly}>Fly over the land</button>
@@ -356,15 +465,18 @@ function MapSheet({ground,earth,at,yaw,goal,travel,fly}:{ground:Ground;earth:Ear
   {areas.map(a=>{const known=earth.areas.includes(a.id);return<li key={a.id}><span>{a.name}<small>Proposed {a.type} area · {distance(at,a)} {cardinal(bearing(at,a)??0)}</small></span>{known?<button type="button" onClick={()=>travel(a.x+5,a.z+5,a.name,a)}>Go<span className="sr-only"> to {a.name}</span></button>:<small>Walk there first</small>}</li>})}</ul></>;
 }
 
-function Pack({earth,change,did,seed,setSeed,pick,setPick}:{earth:Earth;change:(f:(e:Earth)=>Earth)=>void;did:(d:Doing)=>void;seed:SpeciesId;setSeed:(s:SpeciesId)=>void;pick:PieceId;setPick:(p:PieceId)=>void}){
- const g=earth.garden,[name,setName]=useState(earth.plot.name);
+function Pack({setPlot,say,earth,change,did,seed,setSeed,pick,setPick}:{setPlot:(p:Plot)=>void;say:(t:string)=>void;earth:Earth;change:(f:(e:Earth)=>Earth)=>void;did:(d:Doing)=>void;seed:SpeciesId;setSeed:(s:SpeciesId)=>void;pick:PieceId;setPick:(p:PieceId)=>void}){
+ const g=earth.garden,[name,setName]=useState(earth.plot.name),[code,setCode]=useState(''),[msg,setMsg]=useState('');
  return<><h3>Garden stores</h3><p>Water {g.stores.water} · Compost {g.stores.compost} · Mulch {g.stores.mulch} · Harvest baskets {g.stores.harvest}</p>
   <h3>Seeds</h3><div className="earth-choices">{SPECIES.map(s=><button key={s.id} type="button" aria-pressed={seed===s.id} onClick={()=>setSeed(s.id)}><b>{s.name} × {g.stores.seeds[s.id]}</b><small>{species(s.id).why}</small></button>)}</div>
   <h3>Your sanctuary</h3><form onSubmit={e=>{e.preventDefault();const n=cleanName(name);setName(n);change(q=>({...q,plot:{...q.plot,name:n}}));did({kind:'style',what:'name'})}}><label>Name <input value={name} maxLength={32} onChange={e=>setName(e.target.value)}/></label><button type="submit">Save name</button></form>
-  <div className="earth-row" role="group" aria-label="Ground">{GROUNDS.map(o=><button key={o.id} type="button" aria-pressed={earth.plot.ground===o.id} onClick={()=>{change(q=>({...q,plot:{...q.plot,ground:o.id}}));did({kind:'style',what:'ground'})}}><i style={{background:o.colour}}/>{o.label}</button>)}</div>
-  <div className="earth-row" role="group" aria-label="Accent colour">{ACCENTS.map(o=><button key={o.id} type="button" aria-pressed={earth.plot.accent===o.id} onClick={()=>{change(q=>({...q,plot:{...q.plot,accent:o.id}}));did({kind:'style',what:'accent'})}}><i style={{background:o.colour}}/>{o.label}</button>)}</div>
+  <div className="earth-row" role="group" aria-label="Ground">{GROUNDS.map(o=><button key={o.id} type="button" aria-pressed={earth.plot.ground===o.id} onClick={()=>{setPlot({...earth.plot,ground:o.id});did({kind:'style',what:'ground'})}}><i style={{background:o.colour}}/>{o.label}</button>)}</div>
+  <div className="earth-row" role="group" aria-label="Accent colour">{ACCENTS.map(o=><button key={o.id} type="button" aria-pressed={earth.plot.accent===o.id} onClick={()=>{setPlot({...earth.plot,accent:o.id});did({kind:'style',what:'accent'})}}><i style={{background:o.colour}}/>{o.label}</button>)}</div>
   <h3>Pieces</h3><p className="earth-dim">Choose one, walk into your sanctuary and use it where the outline is green. It is a private design in a game: it claims no land and nothing is planned there.</p>
-  <div className="earth-choices">{PIECES.map(p=><button key={p.id} type="button" aria-pressed={pick===p.id} onClick={()=>setPick(p.id)}><b>{p.label}</b><small>{earth.plot.items.filter(i=>i.piece===p.id).length} of {p.max} placed</small></button>)}</div></>;
+  <div className="earth-choices">{PIECES.map(p=>{const open=openedPiece(earth.progress,p.id);return<button key={p.id} type="button" disabled={!open} aria-pressed={pick===p.id} onClick={()=>setPick(p.id)}><b>{p.label}</b><small>{open?earth.plot.items.filter(i=>i.piece===p.id).length+' of '+p.max+' placed':'Opens after '+p.after!.done+' '+p.after!.theme.toLowerCase()+(p.after!.done===1?' mission':' missions')}</small></button>})}</div>
+  <h3>Share a design</h3><p className="earth-dim">A code holds only pieces and colours: no name, account or place. Loading one replaces your design; Undo brings yours back.</p>
+  <div className="earth-row"><button type="button" onClick={()=>{const c=shareCode(earth.plot);setCode(c);navigator.clipboard?.writeText(c).then(()=>setMsg('Code copied.'),()=>setMsg('Copy the code from the box.'));if(!navigator.clipboard)setMsg('Copy the code from the box.')}}>Make a code</button></div>
+  <form onSubmit={e=>{e.preventDefault();const r=fromCode(code,earth.plot,id=>openedPiece(earth.progress,id));if(!r){setMsg('That is not a sanctuary code.');return}setPlot(r.plot);setMsg('');say('Design loaded: '+r.plot.items.length+' pieces'+(r.skipped?', '+r.skipped+' left out until you open them':'')+'.')}}><label>Design code <input value={code} maxLength={400} spellCheck={false} onChange={e=>setCode(e.target.value)}/></label><button type="submit" disabled={!code}>Load this design</button></form><p role="status">{msg}</p></>;
 }
 
 function GuideSheet({earth,line,on,toggle}:{earth:Earth;line:string;on:boolean;toggle:(v:boolean)=>void}){
@@ -381,12 +493,13 @@ function Settings({earth,change,view,setView,lock,load,say}:{earth:Earth;change:
  useEffect(()=>{if(!wait)return;const on=(e:KeyboardEvent)=>{e.preventDefault();e.stopPropagation();if(e.code!=='Escape'){const n=rebind(keysFrom(earth.keys),wait,e.code);if(n){change(q=>({...q,keys:n}));setMsg('')}else setMsg('That key is kept for the game screen. Choose another.')}setWait(null)};window.addEventListener('keydown',on,true);return()=>window.removeEventListener('keydown',on,true)},[wait,earth.keys,change]);
  return<><h3>View</h3><div className="earth-row" role="group" aria-label="View">{VIEWS.map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{VIEW_NAMES[v]}</button>)}<button type="button" onClick={lock}>Mouse look (Escape frees the mouse)</button></div>
   <label>Look speed <input type="range" min={.3} max={2.5} step={.1} value={c.sensitivity} onChange={e=>set({sensitivity:Number(e.target.value)})}/></label>
+  <label>Sound <input type="range" min={0} max={1} step={.05} value={c.volume} onChange={e=>set({volume:Number(e.target.value)})}/> <small>{c.volume?Math.round(c.volume*100)+"%":"off"}</small></label>
   <label>Detail <select value={c.detail} onChange={e=>set({detail:e.target.value as Comfort['detail']})}><option value="auto">Automatic</option><option value="rich">High</option><option value="light">Low</option></select></label>
   {check('invert','Invert up and down')}{check('indoorFirst','First person indoors')}{check('hold','Hold to sprint (off: press once)')}{check('reduced','Reduce motion')}{check('largeText','Larger text')}{check('contrast','Stronger contrast')}
   <h3>Keys</h3><p className="earth-dim">Arrow keys always move. Choose a key to change it; two actions swap if they clash.</p><ul className="earth-list">{ACTIONS.map(a=><li key={a.id}><span>{a.label}</span><button type="button" aria-label={'Change key for '+a.label} onClick={()=>setWait(a.id)}>{wait===a.id?'Press a key…':keyName(keys[a.id])}</button></li>)}</ul><p role="status">{msg}</p><button type="button" onClick={()=>change(e=>({...e,keys:{}}))}>Restore keys</button>
   <h3>Gamepad</h3><ul>{PAD_HELP.map(([a,b])=><li key={a}>{a}: {b}</li>)}</ul>
   <h3>Your save</h3><p className="earth-dim">Kept on this device, separately for each account. A backup file lets you keep or move it.</p><div className="earth-row"><button type="button" onClick={()=>void exportEarth(earth).then(t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='living-earth-backup.json';a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000)}).catch(()=>setMsg('This browser could not make a backup.'))}>Download backup</button>
-  <label className="earth-file">Restore backup<input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void f.text().then(importEarth).then(q=>{load(q);say('Backup restored.')}).catch(x=>setMsg(x instanceof Error?x.message:'That backup could not be read.'))}}/></label></div></>;
+  <label className="earth-file">Restore backup<input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void f.text().then(importEarth).then(q=>{load(q);setMsg('');say('Backup restored.')}).catch(x=>setMsg(x instanceof Error?x.message:'That backup could not be read.'))}}/></label></div></>;
 }
 
 /** The dance wheel: four dances, picked by click, tap or the keys 1-4 while it is open (the game screen's number keys

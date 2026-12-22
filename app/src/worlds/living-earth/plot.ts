@@ -1,7 +1,8 @@
 // The player's own sanctuary: a 14 × 14 m clearing where they place approved pieces. It is a private design on this
 // device: it claims no land, and nothing placed here exists or is planned on the ranch.
-export type PieceId='path'|'planter'|'bench'|'table'|'lantern'|'arch'|'water'|'tree'|'flowers'|'screen'|'stones'|'birdhouse';
-export type Piece={id:PieceId;label:string;w:number;d:number;solid:number;max:number};
+import type {Theme} from './missions';
+export type PieceId='path'|'planter'|'bench'|'table'|'lantern'|'arch'|'water'|'tree'|'flowers'|'screen'|'stones'|'birdhouse'|'pergola'|'beehive'|'sundial'|'easel'|'hearth';
+export type Piece={id:PieceId;label:string;w:number;d:number;solid:number;max:number;/** Opens after this many finished missions in a theme. */after?:{theme:Theme;done:number}};
 /** Only these pieces can be placed. Sizes in 1 m cells; `solid` is the radius that blocks walking, 0 to walk over. */
 export const PIECES:readonly Piece[]=[
  {id:'path',label:'Stepping stones',w:1,d:1,solid:0,max:40},{id:'planter',label:'Timber planter',w:2,d:1,solid:.6,max:8},
@@ -10,6 +11,9 @@ export const PIECES:readonly Piece[]=[
  {id:'water',label:'Still water bowl',w:2,d:2,solid:.8,max:2},{id:'tree',label:'Young oak',w:2,d:2,solid:.3,max:6},
  {id:'flowers',label:'Native flowers',w:1,d:1,solid:0,max:24},{id:'screen',label:'Woven screen',w:2,d:1,solid:.6,max:6},
  {id:'stones',label:'Dry stone seat',w:1,d:1,solid:.4,max:10},{id:'birdhouse',label:'Bird house',w:1,d:1,solid:.2,max:4},
+ {id:'pergola',label:'Shade pergola',w:3,d:3,solid:0,max:2,after:{theme:'Architecture',done:2}},{id:'beehive',label:'Bee hives',w:1,d:1,solid:.4,max:3,after:{theme:'Ecology',done:3}},
+ {id:'sundial',label:'Sundial',w:1,d:1,solid:.3,max:1,after:{theme:'Education',done:2}},{id:'easel',label:'Easel',w:1,d:1,solid:.3,max:3,after:{theme:'Creativity',done:1}},
+ {id:'hearth',label:'Fire circle',w:3,d:3,solid:.6,max:1,after:{theme:'Community',done:2}},
 ];
 export const piece=(id:PieceId)=>PIECES.find(p=>p.id===id)!;
 export const isPiece=(v:unknown):v is PieceId=>PIECES.some(p=>p.id===v);
@@ -43,3 +47,28 @@ export function cleanName(raw:string){// eslint-disable-next-line no-control-reg
 /** Centre of a piece in metres from the middle of the clearing. */
 export function centre(i:Item){const s=span(i);return{x:i.x+s.w/2-SIDE/2,z:i.z+s.d/2-SIDE/2}}
 export const cellOf=(x:number,z:number)=>({x:Math.floor(x+SIDE/2),z:Math.floor(z+SIDE/2)});
+
+// ---- Undo and share ----
+export type Past={back:Plot[];ahead:Plot[]};
+export const noPast=():Past=>({back:[],ahead:[]});
+export const UNDO=50;
+export const did=(p:Past,was:Plot):Past=>({back:[...p.back,was].slice(-UNDO),ahead:[]});
+export function step(p:Past,now:Plot,way:'back'|'ahead'):{past:Past;plot:Plot}|null{
+ const from=p[way],plot=from[from.length-1];if(!plot)return null;
+ return{plot,past:way==='back'?{back:from.slice(0,-1),ahead:[...p.ahead,now]}:{back:[...p.back,now],ahead:from.slice(0,-1)}};
+}
+const sum=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)};
+/** A design as a short code to send to someone. It holds pieces and colours only: no name, account or position. */
+export function shareCode(p:Plot):string{
+ const g=GROUNDS.findIndex(q=>q.id===p.ground),a=ACCENTS.findIndex(q=>q.id===p.accent),n=(v:number)=>v.toString(36);
+ const body=n(g)+n(a)+p.items.map(i=>n(PIECES.findIndex(q=>q.id===i.piece))+n(i.x)+n(i.z)+n(i.turn)).join('');return'LEM1-'+body+'-'+sum(body);
+}
+/** Reads a code through the same rules as placing by hand. `skipped` counts pieces the player has not opened yet. */
+export function fromCode(code:string,now:Plot,open:(id:PieceId)=>boolean):{plot:Plot;skipped:number}|null{
+ const m=/^LEM1-([0-9a-z]{2}(?:[0-9a-z]{4}){0,80})-([0-9a-z]{1,7})$/.exec(code.trim());if(!m||sum(m[1])!==m[2])return null;
+ const v=[...m[1]].map(c=>parseInt(c,36)),ground=GROUNDS[v[0]],accent=ACCENTS[v[1]];if(!ground||!accent)return null;
+ let plot:Plot={name:now.name,ground:ground.id,accent:accent.id,items:[]},skipped=0;
+ for(let i=2;i<v.length;i+=4){const kind=PIECES[v[i]];if(!kind||v[i+3]>3)return null;if(!open(kind.id)){skipped++;continue}
+  const item:Item={piece:kind.id,x:v[i+1],z:v[i+2],turn:v[i+3] as Item['turn']};if(!canPlace(plot,item).ok)return null;plot={...plot,items:[...plot.items,item]}}
+ return{plot,skipped};
+}

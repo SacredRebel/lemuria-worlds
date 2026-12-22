@@ -156,6 +156,16 @@ export function planRoute(w: ResidenceWorld, from: Place, to: Place): Leg[] | nu
   return first.length && second.length ? [{level: from.level, points: first}, {level: to.level, points: second}] : null;
 }
 
+/** A clear spot beside someone, reachable from the gate and with a way back. The planner forgives a goal just past the
+ * edge of the grounds, but nobody can walk on from there, so both directions are asked. */
+export function standBeside(w: ResidenceWorld, gate: Place, level: number, q: Point): Place | null {
+  for (const [dx, dz] of [[0, 1.4], [1.4, 0], [-1.4, 0], [0, -1.4], [0, 0]]) {
+    const spot: Place = {level, p: {x: q.x + dx, z: q.z + dz}};
+    if (planRoute(w, gate, spot) && planRoute(w, spot, gate)) return spot;
+  }
+  return null;
+}
+
 /** Steering toward the next waypoint. Unlike the open village, rooms have tight corners (a stair foot beside its
  * rail, a doorway beside furniture), so a waypoint is passed early only when the one after it is in clear sight. */
 export function steerOn(m: SanctuaryManifest, position: Point, path: readonly Point[], arrive = 0.35): {input: MoveInput; path: Point[]} {

@@ -22,6 +22,67 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - ecctrl needs a real frame rate. It stands fine at 60 fps on this PC's Intel graphics, but in a 4 fps software renderer it can't settle; `?walker=classic` is the way out there.
   - The kit chunk is 2.4 MB (875 kB gzipped, mostly Rapier's WASM) and loads only when the walk starts.
 
+## 2026-12-22 — L66 Skysea together on `worlds/L66-skysea-together` (no PR opened): missions, company, and doors from Lemuria (Worlds lane → Paul, Mark; Genesis and L64-B sessions)
+- **Is:** `worlds/L65-skysea` `9848ce4` + `worlds/L65-candidate` `c4deed8`, plus this. It needs the candidate, because Skysea's shared play uses Lemuria Live. **Paul:** the request below to add Skysea now still stands and is unchanged. This one goes in after the candidate.
+- **What a player can do:** walk the village in Living Earth, come to one of eight tide doors, be asked into a mission, answer it in Skysea alone or with others, and come back out at the same door with it marked in the Journal. Eight missions, the last opening after six others, and three small tasks a day. Design: `docs/design/skysea/README.md`.
+- **Works without any switch:** alone, and between two tabs of one browser. **Between people, it waits for Lemuria Live,** which stays closed until the steps in `docs/design/live.md` are done. No server, database or migration change is needed for Skysea itself.
+- **Lines changed in others' files, please keep them when merging:**
+  - *L64-B:* `live/protocol.ts` (`splitPlace`, `wirePlace`, an optional `run` on a pose), `live/live-client.ts` (sends `wirePlace`), `live/places.ts` (Skysea's name and route).
+  - *Genesis:* `living-earth/LivingEarth.tsx` (one hook, one scene child, one card, one Journal section, map entries), `interact.ts` (a `tide` target), `living-earth.css` (the card). The rest is in the new `TideDoors.tsx`.
+- **Truth:** calls give no XP, points or rewards and do not touch Playground missions. Progress stays on the device.
+- **To remove it:** revert the branch's own commits. It adds no dependency or environment value.
+- **Checked here:** 88 test files pass (723 tests, 1 skipped), types, lint without errors, build. `check:skysea` and `check:skysea-calls`: all eight missions with key presses only, the walk from the village and back, two tabs, 390 px. On the disposable backend with Playground's own migrations: `skysea-live-check` (two accounts answer one mission together), `journey-check` 29 of 29, `founder-check` 16 of 16, and the phone part of `more-check`. The full `living-earth-check` and `journey-check` ran on the first commit, before the last two missions and the daily tasks.
+- **Not done:** GitHub CI has not run on this branch, and the new checks are not in its lists (`.github/workflows` is Paul's). Two real people on real devices, a real phone or graphics card, frame rate, gamepad and sound by ear are untested. Skysea progress is not joined to account saves. Load with more than two people in Skysea was not measured.
+
+## 2026-12-22 — L65 Skysea on `worlds/L65-skysea` (no PR opened): a small complete game, on foot and by stag (Worlds lane → Paul, Mark)
+- **Paul, please add this now (Mark's request):** merge `worlds/L65-skysea` into `main`, which deploys it, then add it to lemuria.life. The website note is on `lemuria-life`, branch `handoff/worlds-to-paul-20261222`.
+- **Stands on** `main` at `5f40b09`. It merges cleanly with `main` and with PR 36. No pull request is open for it because 36 and 37 are (one per lane); this lane opens it once they are merged, or sooner if you say so.
+- **If it goes in before PR 37:** three files conflict there, `HANDOFF.md`, `assets/LICENSES.md` and `dashboard/places.ts`. Keep both sides; in `places.ts` the Worlds list needs both `skysea` and `library`. Tried: types, 21 related tests and the play-through pass on that combination.
+- **What a player can do** at `/worlds/skysea` (More → Worlds): walk, ride, gallop and leap across an island under the sea, climb the Listening Spire, find twelve things, wait for high tide to open the Tide Gate, and see an ending. Keyboard, mouse, touch and gamepad. Design and prompts: `docs/design/skysea/`.
+- **Truth:** invented world, no real place or people. It gives no XP or reward and does not touch missions. Progress stays on the device.
+- **Checked:** 79 test files pass (583 tests, 2 skipped, with world assets generated); types, build, and lint on the new files pass. `npm run check:skysea` plays the whole game with key presses only, about 8 minutes of game time, and passes at 390 × 844 and 844 × 390 with touch.
+- **To remove it:** revert the merge. It adds no dependency, environment value or database change.
+- **Not done:** GitHub CI has not run on this branch (it is not in the `ci.yml` list, and this session may not start it; Actions → ci → Run workflow). Never run on a real phone or a real graphics card, so frame rate is unmeasured (phone view: 40 to 82 draw calls, 250,000 to 290,000 triangles). Sound was not heard by a person. Gamepad code is untested. `check:skysea` is not in CI. Progress is not joined to account saves. No VR.
+
+## 2026-12-22 — L65: stabilization candidate `worlds/L65-candidate` (→ Paul; Genesis, L64-B and start-spots sessions). No PR, not merged, not deployed
+- **Is:** `worlds/L64-genesis` `d0f08ff` + PR 37 `ff09780`, with repairs only. Its backend is `platform/L65-candidate` in Playground. Neither source branch was changed.
+- **Repaired:**
+  - *Account place lost on slow devices.* The start card gave up on the account after one 10 s timer. A device that froze while building the land woke with that timer and the account's answer both due, and offered a new game first. It now counts ten separate seconds, so the answer is read first. `check:account` freezes the page on purpose.
+  - *Shared worlds moved the player's own saved place,* and an invitation could start the game before the account had answered. Both wait now.
+  - *Voice followed a player into another world.* Joining or starting a world now closes the microphone first.
+  - *A session closed by an account change could rejoin a world unseen.*
+- **New check:** `scripts/live/founder-check.mjs`. Two people sign up, sign in with a code, play, save, resume on a second device, share one device, meet, write, talk, enter Octave Hearth House and sign out, against real sign-in, PostgREST and Playground's migrations.
+- **Who changes what until this is decided** (one owner each; others leave a note here):
+  - `plugs/account-save.tsx`, `game/account-progress.ts`, `shared/game-save.ts`, `plugs/identity.tsx`: L01.
+  - `multiplayer/live/**`, `scripts/live/**`: L64-B.
+  - `worlds/living-earth/**`: Genesis, one branch at a time.
+  - `worlds/residences/**`, `worlds/drawn/**`, `assets/**`: L06 and L08 through the Worlds lane.
+  - `App.tsx`, `WorldPortal.tsx`, `.github/workflows/**`: Paul decides; this candidate only adds its own name to the branch lists.
+- **Held back, not lost:** `worlds/one-game-a-to-z` `e66f035` (yours, Paul) places the same homes and drawn buildings that Genesis places, elsewhere, and conflicts in six app and check files plus one test. `worlds/L64-start-spots-on-genesis` `c70bc40` conflicts in three files. Both change `LivingEarth.tsx`. Please choose the placement first.
+- **Known limits:** if the account does not answer for ten seconds, a player may still start, and is told that this becomes the saved place. After a reload inside a shared world, the player stands at their own place and uses "Go to" to rejoin a friend.
+
+## 2026-12-22 — L64-B Lemuria Live on `worlds/L64-B-live`: people together in Living Earth (Worlds lane → Paul, L01, L02)
+- **Built on** `worlds/L64-genesis` @ `210510d`, merged in. It contains everything in the Genesis note below; take the two together.
+- **What is new for a player, once open:** shared worlds by code, invitation or friend; everyone seen moving; chat; nearby, party and private voice; a shared garden, building ground and five practice activities; a guided tour with a truth label on every stop; meeting inside Octave Hearth House.
+- **Closed today.** Three things must be set, all by Paul: see BLOCKERS P7. The backend is offered on Playground's `platform/l64-live-rooms`.
+- **Not done:** no person has heard another through it. No hosted backend, real microphone, second network, iPhone or headset has been tested. Limits are listed in `docs/design/live.md`.
+- **L02 (Spatial):** nothing changed. A group's way back from the map to a shared world is not carried in the link yet.
+- **Turn it off:** `docs/design/live.md`, "Switching off".
+
+## 2026-12-22 — L64 Genesis release candidate on `worlds/L64-genesis` (no PR opened): the campaign, 42 buildings on the land, a living climate, a simulated community, film (Worlds lane → Paul, L01, L02)
+- **Built on** `main` @ `5f40b09`, plus the check fixes on `worlds/L63-release-candidate` (`4589f02`). Nothing was merged or deployed.
+- **Two releases went out untested:** the merge `23f6fe8` left `ci.yml` unreadable, so `6cc95b9` and `12cf94b` reached production without CI. `5f40b09` repaired it.
+- **What is new for a player:** the Founders homes, the Octave Hearth House and 21 drawn buildings stand on the recorded ground beside the village and open; 25 missions in four chapters; sun, seasons, rain, nine kinds of wildlife and browser-made sound; eleven community projects in a simulation of water, energy, food, homes and wildlife; five new sanctuary pieces, undo and redo, share codes; a film panel; for signed-in players, finished missions and the last place use the existing account save contract (not tested against the hosted database). New page `/worlds/library`: every model, the register of 199 map records and 60 concepts, and the network of communities.
+- **Fixed:** field notes with a slope in degrees were dropped on reload; signing in from Living Earth did not return to it; place labels covered menu buttons and took their clicks. After an independent acceptance run: opening Living Earth first on a new device, or starting before the account answered, lost the saved place and overwrote it on the account (now covered in `account-save-check.mjs`); Escape could leave the game while playing; a place saved off the map never arrived; the film panel covered the phone controls.
+- **Paul, please decide:**
+  - *Placements.* 32 buildings stand on spots this lane chose by size, use and slope. They are labelled "concept" everywhere. `assets/structures.v1.json` lists each one. Taking a building off the land is one line in `build-living-earth.mjs`.
+  - *Temple of the White Buffalo and the ceremonial area.* The map's own record says consultation only, so nothing is modelled, placed or filmed there. This needs the permission of the people concerned, not a design decision by us.
+  - *Parcels.* The county file in Spatial has 63 rows and no source for a 64th. County totals are 3,365.6 or 3,380.2 acres; the brief says about 3,600. This repository shows neither.
+- **L01 (Playground), request:** a save contract with room for a Living Earth garden, sanctuary, unfinished mission steps and community. `game-saves.v1` carries finished activities and a place only, so the rest stays on the device or in a backup file. No change was made to your repository, database or sign-in policy.
+- **L02 (Spatial):** the register is read from `4283461`; nothing in your repository was changed.
+- **Turn it off:** revert the merge. Older code reads the new device save safely (the additions are optional) but drops what it does not know, so export a backup first. No database migration, environment value or dependency was added.
+- **Not done:** play with a person on another device (rooms stay closed, BLOCKERS P7), real phones, headsets and graphics cards, a hosted account test, Blender masters (none recovered), interiors for the 59 written concepts and 111 map records that have neither model nor drawing.
+
 ## 2026-12-22 — L63 release candidate on `worlds/L63-release-candidate` (no PR opened): one canvas, account saves, 30 drawn buildings, one registry (Worlds lane → Paul, L01, L02, L06)
 - **Stands on:** Paul's `worlds/one-game-screen` at `55c2fce`, plus `worlds/L63-one-canvas` and `worlds/L63-drawn-buildings`, which can also be taken separately.
 - **Paul, please decide:**
@@ -39,7 +100,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - Saving a world in the World Builder did not finish its chapter until the page was reloaded. It does now.
   - Earth Berm living hall at 390 px: the walk-in camera angle was kept for good, so the view depended on the way in and sometimes failed "one surface fills the view". The camera now returns to the room's preferred angle once it has stayed clear.
   - Voice invitation (local preview; voice stays off in production): the 30 s limit kept running after the other person accepted, so a late yes dropped the call while the inviter was reaching for the button. Acceptance now restarts it, and the voice check waits past 30 s on purpose. This one is on `main` too.
-  - `check:xr` now opens the Sanctuary's AR / VR and comfort sheets first. The closed-tab check is now two: the pagehide goodbye shows before the 6 s silence limit, and a tab the browser ends without a goodbye (seen in 2 of 4 closures on a loaded machine) is removed by that limit.
+  - `check:xr` now opens the Sanctuary's AR / VR and comfort sheets first. The closed-tab check is now two: the tab sends its goodbye on pagehide, and a tab the browser ends without a goodbye (seen in 2 of 4 closures on a loaded machine) is removed by that limit.
+  - `check:browser` on slow runners: it watches for the 2.6 s wave from before the click, waits for a 3D tab that is still loading, and allows 90 s for page screenshots. No limit on what the app must do changed.
   - `check:browser` ended on a heading that moved to About with the game screen; it now expects Home.
   - `worlds/L63-green` (tours one at a time, failure notes) is merged in. The map check now uses Spatial `main` (0010777), which contains PR 15.
 - **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.

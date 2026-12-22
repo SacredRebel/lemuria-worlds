@@ -1,0 +1,33 @@
+// Gives every page the same live session, or null where playing online is not open. See live-gate.ts.
+import {createContext,useContext,useEffect,useMemo,useState,useSyncExternalStore,type ReactNode} from 'react';
+import {useLocation,useNavigate} from 'react-router-dom';
+import {playground,plugConfig} from '../../plugs/playground-auth';
+import {beforeSignOut,useIdentity} from '../../plugs/identity';
+import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
+import {Live} from './live';import {liveGate} from './live-gate';import {isLook} from './look';import {LiveHud} from './LiveHud';
+const Context=createContext<{live:Live|null;why:string}>({live:null,why:''});
+const env=import.meta.env as Record<string,string|undefined>;
+export function LiveProvider({children}:{children:ReactNode}){
+ const {session,loading}=useIdentity(),uid=session?.user.id??null,{model}=useHumanAvatar(),navigate=useNavigate(),{pathname}=useLocation();
+ const gate=useMemo(()=>liveGate({flag:env.VITE_LIVE_ROOMS,local:env.VITE_LIVE_LOCAL_STACK,host:window.location.hostname,backend:plugConfig?.url??null,signedIn:Boolean(uid)}),[uid]);
+ const [live,setLive]=useState<Live|null>(null);
+ useEffect(()=>{
+  if(!gate.open||loading||!playground)return;
+  const l=new Live(async(action,data)=>{// A request that hangs, as after sleep or a change of network, is given up so the session can recover.
+   const stop=new AbortController(),t=window.setTimeout(()=>stop.abort(),8000);
+   const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);window.clearTimeout(t);if(error)throw Error(error.message);return out});
+  // Checks against a disposable local backend may look inside; a deployment never sets this flag.
+  if(env.VITE_LIVE_LOCAL_STACK==='true')(window as unknown as {__live?:Live}).__live=l;
+  let mine=true;setLive(l);void l.refresh().then(()=>{if(mine)return l.resume()});const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);
+  return()=>{mine=false;off();window.clearInterval(t);setLive(null);l.dispose()};
+ },[gate.open,uid,loading]);
+ useEffect(()=>{if(live)live.go=r=>navigate(r)},[live,navigate]);
+ useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:'default'}},[live,model]);
+ const value=useMemo(()=>({live,why:gate.why}),[live,gate.why]);
+ return<Context.Provider value={value}>{children}{live&&pathname!=='/sign-in'&&<LiveHud live={live}/>}</Context.Provider>;
+}
+/** The live session, or null. Pass it into a Canvas as a prop: contexts do not cross into it. */
+export const useLive=()=>useContext(Context);
+const none=()=>()=>{},zero=()=>0;
+/** Re-renders on every change of the session. */
+export function useLiveState(live:Live|null){return useSyncExternalStore(live?.subscribe??none,live?.stamp??zero)}

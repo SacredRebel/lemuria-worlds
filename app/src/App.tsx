@@ -17,6 +17,7 @@ import WorldPortal from './game/WorldPortal';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import {PlaygroundPanel} from './game/PlaygroundPanel';
+import {LiveProvider} from './multiplayer/live/LiveProvider';
 import {useExplorationMark} from './game/journey-marks';
 // Panels load the first time they are opened.
 const SanctuaryJourney = lazy(() => import('./worlds/sanctuary/SanctuaryJourney'));
@@ -31,8 +32,10 @@ const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const FoundersCollection = lazy(() => import('./worlds/residences/FoundersCollection'));
 const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollection').then((m) => ({default: m.ResidencePathLink})));
 const LivingEarth = lazy(() => import('./worlds/living-earth/LivingEarth'));
+const Skysea = lazy(() => import('./worlds/skysea/Skysea'));
 const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
+const Library = lazy(() => import('./worlds/library/Library.tsx'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
 
 function Gallery() {
@@ -77,9 +80,11 @@ export function AppRoutes() {
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
+    <Route path="/worlds/library" element={<Library/>}/>
     <Route path="/worlds/drawn" element={<DrawnBuildings/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
     <Route path="/worlds/living-earth" element={<LivingEarth/>}/>
+    <Route path="/worlds/skysea" element={<Skysea/>}/>
     <Route path="/worlds/sacred" element={<SacredCollection/>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
@@ -107,7 +112,7 @@ export function AppRoutes() {
 export default function App() {
   return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><AccountSaveProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
-      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></BrowserRouter>
+      <BrowserRouter><LiveProvider><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></LiveProvider></BrowserRouter>
     </TooltipProvider>
   </HumanAvatarProvider></AccountSaveProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }
