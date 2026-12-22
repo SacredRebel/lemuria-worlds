@@ -433,7 +433,9 @@ try {
         await page.getByText('Having trouble? Use a simple character').click();
         await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
       }
-      await page.getByRole('button', {name: resume ? 'Resume Game' : 'Start Game', exact: true}).click({timeout: 60000});
+      // After the World Builder panel the world is still running behind Home, whose main action is then 'Return to the world'.
+      const resumeGame = page.getByRole('button', {name: 'Resume Game', exact: true}).or(page.getByRole('link', {name: 'Return to the world', exact: true}));
+      await (resume ? resumeGame : page.getByRole('button', {name: 'Start Game', exact: true})).first().click({timeout: 60000});
       await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await quest().waitFor({timeout: 30000});
     }

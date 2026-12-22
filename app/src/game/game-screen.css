@@ -31,6 +31,9 @@
 .game-screen .immersive-portal-shell.dash-world{position:absolute;inset:0 0 var(--bar);z-index:1;visibility:visible;overflow:visible}
 .game-screen .dash-rest *{visibility:hidden;pointer-events:none}
 .game-screen .dash-rest .world-hud-canvas canvas{visibility:visible}
+/* While playing, the world runs under the bar to the bottom edge; the HUD keeps clear of the bar. */
+.game-screen[data-scene=world] .dash-world .world-hud-canvas{overflow:visible}
+.game-screen[data-scene=world] .dash-world .world-hud-canvas>div:has(>div>canvas){height:calc(100% + var(--bar))!important}
 .game-screen .dash-portal{z-index:2;bottom:var(--bar);overflow:auto;padding:max(20px,6vh) 16px;background:linear-gradient(#0d2824b8,#0d2824d9);animation:game-home .35s ease both}
 .dash-portal>*{max-width:640px;margin:0 auto}
 
