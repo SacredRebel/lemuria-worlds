@@ -3,7 +3,7 @@
 import {daylight,sunAt,type Climate} from './climate';
 import type {Gait} from './movement';
 
-export type Hearing=Climate&{/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** 0 open to 1 wooded. */trees:number;surface:'grass'|'path'|'floor'};
+export type Hearing=Climate&{/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** 0 open to 1 wooded. */trees:number;/** Another layer plays the footsteps (the kit walker's recordings). */ownSteps?:boolean;surface:'grass'|'path'|'floor'};
 export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:number;birds:number;muffle:number};
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 /** How loud each layer should be, before volume. Pure, so it can be tested without speakers. */
@@ -47,7 +47,7 @@ export function createSoundscape(volume=.35):Soundscape{
     else{note(a,620,900,.16,far*.9,pan,'triangle');note(a+.2,900,980,.2,far,pan,'triangle');note(a+.44,760,560,.22,far*.8,pan,'triangle')}}// a quail-like three-part call
    if(l.crickets>.02&&t>nextChirp){nextChirp=t+.42+Math.random()*.5;const pan=Math.random()*1.8-.9,f=4300+Math.random()*500;for(let i=0;i<3;i++)note(t+.02+i*.052,f,f*.99,.036,.02*l.crickets*(.4+Math.random()*.6),pan)}
    if(daylight(h.hour,h.season)<.05&&h.rain<.2&&t>nextOwl){if(nextOwl)for(const[i,w]of[[0,.28],[.5,.16],[.74,.16],[1.15,.34],[1.7,.34]])note(t+.05+i,330,300,w,.022,.5);nextOwl=t+18+Math.random()*30}
-   if(h.moved<step)step=h.moved;const s=stride(h.gait);if(h.moved-step>=s){step=h.moved;if(Number.isFinite(s))thud(h.surface,h.gait)}else if(!Number.isFinite(s))step=h.moved;
+   if(h.moved<step)step=h.moved;const s=stride(h.gait);if(h.moved-step>=s){step=h.moved;if(Number.isFinite(s)&&!h.ownSteps)thud(h.surface,h.gait)}else if(!Number.isFinite(s))step=h.moved;
   },
   setVolume(v){loud=clamp(Number.isFinite(v)?v:0);settle()},mute(on){muted=on;settle()},
   dispose(){dead=true;if(typeof document!=='undefined')document.removeEventListener('visibilitychange',hidden);const c=ctx;ctx=null;graph=null;if(c&&c.state!=='closed')void c.close().catch(()=>{})},

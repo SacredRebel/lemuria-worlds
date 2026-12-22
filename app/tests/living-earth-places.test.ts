@@ -37,6 +37,19 @@ describe.runIf(made)('places on the open land',()=>{
   expect(w.buildings.some(b=>/temple|buffalo|sacred site/i.test(b.name+b.district+b.model))).toBe(false);
   expect(raw).not.toMatch(/apn|parcel|address|"lat|"lng|longitude|latitude|epsg|well(?!ness)/i);
  });
+ it('shows every model it could not site: the drawn ones in the concept yard, the seven worlds in level clearings',()=>{
+  const yard=w.yard??[];expect(yard.map(b=>b.model).sort()).toEqual(w.notPlaced!.map(q=>q.model).sort());
+  for(const b of yard){expect(b.district).toBe('Concept yard');expect(b.basis).toBe('concept');for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far)))).toBe(true)}
+  const all=[...w.buildings,...yard];expect(readWorld(w).buildings.length).toBe(all.length);
+  const ids=JSON.parse(readFileSync(join(process.cwd(),'src/worlds/seven-worlds/data/seven-worlds.v1.json'),'utf8')).worlds.map((v:{id:string})=>v.id);
+  expect((w.worlds??[]).map(v=>v.id)).toEqual(ids);
+  const g=ground(),spots=[...(w.worlds??[]),w.grounds.garden,w.grounds.sanctuary];
+  for(const v of w.worlds??[]){
+   for(const o of spots)if(o!==v)expect(Math.hypot(o.x-v.x,o.z-v.z),v.id).toBeGreaterThan(o.r+v.r);
+   for(const b of all)expect(Math.hypot(b.x-v.x,b.z-v.z),v.id+' '+b.id).toBeGreaterThan(v.r+Math.hypot(b.w,b.d)/2);
+   for(const[dx,dz]of[[0,0],[-.9,0],[.9,0],[0,-.9],[0,.9]])expect(Math.abs(g.height(v.x+dx*v.r,v.z+dz*v.r)-v.pad),v.id).toBeLessThan(.05);
+  }
+ });
  it('has a full and a light model for every place',()=>{for(const b of w.buildings)for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far))),modelUrl(b,far)).toBe(true)});
  it('gives every building its own ground',()=>{
   for(const[i,a]of houses.entries())for(const b of houses.slice(i+1))expect(boxesMeet({...a.at,core:a.core},{...b.at,core:b.core}),a.at.id+' '+b.at.id).toBe(false);

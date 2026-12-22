@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Brief 160 round 2 on `worlds/one-game-160` (no PR opened): every one of Mark's models is on the land; one sound control (Lane 4 → Mark, architect)
+- **In one line:** Living Earth now shows the 9 drawn models Genesis had no box for (a concept yard) and the 7 concept worlds (each in its own level clearing), with map stops; the side sound button now mutes and restores the Settings sound slider.
+- **Mark's Genesis rules are untouched:** `buildings` and `notPlaced` in world.json are as Genesis writes them. Two new keys sit beside them: `yard` (the notPlaced drawn models laid out together, district "Concept yard", basis concept) and `worlds` (a level clearing per Seven Worlds id). `readWorld` adds `yard` to `buildings` in memory only, so walk-in, LOD and pads work as for any building. A test checks that the yard holds exactly the notPlaced models and that every clearing is level and clear of buildings.
+- **The worlds** (`ConceptWorlds.tsx`, lazy): base + detail + landmark models of the Seven Worlds page, loaded within 420 m and let go past 520 m, their own far hills trimmed past 44 m so the land's ground shows instead, colliders from `seven-worlds.v1.json`. Sign: "Concept world · a story place, not part of the land plan".
+- **Sound:** `kit/Sound.tsx` no longer has its own mute or its own wind and birds; its level is `comfort.volume` (Settings → Sound, saved). The side button sets it to 0 and back. Mark's soundscape (`sound.ts`) leaves its footstep thud out while the kit's recorded steps are loaded (`ownSteps`), so steps are not heard twice.
+- **For Mark:** if Genesis later finds a real box for a yard model, it leaves the yard by itself (the yard is built from `notPlaced`). sanctuary-kit's 11 parts are the parts the Lemurian Sanctuary world is built from; they show inside that world and are not placed twice.
+
 ## 2026-12-21 — Brief 161 on `worlds/game-kits` (no PR opened): the walker, camera and moves now come from ready-made kits (Lane 4 → Paul, Mark, architect)
 - **In one line:** swapped the home-made walker for ecctrl + Rapier + the RPM clips; same save format.
 - **What changed:**
