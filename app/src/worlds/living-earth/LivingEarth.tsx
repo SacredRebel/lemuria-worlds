@@ -85,7 +85,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(!navigator.locks)return;let done=false,release=()=>{};void navigator.locks.request('lemuria-living-earth-save:'+scope,{ifAvailable:true},lock=>{if(done)return;owner.current=Boolean(lock);setElsewhere(!lock);if(lock)return new Promise<void>(r=>{release=r})}).catch(()=>{/* locks blocked: save as usual */});return()=>{done=true;release()}},[scope]);
  const dirty=useRef(false);
  const change=useCallback((f:(e:Earth)=>Earth)=>{latest.current=f(latest.current);dirty.current=true;setEarth(latest.current)},[]);
- const say=useCallback((text:string)=>setToast(t=>{const now=performance.now();return{text:t&&now-t.at<120&&t.text!==text?t.text+' '+text:text,id:(t?.id??0)+1,at:now}}),[]);
+ const say=useCallback((text:string)=>{const now=performance.now();setToast(t=>({text:t&&now-t.at<120&&t.text!==text?t.text+' '+text:text,id:(t?.id??0)+1,at:now}))},[]);
  const save=useCallback(()=>{
   if(opened.newer||!owner.current){setSaved(false);return}
   const b=sim.current.walker.body,e={...latest.current,where:sim.current.arrived?{x:Math.round(b.x*100)/100,z:Math.round(b.z*100)/100,yaw:Math.round(sim.current.yaw*1000)/1000}:latest.current.where};

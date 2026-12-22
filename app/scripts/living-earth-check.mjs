@@ -28,7 +28,9 @@ const slow=process.env.CI?3:1,desk=process.env.CI?{width:1024,height:600}:{width
 const until=(p,f,arg,ms=20000)=>p.waitForFunction(f,arg,{timeout:ms*slow,polling:60});
 /** Waits for the game itself to draw, so a held key is always seen. */
 const frames=async(p,n=1)=>{const f=(await st(p)).frames;await until(p,k=>window.__livingEarth.frames>=k,f+n)};
-const toast=(p,re,ms=8000)=>until(p,s=>new RegExp(s,'i').test(document.querySelector('[data-testid=earth-toast]')?.textContent??''),re,ms);
+const toast=async(p,re,ms=8000)=>{const text=()=>document.querySelector('[data-testid=earth-toast]')?.textContent??'';
+ try{await until(p,s=>new RegExp(s,'i').test(document.querySelector('[data-testid=earth-toast]')?.textContent??''),re,ms)}
+ catch{const s=await st(p);throw new Error(`waited for "${re}" but the message was "${await p.evaluate(text)}", offer "${await p.getByTestId('earth-use').textContent({timeout:500}).catch(()=>'none')}", at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}, ${s.fps.toFixed(1)} fps`)}};
 const saved=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')??'null'));
 const press=async(p,k)=>{await p.keyboard.press(k,{delay:70});await p.waitForTimeout(160)};
 async function open(context,errors,tag){
@@ -114,7 +116,7 @@ const parts={
  },
  async gamepad(browser,step,errors){
   const c=await browser.newContext({viewport:{width:960,height:600}});await c.addInitScript(()=>{const pad={id:'Scripted pad',index:0,connected:true,mapping:'standard',timestamp:0,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};window.__pad=pad;navigator.getGamepads=()=>[pad,null,null,null]});
-  const p=await open(c,errors,'gamepad'),axes=(...a)=>p.evaluate(v=>{window.__pad.axes=v},a),button=async(i,ms=220)=>{await p.evaluate(k=>{window.__pad.buttons[k]={pressed:true,value:1}},i);await p.waitForTimeout(ms);await p.evaluate(k=>{window.__pad.buttons[k]={pressed:false,value:0}},i);await p.waitForTimeout(160)};
+  const p=await open(c,errors,'gamepad'),axes=(...a)=>p.evaluate(v=>{window.__pad.axes=v},a),button=async(i,ms=220)=>{await p.evaluate(k=>{window.__pad.buttons[k]={pressed:true,value:1}},i);await p.waitForTimeout(ms);await frames(p,2);await p.evaluate(k=>{window.__pad.buttons[k]={pressed:false,value:0}},i);await p.waitForTimeout(110);await frames(p,2)};
   await step('sticks move and look; triggers sprint and slow; A jumps',async()=>{await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);await axes(0,1,0,0);await until(p,()=>window.__livingEarth.gait==='jog');await p.evaluate(()=>{window.__pad.buttons[7]={pressed:true,value:1}});await until(p,()=>window.__livingEarth.gait==='sprint');await p.evaluate(()=>{window.__pad.buttons[7]={pressed:false,value:0}});const y=(await st(p)).yaw;await axes(0,0,.9,0);await until(p,w=>Math.abs(window.__livingEarth.yaw-w)>.4,y);await axes(0,0,0,0);await p.evaluate(()=>{window.__pad.buttons[0]={pressed:true,value:1}});await until(p,()=>!window.__livingEarth.grounded);await p.evaluate(()=>{window.__pad.buttons[0]={pressed:false,value:0}});await until(p,()=>window.__livingEarth.grounded)});
   await step('Y changes view, D-pad takes a note, Start opens and closes the journal',async()=>{await button(3);await until(p,()=>window.__livingEarth.shown==='first');await button(12);await toast(p,'Field note');await button(9);await p.getByRole('dialog',{name:'Journal'}).waitFor();const a=await st(p);await axes(0,-1,0,0);await p.waitForTimeout(500);await axes(0,0,0,0);const b=await st(p);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.3,'a menu pauses movement');await button(9);await p.getByRole('dialog',{name:'Journal'}).waitFor({state:'hidden'})});
   await c.close();
