@@ -21,7 +21,9 @@ export type Sim={walker:Walker;yaw:number;pitch:number;zoom:number;held:Set<Acti
  /** A shot being directed or played (director.ts). While it is set the camera follows it; the player can still walk. */
  film?:Film|null;
  /** Lens for the photo camera, and where the camera stands now, so any view can become a key. */
- lens?:number;pose?:{eye:V3;look:V3;fov:number}};
+ lens?:number;pose?:{eye:V3;look:V3;fov:number};
+ /** While a shot plays: the ground the camera looks at. The page passes it on as the place the land gathers around. */
+ focus?:V3};
 export type Shown=View|'film';
 export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:Shown;/** Second of the shot, and the hour it asks for; null when no shot is set. */filmT?:number|null;filmHour?:number|null;filmPlaying?:boolean;moved:number;turned:number;jumped:number;sprinted:number};
 declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[]}}}
@@ -64,7 +66,10 @@ export function Play({sim,ground,houses,solids,tuning,self,tour,onAction,onRepor
   if(body.current)body.current.visible=shown!=='first';
   if(shown==='film'&&s.film){
    const f=s.film,q=sample(f.shot,f.t,(x,z)=>ground.height(x,z));if(f.playing)s.film=advanceFilm(f,dt);
-   camera.position.set(q.eye.x,q.eye.y,q.eye.z);camera.lookAt(q.look.x,q.look.y,q.look.z);filmHour=q.hour;if(c.isPerspectiveCamera&&c.fov!==q.fov){c.fov=q.fov;c.updateProjectionMatrix()}fov=q.fov;
+   camera.position.set(q.eye.x,q.eye.y,q.eye.z);camera.lookAt(q.look.x,q.look.y,q.look.z);filmHour=q.hour;
+   // Land, grass, building detail and sun shadows gather where the camera looks, not where it stands.
+   const d=Math.hypot(q.look.x-q.eye.x,q.look.y-q.eye.y,q.look.z-q.eye.z),at=(k:number)=>({x:q.eye.x+(q.look.x-q.eye.x)/d*k,y:q.eye.y+(q.look.y-q.eye.y)/d*k,z:q.eye.z+(q.look.z-q.eye.z)/d*k});let k=4;while(k<90&&at(k).y>ground.height(at(k).x,at(k).z)+1)k+=4;const g=at(Math.min(k,d>8?d:k));s.focus={x:g.x,y:ground.height(g.x,g.z),z:g.z};
+   if(c.isPerspectiveCamera&&c.fov!==q.fov){c.fov=q.fov;c.updateProjectionMatrix()}fov=q.fov;
   }else if(shown==='flyover'){
    if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>ground.height(x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52;
   }else{
