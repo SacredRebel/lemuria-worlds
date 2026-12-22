@@ -27,6 +27,8 @@ const st=p=>p.evaluate(()=>window.__livingEarth);
 const slow=process.env.CI?3:1,desk=process.env.CI?{width:1024,height:600}:{width:1280,height:720};
 const until=(p,f,arg,ms=20000)=>p.waitForFunction(f,arg,{timeout:ms*slow,polling:60});
 /** Waits for the game itself to draw, so a held key is always seen. */
+/** Like a player, only presses Use once the game offers it. */
+const offered=(p,kind)=>until(p,k=>document.querySelector('[data-testid=earth-use]')?.dataset.kind===k,kind);
 const frames=async(p,n=1)=>{const f=(await st(p)).frames;await until(p,k=>window.__livingEarth.frames>=k,f+n)};
 const toast=async(p,re,ms=8000)=>{const text=()=>document.querySelector('[data-testid=earth-toast]')?.textContent??'';
  try{await until(p,s=>new RegExp(s,'i').test(document.querySelector('[data-testid=earth-toast]')?.textContent??''),re,ms)}
@@ -67,15 +69,15 @@ const parts={
  async garden(browser,step,errors){
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'garden');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('garden: compost, mulch, water, plant, rest, harvest, share',async()=>{
-   await travel(p,'Garden');await press(p,'KeyE');await toast(p,'Day 2');
-   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true}).click();assert.equal(await p.getByTestId('earth-use').getAttribute('data-kind'),'bed');await press(p,'KeyE');await toast(p,re)}};
+   await travel(p,'Garden');await offered(p,'station');await press(p,'KeyE');await toast(p,'Day 2');
+   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true}).click();await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
    const seed=v=>p.getByLabel('Seed').selectOption(v);
    await seed('clover');await bed(1,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Clover planted']]);
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);
    await seed('yarrow');await bed(3,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Yarrow planted']]);await shot(p,'desktop-garden-planted');
    let s=await saved(p);assert.equal(s.progress['living-soil'].water.length,3);
-   await walk(p,[G.x+.2,G.z+6.6],.7);const day=(await saved(p)).garden.day;const rest=async n=>{for(let i=0;i<n;i++)await press(p,'KeyE')};await rest(2);for(const i of[1,2,3])await bed(i,[['Water','Watered']]);await walk(p,[G.x+.2,G.z+6.6],.7);await rest(3);await toast(p,'Day '+(day+5));await shot(p,'desktop-garden-grown');
-   for(const i of[1,2,3])await bed(i,[['Harvest','harvested']]);await walk(p,[G.x+8.4,G.z+4],.6);await press(p,'KeyE');await toast(p,'shared table|basket');await press(p,'KeyE');await p.waitForTimeout(300);await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));s=await saved(p);assert.equal(s.progress['first-harvest'].harvest.length,3);assert.equal(s.progress['shared-table'].share.length,2)});
+   await walk(p,[G.x+.2,G.z+6.6],.7);const day=(await saved(p)).garden.day;const rest=async n=>{await offered(p,'station');for(let i=0;i<n;i++)await press(p,'KeyE')};await rest(2);for(const i of[1,2,3])await bed(i,[['Water','Watered']]);await walk(p,[G.x+.2,G.z+6.6],.7);await rest(3);await toast(p,'Day '+(day+5));await shot(p,'desktop-garden-grown');
+   for(const i of[1,2,3])await bed(i,[['Harvest','harvested']]);await walk(p,[G.x+8.4,G.z+4],.6);await offered(p,'station');await press(p,'KeyE');await toast(p,'shared table|basket');await press(p,'KeyE');await p.waitForTimeout(300);await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));s=await saved(p);assert.equal(s.progress['first-harvest'].harvest.length,3);assert.equal(s.progress['shared-table'].share.length,2)});
   await c.close();
  },
  async sanctuary(browser,step,errors){
