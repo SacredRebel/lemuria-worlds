@@ -37,7 +37,7 @@ import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} fro
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {LandView,LIGHT,RICH} from './Land';
 import {Look} from './kit/Look';
-import {kitSound} from './kit/events';
+import {emitKit,kitSound} from './kit/events';
 import {autoQuality,setQuality} from './kit/quality';
 import {Cinema} from './Cinema';
 import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,skill,stepCount,stepDone,THEMES,type Chapter,type Doing} from './missions';
@@ -136,6 +136,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(!navigator.locks)return;let done=false,release=()=>{};void navigator.locks.request('lemuria-living-earth-save:'+scope,{ifAvailable:true},lock=>{if(done)return;owner.current=Boolean(lock);setElsewhere(!lock);if(lock)return new Promise<void>(r=>{release=r})}).catch(()=>{/* locks blocked: save as usual */});return()=>{done=true;release()}},[scope]);
  const dirty=useRef(false);
  const change=useCallback((f:(e:Earth)=>Earth)=>{latest.current=f(latest.current);dirty.current=true;setEarth(latest.current)},[]);
+ // What comes after a finished mission: shown until the player picks the next thing to do.
+ const [next,setNext]=useState<{done:string;learned:string;title:string|null;step:string|null}|null>(null);
  const say=useCallback((text:string)=>{const now=performance.now();setToast(t=>({text:t&&now-t.at<120&&t.text!==text?t.text+' '+text:text,id:(t?.id??0)+1,at:now}))},[]);
  // Travelling to a friend is not moving house: while a shared world is open, the player's own saved place waits.
  const stood=useRef<Earth['where']|null>(null),sharing=useRef(false);sharing.current=Boolean(live?.inside);
@@ -155,7 +157,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const did=useCallback((d:Doing)=>{
   const r=record(latest.current.progress,d);if(r.progress===latest.current.progress)return;
   change(e=>({...e,progress:r.progress}));
-  if(r.finished.length){const m=r.finished[0];say('Mission complete: '+m.title+'. '+m.learned)}else if(r.stepped.length)say('Done: '+r.stepped[0].step.text+'.');
+  if(r.finished.length){const m=r.finished[0],n=current(r.progress,latest.current.followed),s=nextStep(r.progress,n);setNext({done:m.title,learned:m.learned,title:n?.title??null,step:s?.text??null})}else if(r.stepped.length)say('Done: '+r.stepped[0].step.text+'.');
+  if(r.finished.length||r.stepped.length){const b=sim.current?.walker.body;if(b)emitKit({type:'reward',x:b.x,y:b.y,z:b.z,big:r.finished.length>0})}
   save();
  },[change,say,save]);
 
@@ -354,6 +357,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    </div>
    {touch&&view!=='flyover'&&<div className="earth-touch"><Stick label="Move" change={v=>{sim.current.stick=v}}/><div role="group" aria-label="Actions"><button type="button" onClick={()=>act('jump')}>Jump</button><button type="button" aria-pressed={crouch} onClick={()=>act('crouch')}>Crouch</button><button type="button" aria-pressed={running} onClick={()=>{act('sprint')}}>Sprint</button><button type="button" onClick={()=>act('note')}><Footprints size={16} aria-hidden="true"/>Note</button><button type="button" onClick={()=>act('punch')}>Punch</button><button type="button" onClick={()=>act('kick')}>Kick</button><button type="button" aria-pressed={dances} onClick={()=>act('emote')}>Dance</button></div></div>}
    {dances&&<DanceWheel close={()=>setDances(false)} pick={m=>{move(m);setDances(false)}}/>}
+   {touch&&lesson?.id==='look'&&!cinema&&!sheet&&<div className="earth-lookhint" aria-hidden="true" data-testid="earth-lookhint"><Hand size={22}/><span>Drag here to look around</span></div>}
+   {next&&!cinema&&<section className="earth-next" aria-live="polite" aria-label="Mission complete" data-testid="earth-next"><p>Mission complete · {next.done}</p><p><i>{next.learned}</i></p>{next.title?<p><b>Next: {next.title}</b><br/>{next.step}</p>:<p><b>Every mission is done.</b> The land is yours to wander.</p>}<span className="earth-row"><button type="button" className="earth-main" onClick={()=>setNext(null)}>{next.title?'Follow the marker':'Keep wandering'}</button>{next.title&&<button type="button" onClick={()=>{setNext(null);setSheet('journal')}}>Choose another</button>}</span></section>}
    <p className="earth-toast" role="status" aria-live="polite" data-testid="earth-toast" data-on={toast?'':undefined}>{toast?.text}</p>
   </>}
   {sheet==='community'&&<Panel title="Community" close={()=>setSheet(null)}><Community civic={earth.civic} garden={earth.garden} choose={(k:ChoiceId,v)=>{change(e=>({...e,civic:choose(e.civic,k,v as Choices[typeof k])}));did({kind:'choice',about:k})}} go={id=>{const q=world.civic?.find(c=>c.id===id);if(q){const at=toWorld({x:0,z:q.r+1.5},q);travel(at.x,at.z,WORKS.find(w=>w.id===id)!.name,q)}}}/></Panel>}

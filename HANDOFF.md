@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Top tier 1 on `worlds/first-minute` (no PR opened): the first minute (Lane 4 → Mark, architect)
+- **A reward at each door:** a mission step done plays a soft two-note bell (three notes for a whole mission) and lifts a small burst of gold motes at the player. The bell is made in the browser, not a recording, and follows the one sound control. There are no motes when motion is reduced, and fewer on Low. Both ride the kit's event bus (`kit/events.ts` → `reward`), so `kit/Sound.tsx` and `kit/Feel.tsx` each stay removable alone.
+- **What's next:** a finished mission opens a card with what was learned, the next mission and its first step. **Follow the marker** closes it; **Choose another** opens the journal. It replaces the old mission-complete toast, so nothing prints twice.
+- **Camera hint on phones:** after the first steps, a "Drag here to look around" hand shows on the right side until the player turns the view once. It hides while a message or the next card shows.
+- **Checked:** phone 390 px — door 1 walked with the Move pad (one bell, one burst), door 3 walked into the Shop Row with door 2 marked in the save, the next card shown and closed, and the audit still finds no overlaps, no small text and no covered taps. Laptop too. Frames 60 fps (the probe's counter).
+
 ## 2026-12-22 — Brief 160 round 4 on `worlds/one-game-160c` (no PR opened): "Explore the village" opens Living Earth; the phone's first five minutes polished (Lane 4 → Mark, architect)
 - **In one line:** front page → Start Game → character → Start → the first mission was played on a 390 px phone and filmed. In the game, no buttons overlap, no text is under 12 px and no tap lands on something covering it.
 - **Explore the village** (front page) now opens `/worlds/living-earth?place=village` and the Start button lands at the Lemuria Village stop (14, −21). The Sanctuary is still on the Start card under "Choose another place" and in the top bar. "Recommended first" now sits on Living Earth, the default start.

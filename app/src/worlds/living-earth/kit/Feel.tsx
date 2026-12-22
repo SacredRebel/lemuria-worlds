@@ -21,14 +21,16 @@ declare global { interface Window { __kitFeel?: {live: number; trauma: number; f
 
 export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: () => boolean}) {
   const camera = useThree(s => s.camera) as PerspectiveCamera, size = useThree(s => s.size), dpr = useThree(s => s.viewport.dpr);
-  const pool = useMemo(() => {
+  // Two pools: dust in the land's colour, and gold motes for a mission step done.
+  const pools = useMemo(() => [new Color(.9, .84, .74), new Color(1, .8, .36)].map(colour => {
     const pos = new Float32Array(N * 3), life = new Float32Array(N), sz = new Float32Array(N);
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('aLife', new BufferAttribute(life, 1)); g.setAttribute('aSize', new BufferAttribute(sz, 1));
-    const m = new ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, uniforms: {uPx: {value: 600}, uColor: {value: new Color(.9, .84, .74)}}});
+    const m = new ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, uniforms: {uPx: {value: 600}, uColor: {value: colour}}});
     const pts = new Points(g, m); pts.frustumCulled = false; pts.renderOrder = 2;
     return {pts, g, m, pos, life, sz, vel: new Float32Array(N * 3), span: new Float32Array(N), next: 0, live: 0};
-  }, []);
+  }), []);
+  const [pool, gold] = pools;
   // Shake state lives outside React; `applied` is what this frame added to the camera, taken off before anyone moves it.
   const st = useMemo(() => ({trauma: 0, t: 0, applied: {x: 0, y: 0, roll: 0}, right: new Vector3(), up: new Vector3()}), []);
   const probe = useMemo(() => ({live: 0, trauma: 0, fov: 0, shake: 0, counts: {} as Record<string, number>, lastImpact: 0}), []);
@@ -36,7 +38,8 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
   useEffect(() => {
     window.__kitFeel = probe;
     // A puff: n motes in a ring (out m/s), lifted (up m/s), pushed back along (bx, bz) — behind a runner, so the camera sees it.
-    const puff = (x: number, y: number, z: number, n: number, out: number, up: number, life: number, big: number, bx = 0, bz = 0) => {
+    const puff = (x: number, y: number, z: number, n: number, out: number, up: number, life: number, big: number, bx = 0, bz = 0, into = pool) => {
+      const pool = into;
       for (let k = 0; k < n; k++) {
         const i = pool.next; pool.next = (pool.next + 1) % N;
         const a = (k / n) * Math.PI * 2 + Math.random() * .6, r = out * (.6 + Math.random() * .5);
@@ -56,14 +59,15 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
         const dx = e.x - last.x, dz = e.z - last.z, d = Math.hypot(dx, dz); last.x = e.x; last.z = e.z;
         if (e.speed > 4 && dusty()) puff(e.x, e.y, e.z, e.speed > 6 ? (low ? 2 : 4) : (low ? 1 : 2), .45, .55, .6, e.speed > 6 ? .55 : .4, d > .1 && d < 6 ? dx / d : 0, d > .1 && d < 6 ? dz / d : 0);
       }
+      if (e.type === 'reward') puff(e.x, e.y + .7, e.z, Math.round((e.big ? 30 : 18) * (low ? .6 : 1)), .55, 1.5, e.big ? 1.6 : 1.2, .38, 0, 0, gold);
       if (e.type === 'land' && e.impact > 2.5) {
         st.trauma = Math.min(1, st.trauma + landTrauma(e.impact));
         if (dusty()) puff(e.x, e.y, e.z, Math.round(Math.min(22, Math.max(8, e.impact * 1.3)) * (low ? .5 : 1)), 1.4 + e.impact * .14, .5, .9, .45 + Math.min(.45, e.impact * .03));
       }
     });
     return () => { off(); if (window.__kitFeel === probe) delete window.__kitFeel; };
-  }, [pool, st, probe, reduced, dusty]);
-  useEffect(() => () => { pool.g.dispose(); pool.m.dispose(); }, [pool]);
+  }, [pool, gold, st, probe, reduced, dusty]);
+  useEffect(() => () => { for (const p of pools) { p.g.dispose(); p.m.dispose(); } }, [pools]);
 
   // Before anything moves the camera this frame: take last frame's shake off, so the rig never builds on it.
   useFrame(() => {
@@ -83,7 +87,9 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
       st.applied.x = s.x; st.applied.y = s.y; st.applied.roll = s.roll; probe.shake = Math.max(Math.abs(s.x), Math.abs(s.y));
     } else probe.shake = 0;
     probe.trauma = st.trauma; probe.fov = camera.fov;
-    if (!pool.live) return;
+    let all = 0;
+    for (const pool of pools) {
+    if (!pool.live) continue;
     let live = 0;
     for (let i = 0; i < N; i++) {
       if (pool.life[i] <= 0) continue;
@@ -94,10 +100,12 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
       pool.vel[j] *= drag; pool.vel[j + 2] *= drag; pool.vel[j + 1] = pool.vel[j + 1] * Math.exp(-2 * dt);
       pool.pos[j] += pool.vel[j] * dt; pool.pos[j + 1] += pool.vel[j + 1] * dt; pool.pos[j + 2] += pool.vel[j + 2] * dt;
     }
-    pool.live = live; probe.live = live;
+    pool.live = live; all += live;
     pool.m.uniforms.uPx.value = size.height * dpr / (2 * Math.tan((camera.fov * Math.PI) / 360));
     for (const n of ['position', 'aLife', 'aSize']) (pool.g.attributes[n] as BufferAttribute).needsUpdate = true;
+    }
+    probe.live = all;
   }, -.5);
 
-  return <primitive object={pool.pts} />;
+  return <>{pools.map((p, i) => <primitive key={i} object={p.pts} />)}</>;
 }

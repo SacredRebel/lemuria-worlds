@@ -13,7 +13,7 @@ type Engine={ctx:AudioContext;master:GainNode;buffers:Partial<Record<typeof FILE
 declare global{interface Window{__lifeSound?:{state:()=>string;buffers:()=>Record<string,number>;played:Record<string,number>;muted:()=>boolean;emit:(e:KitEvent)=>void}}}
 
 let engine:Engine|null=null,level=0,ground:Ground|null=null;
-const played:Record<string,number>={step:0,jump:0,land:0};
+const played:Record<string,number>={step:0,jump:0,land:0,reward:0};
 const muted=()=>level<=0;
 /** Runs only while sound is on and the page is shown; a muted or hidden page costs no audio work. */
 function apply(){if(!engine)return;const on=!muted()&&!document.hidden;engine.master.gain.value=on?level:0;if(on)void engine.ctx.resume();else void engine.ctx.suspend()}
@@ -40,6 +40,14 @@ function shot(buf:AudioBuffer|undefined,gain:number,rate=1,at=0,len?:number,low?
  if(low){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=low;g.connect(f);out=f}
  src.connect(g);out.connect(master);src.start(ctx.currentTime,at,len);return true;
 }
+/** A soft bell made here, not a recording: two rising notes for a step, three for a finished mission. */
+function chime(e:Engine,big:boolean){
+ if(muted()||document.hidden)return false;const{ctx,master}=e,t0=ctx.currentTime;
+ (big?[659.25,783.99,1046.5]:[783.99,1046.5]).forEach((f,i)=>{const t=t0+i*.11;
+  for(const[m,a] of [[1,.2],[2.76,.05],[5.4,.02]] as const){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.3+1.4/m);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.8)}});
+ return true;
+}
 const pick=<T,>(a:readonly T[])=>a[Math.floor(Math.random()*a.length)];
 function hear(ev:KitEvent){
  const e=engine;if(!e)return;
@@ -47,7 +55,8 @@ function hear(ev:KitEvent){
   // paved where a building's level pad lies under the foot, grass elsewhere
   const paved=Boolean(ground?.pads.some(p=>Math.abs(p.x-ev.x)<45&&Math.abs(p.z-ev.z)<45&&padWeight(p,ev.x,ev.z)>.6)),set=paved?e.steps.path:e.steps.grass,s=set.length?pick(set):null;
   if(s&&shot(e.buffers[paved?'steps-path':'steps-grass'],(paved?.45:.7)*Math.min(1,.45+ev.speed*.1),.88+Math.random()*.24,s.at,s.len,paved?undefined:2600))played.step++;
- }else if(ev.type==='jump'){if(shot(e.buffers[Math.random()<.5?'jump-a':'jump-b'],.3,.95+Math.random()*.1))played.jump++}
+ }else if(ev.type==='reward'){if(chime(e,ev.big))played.reward++}
+ else if(ev.type==='jump'){if(shot(e.buffers[Math.random()<.5?'jump-a':'jump-b'],.3,.95+Math.random()*.1))played.jump++}
  else if(ev.type==='land'){
   const k=Math.min(1,Math.max(.15,(ev.impact-2)/10));
   if(shot(e.buffers.land,.35+.65*k,1.08-.25*k))played.land++;

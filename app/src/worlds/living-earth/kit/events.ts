@@ -4,7 +4,8 @@ export type KitEvent =
   | {type: 'jump'; x: number; y: number; z: number}
   | {type: 'land'; x: number; y: number; z: number; impact: number} // impact = downward speed in m/s at touch-down
   | {type: 'act'; move: string}
-  | {type: 'sprint'; on: boolean};
+  | {type: 'sprint'; on: boolean}
+  | {type: 'reward'; x: number; y: number; z: number; big: boolean}; // a mission step done (big: the whole mission)
 /** True while kit/Sound.tsx has its recorded footsteps loaded: the land's soundscape (sound.ts) then leaves its own out. */
 export const kitSound = {steps: false};
 const listeners = new Set<(e: KitEvent) => void>();
