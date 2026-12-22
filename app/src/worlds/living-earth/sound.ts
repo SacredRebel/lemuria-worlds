@@ -3,8 +3,14 @@
 import {daylight,sunAt,type Climate} from './climate';
 import type {Gait} from './movement';
 
-export type Hearing=Climate&{/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** 0 open to 1 wooded. */trees:number;/** Another layer plays the footsteps (the kit walker's recordings). */ownSteps?:boolean;surface:'grass'|'path'|'floor'};
-export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:number;birds:number;muffle:number};
+export type Hearing=Climate&{/** The kind of place (areaAt); open land when missing. */area?:Area;/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** 0 open to 1 wooded. */trees:number;/** Another layer plays the footsteps (the kit walker's recordings). */ownSteps?:boolean;surface:'grass'|'path'|'floor'};
+export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:number;birds:number;muffle:number;murmur:number;drone:number};
+/** Which kind of place the walker stands in: it picks the area's own layer (a market murmur, the hearth's drone, chimes by the homes). */
+export type Area='open'|'village'|'residences'|'sacred';
+/** The folder of the nearest building within 40 m of its walls; open land otherwise. Pure. */
+export function areaAt(buildings:readonly{folder:string;x:number;z:number;w:number;d:number}[],x:number,z:number):Area{
+ let best:Area='open',near=40;for(const b of buildings){const gap=Math.hypot(b.x-x,b.z-z)-Math.max(b.w,b.d)/2;if(gap<near&&b.folder!=='drawn'){near=gap;best=b.folder as Area}}return best;
+}
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 /** How loud each layer should be, before volume. Pure, so it can be tested without speakers. */
 export function levels(h:Hearing):Levels{
@@ -12,7 +18,9 @@ export function levels(h:Hearing):Levels{
  const warm=h.season==='summer'?1:h.season==='autumn'?.8:h.season==='spring'?.45:.04;
  return{wind:.05+.5*clamp(h.wind)*(.7+.6*clamp((h.height+20)/260)),leaves:.4*clamp(h.wind)*(.25+.75*clamp(h.trees)),rain:clamp(h.rain*1.15),
   // Water is heard only while it rains: the map records drainage lines, not streams.
-  water:clamp(h.rain*1.4)*clamp(1-h.channel/34),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000};
+  water:clamp(h.rain*1.4)*clamp(1-h.channel/34),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000,
+  // the market is busier by day, the hearth's drone is always there but stays low
+  murmur:h.area==='village'?(.25+.75*day)*(.4+.6*clamp(h.life))*(1-clamp(h.rain)*.6):0,drone:h.area==='sacred'?.6:0};
 }
 /** Metres between footfalls. */
 export const stride=(g:Gait)=>g==='crouch'?.55:g==='walk'?.72:g==='jog'?1.15:g==='sprint'?1.7:Infinity;
@@ -20,13 +28,14 @@ export const stride=(g:Gait)=>g==='crouch'?.55:g==='walk'?.72:g==='jog'?1.15:g==
 export type Soundscape={start:()=>void;update:(h:Hearing)=>void;setVolume:(v:number)=>void;mute:(on:boolean)=>void;dispose:()=>void;readonly on:boolean};
 export function createSoundscape(volume=.35):Soundscape{
  const Make=typeof window==='undefined'?undefined:window.AudioContext??(window as unknown as{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
- let ctx:AudioContext|null=null,loud=clamp(volume),muted=false,dead=false,graph:ReturnType<typeof wire>|null=null,step=0,nextBird=0,nextChirp=0,nextOwl=0,gust=0;
+ let ctx:AudioContext|null=null,loud=clamp(volume),muted=false,dead=false,graph:ReturnType<typeof wire>|null=null,step=0,nextBird=0,nextChirp=0,nextOwl=0,nextArea=0,gust=0;
  function wire(c:AudioContext){
   const master=c.createGain(),muffle=c.createBiquadFilter(),limit=c.createDynamicsCompressor();muffle.type='lowpass';muffle.frequency.value=19000;master.gain.value=0;muffle.connect(master);master.connect(limit);limit.connect(c.destination);
   const noise=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=noise.getChannelData(0);let s=1234567;for(let i=0;i<d.length;i++){s=(Math.imul(s,1664525)+1013904223)|0;d[i]=s/2147483648}
   const soft=c.createBuffer(1,noise.length,c.sampleRate),b=soft.getChannelData(0);let y=0;for(let i=0;i<b.length;i++){y=y*.985+d[i]*.06;b[i]=y*2.2}
   const layer=(buffer:AudioBuffer,type:BiquadFilterType,hz:number,q:number)=>{const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buffer;src.loop=true;f.type=type;f.frequency.value=hz;f.Q.value=q;g.gain.value=0;src.connect(f);f.connect(g);g.connect(muffle);src.start(0,Math.random()*3);return{g,f}};
-  return{master,muffle,noise,wind:layer(soft,'lowpass',420,.4),leaves:layer(noise,'bandpass',3600,.5),rain:layer(noise,'highpass',1500,.3),drum:layer(soft,'lowpass',900,.3),water:layer(noise,'bandpass',760,1.1)};
+  return{master,muffle,noise,wind:layer(soft,'lowpass',420,.4),leaves:layer(noise,'bandpass',3600,.5),rain:layer(noise,'highpass',1500,.3),drum:layer(soft,'lowpass',900,.3),water:layer(noise,'bandpass',760,1.1),murmur:layer(soft,'bandpass',520,.9),
+   drone:(()=>{const g=c.createGain();g.gain.value=0;g.connect(muffle);for(const hz of[110,110.6,164.8]){const o=c.createOscillator();o.frequency.value=hz;o.connect(g);o.start()}return{g}})()};
  }
  const level=()=>muted||dead||document.hidden?0:loud,settle=()=>{if(ctx&&graph)graph.master.gain.setTargetAtTime(level(),ctx.currentTime,.12)};
  const hidden=()=>{if(!ctx||dead)return;settle();if(document.hidden)window.setTimeout(()=>{if(document.hidden&&ctx&&!dead)void ctx.suspend().catch(()=>{})},400);else void ctx.resume().catch(()=>{})};
@@ -40,6 +49,12 @@ export function createSoundscape(volume=.35):Soundscape{
    gust=.55+.3*Math.sin(t*.37)+.22*Math.sin(t*.83+1);
    set(graph.wind.g,l.wind*gust*1.5);graph.wind.f.frequency.setTargetAtTime(240+420*h.wind*gust,t,.6);set(graph.leaves.g,l.leaves*gust*.09);set(graph.rain.g,l.rain*.13);set(graph.drum.g,l.rain*(h.indoors?1.1:.3));set(graph.water.g,l.water*.16);graph.water.f.frequency.setTargetAtTime(700+160*Math.sin(t*3.1)+90*Math.sin(t*7.7),t,.08);
    graph.muffle.frequency.setTargetAtTime(l.muffle,t,.25);
+   set(graph.murmur.g,l.murmur*(.05+.03*Math.sin(t*1.3)*Math.sin(t*.47)));set(graph.drone.g,l.drone*.012);
+   // now and then the area speaks: a tool knocking in the market, the hearth's bell, a wind chime by the homes
+   if(t>nextArea&&!h.indoors){nextArea=t+4+Math.random()*7;const pan=Math.random()*1.4-.7;
+    if(h.area==='village'&&l.murmur>.1)for(let i=0,n=2+Math.floor(Math.random()*3);i<n;i++)note(t+.05+i*.24,190,150,.07,.05,pan,'triangle');
+    else if(h.area==='sacred'){note(t+.05,440,438,2.6,.03,pan);note(t+.05,1210,1205,1.4,.012,pan)}
+    else if(h.area==='residences'&&h.wind>.15)for(let i=0,n=3+Math.floor(Math.random()*3);i<n;i++){const f=[1568,1760,2093,2349,2637][Math.floor(Math.random()*5)];note(t+.05+i*(.12+Math.random()*.2),f,f,.9,.012,pan,'triangle')}}
    if(l.birds>.03&&t>nextBird){nextBird=t+(.5+Math.random()*3.2)/(.25+l.birds);const kind=Math.random(),pan=Math.random()*1.6-.8,far=.012+.03*Math.random()*l.birds,a=t+.03;
     if(kind<.45)for(let i=0,n=2+Math.floor(Math.random()*4);i<n;i++)note(a+i*.13,4200+Math.random()*900,3300+Math.random()*600,.09,far,pan);// a thin twitter
     else if(kind<.75){const f=2300+Math.random()*500;note(a,f,f*1.25,.16,far,pan);note(a+.2,f*1.2,f*.82,.26,far,pan)}// two notes, up and down

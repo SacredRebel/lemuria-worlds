@@ -4,7 +4,7 @@ import {climateAt,hourOf,moonAt,SEASON_DAYS,seasonOf,sunAt,SUN_SECONDS,type Clim
 import {newAir,stepAir} from '../src/worlds/living-earth/air';
 import {rains} from '../src/worlds/living-earth/garden';
 import {Channels,flowerPatch,plantSolid,plantsIn,type Plant} from '../src/worlds/living-earth/scatter';
-import {createSoundscape,levels,stride,type Hearing} from '../src/worlds/living-earth/sound';
+import {areaAt,createSoundscape,levels,stride,type Hearing} from '../src/worlds/living-earth/sound';
 import type {Ground} from '../src/worlds/living-earth/terrain';
 import {about,inSight,LIGHT_LIFE,RICH_LIFE,Wild,WILDLIFE,type Watcher} from '../src/worlds/living-earth/wildlife';
 
@@ -74,6 +74,11 @@ describe('Living Earth sound',()=>{
  it('follows the hour, the season and the weather',()=>{
   expect(levels(h()).birds).toBeGreaterThan(.2);expect(levels(h()).crickets).toBeLessThan(.02);expect(levels(h({hour:23,season:'summer'})).crickets).toBeGreaterThan(.3);expect(levels(h({hour:23,season:'winter'})).crickets).toBeLessThan(.05);
   expect(levels(h({channel:3})).water).toBe(0);expect(levels(h({channel:3,rain:.8})).water).toBeGreaterThan(.5);expect(levels(h({rain:.8})).birds).toBe(0);expect(levels(h({indoors:true})).muffle).toBeLessThan(1000);expect(levels(h({height:250})).wind).toBeGreaterThan(levels(h()).wind);
+ });
+ it('gives each area its own layer',()=>{
+  const b=(folder:string,x:number)=>({folder,x,z:0,w:20,d:20});const town=[b('village',0),b('sacred',300),b('residences',600),b('drawn',900)];
+  expect(areaAt(town,30,0)).toBe('village');expect(areaAt(town,330,0)).toBe('sacred');expect(areaAt(town,600,20)).toBe('residences');expect(areaAt(town,900,0)).toBe('open');expect(areaAt(town,150,0)).toBe('open');
+  expect(levels(h({area:'village'})).murmur).toBeGreaterThan(.3);expect(levels(h()).murmur).toBe(0);expect(levels(h({area:'sacred'})).drone).toBeGreaterThan(0);expect(levels(h({area:'village'})).drone).toBe(0);
  });
  it('steps faster at a walk than it stands still',()=>{expect(stride('idle')).toBe(Infinity);expect(stride('jump')).toBe(Infinity);expect(stride('sprint')).toBeGreaterThan(stride('walk'))});
  it('does nothing, safely, without Web Audio',()=>{const s=createSoundscape();s.start();s.update(h());s.setVolume(NaN);s.mute(true);expect(s.on).toBe(false);s.dispose();s.dispose();s.start()});

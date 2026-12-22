@@ -69,7 +69,7 @@ import {Wildlife} from './Wildlife.tsx';
 import {LIGHT_LIFE,RICH_LIFE,WILDLIFE,type AnimalId} from './wildlife';
 import {climateAt,type Climate} from './climate';
 import {useAir} from './air';
-import {createSoundscape} from './sound';
+import {areaAt,createSoundscape} from './sound';
 import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
@@ -391,7 +391,7 @@ function Scene(p:SceneProps){
  const watcher=useCallback(()=>{const b=where(),a=now.current.at;return{x:b.x,y:b.y,z:b.z,speed:a.speed,crouch:a.gait==='crouch'}},[where]);
  const g=p.ground.world.grounds.garden,beds=useMemo(()=>[{x:g.x-4,z:g.z},{x:g.x+4,z:g.z},{x:g.x,z:g.z+3}],[g]);
  const sound=useMemo(()=>createSoundscape(0),[]),walked=useRef(0);
- useEffect(()=>{const go=()=>sound.start();window.addEventListener('pointerdown',go);window.addEventListener('keydown',go);const t=window.setInterval(()=>{const q=now.current,b=where();walked.current+=q.at.speed*.1;sound.update({...air.now,height:Number.isFinite(b.y)?b.y:q.ground.height(b.x,b.z),indoors:Boolean(q.at.house),gait:q.at.gait,speed:q.at.speed,moved:walked.current,channel:q.channels.near(b.x,b.z),trees:.4,surface:q.at.house?'floor':'grass',ownSteps:kitSound.steps})},100);(window as unknown as{__earthSound?:unknown}).__earthSound=sound;return()=>{window.removeEventListener('pointerdown',go);window.removeEventListener('keydown',go);window.clearInterval(t);sound.dispose()}},[sound,air,where]);
+ useEffect(()=>{const go=()=>sound.start();window.addEventListener('pointerdown',go);window.addEventListener('keydown',go);const t=window.setInterval(()=>{const q=now.current,b=where();walked.current+=q.at.speed*.1;sound.update({...air.now,height:Number.isFinite(b.y)?b.y:q.ground.height(b.x,b.z),indoors:Boolean(q.at.house),gait:q.at.gait,speed:q.at.speed,moved:walked.current,channel:q.channels.near(b.x,b.z),trees:.4,surface:q.at.house?'floor':'grass',ownSteps:kitSound.steps,area:areaAt(q.ground.world.buildings,b.x,b.z)})},100);(window as unknown as{__earthSound?:unknown}).__earthSound=sound;return()=>{window.removeEventListener('pointerdown',go);window.removeEventListener('keydown',go);window.clearInterval(t);sound.dispose()}},[sound,air,where]);
  useEffect(()=>sound.setVolume(p.volume),[sound,p.volume]);
  return<>
   <fog attach="fog" args={['#c5d6d8',900,7000]}/>

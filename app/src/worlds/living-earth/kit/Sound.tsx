@@ -43,10 +43,18 @@ function shot(buf:AudioBuffer|undefined,gain:number,rate=1,at=0,len?:number,low?
 /** A soft bell made here, not a recording: two rising notes for a step, three for a finished mission. */
 function chime(e:Engine,big:boolean){
  if(muted()||document.hidden)return false;const{ctx,master}=e,t0=ctx.currentTime;
+ if(big){// the mission cue, about three seconds: C major pentatonic up to the octave, then a held C-E-G chord
+  [523.25,587.33,659.25,783.99,1046.5].forEach((f,i)=>bell(ctx,master,f,t0+i*.16,.16));
+  for(const f of[261.63,329.63,392]){const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+.8;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);o.connect(g);g.connect(master);o.start(t);o.stop(t+2.5)}
+  return true}
  (big?[659.25,783.99,1046.5]:[783.99,1046.5]).forEach((f,i)=>{const t=t0+i*.11;
-  for(const[m,a] of [[1,.2],[2.76,.05],[5.4,.02]] as const){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.3+1.4/m);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.8)}});
+  bell(ctx,master,f,t,.2)});
  return true;
+}
+/** One struck bell: three partials that ring out. */
+function bell(ctx:AudioContext,master:GainNode,f:number,t:number,loud:number){
+ for(const[m,a] of [[1,1],[2.76,.25],[5.4,.1]] as const){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*loud,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.3+1.4/m);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.8)}
 }
 const pick=<T,>(a:readonly T[])=>a[Math.floor(Math.random()*a.length)];
 function hear(ev:KitEvent){

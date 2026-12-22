@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Top tier 3 on `worlds/sound-areas` (stacked on `worlds/camera-fade`, no PR opened): ambience per area and a mission cue (Lane 4 → Mark, architect)
+
+- `sound.ts`: `areaAt()` names the area from the nearest building's folder within 40 m (village, residences, sacred; open land otherwise; drawn buildings don't count). The land's soundscape adds a layer per area: a market murmur and now and then a tool knocking in the village (busier by day, quieter in rain), a low drone and a bell at the sacred hearth, a wind chime by the homes when there is wind. All made in the browser from noise and tones like the rest of the soundscape: no recordings, nothing downloaded, so nothing to license.
+- `kit/Sound.tsx`: a finished mission plays a short tune (about three seconds: a rising pentatonic phrase, then a soft held chord) instead of the bigger chime; a finished step keeps the small chime.
+- Both follow the one Sound level and its mute, and stop while the page is hidden, as before.
+- Checked: tsc, vitest 741 passed + 1 skipped (new: the areas and their layers), eslint (only the two warnings already on main), build; on the phone the soundscape heard `village` from the Farm Stand to Shop Row and `sacred` at the hearth (`s-l63-sg-01`), the mission tune played when mission 1 finished, no page errors. Not listened to by ear on this machine: loudness balance is a judgement for Paul or Mark on real speakers.
+
 ## 2026-12-22 — Top tier 2 on `worlds/camera-fade` (stacked on `worlds/first-minute`, no PR opened): the camera fades thin props (Lane 4 → Mark, architect)
 
 - `view.ts`: the boom no longer stops for thin colliders (under 0.6 m across both ways: posts, poles, lamps; `thin()`, `THIN`). Walls, ceilings, the ground and whole buildings still stop it, as before.
