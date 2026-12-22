@@ -16,8 +16,9 @@ const QFILES = {
 export const QPLAN = {
   punch: {src: 'Punch_Jab'},
   jumpLand: {src: 'Jump_Land'},
-  block: {src: 'Punch_Enter', end: true, note: 'The library has no block: the guard Punch_Enter raises, held on its last pose'},
   hit: {src: 'Hit_Chest'},
+  hitHead: {src: 'Hit_Head'},
+  crouchIdle: {src: 'Crouch_Idle_Loop'},
   sit: {src: 'Sitting_Idle_Loop'},
   talk: {src: 'Idle_Talking_Loop'},
 };
@@ -61,6 +62,29 @@ const read = ({gltf, bin}, i) => {
   return {a, data: new COMP[a.componentType](bin.buffer.slice(off, off + n * 4))};
 };
 
+/** Packs nodes + one animation into a self-contained GLB. tracks: [{node, path, times: Float32Array, vals: Float32Array, type: 'VEC3'|'VEC4'}]; returns it with the rest pose of its nodes. */
+export function packClip(nodes, root, tracks, name, generator) {
+  const chunks = [], views = [], accessors = [], channels = [], samplers = [];
+  const add = (data, type, count, minmax) => {
+    const buf = Buffer.from(data.buffer, data.byteOffset, data.byteLength); views.push({buffer: 0, byteOffset: chunks.reduce((s, c) => s + c.length, 0), byteLength: buf.length}); chunks.push(buf);
+    accessors.push({bufferView: views.length - 1, componentType: 5126, count, type, ...(minmax && {min: [Math.min(...data)], max: [Math.max(...data)]})});
+    return accessors.length - 1;
+  };
+  for (const {node, path, times, vals, type} of tracks) {
+    samplers.push({input: add(times, 'SCALAR', times.length, true), output: add(vals, type, times.length), interpolation: 'LINEAR'});
+    channels.push({sampler: samplers.length - 1, target: {node, path}});
+  }
+  const bin = Buffer.concat(chunks), pad = (b, x) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, x)]);
+  const json = pad(Buffer.from(JSON.stringify({
+    asset: {version: '2.0', generator}, scene: 0, scenes: [{nodes: [root]}],
+    nodes, buffers: [{byteLength: bin.length}], bufferViews: views, accessors, animations: [{name, channels, samplers}],
+  })), 0x20), body = pad(bin, 0);
+  const head = Buffer.alloc(12); head.write('glTF'); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + json.length + 8 + body.length, 8);
+  const ch = (len, type) => { const b = Buffer.alloc(8); b.writeUInt32LE(len, 0); b.write(type, 4, 'latin1'); return b; };
+  const glb = Buffer.concat([head, ch(json.length, 'JSON'), json, Buffer.concat([ch(body.length, 'BIN\0'), body])]);
+  return {glb, rest: Object.fromEntries(nodes.filter((n) => n.rotation).map((n) => [n.name, {p: n.translation ?? [0, 0, 0], q: n.rotation}]))};
+}
+
 /** One move as a self-contained GLB (nodes + one animation); returns it with the rest pose of its nodes. */
 export function clipGlb(lib, move, {src, end}) {
   const {gltf} = lib, anim = gltf.animations.find((a) => a.name === src);
@@ -73,28 +97,14 @@ export function clipGlb(lib, move, {src, end}) {
     const c = (n.children ?? []).filter((x) => remap.has(x)).map((x) => remap.get(x)); if (c.length) o.children = c;
     return o;
   });
-  const chunks = [], views = [], accessors = [], channels = [], samplers = [];
-  const add = (data, type, count, minmax) => {
-    const buf = Buffer.from(data.buffer, data.byteOffset, data.byteLength); views.push({buffer: 0, byteOffset: chunks.reduce((s, c) => s + c.length, 0), byteLength: buf.length}); chunks.push(buf);
-    accessors.push({bufferView: views.length - 1, componentType: 5126, count, type, ...(minmax && {min: [Math.min(...data)], max: [Math.max(...data)]})});
-    return accessors.length - 1;
-  };
+  const tracks = [];
   for (const c of anim.channels) {
     const node = gltf.nodes[c.target.node], name = qBone(node.name), path = c.target.path;
     if (!name || !(path === 'rotation' || (path === 'translation' && name === 'Hips'))) continue; // root motion and scale are dropped
     const s = anim.samplers[c.sampler], t = read(lib, s.input), v = read(lib, s.output), w = NCOMP[v.a.type];
     let times = t.data, vals = v.data;
     if (end) { times = new Float32Array([0, 1]); vals = new Float32Array([...vals.slice(-w), ...vals.slice(-w)]); }
-    samplers.push({input: add(times, 'SCALAR', times.length, true), output: add(vals, v.a.type, times.length), interpolation: 'LINEAR'});
-    channels.push({sampler: samplers.length - 1, target: {node: remap.get(gltf.nodes.indexOf(node)), path}});
+    tracks.push({node: remap.get(gltf.nodes.indexOf(node)), path, times, vals, type: v.a.type});
   }
-  const bin = Buffer.concat(chunks), pad = (b, x) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, x)]);
-  const json = pad(Buffer.from(JSON.stringify({
-    asset: {version: '2.0', generator: 'build-motion-kit (Quaternius UAL, CC0)'}, scene: 0, scenes: [{nodes: [remap.get(gltf.nodes.findIndex((n) => n.name === 'Rig'))]}],
-    nodes, buffers: [{byteLength: bin.length}], bufferViews: views, accessors, animations: [{name: move, channels, samplers}],
-  })), 0x20), body = pad(bin, 0);
-  const head = Buffer.alloc(12); head.write('glTF'); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + json.length + 8 + body.length, 8);
-  const ch = (len, type) => { const b = Buffer.alloc(8); b.writeUInt32LE(len, 0); b.write(type, 4, 'latin1'); return b; };
-  const glb = Buffer.concat([head, ch(json.length, 'JSON'), json, Buffer.concat([ch(body.length, 'BIN\0'), body])]);
-  return {glb, rest: Object.fromEntries(nodes.filter((n) => n.rotation).map((n) => [n.name, {p: n.translation ?? [0, 0, 0], q: n.rotation}]))};
+  return packClip(nodes, remap.get(gltf.nodes.findIndex((n) => n.name === 'Rig')), tracks, move, 'build-motion-kit (Quaternius UAL, CC0)');
 }
