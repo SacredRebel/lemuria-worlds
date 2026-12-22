@@ -2,7 +2,7 @@
 // loop. Four buildings on desktop (public hall, home, wellness, studio) and one at 390 px with touch: choose it, go in
 // by the drawn front door, let the guide walk to every room, step outside and return.
 // Every building's walk is proved without a browser in tests/drawn-buildings.test.ts.
-// With --estates the same visit is paid to the founding estates (tests/founding-estates.test.ts).
+// With --estates the same visit is paid to the founding estates (tests/founding-estates.test.ts) and Oak Sanctuary (tests/oak-sanctuary.test.ts).
 // Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [--estates] [short id ...]
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -20,7 +20,7 @@ const server = createServer((req, res) => {
 }).listen(port);
 const asked = process.argv.slice(2).filter((a) => a !== '--estates'), estates = process.argv.includes('--estates'), errors = [], tours = [];
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const SET = estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 5, first: 'lemuria-signature-estate', name: 'estates', tours: ['lemuria-signature-estate', 'aqua-sanctuary']}
+const SET = estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 6, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary']}
   : {page: '/worlds/drawn', card: 'drawn-card-', id: 'drawn-', count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
 const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
 

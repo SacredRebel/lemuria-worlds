@@ -31,7 +31,7 @@ export default function FoundingEstates() {
       {!chosen && <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-6 md:p-8">
         <p className="text-[11px] uppercase tracking-[0.3em] text-[#eacc88]">Lemuria Worlds · Black Mountain Ranch proposal</p>
         <h1 className="mt-2 font-serif text-3xl md:text-5xl">Founding estates</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">The large homes designed for the founders, built from their own drawings. Go in by the front door and walk through every room.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">The large homes designed for the founders, built from their own drawings. Go in by the front door and walk through every room. Oak Sanctuary, the largest, has two floors and the R10 look its founder chose.</p>
         <p className="mt-3 max-w-3xl text-xs leading-relaxed text-[#eacc88]">Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.</p>
         <nav aria-label="Other places" className="mt-4 flex flex-wrap gap-2"><Link className={link} to="/worlds/residences">Founders Collection</Link><Link className={link} to="/worlds/drawn">Drawn buildings</Link><Link className={link} to="/worlds/black-mountain">Black Mountain</Link></nav>
       </header>}

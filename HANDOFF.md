@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65 Oak Sanctuary on `worlds/L65-oak-sanctuary`: the flagship home, two floors, can be walked (Worlds lane → Paul, L06, L08, L02). No PR, not merged, not deployed
+- **Built on** `worlds/L65-founding-estates` @ `8bc30d9`; it goes after that branch.
+- **Decision (Mark, 22 December 2026):** R10 is the look. That settles R4 against R10 in D1.
+- **What it is, exactly:** R10's own Blender file is in no repository or shared folder, so this is R10's look (limewash, timber grain, lit globes, teal pond, finer leaves) on the published V42-A geometry, which measures 1,115.03 m² (12,002 sq ft) against R10's recorded 1,114.81 m². `assets/source/oak/build_oak_v34.py` is Spatial's file, byte for byte. When R10's file turns up, it can replace the geometry.
+- **New for a player:** `/worlds/estates?estate=oak-sanctuary`. 27 rooms, the domed great room, the curved oak stair and the pond terrace. 1.48 million source triangles become about 168,000 (6.6 MB), and 14,000 for the far copy.
+- **Shared code:** a house may ask for a round body (`interaction.round`), because its walls stand at every angle; rooms may have a true outline (`parts`); places with over 400 colliders are looked up by square; the camera's sight test skips whole blocks. Homes without these fields walk as before.
+- **Differences from the source, all in the walk:** one lift-and-slide pond panel by the kitchen is shown open, which the source allows; doorways are 1.25 m clear for the body; in two lanes (primary bedroom bench and sofa, one dining chair) the furniture does not stop the body, because the source sets it too close to pass. Nothing drawn was moved.
+- **Checked:** `tests/oak-sanctuary.test.ts` walks from the gate to every room on both floors with the game's own walk, and shows the walls have no gap but the doors.
+- **L02:** the same files are proposed for the Spatial map, as a concept on a candidate site (branch in that repository). They load there only after this is merged and deployed.
+- **Paul, please decide:** may the copy of the Oak source stay in this public repository? It is already public in Spatial.
+
 ## 2026-12-22 — L65 founding estates on `worlds/L65-founding-estates`: five of the large homes can be walked (Worlds lane → Paul, L06, L08). No PR, not merged, not deployed
 - **Built on** `worlds/L65-candidate` @ `b81cbd6`.
 - **Why:** the ten Founders homes in the game are a different, smaller set. L06's own register says so: no game residence is a founding estate (Spatial, `l61/README-L61.md`). The founding estates existed only as drawings.

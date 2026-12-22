@@ -47,7 +47,7 @@ describe('founding estates compiled from the L60 and L61 drawings', () => {
   it('nobody stands in a pool', () => { for (const b of all) { const w = residenceWorld(interaction(b)); for (const f of b.furniture.filter((q) => q.kind === 'pool')) expect(canWalk(w.floors[0], {x: (f.bb[0] + f.bb[2]) / 2, z: -(f.bb[1] + f.bb[3]) / 2}), b.name).toBe(false); } });
   it('is deterministic, registered, and never called placed or approved', () => {
     expect(Buffer.from(bytesOf(all[0])).equals(Buffer.from(bytesOf(all[0])))).toBe(true);
-    expect(canon.groups.filter((g) => g.dir === 'worlds/estates').flatMap((g) => g.files).sort()).toEqual(all.map((b) => b.as).sort());
+    expect(canon.groups.filter((g) => g.id === 'founding-estates').flatMap((g) => g.files).sort()).toEqual(all.map((b) => b.as).sort());
     expect(source.status).toMatch(/not surveyed, engineered, approved, placed or entitled/);
     expect(readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')).toContain('path="/worlds/estates"');
   });

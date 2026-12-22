@@ -1,6 +1,6 @@
 // Build every Lemuria Worlds model from source, into assets/export (served at the site root).
 // No binary is committed: worlds, Sanctuary, kit, landmarks and props come from the project's own
-// deterministic generators; avatars come from pinned MIT Rocketbox sources plus Lemuria's linen and
+// deterministic generators; Oak Sanctuary's source is a numpy script; avatars come from pinned MIT Rocketbox sources plus Lemuria's linen and
 // motion recipes. Needs Node 20+ and, for the linen textures, python3 with numpy and pillow.
 //   node scripts/assets/build-all.mjs            build everything (downloads pinned sources once)
 //   node scripts/assets/build-all.mjs --worlds   worlds and Quanta pictures only (no network, no python)
@@ -47,6 +47,9 @@ step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
+
+// Oak Sanctuary: the project's own published Oak source, run with python3 and numpy, then fitted to the browser.
+step('Oak Sanctuary', () => node('oak-sanctuary-generator.mjs'));
 
 // World Portal artwork (Mark's, from the public playground-app repository), pinned by hash like the avatars.
 const art = 'https://raw.githubusercontent.com/SacredRebel/playground-app/31a82fede53f63a5cd89ab19a6483a09d63bab05/public/assets/lemuria/';
