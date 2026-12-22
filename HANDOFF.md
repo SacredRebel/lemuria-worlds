@@ -3,8 +3,8 @@
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
 ## 2026-12-22 — L64 Genesis release candidate on `worlds/L64-genesis` (no PR opened): the campaign, 42 buildings on the land, a living climate, a simulated community, film (Worlds lane → Paul, L01, L02)
-- **Built on** `main` @ `12cf94b`. Nothing was merged or deployed.
-- **`main` has not been tested since `23f6fe8`:** that merge left `ci.yml` unreadable, so `6cc95b9` and `12cf94b` went to production without CI. The one-line repair is also alone on `worlds/L64-ci-repair` (`c95fee4`), to take first if you prefer.
+- **Built on** `main` @ `5f40b09`, plus the check fixes on `worlds/L63-release-candidate` (`4589f02`). Nothing was merged or deployed.
+- **Two releases went out untested:** the merge `23f6fe8` left `ci.yml` unreadable, so `6cc95b9` and `12cf94b` reached production without CI. `5f40b09` repaired it.
 - **What is new for a player:** the Founders homes, the Octave Hearth House and 21 drawn buildings stand on the recorded ground beside the village and open; 25 missions in four chapters; sun, seasons, rain, nine kinds of wildlife and browser-made sound; eleven community projects in a simulation of water, energy, food, homes and wildlife; five new sanctuary pieces, undo and redo, share codes; a film panel; for signed-in players, finished missions and the last place use the existing account save contract (not tested against the hosted database). New page `/worlds/library`: every model, the register of 199 map records and 60 concepts, and the network of communities.
 - **Fixed:** field notes with a slope in degrees were dropped on reload; signing in from Living Earth did not return to it; place labels covered menu buttons and took their clicks.
 - **Paul, please decide:**
