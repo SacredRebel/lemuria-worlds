@@ -87,7 +87,11 @@ export function readSource(dir) {
   const json = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8')), program = json('program.json'), parts = json('components.json').components; let s = 0;
   for (const c of parts) { c.start = s; s += c.triangles; }
   if (s !== nt) throw Error('Oak source: parts do not add up to the model');
-  return {P: new Float32Array(cut(16, nv * 12)), T: new Int32Array(cut(16 + nv * 32, nt * 16)), parts, program, plan: json('plan_data.json')};
+  const P = new Float32Array(cut(16, nv * 12)), N = new Float32Array(cut(16 + nv * 12, nv * 12)), T = new Int32Array(cut(16 + nv * 32, nt * 16));
+  // The source's own renderer draws both sides of a face; browsers draw the front only. Turn each face to agree with its normals.
+  for (let t = 0; t < nt; t++) { const [a, b, c] = [0, 1, 2].map((j) => T[t * 4 + j] * 3), u = [0, 1, 2].map((q) => P[b + q] - P[a + q]), w = [0, 1, 2].map((q) => P[c + q] - P[a + q]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    if (n.reduce((q, v, i) => q + v * (N[a + i] + N[b + i] + N[c + i]), 0) < 0) { const v = T[t * 4 + 1]; T[t * 4 + 1] = T[t * 4 + 2]; T[t * 4 + 2] = v; } }
+  return {P, T, parts, program, plan: json('plan_data.json')};
 }
 const finishOf = (names) => names.map((n) => { const k = Object.keys(FINISH).find((q) => FINISH[q].from.includes(n)); return k ?? null; });
 
@@ -168,6 +172,8 @@ function shapes(src, fr, lod) {
   }
   // Turf right up to the walls: the source's ground stops short of them in steps.
   for (let i = 0; i < 64; i++) { const a = (i - 32) * Math.PI / 90, b = (i - 31) * Math.PI / 90, id = [[20, a], [33.4, a], [33.4, b], [20, b]].map(([r, t]) => { const x = cx + r * Math.sin(t - fr.angle), y = cy - r * Math.cos(t - fr.angle); return push('meadow', [x, y, -0.062], [0, 0, 1], [x, y]); }); out.meadow.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); }
+  // A second sheet under the south-east lawn, where cutting the source's ground to the garden's corner leaves a gap.
+  { const id = [[19, -13], [29.6, -7], [29.6, 10], [19, 10]].map(([x, y]) => push('meadow', [x, y, -0.07], [0, 0, 1], [x, y])); out.meadow.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); }
   // The garden's bank down to the land.
   const g = GARDEN, N = 24, edge = []; for (const [x, y, a] of [[g.x1 - g.r, g.y1 - g.r, 0], [g.x0 + g.r, g.y1 - g.r, 1], [g.x0 + g.r, g.y0 + g.r, 2], [g.x1 - g.r, g.y0 + g.r, 3]]) for (let i = 0; i <= N; i++) { const t = (a + i / N) * Math.PI / 2; edge.push([x + g.r * Math.cos(t), y + g.r * Math.sin(t), Math.cos(t), Math.sin(t)]); }
   for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length], id = [[a, 0, -0.055], [b, 0, -0.055], [b, 1.9, -LIFT], [a, 1.9, -LIFT]].map(([q, o, z]) => push('meadow', [q[0] + q[2] * o, q[1] + q[3] * o, z], [q[2] * 0.2836, q[3] * 0.2836, 0.959], [q[0] + q[2] * o, q[1] + q[3] * o])); out.meadow.i.push(id[0], id[3], id[1], id[3], id[2], id[1]); }
@@ -333,7 +339,7 @@ export function compileOak(src, lod = 0) {
     if (FINISH[key].tex && !lod) attributes.TEXCOORD_0 = accessor(Float32Array.from(q.uv), 5126, 'VEC2', 34962);
     if (colour) attributes.COLOR_0 = accessor(Float32Array.from(colour), 5126, 'VEC4', 34962);
     const f = FINISH[key], material = {name: colour ? 'massing' : key, pbrMetallicRoughness: {baseColorFactor: colour ? [1, 1, 1, 1] : [...linear(f.hex), f.alpha ?? 1], metallicFactor: f.metal ?? 0, roughnessFactor: colour ? 0.9 : f.rough}};
-    if (f.alpha) material.alphaMode = 'BLEND'; if (f.twoSided || f.alpha || key === 'render') material.doubleSided = true; if (f.glow && !colour) material.emissiveFactor = f.glow;
+    if (f.alpha) material.alphaMode = 'BLEND'; if (f.twoSided || f.alpha || key === 'render' || key === 'water') material.doubleSided = true; if (f.glow && !colour) material.emissiveFactor = f.glow;
     if (f.tex && !lod) material.pbrMetallicRoughness.baseColorTexture = {index: picture(f.tex), extensions: {KHR_texture_transform: {scale: [+(1 / f.tile).toFixed(4), +(1 / f.tile).toFixed(4)]}}};
     j.materials.push(material); j.meshes[0].primitives.push({attributes, indices: accessor(idx, n > 65535 ? 5125 : 5123, 'SCALAR', 34963), material: j.materials.length - 1}); triangles += q.i.length / 3;
   };
