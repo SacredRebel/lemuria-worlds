@@ -124,6 +124,13 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Map (M)');
       await page.evaluate(() => (document.activeElement instanceof HTMLElement) && document.activeElement.blur());
     });
+    await step('a page opened over the running world saves progress', async () => {
+      await page.evaluate(() => { history.pushState(null, '', '/worlds/black-mountain'); dispatchEvent(new PopStateEvent('popstate')); });
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest')).journey.blackMountain, null, {timeout: 60000});
+      await page.goBack();
+      await page.getByTestId('compass').waitFor({timeout: 60000});
+      await page.evaluate(() => (document.activeElement instanceof HTMLElement) && document.activeElement.blur());
+    });
     await step('walk to the north plot and plant and water it', async () => {
       for (let i = 0; i < 24; i++) {
         const p = await position(page);
@@ -141,6 +148,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await dialog.getByRole('button', {name: 'Close map'}).click();
       const saved = await page.evaluate(() => localStorage.getItem('playground:sanctuary-campaign:v1:guest'));
       assert.ok(saved && saved.includes('north'), 'campaign not saved');
+      assert.equal(JSON.parse(saved).journey.blackMountain, true, 'the world overwrote progress another page saved');
       await page.screenshot({path: join(out, run.tag + '-first-activity.png')});
     });
     await step('reload and resume', async () => {

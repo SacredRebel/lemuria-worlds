@@ -12,7 +12,7 @@ import {sanctuaryBasin} from '../sanctuary/sanctuary-movement';
 import {HOLD_MS,addStep,restingMotion} from '../sanctuary/courtyard-motion';
 import {useIdentity} from '../../plugs/identity';
 import {useWorldGamepad} from '../../shared/hooks/useWorldGamepad';
-import {addOnce,campaignActivities,campaignKey,courtyardGates,decodeCampaign,encodeCampaign,readCampaign,type JourneyLog} from '../../game/sanctuary-campaign';
+import {CAMPAIGN_CHANGED,addOnce,campaignActivities,campaignKey,courtyardGates,joinJourney,decodeCampaign,encodeCampaign,readCampaign,type JourneyLog} from '../../game/sanctuary-campaign';
 import {activityForGate,activitiesAtGate,gateForActivity,gateTitles,journeyChapters,fieldNoteTopics,JOURNEY_CHAPTERS} from '../../game/game-start';
 import {JourneyPanel,FieldNotes,ProgressLedger,CommunityBoard,ContributionBoard} from '../../game/JourneyPanel';
 import {readLibrary} from '../../shared/world-library';
@@ -70,7 +70,10 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  useEffect(()=>{const g=world.myGesture;if(!g)return;setWorldAction(g.name);const timer=window.setTimeout(()=>setWorldAction('Idle'),GESTURE_MS);return()=>window.clearTimeout(timer)},[world.myGesture]);
  useEffect(()=>{if(selected&&!peers.some(p=>p.id===selected))setSelected(null)},[selected,peers]);
  useEffect(()=>{setSelected(null)},[room,session?.user.id,shared,online]);
- const [journey,setJourney]=useState<JourneyLog>(initialCampaign.journey);const campaign={garden,activities:progress,journey};const [createdWorld]=useState(()=>sanctuary&&readLibrary(session?.user.id??'preview').length>0);const journeyContext={createdWorld};const [orchardDone]=useState(()=>sanctuary&&orchardComplete(session?.user.id??'guest'));
+ const [journey,setJourney]=useState<JourneyLog>(initialCampaign.journey);const campaign={garden,activities:progress,journey};const [createdWorld,setCreatedWorld]=useState(()=>sanctuary&&readLibrary(session?.user.id??'preview').length>0);const journeyContext={createdWorld};const [orchardDone,setOrchardDone]=useState(()=>sanctuary&&orchardComplete(session?.user.id??'guest'));
+ // The world stays open behind every page: take in what those pages saved, or the next save here would undo it.
+ useEffect(()=>{if(!saveKey)return;const join=()=>setJourney(j=>joinJourney(j,readCampaign(saveKey).journey));window.addEventListener(CAMPAIGN_CHANGED,join);return()=>window.removeEventListener(CAMPAIGN_CHANGED,join)},[saveKey]);
+ useEffect(()=>{if(!sanctuary||asleep||keysOff)return;setCreatedWorld(readLibrary(session?.user.id??'preview').length>0);setOrchardDone(orchardComplete(session?.user.id??'guest'))},[sanctuary,asleep,keysOff,session?.user.id]);
  const [feedback,setFeedback]=useState(''),[board,setBoard]=useState<'community'|'contribution'>('community');
  const mark=(flag:'moved'|'camera'|'interacted'|'social'|'contribution')=>{if(sanctuary)setJourney(j=>j[flag]?j:({...j,[flag]:true} as JourneyLog))};
  useEffect(()=>{if(!feedback)return;const t=window.setTimeout(()=>setFeedback(''),4500);return()=>window.clearTimeout(t)},[feedback]);

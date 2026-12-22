@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vitest';
-import {campaignKey, decodeCampaign, encodeCampaign, galleryWorlds, readCampaign} from '../src/game/sanctuary-campaign';
+import {campaignKey, decodeCampaign, encodeCampaign, emptyJourney, galleryWorlds, joinJourney, readCampaign} from '../src/game/sanctuary-campaign';
 import {markExploration} from '../src/game/journey-marks';
 import gallery from '../src/worlds/seven-worlds/data/seven-worlds.v1.json';
 
@@ -44,5 +44,11 @@ describe('journey chapter 3: exploration', () => {
   it('drops tampered values when a saved campaign is read', () => {
     const c = decodeCampaign(JSON.stringify({journey: {worlds: ['future-earth', 'x', 7], blackMountain: 'yes', residence: true}}));
     expect(c.journey).toMatchObject({worlds: ['future-earth'], blackMountain: false, residence: true});
+  });
+  it('lets the open world take in what other pages saved without losing its own steps', () => {
+    const mine = {...emptyJourney(), moved: true, gates: ['water-temple'], districts: ['market']};
+    const page = {...emptyJourney(), blackMountain: true, districts: ['orchard', 'market'], worlds: ['future-earth']};
+    expect(joinJourney(mine, page)).toMatchObject({moved: true, blackMountain: true, gates: ['water-temple'], districts: ['market', 'orchard'], worlds: ['future-earth']});
+    expect(joinJourney(mine, {...emptyJourney(), moved: true})).toBe(mine);
   });
 });

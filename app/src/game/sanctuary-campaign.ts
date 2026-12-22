@@ -94,10 +94,22 @@ export function readCampaign(key: string): Campaign {
 export function updateCampaign(key: string, change: (c: Campaign) => Campaign): boolean {
   try {
     localStorage.setItem(key, encodeCampaign(change(decodeCampaign(localStorage.getItem(key)))));
-    return true;
   } catch {
     return false;
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(CAMPAIGN_CHANGED));
+  return true;
+}
+
+/** Sent when a page saves progress. The world stays open behind the pages, so it must take that progress in before it saves again. */
+export const CAMPAIGN_CHANGED = 'lemuria:campaign-changed';
+
+/** Everything either copy has discovered. Returns `mine` itself when the other adds nothing. */
+export function joinJourney(mine: JourneyLog, other: JourneyLog): JourneyLog {
+  const joined = { ...mine };
+  for (const f of flags) joined[f] = mine[f] || other[f];
+  for (const l of ['gates', 'districts', 'worlds'] as const) joined[l] = other[l].reduce((all, id) => addOnce(all, id), mine[l]);
+  return (Object.keys(joined) as (keyof JourneyLog)[]).every(k => joined[k] === mine[k]) ? mine : joined;
 }
 
 /** Add an id to a journey list once. */
