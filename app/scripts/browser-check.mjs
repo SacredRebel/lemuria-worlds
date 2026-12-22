@@ -1198,7 +1198,8 @@ try {
         await click(page, panel(page).getByRole('button', {name: 'People', exact: true}));
       }
       const [a, b] = pages;
-      const invite = async () => {
+      let sentAt = 0;
+      const invite = async (notBefore = 0) => {
         // Receiving an invite requires the sender to exist in the recipient's nearby roster.
         // Wait for both connected views and for the previous call's cleanup, not just A's button.
         for (const page of [b, a]) {
@@ -1209,21 +1210,24 @@ try {
           await panel(page).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}).waitFor({timeout: 30000});
         }
         await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
+        sentAt = Date.now();
         await status(a, 'Invitation sent; waiting for consent');
         await b.bringToFront();
         await status(b, 'Voice invitation');
+        await b.waitForTimeout(Math.max(0, notBefore - (Date.now() - sentAt)));
         await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'}));
       };
       // 1. Consent on both ends, connect, mute/unmute, end.
       voiceStep = '1 consent, connect, mute, end';
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
       assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
-      const invitedAt = Date.now();
-      await invite();
+      // The yes gives the inviter 30 s more. Not before 6 s, so that the press below is past the invitation's own
+      // 30 s and still well inside the inviter's. After an instant yes, the inviter's time ended before the press.
+      await invite(6000);
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'inviter has not consented to mic yet');
       // The invitation itself lapses after 30 s, but an accepted one must not: the inviter still has to press the button.
       await status(a, /^Peer accepted/);
-      await a.waitForTimeout(Math.max(0, 33000 - (Date.now() - invitedAt)));
+      await a.waitForTimeout(Math.max(0, 31000 - (Date.now() - sentAt)));
       await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
       await status(a, 'Voice connected'); await status(b, 'Voice connected');
       assert.ok((await tracks(a)).some(t => t.state === 'live') && (await tracks(b)).some(t => t.state === 'live'), 'live microphone tracks');
