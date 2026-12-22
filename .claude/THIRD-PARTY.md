@@ -22,3 +22,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Third-party notice: working skills (22 December 2026)
+
+Instructions only: no hooks, scripts, settings, MCP servers or downloads were copied. AGENTS.md wins over all of them.
+
+| Skills | Source, version and commit | Licence | Changes |
+|---|---|---|---|
+| `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt` | https://github.com/DietrichGebert/ponytail 5.4.0 @ `c018488` | MIT, Copyright (c) 2026 DietrichGebert (text above) | AGENTS.md requirements are never cut; hooks, status band and the PR-posting skill left out |
+| `humanizer` | https://github.com/blader/humanizer 5.0.2 @ `772ddef` | MIT, Copyright (c) 2025 Siqi Chen (text above) | Truth labels protected; never adds facts |
+| `impeccable` | https://github.com/pbakaus/impeccable 4.13.20 @ `e5dff61` | Apache-2.0, Paul Bakaus (`skills/impeccable/LICENSE`) | New short SKILL.md; 8 of its playbooks, with steps that need its downloaded program removed or pointed at `app/scripts` |

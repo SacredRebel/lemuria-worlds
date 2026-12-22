@@ -80,6 +80,7 @@ Write down for the record: both devices, browsers and networks, whether each hea
 |---|---|
 | `scripts/live/journey-check.mjs` | Two signed-in browsers, the whole journey above, with test tones instead of voices |
 | `scripts/live/more-check.mjs` | 390 px touch, relay only, guided tour, all five activities, second device |
+| `scripts/live/skysea-live-check.mjs` | Two people go through a tide door, answer one Skysea call together, and come back |
 | `scripts/live/load-check.mjs` | 2 to 50 simulated players |
 
 A test tone proves that sound travels. It does not replace two people hearing each other.

@@ -24,3 +24,4 @@ app/test-results/
 dist-account/
 dist-live/
 *.tsbuildinfo
+dist-skysea/
