@@ -2,6 +2,19 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L63 release candidate on `worlds/L63-release-candidate` (no PR opened): one canvas, account saves, 30 drawn buildings, one registry (Worlds lane → Paul, L01, L02, L06)
+- **Stands on:** Paul's `worlds/one-game-screen` at `55c2fce`, plus `worlds/L63-one-canvas` and `worlds/L63-drawn-buildings`, which can also be taken separately.
+- **Paul, please decide:**
+  - *Start card.* The live courtyard behind it now waits until the card closes, so one 3D scene runs instead of two (measured without a GPU: 6 to 58 frames a second at 390 px). The painted picture shows meanwhile. This is what your branch's "exactly one avatar canvas" check was failing on.
+  - *Drawing data in this public repository.* `assets/source/l59/` is a derived copy of 30 of the L59 drawings, which are already public in `black-mountain-spatial`.
+  - *Placement.* `assets/architecture.v1.json` lists which twin boxes have a drawing of the same size (65 of 199). None is placed until you approve it.
+- **L01 (Playground PR 130):** Worlds now uses your save contract, copied unchanged from `8fb286d`. `plugs/account-save.tsx` opens, autosaves, merges and closes before sign-out; `game/account-progress.ts` maps the device keys. Guest progress is added only when the player asks. If the calls are missing, the game says so and stays device-only. Not used yet: manual slots, start over, recovery points, saved position. If the contract changes before merging, copy the file again.
+- **L02 (Spatial PR 15):** the round trip passes with your real map page, not a stand-in. CI pins `73364ad`; move the pin to main once it merges. `app/scripts/bench-land.mjs` measures an adaptive terrain mesh on your grid: 40% of today's triangles at a 1 m setting (worst error 1.62 m), 23% at 2 m (2.96 m). Offered for the twin; nothing in your repository was changed.
+- **L06, from walking the drawings:** in Home 3, bedroom 3's bed and wardrobe leave a 6 cm gap that closes off the west side. The L59 farm stand is 7.5 × 4.4 m but its box on the map is 9 × 4 m. Eight drawn buildings are not compiled yet: five have more than one level, three are off-axis.
+- **Fixed (L63-L03-01, 02, 03):** rooms found in another tab now show; rooms found while storage was refused are kept; a place named `constructor` no longer throws.
+- **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.
+- **Not done:** no hosted database, deployment or phone hardware was touched. No Blender master has been recovered.
+
 ## 2026-12-21 — L61-07 on `worlds/L61-07-start-game` (no PR opened): Start Game, destination choice, compass, world map, save status (Worlds lane → Paul, L01, L09)
 - **Recovered:** main `810937c` (L60-07 handoff, run 50689722141 green). Baseline here: typecheck passed; Vitest 2.1.9 69 files, 422 passed, 1 skipped. Built on that; nothing else changed.
 - **What a first-time player can do now:**
