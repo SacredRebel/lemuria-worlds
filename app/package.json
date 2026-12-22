@@ -18,6 +18,7 @@
     "assets": "node scripts/assets/build-all.mjs",
     "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
     "assets:audit": "node scripts/assets/audit-assets.mjs",
+    "check:walker": "node scripts/walker-check.mjs",
     "check:gesture": "node scripts/gesture-check.mjs",
     "check:browser": "node scripts/browser-check.mjs",
     "accept:online": "node scripts/online-acceptance.mjs",

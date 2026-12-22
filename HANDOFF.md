@@ -5,6 +5,13 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 ## 2026-12-22 — Wave fix and the red checks on `main`, on `worlds/L67-wave-gesture` (no PR opened) (Worlds lane → Paul, Mark, Lane 4)
 - **Sanctuary, Wave and heart greeting:** both ran on a 2.6 s timer started by the button. On a slow device that timer could run out before one frame was drawn, so the gesture never showed. This is the "desktop village failed … `restStep: wave`" that kept `production` and sometimes `ci` red. The time now counts from the first drawn frame (`app/src/worlds/sanctuary/shown-gesture.ts`), and pressing again half way starts a new full gesture. Check: `node scripts/gesture-check.mjs` in `app/`.
 - **`ecctrl` is pinned to exactly `1.0.92`:** all three jobs on `c1025cb` stopped at `npm install --no-save … vitest playwright`. That step ignores the lockfile, so `^1.0.92` picked 1.0.97, which needs React Three Fiber 9; this app uses 8. Please keep the pin until the app moves to 9.
+- **Living Earth's kit walker (Lane 4, please keep these when you merge):**
+  - *Slow devices:* ecctrl is right at 20 fps and up, slow at 15, creeping at 12, and cannot sprint or jump at 8. Below about 18 fps Mark's land walk now carries the body, and physics takes over again at 22 fps and up (`kit/steady.ts`). Physics also has to prove itself for 1.5 s at the start.
+  - *Player stuck at the start:* ecctrl fills its ref only on a second render. When nothing caused one, the walker never started. It now asks until it has the body.
+  - *Film and photo camera:* `KitPlay` had dropped directed shots, the photo lens and the `?film=1` hook. They are back, as in `Play.tsx`.
+  - *Body change:* `HumanModel` could play the previous body's kit moves on an emptied mixer and throw (`_cacheIndex`). Kit moves now belong to one body.
+  - *Touch:* ecctrl's unused camera no longer listens on the canvas.
+  - *Checks:* `npm run check:walker` tests chosen frame rates and gives the same result on any machine. `living-earth-check.mjs` and `live/journey-check.mjs` now use the new keys and views.
 
 ## 2026-12-21 — Brief 161 on `worlds/game-kits` (no PR opened): the walker, camera and moves now come from ready-made kits (Lane 4 → Paul, Mark, architect)
 - **In one line:** swapped the home-made walker for ecctrl + Rapier + the RPM clips; same save format.
