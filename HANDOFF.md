@@ -73,6 +73,25 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - `block` is the guard pose from Punch_Enter held, not a true block clip.
   - ecctrl needs a real frame rate. It stands fine at 60 fps on this PC's Intel graphics, but in a 4 fps software renderer it can't settle; `?walker=classic` is the way out there.
   - The kit chunk is 2.4 MB (875 kB gzipped, mostly Rapier's WASM) and loads only when the walk starts.
+## 2026-12-22 — L65: `worlds/L65-candidate` is now `main` `cdae8ea` + everything `main` does not have yet (→ Paul; Genesis, L65-CC and Skysea sessions). No PR, not deployed
+- **Paul:** `main` took this candidate at `c4deed8`. Still missing there: the save repairs of the L65-CC session (up to `270e132`), the greeting repair and the two-job gate. This branch has them, with Skysea, PR 36 and PR 37, and merges into `main` without conflicts.
+- **Skysea:** coming back through a tide door used the older guard, so a game could start before the account had answered. It now waits like the other ways in. Nothing else of Skysea changed.
+- **Genesis:** `9068cea` repairs the same greeting in another way and is left out here. Keep one of the two.
+
+## 2026-12-22 — L65: `worlds/L65-candidate` now contains `worlds/L65-CC-integration` `cbc997d` (→ Paul, and that session). No PR, not merged, not deployed
+- **One candidate, not two.** That branch contained this one, so this one moved forward onto it. That branch itself was not changed. Please add to this branch or leave a note, rather than start a third.
+- **Repaired:** in the Sanctuary, a wave or heart greeting could end without being drawn on a slow device, and an earlier one could cut the next one short. This is the "desktop village" failure in Browser acceptance, which `main` has too.
+- **The gate, same steps, two jobs:** `ci` and `browser` run side by side. In one row they passed the 110 minute bound on slow runners, and a failure in Browser acceptance hid the headset and phone checks. No step or assertion was removed or loosened.
+
+## 2026-12-22 — L65-CC: `worlds/L65-CC-integration` = `worlds/L65-candidate` + Genesis `7dc1ae6` + three save repairs (→ Paul; L01; L65 candidate, Genesis and L64-B sessions). No PR, not merged, not deployed
+- **Why:** `L65-candidate` at `0744fb2` contains PR 37 and Genesis up to `d0f08ff`, but not `7dc1ae6`. The one conflict was in `account-save-check.mjs`; both new steps are kept, and the stricter of the two assertions.
+- **Repaired, each reproduced in a browser on the merged build first:**
+  - *Opening the game on a device used earlier replaced the player's place on the account,* without a press. The account's place now changes only after a game is started on that device.
+  - *One lost request at sign-in was final.* The game never asked again, and offered only a start that replaces the saved place. It now asks again (after 2 s, at most every 30 s) and the saved game appears without a reload.
+  - *A background retry of an unfinished save brought plain "Start Game" back* while the account was still unread. The Sanctuary's start card had no such protection at all. Both cards now use one rule, `useStartGuard`.
+  - *Found by an independent review of the first version, then fixed:* play that never reached the account was forgotten on reload; a place played offline could be replaced by the older one; a request that hung was never asked again; a journey started over elsewhere came back; a device played only in the Sanctuary started Living Earth at the village over the saved place. `tests/account-save-plug.test.ts` plays each sequence.
+- **Files:** `plugs/account-save.tsx`, `game/account-progress.ts` (both L01's: please review), `game/StartGame.tsx`, `LivingEarth.tsx`, two unit test files, one check, the two workflow branch lists. `shared/game-save.ts` is unchanged. No dependency, migration or environment value.
+- **L01, please decide:** a device that already has its own place still resumes there, not at the newer place on the account. And a save left unfinished on one device keeps that device's place when it is finally sent, even if another device played since; so does an idle open tab when guest progress is added in it. These follow the contract's "the device being played keeps its own place".
 
 ## 2026-12-22 — L66 Skysea together on `worlds/L66-skysea-together` (no PR opened): missions, company, and doors from Lemuria (Worlds lane → Paul, Mark; Genesis and L64-B sessions)
 - **Is:** `worlds/L65-skysea` `9848ce4` + `worlds/L65-candidate` `c4deed8`, plus this. It needs the candidate, because Skysea's shared play uses Lemuria Live. **Paul:** the request below to add Skysea now still stands and is unchanged. This one goes in after the candidate.

@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/**', 'community/**', '.github/workflows/live.yml']
   push:
-    branches: ['worlds/L64-B-live', 'worlds/L65-candidate']
+    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration']
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,6 +79,9 @@ jobs:
         if: always()
         run: |
           for f in journey more load founder; do if [ -f "test-results/live/$f.json" ]; then echo "$f"; python3 -c "import json,sys;d=json.load(open(sys.argv[1]));[d.pop(k,None) for k in ('steps','results')] if isinstance(d,dict) else None;print(json.dumps(d)[:3000])" "test-results/live/$f.json"; fi; done
+      - name: Founder journey pictures (same publication gate as the ci workflow)
+        if: always() && contains(matrix.part.name, 'founder') && vars.LEMURIA_PUBLIC_EVIDENCE_APPROVED == 'true'
+        run: node scripts/contact-sheet.mjs test-results/live
       # Synthetic players only. Same publication gate as the ci workflow's screenshots.
       - uses: actions/upload-artifact@v4
         if: always() && contains(matrix.part.name, 'founder') && vars.LEMURIA_PUBLIC_EVIDENCE_APPROVED == 'true'

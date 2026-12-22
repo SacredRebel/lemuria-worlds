@@ -10,6 +10,8 @@ import {legacyStewardshipKey, stewardshipKey} from '../worlds/sanctuary/stewards
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 /** The last account revision this device's copy came from, so a journey started over elsewhere is not brought back. */
 export const seenKey = (scope: string) => 'lemuria:account-seen:v1:' + scope;
+/** What had been played here when the account last agreed with this device. */
+export const markKey = (scope: string) => 'lemuria:account-mark:v1:' + scope;
 const same = (a: unknown, b: unknown) => stable(a) === stable(b);
 const stable = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
@@ -29,6 +31,16 @@ export function deviceSave(store: Store, scope: string): GameSave {
   return d === 'living-earth' ? {...save, world: EARTH_WORLD, ...place} : save;
 }
 
+/** Changes when a game is started here or the player stands somewhere else here; not when progress arrives. */
+export function playMark(store: Store, scope: string): string {
+  const start = readStart(store, scope);
+  return stable([start, start?.destination === 'living-earth' ? placeOf(store, scope) : null]);
+}
+/** One form for equal saves, whatever order the database prints their keys in. */
+export const saveKey = (s: GameSave) => stable(s);
+/** The account's place, kept with this device's progress: opening the game on another device is not playing there. */
+export const keepPlace = (here: GameSave, account: GameSave): GameSave => ({...account, progress: here.progress});
+
 /** Add progress to the device's copy. Only ever adds; returns whether anything changed. */
 export function addToDevice(store: Store, scope: string, add: Progress): boolean {
   const mine = deviceProgress(store, scope), all = mergeProgress(mine, add);
@@ -43,11 +55,12 @@ export function addToDevice(store: Store, scope: string, add: Progress): boolean
   store.setItem(stewardshipKey(scope), String(stewardship));
   return true;
 }
-/** A device that has never started here resumes at the account's last destination. */
+/** A device that has never started here resumes at the account's last destination; one that never stood in Living Earth
+ * takes the account's place there, wherever else it was played. */
 export function adoptStart(store: Store, scope: string, save: GameSave, savedAt: string) {
-  if (readStart(store, scope) || !isDestination(save.destination)) return false;
   const earth = save.world === EARTH_WORLD;
-  if (earth && save.position && save.orientation) adoptPlace(store, scope, {position: save.position, orientation: save.orientation});
+  const stood = earth && save.position && save.orientation ? adoptPlace(store, scope, {position: save.position, orientation: save.orientation}) : false;
+  if (readStart(store, scope) || !isDestination(save.destination)) return stood;
   store.setItem(startKey(scope), JSON.stringify({destination: earth ? 'living-earth' : save.destination, at: new Date(savedAt).toISOString()}));
   return true;
 }

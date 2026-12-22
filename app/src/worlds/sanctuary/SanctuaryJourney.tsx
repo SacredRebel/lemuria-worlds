@@ -124,6 +124,8 @@ function Journey({m}:{m:SanctuaryManifest}){
  const pad=useRef<{x:number;z:number;since:number;until?:number}|null>(null),runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
  const [pose,setPose]=useState<SeatAction|'Wave'|'HeartGreeting'|null>(null);
+ // A new greeting cancels one still waiting to be drawn; how long it lasts is the effect below.
+ const endGesture=useRef<()=>void>(()=>{});useEffect(()=>()=>endGesture.current(),[]);
  // Only a position set from outside the loop (teleport, return, rest) resets the walker. On slow frames this effect
  // runs late, after the loop has committed a newer position; treating that as a teleport rolled the walk back.
  useEffect(()=>{if(p!==committed.current&&!walked.current.has(p)){loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p]);
@@ -196,7 +198,7 @@ function Journey({m}:{m:SanctuaryManifest}){
   navigate('/worlds/village?from=sanctuary');
  };
  const restAt=(s:NonNullable<typeof seat>)=>{if(isWorldInputPaused())return;loco.current=restingLocomotion({x:s.x,z:s.z});committed.current={x:s.x,z:s.z};setP({x:s.x,z:s.z});setPose(s.action)};
- const gesture=(g:'Wave'|'HeartGreeting')=>{if(socialActive)world.gesture(g);setPose(null);window.setTimeout(()=>setPose(g),0)};
+ const gesture=(g:'Wave'|'HeartGreeting')=>{if(socialActive)world.gesture(g);setPose(null);endGesture.current();const t=window.setTimeout(()=>setPose(g),0);endGesture.current=()=>window.clearTimeout(t)};
  // A gesture lasts 2.6 s from when it is first drawn: counted from the tap, a slow device could end it unseen. 15 s at most.
  useEffect(()=>{if(pose!=='Wave'&&pose!=='HeartGreeting')return;const asked=performance.now();let drawn=0;
   const timer=window.setInterval(()=>{const now=performance.now(),clip=sceneHost.current?.querySelector('canvas')?.dataset.renderedClip;if(!drawn&&(clip===undefined||clip===pose))drawn=now;if((drawn&&now-drawn>=2600)||now-asked>=15000)setPose(v=>v===pose?null:v)},100);

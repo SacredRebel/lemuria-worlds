@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {addToDevice, adoptStart, clearDevice, deviceProgress, deviceSave, isEmpty} from '../src/game/account-progress';
+import {addToDevice, adoptStart, clearDevice, deviceProgress, deviceSave, isEmpty, keepPlace, playMark, saveKey} from '../src/game/account-progress';
 import {campaignKey, encodeCampaign, decodeCampaign} from '../src/game/sanctuary-campaign';
 import {placeProgressKey} from '../src/game/place-interactions';
 import {readStart, writeStart} from '../src/game/start-game';
@@ -32,6 +32,18 @@ describe('device progress and the account save', () => {
   it('takes the account\'s destination only on a device that has not started', () => {
     const s = memory(), save: GameSave = {...deviceSave(s, A), destination: 'residences'}, at = '2026-12-22T00:00:00+00:00';
     expect(adoptStart(s, A, save, at)).toBe(true); expect(readStart(s, A)?.destination).toBe('residences'); expect(adoptStart(s, A, {...save, destination: 'village'}, at)).toBe(false);
+  });
+  it('counts starting a game here as playing here, and progress arriving from the account as not', () => {
+    const s = memory(); writeStart(s, A, 'sanctuary', new Date('2026-12-01T00:00:00Z')); const before = playMark(s, A);
+    const more = emptyProgress(); more.journey.camera = true; more.garden.south = 1; addToDevice(s, A, more); expect(playMark(s, A)).toBe(before);
+    writeStart(s, A, 'sanctuary', new Date('2026-12-02T00:00:00Z')); expect(playMark(s, A)).not.toBe(before);
+  });
+  it('keeps the account\'s place with this device\'s progress, and knows equal saves whatever their key order', () => {
+    const s = memory(); s.setItem(campaignKey(A), played()); writeStart(s, A, 'sanctuary');
+    const account: GameSave = {...deviceSave(memory(), A), destination: 'black-mountain', world: 'living-earth', position: {x: 580, y: 0, z: -68}, orientation: {heading: 90, pitch: 0}};
+    const kept = keepPlace(deviceSave(s, A), account);
+    expect(parseSave(kept)).toEqual(kept); expect(kept.position).toEqual({x: 580, y: 0, z: -68}); expect(kept.world).toBe('living-earth'); expect(kept.progress.garden.north).toBe(2);
+    expect(saveKey(Object.fromEntries(Object.entries(kept).reverse()) as unknown as GameSave)).toBe(saveKey(kept)); expect(saveKey(account)).not.toBe(saveKey(kept));
   });
   it('carries a journey from one device to another through the account', async () => {
     let row: SavedGame | null = null;

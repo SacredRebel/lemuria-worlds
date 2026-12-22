@@ -38,16 +38,24 @@ const account = (uid) => async (route) => {
 };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-async function device(tag, uid, viewport, touch = false, path = null, freeze = 0) {
+async function device(tag, uid, viewport, touch = false, path = null, freeze = 0, held = {}) {
   const c = await browser.newContext({viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1}), exp = Math.floor(Date.now() / 1000) + 86400;
   await c.route(/^https:\/\/fonts\./, (r) => r.fulfill({contentType: 'text/css', body: ''})); await c.route('http://localhost:54321/**', account(uid));
   const user = {id: uid, aud: 'authenticated', role: 'authenticated', email: 'traveler@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z'};
-  await c.addInitScript(([s]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('sb-localhost-auth-token', s); } }, [JSON.stringify({access_token: b64({alg: 'HS256'}) + '.' + b64({sub: uid, exp, role: 'authenticated'}) + '.x', refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user})]);
+  await c.addInitScript(([s, held]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(held)) localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('sb-localhost-auth-token', s); } }, [JSON.stringify({access_token: b64({alg: 'HS256'}) + '.' + b64({sub: uid, exp, role: 'authenticated'}) + '.x', refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user}), held]);
   const page = await c.newPage(); page.on('pageerror', (e) => errors.push(tag + ': ' + e.message));
-  if (path) { await page.addInitScript((ms) => { window.__offered = []; let frozen = !ms; new MutationObserver(() => { const b = document.querySelector('.earth-main'); if (b && !frozen) { frozen = true; setTimeout(() => { const end = performance.now() + ms; while (performance.now() < end); window.__froze = true; }, 0); } if (b && !b.disabled && window.__offered.at(-1) !== b.textContent) window.__offered.push(b.textContent); }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true}); }, freeze); await page.goto(base + path, {waitUntil: 'domcontentloaded'}); return {page, c}; }
+  if (path) { await page.addInitScript((ms) => { window.__offered = []; let frozen = !ms; new MutationObserver(() => { const b = document.querySelector('.earth-main'); if (b) window.__cardAt ??= performance.now(); if (b && !frozen) { frozen = true; setTimeout(() => { const end = performance.now() + ms; while (performance.now() < end); window.__froze = true; }, 0); } if (b && !b.disabled && window.__offered.at(-1) !== b.textContent) { window.__offered.push(b.textContent); if (/anyway/.test(b.textContent)) window.__blindAt ??= performance.now(); } }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true}); }, freeze); await page.goto(base + path, {waitUntil: 'domcontentloaded'}); return {page, c}; }
   await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'}); await page.getByRole('region', {name: 'Start Game'}).waitFor({timeout: 60000});
   return {page, c, state: (s) => page.waitForFunction((v) => document.querySelector('[data-testid=account-save]')?.dataset.state === v, s, {timeout: 30000}), journey: (id) => page.evaluate((k) => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:' + k))?.journey ?? null, id)};
 }
+// What the start button offered. Plain 'Start Game' never. The start that warns only if the account truly was late: ten
+// seconds after the card appeared, with the answer not yet in the page. An answer that was there and unread is a fault.
+const offeredFairly = async (page) => {
+  const o = await page.evaluate(() => ({labels: window.__offered, card: window.__cardAt, blind: window.__blindAt ?? null, answered: performance.getEntriesByType('resource').filter((e) => e.name.includes('/rpc/lemuria_resume_v1') && e.responseEnd > 0).map((e) => e.responseEnd).sort((a, b) => a - b).at(0) ?? null}));
+  const why = 'offered: ' + o.labels.join(', ') + '; card at ' + Math.round(o.card) + ' ms, warned start at ' + (o.blind === null ? 'never' : Math.round(o.blind) + ' ms') + ', account answered at ' + (o.answered === null ? 'unknown' : Math.round(o.answered) + ' ms');
+  assert.ok(!o.labels.includes('Start Game') && o.labels.at(-1) === 'Continue Game', why);
+  if (o.blind !== null) { assert.ok(o.answered !== null && o.answered > o.blind && o.blind - o.card >= 9000, why); console.log('note: the account took longer than the start card waits. ' + why); }
+};
 const step = async (name, fn) => { try { await fn(); steps.push(name); } catch (e) { errors.push(name + ': ' + String(e.message ?? e).split('\n')[0]); throw e; } };
 try {
   let pc;
@@ -71,8 +79,7 @@ try {
     const before = rows[A]; rows[A] = {...before, revision: before.revision + 1, save: {...before.save, destination: 'black-mountain', world: 'living-earth', position: {x: 580, y: 0, z: -68}, orientation: {heading: 90, pitch: 0}}}; slow = 1500;
     const d = await device('living earth', A, {width: 1024, height: 600}, false, '/worlds/living-earth'), go = d.page.getByRole('button', {name: 'Continue Game', exact: true});
     await d.page.locator('.earth-start').waitFor({timeout: 60000 * patience}); await go.waitFor({timeout: 30000 * patience}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + (await d.page.locator('.earth-start').innerText().catch(() => 'nothing')).replace(/\s+/g, ' ').slice(-600)); });
-    // On a very slow device the 10 s limit can pass first; what opens then says what it does, and is not the start button.
-    const offered = await d.page.evaluate(() => window.__offered); assert.ok(!offered.includes('Start Game') && offered.at(-1) === 'Continue Game', 'a plain new game was offered while the account answered: ' + offered.join(', ')); await go.click({timeout: 30000 * patience});
+    await offeredFairly(d.page); await go.click({timeout: 30000 * patience});
     await d.page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience}); const s = await d.page.evaluate(() => window.__livingEarth);
     assert.ok(Math.hypot(s.x - 580, s.z + 68) < 6, 'stands at ' + s.x + ', ' + s.z); await d.page.keyboard.press('Escape'); await d.page.waitForTimeout(12000);
     assert.equal(new URL(d.page.url()).pathname, '/worlds/living-earth', 'Escape stays in the game'); const p = rows[A].save.position; assert.ok(p && Math.hypot(p.x - 580, p.z + 68) < 8, 'the account keeps the place: ' + JSON.stringify(p));
@@ -83,12 +90,29 @@ try {
   await step('Living Earth: a device that freezes while the account answers still offers the saved game only', async () => {
     slow = 1500; const d = await device('frozen', A, {width: 1024, height: 600}, false, '/worlds/living-earth', 10600);
     await d.page.waitForFunction(() => window.__froze, null, {timeout: 90000 * patience}); await d.page.getByRole('button', {name: 'Continue Game', exact: true}).waitFor({timeout: 30000 * patience});
-    const offered = await d.page.evaluate(() => window.__offered); assert.deepEqual(offered, ['Continue Game'], 'offered: ' + offered.join(', ')); await d.c.close(); slow = 0;
+    await offeredFairly(d.page); await d.c.close(); slow = 0;
   });
   await step('Living Earth: an account out of reach is said plainly before a start that would replace its place', async () => {
     down = true; const d = await device('out of reach', A, {width: 390, height: 844}, true, '/worlds/living-earth');
     await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.getByText('that becomes your saved place').waitFor();
-    assert.ok(!(await d.page.evaluate(() => window.__offered)).includes('Start Game'), 'the plain start button never opened'); await d.c.close(); down = false;
+    assert.ok(!(await d.page.evaluate(() => window.__offered)).includes('Start Game'), 'the plain start button never opened');
+    // The account comes back while the card is open: the saved game must arrive without a reload.
+    down = false; await d.page.getByRole('button', {name: 'Continue Game', exact: true}).waitFor({timeout: 45000 * patience}); assert.equal(rows[A].save.world, 'living-earth'); await d.c.close();
+  });
+  await step('an unfinished earlier save retried in the background never brings the plain start button back', async () => {
+    down = true; const {position, orientation, world, ...rest} = rows[A].save, save = {...rest, destination: 'sanctuary', world: null, position: null, orientation: null};
+    const d = await device('unfinished', A, {width: 390, height: 844}, true, '/worlds/living-earth', 0, {['lemuria:game-sync:v1:' + A]: {draft: null, write: {id: B, expected: 0, save}, revision: 0}});
+    await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.waitForTimeout(12000);
+    assert.deepEqual(await d.page.evaluate(() => window.__offered), ['Start at the village anyway']); await d.c.close(); down = false;
+  });
+  // L65: only looking at the game on a device used earlier replaced the player's place on the account.
+  await step('an older device that is opened but not played leaves the place on the account alone', async () => {
+    const was = rows[A].save, d = await device('older', A, {width: 390, height: 844}, true, null, 0, {['lemuria:start:v1:' + A]: {destination: 'sanctuary', at: '2026-12-01T00:00:00.000Z'}});
+    await d.state('saved'); await d.page.waitForTimeout(12000); assert.deepEqual([rows[A].save.world, rows[A].save.position], [was.world, was.position]);
+    // Starting there is playing there: now the account follows this device. Without a graphics card, building the world can hold the page for 20 s first.
+    await d.page.getByText('Having trouble? Use a simple character').click(); await d.page.getByRole('button', {name: 'Use lightweight character'}).click();
+    await d.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).click(); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
+    assert.equal(rows[A].save.destination, 'sanctuary'); assert.equal(rows[A].save.progress.journey.moved, true); await d.c.close();
   });
   await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
   await step('without the save calls the game stays device-only and says so', async () => { installed = false; const old = await device('old server', B, {width: 390, height: 844}, true); await old.state('unavailable'); await old.page.getByText('account saves are not switched on yet').waitFor(); await old.c.close(); });

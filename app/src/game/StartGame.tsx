@@ -10,14 +10,14 @@ import {DESTINATIONS,ago,destination,readStart,resumeLine,suggestedDestination,w
 import {TWIN_MAP_URL} from './twin-transition';
 import type {Campaign} from './sanctuary-campaign';
 import type {JourneyContext} from './game-start';
-import {accountSaveLine,useAccountSave} from '../plugs/account-save';
+import {accountSaveLine,useAccountSave,useStartGuard} from '../plugs/account-save';
 
 export function StartGame({scope,campaign,context,hasJourney,hasCharacter,disabled,onSanctuary,onChooseCharacter,enterLabel}:{scope:string;campaign:Campaign;context:JourneyContext;hasJourney:boolean;hasCharacter:boolean;disabled:boolean;onSanctuary:()=>void;onChooseCharacter:()=>void;enterLabel:string}){
  const navigate=useNavigate();const account=useAccountSave();const accountLine=accountSaveLine(account.state);
  const [last]=useState(()=>{try{return readStart(localStorage,scope)}catch{return null}});
  const [choice,setChoice]=useState<DestinationId>(()=>suggestedDestination(last));
  const chosen=destination(choice);
- const returning=Boolean(last)||hasJourney;
+ const returning=Boolean(last)||hasJourney;const {waiting,blind}=useStartGuard(returning);
  function start(){
   try{writeStart(localStorage,scope,choice)}catch{/* the start record is an optional device note */}
   if(choice==='sanctuary')onSanctuary();
@@ -31,7 +31,8 @@ export function StartGame({scope,campaign,context,hasJourney,hasCharacter,disabl
   {accountLine&&<p role="status" aria-label="Account save" data-testid="account-save" data-state={account.state} className="text-xs text-[#c9dfd1]">{accountLine}</p>}
   {account.guest&&<p className="flex flex-wrap items-center gap-2 text-sm"><span>This device has a journey you played as a guest.</span><Button variant="outline" className="min-h-11 border-[#e3c689] bg-transparent text-[#f7f0df] hover:bg-white/10" onClick={account.addGuest}>Add it to my account</Button></p>}
   {!hasCharacter&&<p className="flex flex-wrap items-center gap-2 text-sm" data-testid="choose-first"><span>First, choose your character. Then press Start Game.</span><Button variant="outline" className="min-h-11 border-[#e3c689] bg-transparent text-[#f7f0df] hover:bg-white/10" aria-haspopup="dialog" onClick={onChooseCharacter}>Choose your character</Button></p>}
-  <Button className="min-h-11 w-full bg-[#e3c689] text-[#153b35] hover:bg-[#ecd6a2]" disabled={disabled} onClick={start}><Play className="mr-1 h-4 w-4"/>{returning?'Resume Game':'Start Game'}</Button>
+  <Button className="min-h-11 w-full bg-[#e3c689] text-[#153b35] hover:bg-[#ecd6a2]" disabled={disabled||waiting} onClick={start}><Play className="mr-1 h-4 w-4"/>{returning?'Resume Game':blind?'Start a new game anyway':'Start Game'}</Button>
+  {blind&&<p role="status" className="text-sm">Your account has not answered. If you start now, this becomes your saved place.</p>}
   {returning
    ?<p className="text-sm" data-testid="resume-line">{target}{resumeLine(campaign,last,context)}{last?' · last played '+ago(last.at):''}</p>
    :<p className="text-sm" data-testid="first-activity">{target}Goes to {chosen.title}. First activity: {chosen.firstActivity}</p>}
