@@ -38,11 +38,11 @@ const account = (uid) => async (route) => {
 };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-async function device(tag, uid, viewport, touch = false, path = null, freeze = 0) {
+async function device(tag, uid, viewport, touch = false, path = null, freeze = 0, held = {}) {
   const c = await browser.newContext({viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1}), exp = Math.floor(Date.now() / 1000) + 86400;
   await c.route(/^https:\/\/fonts\./, (r) => r.fulfill({contentType: 'text/css', body: ''})); await c.route('http://localhost:54321/**', account(uid));
   const user = {id: uid, aud: 'authenticated', role: 'authenticated', email: 'traveler@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z'};
-  await c.addInitScript(([s]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('sb-localhost-auth-token', s); } }, [JSON.stringify({access_token: b64({alg: 'HS256'}) + '.' + b64({sub: uid, exp, role: 'authenticated'}) + '.x', refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user})]);
+  await c.addInitScript(([s, held]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(held)) localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('sb-localhost-auth-token', s); } }, [JSON.stringify({access_token: b64({alg: 'HS256'}) + '.' + b64({sub: uid, exp, role: 'authenticated'}) + '.x', refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user}), held]);
   const page = await c.newPage(); page.on('pageerror', (e) => errors.push(tag + ': ' + e.message));
   if (path) { await page.addInitScript((ms) => { window.__offered = []; let frozen = !ms; new MutationObserver(() => { const b = document.querySelector('.earth-main'); if (b && !frozen) { frozen = true; setTimeout(() => { const end = performance.now() + ms; while (performance.now() < end); window.__froze = true; }, 0); } if (b && !b.disabled && window.__offered.at(-1) !== b.textContent) window.__offered.push(b.textContent); }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true}); }, freeze); await page.goto(base + path, {waitUntil: 'domcontentloaded'}); return {page, c}; }
   await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'}); await page.getByRole('region', {name: 'Start Game'}).waitFor({timeout: 60000});
@@ -87,7 +87,24 @@ try {
   await step('Living Earth: an account out of reach is said plainly before a start that would replace its place', async () => {
     down = true; const d = await device('out of reach', A, {width: 390, height: 844}, true, '/worlds/living-earth');
     await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.getByText('that becomes your saved place').waitFor();
-    assert.ok(!(await d.page.evaluate(() => window.__offered)).includes('Start Game'), 'the plain start button never opened'); await d.c.close(); down = false;
+    assert.ok(!(await d.page.evaluate(() => window.__offered)).includes('Start Game'), 'the plain start button never opened');
+    // The account comes back while the card is open: the saved game must arrive without a reload.
+    down = false; await d.page.getByRole('button', {name: 'Continue Game', exact: true}).waitFor({timeout: 45000 * patience}); assert.equal(rows[A].save.world, 'living-earth'); await d.c.close();
+  });
+  await step('an unfinished earlier save retried in the background never brings the plain start button back', async () => {
+    down = true; const {position, orientation, world, ...rest} = rows[A].save, save = {...rest, destination: 'sanctuary', world: null, position: null, orientation: null};
+    const d = await device('unfinished', A, {width: 390, height: 844}, true, '/worlds/living-earth', 0, {['lemuria:game-sync:v1:' + A]: {draft: null, write: {id: B, expected: 0, save}, revision: 0}});
+    await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.waitForTimeout(12000);
+    assert.deepEqual(await d.page.evaluate(() => window.__offered), ['Start at the village anyway']); await d.c.close(); down = false;
+  });
+  // L65: only looking at the game on a device used earlier replaced the player's place on the account.
+  await step('an older device that is opened but not played leaves the place on the account alone', async () => {
+    const was = rows[A].save, d = await device('older', A, {width: 390, height: 844}, true, null, 0, {['lemuria:start:v1:' + A]: {destination: 'sanctuary', at: '2026-12-01T00:00:00.000Z'}});
+    await d.state('saved'); await d.page.waitForTimeout(12000); assert.deepEqual([rows[A].save.world, rows[A].save.position], [was.world, was.position]);
+    // Starting there is playing there: now the account follows this device. Without a graphics card, building the world can hold the page for 20 s first.
+    await d.page.getByText('Having trouble? Use a simple character').click(); await d.page.getByRole('button', {name: 'Use lightweight character'}).click();
+    await d.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).click(); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
+    assert.equal(rows[A].save.destination, 'sanctuary'); assert.equal(rows[A].save.progress.journey.moved, true); await d.c.close();
   });
   await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
   await step('without the save calls the game stays device-only and says so', async () => { installed = false; const old = await device('old server', B, {width: 390, height: 844}, true); await old.state('unavailable'); await old.page.getByText('account saves are not switched on yet').waitFor(); await old.c.close(); });

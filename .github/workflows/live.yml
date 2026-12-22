@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/**', 'community/**', '.github/workflows/live.yml']
   push:
-    branches: ['worlds/L64-B-live', 'worlds/L65-candidate']
+    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration']
   workflow_dispatch:
 permissions:
   contents: read

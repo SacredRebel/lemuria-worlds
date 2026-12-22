@@ -23,7 +23,7 @@ import {useWorldInput} from '../../plugs/world-input';
 import {Stick} from '../sanctuary/ExploreRig';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {EarthMap,type Pin} from './EarthMap';
-import {accountSaveLine,useAccountSave} from '../../plugs/account-save';
+import {accountSaveLine,useAccountSave,useStartGuard} from '../../plugs/account-save';
 import {addMarks,dropMarks,marksOf} from './account';
 import {advice,balanced,catchUp,choose,shareIn,workOn,WORKS,type ChoiceId,type Choices,type WorkId} from './civic';
 import {CivicThings} from './CivicThings';
@@ -39,7 +39,6 @@ import {LandView,LIGHT,RICH} from './Land';
 import {Cinema} from './Cinema';
 import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,skill,stepCount,stepDone,THEMES,type Chapter,type Doing} from './missions';
 import {standing,type Solid} from './movement';
-import {afterTicks} from './patience';
 import {Play,type Report,type Sim,type Tuning} from './Play';
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
 import {exportEarth,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
@@ -271,7 +270,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(!live||!playing)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait]}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you')})},[live,playing]);
  const travelNow=useRef(travel);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
- useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(account.state==='opening'&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,account.state,opened.earth]);
+ useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);
  const acting=useRef<string>('idle');acting.current=live?.inside?live.me().act:'idle';
  const meet=liveWorld?.waypoint?.place===EARTH?liveWorld.waypoint:null;
  const jobs=useMemo(()=>liveWorld?ACTIVITIES.flatMap(a=>a.steps.filter(k=>k.place===EARTH&&!liveStepDone(liveWorld,a,k))):[],[liveWorld]);
@@ -294,7 +293,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} opening={account.state==='opening'} unreached={account.state==='offline'} onBegin={begin}/>}
+  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} onBegin={begin}/>}
   {playing&&<>
    {!report.arrived&&<p className="earth-arriving" role="status">{landLate?'The land is slow to arrive. Still trying…':'Arriving…'}</p>}
    {report.arrived&&landLate&&<p className="earth-arriving" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
@@ -389,10 +388,8 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
   <header><h2>{title}</h2><button type="button" aria-label={'Close '+title.toLowerCase()} onClick={close}><X size={20}/></button></header><div>{children}</div></section></div>;
 }
 
-function StartCard({kept,earth,opened,scope,signedIn,brought,opening,unreached,onBegin}:{brought:boolean;opening:boolean;unreached:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
- const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,/* Starting now would replace a place the account may hold, so it is never the plain start button. */blind=!returning&&(unreached||(opening&&late)),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
- // Starting before the account answers would put the village in place of where the player left off.
- useEffect(()=>{if(!opening){setLate(false);return}return afterTicks(10,1000,()=>setLate(true))},[opening]);
+function StartCard({kept,earth,opened,scope,signedIn,brought,onBegin}:{brought:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
+ const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,/* Starting now would replace a place the account may hold, so it is never the plain start button. */{waiting,blind}=useStartGuard(returning),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
  const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>

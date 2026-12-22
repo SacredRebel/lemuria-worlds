@@ -29,6 +29,16 @@ export function deviceSave(store: Store, scope: string): GameSave {
   return d === 'living-earth' ? {...save, world: EARTH_WORLD, ...place} : save;
 }
 
+/** Changes when a game is started here or the player stands somewhere else here; not when progress arrives. */
+export function playMark(store: Store, scope: string): string {
+  const start = readStart(store, scope);
+  return stable([start, start?.destination === 'living-earth' ? placeOf(store, scope) : null]);
+}
+/** One form for equal saves, whatever order the database prints their keys in. */
+export const saveKey = (s: GameSave) => stable(s);
+/** The account's place, kept with this device's progress: opening the game on another device is not playing there. */
+export const keepPlace = (here: GameSave, account: GameSave): GameSave => ({...account, progress: here.progress});
+
 /** Add progress to the device's copy. Only ever adds; returns whether anything changed. */
 export function addToDevice(store: Store, scope: string, add: Progress): boolean {
   const mine = deviceProgress(store, scope), all = mergeProgress(mine, add);

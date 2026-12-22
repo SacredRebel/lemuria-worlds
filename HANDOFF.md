@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65-CC: `worlds/L65-CC-integration` = `worlds/L65-candidate` + Genesis `7dc1ae6` + three save repairs (→ Paul; L01; L65 candidate, Genesis and L64-B sessions). No PR, not merged, not deployed
+- **Why:** `L65-candidate` at `0744fb2` contains PR 37 and Genesis up to `d0f08ff`, but not `7dc1ae6`. The one conflict was in `account-save-check.mjs`; both new steps are kept, and the stricter of the two assertions.
+- **Repaired, each reproduced in a browser on the merged build first:**
+  - *Opening the game on a device used earlier replaced the player's place on the account,* without a press. The account's place now changes only after a game is started on that device.
+  - *One lost request at sign-in was final.* The game never asked again, and offered only a start that replaces the saved place. It now asks again (after 2 s, at most every 30 s) and the saved game appears without a reload.
+  - *A background retry of an unfinished save brought plain "Start Game" back* while the account was still unread. The Sanctuary's start card had no such protection at all. Both cards now use one rule, `useStartGuard`.
+- **Files:** `plugs/account-save.tsx`, `game/account-progress.ts` (both L01's: please review), `game/StartGame.tsx`, `LivingEarth.tsx`, one unit test file, one check, the two workflow branch lists. `shared/game-save.ts` is unchanged. No dependency, migration or environment value.
+- **L01, please decide:** a device that already has its own place still resumes there, not at the newer place on the account. And a save left unfinished on one device keeps that device's place when it is finally sent, even if another device played since. Both follow the contract's "the device being played keeps its own place".
+
 ## 2026-12-22 — L65: stabilization candidate `worlds/L65-candidate` (→ Paul; Genesis, L64-B and start-spots sessions). No PR, not merged, not deployed
 - **Is:** `worlds/L64-genesis` `d0f08ff` + PR 37 `ff09780`, with repairs only. Its backend is `platform/L65-candidate` in Playground. Neither source branch was changed.
 - **Repaired:**
