@@ -1191,8 +1191,12 @@ try {
       voiceStep = '1 consent, connect, mute, end';
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'no mic on join');
       assert.equal(await b.evaluate(()=>window.__micRequests),0,'no mic on join');
+      const invitedAt = Date.now();
       await invite();
       assert.equal(await a.evaluate(()=>window.__micRequests),0,'inviter has not consented to mic yet');
+      // The invitation itself lapses after 30 s, but an accepted one must not: the inviter still has to press the button.
+      await status(a, /^Peer accepted/);
+      await a.waitForTimeout(Math.max(0, 33000 - (Date.now() - invitedAt)));
       await click(a, panel(a).getByRole('button', {name: 'Enable microphone and connect'}));
       await status(a, 'Voice connected'); await status(b, 'Voice connected');
       assert.ok((await tracks(a)).some(t => t.state === 'live') && (await tracks(b)).some(t => t.state === 'live'), 'live microphone tracks');

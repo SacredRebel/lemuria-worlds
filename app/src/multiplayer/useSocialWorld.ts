@@ -57,7 +57,8 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
   if(e.id!==target.current&&e.id!==pending.current)return;
   if(s.type==='end'||s.type==='decline'){stopVoice(false);return}
   // The inviter must explicitly enable the microphone after the other party accepts.
-  if(s.type==='offer'&&s.sdp&&!pc.current&&direction.current==='outgoing'){setVoiceStatus('Peer accepted — enable microphone to connect');offerRef.current={other:e.id,sdp:s.sdp};return}
+  // Their answer restarts the invitation's 30 s, so a late yes still leaves the inviter time to press the button.
+  if(s.type==='offer'&&s.sdp&&!pc.current&&direction.current==='outgoing'){invitedAt.current=Date.now();setVoiceStatus('Peer accepted — enable microphone to connect');offerRef.current={other:e.id,sdp:s.sdp};return}
   if(s.type==='ice'&&s.candidate){if(ice.current.length>=64)return;if(pc.current?.remoteDescription)await pc.current.addIceCandidate(s.candidate);else ice.current.push(s.candidate);return}
   if(s.type==='answer'&&s.sdp&&pc.current&&!pc.current.remoteDescription&&direction.current==='incoming'){const conn=pc.current;await conn.setRemoteDescription({type:'answer',sdp:s.sdp});if(pc.current!==conn)return;for(const c of ice.current.splice(0))if(pc.current===conn)await conn.addIceCandidate(c)}
  }
