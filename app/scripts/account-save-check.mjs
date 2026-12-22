@@ -113,7 +113,7 @@ try {
     await d.state('saved'); await d.page.waitForTimeout(12000); assert.deepEqual([rows[A].save.world, rows[A].save.position], [was.world, was.position]);
     // Starting there is playing there: now the account follows this device. Without a graphics card, building the world can hold the page for 20 s first.
     await d.page.getByText('Having trouble? Use a simple character').click(); await d.page.getByRole('button', {name: 'Use lightweight character'}).click();
-    await d.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).click(); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
+    await d.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).click({timeout: 60000 * patience}); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
     assert.equal(rows[A].save.destination, 'sanctuary'); assert.equal(rows[A].save.progress.journey.moved, true); await d.c.close();
   });
   await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
