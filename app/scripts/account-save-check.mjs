@@ -16,7 +16,7 @@ const server = createServer((req, res) => { const path = decodeURIComponent(new 
   if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file)); }).listen(port);
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', rows = {}, errors = [], steps = [];
-let installed = true, slow = 0;
+let installed = true, slow = 0, down = false;
 const patience = process.env.CI ? 3 : 1; // shared runners draw a few frames a second; the waits stretch, the criteria do not
 const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'};
 const account = (uid) => async (route) => {
@@ -25,6 +25,7 @@ const account = (uid) => async (route) => {
   if (path.endsWith('/logout')) return route.fulfill({status: 204, headers: cors});
   if (path.includes('/rpc/lemuria_')) {
     if (slow) await new Promise((r) => setTimeout(r, slow));
+    if (down) return say({code: 'XX000', message: 'unavailable'}, 503);
     if (!installed) return say({code: 'PGRST202', message: 'Could not find the function'}, 404);
     const a = q.postDataJSON() ?? {}, row = rows[uid] ?? null;
     if (path.endsWith('/lemuria_resume_v1')) return say({v: 1, accountId: uid, displayName: '', member: true, character: null, saves: row ? [row] : [], missions: {accepted: 0, verified: 0}, rooms: []});
@@ -82,6 +83,11 @@ try {
     slow = 1500; const d = await device('frozen', A, {width: 1024, height: 600}, false, '/worlds/living-earth', 10600);
     await d.page.waitForFunction(() => window.__froze, null, {timeout: 90000 * patience}); await d.page.getByRole('button', {name: 'Continue Game', exact: true}).waitFor({timeout: 30000 * patience});
     const offered = await d.page.evaluate(() => window.__offered); assert.deepEqual(offered, ['Continue Game'], 'offered: ' + offered.join(', ')); await d.c.close(); slow = 0;
+  });
+  await step('Living Earth: an account out of reach is said plainly before a start that would replace its place', async () => {
+    down = true; const d = await device('out of reach', A, {width: 390, height: 844}, true, '/worlds/living-earth');
+    await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.getByText('that becomes your saved place').waitFor();
+    assert.ok(!(await d.page.evaluate(() => window.__offered)).includes('Start Game'), 'the plain start button never opened'); await d.c.close(); down = false;
   });
   await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
   await step('without the save calls the game stays device-only and says so', async () => { installed = false; const old = await device('old server', B, {width: 390, height: 844}, true); await old.state('unavailable'); await old.page.getByText('account saves are not switched on yet').waitFor(); await old.c.close(); });
