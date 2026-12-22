@@ -152,11 +152,12 @@ async function overlays(shots, w, h, dir) {
 
 function assemble(shots, clips, w, h, words, file) {
   // Each shot becomes a clip with its words on, then the clips fade into one another under the music.
-  const cut = film.crossfade, parts = shots.map((s, i) => { const f = join(words, s.id + '.mp4'), secs = clips[i].seconds; ff(...(s.kind === 'title' ? ['-f', 'lavfi', '-i', `color=c=0x061613:s=${w}x${h}:r=${FPS}:d=${secs}`] : ['-framerate', String(FPS), '-i', join(clips[i].dir, '%05d.jpg')]), '-i', join(words, s.id + '.png'), '-filter_complex', '[0][1]overlay=format=auto,format=yuv420p', '-t', String(secs), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-r', String(FPS), f); return f; });
+  const cut = film.crossfade, parts = shots.map((s, i) => { const f = join(words, s.id + '.mp4'), secs = clips[i].seconds; ff(...(s.kind === 'title' ? ['-f', 'lavfi', '-i', `color=c=0x061613:s=${w}x${h}:r=${FPS}:d=${secs}`] : ['-framerate', String(FPS), '-i', join(clips[i].dir, '%05d.jpg')]), '-i', join(words, s.id + '.png'), '-filter_complex', // the game's own picture stops above its menu bar, so it is scaled to fill the frame
+      `[0]scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},setsar=1[p];[p][1]overlay=format=auto,format=yuv420p`, '-t', String(secs), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-r', String(FPS), f); return f; });
   let chain = '', at = 0; const total = clips.reduce((n, c) => n + c.seconds, 0) - cut * (clips.length - 1);
   parts.forEach((_, i) => { if (i) { at += clips[i - 1].seconds - cut; chain += `[${i === 1 ? '0' : 'x' + (i - 1)}][${i}]xfade=duration=${cut}:offset=${at.toFixed(3)}[x${i}];`; } });
   const wav = file.replace(/\.mp4$/, '.wav'); writeFileSync(wav, score(total));
-  ff(...parts.flatMap((p) => ['-i', p]), '-i', wav, '-filter_complex', chain + `[${parts.length > 1 ? 'x' + (parts.length - 1) : '0'}]fade=in:d=.8,fade=out:st=${(total - 1).toFixed(3)}:d=1,format=yuv420p[v]`, '-map', '[v]', '-map', parts.length + ':a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', total.toFixed(3), file);
+  ff(...parts.flatMap((p) => ['-i', p]), '-i', wav, '-filter_complex', chain + `[${parts.length > 1 ? 'x' + (parts.length - 1) : '0'}]fade=in:d=0.8,fade=out:st=${(total - 1).toFixed(3)}:d=1,format=yuv420p[v]`, '-map', '[v]', '-map', parts.length + ':a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', total.toFixed(3), file);
   return total;
 }
 async function pool(jobs) { const res = []; let next = 0; await Promise.all(Array.from({length: Math.min(JOBS, jobs.length)}, async () => { while (next < jobs.length) { const i = next++; res[i] = await jobs[i](); } })); return res; }
