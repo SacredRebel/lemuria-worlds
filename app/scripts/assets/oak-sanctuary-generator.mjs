@@ -121,7 +121,8 @@ function shapes(src, fr, lod) {
   const push = (k, p, n, uv) => { const q = out[k] ??= {p: [], n: [], uv: [], i: []}; q.p.push(p[0], p[1], Math.max(p[2], -LIFT)); q.n.push(...n); q.uv.push(...uv); return q.p.length / 3 - 1; };
   const [cx, cy] = fr.centre;
   // Texture directions follow the crescent: along the arc on walls, floors and ceilings, so planks and courses bend with the house.
-  const uvOf = (x, y, z, n) => { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy) || 1, arc = Math.atan2(dx, -dy) * 27; if (Math.abs(n[2]) > 0.7) return [arc, r]; return Math.abs((n[0] * dx + n[1] * dy) / r) > 0.7 ? [arc, z] : [r, z]; };
+  const uvOf = (x, y, z, n, k) => { if (k === 'water' || k === 'meadow') return [x, y]; // the arc's centre lies in the pond
+     const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy) || 1, arc = Math.atan2(dx, -dy) * 27; if (Math.abs(n[2]) > 0.7) return [arc, r]; return Math.abs((n[0] * dx + n[1] * dy) / r) > 0.7 ? [arc, z] : [r, z]; };
   const CREASE = Math.cos(38 * Math.PI / 180);
   const emit = (k, {P: V, F}) => {
     const nt = F.length / 3, fn = [], at = new Map();
@@ -130,7 +131,7 @@ function shapes(src, fr, lod) {
     const made = new Map();
     for (let t = 0; t < nt; t++) { const f = fn[t]; if (!(f[3] > 1e-9)) continue; const id = [];
       for (let j = 0; j < 3; j++) { const v = F[t * 3 + j], n = [0, 0, 0]; for (const o of at.get(v)) { const g = fn[o]; if (g[3] > 1e-9 && g[0] * f[0] + g[1] * f[1] + g[2] * f[2] > CREASE) for (let c = 0; c < 3; c++) n[c] += g[c] * g[3]; }
-        const l = Math.hypot(...n); const m = (l > 1e-9 ? n.map((q) => q / l) : f.slice(0, 3)), uv = uvOf(V[v * 3], V[v * 3 + 1], V[v * 3 + 2], f), key = v + ':' + m.map((q) => Math.round(q * 50)).join() + ':' + uv.map((q) => Math.round(q * 200)).join();
+        const l = Math.hypot(...n); const m = (l > 1e-9 ? n.map((q) => q / l) : f.slice(0, 3)), uv = uvOf(V[v * 3], V[v * 3 + 1], V[v * 3 + 2], f, k), key = v + ':' + m.map((q) => Math.round(q * 50)).join() + ':' + uv.map((q) => Math.round(q * 200)).join();
         let i = made.get(key); if (i === undefined) { i = push(k, [V[v * 3], V[v * 3 + 1], V[v * 3 + 2]], m, uv); made.set(key, i); } id.push(i); }
       out[k].i.push(...id); }
   };
@@ -170,10 +171,12 @@ function shapes(src, fr, lod) {
       emit(k, simplify(V, F, tol));
     }
   }
-  // Turf right up to the walls: the source's ground stops short of them in steps.
-  for (let i = 0; i < 64; i++) { const a = (i - 32) * Math.PI / 90, b = (i - 31) * Math.PI / 90, id = [[20, a], [33.4, a], [33.4, b], [20, b]].map(([r, t]) => { const x = cx + r * Math.sin(t - fr.angle), y = cy - r * Math.cos(t - fr.angle); return push('meadow', [x, y, -0.062], [0, 0, 1], [x, y]); }); out.meadow.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); }
-  // A second sheet under the south-east lawn, where cutting the source's ground to the garden's corner leaves a gap.
-  { const id = [[19, -13], [29.6, -7], [29.6, 10], [19, 10]].map(([x, y]) => push('meadow', [x, y, -0.07], [0, 0, 1], [x, y])); out.meadow.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); }
+  // One unbroken lawn just under the source's ground, everywhere but the pond: the source stops short of the walls in steps,
+  // and cutting it to the garden's edge leaves gaps. `pond` is the source's own outline (f_pond), below zero on land.
+  const pond = (x, y) => { const X = x * Math.cos(fr.angle) - y * Math.sin(fr.angle) - 1, Y = x * Math.sin(fr.angle) + y * Math.cos(fr.angle) - 24.5, a = Math.atan2(Y, X), r = 1 + 0.12 * Math.sin(3 * a + 0.7) + 0.07 * Math.sin(5 * a + 2.1); return (1 - Math.hypot(X / (19.5 * r), Y / (8.8 * r))) * 8; };
+  for (let y = GARDEN.y0; y < GARDEN.y1; y += 0.5) { let from = null;
+    for (let x = GARDEN.x0; x <= GARDEN.x1 + 0.5; x += 0.5) { const ok = x < GARDEN.x1 && [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]].every(([a, b]) => gardenIn(x + a, y + b).d <= 0.02 && pond(x + a, y + b) < -0.6);
+      if (ok && from === null) from = x; if (!ok && from !== null) { const id = [[from, y], [x, y], [x, y + 0.5], [from, y + 0.5]].map(([a, b]) => push('meadow', [a, b, -0.066], [0, 0, 1], [a, b])); out.meadow.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); from = null; } } }
   // The garden's bank down to the land.
   const g = GARDEN, N = 24, edge = []; for (const [x, y, a] of [[g.x1 - g.r, g.y1 - g.r, 0], [g.x0 + g.r, g.y1 - g.r, 1], [g.x0 + g.r, g.y0 + g.r, 2], [g.x1 - g.r, g.y0 + g.r, 3]]) for (let i = 0; i <= N; i++) { const t = (a + i / N) * Math.PI / 2; edge.push([x + g.r * Math.cos(t), y + g.r * Math.sin(t), Math.cos(t), Math.sin(t)]); }
   for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length], id = [[a, 0, -0.055], [b, 0, -0.055], [b, 1.9, -LIFT], [a, 1.9, -LIFT]].map(([q, o, z]) => push('meadow', [q[0] + q[2] * o, q[1] + q[3] * o, z], [q[2] * 0.2836, q[3] * 0.2836, 0.959], [q[0] + q[2] * o, q[1] + q[3] * o])); out.meadow.i.push(id[0], id[3], id[1], id[3], id[2], id[1]); }
