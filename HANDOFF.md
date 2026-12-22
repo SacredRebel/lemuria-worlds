@@ -2,6 +2,25 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-21 — Brief 161 on `worlds/game-kits` (no PR opened): the walker, camera and moves now come from ready-made kits (Lane 4 → Paul, Mark, architect)
+- **In one line:** swapped the home-made walker for ecctrl + Rapier + the RPM clips; same save format.
+- **What changed:**
+  - **Walker:** `src/worlds/living-earth/KitPlay.tsx` replaces `Play` in Living Earth. Running, sprinting, jumping and crouching come from `ecctrl@1.0.92` on `@react-three/rapier@1.5.0`. Physics is simple: a heightfield patch from the existing terrain under the player, plus the tree trunks. It loads lazily. Mark's `Play` stays in the code, stands in while the kit loads or if it fails, and runs on `?walker=classic`. Indoors still uses Mark's room walker (`stepWalker`).
+  - **Camera:** camera-controls (drei `CameraControls`). V cycles through four views: over the shoulder (default), third person far, first person, and drone overview. The wheel zooms, and the camera never goes through walls or the ground. Cinematic, flyover and free keep Mark's logic.
+  - **Moves:** mocap clips retargeted onto the four humans (`src/avatar-pack/motion-kit.ts`, built by `scripts/assets/build-motion-kit.mjs`). Ready Player Me animation-library (pinned commit) gives idle, walk, jog, run, the jumps, crouch, kick, wave and dances 1–4. Quaternius Universal Animation Library (CC0, pinned mirror) gives punch, landing, block, hit, sit and talk. Walk, jog and run blend with speed.
+  - **Keys:** F or left click punch, G kick, X block, H wave, B opens the moves wheel (dances 1–4, sit 5, talk 6). Sprinting into a wall plays a hit. Touch adds Punch, Kick and Dance buttons. Wave moved to H, note to N and guide to Y.
+- **Fixed along the way:**
+  - *Retargeting:* bones are now reset to the model's authored rest pose (`restPose` in `motion-kit.ts`). Three's `Skeleton.pose()` shrank the humans to about 1 cm, because their Hips sit under a `Bip01` node scaled 0.01.
+  - *Blending:* the body's own idle, which starts while the kit clips are still loading, is now stopped when the kit takes over. Before, it blended 50/50 with every kit move, so a sit was only a half squat.
+  - *Wheel:* the wheel now scales every view's distance; it used to stop at the close view's limit.
+  - *Jump:* a jump is held for up to 0.25 s until the body lifts, so a tap is never lost.
+  - *Ground:* a safety net keeps the body from ever dropping under the terrain.
+- **Unchanged:** Mark's world, buildings, saves (`lemuria:living-earth:v1:*`), missions, garden, plot, co-op and touch stick.
+- **Known limits:**
+  - `block` is the guard pose from Punch_Enter held, not a true block clip.
+  - ecctrl needs a real frame rate. It stands fine at 60 fps on this PC's Intel graphics, but in a 4 fps software renderer it can't settle; `?walker=classic` is the way out there.
+  - The kit chunk is 2.4 MB (875 kB gzipped, mostly Rapier's WASM) and loads only when the walk starts.
+
 ## 2026-12-22 — L63 release candidate on `worlds/L63-release-candidate` (no PR opened): one canvas, account saves, 30 drawn buildings, one registry (Worlds lane → Paul, L01, L02, L06)
 - **Stands on:** Paul's `worlds/one-game-screen` at `55c2fce`, plus `worlds/L63-one-canvas` and `worlds/L63-drawn-buildings`, which can also be taken separately.
 - **Paul, please decide:**

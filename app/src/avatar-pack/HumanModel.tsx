@@ -1,5 +1,5 @@
 import {isWorldInputPaused} from '../plugs/world-input';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
@@ -10,10 +10,11 @@ import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type { Position } from './higher-self';
 import type { BodyMotion } from './Character';
+import {KIT_PACE,kitSexOf,loadKitClips,type KitDrive} from './motion-kit';
 
 const pitch = new Vector3(1, 0, 0);
 
-export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion }: {
+export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion, kit }: {
   bend?:()=>number;
   position?: Position;
   animated?: boolean;
@@ -22,6 +23,8 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
   controlledInput?:boolean;
   onRenderedPosition?:(p:Position)=>void;
   motion?:BodyMotion;
+  /** Drives the motion-kit clips (Ready Player Me mocap) instead of the model's own; loaded on first use. */
+  kit?:KitDrive;
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
@@ -78,6 +81,18 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     return { joints, angle:0, object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk, run, walkSpeed: motion ? strideSpeed(object, mixer, walk, feet) : 0, runSpeed: motion ? strideSpeed(object, mixer, run, feet) : 0 };
   }, [model, !motion]);// eslint-disable-line react-hooks/exhaustive-deps
 
+  // The motion kit: mocap clips retargeted onto this body, loaded lazily the first time a kit driver asks.
+  const [kitActs,setKitActs]=useState<Map<string,AnimationAction>|null>(null);
+  const kitPlay=useRef<{base:AnimationAction|null;act:AnimationAction|null;actId:number}>({base:null,act:null,actId:0});
+  const wantKit=Boolean(kit);
+  useEffect(()=>{
+    setKitActs(null);kitPlay.current={base:null,act:null,actId:kit?.current.actId??0};
+    if(!wantKit||!prepared||!model)return;let live=true;
+    loadKitClips(prepared.object,kitSexOf(model),undefined,model.gltf.scene).then(clips=>{if(!live)return;const m=new Map<string,AnimationAction>();for(const[k,clip]of Object.entries(clips))if(clip)m.set(k,prepared.mixer.clipAction(clip));setKitActs(m)})
+      .catch(e=>console.warn('Motion kit unavailable; the body keeps its own moves.',e));
+    return()=>{live=false};
+  },[wantKit,prepared,model]);// eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     active.current = null;
     gait.current = { phase: 0, stride: 0 };
@@ -93,6 +108,18 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       skeletons.forEach(skeleton => skeleton.dispose());
     };
   }, [prepared, canvas]);
+
+  /** One frame of the kit: the act on top while it plays, else the base move, cross-faded and paced to the speed. */
+  function kitStep(fallback:AnimationAction|null){
+    const d=kit!.current,acts=kitActs!,k=kitPlay.current,base=acts.get(d.base)??acts.get('idle')??fallback;
+    if(d.actId!==k.actId){k.actId=d.actId;const a=d.act?acts.get(d.act):undefined;
+      if(a){const loop=/^(dance|sit|talk)/.test(d.act!);k.act?.fadeOut(.1);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.12).play();k.base?.fadeOut(.12);k.base=null;k.act=a}}
+    if(k.act&&(d.act===null||(k.act.loop===LoopOnce&&k.act.time>=k.act.getClip().duration-.12))){k.act.fadeOut(.22);k.act=null}
+    if(!k.act&&base!==k.base){k.base?.fadeOut(.2);if(base){const once=/^jump/.test(base.getClip().name);base.reset().setLoop(once?LoopOnce:LoopRepeat,once?1:Infinity);base.clampWhenFinished=once;base.setEffectiveWeight(1).fadeIn(.2).play()}k.base=base}
+    const pace=k.base&&!k.act?KIT_PACE[k.base.getClip().name as keyof typeof KIT_PACE]:undefined;
+    k.base?.setEffectiveTimeScale(pace&&d.speed>.1?MathUtils.clamp(d.speed/pace,.6,1.8):1);
+    return k.act??k.base;
+  }
 
   useFrame(({ clock }, delta) => {
     const group = root.current;
@@ -121,20 +148,23 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
 
     const movement = running ? prepared.run ?? prepared.walk : prepared.walk;
     for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
-    const next = moving ? movement ?? prepared.idle : animated ? prepared.actions.get(worldAction.toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
-    if (next !== active.current) {
+    const kitOn=Boolean(kit&&kitActs);
+    // The body's own move started while the kit loaded; let it go, or it blends 50/50 with every kit clip.
+    if(kitOn&&active.current){active.current.fadeOut(.2);active.current=null}
+    const next = kitOn ? kitStep(prepared.idle) : moving ? movement ?? prepared.idle : animated ? prepared.actions.get(worldAction.toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
+    if (!kitOn && next !== active.current) {
       active.current?.fadeOut(0.18);
       if(next){const loop=/^(idle|walk|dance|run|meditation|speak)$/i.test(next.getClip().name);next.reset().setEffectiveWeight(1).setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.18).play()}
       active.current = next;
     }
     const natural = next === prepared.walk ? prepared.walkSpeed : next === prepared.run ? prepared.runSpeed : 0;
-    next?.setEffectiveTimeScale(live && moving && natural > .2 ? MathUtils.clamp(live.speed / natural, .4, 2.4) : running && next === prepared.walk ? 1.55 : 1);
+    if(!kitOn)next?.setEffectiveTimeScale(live && moving && natural > .2 ? MathUtils.clamp(live.speed / natural, .4, 2.4) : running && next === prepared.walk ? 1.55 : 1);
     // Restore the previous sample before the mixer runs, even for unchanged tracks.
     if(prepared.angle)for(const j of prepared.joints)j.bone.quaternion.copy(j.base);
     prepared.mixer.update(dt);
 
     for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}
-    if (animated && !prepared.walk && !prepared.run) {
+    if (!kitOn && animated && !prepared.walk && !prepared.run) {
       gait.current.phase += dt * (running ? 13 : 8);
       gait.current.stride = MathUtils.damp(gait.current.stride, moving ? (running ? 0.54 : 0.32) : 0, 12, dt);
       for (const limb of prepared.limbs) {
@@ -150,7 +180,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       const breath = Math.sin(clock.elapsedTime * 2.2) * 0.012;
       bone.quaternion.copy(rest).multiply(swing.setFromAxisAngle(pitch, breath + gait.current.stride * 0.12));
     }
-    if(prepared.angle||bend){
+    if(!kitOn&&(prepared.angle||bend)){
       const target=prepared.joints.length===7?(bend?.()??0):0;
       const angle=MathUtils.damp(prepared.angle,target,25,dt);
       prepared.angle=angle<.001?0:angle;

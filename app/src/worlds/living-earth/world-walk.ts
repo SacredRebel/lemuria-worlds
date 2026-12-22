@@ -26,7 +26,8 @@ export function roomOf(w:Walker,houses:readonly House[]):{house:House;room:Resid
  return{house:h,room:roomAt(h.ix,i.walk.level,i.walk.loco.position)??null,level:i.walk.level};
 }
 
-function enter(b:Body,h:House):Walker{
+/** Step a body from open land into a building's own floors (the kit walker hands over here at a building's core). */
+export function enter(b:Body,h:House):Walker{
  const p=toLocal(b,h.at),v=toLocal({x:b.vx,z:b.vz},{x:0,z:0,yaw:h.at.yaw}),speed=Math.hypot(v.x,v.z),k=speed>4.6?4.6/speed:1;
  const walk=restingWalk({level:0,p});walk.loco={...walk.loco,velocity:{x:v.x*k,z:v.z*k}};
  return{body:b,inside:{house:h.at.id,walk,lift:Math.max(0,b.y-h.at.pad-heightAt(h.ix,0,p))}};

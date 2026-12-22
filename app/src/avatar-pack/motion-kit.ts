@@ -1,0 +1,127 @@
+import * as THREE from 'three';
+import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import manifest from './data/motion-kit.v1.json';
+
+/** Ready Player Me mocap (mixed, mostly in place) plus a few Quaternius (CC0) clips RPM lacks (punch, block, hit, sit, talk,
+ *  landing), for Rocketbox bodies, loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
+export type KitMove = keyof typeof manifest.moves;
+export const kitMoves = Object.keys(manifest.moves) as KitMove[];
+
+const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+const SIDES = ['Left', 'Right'];
+/** Body bones both rigs share by name (Rocketbox and RPM both use the plain Mixamo-style names); face bones are not animated. */
+export const kitBones = new Set(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
+  ...SIDES.flatMap((s) => [s + 'Shoulder', s + 'Arm', s + 'ForeArm', s + 'Hand', s + 'UpLeg', s + 'Leg', s + 'Foot', s + 'ToeBase',
+    ...FINGERS.flatMap((f) => [1, 2, 3].map((i) => `${s}Hand${f}${i}`))])]);
+/** The bone a bone points at (for matching rest directions); undefined for tips. */
+export function CHILD(n: string): string | undefined {
+  const spine: Record<string, string> = {Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head'};
+  const side = /^(Left|Right)/.exec(n)?.[1] ?? '', r = n.slice(side.length);
+  const limb: Record<string, string> = {Shoulder: 'Arm', Arm: 'ForeArm', ForeArm: 'Hand', Hand: 'HandMiddle1', UpLeg: 'Leg', Leg: 'Foot', Foot: 'ToeBase'};
+  const f = /^Hand(\w+?)([12])$/.exec(r);
+  return side ? (f ? `${side}Hand${f[1]}${+f[2] + 1}` : limb[r] && side + limb[r]) : spine[n];
+}
+/** The RPM bone that drives a Rocketbox bone, or undefined when the rig has none. */
+export const kitBoneName = (name: string) => (kitBones.has(name) ? name : undefined);
+
+const files = new Map<string, Promise<GLTF>>();
+const loadFile = (url: string) => {
+  let p = files.get(url);
+  if (!p) files.set(url, p = new GLTFLoader().loadAsync(url));
+  return p;
+};
+type Rest = Record<string, {p: number[]; q: number[]}>;
+let restFile: Promise<Record<string, Rest>> | undefined;
+const loadRest = () => (restFile ??= fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }));
+/** Quaternius clips are cut at build time with bones already named like Rocketbox's; their rest pose is rest.json's `quaternius`. */
+const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => ((manifest.moves[move] as {rig?: string}).rig === 'quaternius' ? rests.quaternius : rests[sex]);
+const urlOf = (sex: string, move: string) => `/assets/motion/${sex}-${move}.glb`;
+
+const skinnedMeshOf = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | undefined; o.traverse((c) => { if (!s && (c as THREE.SkinnedMesh).isSkinnedMesh) s = c as THREE.SkinnedMesh; }); return s; };
+const q = (o: THREE.Object3D) => { const r = new THREE.Quaternion(); o.matrixWorld.decompose(new THREE.Vector3(), r, new THREE.Vector3()); return r; };
+const pos = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+
+/** Puts the skin's bones back in the model's authored rest pose, copied by name from the untouched loaded scene. (Skeleton.pose()
+ *  can't be used: it reads a root bone's bind matrix as its local transform, so Hips under the humans' scaled Bip01 shrank away.) */
+function restPose(skin: THREE.SkinnedMesh, from: THREE.Object3D) {
+  for (const b of skin.skeleton.bones) { const r = from.getObjectByName(b.name); if (r) { b.position.copy(r.position); b.quaternion.copy(r.quaternion); b.scale.copy(r.scale); } }
+  let top: THREE.Object3D = skin; while (top.parent) top = top.parent;
+  top.updateMatrixWorld(true);
+}
+
+/**
+ * Re-aims the target's bones at the source's world-space motion: each bone turns by the same world rotation the source bone
+ * turned from its rest pose (both rigs rest in a T-pose), after the rigs' facing is lined up. Hip travel is scaled to the
+ * target's leg length and kept vertical, so the clip plays in place.
+ */
+export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, clip: THREE.AnimationClip, name: string, rest: Rest, hold = false, restFrom?: THREE.Object3D): THREE.AnimationClip {
+  const bones = skin.skeleton.bones.filter((b) => kitBoneName(b.name) && src.getObjectByName(b.name));
+  if (restFrom) restPose(skin, restFrom); else skin.skeleton.pose();
+  src.traverse((o) => { const r = rest[o.name]; if (r) { o.position.fromArray(r.p); o.quaternion.fromArray(r.q); } });
+  src.updateMatrixWorld(true); skin.updateWorldMatrix(true, true);
+  const srcOf = (b: THREE.Bone) => src.getObjectByName(b.name)!;
+  const srcRest = new Map(bones.map((b) => [b, q(srcOf(b)).invert()] as const));
+  const side = (g: (n: string) => THREE.Object3D) => pos(g('RightUpLeg')).sub(pos(g('LeftUpLeg'))).setY(0).normalize();
+  const F = new THREE.Quaternion().setFromUnitVectors(side((n) => src.getObjectByName(n)!), side((n) => skin.skeleton.getBoneByName(n)!));
+  const Fi = F.clone().invert();
+  // Rocketbox rests with the arms down, RPM in a T: turn each target bone to point where the source's rest bone points.
+  const tgtRest = new Map<THREE.Bone, THREE.Quaternion>();
+  for (const b of bones) {
+    const c = CHILD(b.name), tc = c && skin.skeleton.getBoneByName(c), sc = c && src.getObjectByName(c);
+    const rest = q(b);
+    if (tc && sc) rest.premultiply(new THREE.Quaternion().setFromUnitVectors(pos(tc).sub(pos(b)).normalize(), pos(sc).sub(pos(srcOf(b))).normalize().applyQuaternion(F)));
+    else if (b.parent && tgtRest.has(b.parent as THREE.Bone)) rest.premultiply(tgtRest.get(b.parent as THREE.Bone)!.clone().multiply(q(b.parent).invert()));
+    tgtRest.set(b, rest);
+  }
+  const height = (g: (n: string) => THREE.Object3D) => pos(g('Hips')).y - pos(g('LeftFoot')).y;
+  const k = height((n) => skin.skeleton.getBoneByName(n)!) / height((n) => src.getObjectByName(n)!);
+  const hips = skin.skeleton.getBoneByName('Hips')!, srcHips = src.getObjectByName('Hips')!;
+  const hipRest = pos(srcHips), hipLocal0 = hips.position.clone(), hipWorld0 = pos(hips);
+  const parentInv = hips.parent!.matrixWorld.clone().invert();
+
+  const mixer = new THREE.AnimationMixer(src); mixer.clipAction(clip).play();
+  const times = clip.tracks.reduce((a, t) => (t.times.length > a.length ? t.times : a), clip.tracks[0].times);
+  const sample = hold ? [0] : Array.from(times);
+  const quat = new Map(bones.map((b) => [b, [] as number[]] as const)), hipPos: number[] = [];
+  const parentW = new Map<THREE.Object3D, THREE.Quaternion>();
+  for (const t of sample) {
+    mixer.setTime(t); src.updateMatrixWorld(true);
+    parentW.clear();
+    for (const b of bones) { // skeleton order is parent-first
+      const d = q(srcOf(b)).multiply(srcRest.get(b)!);
+      const w = F.clone().multiply(d).multiply(Fi).multiply(tgtRest.get(b)!);
+      parentW.set(b, w);
+      const p = parentW.get(b.parent!) ?? q(b.parent!);
+      quat.get(b)!.push(...p.clone().invert().multiply(w).toArray());
+    }
+    const dy = (pos(srcHips).y - hipRest.y) * k;
+    hipPos.push(...hipLocal0.clone().add(hipWorld0.clone().setY(hipWorld0.y + dy).applyMatrix4(parentInv).sub(hipWorld0.clone().applyMatrix4(parentInv))).toArray());
+  }
+  mixer.stopAllAction();
+  const t = hold ? [0, 1] : sample, two = (a: number[], n: number) => (hold ? [...a, ...a] : a).slice(0, t.length * n);
+  const tracks: THREE.KeyframeTrack[] = bones.map((b) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, t, two(quat.get(b)!, 4)));
+  tracks.push(new THREE.VectorKeyframeTrack('Hips.position', t, two(hipPos, 3)));
+  return new THREE.AnimationClip(name, hold ? 1 : clip.duration, tracks);
+}
+
+/** Loads (once per file) and retargets the requested moves onto `target`; default is every move. */
+export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'feminine', moves: KitMove[] = kitMoves, restFrom?: THREE.Object3D): Promise<Partial<Record<KitMove, THREE.AnimationClip>>> {
+  const skin = skinnedMeshOf(target);
+  if (!skin) throw Error('Motion kit: the target has no skinned mesh');
+  const rests = await loadRest(), out: Partial<Record<KitMove, THREE.AnimationClip>> = {};
+  await Promise.all(moves.map(async (m) => {
+    const g = await loadFile(urlOf(sex, m));
+    // the source scene is shared between calls, so retarget from a fresh copy
+    out[m] = g.animations[0] && retargetKitClip(skin, g.scene.clone(true), g.animations[0], m, restOf(rests, sex, m), 'hold' in manifest.moves[m], restFrom);
+  }));
+  return out;
+}
+
+/** What the game asks the body to do: a looping base move (by speed and state) and a one-off act on top (punch,
+ *  kick, wave, a dance), retriggered whenever `actId` changes. */
+export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number}};
+/** Natural ground speed of each travelling clip in m/s, so the feet keep pace when the body moves faster or slower. */
+export const KIT_PACE: Partial<Record<KitMove, number>> = {walk: 1.5, jog: 3.4, run: 5.8, crouchWalk: 1.2};
+/** Which of the four humans' rig family a loaded model belongs to. */
+export const kitSexOf = (m: {name: string; stockId?: string; lookId?: string}) =>
+  /ananya|feminine/i.test(`${m.stockId ?? ''} ${m.lookId ?? ''} ${m.name}`) ? 'feminine' as const : 'masculine' as const;

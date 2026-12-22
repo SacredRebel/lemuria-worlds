@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "source": "https://github.com/readyplayerme/animation-library",
+  "commit": "c841f8ba6f290b62fa0a3c19dddd0e5e8444f1e5",
+  "license": "Ready Player Me Animation Library License (free to use in projects)",
+  "rest": {
+    "masculine": {
+      "path": "masculine/glb/Masculine_TPose",
+      "size": 2634368,
+      "sha256": "65c4ef97cc14f2debbb3eda877615bb3c2ad02b93aae82ba843b9e9aa5faae14"
+    },
+    "feminine": {
+      "path": "feminine/glb/Feminine_TPose",
+      "size": 2717792,
+      "sha256": "e516246f7d263768cbe2e40dde7357eccbaf8c18d54b4f6baa7e03ef52d4469d"
+    }
+  },
+  "quaternius": {
+    "source": "https://github.com/J-Ponzo/gltf-universal-animation-library",
+    "commit": "e24c23cf2a1323488a3faa226ea7ea21f644b73e",
+    "license": "CC0 1.0 (Quaternius Universal Animation Library)"
+  },
+  "moves": {
+    "idle": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/idle/M_Standing_Idle_Variations_002",
+        "size": 123684,
+        "sha256": "5f6ced8409967a003be3d16813b51d6945afd2c46a039b445fda10873eb71578"
+      },
+      "feminine": {
+        "path": "feminine/glb/idle/F_Standing_Idle_Variations_001",
+        "size": 114808,
+        "sha256": "2c6ce50d20ce53373f98cc8c6252c03473db6d663feb944912f8cc97275bef1b"
+      }
+    },
+    "walk": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Walk_001",
+        "size": 71820,
+        "sha256": "26494e403396fcdff668e79b2b9477a11b29e97c71e2a384ea4bc72c1b9b8b0a"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Walk_002",
+        "size": 111280,
+        "sha256": "17c497e83a2ac3adc9810e99bfe22bbc532adc523a465b8b8845584c57cf2ef0"
+      }
+    },
+    "jog": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Jog_001",
+        "size": 47204,
+        "sha256": "1a25606c0350db3ec76d7e1b3ad02af2f0c1b7b16417a54169ba670ab814da9b"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Jog_001",
+        "size": 51724,
+        "sha256": "5fdbf92d6a58c6a631e913cf4da996f9c4c238568791959a4f31db5775d6e447"
+      }
+    },
+    "run": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Run_001",
+        "size": 58220,
+        "sha256": "b04ed39319254c5a3262bc7a6643b657323e68e41876ca5c304b5ba3692e0dfa"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Run_001",
+        "size": 49704,
+        "sha256": "634f46f9697035ce1c921491839c93d17dbf3925bff253eda1be17455d5f35e8"
+      }
+    },
+    "jumpStart": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Jog_Jump_002",
+        "size": 53144,
+        "sha256": "cd9d9308d746be8f6b6088c9078af96cfd947bd731608bca9efca05509ee874e"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Jog_Jump_Small_001",
+        "size": 53744,
+        "sha256": "c3883d744a3e3108ae2cc92e6997098ba736257c6ec579386dd7c86bb1f8dbe6"
+      }
+    },
+    "jumpAir": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Falling_Idle_002",
+        "size": 328312,
+        "sha256": "5cc6dfda4ef78293f9d4b1613c866593377b72314431ccea27bafc2c2cf10956"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Falling_Idle_001",
+        "size": 131912,
+        "sha256": "962e144d22c07224cf097f6ed269ee115155787ab6251b2638683e5d6b2f4ae8"
+      }
+    },
+    "crouchIdle": {
+      "rig": "rpm",
+      "note": "RPM has no crouch idle: the crouch walk held on its first pose",
+      "hold": true,
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Crouch_Walk_003",
+        "size": 66736,
+        "sha256": "6b12df11363e33db51b5bc107ddd1ad06d4496f4e807c4ad81f18e44179f96df"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Crouch_Walk_001",
+        "size": 73932,
+        "sha256": "b569311cb8cc6bbb768d833276347543862a57f3a846daa03acd5fc6a010c373"
+      }
+    },
+    "crouchWalk": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/locomotion/M_Crouch_Walk_003",
+        "size": 66736,
+        "sha256": "6b12df11363e33db51b5bc107ddd1ad06d4496f4e807c4ad81f18e44179f96df"
+      },
+      "feminine": {
+        "path": "feminine/glb/locomotion/F_Crouch_Walk_001",
+        "size": 73932,
+        "sha256": "b569311cb8cc6bbb768d833276347543862a57f3a846daa03acd5fc6a010c373"
+      }
+    },
+    "kick": {
+      "rig": "rpm",
+      "note": "RPM has no kick: the dance with the highest foot",
+      "masculine": {
+        "path": "masculine/glb/dance/M_Dances_009",
+        "size": 223748,
+        "sha256": "dbe65684689b338931f4af2761fc347462a67bde29e3d76eb75a93658b7c0594"
+      },
+      "feminine": {
+        "path": "masculine/glb/dance/M_Dances_009",
+        "size": 223748,
+        "sha256": "dbe65684689b338931f4af2761fc347462a67bde29e3d76eb75a93658b7c0594"
+      }
+    },
+    "wave": {
+      "rig": "rpm",
+      "note": "RPM has no wave: the expression with a hand raised over the head",
+      "masculine": {
+        "path": "masculine/glb/expression/M_Standing_Expressions_013",
+        "size": 114284,
+        "sha256": "f1b9f0c8971688ef83d36a7d7f20d542a39b0551dcd52e112abd9f740347ea1c"
+      },
+      "feminine": {
+        "path": "feminine/glb/expression/M_Standing_Expressions_013",
+        "size": 114292,
+        "sha256": "8ea1f3d943c67c09f380a3f961bfe9f9244a21b5d656ac9478fb79e588a13ec1"
+      }
+    },
+    "dance1": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/dance/M_Dances_003",
+        "size": 158448,
+        "sha256": "0d961b25ceadd120418cf2534b3c45636c7da87f3c220437720539279543396d"
+      },
+      "feminine": {
+        "path": "masculine/glb/dance/F_Dances_001",
+        "size": 135724,
+        "sha256": "2be690821c5c17a5a3744b822f039fed6ea079bc3ac06f04657df6bd4bfe37ce"
+      }
+    },
+    "dance2": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/dance/M_Dances_001",
+        "size": 162676,
+        "sha256": "8924783e8a9b50bbba49a1fd5d70c3b64255c9a3764d8e4f5b6d7fcb17a180ce"
+      },
+      "feminine": {
+        "path": "masculine/glb/dance/F_Dances_005",
+        "size": 167836,
+        "sha256": "2e823a4772f5c397c4461313daa1864a608dcf1f84838041a58b5e5159211cac"
+      }
+    },
+    "dance3": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/dance/M_Dances_005",
+        "size": 146568,
+        "sha256": "d1adbeb83d45b5959bd66f7722b1e1ccc23636058bbb37d70a454a20919b66d4"
+      },
+      "feminine": {
+        "path": "masculine/glb/dance/F_Dances_006",
+        "size": 174380,
+        "sha256": "e64d786d2962651e6f76b74c0c9bedfb77323d75297e719929a37c04aa2e8292"
+      }
+    },
+    "dance4": {
+      "rig": "rpm",
+      "masculine": {
+        "path": "masculine/glb/dance/M_Dances_011",
+        "size": 199160,
+        "sha256": "04dc252c7499484c0ba59bdbc64dc08327b85a7862b81f2ffc10194f4b970c0d"
+      },
+      "feminine": {
+        "path": "masculine/glb/dance/F_Dances_007",
+        "size": 134488,
+        "sha256": "4851d90da5c820a4c892e99a25aa391d1068f5803641bc8d0864e089ed8478f9"
+      }
+    },
+    "punch": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Punch_Jab",
+        "size": 39032,
+        "sha256": "9b48e6804e1c3cfd1e90888cc9c4852ebdb67396eb94444297f9fd1529dc3457"
+      },
+      "feminine": {
+        "path": "Punch_Jab",
+        "size": 39032,
+        "sha256": "9b48e6804e1c3cfd1e90888cc9c4852ebdb67396eb94444297f9fd1529dc3457"
+      }
+    },
+    "jumpLand": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Jump_Land",
+        "size": 61052,
+        "sha256": "154ea2c1256763d4549021089d803aa44d1bc171ef88531e0261978201016885"
+      },
+      "feminine": {
+        "path": "Jump_Land",
+        "size": 61052,
+        "sha256": "154ea2c1256763d4549021089d803aa44d1bc171ef88531e0261978201016885"
+      }
+    },
+    "block": {
+      "rig": "quaternius",
+      "note": "The library has no block: the guard Punch_Enter raises, held on its last pose",
+      "hold": true,
+      "masculine": {
+        "path": "Punch_Enter",
+        "size": 31632,
+        "sha256": "bdf905065668fc65e84bbcd6b5e13ba4545571f06046194b6107810a38fa9747"
+      },
+      "feminine": {
+        "path": "Punch_Enter",
+        "size": 31632,
+        "sha256": "bdf905065668fc65e84bbcd6b5e13ba4545571f06046194b6107810a38fa9747"
+      }
+    },
+    "hit": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Hit_Chest",
+        "size": 39076,
+        "sha256": "0214354b0f563092d601d1586002273ba8114bfd1c7dcffc0a3511ccd78def89"
+      },
+      "feminine": {
+        "path": "Hit_Chest",
+        "size": 39076,
+        "sha256": "0214354b0f563092d601d1586002273ba8114bfd1c7dcffc0a3511ccd78def89"
+      }
+    },
+    "sit": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Sitting_Idle_Loop",
+        "size": 53056,
+        "sha256": "d0378e182fd1339450a4ba173ed01f3368688fbfe3e4bf3d1ad6f3fa1d25b48a"
+      },
+      "feminine": {
+        "path": "Sitting_Idle_Loop",
+        "size": 53056,
+        "sha256": "d0378e182fd1339450a4ba173ed01f3368688fbfe3e4bf3d1ad6f3fa1d25b48a"
+      }
+    },
+    "talk": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Idle_Talking_Loop",
+        "size": 90608,
+        "sha256": "0311fd0aea33827b13abb58dcc9444dfbb6c60ea7c103dbec99be322a52982ff"
+      },
+      "feminine": {
+        "path": "Idle_Talking_Loop",
+        "size": 90608,
+        "sha256": "0311fd0aea33827b13abb58dcc9444dfbb6c60ea7c103dbec99be322a52982ff"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // Living Earth: one continuous, playable landscape on the recorded ground of the Black Mountain proposal, with the
 // village's walk-in buildings, a regenerative garden, a personal sanctuary and ten practice missions. The design is in
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
-import {memo,useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
+import {Component,lazy,memo,Suspense,useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {Link} from 'react-router-dom';
 import {Backpack,BookOpen,Camera,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,X} from 'lucide-react';
@@ -27,6 +27,18 @@ import {LandView,LIGHT,RICH} from './Land';
 import {current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,stepCount,stepDone,type Doing} from './missions';
 import {standing,type Solid} from './movement';
 import {Play,type Report,type Sim,type Tuning} from './Play';
+import type {KitMove} from '../../avatar-pack/motion-kit';
+// The walker, camera and moves from ready-made kits (ecctrl on Rapier physics, camera-controls, mocap clips). Loaded
+// lazily; Mark's walker (Play) stands in while it loads, if physics cannot start, and on ?walker=classic.
+const KitPlay=lazy(()=>import('./KitPlay'));
+const classicWalker=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('walker')==='classic';
+class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return{failed:true}}
+ componentDidCatch(e:unknown){console.warn('The kit walker could not start; the classic walker carries on.',e)}
+ render(){return this.state.failed?this.props.fallback:this.props.children}
+}
+const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Spin'},{move:'dance4',label:'Celebrate'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
 import {ACCENTS,centre,cleanName,GROUNDS,piece,PIECES,place,remove,type Item,type PieceId} from './plot';
 import {exportEarth,freshEarth,importEarth,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
@@ -130,6 +142,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(sim.current.walker.inside){say('Field notes are for outdoors.');return}
   if(!r.notes.includes(line))change(e=>({...e,notes:[...e.notes,line].slice(-40)}));say('Field note: '+line+'.');for(const topic of found)did({kind:'note',topic});
  },[change,channels,did,ground,say]);
+ const [dances,setDances]=useState(false);
+ /** Plays a one-off move on the body (the kit walker reads it; the classic walker ignores it). */
+ const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1}},[]);
  const act=useCallback((a:Action)=>{
   if(a==='journal'||a==='map'||a==='pack'||a==='guide'){setSheet(s=>s===a?null:a);return}
   if(a==='jump'){sim.current.jump=true;return}
@@ -141,8 +156,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(a==='tool'){setTool(t=>{const all=[null,...TOOLS.map(q=>q.id)],n=all[(all.indexOf(t)+1)%all.length];say('Tool: '+(n?TOOLS.find(q=>q.id===n)!.label:'whatever helps most'));return n});return}
   if(a==='seed'){if(inPlot(world,at,2))setPiece(p=>{const n=PIECES[(PIECES.findIndex(q=>q.id===p)+1)%PIECES.length];say(n.label);return n.id});else setSeed(s=>{const n=SPECIES[(SPECIES.findIndex(q=>q.id===s)+1)%SPECIES.length];say('Seed: '+n.name);return n.id});return}
   if(a==='turn'){setTurn(t=>((t+1)%4) as 0|1|2|3);return}
-  if(a==='wave'){say('You wave a welcome.');session.current?.wave();did({kind:'greet'})}
- },[did,goView,note,say,use,world]);
+  if(a==='punch'||a==='kick'||a==='block'){move(a);return}
+  if(a==='emote'){setDances(d=>!d);return}
+  if(a==='wave'){move('wave');say('You wave a welcome.');session.current?.wave();did({kind:'greet'})}
+ },[did,goView,move,note,say,use,world]);
 
  // ---- Keyboard ----
  const keysNow=useRef(keys);keysNow.current=keys;
@@ -162,11 +179,12 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
  // ---- Mouse and touch look ----
- const pointer=useRef<{id:number;x:number;y:number}|null>(null);
+ const pointer=useRef<{id:number;x:number;y:number}|null>(null),tap=useRef<{x:number;y:number;t:number}|null>(null);
  const look=(dx:number,dy:number,k:number)=>{sim.current.look.x+=dx*k;sim.current.look.y+=dy*k};
  const viewPointer={
-  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
+  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&e.pointerType==='mouse'&&(e.target as HTMLElement).tagName==='CANVAS')tap.current={x:e.clientX,y:e.clientY,t:performance.now()};if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){act('punch');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
   onPointerMove:(e:ReactPointerEvent<HTMLDivElement>)=>{if(document.pointerLockElement===e.currentTarget){look(e.movementX,e.movementY,.0024);return}const p=pointer.current;if(!p||p.id!==e.pointerId)return;look(e.clientX-p.x,e.clientY-p.y,e.pointerType==='touch'?.0062:.0044);p.x=e.clientX;p.y=e.clientY},
+  onPointerUp:(e:ReactPointerEvent<HTMLDivElement>)=>{const t=tap.current;tap.current=null;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<5&&performance.now()-t.t<260)act('punch')},
   onLostPointerCapture:(e:ReactPointerEvent<HTMLDivElement>)=>{if(pointer.current?.id===e.pointerId)pointer.current=null},
   onWheel:(e:{deltaY:number})=>{if(playing&&!sheet)sim.current.zoom=Math.max(2.4,Math.min(9,sim.current.zoom*Math.exp(e.deltaY*.001)))},
  };
@@ -240,7 +258,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     {near==='sanctuary'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Pieces"><label>Piece <select value={piecePick} onChange={e=>{setPiece(e.target.value as PieceId);e.target.blur()}}>{PIECES.map(p=><option key={p.id} value={p.id}>{p.label} ({earth.plot.items.filter(i=>i.piece===p.id).length} of {p.max})</option>)}</select></label><button type="button" onClick={()=>act('turn')}>Turn{touch?'':' ('+keyName(keys.turn)+')'}</button></div>}
     {near==='garden'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Garden tools"><button type="button" aria-pressed={tool===null} onClick={()=>setTool(null)}>Best</button>{TOOLS.map(t=><button key={t.id} type="button" aria-pressed={tool===t.id} onClick={()=>setTool(t.id)}>{t.label}</button>)}<label>Seed <select value={seed} onChange={e=>{setSeed(e.target.value as SpeciesId);e.target.blur()}}>{SPECIES.map(s=><option key={s.id} value={s.id}>{s.name} ({earth.garden.stores.seeds[s.id]})</option>)}</select></label></div>}
    </div>
-   {touch&&view!=='flyover'&&<div className="earth-touch"><Stick label="Move" change={v=>{sim.current.stick=v}}/><div role="group" aria-label="Actions"><button type="button" onClick={()=>act('jump')}>Jump</button><button type="button" aria-pressed={crouch} onClick={()=>act('crouch')}>Crouch</button><button type="button" aria-pressed={running} onClick={()=>{act('sprint')}}>Sprint</button><button type="button" onClick={()=>act('note')}><Footprints size={16} aria-hidden="true"/>Note</button></div></div>}
+   {touch&&view!=='flyover'&&<div className="earth-touch"><Stick label="Move" change={v=>{sim.current.stick=v}}/><div role="group" aria-label="Actions"><button type="button" onClick={()=>act('jump')}>Jump</button><button type="button" aria-pressed={crouch} onClick={()=>act('crouch')}>Crouch</button><button type="button" aria-pressed={running} onClick={()=>{act('sprint')}}>Sprint</button><button type="button" onClick={()=>act('note')}><Footprints size={16} aria-hidden="true"/>Note</button><button type="button" onClick={()=>act('punch')}>Punch</button><button type="button" onClick={()=>act('kick')}>Kick</button><button type="button" aria-pressed={dances} onClick={()=>act('emote')}>Dance</button></div></div>}
+   {dances&&<DanceWheel close={()=>setDances(false)} pick={m=>{move(m);setDances(false)}}/>}
    <p className="earth-toast" role="status" aria-live="polite" data-testid="earth-toast" data-on={toast?'':undefined}>{toast?.text}</p>
   </>}
   {sheet==='journal'&&<Panel title="Journal" close={()=>setSheet(null)}><Journal earth={earth} follow={id=>change(e=>({...e,followed:id}))} answer={right=>{if(right)did({kind:'answer',id:QUESTION.id})}}/></Panel>}
@@ -266,7 +285,8 @@ function Scene(p:SceneProps){
  const spot=useMemo(()=>({x:Math.round(p.at.x/15)*15,z:Math.round(p.at.z/15)*15}),[Math.round(p.at.x/15),Math.round(p.at.z/15)]);// eslint-disable-line react-hooks/exhaustive-deps -- moves in 15 m steps
  return<>
   <fog attach="fog" args={['#c5d6d8',900,7000]}/>
-  <Play sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/>
+  {(()=>{const play=<Play sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/>;
+   return classicWalker()?play:<KitGuard fallback={play}><Suspense fallback={play}><KitPlay sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} tuning={p.tuning} self={p.self} tour={p.tourPoints} onAction={p.onAction} onReport={p.onReport}/></Suspense></KitGuard>})()}
   <MSky day={Math.round((.18+.64*p.garden.clock/DAY_SECONDS)*50)/50} where={where} shadow={p.detail.shadows} view={7600}/>
   <MLand ground={p.ground} channels={p.channels} where={where} detail={p.detail} onTiles={p.onTiles} onError={p.onLate} reduced={p.reduced}/>
   <MVillage buildings={p.ground.world.buildings} where={where} walker={walker} onReady={p.onHouse} onFail={p.onMissing} shadow={p.detail.shadows}/>
@@ -359,4 +379,13 @@ function Settings({earth,change,view,setView,lock,load,say}:{earth:Earth;change:
   <h3>Gamepad</h3><ul>{PAD_HELP.map(([a,b])=><li key={a}>{a}: {b}</li>)}</ul>
   <h3>Your save</h3><p className="earth-dim">Kept on this device, separately for each account. A backup file lets you keep or move it.</p><div className="earth-row"><button type="button" onClick={()=>void exportEarth(earth).then(t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='living-earth-backup.json';a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000)}).catch(()=>setMsg('This browser could not make a backup.'))}>Download backup</button>
   <label className="earth-file">Restore backup<input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void f.text().then(importEarth).then(q=>{load(q);say('Backup restored.')}).catch(x=>setMsg(x instanceof Error?x.message:'That backup could not be read.'))}}/></label></div></>;
+}
+
+/** The dance wheel: four dances, picked by click, tap or the keys 1-4 while it is open (the game screen's number keys
+ *  wait while any dialog is open). Esc closes it. */
+function DanceWheel({close,pick}:{close:()=>void;pick:(m:KitMove)=>void}){
+ const first=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{first.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return}const n=Number(e.key);if(n>=1&&n<=DANCES.length){e.preventDefault();e.stopPropagation();pick(DANCES[n-1].move)}};
+  window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true)},[close,pick]);
+ return<div className="earth-dances" role="dialog" aria-label="Dances and moves">{DANCES.map((d,i)=><button key={d.move} ref={i===0?first:undefined} type="button" style={{['--i' as string]:i,['--n' as string]:DANCES.length}} onClick={()=>pick(d.move)}><kbd>{i+1}</kbd>{d.label}</button>)}<button type="button" className="earth-dances-close" onClick={close} aria-label="Close dances"><X size={16} aria-hidden="true"/></button></div>;
 }
