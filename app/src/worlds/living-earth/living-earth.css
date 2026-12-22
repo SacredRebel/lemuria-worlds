@@ -60,3 +60,12 @@
 }
 @media (max-height:520px){.earth-guide{display:none}.earth-side{grid-template-columns:repeat(2,44px)}.earth-start{max-height:100%}}
 @media (prefers-reduced-motion:reduce){.earth-toast{transition:none}}
+
+/* Community dashboard: one hue for every amount, words for every state. */
+.earth-store{padding:6px 0;border-bottom:1px solid #ffffff1f}.earth-store summary{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:4px 0;cursor:pointer;list-style:none}.earth-store summary::-webkit-details-marker{display:none}.earth-store summary i,.earth-store summary small{grid-column:1/-1}.earth-store li{display:flex;justify-content:space-between}
+:is(.earth-store,.earth-scores) i{display:block;height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}:is(.earth-store,.earth-scores) em{display:block;height:100%;border-radius:0 4px 4px 0;background:#56c6b5}
+.earth-scores li{display:grid;grid-template-columns:100px 1fr 92px;gap:10px;align-items:center;min-height:30px}
+.earth-trends{display:grid;grid-template-columns:1fr 1fr;gap:12px}.earth-trend{margin:0}.earth-trend figcaption{display:flex;gap:8px;align-items:baseline}.earth-trend figcaption small{margin-left:auto;opacity:.8}.earth-trend svg{display:block;width:100%;height:52px;touch-action:none}.earth-line{fill:none;stroke:#56c6b5;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.earth-axis{stroke:#ffffff38;vector-effect:non-scaling-stroke}.earth-cross{stroke:#ffffffa0;vector-effect:non-scaling-stroke}
+.earth-table{max-height:260px;overflow:auto}.earth-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.earth-table :is(th,td){padding:3px 6px;text-align:right}.earth-sheet fieldset legend{margin:8px 0 4px}
+.earth-skills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.earth-skills li{padding:6px 10px;border-radius:10px;background:#ffffff14;font-size:.92em}.earth-skills small{display:block;opacity:.8}
+.earth button:disabled{opacity:.5}
