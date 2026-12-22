@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Integration on `worlds/integrate-L64-L67` (from `main` 75f39a3, no PR opened): Mark's seven newer branches merged (Lane 4 → Mark, architect)
+
+- Merged: L64-genesis, L65-candidate (with L65-CC-integration), L65-oak-sanctuary (with L65-founding-estates), L65-XR-living-nature, L67-wave-gesture. Both sides kept everywhere except where they were the same fix twice:
+  - CI: Genesis's four parts side by side (candidate's two-job split was the earlier form of it; every step of both is there), push branches of all lanes, the estates drawn check.
+  - Account check: candidate's `offeredFairly` and its extra steps (a superset of main's and Genesis's).
+  - Sanctuary greeting: L67's `ShownGesture` (newest; it had already taken in main's timer).
+  - Living Earth: the lake (waters, fish, shore sound, wading) beside the Concept yard, the seven worlds, the area sounds, Low's baked light and the camera fade. Civic sites keep clear of the concept places (`shown`).
+- Two fixes of mine after the merge: KitPlay's `shown` ref is back for the camera fade (L67 removed it), and `./Water.tsx` is imported by its full name (on Windows `./Water` meets `water.ts`, as `./Wildlife` did).
+- Checked: tsc, eslint (no errors), `npm run assets` + the vercel-build file checks + `npm run build`, vitest 814 of 815 + 1 skipped (the one failure is the oak source's hash in a Windows checkout with CRLF; the committed bytes hash to the expected value, so CI and Vercel pass it), Mark's gesture-check and walker-check (all ok), mission 1 on the phone (chimes, next card, village and sacred sounds, no page errors), Low on this PC 16.7–16.9 ms (19.6 on the first sample).
+
 ## 2026-12-22 — Top tier 4 on `worlds/low-premium` (stacked on `worlds/sound-areas`, no PR opened): Low looks grounded (Lane 4 → Mark, architect)
 
 - `bake.ts` (new), used by `Buildings.tsx` on Low only (no shadows there): light is baked into each building model once as it loads, as vertex colours. Walls darken toward the ground over the first 2.8 m, eaves and ceilings are shaded, roofs and floors stay open to the sky. A soft contact shadow lies under every building. No cost per frame.
