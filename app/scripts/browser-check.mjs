@@ -1014,7 +1014,7 @@ try {
       await clickControl(pages[1], panel(pages[1]).getByRole('button', {name: 'People', exact: true}));
       await pages[1].waitForTimeout(3000);
       await roomCount(pages[1], '0 nearby · 0 in this room', 2000);
-      // Closing a tab (no React cleanup) still announces the departure through pagehide.
+      // A tab that goes away (no React cleanup) says goodbye through pagehide; one that vanishes silently is still removed.
       const c = await open(context, '/sanctuary', 'mp-c', errors);
       await sheet(c, 'circle');
       await clickControl(c, c.getByRole('button', {name: 'Meet travelers at the Community Circle'}));
@@ -1023,19 +1023,28 @@ try {
       await pages[1].bringToFront();
       await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
       settleContextLoss(c);
-      // Time the goodbye from the tab's real end: a busy runner can take seconds to shut a 3D tab it was asked to close.
+      // The goodbye itself: seen before the 6 s silence limit (STALE_MS) could have removed the traveler instead.
+      const goodbyeAt = Date.now();
+      await c.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true})));
+      await roomCount(pages[1], 'No other travelers here yet.', 5500);
+      const goodbyeMs = Date.now() - goodbyeAt;
+      // Back from the browser's page cache: present again.
+      await c.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
+      await roomCount(pages[1], '1 nearby · 1 in this room');
+      // A real close. Chromium may end a busy 3D tab before pagehide runs, so either the goodbye or the silence limit
+      // (6 s, checked every second) removes the traveler; the rest allows for a slow runner's frames.
       const closed = c.waitForEvent('close', {timeout: 60000});
       await c.close({runBeforeUnload: true});
       await closed;
       const closedAt = Date.now();
-      await roomCount(pages[1], 'No other travelers here yet.', 4500);
+      await roomCount(pages[1], 'No other travelers here yet.', 15000);
       const tabCloseMs = Date.now() - closedAt;
       await pages[1].screenshot({path: join(out, 'desktop-community-after-departures.png')});
       await clickControl(pages[0],panel(pages[0]).getByRole('button',{name:'Leave social room'}));
       await pages[1].setViewportSize({width: 390, height: 844});
       await checkOverflow(pages[1], 'mobile multiplayer');
       await pages[1].screenshot({path: join(out, 'mobile-390-multiplayer-b.png'), fullPage: true});
-      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, chat: chatEvidence, remoteAppearance: lookText, localPresenceLabel: presence, gestureDelivered: gestureSeen, greetingDelivered: true, movementObserved: true, movementBothWays: true, travelerSelected: true, departureMs, rejoined: true, localBlock: true, blockSurvivesRejoin: true, tabCloseMs, diagnostics, errors};
+      results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, chat: chatEvidence, remoteAppearance: lookText, localPresenceLabel: presence, gestureDelivered: gestureSeen, greetingDelivered: true, movementObserved: true, movementBothWays: true, travelerSelected: true, departureMs, rejoined: true, localBlock: true, blockSurvivesRejoin: true, goodbyeMs, tabCloseMs, diagnostics, errors};
       } else {
       results.multiplayer = {travelersSeeEachOther: true, chatDelivered: true, diagnostics, errors};
       }

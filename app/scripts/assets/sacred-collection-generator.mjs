@@ -216,6 +216,8 @@ export function buildSacred(src, lod = 0) {
   markers.insideSpawn = spawn ?? rooms[src.rooms.indexOf(entryRoom)].spot;
   // The front door is named `<id>-door`, as in the residence family (the explorer swings its leaf open on entry).
   for (const d of doors) if (d.interaction === 'enter') d.name = `${src.id}-door`;
+  // ...and comes first: the explorer walks "inside the front door" to doors[0].
+  doors.sort((a, b) => (b.interaction === 'enter') - (a.interaction === 'enter'));
   return {mesh: m, colliders, obstacles, doors: doors.map(({rooms: _r, ...d}) => d), markers, levels: [{index: 0, y: 0, name: 'ground'}], stairs: [], rooms, raised, site: src.site};
 }
 

@@ -55,12 +55,12 @@ try {
     assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');
     for (let i = 0; i < 60 && !rows[A]?.save.progress.journey.moved; i++) await pc.page.waitForTimeout(500);
     assert.equal(rows[A]?.save.progress.journey.moved, true, 'the account has the move'); assert.equal(rows[A].save.destination, 'sanctuary');
-    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 20000}); await pc.page.screenshot({path: join(out, 'account-save-computer.png')});
+    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 20000}); await pc.page.screenshot({timeout: 90000, path: join(out, 'account-save-computer.png')});
   });
   await step('phone: the same account resumes the journey', async () => {
     const phone = await device('phone', A, {width: 390, height: 844}, true); await phone.state('saved');
     await phone.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).waitFor({timeout: 20000}); assert.equal((await phone.journey(A)).moved, true);
-    assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll'); await phone.page.screenshot({path: join(out, 'account-save-phone.png')}); await phone.c.close();
+    assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll'); await phone.page.screenshot({timeout: 90000, path: join(out, 'account-save-phone.png')}); await phone.c.close();
   });
   await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
   await step('without the save calls the game stays device-only and says so', async () => { installed = false; const old = await device('old server', B, {width: 390, height: 844}, true); await old.state('unavailable'); await old.page.getByText('account saves are not switched on yet').waitFor(); await old.c.close(); });
