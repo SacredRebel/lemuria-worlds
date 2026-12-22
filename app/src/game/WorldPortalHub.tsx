@@ -70,7 +70,7 @@ export function WorldPortalHub({entered,ready}:{entered:boolean;ready:boolean}){
      <p>Meet · Explore · Collaborate · Create real-world impact</p>
      <nav className="hub-world-nav" aria-label="World activities"><Link to={village}><Compass size={17}/>Explore</Link><Link to="/community"><Users size={17}/>Meet</Link><Link to="/portal/challenges"><CalendarDays size={17}/>Challenges</Link><Link to={village+'#sanctuary-xr'}><Gamepad2 size={18}/>AR / VR</Link></nav>
     </div>
-    <div className="hub-world-entry">{!ready?<p role="status">Checking your account…</p>:entered?<Link className="hub-enter" to="/portal?depth=world"><Compass size={19}/>Return to the world</Link>:<Link className="hub-enter" to="/portal?depth=portal"><Compass size={19}/>{startLabel(session?.user.id??'guest')}</Link>}<Link to={village}><MapPin size={18}/>Explore the village</Link></div>
+    <div className="hub-world-entry">{!ready?<p role="status">Checking your account…</p>:entered?<Link className="hub-enter" to="/portal?depth=world"><Compass size={19}/>Return to the world</Link>:<Link className="hub-enter" to="/portal?depth=portal"><Compass size={19}/>{startLabel(session?.user.id??'guest')}</Link>}<Link to="/worlds/living-earth?place=village"><MapPin size={18}/>Explore the village</Link></div>
    </section>
    <aside className="hub-rail" aria-label="Missions and community">
     <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>

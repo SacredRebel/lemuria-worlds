@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Brief 160 round 4 on `worlds/one-game-160c` (no PR opened): "Explore the village" opens Living Earth; the phone's first five minutes polished (Lane 4 → Mark, architect)
+- **In one line:** front page → Start Game → character → Start → the first mission was played on a 390 px phone and filmed. In the game, no buttons overlap, no text is under 12 px and no tap lands on something covering it.
+- **Explore the village** (front page) now opens `/worlds/living-earth?place=village` and the Start button lands at the Lemuria Village stop (14, −21). The Sanctuary is still on the Start card under "Choose another place" and in the top bar. "Recommended first" now sits on Living Earth, the default start.
+- **Phone game screen** (`living-earth.css`, phone rules only, plus `.earth-start a`):
+  - The proposal and save lines are 12 px on a dark backdrop; they were 11 px straight over the sky.
+  - The mission card and the Higher Self tip are 14 px, their small lines 12 px. The mission card sits below the status lines.
+  - The side menu stops above Jump, Crouch and Sprint (it had overlapped Sprint) and scrolls on short phones.
+  - A "Done … Discovered …" message hides the tip while it shows; the two used to print over each other.
+  - The "Change hair, colours and more" link is 44 px tall.
+- **For Mark / Playground:** the character picker frames Playground, whose CSP allows only `lemuria-worlds.vercel.app`, so it shows blank on any other domain, including localhost and previews. The "Not showing? Open on Playground" link covers that.
+
 ## 2026-12-22 — Brief 160 round 3 on `worlds/one-game-160b` (no PR opened): the yard sign on phones, villagers keep apart, the front door opens Living Earth (Lane 4 → Mark, architect)
 - **In one line:** the A-to-Z run (front page → Start Game → Living Earth → village → map to each of the 7 worlds → back to Lemuria Village) now passes on laptop and phone with no page errors and 16–17 ms a frame, filmed.
 - **Front door:** a new player's Start Game card now suggests Living Earth (`suggestedDestination` in `src/game/start-game.ts`) instead of the Central Sanctuary, as brief 160 asks; the Sanctuary is still one choice under "Choose another place", and returning players still go back to where they last went.

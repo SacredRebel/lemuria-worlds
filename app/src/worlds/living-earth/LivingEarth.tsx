@@ -291,7 +291,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const travel=(x:number,z:number,name:string,to?:{x:number;z:number})=>{if(to)sim.current.yaw=Math.atan2(x-to.x,z-to.z);sim.current.walker=outdoors(standing(x,ground.far(x,z),z,sim.current.yaw+Math.PI));sim.current.goto={x,z,yaw:sim.current.yaw+Math.PI};sim.current.arrived=false;setSheet(null);if(filming)setView('third');live?.leapt();say('Travelling to '+name+'.')};
  // ?place=<building id> arrives in front of that building. Only ids in the land file count; anything else is ignored.
  const [asked]=useSearchParams(),linked=useMemo(()=>world.buildings.find(b=>b.id===asked.get('place'))??null,[asked,world]);
- const visit=()=>{if(linked){const at=toWorld({x:0,z:linked.d/2+9},linked);travel(at.x,at.z,linked.name,linked);setView('third')}};
+ const visit=()=>{if(linked){const at=toWorld({x:0,z:linked.d/2+9},linked);travel(at.x,at.z,linked.name,linked);setView('third')}else if(asked.get('place')==='village')travel(14,-21,'Lemuria Village',{x:0,z:0})};// the village stop, as on the map
  const begin=(fresh:boolean)=>{
   if(fresh){stood.current=null;latest.current=addMarks({...freshEarth(),comfort,keys:earth.keys},onAccount?marksOf(latest.current):{});setPast(pastNow.current=noPast());setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
   try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});visit();

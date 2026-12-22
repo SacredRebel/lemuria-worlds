@@ -83,3 +83,11 @@
 .earth-tide{position:absolute;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);width:min(400px,calc(100% - 24px));padding:12px 16px 14px;border:1px solid #7fe3e6;border-radius:16px;background:var(--glass)}.earth-tide h2{font-size:1.3em}.earth-tide p{margin:4px 0}.earth-tide .earth-main{width:auto;flex:1;min-height:46px}
 @media (max-width:640px){.earth-tide{left:12px;right:66px;bottom:80px;width:auto;transform:none;font-size:14px}.earth:has(.earth-touch) .earth-tide{bottom:210px}.earth:has(.earth-tide) .earth-guide{display:none}.earth:has(.earth-tide) .earth-toast{top:172px;left:12px;right:66px;max-width:none;transform:none}}
 @media (max-height:560px){.earth:has(.earth-tide) .earth-toast{display:none}}
+/* Phone polish, first five minutes (brief 160 round 4): every tip 12px or more on a backdrop, links big enough to tap, and the side menu stops above the touch actions (it scrolls on short phones). */
+.earth-start a{display:inline-flex;align-items:center;min-height:44px}
+@media (max-width:640px){
+ .earth-status{font-size:12px}.earth-status>span{width:fit-content;padding:1px 7px;border-radius:7px;background:#0e2623c7}
+ .earth-quest{top:116px;width:min(214px,calc(100% - 80px));font-size:14px}.earth-guide{font-size:14px}
+ .earth-toast{left:12px;right:66px;max-width:none;transform:none}.earth:has(.earth-toast[data-on]) .earth-guide{opacity:0;pointer-events:none}
+ .earth:has(.earth-touch) .earth-side{gap:3px;max-height:calc(100% - 214px);overflow-y:auto;scrollbar-width:thin}.earth:has(.earth-touch) .earth-side button{width:40px;height:40px}
+}

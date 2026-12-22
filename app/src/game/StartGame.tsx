@@ -41,7 +41,7 @@ export function StartGame({scope,campaign,context,hasJourney,hasCharacter,disabl
     <fieldset><legend className="text-sm">Choose a destination</legend>
      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{DESTINATIONS.map(d=><label key={d.id} className={'flex min-h-11 cursor-pointer gap-2 rounded-lg border p-2 text-sm '+(choice===d.id?'border-[#e3c689] bg-white/10':'border-white/25 hover:bg-white/5')}>
       <input type="radio" name="start-destination" value={d.id} checked={choice===d.id} onChange={()=>setChoice(d.id)} className="mt-1 accent-[#e3c689]"/>
-      <span><strong className="block">{d.title}{d.id==='sanctuary'&&!hasJourney?' · recommended first':''}</strong><span className="block text-xs text-[#c9dfd1]">{d.summary}</span><span className="block text-xs text-[#e3c689]">{d.status} · about {d.minutes} min</span></span>
+      <span><strong className="block">{d.title}{d.id==='living-earth'&&!hasJourney?' · recommended first':''}</strong><span className="block text-xs text-[#c9dfd1]">{d.summary}</span><span className="block text-xs text-[#e3c689]">{d.status} · about {d.minutes} min</span></span>
      </label>)}</div>
     </fieldset>
     <p className="text-sm"><Link to="/worlds/black-mountain" className="inline-flex min-h-11 items-center underline">Read the Black Mountain Ranch proposal page</Link></p>
