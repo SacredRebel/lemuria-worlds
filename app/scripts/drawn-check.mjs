@@ -34,7 +34,7 @@ async function visit(short, w, h, tag) {
     if (short === 'l-arrival-visitor') await page.screenshot({path: join(out, tag + '-drawn-collection.png')});
     await page.getByTestId('drawn-card-' + short).click();
     await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, 'drawn-' + short, 60);
-    const shot = async (n) => { await until(page, () => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.visible && v.inFrame; }, null, 12).catch(() => errors.push(`${where} ${n}: the traveller is not in clear view`)); await page.screenshot({path: join(out, `${tag}-drawn-${short}-${n}.png`)}); };
+    const shot = async (n) => { await until(page, () => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.visible && v.inFrame; }, null, 45).catch(() => errors.push(`${where} ${n}: the traveller is not in clear view`)); await page.screenshot({path: join(out, `${tag}-drawn-${short}-${n}.png`)}); };
     await shot('approach');
     await page.keyboard.down('Shift');
     await page.getByRole('button', {name: 'Enter', exact: true}).click();
@@ -56,7 +56,9 @@ async function visit(short, w, h, tag) {
   await context.close();
 }
 const desktop = asked.length ? asked : ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod'];
-await Promise.all([...desktop.map((s) => visit(s, 1366, 900, 'desktop')), visit(desktop[0], 390, 844, 'mobile-390')]);
+// Two at a time: a runner without a graphics card cannot draw more scenes than that at a useful rate.
+const visits = [...desktop.map((s) => [s, 1366, 900, 'desktop']), [desktop[0], 390, 844, 'mobile-390']];
+await Promise.all([0, 1].map(async () => { for (let v; (v = visits.shift());) await visit(...v); }));
 await browser.close(); server.close();
 const result = {base, tours, errors}; writeFileSync(join(out, 'drawn-results.json'), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
 process.exit(errors.length || tours.length !== desktop.length + 1 || tours.some((t) => t.rooms.length !== t.of) ? 1 : 0);

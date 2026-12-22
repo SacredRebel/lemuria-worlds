@@ -216,6 +216,8 @@
 .world-hud-feedback{bottom:150px}
 .world-hud-controls,.world-hud-social{top:130px;bottom:12px;max-height:none}
 }
+/* One-line titles keep the destination cards below the movement pad and the Camera button on a phone. */
+@media(max-width:767px){.world-hud-destinations>*{flex:0 0 auto;white-space:nowrap}}
 @supports(padding:max(0px)){.world-hud-destinations{bottom:max(12px,env(safe-area-inset-bottom))}.world-hud-header{padding-top:max(8px,env(safe-area-inset-top))}}
 
 

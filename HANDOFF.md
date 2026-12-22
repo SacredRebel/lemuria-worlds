@@ -12,6 +12,10 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **L02 (Spatial PR 15):** the round trip passes with your real map page, not a stand-in. CI pins `73364ad`; move the pin to main once it merges. `app/scripts/bench-land.mjs` measures an adaptive terrain mesh on your grid: 40% of today's triangles at a 1 m setting (worst error 1.62 m), 23% at 2 m (2.96 m). Offered for the twin; nothing in your repository was changed.
 - **L06, from walking the drawings:** in Home 3, bedroom 3's bed and wardrobe leave a 6 cm gap that closes off the west side. The L59 farm stand is 7.5 × 4.4 m but its box on the map is 9 × 4 m. Eight drawn buildings are not compiled yet: five have more than one level, three are off-axis.
 - **Fixed (L63-L03-01, 02, 03):** rooms found in another tab now show; rooms found while storage was refused are kept; a place named `constructor` no longer throws.
+- **Fixed on top of `one-game-screen` (Paul, both are on your branch too):**
+  - On a phone, the destination cards covered the arrow buttons and Camera. Their titles now stay on one line.
+  - Opening the full Sanctuary from inside the world left the hidden courtyard scene in memory. It is now released; the player's place is kept.
+  - Still open: the Earth Berm living hall at 390 px sometimes fails the "one surface fills the view" check (0.75 against a limit of 0.72) on your branch and on `L63-one-canvas`. It depends on which camera angle wins.
 - **Film:** `node app/scripts/film-architecture.mjs <spatial checkout>` renders a silent clip from the real land grid and the compiled buildings. Previsualisation quality.
 - **Not done:** no hosted database, deployment or phone hardware was touched. No Blender master has been recovered.
 

@@ -99,6 +99,8 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await key(page, 'ArrowDown');
       const after = await position(page);
       assert.notDeepEqual(after, before, 'did not move');
+      const covered = await page.locator('.world-hud-movement button').evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(), y = [r.top + 3, r.top + r.height / 2, r.bottom - 3]; return y.some((v) => !b.contains(document.elementFromPoint(r.left + r.width / 2, v))); }).map((b) => b.getAttribute('aria-label') || b.textContent));
+      assert.deepEqual(covered, [], 'movement controls covered by another panel');
       const camera = page.getByRole('button', {name: 'Camera', exact: true});
       await camera.click(); await camera.click();
       await page.evaluate(() => (document.activeElement instanceof HTMLElement) && document.activeElement.blur());
