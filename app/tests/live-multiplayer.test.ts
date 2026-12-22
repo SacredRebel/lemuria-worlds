@@ -1,3 +1,5 @@
+import {readdirSync,readFileSync} from 'node:fs';
+import {planRoute,readInteraction,residenceWorld,standBeside,type Place} from '../src/worlds/residences/residence-walk';
 import {describe,expect,it,vi} from 'vitest';
 import {cleanCode,readEntered,readPeer,readShared,readSync,showCode,type Peer} from '../src/multiplayer/live/protocol';
 import {Track} from '../src/multiplayer/live/smoothing';
@@ -47,6 +49,22 @@ describe('connection',()=>{
  it('re-enters when the server forgot us and stops when another device took over',async()=>{let say:unknown=Error('Join a world first');const r=rig(a=>a==='enter'?entered:say);await r.c.enter({code:'X'});await r.step();expect(r.c.snap.phase).toBe('live');expect(r.asked.filter(a=>a==='enter')).toHaveLength(2);say=Error('Moved to another device');await r.step();expect(r.c.snap.phase).toBe('off');expect(r.c.snap.ended).toMatch(/another device/)});
  it('keeps the pace to what is needed',()=>{const o={hidden:false,setup:false,me:{...MENU,place:'earth'}};expect(pace({...o,peers:[]})).toBe(1000);expect(pace({...o,peers:[peer(2)]})).toBe(200);expect(pace({...o,peers:[peer(2,{x:500})]})).toBe(500);expect(pace({...o,hidden:true,peers:[peer(2)]})).toBe(3000);expect(verdict('Slow down')).toBe('wait');expect(verdict('boom')).toBe('network')});
  it('standing up: travel and walking end a gesture',async()=>{const r=rig(()=>entered),here={place:'earth',x:0,y:0,z:0,yaw:0,speed:0,act:'idle' as const};r.c.source=()=>here;r.c.gesture('sit',1e6);expect(r.c.pose().act).toBe('sit');r.c.leapt();expect(r.c.pose().act).toBe('idle');r.c.gesture('sit',1e6);here.speed=2;expect(r.c.pose().act).toBe('idle');here.speed=0;expect(r.c.pose().act).toBe('idle')});
+});
+describe('places on the land',()=>{
+ it('someone who joins a friend at the gate of any house can walk in from where they land',()=>{
+  const root=new URL('../../assets/export/worlds/',import.meta.url);let houses=0;
+  for(const dir of['residences/','sacred/'])for(const f of readdirSync(new URL(dir,root)).filter(n=>n.endsWith('.glb')&&!n.includes('lod1'))){
+   const b=readFileSync(new URL(dir+f,root)),ix=readInteraction(JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString()));if(!ix)continue;houses++;
+   const w=residenceWorld(ix),d=ix.doors[0],gate:Place={level:0,p:{x:ix.markers.exit[0],z:ix.site.z1-1.2}},door:Place={level:0,p:{x:d.position[0]-d.normal[0]*1.3,z:d.position[2]-d.normal[1]*1.3}};
+   for(const at of[gate.p,{x:0,z:12}]){const spot=standBeside(w,gate,0,at);expect(spot&&planRoute(w,spot,door),f+' '+JSON.stringify(at)).toBeTruthy()}
+  }
+  expect(houses).toBe(11);
+ });
+ it('no shared step or tour stop stands in or against a building: arriving there would move people to its door',()=>{
+  const w=JSON.parse(readFileSync(new URL('../../assets/export/worlds/living-earth/world.json',import.meta.url),'utf8')) as {buildings:{name:string;x:number;z:number;yaw:number;w:number;d:number}[]};
+  const spots=[...ACTIVITIES.flatMap(a=>a.steps),...TOUR].filter(s=>s.place==='earth');expect(spots.length).toBeGreaterThan(15);
+  for(const s of spots)for(const b of w.buildings){const c=Math.cos(b.yaw),n=Math.sin(b.yaw),x=s.x-b.x,z=s.z-b.z;const inside=Math.abs(c*x-n*z)<b.w/2+2.5&&Math.abs(n*x+c*z)<b.d/2+2.5;expect(inside,s.label+' and '+b.name).toBe(false)}
+ });
 });
 describe('gate',()=>{
  const good={accepted:true,required:[...LIVE_CHECKS],evidence:'https://github.com/SacredRebel/x/issues/1',approvedBy:'Owner',approvedAt:'2026-12-22',migration:'a'.repeat(40)};

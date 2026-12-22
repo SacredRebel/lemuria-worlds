@@ -12,7 +12,7 @@ import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {chooseView, drawn, GHOST_OPACITY, occluder, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
-import {heightAt, planRoute, readInteraction, roomAt, residenceWorld, restingWalk, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
+import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, standBeside, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
 const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]};
@@ -196,11 +196,8 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
     if (!live?.arrival || live.arrival.place !== housePlace(id) || !world || !ix) return;
     const a = live.takeArrival(housePlace(id)); if (!a) return;
     const level = a.y === undefined ? 0 : ix.levels.reduce((b, l, i) => (Math.abs(l.y - a.y!) < Math.abs(ix.levels[b].y - a.y!) ? i : b), 0);
-    for (const [dx, dz] of [[0, 1.4], [1.4, 0], [-1.4, 0], [0, -1.4], [0, 0]]) {
-      const spot: Place = {level, p: {x: a.x + dx, z: a.z + dz}};
-      if (!planRoute(world, start, spot)) continue;
-      state.current = restingWalk(spot); guide.current = null; setGuiding(null); setShown(state.current); live.leapt(); return;
-    }
+    const spot = standBeside(world, start, level, a); if (!spot) return;
+    state.current = restingWalk(spot); guide.current = null; setGuiding(null); setShown(state.current); live.leapt();
   }, [live, live?.arrival, world, ix, id, start]);
 
   // Guided walking: a command from the panel plans a route through doors and stairs and walks it.

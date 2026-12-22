@@ -23,16 +23,16 @@ export function whereabouts(me:Pose,p:Peer):string{
  if(p.state==='reconnecting')return'Reconnecting…';const r=relation(me,p),at=placeName(p.place,p),d=Math.hypot(p.x-me.x,p.z-me.z);const line=r==='menu'?at:r==='building'?'In '+at:r==='here'?'Here with you':(at+' · '+(d<1000?Math.round(d)+' m away':(d/1000).toFixed(1)+' km away'));return p.state==='away'?'Away · '+line:line;
 }
 export type Truth='land'|'proposed'|'concept';
-export const TRUTH:Record<Truth,string>={land:'Existing land, drawn from public elevation data',proposed:'Proposed area. Nothing is built here',concept:'Concept building. It does not exist'};
+export const TRUTH:Record<Truth,string>={land:'Existing land, drawn from public elevation data',proposed:'Proposed area. Nothing has been built on the real land',concept:'Concept building. It does not exist'};
 export type Stop={id:string;label:string;place:string;x:number;z:number;truth:Truth;about:string};
 /** A walk for visitors. Every stop says plainly what is real, proposed or a concept. */
 export const TOUR:readonly Stop[]=[
- {id:'welcome',label:'Lemuria Village',place:EARTH,x:14,z:-21,truth:'concept',about:'The arrival village: ten walk-in buildings designed from the project’s drawings, standing on the recorded shape of the land.'},
+ {id:'welcome',label:'Lemuria Village',place:EARTH,x:14,z:-21,truth:'concept',about:'The arrival village: walk-in buildings designed from the project’s drawings, standing on the recorded shape of the land.'},
  {id:'ridge',label:'Ridge Retreat',place:EARTH,x:75,z:1425,truth:'land',about:'The ground under your feet follows public elevation data for Black Mountain. The retreat itself is only a proposal.'},
- {id:'founders',label:'Founders Estates',place:EARTH,x:655,z:-25,truth:'proposed',about:'An area proposed for ten founding homes in rammed earth, stone and timber.'},
+ {id:'founders',label:'Founders Estates',place:EARTH,x:655,z:5,truth:'proposed',about:'An area proposed for ten founding homes in rammed earth, stone and timber. The houses you see are concepts.'},
  {id:'oak-court',label:'Oak Court',place:'house:residence-01-oak-court',x:0,z:12,truth:'concept',about:'One of the founding homes, open to walk through room by room.'},
  {id:'hearth',label:'Octave Hearth House',place:'house:l63-sg-01-octave-hearth-house',x:0,z:12,truth:'concept',about:'An octagon of rooms around a lantern-lit hearth hall. A good place to sit down and talk.'},
- {id:'gardens',label:'Healing Gardens',place:EARTH,x:-1455,z:165,truth:'proposed',about:'An area proposed for medicinal and sensory gardens.'},
+ {id:'gardens',label:'Healing Gardens',place:EARTH,x:-1455,z:165,truth:'proposed',about:'An area proposed for medicinal and sensory gardens. The greenhouses are concepts.'},
  {id:'studios',label:'Majestic Studios',place:EARTH,x:-615,z:-45,truth:'proposed',about:'An area proposed for film, music and performance.'},
 ];
 export const MEETING=TOUR[4];
@@ -44,7 +44,7 @@ export const ACTIVITIES:readonly Activity[]=[
  {id:'garden',title:'Grow a shared garden',how:'Plant and tend four of the eight round beds in the garden, at least twice each. Two people have to take part.',steps:[]},
  {id:'gathering',title:'Build a gathering place',how:'On the shared ground, place six pieces together: a table, two seats and anything else. Two people have to place something.',steps:[]},
  {id:'habitat',title:'Restore a habitat',how:'At the Conservation Sanctuary, clear, sow and shelter six spots between you.',steps:[at('clear-north','Clear the northern scrub',-1120,-222),at('clear-south','Clear the southern scrub',-1120,-198),at('sow-east','Sow native seed',-1108,-210),at('sow-west','Sow the western strip',-1132,-210),at('shelter','Stack a brush shelter',-1111,-201),at('perch','Raise a perch',-1129,-219)]},
- {id:'water',title:'Slow the water',how:'At Water & Recreation, do five small jobs that keep rain in the ground.',steps:[at('mulch','Mulch the bare soil',-980,1168),at('swale','Dig a swale',-968,1180),at('gravel','Lay a gravel strip',-980,1192),at('leak','Mend the leaking pipe',-992,1180),at('gauge','Set the rain gauge',-971,1171)]},
+ {id:'water',title:'Slow the water',how:'At Water & Recreation, do five small jobs that keep rain in the ground.',steps:[at('mulch','Mulch the bare soil',-980,1202),at('swale','Dig a swale',-968,1214),at('gravel','Lay a gravel strip',-980,1226),at('leak','Mend the leaking pipe',-992,1214),at('gauge','Set the rain gauge',-971,1205)]},
  {id:'explore',title:'Explore the sanctuary together',how:'Stand together in four places. You both need to be there.',steps:[{...at('village','Meet in the village',0,14),together:true},{...at('garden','Meet in the garden',26,-46),together:true},{...at('healing-gardens','Meet at the Healing Gardens',-1460,160),together:true},{step:'hearth-house',label:'Meet in Octave Hearth House',x:0,z:0,place:MEETING.place,together:true}]},
 ];
 export const stepDone=(s:Shared,a:Activity,k:Step)=>s.steps.includes(a.id+'/'+k.step);
