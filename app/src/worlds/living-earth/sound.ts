@@ -1,0 +1,56 @@
+// The sound of the land, made entirely in the browser from noise and simple tones: no recordings, no files, nothing sent.
+// Starts only from a tap or key press, goes quiet when the page is hidden, and does nothing where Web Audio is missing.
+import {daylight,sunAt,type Climate} from './climate';
+import type {Gait} from './movement';
+
+export type Hearing=Climate&{/** Height above the village, metres. */height:number;indoors:boolean;gait:Gait;speed:number;/** Metres walked so far. */moved:number;/** Metres to the nearest drainage line. */channel:number;/** 0 open to 1 wooded. */trees:number;surface:'grass'|'path'|'floor'};
+export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:number;birds:number;muffle:number};
+const clamp=(v:number)=>Math.max(0,Math.min(1,v));
+/** How loud each layer should be, before volume. Pure, so it can be tested without speakers. */
+export function levels(h:Hearing):Levels{
+ const day=daylight(h.hour,h.season),up=sunAt(h.hour,h.season).y,dry=1-clamp(h.rain*1.6),dawn=Math.exp(-(((up-.05)/.16)**2))*(h.hour<12?1:.35);
+ const warm=h.season==='summer'?1:h.season==='autumn'?.8:h.season==='spring'?.45:.04;
+ return{wind:.05+.5*clamp(h.wind)*(.7+.6*clamp((h.height+20)/260)),leaves:.4*clamp(h.wind)*(.25+.75*clamp(h.trees)),rain:clamp(h.rain*1.15),
+  // Water is heard only while it rains: the map records drainage lines, not streams.
+  water:clamp(h.rain*1.4)*clamp(1-h.channel/34),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000};
+}
+/** Metres between footfalls. */
+export const stride=(g:Gait)=>g==='crouch'?.55:g==='walk'?.72:g==='jog'?1.15:g==='sprint'?1.7:Infinity;
+
+export type Soundscape={start:()=>void;update:(h:Hearing)=>void;setVolume:(v:number)=>void;mute:(on:boolean)=>void;dispose:()=>void;readonly on:boolean};
+export function createSoundscape(volume=.35):Soundscape{
+ const Make=typeof window==='undefined'?undefined:window.AudioContext??(window as unknown as{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
+ let ctx:AudioContext|null=null,loud=clamp(volume),muted=false,dead=false,graph:ReturnType<typeof wire>|null=null,step=0,nextBird=0,nextChirp=0,nextOwl=0,gust=0;
+ function wire(c:AudioContext){
+  const master=c.createGain(),muffle=c.createBiquadFilter(),limit=c.createDynamicsCompressor();muffle.type='lowpass';muffle.frequency.value=19000;master.gain.value=0;muffle.connect(master);master.connect(limit);limit.connect(c.destination);
+  const noise=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=noise.getChannelData(0);let s=1234567;for(let i=0;i<d.length;i++){s=(Math.imul(s,1664525)+1013904223)|0;d[i]=s/2147483648}
+  const soft=c.createBuffer(1,noise.length,c.sampleRate),b=soft.getChannelData(0);let y=0;for(let i=0;i<b.length;i++){y=y*.985+d[i]*.06;b[i]=y*2.2}
+  const layer=(buffer:AudioBuffer,type:BiquadFilterType,hz:number,q:number)=>{const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buffer;src.loop=true;f.type=type;f.frequency.value=hz;f.Q.value=q;g.gain.value=0;src.connect(f);f.connect(g);g.connect(muffle);src.start(0,Math.random()*3);return{g,f}};
+  return{master,muffle,noise,wind:layer(soft,'lowpass',420,.4),leaves:layer(noise,'bandpass',3600,.5),rain:layer(noise,'highpass',1500,.3),drum:layer(soft,'lowpass',900,.3),water:layer(noise,'bandpass',760,1.1)};
+ }
+ const level=()=>muted||dead||document.hidden?0:loud,settle=()=>{if(ctx&&graph)graph.master.gain.setTargetAtTime(level(),ctx.currentTime,.12)};
+ const hidden=()=>{if(!ctx||dead)return;settle();if(document.hidden)window.setTimeout(()=>{if(document.hidden&&ctx&&!dead)void ctx.suspend().catch(()=>{})},400);else void ctx.resume().catch(()=>{})};
+ /** One short note that slides between two pitches. */
+ const note=(at:number,from:number,to:number,long:number,gain:number,pan:number,type:OscillatorType='sine')=>{const c=ctx!,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(from,at);o.frequency.exponentialRampToValueAtTime(to,at+long);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+Math.min(.02,long*.3));g.gain.exponentialRampToValueAtTime(.0001,at+long);o.connect(g);let last:AudioNode=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);last=p}last.connect(graph!.muffle);o.start(at);o.stop(at+long+.02)};
+ const thud=(surface:Hearing['surface'],gait:Gait)=>{const c=ctx!,t=c.currentTime,src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),hard=surface==='floor',power=gait==='sprint'?1:gait==='jog'?.75:gait==='walk'?.5:.22;src.buffer=graph!.noise;f.type=hard?'lowpass':'bandpass';f.frequency.value=(hard?320:surface==='path'?1500:2300)*(.85+Math.random()*.3);f.Q.value=hard?1.4:.7;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(power*(hard?.5:surface==='path'?.2:.13),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+(hard?.11:.16));src.connect(f);f.connect(g);g.connect(graph!.muffle);src.start(t,Math.random()*3,.2);if(!hard)note(t,95,55,.07,power*.12,0)};
+ return{
+  start(){if(dead||!Make)return;try{if(!ctx){ctx=new Make();graph=wire(ctx);document.addEventListener('visibilitychange',hidden)}void ctx.resume().catch(()=>{});settle()}catch{ctx=null;graph=null}},
+  update(h){
+   if(!ctx||!graph||dead||ctx.state!=='running')return;const t=ctx.currentTime,l=levels(h),set=(g:GainNode,v:number)=>g.gain.setTargetAtTime(v,t,.5);
+   gust=.55+.3*Math.sin(t*.37)+.22*Math.sin(t*.83+1);
+   set(graph.wind.g,l.wind*gust*1.5);graph.wind.f.frequency.setTargetAtTime(240+420*h.wind*gust,t,.6);set(graph.leaves.g,l.leaves*gust*.09);set(graph.rain.g,l.rain*.13);set(graph.drum.g,l.rain*(h.indoors?1.1:.3));set(graph.water.g,l.water*.16);graph.water.f.frequency.setTargetAtTime(700+160*Math.sin(t*3.1)+90*Math.sin(t*7.7),t,.08);
+   graph.muffle.frequency.setTargetAtTime(l.muffle,t,.25);
+   if(l.birds>.03&&t>nextBird){nextBird=t+(.5+Math.random()*3.2)/(.25+l.birds);const kind=Math.random(),pan=Math.random()*1.6-.8,far=.012+.03*Math.random()*l.birds,a=t+.03;
+    if(kind<.45)for(let i=0,n=2+Math.floor(Math.random()*4);i<n;i++)note(a+i*.13,4200+Math.random()*900,3300+Math.random()*600,.09,far,pan);// a thin twitter
+    else if(kind<.75){const f=2300+Math.random()*500;note(a,f,f*1.25,.16,far,pan);note(a+.2,f*1.2,f*.82,.26,far,pan)}// two notes, up and down
+    else if(kind<.9)for(let i=0;i<9;i++)note(a+i*.055,2900-i*45,2500-i*45,.04,far*.8,pan);// a falling trill
+    else{note(a,620,900,.16,far*.9,pan,'triangle');note(a+.2,900,980,.2,far,pan,'triangle');note(a+.44,760,560,.22,far*.8,pan,'triangle')}}// a quail-like three-part call
+   if(l.crickets>.02&&t>nextChirp){nextChirp=t+.42+Math.random()*.5;const pan=Math.random()*1.8-.9,f=4300+Math.random()*500;for(let i=0;i<3;i++)note(t+.02+i*.052,f,f*.99,.036,.02*l.crickets*(.4+Math.random()*.6),pan)}
+   if(daylight(h.hour,h.season)<.05&&h.rain<.2&&t>nextOwl){if(nextOwl)for(const[i,w]of[[0,.28],[.5,.16],[.74,.16],[1.15,.34],[1.7,.34]])note(t+.05+i,330,300,w,.022,.5);nextOwl=t+18+Math.random()*30}
+   if(h.moved<step)step=h.moved;const s=stride(h.gait);if(h.moved-step>=s){step=h.moved;if(Number.isFinite(s))thud(h.surface,h.gait)}else if(!Number.isFinite(s))step=h.moved;
+  },
+  setVolume(v){loud=clamp(Number.isFinite(v)?v:0);settle()},mute(on){muted=on;settle()},
+  dispose(){dead=true;if(typeof document!=='undefined')document.removeEventListener('visibilitychange',hidden);const c=ctx;ctx=null;graph=null;if(c&&c.state!=='closed')void c.close().catch(()=>{})},
+  get on(){return Boolean(ctx&&!muted&&!dead&&ctx.state==='running')},
+ };
+}

@@ -3,7 +3,7 @@
 import {Component,Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
-import {BackSide,Color,DirectionalLight,Fog,Mesh,ShaderMaterial,Vector3,type Group,type Material} from 'three';
+import {Color,Mesh,type Group,type Material} from 'three';
 import {ProceduralCharacter,type BodyMotion} from '../../avatar-pack/Character';
 import {defaultSelf} from '../../avatar-pack/higher-self';
 import {PlaceDoors} from '../../game/PlaceDoors';
@@ -110,18 +110,4 @@ export function PeerView({peer,ground}:{peer:Peer;ground:Ground}){
  const motion=useRef<BodyMotion['current']>({...peer.pose}),target=useRef(peer);target.current=peer;
  useFrame((_,dt)=>{const m=motion.current,p=target.current.pose,k=1-Math.exp(-10*Math.min(dt,.25)),far=Math.hypot(p.x-m.x,p.z-m.z)>12;m.x+=(p.x-m.x)*(far?1:k);m.z+=(p.z-m.z)*(far?1:k);m.y=Math.max(ground.height(m.x,m.z),m.y+(p.y-m.y)*(far?1:k));m.yaw+=Math.atan2(Math.sin(p.yaw-m.yaw),Math.cos(p.yaw-m.yaw))*k;m.speed=p.speed});
  return<><ProceduralCharacter appearance={defaultSelf} motion={motion}/><Html position={[peer.pose.x,peer.pose.y+2.3,peer.pose.z]} center zIndexRange={[4,0]}><div className="earth-peer">{Date.now()-peer.waved<4000?'👋 ':''}Traveller</div></Html></>;
-}
-
-/** Sky, sun and haze. The light moves gently with the garden's day. */
-export function Sky({day,where,shadow,view}:{day:number;where:()=>{x:number;y:number;z:number};shadow:boolean;view:number}){
- const dome=useRef<Mesh>(null),sun=useRef<DirectionalLight>(null),dir=useMemo(()=>new Vector3(),[]);
- const material=useMemo(()=>new ShaderMaterial({side:BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new Color()},low:{value:new Color()},glow:{value:new Color()},sun:{value:new Vector3()}},vertexShader:'varying vec3 v;void main(){v=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-  fragmentShader:'uniform vec3 top,low,glow,sun;varying vec3 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec3 d=normalize(v);float u=max(d.y,0.);vec3 c=mix(low,top,pow(u,.52));float s=max(dot(d,normalize(sun)),0.);c+=glow*(pow(s,900.)*2.5+pow(s,24.)*.22+pow(s,5.)*.1);if(d.y>.02){vec2 q=d.xz/(d.y+.18)*1.6;float k=n(q)*.55+n(q*2.3)*.3+n(q*5.1)*.15;c=mix(c,vec3(1.,.985,.95),smoothstep(.55,.85,k)*.6*smoothstep(.02,.2,d.y));}gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}),[]);
- useEffect(()=>()=>material.dispose(),[material]);
- const warm=Math.pow(Math.abs(day*2-1),2.2),high=(58-34*warm)*Math.PI/180,turn=(-70+140*day)*Math.PI/180;
- dir.set(Math.sin(turn+Math.PI)*-Math.cos(high),Math.sin(high),Math.cos(turn)*Math.cos(high)).normalize();
- material.uniforms.top.value.set('#4f8fc4').lerp(new Color('#6f8fb8'),warm);material.uniforms.low.value.set('#cfe1e6').lerp(new Color('#f2d3a4'),warm);material.uniforms.glow.value.set('#fff3d6').lerp(new Color('#ffbf73'),warm);material.uniforms.sun.value.copy(dir);
- const haze='#'+new Color('#c5d6d8').lerp(new Color('#e6cda6'),warm).getHexString();
- useFrame(({camera,scene})=>{dome.current?.position.copy(camera.position);if(scene.fog instanceof Fog){scene.fog.color.set(haze);scene.fog.near=view*.12;scene.fog.far=view}const l=sun.current,p=where();if(l){l.position.set(p.x+dir.x*70,p.y+dir.y*70,p.z+dir.z*70);l.target.position.set(p.x,p.y,p.z);l.target.updateMatrixWorld()}});
- return<><mesh ref={dome} material={material} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[50,24,16]}/></mesh><hemisphereLight args={['#e6f0f2','#b39f73',2.15-warm*.4]}/><directionalLight ref={sun} color={new Color('#fff4dd').lerp(new Color('#ffc988'),warm)} intensity={2.7-warm*.5} castShadow={shadow} shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-.0005} shadow-normalBias={.05} shadow-camera-left={-34} shadow-camera-right={34} shadow-camera-top={34} shadow-camera-bottom={-34} shadow-camera-near={5} shadow-camera-far={160}/></>;
 }
