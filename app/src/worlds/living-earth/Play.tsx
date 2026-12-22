@@ -18,7 +18,7 @@ import {placeWalker,roomOf,stepWalker,type House,type Walker} from './world-walk
 /** Live, frame-by-frame state shared with the interface through one ref. React sees only `Report`. */
 export type Sim={kitAct?:{act:KitMove|null;actId:number};walker:Walker;yaw:number;pitch:number;zoom:number;held:Set<Action>;sprintOn:boolean;crouch:boolean;jump:boolean;stick:{x:number;z:number};look:{x:number;y:number};free:V3|null;fly:number;goto:{x:number;z:number;yaw:number}|null;arrived:boolean;padHeld:number;moved:number;turned:number;jumped:number;sprinted:number;shared:readonly(string|null)[]};
 export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:View;moved:number;turned:number;jumped:number;sprinted:number};
-declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[];kit?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
+declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[];kit?:boolean;inside?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
 export type Tuning={view:View;sensitivity:number;invert:boolean;reduced:boolean;indoorFirst:boolean;hold:boolean;paused:boolean};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
