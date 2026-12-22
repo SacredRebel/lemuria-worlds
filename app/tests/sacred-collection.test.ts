@@ -60,11 +60,17 @@ describe('Sacred Collection', () => {
     expect(f.depth).toBeCloseTo(f.width, 1);
     expect(h.ix.rooms.map((r) => r.name)).toEqual(['Hearth hall', 'Entry and boot room', 'Kitchen and dining', 'East terrace', 'Primary bedroom', 'Bath', 'Bedroom 2', 'West terrace', 'Study and bedroom 3']);
     expect(h.ix.doors.filter((d) => d.interaction === 'enter').map((d) => d.name)).toEqual(['l63-sg-01-octave-hearth-house-door']);
+    // The explorer's Enter walks to 1.3 m inside doors[0]: that is the front door, and the spot is clear.
+    const front = h.ix.doors[0], inside = {x: front.position[0] - front.normal[0] * 1.3, z: front.position[2] - front.normal[1] * 1.3};
+    expect(front.interaction).toBe('enter');
+    expect(roomAt(h.ix, 0, inside)?.name).toBe('Entry and boot room');
+    const run = walkRoute(h.w, restingWalk({level: 0, p: {x: h.ix.markers.entry[0], z: h.ix.markers.entry[2]}}), {level: 0, p: inside}, {seconds: 60}), end = run.trace[run.trace.length - 1];
+    expect(Math.hypot(end.x - inside.x, end.z - inside.z)).toBeLessThan(0.6);
     // Rooms are at least a body wide where they are entered; colliders leave every door at least the route gap.
     for (const d of h.ix.doors) expect(d.width, d.name).toBeGreaterThanOrEqual(0.9);
     expect(DOOR_GAP).toBeGreaterThanOrEqual(1.25);
     // The furnished build: buildSacred keeps every piece of furniture out of the door paths (checked at export).
-    expect(buildSacred(h.src, 0).obstacles.filter((o: {kind: string}) => o.kind === 'furniture').length).toBeGreaterThan(30);
+    expect(buildSacred(h.src, 0).obstacles.filter((o: {kind: string}) => o.kind === 'furniture').length).toBeGreaterThan(40);
   });
 
   it('every rendered doorway is open at both levels of detail', () => {
