@@ -111,12 +111,14 @@ const MAX_PLACES = 64, MAX_ROOMS = 32, MAX_BYTES = 16384;
 export const validPlaceId = (id: unknown): id is string => typeof id === 'string' && ID.test(id);
 const validRoom = (r: unknown): r is string => typeof r === 'string' && ROOM.test(r);
 
+/** A place's own record. Inherited names (`constructor`) are never mistaken for a saved place. */
+export const placeRecord = (p: PlaceProgress, id: string): PlaceRecord | undefined => (Object.prototype.hasOwnProperty.call(p, id) ? p[id] : undefined);
 /** Records where the traveller stands. Only rooms the place actually has count, so progress cannot be
  * forged by a status naming a room that does not exist. Returns the new progress and what happened. */
 export function recordVisit(progress: PlaceProgress, placeId: string, here: {room: string | null; inside: boolean}, rooms: readonly Pick<ResidenceRoom, 'name' | 'use'>[]): {progress: PlaceProgress; events: VisitEvent[]} {
   if (!validPlaceId(placeId)) return {progress, events: []};
   const interior = rooms.filter(isInterior).map((r) => r.name).filter(validRoom).slice(0, MAX_ROOMS);
-  const prev = progress[placeId] ?? {entered: false, rooms: []}, events: VisitEvent[] = [];
+  const prev = placeRecord(progress, placeId) ?? {entered: false, rooms: []}, events: VisitEvent[] = [];
   let next = prev;
   if (here.inside && !prev.entered) { next = {...next, entered: true}; events.push({kind: 'entered'}); }
   if (here.room && interior.includes(here.room) && !next.rooms.includes(here.room)) {
@@ -126,14 +128,15 @@ export function recordVisit(progress: PlaceProgress, placeId: string, here: {roo
     if (interior.length && interior.every((r) => next.rooms.includes(r))) events.push({kind: 'complete', rooms: interior.length});
   }
   if (next === prev) return {progress, events};
-  if (!(placeId in progress) && Object.keys(progress).length >= MAX_PLACES) return {progress, events: []};
+  if (!placeRecord(progress, placeId) && Object.keys(progress).length >= MAX_PLACES) return {progress, events: []};
   return {progress: {...progress, [placeId]: next}, events};
 }
 /** Discovered and total interior rooms of a place. */
 export function placeSummary(progress: PlaceProgress, placeId: string, rooms: readonly Pick<ResidenceRoom, 'name' | 'use'>[]) {
   const interior = rooms.filter(isInterior).map((r) => r.name);
-  const found = (progress[placeId]?.rooms ?? []).filter((r) => interior.includes(r)).length;
-  return {found, total: interior.length, entered: progress[placeId]?.entered === true, complete: interior.length > 0 && found === interior.length};
+  const record = placeRecord(progress, placeId);
+  const found = (record?.rooms ?? []).filter((r) => interior.includes(r)).length;
+  return {found, total: interior.length, entered: record?.entered === true, complete: interior.length > 0 && found === interior.length};
 }
 /** The next stop of a guided tour: the nearest undiscovered interior room that has a standing spot, preferring
  * the traveller's floor. Null when every room has been found (or none has a spot). */
@@ -212,8 +215,20 @@ export function readPlaceProgress(scope: string): PlaceProgress {
 }
 /** What one traveller scope (an account id or 'guest') has discovered, and the latest discovery to announce.
  * The scope travels with the progress so state from one account can never be applied to another. */
-export type DiscoveryState = {scope: string; progress: PlaceProgress; announce: VisitEvent | null};
+export type DiscoveryState = {scope: string; progress: PlaceProgress; announce: VisitEvent | null; /** The last visit could not be written, so memory holds more than the disk. */ unsaved?: boolean};
 export const freshDiscovery = (scope: string, read: (scope: string) => PlaceProgress): DiscoveryState => ({scope, progress: read(scope), announce: null});
+/** The saved copy plus any rooms this same scope found while storage was refusing writes. Another scope's memory
+ * is never added. */
+export function withUnsaved(state: DiscoveryState, scope: string, disk: PlaceProgress): PlaceProgress {
+  if (state.scope !== scope || !state.unsaved) return disk;
+  const out: PlaceProgress = Object.assign(Object.create(null), disk);
+  for (const id of Object.keys(state.progress)) {
+    const mine = state.progress[id], theirs = placeRecord(disk, id);
+    if (!theirs && Object.keys(out).length >= MAX_PLACES) continue;
+    out[id] = {entered: mine.entered || !!theirs?.entered, rooms: [...new Set([...(theirs?.rooms ?? []), ...mine.rooms])].slice(0, MAX_ROOMS)};
+  }
+  return out;
+}
 /** Settle one visit for `scope`. `stored` writes the visit to the latest saved copy and returns it with its
  * events, or null when storage is unavailable; then the visit is applied in memory to this scope's progress.
  * If `state` belongs to another scope (an account switch the reset has not caught up with), it is dropped and
@@ -221,11 +236,14 @@ export const freshDiscovery = (scope: string, read: (scope: string) => PlaceProg
 export function settleDiscovery(state: DiscoveryState, scope: string, stored: (visit: (p: PlaceProgress) => {progress: PlaceProgress; events: VisitEvent[]}) => {progress: PlaceProgress; events: VisitEvent[]} | null,
   placeId: string, here: {room: string | null; inside: boolean}, rooms: readonly Pick<ResidenceRoom, 'name' | 'use'>[], read: (scope: string) => PlaceProgress): DiscoveryState {
   const base = state.scope === scope ? state : freshDiscovery(scope, read);
-  const visit = (p: PlaceProgress) => recordVisit(p, placeId, here, rooms);
-  const saved = stored(visit);
-  const r = saved ?? visit(base.progress);
-  if (!r.events.length && (saved || r.progress === base.progress)) return base;
-  return {scope, progress: r.progress, announce: r.events.length ? r.events[r.events.length - 1] : base.announce};
+  const saved = stored((p) => recordVisit(withUnsaved(base, scope, p), placeId, here, rooms));
+  const r = saved ?? recordVisit(base.progress, placeId, here, rooms);
+  const announce = r.events.length ? r.events[r.events.length - 1] : base.announce;
+  // A successful write returns the latest saved copy, which may hold rooms another tab found: show those too,
+  // even when this visit itself found nothing new.
+  const news = (p: PlaceProgress) => Object.keys(p).some((id) => { const had = placeRecord(base.progress, id); return !had || (p[id].entered && !had.entered) || p[id].rooms.some((q) => !had.rooms.includes(q)); });
+  if (saved) return r.events.length || news(r.progress) ? {scope, progress: r.progress, announce} : base;
+  return r.progress === base.progress ? base : {scope, progress: r.progress, announce, unsaved: true};
 }
 /** Read the latest save, change it and write it back. Returns false if storage is unavailable. */
 export function updatePlaceProgress(scope: string, change: (p: PlaceProgress) => PlaceProgress): boolean {

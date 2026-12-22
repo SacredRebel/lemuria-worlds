@@ -105,3 +105,12 @@ Blender is not installed in the environment this canon was written in, and no `.
 ## Lemuria Village family (V34)
 
 `app/scripts/assets/village-family-generator.mjs`, built on the residence kit. These are three territory-L concepts sized from the twin's own massing (`structures.geojson`): Farm Stand (b029, 9 × 4 m), Visitor Centre and Commons (b105, 32 × 16 m) and Village Shop Row (b115–b122, 22 × 12 m, 2 storeys). The design is in `docs/design/village/` (level design document and art bible, written with the world team in `.claude/skills/team-world`). Walk them at `/worlds/village`. All are conceptual, and the shop row would need a rezone.
+
+## Architecture registry (L63)
+
+`assets/architecture.v1.json` is the one index of Black Mountain buildings. For each design it gives the drawing (path and SHA-256), the box it opens in the Spatial twin, boxes that only share its footprint, its walkable model and page here, its Blender master and its page for film capture.
+
+- It is derived by `build-architecture-registry.mjs`; `npm run assets` fails if it is out of date. The canon stays the source of rules and budgets.
+- `placed` means the map opens that design today. `candidates` means the same footprint and nothing more: no one has approved the match.
+- When a Blender master is recovered, add its file name, SHA-256 and private location to `BLENDER` in that script. When Paul approves a placement, add it to `PLACED`.
+- To take in newer drawings: `node scripts/assets/import-l59-drawings.mjs <spatial checkout>`, then the two generators, then the tests.
