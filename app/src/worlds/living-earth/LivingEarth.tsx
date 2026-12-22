@@ -392,7 +392,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    <header><h2>{xr?'You are in VR':'Enter VR'}</h2>{sheet==='vr'&&<button type="button" aria-label="Close virtual reality" onClick={()=>setSheet(null)}><X size={20}/></button>}</header><div>
    {!xr&&<><p>Step into this same land in a headset: your place, your missions and the buildings you can walk into. Open this page in the headset's own browser.</p><p className="earth-dim">Point at the ground and pull the trigger, or pinch, to move there. Point away from the ground and do the same to use what is in reach. A or X also uses, B or Y waves.</p></>}
    <WorldXR renderer={renderer} modes={['immersive-vr']} quality={HEADSET?'battery':'balanced'} onPendingChange={setXRPending} onMode={m=>{setXR(m);if(m){setSheet(null);if(filming||view==='cinematic')setView('third')}else save()}}/>
-   {!xr&&<XRComfortControls comfort={xrComfort} onChange={setXRComfort}/>}
+   {sheet==='vr'&&!xr&&<XRComfortControls comfort={xrComfort} onChange={setXRComfort}/>}
    <p className="earth-dim">{STATUS}. Not yet tried on a real headset: tell us how it feels.</p></div></section></div>}
   {directing&&playing&&<Cinema sim={sim} report={report} canvas={()=>viewport.current?.querySelector('canvas')??null} picture={()=>shot.current?.()} say={say} played={onShot} close={()=>setDirecting(false)}/>}
   {pausedNow&&playing&&<span className="sr-only">Paused</span>}
