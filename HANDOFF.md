@@ -11,6 +11,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - *Play together (never run on `main` until now):* leaving the land for a house threw an error and leaked every villager's skeleton (`kit/Life.tsx`); on phones the live bar lay over the third row of action buttons.
 - **VR in Living Earth:** side menu → Enter VR. Same land, place, missions, saves and buildings (`xr-walk.ts`, `XRPlay.tsx`). The session is the shared `WorldXR`. Rules and limits: `docs/design/LIVING-EARTH.md`.
 - **New checks:** `tests/living-earth-vr.test.ts`; a Living Earth scenario in `xr-browser-check.mjs`; `walker-check.mjs` now also walks the lake at 60 frames a second and runs in CI.
+- **Also here:** the Oak guide fix `1c977f3`, merged from `worlds/L65-oak-sanctuary`.
 - **Parity ledger:** `assets/parity.v1.json`, derived by `scripts/parity-check.mjs` and checked in CI. Of 50 walk-in designs, 44 stand on the open land of Living Earth and 5 on the Black Mountain map; 4 on both. The six founding estates are on their own page only, except Oak Sanctuary, which the map shows.
 - **Not done:** no real headset, controller or hand has been used, and no frame rate has been measured on one. No AR in Living Earth yet.
 - **Undo:** VR is the `Enter VR` button and the `earth-vr` block in `LivingEarth.tsx`; without them nothing else loads `XRPlay.tsx`.
