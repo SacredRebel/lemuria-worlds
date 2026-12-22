@@ -48,6 +48,9 @@ jobs:
         env:
           VITE_LOCAL_VOICE_TEST: 'true'
       - run: npx playwright install --with-deps chromium
+      # L63-07: plays Living Earth: movement, doors, stairs, garden, sanctuary, open land, touch, gamepad, two tabs, reload.
+      - name: Living Earth gameplay (desktop + 390 px touch + gamepad + two tabs)
+        run: node scripts/living-earth-check.mjs
       # V29: all ten residences chosen, entered and toured room by room (stairs included) in the real renderer.
       - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
         run: npm run check:residences
@@ -57,9 +60,6 @@ jobs:
       # L61-07: Start Game -> destination -> world -> movement -> compass/map -> first activity -> saved -> resume.
       - name: Start Game first-time journey (desktop + 390 px)
         run: node scripts/start-game-check.mjs
-      # L63-07: plays Living Earth: movement, doors, stairs, garden, sanctuary, open land, touch, gamepad, two tabs, reload.
-      - name: Living Earth gameplay (desktop + 390 px touch + gamepad + two tabs)
-        run: node scripts/living-earth-check.mjs
       - name: Lint (informational until the existing findings are cleared)
         continue-on-error: true
         run: npm run lint
