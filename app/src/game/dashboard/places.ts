@@ -43,7 +43,7 @@ export const GROUPS:Group[]=[
 ];
 /** Everything behind More, in two groups. */
 export const MORE:Group[]=[
- {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','world','ar-vr']},
+ {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','library','world','ar-vr']},
  {id:'you',label:'You and settings',Icon:Footprints,pages:['avatar','wallet','settings','account','about']},
 ];
 export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));
