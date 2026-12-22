@@ -90,7 +90,7 @@ function Plants({plants,origin,parts,material,shadow}:{plants:Plant[];origin:{x:
 
 type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:Plant[];origin:{x:number;z:number}};
 export type Detail={near:number;plants:number;density:number;grass:number;shadows:boolean};
-export const RICH:Detail={near:620,plants:330,density:1,grass:6000,shadows:true},LIGHT:Detail={near:230,plants:120,density:.55,grass:1500,shadows:false};
+export const RICH:Detail={near:620,plants:330,density:1,grass:9000,shadows:true},LIGHT:Detail={near:230,plants:120,density:.55,grass:1500,shadows:false};
 
 export function LandView({ground,channels,where,detail,onTiles,onError,reduced}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;reduced:boolean}){
  const material=useMemo(groundMaterial,[]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
@@ -131,16 +131,21 @@ export function LandView({ground,channels,where,detail,onTiles,onError,reduced}:
  </group>;
 }
 
+/** Gusts over the meadow (look layer): a slow wave of wind rolls across the grass, bends the tufts further and lights their tips. Frozen with the wind when motion is reduced. */
+const gusts=(s:{vertexShader:string;fragmentShader:string})=>{
+ s.vertexShader='varying float vGust;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGust=0.;\n#ifdef USE_INSTANCING\nvec2 gw=instanceMatrix[3].xz;float gust=sin(dot(gw,vec2(.083,.057))-uTime*1.6+sin(gw.x*.021+uTime*.3)*1.4)*.5+.5;gust*=gust*gust;float tip=clamp(position.y/.34,0.,1.);transformed.x+=gust*.11*tip;transformed.z+=gust*.07*tip;vGust=gust*tip;\n#endif');
+ s.fragmentShader='varying float vGust;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.+.32*vGust;');
+};
 const BLADE=(()=>{const g=new BufferGeometry(),p:number[]=[],c:number[]=[],low:RGB=[.8,.8,.75],high:RGB=[1.75,1.7,1.5];for(let i=0;i<9;i++){const a=i*2.4,o=.05+.016*i,x=Math.cos(a)*o,z=Math.sin(a)*o,w=.012,h=.17+.17*hash(i,3),lx=Math.cos(a)*.13,lz=Math.sin(a)*.13;p.push(x-w*Math.sin(a),0,z+w*Math.cos(a),x+w*Math.sin(a),0,z-w*Math.cos(a),x+lx,h,z+lz);c.push(...low,...low,...high)}g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new BufferAttribute(new Float32Array(c),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
 /** Grass close to the player, always the same tufts in the same places. */
 function Grass({ground,channels,where,count,wind}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};count:number;wind:Wind}){
- const material=useMemo(()=>{const m=plantMaterial(wind),sway=m.onBeforeCompile;m.side=DoubleSide;m.onBeforeCompile=(s,g)=>{sway.call(m,s,g);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};return m},[wind]),mesh=useMemo(()=>{const m=new InstancedMesh(BLADE,material,count);m.count=0;m.frustumCulled=false;m.receiveShadow=true;return m},[material,count]);
+ const material=useMemo(()=>{const m=plantMaterial(wind),sway=m.onBeforeCompile;m.side=DoubleSide;m.onBeforeCompile=(s,g)=>{sway.call(m,s,g);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');gusts(s)};return m},[wind]),mesh=useMemo(()=>{const m=new InstancedMesh(BLADE,material,count);m.count=0;m.frustumCulled=false;m.receiveShadow=true;return m},[material,count]);
  const at=useRef({x:1e9,z:1e9,n:0});useEffect(()=>()=>{mesh.dispose()},[mesh]);
  useFrame(()=>{
   const p=where();if((Math.hypot(p.x-at.current.x,p.z-at.current.z)<5&&at.current.n===ground.loaded)||!ground.ready(p.x,p.z))return;at.current={x:p.x,z:p.z,n:ground.loaded};
   const cell=.62,r=Math.sqrt(count*cell*cell/Math.PI),m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color();let n=0;const a=Math.round(p.x/cell),b=Math.round(p.z/cell),k=Math.ceil(r/cell);
   for(let i=a-k;i<=a+k;i++)for(let j=b-k;j<=b+k;j++){if(n>=count)break;const x=(i+hash(i,j,1))*cell,z=(j+hash(i,j,2))*cell,d=Math.hypot(x-p.x,z-p.z);if(d>r||hash(i,j,3)>.35+patch(x,z,18,8)*.75||ground.pads.some(o=>padWeight(o,x,z)>.35)||channels.near(x,z)<1.6)continue;
-   const size=(.7+hash(i,j,4)*.9)*Math.min(1,(r-d)/5+.15);e.set(0,hash(i,j,5)*6.28,0);q.setFromEuler(e);m.compose(v.set(x,ground.height(x,z)-.02,z),q,s.set(size,size,size));mesh.setMatrixAt(n,m);const t=.85+hash(i,j,6)*.3,g=tint(ground,channels,x,z,0,false);mesh.setColorAt(n,c.setRGB(g[0]*t,g[1]*t,g[2]*t));n++}
+   const size=(.7+hash(i,j,4)*.9)*Math.min(1,(r-d)/5+.15);e.set(0,hash(i,j,5)*6.28,0);q.setFromEuler(e);m.compose(v.set(x,ground.height(x,z)-.02,z),q,s.set(size,size,size));mesh.setMatrixAt(n,m);const t=.85+hash(i,j,6)*.3,g=tint(ground,channels,x,z,0,false),hue=hash(i,j,7)-.5;mesh.setColorAt(n,c.setRGB(g[0]*t*(1+hue*.16),g[1]*t,g[2]*t*(1-hue*.2)));n++}
   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
  });
  return<primitive object={mesh}/>;
