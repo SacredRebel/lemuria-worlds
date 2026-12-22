@@ -10,6 +10,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   - *Account, portal, phone-input, founder and Start Game checks:* they expected a new game to open in the Sanctuary. Since brief 160 it opens in Living Earth. The checks now choose the Sanctuary first, as a player would. Nothing they assert about the journey was removed; the two lines that named the default now name Living Earth.
 - **VR in Living Earth:** side menu → Enter VR. Same land, place, missions, saves and buildings (`xr-walk.ts`, `XRPlay.tsx`). The session is the shared `WorldXR`. Rules and limits: `docs/design/LIVING-EARTH.md`.
 - **New checks:** `tests/living-earth-vr.test.ts`; a Living Earth scenario in `xr-browser-check.mjs`; `walker-check.mjs` now also walks the lake at 60 frames a second and runs in CI.
+- **Parity ledger:** `assets/parity.v1.json`, derived by `scripts/parity-check.mjs` and checked in CI. Of 50 walk-in designs, 44 stand on the open land of Living Earth and 5 on the Black Mountain map; 4 on both. The six founding estates are on their own page only, except Oak Sanctuary, which the map shows.
 - **Not done:** no real headset, controller or hand has been used, and no frame rate has been measured on one. No AR in Living Earth yet.
 - **Undo:** VR is the `Enter VR` button and the `earth-vr` block in `LivingEarth.tsx`; without them nothing else loads `XRPlay.tsx`.
 

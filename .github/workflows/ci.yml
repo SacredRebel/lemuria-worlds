@@ -95,6 +95,14 @@ jobs:
           ref: 001077735b9c9dc19d6d5a13bb67f10c0fe52b1d
           path: spatial
           persist-credentials: false
+      # Mission 15: the same designs on both platforms. The ledger names the map commit it was made from.
+      - name: Parity with the Black Mountain map (nothing lost, no broken model link)
+        if: matrix.part == 'journeys'
+        run: |
+          map=$(node -p "JSON.parse(require('fs').readFileSync('../assets/parity.v1.json','utf8')).spatial")
+          git -C "$GITHUB_WORKSPACE/spatial" fetch -q --depth=1 origin "$map"
+          git -C "$GITHUB_WORKSPACE/spatial" show "$map:twin/data/placements.json" > "$RUNNER_TEMP/placements.json"
+          node scripts/parity-check.mjs "$RUNNER_TEMP/placements.json" --check
       - name: The map's own pinned three.js (the app uses a newer one)
         if: matrix.part == 'journeys'
         run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/twin-three" three@0.170.0
