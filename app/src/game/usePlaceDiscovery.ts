@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {useIdentity} from '../plugs/identity';
 import type {ResidenceRoom} from '../worlds/residences/residence-walk';
-import {freshDiscovery, nextTourStop, placeSummary, readPlaceProgress, recordVisit, settleDiscovery, updatePlaceProgress, wayfindingLine, type DiscoveryState, type PlaceProgress, type VisitEvent} from './place-interactions';
+import {freshDiscovery, nextTourStop, placeRecord, placeSummary, readPlaceProgress, recordVisit, settleDiscovery, updatePlaceProgress, wayfindingLine, withUnsaved, type DiscoveryState, type PlaceProgress, type VisitEvent} from './place-interactions';
 
 /** Room discovery, the next guided-tour stop and a wayfinding line for one place, saved on this device for
  * the signed-in traveller (or the guest scope). Feed it the explorer's status and rooms; it never blocks
@@ -20,13 +20,13 @@ export function usePlaceDiscovery(placeId: string, placeName: string, here: {roo
     if (!rooms.length) return;
     // Write once to the latest saved copy (another tab may have written since); the updater stays pure.
     let written: {progress: PlaceProgress; events: VisitEvent[]} | null = null;
-    const ok = updatePlaceProgress(scope, (p) => { const r = recordVisit(p, placeId, here, rooms); written = r; return r.progress; });
+    const ok = updatePlaceProgress(scope, (p) => { const r = recordVisit(withUnsaved(state, scope, p), placeId, here, rooms); written = r; return r.progress; });
     const saved = ok ? written : null;
     setState((s) => settleDiscovery(s, scope, () => saved, placeId, here, rooms, readPlaceProgress));
   }, [scope, placeId, here.room, here.inside, rooms]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {
     const summary = placeSummary(view.progress, placeId, rooms);
-    const next = nextTourStop(rooms, view.progress[placeId]?.rooms ?? [], {level: here.level, x: at?.x ?? 0, z: at?.z ?? 0});
+    const next = nextTourStop(rooms, placeRecord(view.progress, placeId)?.rooms ?? [], {level: here.level, x: at?.x ?? 0, z: at?.z ?? 0});
     return {summary, next, line: wayfindingLine(placeName, summary, next), announce: view.announce};
   }, [view, placeId, placeName, rooms, here.level, at?.x, at?.z]);
 }

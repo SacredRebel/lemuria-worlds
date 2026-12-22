@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import type {ResidenceRoom} from '../src/worlds/residences/residence-walk';
-import {freshDiscovery, placeSummary, settleDiscovery, type DiscoveryState, type PlaceProgress} from '../src/game/place-interactions';
+import {freshDiscovery, placeSummary, recordVisit, settleDiscovery, type DiscoveryState, type PlaceProgress} from '../src/game/place-interactions';
 
 // L61-03 counterexample: account A finds one of two rooms, the traveller switches to account B while
 // standing in the other room, and storage is unavailable. B must start from B's own progress, never A's.
@@ -47,5 +47,35 @@ describe('place discovery is scoped to the signed-in traveller', () => {
 
   it('freshDiscovery starts a scope with no announcement', () => {
     expect(freshDiscovery('acct-b', empty)).toEqual({scope: 'acct-b', progress: {}, announce: null});
+  });
+});
+
+// L63-L03-01, -02 and -03: three counterexamples from the independent acceptance lane.
+describe('place discovery keeps every room the same traveller found', () => {
+  type Visit = (p: PlaceProgress) => {progress: PlaceProgress; events: unknown[]};
+  const disk = (start: PlaceProgress) => { let saved = start; const stored = ((visit: Visit) => { const r = visit(saved); saved = r.progress; return r; }) as Parameters<typeof settleDiscovery>[2]; return {stored, read: () => saved}; };
+  const go = (s: DiscoveryState, scope: string, stored: Parameters<typeof settleDiscovery>[2], room: string) => settleDiscovery(s, scope, stored, place, {room, inside: true}, rooms, empty);
+
+  it('shows a room another tab saved, even when this visit finds nothing new', () => {
+    const one = go(freshDiscovery('acct-a', empty), 'acct-a', disk(empty()).stored, 'Living hall');
+    const other = disk({[place]: {entered: true, rooms: ['Living hall', 'Bedroom wing']}});
+    expect(placeSummary(go(one, 'acct-a', other.stored, 'Living hall').progress, place, rooms)).toMatchObject({found: 2, complete: true});
+  });
+  it('writes rooms found while storage was refused as soon as it recovers', () => {
+    const a = go(freshDiscovery('acct-a', empty), 'acct-a', denied, 'Living hall'), back = disk(empty());
+    const b = go(a, 'acct-a', back.stored, 'Bedroom wing');
+    expect(placeSummary(b.progress, place, rooms).found).toBe(2);
+    expect(placeSummary(back.read(), place, rooms).found).toBe(2);
+    expect(b.announce).toEqual({kind: 'complete', rooms: 2});
+  });
+  it('never writes one account\'s unsaved rooms into another account', () => {
+    const a = go(freshDiscovery('acct-a', empty), 'acct-a', denied, 'Living hall'), b = disk(empty());
+    go(a, 'acct-b', b.stored, 'Bedroom wing');
+    expect(b.read()[place].rooms).toEqual(['Bedroom wing']);
+  });
+  it('treats a place named like an object method as a new place', () => {
+    const p = recordVisit(empty(), place, {room: 'Living hall', inside: true}, rooms).progress;
+    expect(placeSummary(p, 'constructor', rooms)).toMatchObject({found: 0, entered: false});
+    expect(recordVisit(p, 'constructor', {room: 'Living hall', inside: true}, rooms).progress.constructor).toEqual({entered: true, rooms: ['Living hall']});
   });
 });
