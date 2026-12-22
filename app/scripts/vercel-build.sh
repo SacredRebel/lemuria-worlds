@@ -23,4 +23,6 @@ test -s ../assets/export/assets/motion/masculine-kick.glb
 test -s ../assets/export/assets/motion/feminine-block.glb
 test -s ../assets/export/assets/life/cow.glb
 test -s ../assets/export/assets/sound/steps-grass.ogg
+# The Black Mountain map loads this estate from production (L65): without it the twin gets a 404 with no CORS header.
+test -s ../assets/export/worlds/estates/estate-oak-sanctuary-lod1.glb
 npm run build
