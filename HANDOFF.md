@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65 Skysea on `worlds/L65-skysea` (no PR opened): a small complete game, on foot and by stag (Worlds lane → Paul, Mark)
+- **Stands on** `main` at `5f40b09`. PRs 36 and 37 are open, so this waits as a branch. Expect small conflicts with them in `App.tsx`, `dashboard/places.ts`, `package.json` and this file.
+- **What a player can do** at `/worlds/skysea` (More → Worlds): walk, ride, gallop and leap across an island under the sea, climb the Listening Spire, find twelve things, wait for high tide to open the Tide Gate, and see an ending. Keyboard, mouse, touch and gamepad. Design and prompts: `docs/design/skysea/`.
+- **Truth:** invented world, no real place or people. It gives no XP or reward and does not touch missions. Progress stays on the device.
+- **Checked:** 79 test files pass (583 tests, 2 skipped, with world assets generated); types, build, and lint on the new files pass. `npm run check:skysea` plays the whole game with key presses only, about 8 minutes of game time, and passes at 390 × 844 and 844 × 390 with touch.
+- **Not done:** never run on a real phone or a real graphics card, so frame rate is unmeasured (phone view: 40 to 82 draw calls, 250,000 to 290,000 triangles). Sound was not heard by a person. Gamepad code is untested. `check:skysea` is not in CI. Progress is not joined to account saves. No VR.
+
 ## 2026-12-22 — L63 release candidate on `worlds/L63-release-candidate` (no PR opened): one canvas, account saves, 30 drawn buildings, one registry (Worlds lane → Paul, L01, L02, L06)
 - **Stands on:** Paul's `worlds/one-game-screen` at `55c2fce`, plus `worlds/L63-one-canvas` and `worlds/L63-drawn-buildings`, which can also be taken separately.
 - **Paul, please decide:**

@@ -1,5 +1,5 @@
 // Which panel an address opens in the game screen, how big it is and which bar item it belongs to.
-import {Box,Building2,DraftingCompass,Footprints,Globe2,GraduationCap,Hammer,Info,Leaf,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,Users,type LucideIcon} from 'lucide-react';
+import {Box,Building2,DraftingCompass,Footprints,Globe2,GraduationCap,Hammer,Info,Leaf,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,Users,Waves,type LucideIcon} from 'lucide-react';
 import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
@@ -14,6 +14,7 @@ const extra:Place[]=[
  {id:'build-future-earth',path:'/build-future-earth',label:'Build Future Earth',Icon:Building2,size:'full'},
  {id:'sanctuary',path:'/sanctuary',label:'Sanctuary',Icon:Trees,size:'full'},
  {id:'living-earth',path:'/worlds/living-earth',label:'Living Earth',Icon:Sprout,size:'full',ownWorld:true},
+ {id:'skysea',path:'/worlds/skysea',label:'Skysea',Icon:Waves,size:'full',ownWorld:true},
  {id:'gallery',path:'/worlds',label:'World gallery',Icon:Globe2,size:'wide',ownWorld:true},
  {id:'future-earth',path:'/worlds/future-earth',label:'Future Earth',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'black-mountain',path:'/worlds/black-mountain',label:'Black Mountain',Icon:Mountain,size:'wide',ownWorld:true},
@@ -42,7 +43,7 @@ export const GROUPS:Group[]=[
 ];
 /** Everything behind More, in two groups. */
 export const MORE:Group[]=[
- {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','world','ar-vr']},
+ {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','skysea','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','world','ar-vr']},
  {id:'you',label:'You and settings',Icon:Footprints,pages:['avatar','wallet','settings','account','about']},
 ];
 export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));

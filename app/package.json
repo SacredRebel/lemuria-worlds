@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "build:site": "node scripts/assets/build-all.mjs --worlds && (node scripts/assets/build-all.mjs || echo 'Avatars skipped: needs python3 with numpy and pillow') && vite build",
+    "build:skysea": "node scripts/build-skysea.mjs",
+    "check:skysea": "node scripts/skysea-check.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
