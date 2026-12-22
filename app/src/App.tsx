@@ -17,6 +17,7 @@ import WorldPortal from './game/WorldPortal';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import {PlaygroundPanel} from './game/PlaygroundPanel';
+import {LiveProvider} from './multiplayer/live/LiveProvider';
 import {useExplorationMark} from './game/journey-marks';
 // Panels load the first time they are opened.
 const SanctuaryJourney = lazy(() => import('./worlds/sanctuary/SanctuaryJourney'));
@@ -107,7 +108,7 @@ export function AppRoutes() {
 export default function App() {
   return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><AccountSaveProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
-      <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></BrowserRouter>
+      <BrowserRouter><LiveProvider><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></LiveProvider></BrowserRouter>
     </TooltipProvider>
   </HumanAvatarProvider></AccountSaveProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }

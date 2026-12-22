@@ -106,6 +106,9 @@ export function Markers({areas,ground,found,at}:{areas:readonly Area[];ground:Gr
 }
 export function Goal({at,ground}:{at:{x:number;z:number};ground:Ground}){const g=useRef<Group>(null);useFrame(({clock})=>{if(g.current)g.current.position.set(at.x,ground.height(at.x,at.z)+3.1+Math.sin(clock.elapsedTime*2)*.15,at.z)});return<group ref={g}><mesh rotation={[Math.PI,0,0]}><coneGeometry args={[.28,.6,4]}/><meshBasicMaterial color="#ffd873"/></mesh></group>}
 
+/** The meeting point a host set: a quiet ring and a tall light everyone can find. */
+export function Meet({at,ground}:{at:{x:number;z:number};ground:Ground}){const y=ground.height(at.x,at.z);return<group position={[at.x,y,at.z]}><mesh position={[0,.08,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.6,1.9,48]}/><meshBasicMaterial color="#7fe0cd"/></mesh><mesh position={[0,40,0]}><cylinderGeometry args={[.25,.25,80,6,1,true]}/><meshBasicMaterial color="#7fe0cd" transparent opacity={.35} depthWrite={false} fog={false}/></mesh></group>}
+
 export function PeerView({peer,ground}:{peer:Peer;ground:Ground}){
  const motion=useRef<BodyMotion['current']>({...peer.pose}),target=useRef(peer);target.current=peer;
  useFrame((_,dt)=>{const m=motion.current,p=target.current.pose,k=1-Math.exp(-10*Math.min(dt,.25)),far=Math.hypot(p.x-m.x,p.z-m.z)>12;m.x+=(p.x-m.x)*(far?1:k);m.z+=(p.z-m.z)*(far?1:k);m.y=Math.max(ground.height(m.x,m.z),m.y+(p.y-m.y)*(far?1:k));m.yaw+=Math.atan2(Math.sin(p.yaw-m.yaw),Math.cos(p.yaw-m.yaw))*k;m.speed=p.speed});

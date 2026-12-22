@@ -1,0 +1,21 @@
+{
+  "schema": "lemuria-live-acceptance/v1",
+  "accepted": false,
+  "scope": "Lemuria Live: shared worlds, chat, invitations, practice activities and direct voice through Playground's lemuria_live_v1.",
+  "required": [
+    "two-independent-authenticated-accounts",
+    "unauthorized-outsider-denied",
+    "server-owned-identity",
+    "access-revocation-while-connected",
+    "message-privacy",
+    "voice-consent-and-call-isolation",
+    "block-and-report",
+    "rate-limits",
+    "reconnect-takeover-logout",
+    "voice-relay-decided"
+  ],
+  "evidence": null,
+  "approvedBy": null,
+  "approvedAt": null,
+  "migration": null
+}

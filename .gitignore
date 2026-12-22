@@ -22,4 +22,5 @@ assets/export/worlds/living-earth/
 app/.cache/
 app/test-results/
 dist-account/
+dist-live/
 *.tsbuildinfo
