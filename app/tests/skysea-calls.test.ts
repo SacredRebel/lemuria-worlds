@@ -5,6 +5,7 @@ import {CALL_IDS,EDGE,freshSave,Land,readSave} from '../src/worlds/skysea/plan';
 import {buildPlaces} from '../src/worlds/skysea/places';
 import {plantTrees} from '../src/worlds/skysea/plan';
 import {POSTS,HOME_DOOR} from '../src/worlds/skysea/callscene';
+import {Day,readDay,TASKS,tasksFor,today,type Now,type TaskId} from '../src/worlds/skysea/days';
 import {readMessage,tabsCompany,type MatePose,type Wire} from '../src/worlds/skysea/company';
 import {backFrom,CALLING,DOORS,doorNear,doorState,fromDoor,nextDoor,outOf} from '../src/worlds/skysea/tide-doors';
 import {readPeer,readPose,readSync,wirePlace} from '../src/multiplayer/live/protocol';
@@ -23,8 +24,8 @@ function answer(r:Run,o:Partial<View>={}){
 }
 describe('The calls',()=>{
  it('can each be answered alone, from start to finish',()=>{for(const c of CALLS){const r=new Run(c),e=answer(r);expect(r.done,c.id).toBe(true);expect(r.mask).toBe(fullMask(c));expect(e.filter(x=>x==='done')).toHaveLength(1)}});
- it('are six, in the order the save keeps them, and one waits for three others',()=>{
-  expect(CALLS.map(c=>c.id)).toEqual([...CALL_IDS]);const gate=callOf('gate')!;expect(isOpen(gate,['lamps','bell'])).toBe(false);expect(isOpen(gate,['lamps','bell','herd'])).toBe(true);expect(CALLS.filter(c=>isOpen(c,[]))).toHaveLength(5);
+ it('keep the order of the save, and two wait for others',()=>{
+  expect(CALLS.map(c=>c.id)).toEqual([...CALL_IDS]);const gate=callOf('gate')!;expect(isOpen(gate,['lamps','bell'])).toBe(false);expect(isOpen(gate,['lamps','bell','herd'])).toBe(true);expect(CALLS.filter(c=>isOpen(c,[]))).toHaveLength(6);expect(isOpen(callOf('dawn')!,['lamps','bell','meadow','gallop','herd'])).toBe(false);expect(isOpen(callOf('dawn')!,['lamps','bell','meadow','gallop','herd','shell'])).toBe(true);
  });
  it('fit the number that is sent to others',()=>{for(const c of CALLS){expect(c.steps.reduce((n,s)=>n+bitsOf(s),0)).toBeLessThanOrEqual(16);const tag=runTag(c.id,fullMask(c));expect(readRun(tag)).toEqual({call:c,mask:fullMask(c)});expect('skysea:'+tag).toMatch(/^[a-z0-9:-]{1,64}$/)}});
  it('refuse a tag that is not a call',()=>{for(const t of[null,3,'','lamps','lamps:','lamps:fffff','nobody:1','lamps:ffff','LAMPS:1'])expect(readRun(t)).toBeNull()});
@@ -33,7 +34,7 @@ describe('The calls',()=>{
   const ctx=new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});vi.stubGlobal('document',{createElement:()=>({width:0,height:0,getContext:()=>ctx})});
   const land=new Land(),world=buildPlaces(land,plantTrees());vi.unstubAllGlobals();
   for(const c of CALLS)for(const s of c.steps){const at=s.kind==='tend'?s.spots:s.kind==='light'?[s.source,...s.spots]:s.kind==='pair'?s.spots:s.kind==='ride'?s.rings:s.kind==='lead'?[...s.strays,s.home]:[s.at];
-   for(const p of at){expect(Math.hypot(p.x,p.z),c.id).toBeLessThan(EDGE-8);if(s.kind==='lead'&&p===s.home)continue;const reach='r'in s?s.r:5.5;
+   for(const p of at){expect(Math.hypot(p.x,p.z),c.id).toBeLessThan(EDGE-8);if(s.kind==='lead'&&p===s.home)continue;expect(c.steps.length).toBeGreaterThan(1);const reach='r'in s?s.r:5.5;
     let free=0;for(let a=0;a<12;a++)for(const k of[.3,.7]){const x=p.x+Math.sin(a/2)*reach*k,z=p.z+Math.cos(a/2)*reach*k;if(!world.posts.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+.4))free++}
     expect(free,`${c.id}/${s.id} ${p.x.toFixed(0)},${p.z.toFixed(0)}`).toBeGreaterThan(8)}}
   for(const p of[...POSTS,HOME_DOOR])expect(world.posts.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<q.r+1),JSON.stringify(p)).toBe(false);
@@ -91,4 +92,13 @@ describe('Tide doors in Living Earth',()=>{
 });
 describe('Skysea save',()=>{
  it('keeps answered calls, and reads a save from before there were any',()=>{const s=freshSave();s.calls=['bell'];expect(readSave(JSON.stringify(s)).calls).toEqual(['bell']);expect(readSave('{"found":["stone"],"ended":false}')).toMatchObject({found:['stone'],calls:[]});expect(readSave('{"calls":["bell","bell","x",3]}').calls).toEqual(['bell'])});
+});
+describe('Today’s small tasks',()=>{
+ const now=(o:Partial<Now>={}):Now=>({x:0,z:46,riding:false,speed:0,ground:true,high:false,resting:false,top:false,names:false,mates:[],...o}),withTask=(id:TaskId)=>{for(let i=1;i<29;i++){const d='2026-06-'+String(i).padStart(2,'0');if(tasksFor(d).some(t=>t.id===id))return d}throw Error(id)};
+ it('are three different ones, the same for everyone that day, and never yesterday’s',()=>{for(let i=0;i<60;i++){const at=(k:number)=>tasksFor(today(new Date(2026,0,1+k))).map(t=>t.id),a=at(i),b=at(i+1);expect(new Set(a).size).toBe(3);expect(a.filter(x=>b.includes(x))).toEqual([]);expect(at(i)).toEqual(a)}for(const t of TASKS)expect(withTask(t.id)).toBeTruthy()});
+ it('count what was really done, and travel is not walking',()=>{const d=withTask('walk'),q=new Day(null,()=>d);q.tick(.1,now());for(let i=1;i<=10;i++)q.tick(.1,now({z:46+i}));expect(q.list(false).find(t=>t.id==='walk')!.got).toBe(10);q.tick(.1,now({z:-150}));expect(q.list(false).find(t=>t.id==='walk')!.got).toBe(10);let done=0;for(let i=0;i<400;i++)done+=q.tick(.1,now({z:-150+i})).filter(t=>t.id==='walk').length;expect(done).toBe(1)});
+ it('a leap counts once, and only from the saddle',()=>{const d=withTask('leap'),q=new Day(null,()=>d);for(let i=0;i<5;i++){q.tick(.1,now({riding:true}));q.tick(.1,now({riding:true,ground:false}));q.tick(.1,now({riding:true,ground:false}))}expect(q.log.done).toContain('leap')});
+ it('riding together is asked only when someone is here',()=>{const q=new Day(null,()=>'2026-06-01'),m={x:4,z:0,act:'sit',speed:8};expect(q.list(false)).toHaveLength(3);expect(q.list(true)).toHaveLength(4);for(let i=0;i<120;i++)q.tick(.1,now({x:i,z:0,riding:true,speed:8,mates:[{...m,x:i+4}]}));expect(q.log.done).toContain('beside')});
+ it('start again with a new date, and read back only what is real',()=>{let d='2026-06-01';const q=new Day({on:'2026-06-01',done:['tide']},()=>d);expect(q.log.done).toEqual(['tide']);d='2026-06-02';q.tick(.1,now());expect(q.log).toEqual({on:d,done:[]});expect(readDay({on:'2026-06-01',done:['tide','x']})).toEqual({on:'2026-06-01',done:['tide']});for(const bad of[null,3,{on:'x',done:[]},{on:'2026-06-01'}])expect(readDay(bad)).toBeNull();expect(new Day(readDay({on:'2020-01-01',done:['tide']}),()=>d).log.done).toEqual([])});
+ it('promise nothing',()=>expect(JSON.stringify(TASKS)).not.toMatch(/\bXP\b|token|reward|\bearn\b|streak/i));
 });

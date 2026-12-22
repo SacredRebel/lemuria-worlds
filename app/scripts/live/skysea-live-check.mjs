@@ -9,7 +9,7 @@ const site=await serve(),errors=[],[A,B]=await Promise.all([player('mark',500,{e
 let failed=0;const step=async(name,f)=>{const t=Date.now();try{await f();console.log(`ok   ${name} (${Date.now()-t} ms)`)}catch(e){failed=1;console.log('FAIL '+name+'\n     '+String(e.message).slice(0,900));throw e}};
 const shot=(q,n)=>q.screenshot({path:join(out,n+'.png')}),panel=q=>q.getByTestId('live-panel'),open=async q=>{if(!await panel(q).isVisible())await q.getByTestId('live-open').click()},shut=async q=>{if(await panel(q).isVisible())await q.getByRole('button',{name:'Close play together'}).click()};
 const ready=q=>until(q,()=>[...document.querySelectorAll('div')].some(d=>d.skysea&&(window.sky=d.skysea))&&window.sky.company?.kind==='live',null,60000);
-const toDoor=q=>q.evaluate(()=>window.__live.travel({place:'earth',x:2,z:50,label:'the tide door'}));
+const toDoor=q=>q.evaluate(()=>window.__live.travel({place:'earth',x:2,z:53,label:'the tide door'}));
 try{
  await both(q=>q.addInitScript(BOT));
  await step('both start in one shared world',async()=>{

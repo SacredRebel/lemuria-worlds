@@ -4,14 +4,15 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 
 ## 2026-12-22 — L66 Skysea together on `worlds/L66-skysea-together` (no PR opened): missions, company, and doors from Lemuria (Worlds lane → Paul, Mark; Genesis and L64-B sessions)
 - **Is:** `worlds/L65-skysea` `9848ce4` + `worlds/L65-candidate` `c4deed8`, plus this. It needs the candidate, because Skysea's shared play uses Lemuria Live. **Paul:** the request below to add Skysea now still stands and is unchanged. This one goes in after the candidate.
-- **What a player can do:** walk the village in Living Earth, come to one of six tide doors, be asked into a mission, answer it in Skysea alone or with others, and come back out at the same door with it marked in the Journal. Design: `docs/design/skysea/README.md`.
+- **What a player can do:** walk the village in Living Earth, come to one of eight tide doors, be asked into a mission, answer it in Skysea alone or with others, and come back out at the same door with it marked in the Journal. Eight missions, the last opening after six others, and three small tasks a day. Design: `docs/design/skysea/README.md`.
 - **Works without any switch:** alone, and between two tabs of one browser. **Between people, it waits for Lemuria Live,** which stays closed until the steps in `docs/design/live.md` are done. No server, database or migration change is needed for Skysea itself.
 - **Lines changed in others' files, please keep them when merging:**
   - *L64-B:* `live/protocol.ts` (`splitPlace`, `wirePlace`, an optional `run` on a pose), `live/live-client.ts` (sends `wirePlace`), `live/places.ts` (Skysea's name and route).
   - *Genesis:* `living-earth/LivingEarth.tsx` (one hook, one scene child, one card, one Journal section, map entries), `interact.ts` (a `tide` target), `living-earth.css` (the card). The rest is in the new `TideDoors.tsx`.
 - **Truth:** calls give no XP, points or rewards and do not touch Playground missions. Progress stays on the device.
 - **To remove it:** revert the branch's own commits. It adds no dependency or environment value.
-- **Checked:** see the end of this entry once the branch is finished.
+- **Checked here:** 88 test files pass (723 tests, 1 skipped), types, lint without errors, build. `check:skysea` and `check:skysea-calls`: all eight missions with key presses only, the walk from the village and back, two tabs, 390 px. On the disposable backend with Playground's own migrations: `skysea-live-check` (two accounts answer one mission together), `journey-check` 29 of 29, `founder-check` 16 of 16, and the phone part of `more-check`. The full `living-earth-check` and `journey-check` ran on the first commit, before the last two missions and the daily tasks.
+- **Not done:** GitHub CI has not run on this branch, and the new checks are not in its lists (`.github/workflows` is Paul's). Two real people on real devices, a real phone or graphics card, frame rate, gamepad and sound by ear are untested. Skysea progress is not joined to account saves. Load with more than two people in Skysea was not measured.
 
 ## 2026-12-22 — L65 Skysea on `worlds/L65-skysea` (no PR opened): a small complete game, on foot and by stag (Worlds lane → Paul, Mark)
 - **Paul, please add this now (Mark's request):** merge `worlds/L65-skysea` into `main`, which deploys it, then add it to lemuria.life. The website note is on `lemuria-life`, branch `handoff/worlds-to-paul-20261222`.

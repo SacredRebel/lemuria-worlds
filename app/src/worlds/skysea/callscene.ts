@@ -1,4 +1,4 @@
-// What the calls look like: the door home, six call posts around it, and whatever the present step needs.
+// What the calls look like: the door home, a post for each call around it, and whatever the present step needs.
 import * as THREE from 'three';
 import {START,clamp,mix,type CallId,type Land} from './plan';
 import {CALLS,isOpen,type Run,type Spot,type Step} from './calls';

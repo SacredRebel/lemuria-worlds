@@ -1,6 +1,6 @@
 # Skysea
 
-An invented dream world at `/worlds/skysea`: the sea that covered Lemuria went up and became the sky. The player walks and rides a white stag through coral forests while whales pass overhead, finds twelve things and answers six calls, alone or with others. No fighting, no map, no rewards. Code: `app/src/worlds/skysea/`.
+An invented dream world at `/worlds/skysea`: the sea that covered Lemuria went up and became the sky. The player walks and rides a white stag through coral forests while whales pass overhead, finds twelve things and answers eight calls, alone or with others. No fighting, no map, no rewards. Code: `app/src/worlds/skysea/`.
 
 It shows no real place, person, nation or ceremony, and is not Black Mountain.
 
@@ -32,8 +32,12 @@ Missions are named calls. Each has two to four steps and can be answered alone o
 | The long gallop | Eight rings in 100 seconds, then let the stag drink | Any rider takes the next ring |
 | The lost herd | Lead three strays home slowly | Each lead one |
 | What the tide left | Three pieces, set inside the Tide Gate. Opens after three other calls | Split the pieces |
+| A lamp in the Shell | Carry a flame down the dark curl, then keep still at its end | Everyone can carry a flame |
+| Every light at once | Five great bowls across the island, then look from the Spire. Opens after six other calls | Share out the bowls |
 
-**From Lemuria and back.** Six tide doors stand around the village in Living Earth, one for each call. Walking near one says what is asked, and who in your shared world is already in there. Entering goes straight into the call; leaving puts you back at the same door. The Journal lists all six with "Show the way", and the Map can take you to them. Positions and rules: `app/src/worlds/skysea/tide-doors.ts`.
+**From Lemuria and back.** Eight tide doors stand around the village in Living Earth, one for each call. Walking near one says what is asked, and who in your shared world is already in there. Entering goes straight into the call; leaving puts you back at the same door. The Journal lists all eight, and today's small tasks, with "Show the way", and the Map can take you to them. Positions and rules: `app/src/worlds/skysea/tide-doors.ts`.
+
+**Today.** Three small tasks a day (`days.ts`), the same for everyone on the same date, and a fourth, riding beside another traveller, while someone is here. No streaks, and missing a day costs nothing.
 
 **Together.** Three ways to have company, all the same to the game (`company.ts`):
 - *Alone.* Every call can be finished alone.
@@ -57,7 +61,7 @@ In a shared world the stag gallops at 9.5 m/s instead of 12.8, because the serve
 ## Build and check
 - `npm run build:skysea` writes the whole game as one HTML file in `app/dist-skysea/` (ignored by git).
 - `npm run check:skysea` plays it from Start to the ending without ever being moved to a place, then checks 390 px and phone landscape with touch.
-- `npm run check:skysea-calls` (after `npm run build`) walks to a door in Living Earth, answers all six calls with key presses, comes back out, shares a call between two tabs, and checks 390 px.
+- `npm run check:skysea-calls` (after `npm run build`) walks to a door in Living Earth, answers all eight calls with key presses, comes back out, shares a call between two tabs, and checks 390 px.
 - `node scripts/live/skysea-live-check.mjs` does it with two signed-in people on the disposable backend.
 - `app/tests/skysea-calls.test.ts` covers the calls, what is shared, the doors and the messages. `app/tests/skysea.test.ts` covers the plan, tide, ground, ramp, gait and save.
 - Progress is kept on the device only (`lemuria:skysea:v1`). It is not joined to the Playground account.

@@ -42,3 +42,4 @@
 /* A hint never lies over the call. */
 @media(max-width:1000px){.skysea:has(.sky-call:not([hidden])) .sky-hint{top:max(23%,136px)}}
 @media(max-width:640px){.coarse:has(.sky-card:not([hidden])) .sky-words{bottom:56%}}
+.sky-calls small{flex:none;font-size:15px}.sky-today li{padding-block:6px}

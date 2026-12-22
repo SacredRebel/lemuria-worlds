@@ -1,4 +1,4 @@
-// The way from Living Earth into Skysea: six standing doors, what each one asks, and the walk back out.
+// The way from Living Earth into Skysea: standing doors, what each one asks, and the walk back out.
 // LivingEarth.tsx holds only small hooks into this file; positions and rules are in ../skysea/tide-doors.ts.
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -7,7 +7,7 @@ import type {Live} from '../../multiplayer/live/live';
 import {SKYSEA} from '../../multiplayer/live/places';
 import {readRun} from '../skysea/calls';
 import {buildTideDoor} from '../skysea/door';
-import {answeredCalls,backFrom,callAt,CALLING,doorFor,doorNear,DOORS,doorState,nextDoor,outOf,type Door} from '../skysea/tide-doors';
+import {answeredCalls,backFrom,callAt,CALLING,doorFor,doorNear,DOORS,doorState,nextDoor,outOf,todayInSkysea,type Door} from '../skysea/tide-doors';
 import type {CallId} from '../skysea/plan';
 import type {Ground} from './terrain';
 
@@ -40,8 +40,9 @@ export function TideCard({tides}:{tides:Tides}){
 /** For the Journal: every call, whether it is answered, and the way there. */
 export function TideJournal({tides,close}:{tides:Tides;close:()=>void}){
  const next=nextDoor(tides.done);
- return<><h3>Calls from Skysea</h3><p className="earth-dim">Six tide doors stand around the village. Each leads to one mission in Skysea, alone or together, and brings you back to the same spot. {tides.done.length} of {DOORS.length} answered. Kept on this device; play only, no points or rewards.</p>
-  <ul className="earth-list" data-testid="tide-journal">{DOORS.map(d=>{const c=callAt(d),s=doorState(d,tides.done);return<li key={d.id} data-state={s}><span><b>{s==='answered'?'✓ ':''}{c.title}</b><small>{s==='waiting'?'Wakes once '+c.after+' others are answered':d.near[0].toUpperCase()+d.near.slice(1)}{d===next?' · next':''}</small></span><button type="button" onClick={()=>{tides.show(d.id);close()}}>Show the way<span className="sr-only"> to {c.title}</span></button></li>})}</ul></>;
+ return<><h3>Calls from Skysea</h3><p className="earth-dim">{DOORS.length} tide doors stand around the village. Each leads to one mission in Skysea, alone or together, and brings you back to the same spot. {tides.done.length} of {DOORS.length} answered. Kept on this device; play only, no points or rewards.</p>
+  <ul className="earth-list" data-testid="tide-journal">{DOORS.map(d=>{const c=callAt(d),s=doorState(d,tides.done);return<li key={d.id} data-state={s}><span><b>{s==='answered'?'✓ ':''}{c.title}</b><small>{s==='waiting'?'Wakes once '+c.after+' others are answered':d.near[0].toUpperCase()+d.near.slice(1)}{d===next?' · next':''}</small></span><button type="button" onClick={()=>{tides.show(d.id);close()}}>Show the way<span className="sr-only"> to {c.title}</span></button></li>})}</ul>
+  <h4>Today in Skysea</h4><ul className="earth-list" data-testid="tide-today">{todayInSkysea(store()).map(t=><li key={t.id}><span>{t.done?'✓ ':''}{t.text}</span></li>)}</ul></>;
 }
 export function TideDoorsView({ground,at,done}:{ground:Ground;at:P;done:readonly CallId[]}){
  return<>{DOORS.filter(d=>Math.hypot(d.x-at.x,d.z-at.z)<420).map(d=><OneDoor key={d.id} d={d} ground={ground} at={at} answered={done.includes(d.id)} open={doorState(d,done)!=='waiting'}/>)}</>;

@@ -1,4 +1,4 @@
-// The six calls: missions a traveller answers in Skysea, alone or with others. Pure rules, no three.js and no network.
+// The calls: missions a traveller answers in Skysea, alone or with others. Pure rules, no three.js and no network.
 // Whatever is done is one bit in a small number, so players agree by joining their numbers together: nothing can be
 // undone, order does not matter, and someone who arrives late is brought up to date by the next message they hear.
 // Calls are play. They give no points, tokens or standing of any kind.
@@ -20,6 +20,8 @@ const around=(c:{x:number;z:number},r:number,n:number,from=0):Spot[]=>Array.from
 /** The bowls stand across the worn way from the old lanterns. */
 const way=[1,2,3,4,5].map(i=>{const z=20-i*21;return{x:9*Math.sin(z/34)+(i%2?-3.4:3.4),z}});
 const {spire,ribs,pool,shell,gate}=PLACES,pearl={x:shell.x+SHELL[SHELL.length-1].x,z:shell.z+SHELL[SHELL.length-1].z};
+/** A point along the middle of the Shell's curl, and the open ground before its mouth. */
+const curl=(i:number)=>({x:shell.x+SHELL[i].x,z:shell.z+SHELL[i].z}),mouth={x:shell.x+SHELL[0].x*2-SHELL[6].x,z:shell.z+SHELL[0].z*2-SHELL[6].z};
 export const FLAME_OUT=8.5,SCATTER=8.5;
 export const CALLS:readonly Call[]=[
  {id:'lamps',title:'Light the way home',why:'Five lanterns on the worn way have gone out. Whoever is still walking cannot see the path.',learned:'A path is only a path if someone keeps it lit.',steps:[
@@ -45,9 +47,16 @@ export const CALLS:readonly Call[]=[
   {id:'shards',kind:'tend',verb:'Lift the piece',look:'shard',r:3.4,text:'Find the three pieces: the boat on the hill, the dark of the Shell, the anchor',spots:[{x:SPOTS.boat.x+4.4,z:SPOTS.boat.z+6.4},{x:pearl.x,z:pearl.z},{x:SPOTS.anchor.x+3.4,z:SPOTS.anchor.z+2.6}]},
   {id:'enter',kind:'reach',text:'Stand inside the Tide Gate. It opens at high tide; resting brings the tide',at:{x:gate.x,z:gate.z-8.3},r:6},
   {id:'set',kind:'tend',verb:'Set the pieces',look:'none',r:6,text:'Set the pieces where the last name would go',spots:[{x:gate.x,z:gate.z-8.3}]}]},
+ {id:'shell',title:'A lamp in the Shell',why:'The Hollow Shell curls in on itself, and it is dark all the way down. Something small is waiting at the end.',learned:'The dark was only the part no one had walked yet.',steps:[
+  {id:'light',kind:'light',text:'Carry the flame in from the mouth of the Shell and light the five bowls along the curl',shared:'Carry the flame in together and light the five bowls along the curl',source:mouth,r:3,spots:[7,16,25,33,41].map(curl)},
+  {id:'sit',kind:'still',text:'Go to the end, stand still, and keep it company',at:pearl,r:4,secs:8}]},
+ {id:'dawn',title:'Every light at once',after:6,why:'Five great bowls, one at each of the old places. Nobody has ever seen them all alight.',learned:'It was never one person’s light to carry.',steps:[
+  {id:'five',kind:'light',text:'Carry the flame to the great bowls at the Spire, the Ribs, the Pool, the Shell and the Gate',shared:'Five great bowls, one at each old place. Share them out: a flame can be taken from any that is lit.',source:{x:SPOTS.stone.x-3,z:SPOTS.stone.z-1.5},r:3.4,spots:[{x:spire.x+6,z:spire.z+22},{x:ribs.x-22,z:ribs.z},{x:pool.x+33,z:pool.z+4},{x:mouth.x+4,z:mouth.z+6},{x:gate.x-5,z:gate.z+12}]},
+  {id:'climb',kind:'reach',text:'Climb the Spire, where all five can be seen',at:{x:spire.x,z:spire.z,top:true},r:9.8},
+  {id:'see',kind:'still',text:'Stand still and look',at:{x:spire.x,z:spire.z,top:true},r:9.8,secs:7}]},
 ];
 export const callOf=(id:unknown):Call|null=>CALLS.find(c=>c.id===id)??null;
-/** The last call waits until three others have been answered. */
+/** Some calls wait until enough others have been answered. */
 export const isOpen=(c:Call,done:readonly CallId[])=>!c.after||done.filter(d=>d!==c.id).length>=c.after;
 export const bitsOf=(s:Step)=>s.kind==='tend'||s.kind==='light'?s.spots.length:s.kind==='lead'?s.strays.length:1;
 const start=(c:Call,i:number)=>c.steps.slice(0,i).reduce((n,s)=>n+bitsOf(s),0);
@@ -99,7 +108,7 @@ export class Run{
   if(this.was!==this.index){this.was=this.index;if(s.kind==='lead')this.strays=s.strays.map((p,i)=>({...p,yaw:i*2,speed:0,by:null,home:this.has(i),hurried:0}))}
   if(this.flame&&v.me.speed>FLAME_OUT){this.flame=false;out.push('out')}
   if(s.kind==='reach'){if(all.some(a=>atSpot(a,s.at,s.r,v.top)))this.mark(0,out)}
-  else if(s.kind==='still'){const ok=near(v.me,s.at,s.r)&&v.me.speed<.4&&(s.riding||!v.me.riding);this.held=ok?this.held+dt:Math.max(0,this.held-dt*2);if(this.held>=s.secs)this.mark(0,out)}
+  else if(s.kind==='still'){const ok=atSpot(v.me,s.at,s.r,v.top)&&v.me.speed<.4&&(s.riding||!v.me.riding);this.held=ok?this.held+dt:Math.max(0,this.held-dt*2);if(this.held>=s.secs)this.mark(0,out)}
   else if(s.kind==='pair'){const on=s.spots.map(p=>[...all.map(a=>near(a,p,s.r)?a.id:''),v.stag&&near(v.stag,p,s.r)?'stag':''].filter(Boolean));const ok=on[0].length>0&&on[1].length>0;this.held=ok?this.held+dt:0;if(this.held>=s.secs)this.mark(0,out)}
   else if(s.kind==='ride'){
    if(this.ring>0&&(this.clock+=dt)>s.secs){this.ring=0;this.clock=0;out.push('late')}

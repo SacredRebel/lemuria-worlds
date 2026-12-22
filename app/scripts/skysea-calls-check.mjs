@@ -40,8 +40,8 @@ const jobs={
   // A reload keeps it, and does not send the player through the return again.
   await p.reload();await p.getByRole('button',{name:'Continue Game',exact:true}).waitFor();await c.close();
  },
- ...Object.fromEntries(['lamps','bell','meadow','gallop','herd','gate'].map(id=>['call-'+id,async b=>{
-  const c=await context(b);if(id==='gate')await c.addInitScript(()=>localStorage.getItem('lemuria:skysea:v1')||localStorage.setItem('lemuria:skysea:v1','{"found":[],"ended":false,"calls":["lamps","bell","herd"]}'));
+ ...Object.fromEntries(['lamps','bell','meadow','gallop','herd','gate','shell','dawn'].map(id=>['call-'+id,async b=>{
+  const c=await context(b);if(id==='gate'||id==='dawn')await c.addInitScript(()=>localStorage.getItem('lemuria:skysea:v1')||localStorage.setItem('lemuria:skysea:v1','{"found":[],"ended":false,"calls":["lamps","bell","herd","meadow","gallop","shell"]}'));
   const p=await page(c,id);await p.goto(base+'/worlds/skysea?call='+id);await ready(p);await manual(p);console.log('  '+await p.evaluate(i=>window.answerCall(i),id));await p.evaluate(()=>window.sky.draw());await shot(p,'end-'+id);await c.close()}])),
  async together(b){
   const c=await context(b,{viewport:{width:900,height:560}}),p=await page(c,'one'),q=await page(c,'two');
@@ -60,7 +60,9 @@ const jobs={
   const clear=async(a,sel)=>{const hit=await p.evaluate(([a,s])=>{const A=document.querySelector(a).getBoundingClientRect();return[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility!=='hidden'&&r.left<A.right-1&&r.right>A.left+1&&r.top<A.bottom-1&&r.bottom>A.top+1}).map(e=>e.className+' '+(e.getAttribute('aria-label')??e.textContent.slice(0,24)))},[a,sel]);assert.deepEqual(hit,[],a+' is covered')};
   await fits('.earth-tide,.earth-tide button','door card');await clear('.earth-tide','.earth-bottom button,.earth-stick,.earth-side button,.earth-pad button,.earth-toast');
   await p.getByRole('button',{name:'Enter the mission'}).tap();await ready(p);await p.waitForTimeout(1200);await fits('.sky-call,.sky-top button,.sky-touch button','call');await clear('.sky-call','.sky-top button,.sky-count');await shot(p,'call-390');
-  await p.locator('[data-do=menu]').tap();await p.getByRole('dialog').waitFor();await fits('.sky-menu .sky-calls button','menu');await shot(p,'calls-menu-390');await c.close();
+  await p.locator('[data-do=menu]').tap();await p.getByRole('dialog').waitFor();await shot(p,'calls-menu-390');
+  // The menu scrolls, so each part is brought into view the way a finger would, then measured.
+  for(const w of['.sky-calls:not(.sky-today) li:last-child','.sky-today li:last-child','.sky-menu [data-m=leave]']){await p.locator(w).scrollIntoViewIfNeeded();await fits(w+','+w+' *',w)}assert.equal(await p.evaluate(()=>{const m=document.querySelector('.sky-menu .sky-calls').parentElement;return m.scrollWidth>m.clientWidth+1}),false,'menu scrolls sideways');await p.locator('.sky-today').scrollIntoViewIfNeeded();await shot(p,'today-390');await c.close();
  }};
 let failed=0;const want=process.argv.slice(2);for(const[k,f]of Object.entries(jobs))if(!want.length||want.includes(k)){const t=Date.now(),b=await launch();try{await f(b);console.log(`PASS ${k} (${Math.round((Date.now()-t)/1000)} s)`)}catch(e){failed++;console.log(`FAIL ${k}: ${e.message}`)}finally{await b.close()}}
 server.close();if(errors.length){failed++;console.log('Page errors:\n'+[...new Set(errors)].join('\n'))}process.exit(failed?1:0);

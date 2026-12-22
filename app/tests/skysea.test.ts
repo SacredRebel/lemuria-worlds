@@ -12,7 +12,7 @@ describe('Skysea plan',()=>{
  it('opens from the World gallery address inside the game screen',()=>expect(placeFor('/worlds/skysea')?.id).toBe('skysea'));
  it('never promises a reward, a price or a real place',()=>expect(FINDS.map(f=>f.text+f.verb).join(' ')).not.toMatch(/\bXP\b|token|reward|earn|\$|Black Mountain/i));
  it('ships no picture, model or sound file and calls nothing outside',()=>{
-  for(const f of['game','land','places','sky','stag','shape','sound','plan','calls','callscene','company','crowd','door','tide-doors','live-company'])expect(readFileSync(new URL(`../src/worlds/skysea/${f}.ts`,import.meta.url),'utf8'),f).not.toMatch(/\.(png|jpe?g|webp|glb|gltf|mp3|ogg|wav)\b|https?:\/\/(?!www\.w3\.org)|fetch\(|TextureLoader/);
+  for(const f of['game','land','places','sky','stag','shape','sound','plan','calls','days','callscene','company','crowd','door','tide-doors','live-company'])expect(readFileSync(new URL(`../src/worlds/skysea/${f}.ts`,import.meta.url),'utf8'),f).not.toMatch(/\.(png|jpe?g|webp|glb|gltf|mp3|ogg|wav)\b|https?:\/\/(?!www\.w3\.org)|fetch\(|TextureLoader/);
  });
 });
 describe('Skysea tide',()=>{
