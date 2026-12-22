@@ -20,6 +20,7 @@ const extra:Place[]=[
  {id:'residences',path:'/worlds/residences',label:'Founders Collection',Icon:Building2,size:'wide',ownWorld:true},
  {id:'village',path:'/worlds/village',label:'Lemuria Village',Icon:Store,size:'wide',ownWorld:true},
  {id:'drawn',path:'/worlds/drawn',label:'Drawn buildings',Icon:DraftingCompass,size:'wide',ownWorld:true},
+ {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
 ];
@@ -41,7 +42,7 @@ export const GROUPS:Group[]=[
 ];
 /** Everything behind More, in two groups. */
 export const MORE:Group[]=[
- {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','sanctuary','future-earth','black-mountain','residences','village','drawn','world','ar-vr']},
+ {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','sanctuary','future-earth','black-mountain','residences','village','drawn','sacred','world','ar-vr']},
  {id:'you',label:'You and settings',Icon:Footprints,pages:['avatar','wallet','settings','account','about']},
 ];
 export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));

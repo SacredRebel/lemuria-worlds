@@ -20,7 +20,9 @@ export const isEmpty = (p: Progress) => same(p, emptyProgress());
 
 /** What the account should hold for this device: destination and progress. The game keeps no resumable position yet, so it is the arrival point. */
 export function deviceSave(store: Store, scope: string): GameSave {
-  return {...newGame(readStart(store, scope)?.destination ?? 'sanctuary'), progress: deviceProgress(store, scope)};
+  const d = readStart(store, scope)?.destination ?? 'sanctuary';
+  // The account contract predates Living Earth, which stands on the Black Mountain ground.
+  return {...newGame(d === 'living-earth' ? 'black-mountain' : d), progress: deviceProgress(store, scope)};
 }
 
 /** Add progress to the device's copy. Only ever adds; returns whether anything changed. */
