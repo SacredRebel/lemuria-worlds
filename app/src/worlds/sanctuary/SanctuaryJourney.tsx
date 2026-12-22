@@ -15,6 +15,7 @@ import {SanctuaryXRStage} from './SanctuaryXRStage';
 import {SanctuaryQuickLook} from './SanctuaryQuickLook';
 import {XRComfortControls,useComfortSettings} from '../../shared/spatial/XRComfortControls';
 import {applyGesture} from './sanctuary-xr';
+import {afterTicks} from '../living-earth/patience';
 import {useSocialWorld} from '../../multiplayer/useSocialWorld';
 import {GESTURE_MS,lastLineFrom} from '../../multiplayer/social-world';
 import type {PilotClip} from '../../avatar-pack/avatar-pilot.mjs';
@@ -124,6 +125,8 @@ function Journey({m}:{m:SanctuaryManifest}){
  const pad=useRef<{x:number;z:number;since:number;until?:number}|null>(null),runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
  const [pose,setPose]=useState<SeatAction|'Wave'|'HeartGreeting'|null>(null);
+ // Counted in turns of the clock from when it is shown: a device that stalls still draws it, and an earlier one cannot end it.
+ const endGesture=useRef<()=>void>(()=>{});useEffect(()=>()=>endGesture.current(),[]);
  // Only a position set from outside the loop (teleport, return, rest) resets the walker. On slow frames this effect
  // runs late, after the loop has committed a newer position; treating that as a teleport rolled the walk back.
  useEffect(()=>{if(p!==committed.current&&!walked.current.has(p)){loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p]);
@@ -196,7 +199,7 @@ function Journey({m}:{m:SanctuaryManifest}){
   navigate('/worlds/village?from=sanctuary');
  };
  const restAt=(s:NonNullable<typeof seat>)=>{if(isWorldInputPaused())return;loco.current=restingLocomotion({x:s.x,z:s.z});committed.current={x:s.x,z:s.z};setP({x:s.x,z:s.z});setPose(s.action)};
- const gesture=(g:'Wave'|'HeartGreeting')=>{if(socialActive)world.gesture(g);setPose(null);window.setTimeout(()=>setPose(g),0);window.setTimeout(()=>setPose(v=>v===g?null:v),2600)};
+ const gesture=(g:'Wave'|'HeartGreeting')=>{if(socialActive)world.gesture(g);setPose(null);endGesture.current();const t=window.setTimeout(()=>{setPose(g);endGesture.current=afterTicks(13,200,()=>setPose(v=>v===g?null:v))},0);endGesture.current=()=>window.clearTimeout(t)};
  const step=(dx:number,dz:number)=>{if(!xr&&!isWorldInputPaused())setP(v=>move(v,dx*.8,dz*.8))};
  return <main data-world-input={inputPaused?'paused':'ready'} className="sanctuary-world">
  <div ref={sceneHost} tabIndex={-1} {...viewGestures} style={{touchAction:active?'none':undefined}} className="sanctuary-view"><SceneBoundary key={sceneAttempt} onRetry={retryScene}><Canvas shadows={!xr&&!narrowScreen} frameloop={xr||sceneVisible?'always':'never'} dpr={narrowScreen?1:[1,1.5]} camera={{position:[4.5,5.8,35],fov:55,near:.2,far:180}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>setRenderer(gl)}>{xr!=='immersive-ar'&&<><color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,50,125]}/></>}{!xr&&<WorldAtmosphere id="lemurian-sanctuary" light="day" battery={narrowScreen}/>}<hemisphereLight args={[m.lighting.hemisphere.sky,m.lighting.hemisphere.ground,m.lighting.hemisphere.intensity]}/>{xr?<directionalLight position={m.lighting.sun.position} intensity={m.lighting.sun.intensity}/>:<SunShadow p={displayed} m={m}/>}<Suspense fallback={null}>{xr?<SanctuaryXRStage mode={xr} manifest={m} initialPosition={p} resetPlacement={placementReset} onTrackingStatus={setTrackingStatus} onTeleport={setP} comfort={comfort} arScale={arScale} yaw={yaw} ruler targets={portalTargets} onInteract={id=>{const portal=m.portals.find(a=>'portal:'+a.id===id);if(!portal)return;setVisited(v=>v.includes(portal.id)?v:[...v,portal.id]);setTrackingStatus('Portal discovered: '+portal.title+'. Exit immersive mode to open its missions.')}} onGesture={g=>{const next=applyGesture({scale:arScale,yaw},g,.008,.035);setARScale(next.scale);setYaw(Math.round(next.yaw))}}><Landscape/>{xr==='immersive-ar'&&<group position={[m.spawn.x,.07,m.spawn.z]}><Character appearance={value} position={{x:p.x-m.spawn.x,z:p.z-m.spawn.z}} animated explorer={found} evolution={progress?.verifiedXp??0}/></group>}</SanctuaryXRStage>:<><Landscape hidden={roofCut}/>

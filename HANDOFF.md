@@ -2,6 +2,11 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65: `worlds/L65-candidate` now contains `worlds/L65-CC-integration` `cbc997d` (→ Paul, and that session). No PR, not merged, not deployed
+- **One candidate, not two.** That branch contained this one, so this one moved forward onto it. That branch itself was not changed. Please add to this branch or leave a note, rather than start a third.
+- **Repaired:** in the Sanctuary, a wave or heart greeting could end without being drawn on a slow device, and an earlier one could cut the next one short. This is the "desktop village" failure in Browser acceptance, which `main` has too.
+- **The gate, same steps, two jobs:** `ci` and `browser` run side by side. In one row they passed the 110 minute bound on slow runners, and a failure in Browser acceptance hid the headset and phone checks. No step or assertion was removed or loosened.
+
 ## 2026-12-22 — L65-CC: `worlds/L65-CC-integration` = `worlds/L65-candidate` + Genesis `7dc1ae6` + three save repairs (→ Paul; L01; L65 candidate, Genesis and L64-B sessions). No PR, not merged, not deployed
 - **Why:** `L65-candidate` at `0744fb2` contains PR 37 and Genesis up to `d0f08ff`, but not `7dc1ae6`. The one conflict was in `account-save-check.mjs`; both new steps are kept, and the stricter of the two assertions.
 - **Repaired, each reproduced in a browser on the merged build first:**
