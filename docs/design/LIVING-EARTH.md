@@ -16,6 +16,8 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 | Buildings | `Buildings.tsx`, `build-living-earth.mjs` | 42 walk-in buildings: ten where the map names the model, 32 on our own **concept** placements, awaiting approval. The build refuses a spot that would need more than 6 m of cut or fill or meets another building, and lists what it could not place in `world.json` `notPlaced`. Loaded by distance |
 | Sun, weather, seasons | `climate.ts`, `air.ts`, `Sky.tsx` | One moving clock: a sun day of 16 minutes, a season of 12 garden days, rain that starts and ends inside its day |
 | Wildlife and sound | `wildlife.ts`, `Wildlife.tsx`, `sound.ts` | Nine Californian kinds with habitats and hours; a richer community brings more. Sound is made in the browser; no recordings |
+| The lake | `water.ts`, `fish.ts`, `water-look.ts`, `Water.tsx` | The pond the map records: its outline and level are data, its depth is shaped at build time (`carveWater`). Wading, swimming at the surface, rings, two kinds of native fish, reeds |
+| Trees | `tree.ts`, `flora.ts` | Oaks and sycamores grown limb by limb from a seed, four individuals of each, in a full and a light version |
 | Community projects | `civic.ts`, `CivicThings.tsx`, `Community.tsx` | Water, energy, food, housing, learning, making, wildlife. Eleven projects in three stages, three standing choices, why each store moves. **A teaching model with invented numbers** |
 | Film | `director.ts`, `Cinema.tsx` | Camera keys, lens, time of day, pictures, video, shot files. `?film=1` opens a frame-exact hook on localhost only |
 | Links | `?place=<building id>` | Arrives in front of that building; anything not in the land file is ignored |
@@ -26,11 +28,12 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 
 ## Truth and privacy
 - No building placement is approved, surveyed or entitled. Plants and animals are illustrative.
+- The pond's shoreline (wetland inventory) and level (2018 lidar) are recorded. Its depth, reeds and fish are illustrative, and the map sheet says so.
 - Drainage lines are lines only: the pack does not record flow, so the game never says there is water in them.
 - The area of a ceremonial kind in the pack is left out, and the build refuses to place anything there. No parcel, address, well or coordinate is copied or shown.
 
 ## Checks
-`tests/living-earth.test.ts` covers the rules. `npm run check:living-earth` plays the built game in eight parts; pass part names to run some of them.
+`tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in nine parts; pass part names to run some of them.
 
 ## Next
 Online rooms once their security acceptance passes, an account save for the garden, sanctuary and unfinished steps (today the account keeps finished missions and the last place), and testing on real phones and graphics cards.

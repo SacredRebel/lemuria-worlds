@@ -7,7 +7,7 @@ import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:f
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {civicSites} from './living-earth-civic.mjs';
-import {boxesMeet, coreRect, cutTile, decodeGrey16, levelSpot, padFit, readExtras} from './living-earth-pack.mjs';
+import {boxesMeet, carveWater, coreRect, cutTile, decodeGrey16, levelSpot, openBank, padFit, readExtras} from './living-earth-pack.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
 const root = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/' + COMMIT + '/';
@@ -20,6 +20,13 @@ const SITES = {
   commit: '4283461db099a7ace19300eca9fb00615d792999', path: 'twin/data/placements.json',
   sha256: 'a7fed803c7d2b7a89468b1ee4fe9949470caf447c430d0f436c9889da2049133',
 };
+/** The recorded pond: its outline (wetland inventory) and the level of its surface (2018 lidar). */
+const WATERS = {
+  commit: '3ae292317b18681e9eeaf6b4284fb424d649578b', path: 'waterscape.geojson',
+  sha256: 'c2c766f79940c30004135d4bb61572debdf86d46ea19cf438eb2bde642aed69f',
+};
+/** The drawn surface sits this far under the recorded one, so the flat shore samples around it read as wet sand, not as water. */
+const BRIM = .06;
 const LOW = 198.49188232421875, HIGH = 860.2869262695312, CELL = 5, TILE = 64, OVERVIEW = 8;
 /** Walk-in buildings: only the ids game/twin-transition.ts already opens from the map. */
 const WALK_IN = [['b029', 'village-01-farm-stand'], ['b105', 'village-02-visitor-centre'], ...['b115', 'b116', 'b117', 'b118', 'b119', 'b120', 'b121', 'b122'].map((id) => [id, 'village-03-shop-row'])];
@@ -41,7 +48,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export async function buildLivingEarth({cache, out}) {
   mkdirSync(cache, {recursive: true});
   const bytes = {};
-  for (const [name, s] of Object.entries({...SOURCES, sites: SITES})) {
+  for (const [name, s] of Object.entries({...SOURCES, sites: SITES, waters: WATERS})) {
     const file = join(cache, 'black-mountain-' + name + '-' + s.sha256.slice(0, 12));
     if (!existsSync(file) || sha(readFileSync(file)) !== s.sha256) {
       const from = root.replace(COMMIT, s.commit ?? COMMIT) + s.path, res = await fetch(from);
@@ -137,9 +144,18 @@ export async function buildLivingEarth({cache, out}) {
   };
   const channels = twin.streams.map((s) => s.p.map(([x, y]) => [r1(X(x)), r1(Z(y))]));
   const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [...shown, {x: 14, z: -21, r: 7}], channels});
+  // The pond the map records. Only its outline and level are data; the bottom is shaped here and labelled illustrative.
+  const frame = twin.frame, unit = (HIGH - LOW) / 65534, pond = JSON.parse(bytes.waters.toString('utf8')).features.find((f) => f.properties.kind === 'pond');
+  if (!pond || pond.geometry.type !== 'Polygon') throw Error('The map records no pond');
+  const outline = pond.geometry.coordinates[0].slice(0, -1).map(([a, b]) => [r1(X((a - frame.origin_lng) * frame.metres_per_deg_lng)), r1(Z((b - frame.origin_lat) * frame.metres_per_deg_lat))]);
+  const recorded = Math.round((pond.properties.level_m - LOW) / unit), surface = metres(recorded) - base;
+  const shaped = carveWater(grid, {ring: outline, x0, z0, cell: CELL, recorded, unit});
+  if (shaped.carved < 400 || shaped.carved > 700) throw Error('The pond outline no longer matches the elevation data: ' + shaped.carved);
+  const bank = openBank({ring: outline, height, level: surface, clear: (x, z) => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 4)});
+  const waters = [{id: 'pond', name: 'The Lake', level: Math.round((surface - BRIM) * 100) / 100, ring: outline.flat(), bank, acres: pond.properties.acres, note: 'Shoreline and level are recorded (wetland inventory, 2018 lidar). Depth, plants and fish are illustrative.'}];
   const world = {
     schema: 'lemuria.living-earth.v1',
-    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}},
+    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}},
     credit: 'Elevation: USGS 3D Elevation Program, public domain, resampled to 5 m by black-mountain-spatial',
     status: 'Proposal: not surveyed, georeferenced, acquired or entitled',
     grid: {cols: grid.width, rows: grid.height, cell: CELL, x0, z0, low: LOW - base, range: HIGH - LOW},
@@ -149,15 +165,15 @@ export async function buildLivingEarth({cache, out}) {
     yard, worlds,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
-    channels: channels.map((c) => c.flat()), civic,
+    channels: channels.map((c) => c.flat()), waters, civic,
     grounds: {garden, sanctuary},
     spawn: {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))},
   };
   const dir = join(out, 'worlds/living-earth');
   rmSync(dir, {recursive: true, force: true}); mkdirSync(join(dir, 'tiles'), {recursive: true});
-  for (let k = 0; k < world.tile.rows; k++) for (let i = 0; i < world.tile.cols; i++) writeFileSync(join(dir, 'tiles', i + '-' + k + '.bin'), cutTile(grid, i, k, TILE));
+  for (let k = 0; k < world.tile.rows; k++) for (let i = 0; i < world.tile.cols; i++) writeFileSync(join(dir, 'tiles', i + '-' + k + '.bin'), cutTile(shaped, i, k, TILE));
   const o = world.overview, far = Buffer.alloc(o.cols * o.rows * 2);
-  for (let r = 0; r < o.rows; r++) for (let c = 0; c < o.cols; c++) far.writeUInt16LE(grid.data[Math.min(grid.height - 1, r * OVERVIEW) * grid.width + Math.min(grid.width - 1, c * OVERVIEW)], (r * o.cols + c) * 2);
+  for (let r = 0; r < o.rows; r++) for (let c = 0; c < o.cols; c++) far.writeUInt16LE(shaped.data[Math.min(grid.height - 1, r * OVERVIEW) * grid.width + Math.min(grid.width - 1, c * OVERVIEW)], (r * o.cols + c) * 2);
   writeFileSync(join(dir, 'overview.bin'), far);
   writeFileSync(join(dir, 'world.json'), JSON.stringify(world));
   return world;

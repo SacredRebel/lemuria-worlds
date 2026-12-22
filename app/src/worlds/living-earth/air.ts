@@ -12,13 +12,15 @@ export type Air={
  /** Moving time for wind and water. Stands still with reduced motion. */
  time:U<number>;wind:U<number>;rain:U<number>;/** Ground wetness: rises quickly, dries slowly. */wet:U<number>;cloud:U<number>;life:U<number>;
  green:U<number>;bloom:U<number>;/** Sycamore leaves, 0 bare to 1 full, and their colour. */leaf:U<number>;leafTint:U<Color>;
+ /** The colours the sky has now, kept by Sky.tsx for whatever mirrors or is lit through. */
+ sky:{top:Color;low:Color;glow:Color;lit:Color};
  sun:Vector3;moon:Vector3;/** 0 night to 1 full day. */day:U<number>;reduced:boolean;
 };
 const LEAF:Record<Season,number>={spring:.88,summer:1,autumn:.72,winter:.1},TINT:Record<Season,Color>={spring:new Color(1.02,1.12,.8),summer:new Color(.95,1,.85),autumn:new Color(1.75,1.12,.42),winter:new Color(1.5,.95,.5)};
 const near=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 export function newAir(c:Climate,reduced:boolean):Air{
  const s=sunAt(c.hour,c.season),m=moonAt(c.hour,c.season);
- return{now:{...c},time:{value:0},wind:{value:c.wind},rain:{value:c.rain},wet:{value:c.rain},cloud:{value:c.cloud},life:{value:c.life},green:{value:GREEN[c.season]},bloom:{value:BLOOM[c.season]*(.3+.7*c.life)},leaf:{value:LEAF[c.season]},leafTint:{value:TINT[c.season].clone()},sun:new Vector3(s.x,s.y,s.z),moon:new Vector3(m.x,m.y,m.z),day:{value:1},reduced};
+ return{now:{...c},time:{value:0},wind:{value:c.wind},rain:{value:c.rain},wet:{value:c.rain},cloud:{value:c.cloud},life:{value:c.life},green:{value:GREEN[c.season]},bloom:{value:BLOOM[c.season]*(.3+.7*c.life)},leaf:{value:LEAF[c.season]},leafTint:{value:TINT[c.season].clone()},sky:{top:new Color('#3d7dc2'),low:new Color('#c9dfe9'),glow:new Color('#fff6e0'),lit:new Color('#fff6e6')},sun:new Vector3(s.x,s.y,s.z),moon:new Vector3(m.x,m.y,m.z),day:{value:1},reduced};
 }
 /** Moves the air toward the climate. Small changes follow closely; a rest till morning or a new season glides over a second or two. */
 export function stepAir(a:Air,c:Climate,raw:number){
