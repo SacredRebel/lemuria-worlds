@@ -28,7 +28,7 @@ export function climateAt(s:{seconds:number;day:number;part?:number;life:number;
  const day=Math.max(1,Math.floor(s.day)),part=clamp(s.part??.5),t=day+part,season=seasonOf(day),hour=((s.hour??hourOf(s.seconds))%24+24)%24;
  const next=seasonOf(day+1),last=(day-1)%SEASON_DAYS===SEASON_DAYS-1,mix=(m:Record<Season,number>)=>last?m[season]+(m[next]-m[season])*ease(0,1,part):m[season];
  const rain=rains(day)?RAIN[season]*ease(.04,.32,part)*(1-ease(.66,.96,part)):0;
- const cloud=clamp(Math.max(mix(CLOUD)*(.35+1.3*drift(t*.9,1)),rain>0?.45+.55*Math.min(1,rain*1.5):0));
+ const dry=mix(CLOUD)*(.35+1.3*drift(t*.9,1)),wet=rains(day)?ease(0,.34,part)*(1-ease(.64,1,part)):0,cloud=clamp(dry+Math.max(0,.45+.55*Math.min(1,RAIN[season]*1.5)-dry)*wet);// clouds gather before the rain and leave after it
  const breeze=.75+.5*Math.exp(-(((hour-15)/3.6)**2));// the usual afternoon sea breeze
  return{hour,season,rain,cloud,wind:clamp(mix(WIND)*(.45+1.1*drift(t*1.7,2))*breeze+rain*.3),life:clamp(Number.isFinite(s.life)?s.life:0)};
 }

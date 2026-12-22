@@ -69,3 +69,4 @@
 .earth-table{max-height:260px;overflow:auto}.earth-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.earth-table :is(th,td){padding:3px 6px;text-align:right}.earth-sheet fieldset legend{margin:8px 0 4px}
 .earth-skills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.earth-skills li{padding:6px 10px;border-radius:10px;background:#ffffff14;font-size:.92em}.earth-skills small{display:block;opacity:.8}
 .earth button:disabled{opacity:.5}
+@media (max-height:680px) and (min-width:761px){.earth-side{grid-template-columns:repeat(2,44px)}}

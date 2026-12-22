@@ -1,5 +1,5 @@
 // Which panel an address opens in the game screen, how big it is and which bar item it belongs to.
-import {Box,Building2,DraftingCompass,Footprints,Globe2,GraduationCap,Hammer,Info,Leaf,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,Users,type LucideIcon} from 'lucide-react';
+import {Box,Building2,Library,DraftingCompass,Footprints,Globe2,GraduationCap,Hammer,Info,Leaf,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,Users,type LucideIcon} from 'lucide-react';
 import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
@@ -21,6 +21,7 @@ const extra:Place[]=[
  {id:'village',path:'/worlds/village',label:'Lemuria Village',Icon:Store,size:'wide',ownWorld:true},
  {id:'drawn',path:'/worlds/drawn',label:'Drawn buildings',Icon:DraftingCompass,size:'wide',ownWorld:true},
  {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
+ {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
 ];

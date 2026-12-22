@@ -33,6 +33,7 @@ const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollect
 const LivingEarth = lazy(() => import('./worlds/living-earth/LivingEarth'));
 const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
+const Library = lazy(() => import('./worlds/library/Library'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
 
 function Gallery() {
@@ -77,6 +78,7 @@ export function AppRoutes() {
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
+    <Route path="/worlds/library" element={<Library/>}/>
     <Route path="/worlds/drawn" element={<DrawnBuildings/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
     <Route path="/worlds/living-earth" element={<LivingEarth/>}/>

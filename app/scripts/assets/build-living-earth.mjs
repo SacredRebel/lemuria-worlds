@@ -117,7 +117,7 @@ export async function buildLivingEarth({cache, out}) {
     const c = Math.cos(o.yaw), n = Math.sin(o.yaw), x = 6, z = o.d / 2 + 6; return {x: r1(o.x + c * x + n * z), z: r1(o.z - n * x + c * z)};
   };
   const channels = twin.streams.map((s) => s.p.map(([x, y]) => [r1(X(x)), r1(Z(y))]));
-  const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [garden, sanctuary], channels});
+  const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [garden, sanctuary, {x: 14, z: -21, r: 7}], channels});
   const world = {
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}},
