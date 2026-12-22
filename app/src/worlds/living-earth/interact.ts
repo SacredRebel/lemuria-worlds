@@ -28,7 +28,7 @@ export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plo
   // Reach a little ahead of the feet, so facing a bed chooses it.
   const reach={x:here.x+Math.sin(s.yaw)*.7,z:here.z+Math.cos(s.yaw)*.7};
   const i=bedSpots.map((b,k)=>({k,d:Math.hypot(b.x-reach.x,b.z-reach.z)})).sort((a,b)=>a.d-b.d)[0];
-  if(i.d<2.3){const tool=s.tool??suggestTool(s.garden,i.k),b=s.garden.beds[i.k],t=TOOLS.find(q=>q.id===tool)!.label;
+  if(i.d<2.9){const tool=s.tool??suggestTool(s.garden,i.k),b=s.garden.beds[i.k],t=TOOLS.find(q=>q.id===tool)!.label;
    return{kind:'bed',bed:i.k,tool,label:t+(tool==='plant'?' '+species(s.seed).name.toLowerCase():''),detail:'Bed '+(i.k+1)+' · '+(b.crop?species(b.crop).name+', '+stage(b).toLowerCase():'empty')+(work(s.garden,i.k,tool,s.seed).ok?'':' · not possible now')}}
  }
  if(inPlot(s.world,s.at,1.5)){

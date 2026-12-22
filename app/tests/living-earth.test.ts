@@ -246,3 +246,13 @@ describe('Living Earth controls',()=>{
  it('swaps instead of losing a key, and survives a bad save',()=>{const k=rebind(defaultKeys(),'jump','KeyE')!;expect(k.jump).toBe('KeyE');expect(k.use).toBe('Space');expect(rebind(k,'jump','Escape')).toBeNull();expect(keysFrom(k)).toEqual(k);expect(new Set(Object.values(keysFrom({jump:'KeyE',view:'Digit2'}))).size).toBe(ACTIONS.length)});
  it('reads a standard pad once per press',()=>{const buttons=Array.from({length:17},()=>({pressed:false}));buttons[0]={pressed:true};const pad={axes:[0,-1,.05,0],buttons},a=readPad(pad,0);expect(a.pressed).toEqual(['jump']);expect(a.move.z).toBeCloseTo(-1);expect(a.look).toEqual({x:0,z:0});expect(readPad(pad,a.held).pressed).toEqual([])});
 });
+
+describe('what is in reach',()=>{
+ it('offers a bed to a player beside it, whichever way they face, and nothing from the path',async()=>{
+  const {findTarget}=await import('../src/worlds/living-earth/interact'),{freshGarden}=await import('../src/worlds/living-earth/garden'),{freshEarth}=await import('../src/worlds/living-earth/save');
+  const g={x:26,z:-46,r:13,pad:0},world={areas:[],grounds:{garden:g,sanctuary:{x:0,z:-85,r:15,pad:0}}} as never;
+  const look=(z:number,yaw:number)=>findTarget({world,at:{x:g.x+2,z:g.z+z},yaw,garden:freshGarden(),plot:freshEarth().plot,tool:'water',seed:'clover',piece:'path',turn:0,free:false,indoors:false,shared:false});
+  for(const yaw of[0,1.5,Math.PI,-1.5])expect(look(4.25,yaw)).toMatchObject({kind:'bed',bed:6});
+  expect(look(11.5,0)).toBeNull();
+ });
+});
