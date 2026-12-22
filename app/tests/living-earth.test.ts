@@ -15,6 +15,7 @@ import {GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,FIRST_STEPS} from '../src/worlds/
 import {decodeEarth,encodeEarth,exportEarth,freshEarth,importEarth,readEarth,saveKey,writeEarth} from '../src/worlds/living-earth/save';
 import {COOP,freshBeds,merge,parse,Session,tend,type Transport} from '../src/worlds/living-earth/coop';
 import {ACTIONS,actionFor,allowedKey,defaultKeys,keysFrom,PAD,readPad,rebind} from '../src/worlds/living-earth/input';
+import {spotYaw,startAt,startSpots} from '../src/worlds/living-earth/start-spots';
 import {Channels,plantsIn} from '../src/worlds/living-earth/scatter';
 import {planRoute,readInteraction,startGuide} from '../src/worlds/residences/residence-walk';
 
@@ -254,5 +255,33 @@ describe('what is in reach',()=>{
   const look=(z:number,yaw:number)=>findTarget({world,at:{x:g.x+2,z:g.z+z},yaw,garden:freshGarden(),plot:freshEarth().plot,tool:'water',seed:'clover',piece:'path',turn:0,free:false,indoors:false,shared:false});
   for(const yaw of[0,1.5,Math.PI,-1.5])expect(look(4.25,yaw)).toMatchObject({kind:'bed',bed:6});
   expect(look(11.5,0)).toBeNull();
+ });
+});
+
+const tinyWorld=()=>({grid:{},buildings:[{id:'b029',model:'village-01-farm-stand',x:0,z:0,yaw:.5,w:9,d:4,pad:0},{id:'b105',model:'village-02-visitor-centre',x:30,z:10,yaw:2,w:9,d:8,pad:0}],grounds:{garden:{x:80,z:80,r:13,pad:0},sanctuary:{x:-80,z:80,r:15,pad:0}}});
+describe('Living Earth start spots (?at=)',()=>{
+ const w={...tinyWorld(),areas:[{id:'area-a',name:'Orchard',type:'food',x:40,z:-40},{id:'area-l',name:'Village',type:'village',x:3,z:3}]} as unknown as EarthWorld;
+ it('finds one place by id or readable name, and ignores anything else',()=>{
+  expect(startAt('?at=area-a',w)).toMatchObject({label:'Orchard',x:45,z:-35});
+  expect(startAt('?at=b029',w)?.id).toBe('b029');expect(startAt('?at=farm-stand',w)?.id).toBe('b029');
+  for(const q of['','?at=','?at=nowhere','?at=constructor','?at=__proto__','?at=area-a&at=b029','?at=AREA-A'])expect(startAt(q,w)).toBeNull();
+ });
+ it('gives every place a unique id, and the village its own arrival point',()=>{
+  const all=startSpots(w);expect(new Set(all.map(s=>s.id)).size).toBe(all.length);
+  expect(startAt('?at=area-l',w)).toMatchObject({x:14,z:-21});
+ });
+ it('stands outside a building, facing it',()=>{
+  const b=w.buildings[0],s=startAt('?at=b029',w)!,yaw=spotYaw(s);
+  expect(Math.hypot(s.x-b.x,s.z-b.z)).toBeCloseTo(b.d/2+4,6);
+  // Camera looks along (-sin yaw, -cos yaw).
+  const d=Math.hypot(b.x-s.x,b.z-s.z);expect(s.x-Math.sin(yaw)*d).toBeCloseTo(b.x,6);expect(s.z-Math.cos(yaw)*d).toBeCloseTo(b.z,6);
+ });
+ it.skipIf(!existsSync(join(__dirname,'../../assets/export/worlds/living-earth/world.json')))('puts every generated place inside the land and outside every building',()=>{
+  const real=readWorld(JSON.parse(readFileSync(join(__dirname,'../../assets/export/worlds/living-earth/world.json'),'utf8'))),g=real.grid;
+  for(const s of startSpots(real)){
+   expect(s.x,s.id).toBeGreaterThan(g.x0+12);expect(s.x,s.id).toBeLessThan(g.x0+(g.cols-1)*g.cell-12);
+   expect(s.z,s.id).toBeGreaterThan(g.z0+12);expect(s.z,s.id).toBeLessThan(g.z0+(g.rows-1)*g.cell-12);
+   for(const b of real.buildings){const q=toLocal(s,b);expect(Math.abs(q.x)>b.w/2+.4||Math.abs(q.z)>b.d/2+.4,s.id+' in '+b.id).toBe(true)}
+  }
  });
 });

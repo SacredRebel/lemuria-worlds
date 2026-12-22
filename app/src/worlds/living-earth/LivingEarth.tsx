@@ -3,7 +3,7 @@
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
 import {memo,useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {Backpack,BookOpen,Camera,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,X} from 'lucide-react';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {lemurianLooks} from '../../avatar-pack/wardrobe';
@@ -30,6 +30,7 @@ import {Play,type Report,type Sim,type Tuning} from './Play';
 import {ACCENTS,centre,cleanName,GROUNDS,piece,PIECES,place,remove,type Item,type PieceId} from './plot';
 import {exportEarth,freshEarth,importEarth,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
+import {spotYaw,startAt,startSpots,type StartSpot} from './start-spots';
 import {loadGround,type Ground} from './terrain';
 import {GardenView,Goal,Markers,PeerView,PlotView,SharedBeds,Sky,Village} from './Things';
 import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
@@ -64,8 +65,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // A new game opens facing the first building of the first mission.
  const home=useMemo(()=>{const at={x:14,z:-21},to=whereIs(MISSIONS[0].steps[0].where,world,at,[],channels)??at;return{...at,yaw:Math.atan2(at.x-to.x,at.z-to.z)}},[world,channels]);
+ // A link can name the place to start (?at=); it wins over the saved position for this start only.
+ const [params,setParams]=useSearchParams(),[spot]=useState(()=>startAt(params.toString(),world)),from=spot?{x:spot.x,z:spot.z,yaw:spotYaw(spot)}:null;
  const sim=useRef<Sim>(null as unknown as Sim);
- if(!sim.current){const w=earth.where??home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
+ if(!sim.current){const w=from??earth.where??home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
  sim.current.shared=shared?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:playing&&sheet!==null};
@@ -198,7 +201,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  const travel=(x:number,z:number,name:string,to?:{x:number;z:number})=>{if(to)sim.current.yaw=Math.atan2(x-to.x,z-to.z);sim.current.walker=outdoors(standing(x,ground.far(x,z),z,sim.current.yaw+Math.PI));sim.current.goto={x,z,yaw:sim.current.yaw+Math.PI};sim.current.arrived=false;setSheet(null);if(filming)setView('third');say('Travelling to '+name+'.')};
  const begin=(fresh:boolean)=>{
-  if(fresh){latest.current={...freshEarth(),comfort,keys:earth.keys};setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
+  if(fresh){latest.current={...freshEarth(),comfort,keys:earth.keys};setEarth(latest.current);const w=from??home;sim.current.goto={...w,yaw:w.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=w.yaw;sim.current.walker=outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI));setView('third')}
+  // Used once: a reload then continues from where the player got to.
+  if(params.has('at'))setParams(q=>{const n=new URLSearchParams(q);n.delete('at');return n},{replace:true});
   try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});
  };
 
@@ -217,7 +222,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared,shot}} garden={earth.garden} plot={earth.plot} areas={earth.areas} at={report} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard earth={earth} opened={opened} scope={scope} signedIn={signedIn} onBegin={begin}/>}
+  {!playing&&<StartCard earth={earth} opened={opened} scope={scope} signedIn={signedIn} spot={spot} onBegin={begin}/>}
   {playing&&<>
    {!report.arrived&&<p className="earth-arriving" role="status">{landLate?'The land is slow to arrive. Still trying…':'Arriving…'}</p>}
    {report.arrived&&landLate&&<p className="earth-arriving" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
@@ -295,7 +300,7 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
   <header><h2>{title}</h2><button type="button" aria-label={'Close '+title.toLowerCase()} onClick={close}><X size={20}/></button></header><div>{children}</div></section></div>;
 }
 
-function StartCard({earth,opened,scope,signedIn,onBegin}:{earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
+function StartCard({earth,opened,scope,signedIn,spot,onBegin}:{earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean};scope:string;signedIn:boolean;spot:StartSpot|null;onBegin:(fresh:boolean)=>void}){
  const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
  const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
@@ -304,6 +309,7 @@ function StartCard({earth,opened,scope,signedIn,onBegin}:{earth:Earth;opened:{ea
   <fieldset disabled={loading}><legend>Who will you walk as?</legend><div>{bodies.map(b=><button key={b.id} type="button" aria-pressed={b.on} onClick={()=>void b.pick()}>{b.label}</button>)}</div><p role="status">{loading?'Your character is arriving…':error?'That character did not load. The simple figure stands in.':model?'Ready.':'The simple figure is ready.'} <Link to="/avatar">Change hair, colours and more</Link></p></fieldset>
   <button type="button" className="earth-main" onClick={()=>onBegin(false)}>{returning?'Continue Game':'Start Game'}</button>
   <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All ten missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
+  {spot&&<p data-testid="earth-start-at">You will start at: {spot.label}.</p>}
   {opened.recovered&&<p role="status">Your last save was damaged, so the one before it was restored.</p>}
   {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and missions here.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
   <p className="earth-dim">{signedIn?'Signed in with Playground. This game still saves on this device only.':'Playing as a guest. Saves on this device only.'} No purchase, token or wallet is needed or used.</p>
@@ -320,7 +326,7 @@ function Journal({earth,follow,answer}:{earth:Earth;follow:(id:string)=>void;ans
 }
 
 function MapSheet({ground,earth,at,yaw,goal,travel,fly}:{ground:Ground;earth:Earth;at:{x:number;z:number};yaw:number;goal:{x:number;z:number;label:string}|null;travel:(x:number,z:number,name:string,to?:{x:number;z:number})=>void;fly:()=>void}){
- const w=ground.world,places=[{id:'village',label:'Lemuria Village',x:14,z:-21,to:{x:0,z:0}},{id:'garden',label:'Garden',x:w.grounds.garden.x,z:w.grounds.garden.z+9,to:w.grounds.garden},{id:'sanctuary',label:'Your sanctuary: '+earth.plot.name,x:w.grounds.sanctuary.x,z:w.grounds.sanctuary.z+10,to:w.grounds.sanctuary}],areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
+ const w=ground.world,places=startSpots(w).filter(p=>p.kind==='place').map(p=>p.id==='sanctuary'?{...p,label:p.label+': '+earth.plot.name}:p),areas=w.areas.filter(a=>a.id!=='area-l').sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
  const pins:Pin[]=[...areas.map(a=>({id:a.id,x:a.x,z:a.z,label:a.name,kind:earth.areas.includes(a.id)?'found' as const:'area' as const})),{id:'village',x:0,z:0,label:'Lemuria Village',kind:'place'},...(goal?[{id:'goal',x:goal.x,z:goal.z,label:goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}];
  return<><EarthMap ground={ground} pins={pins} yaw={yaw}/><p className="earth-dim">North is up. Contours every 40 m. {STATUS}. {w.credit}.</p>
   <button type="button" onClick={fly}>Fly over the land</button>

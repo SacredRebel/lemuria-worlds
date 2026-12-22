@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L64 start spots on `worlds/L64-living-earth-start-spots` (no PR opened): `/worlds/living-earth?at=<place-id>` (Worlds lane → Paul)
+- **What:** a link can name where the player starts. The start card says "You will start at: …"; pressing Start or Continue puts them there, facing the place. Unknown, repeated or missing ids start the game as before.
+- **Place ids:**
+  - Places: `village`, `garden`, `sanctuary`.
+  - Buildings, outside the front door: `b029` (or `farm-stand`), `b105` (or `visitor-centre`), and the Shop Rows `b115` to `b122`. These are the map's own twin ids.
+  - Areas, beside the marker: `area-a` to `area-r`, by territory letter. There is no `area-g`; the game leaves it out. `area-l` is the village.
+- **Good to know:** `at` is removed from the address once play starts, so a reload continues from the player's own position. Starting at an area counts as reaching it: it opens map travel there and can complete that mission step. There are no gate or house ids, because Living Earth has no gates or residences yet.
+- **Code:** `living-earth/start-spots.ts` is the one list; the in-game Map's Travel buttons now read it too.
+- **Tested:** the four new unit tests, run outside Vitest, and all 30 spots on the real generated land: inside the map, clear of every building, slope 9° or less.
+- **Not run (no packages in this container):** full typecheck, the full Vitest suite, build and browser check. CI must pass before merging. To try it, open `/worlds/living-earth?at=area-o` and press Start Game.
+
 ## 2026-12-22 — L63 release candidate on `worlds/L63-release-candidate` (no PR opened): one canvas, account saves, 30 drawn buildings, one registry (Worlds lane → Paul, L01, L02, L06)
 - **Stands on:** Paul's `worlds/one-game-screen` at `55c2fce`, plus `worlds/L63-one-canvas` and `worlds/L63-drawn-buildings`, which can also be taken separately.
 - **Paul, please decide:**
