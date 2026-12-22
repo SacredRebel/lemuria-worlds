@@ -39,6 +39,7 @@ import {LandView,LIGHT,RICH} from './Land';
 import {Cinema} from './Cinema';
 import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,skill,stepCount,stepDone,THEMES,type Chapter,type Doing} from './missions';
 import {standing,type Solid} from './movement';
+import {afterTicks} from './patience';
 import {Play,type Report,type Sim,type Tuning} from './Play';
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
 import {exportEarth,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
@@ -388,7 +389,7 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
 function StartCard({kept,earth,opened,scope,signedIn,brought,opening,onBegin}:{brought:boolean;opening:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
  const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,[late,setLate]=useState(false),waiting=opening&&!returning&&!late,m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
  // Starting before the account answers would put the village in place of where the player left off.
- useEffect(()=>{if(!opening){setLate(false);return}const t=window.setTimeout(()=>setLate(true),10000);return()=>window.clearTimeout(t)},[opening]);
+ useEffect(()=>{if(!opening){setLate(false);return}return afterTicks(10,1000,()=>setLate(true))},[opening]);
  const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>
