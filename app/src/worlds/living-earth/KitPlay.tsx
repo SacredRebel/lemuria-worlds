@@ -22,6 +22,9 @@ import {toLocal,type Ground} from './terrain';
 import {back,boom,easeBoom,flyover,holdFree,type View} from './view';
 import {enter,placeWalker,roomOf,stepWalker,type House} from './world-walk';
 import type {Report,Sim,Tuning} from './Play';
+import {emitKit} from './kit/events';
+import {ctrlTap,stepRate} from './kit/feel-math';
+import Feel from './kit/Feel';
 
 /** Capsule: half height, radius and the float under it (ecctrl keeps the capsule hovering by a spring). */
 const CH=.5,CR=.3,FLOAT=.2,FEET=CH+CR+FLOAT;
@@ -36,16 +39,23 @@ const RIG:Record<'third'|'far'|'first'|'drone',{base:number;min:number;max:numbe
 /** ecctrl's floating ray only sees colliders whose body carries userData (it filters on userData.excludeEcctrlRay). */
 const GROUND={ground:true};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
+/** Coyote time: a jump still works this long after walking off an edge. */
+const COYOTE=.12,JUMP=6.1;
+/** Weight: time constants (s) to reach the pace and to stop. ecctrl's own constants are per frame, so they are set from
+ *  the frame rate to feel the same at 30 and at 120 fps. */
+const SPEED_UP=.14,STOP=.1;
 type Walking=keyof typeof RIG;
 const walking=(v:View):v is Walking=>v in RIG;
 
-function Patch({ground,solids,at}:{ground:Ground;solids:(x:number,z:number)=>readonly Solid[];at:{x:number;z:number}}){
+function Patch({ground,solids,at,rev}:{ground:Ground;solids:(x:number,z:number)=>readonly Solid[];at:{x:number;z:number};rev:number}){
  const n=PATCH/SAMPLE,{heights,trunks}=useMemo(()=>{
   // Rapier wants heights column by column: x outer, z inner (as in the Playground editor's eco walk).
   const h:number[]=[];for(let c=0;c<=n;c++)for(let r=0;r<=n;r++)h.push(ground.height(at.x-PATCH/2+c*SAMPLE,at.z-PATCH/2+r*SAMPLE));
   const t=solids(at.x,at.z).filter(s=>Math.abs(s.x-at.x)<PATCH/2&&Math.abs(s.z-at.z)<PATCH/2);
   return{heights:h,trunks:t};
- },[ground,solids,at.x,at.z,n]);
+ // rev: rebuilt when detailed land tiles arrive, or the body would walk on the coarse overview's heights (ecctrl's ray
+ // then starts under that surface, loses the ground and crawls).
+ },[ground,solids,at.x,at.z,n,rev]);// eslint-disable-line react-hooks/exhaustive-deps
  return<RigidBody type="fixed" colliders={false} position={[at.x,0,at.z]} userData={GROUND}>
   <HeightfieldCollider args={[n,n,heights,{x:PATCH,y:1,z:PATCH}]}/>
   {trunks.map((s,i)=><CylinderCollider key={i} args={[2,s.r]} position={[s.x-at.x,ground.height(s.x,s.z)+1.5,s.z-at.z]}/>)}
@@ -53,10 +63,10 @@ function Patch({ground,solids,at}:{ground:Ground;solids:(x:number,z:number)=>rea
 }
 
 /** An invisible copy of the patch for the camera to bump into (camera-controls tests against meshes, not physics). */
-function useCameraGround(ground:Ground,at:{x:number;z:number}){
+function useCameraGround(ground:Ground,at:{x:number;z:number},rev:number){
  return useMemo(()=>{const g=new PlaneGeometry(PATCH,PATCH,PATCH/4,PATCH/4);g.rotateX(-Math.PI/2);const p=g.attributes.position;
   for(let i=0;i<p.count;i++)p.setY(i,ground.height(at.x+p.getX(i),at.z+p.getZ(i))+.3);g.computeBoundingSphere();
-  const m=new Mesh(g,new MeshBasicMaterial({visible:false}));m.position.set(at.x,0,at.z);m.updateMatrixWorld();return m},[ground,at.x,at.z]);
+  const m=new Mesh(g,new MeshBasicMaterial({visible:false}));m.position.set(at.x,0,at.z);m.updateMatrixWorld();return m},[ground,at.x,at.z,rev]);// eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export default function KitPlay({sim,ground,houses,solids,tuning,self,tour,onAction,onReport}:{sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
@@ -64,15 +74,25 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,tour,onAct
  const solidsAt=useMemo(()=>(x:number,z:number)=>solids.current(x,z),[solids]);
  const snap=(v:number)=>Math.round(v/STEP)*STEP,start=sim.current.walker.body;
  const [at,setAt]=useState({x:snap(start.x),z:snap(start.z)}),[pace,setPace]=useState<keyof typeof PACE>('jog'),[indoor,setIndoor]=useState(Boolean(sim.current.walker.inside));
- const camGround=useCameraGround(ground,at);
+ const [rev,setRev]=useState(0),tiles=useRef(ground.loaded);
+ const camGround=useCameraGround(ground,at,rev);
  const rb=useRef<RapierRigidBody>(null),face=useRef<Group>(null),controls=useRef<CameraControls>(null),body=useRef<Group>(null);
- const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),shown=useRef<View>('third'),boomLen=useRef(4),drift=useRef(0);
+ const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),shown=useRef<View>('third'),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0);
+ const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
  const camera=useThree(s=>s.camera);const joy=useJoystickControls.getState;
  const q=useMemo(()=>new Quaternion(),[]),v=useMemo(()=>new Vector3(),[]);
 
  // ecctrl listens for gamepads itself; Mark's reader (input.ts) owns them, so tell ecctrl each pad has gone.
  useEffect(()=>{const off=()=>window.setTimeout(()=>window.dispatchEvent(new Event('gamepaddisconnected')),0);window.addEventListener('gamepadconnected',off);off();
   return()=>{window.removeEventListener('gamepadconnected',off);joy().resetJoystick();joy().releaseAllButtons();delete window.__livingEarth}},[joy]);// joy is the store's stable getter
+ // Ctrl alone crouches (a tap, toggled on release); Ctrl with another key stays the browser's shortcut, so Mark's key
+ // handler (which leaves every Ctrl combination alone) needs no change and Ctrl stays unbindable.
+ useEffect(()=>{const tap=ctrlTap(),typing=(e:Event)=>e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+  const key=(e:KeyboardEvent)=>{if(tap.key(e.code,e.type==='keydown')&&!typing(e)&&!tuning.current.paused&&!isWorldInputPaused()&&!document.querySelector('.earth-sheet'))onAction('crouch')},spoil=()=>tap.spoil();
+  window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('pointerdown',spoil);window.addEventListener('blur',spoil);
+  return()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('pointerdown',spoil);window.removeEventListener('blur',spoil)}},[onAction,tuning]);
+ // Test hook (only with ?kittest): lift the body to drop it from a height.
+ useEffect(()=>{if(!new URLSearchParams(location.search).has('kittest'))return;(window as unknown as {__kitTest?:object}).__kitTest={drop:(h:number)=>{const r=rb.current;if(!r)return;const p=r.translation();r.setTranslation({x:p.x,y:p.y+h,z:p.z},true);r.setLinvel({x:0,y:0,z:0},true)},rb};return()=>{delete (window as unknown as {__kitTest?:object}).__kitTest}},[]);
  useEffect(()=>{const c=controls.current;if(!c)return;c.colliderMeshes=[camGround];
   // Look stays Mark's (drag, pointer lock, pad, sensitivity, invert); the rig only follows, eases and avoids the ground.
   c.mouseButtons.left=c.mouseButtons.right=c.mouseButtons.middle=c.mouseButtons.wheel=0;c.touches.one=c.touches.two=c.touches.three=0;c.smoothTime=.12;c.draggingSmoothTime=.08},[camGround]);
@@ -101,6 +121,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,tour,onAct
   const lifting=(rb.current?.linvel().y??0)>1.5;buffer.current=lifting?0:Math.max(0,buffer.current-dt);if(buffer.current>0)joy().pressButton1();else joy().releaseAllButtons();
   if(s.held.has('jump')||pad?.pressed.includes('jump'))held.current+=dt;else held.current=99;
   mv.current={x:moving?dir.x:0,z:moving?dir.z:0,sprint,crouch:s.crouch&&!film,walk:slow,jump} satisfies Move;
+  const hz=Math.max(20,Math.round(fps.current/15)*15);if(hz!==weight.hz&&frames.current%30===0&&rb.current){const kg=rb.current.mass();setWeight({acc:SPEED_UP*hz,drag:kg*(1-Math.exp(-1/(STOP*hz))),hz})}
  },-3);
 
  // After the physics step: read the body back into Sim (or run Mark's indoor walk), place the camera, report.
@@ -125,13 +146,27 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,tour,onAct
    const yaw=face.current?Math.atan2(v.x,v.z):was.yaw;
    b={x:p.x,y:grounded?Math.max(feet,floor):feet,z:p.z,vx:lv.x,vy:lv.y,vz:lv.z,yaw,grounded,sinceGround:grounded?0:was.sinceGround+dt,sinceJump:m.jump?0:was.sinceJump+dt,gait:'idle',landed:grounded&&!was.grounded?0:was.landed+dt};
    b.gait=gaitOf(b,m,false);s.walker={body:b,inside:null};
+   // No creep: standing with no input, the last few cm/s go at once (ecctrl's float spring has no friction).
+   if(grounded&&!m.x&&!m.z&&Math.hypot(lv.x,lv.z)<.25&&lv.y<.5)r.setLinvel({x:0,y:lv.y,z:0},true);
    const h=houses.current.find(q=>inRect(q.core,toLocal(b,q.at)));
    if(h){s.walker=enter(b,h);r.setBodyType(2,true);setIndoor(true)}
    if(Math.abs(b.x-at.x)>STEP||Math.abs(b.z-at.z)>STEP)setAt({x:snap(b.x),z:snap(b.z)});
   }
-  b=s.walker.body;const speed=Math.hypot(b.vx,b.vz),gone=Math.hypot(b.x-was.x,b.z-was.z);if(gone<5){s.moved+=gone;if(b.gait==='sprint')s.sprinted+=gone}
+  b=s.walker.body;
+  // Coyote time: walked off an edge a moment ago and jump was asked for (ecctrl's own jump needs ground under it).
+  if(!s.walker.inside&&!b.grounded&&buffer.current>0&&b.sinceGround<COYOTE&&b.vy<.5){const lv=r.linvel();r.setLinvel({x:lv.x,y:JUMP*(m.sprint?1.1:1),z:lv.z},true);buffer.current=0}
+  const speed=Math.hypot(b.vx,b.vz),gone=Math.hypot(b.x-was.x,b.z-was.z);
+  // The shared events (kit/events.ts) for the feel and sound layers: footfalls by gait cadence, lift-off, touch-down, sprint.
+  if(!paused&&s.arrived&&gone<5){
+   if(was.grounded&&!b.grounded&&b.vy>1.5)emitKit({type:'jump',x:b.x,y:b.y,z:b.z});
+   // Impact = the fastest fall of this flight (ecctrl's spring already slows the body a little before it counts as down).
+   if(!b.grounded)fall.current=Math.max(fall.current,-b.vy);
+   else{if(!was.grounded&&(was.sinceGround>.15||was.vy<-3)){emitKit({type:'land',x:b.x,y:b.y,z:b.z,impact:Math.max(fall.current,-was.vy,0)});phase.current=.5}fall.current=0}
+   if(b.grounded&&speed>.3){phase.current+=stepRate(speed)*dt;if(phase.current>=1){phase.current-=1;foot.current=foot.current?0:1;emitKit({type:'step',x:b.x,y:b.y,z:b.z,speed,foot:foot.current})}}else if(b.grounded)phase.current=.6;
+   const sp=b.grounded?b.gait==='sprint':sprinting.current;if(sp!==sprinting.current){sprinting.current=sp;emitKit({type:'sprint',on:sp})}
+  }if(gone<5){s.moved+=gone;if(b.gait==='sprint')s.sprinted+=gone}
   // The body's move: one-off acts from the game (punch, kick, wave, dances), else a base move by state and speed.
-  const ask=s.kitAct,dv=drive.current;if(ask&&ask.actId!==seen.current){seen.current=ask.actId;dv.act=ask.act;dv.actId++}
+  const ask=s.kitAct,dv=drive.current;if(ask&&ask.actId!==seen.current){seen.current=ask.actId;dv.act=ask.act;dv.actId++;if(ask.act)emitKit({type:'act',move:ask.act})}
   // Sprinting into a wall while still pushing on: the body staggers (the hit reaction).
   if(Math.hypot(was.vx,was.vz)>5&&speed<1.5&&b.grounded&&Math.hypot(mv.current.x,mv.current.z)>.5){dv.act='hit';dv.actId++}
   landing.current=b.landed===0&&was.vy<-3?.3:Math.max(0,landing.current-dt);
@@ -144,20 +179,26 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,tour,onAct
   const c=controls.current,cam=camera as PerspectiveCamera,low=s.crouch?.5:0;let fov=62;
   if(c)c.enabled=walking(view);
   if(walking(view)&&c){
-   const rig=RIG[view],head={x:b.x,y:b.y+1.58-low,z:b.z};
+   // A little lead toward where the body is going and a soft vertical follow (landings don't jolt); none when motion is reduced.
+   const calm=t.reduced||view==='first',k=calm?0:.07,ld=lead.current;ld.x+=(b.vx*k-ld.x)*damp(3,dt);ld.z+=(b.vz*k-ld.z)*damp(3,dt);
+   const eye=b.y+1.58-low,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(b.grounded?12:5,dt);
+   // The drone cannot look through a roof: indoors it holds the far view's boom instead.
+   const rig=RIG[view==='drone'&&s.walker.inside?'far':view],head={x:b.x+ld.x,y:pivotY.current,z:b.z+ld.z};
    // Inside a building the boom is Mark's (walls and ceilings); outside camera-controls keeps it off the ground.
    const dist=Math.max(rig.min,Math.min(rig.max,rig.base*s.zoom/4.6));
-   const yaw=s.yaw,polar=view==='drone'?Math.max(.2,Math.min(.9,rig.polar+s.pitch*.5)):Math.max(.25,Math.min(2.6,Math.PI/2+s.pitch));
+   const yaw=s.yaw,polar=view==='drone'&&!s.walker.inside?Math.max(.2,Math.min(.9,rig.polar+s.pitch*.5)):Math.max(.25,Math.min(2.6,Math.PI/2+s.pitch));
    const side=rig.side*Math.min(1,dist/2.5);
    if(view==='first'){c.minDistance=c.maxDistance=1e-4;c.moveTo(b.x,b.y+1.62-low,b.z,false);c.dollyTo(1e-4,false);c.rotateTo(yaw+Math.PI,Math.PI-polar,true)}
    else{
     const pivot={x:head.x+Math.cos(yaw)*side,y:head.y,z:head.z-Math.sin(yaw)*side};
-    const clear=s.walker.inside?boom(pivot,back(yaw,polar-Math.PI/2),dist,(x,z)=>ground.height(x,z),houses.current,s.walker.inside):dist;
-    boomLen.current=s.walker.inside?Math.max(.35,easeBoom(boomLen.current,clear,dt)):dist;
-    c.minDistance=.3;c.maxDistance=rig.max;c.moveTo(pivot.x,pivot.y,pivot.z,false);c.rotateTo(yaw,polar,true);c.dollyTo(boomLen.current,true);
+    // Indoors and out, the boom stops short of the ground, walls and every building (camera-controls only sees the ground).
+    // The drone looks down from high above any roof; only camera-controls' ground check applies to it outdoors.
+    const clear=view==='drone'&&!s.walker.inside?dist:boom(pivot,back(yaw,polar-Math.PI/2),dist,(x,z)=>ground.height(x,z),houses.current,s.walker.inside);
+    boomLen.current=Math.max(.35,easeBoom(boomLen.current,clear,dt));
+    c.minDistance=.3;c.maxDistance=rig.max;c.moveTo(pivot.x,pivot.y,pivot.z,false);c.rotateTo(yaw,polar,true);c.dollyTo(boomLen.current,clear>=dist-.01);
    }
    if(body.current)body.current.visible=view!=='first'&&c.distance>.8;
-   if(view==='drone')fov=50;
+   if(view==='drone'&&!s.walker.inside)fov=50;
   }else{
    if(body.current)body.current.visible=view!=='first';
    if(view==='flyover'){if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>ground.height(x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52}
@@ -169,26 +210,30 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,tour,onAct
     boomLen.current=Math.max(.35,easeBoom(boomLen.current,boom(pivot,d,8.5,(x,z)=>ground.height(x,z),houses.current,s.walker.inside),dt));
     camera.position.set(pivot.x+d.x*boomLen.current,pivot.y+d.y*boomLen.current,pivot.z+d.z*boomLen.current);camera.lookAt(pivot.x,pivot.y,pivot.z);fov=40}
   }
-  if(!t.reduced&&(view==='third'||view==='far'||view==='first')&&b.gait==='sprint')fov+=6;
+  // FOV kick on sprint (62 → 70), eased in and out by the damp below.
+  if(!t.reduced&&(view==='third'||view==='far'||view==='first')&&sprinting.current)fov+=8;
   if(cam.isPerspectiveCamera&&Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*damp(6,dt);cam.updateProjectionMatrix()}
 
   since.current+=raw;if(since.current<.1)return;since.current=0;
+  if(ground.loaded!==tiles.current){tiles.current=ground.loaded;setRev(v=>v+1)}
   const g=place?{x:0,z:0}:ground.slope(b.x,b.z);
   const rep:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait as Gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown:view,moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
-  window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,canJump:Boolean((r?.userData as {canJump?:boolean}|undefined)?.canJump),bodyY:r?.translation().y,groundY:land.height(b.x,b.z)};onReport(rep);
+  window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,inside:Boolean(s.walker.inside),canJump:Boolean((r?.userData as {canJump?:boolean}|undefined)?.canJump),bodyY:r?.translation().y,groundY:land.height(b.x,b.z)};onReport(rep);
  },-1.5);
 
  const p0=sim.current.walker.body;
  return<>
   <CameraControls ref={controls} makeDefault={false}/>
   <Physics gravity={[0,-18,0]} timeStep="vary" updatePriority={-2}>
-   <Patch ground={ground} solids={solidsAt} at={at}/>
+   {/* keyed by place: a fixed RigidBody keeps its first position when the prop changes, so a moved patch must remount */}
+   <Patch key={at.x+','+at.z} ground={ground} solids={solidsAt} at={at} rev={rev}/>
    <Ecctrl ref={rb as never} position={[p0.x,p0.y+FEET+.05,p0.z]} capsuleHalfHeight={CH} capsuleRadius={CR} floatHeight={FLOAT} characterInitDir={p0.yaw}
     disableFollowCam camMoveSpeed={0} camZoomSpeed={0} camCollision={false} followLight={false} disableControl={indoor||tuning.current.paused}
-    maxVelLimit={PACE[pace]} sprintMult={PACE.sprint/PACE.jog} jumpVel={6.1} sprintJumpMult={1.1} turnSpeed={18} fallingGravityScale={1.6} fallingMaxVel={-30} autoBalance={false}>
+    maxVelLimit={PACE[pace]} accDeltaTime={weight.acc} dragDampingC={weight.drag} sprintMult={PACE.sprint/PACE.jog} jumpVel={6.1} sprintJumpMult={1.1} turnSpeed={18} fallingGravityScale={1.6} fallingMaxVel={-30} autoBalance={false}>
     <group ref={face}/>
    </Ecctrl>
   </Physics>
+  <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside}/>
   <group ref={body}><Character appearance={self} motion={motion} kit={drive} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
  </>;
 }

@@ -8,6 +8,7 @@ import {Ground,padWeight,readWorld,toLocal,toWorld,wantedTiles,type EarthWorld} 
 import {CLIMB,gradeFactor,pushOut,SPEED,standing,stepBody,still,type Body,type Land,type Move} from '../src/worlds/living-earth/movement';
 import {placeHouse,placeWalker,roomOf,stepWalker,outdoors,type Walker} from '../src/worlds/living-earth/world-walk';
 import {back,boom,easeBoom,flyover,holdFree,nextView} from '../src/worlds/living-earth/view';
+import {ctrlTap,landTrauma,shake,stepRate} from '../src/worlds/living-earth/kit/feel-math';
 import {BEDS,DAY_SECONDS,freshGarden,gather,nextDay,refill,ripe,share,SPECIES,suggestTool,tick,work,type Garden} from '../src/worlds/living-earth/garden';
 import {canPlace,cellOf,centre,cleanName,freshPlot,itemAt,PIECES,place,remove} from '../src/worlds/living-earth/plot';
 import {current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,type Doing,type Progress} from '../src/worlds/living-earth/missions';
@@ -254,5 +255,38 @@ describe('what is in reach',()=>{
   const look=(z:number,yaw:number)=>findTarget({world,at:{x:g.x+2,z:g.z+z},yaw,garden:freshGarden(),plot:freshEarth().plot,tool:'water',seed:'clover',piece:'path',turn:0,free:false,indoors:false,shared:false});
   for(const yaw of[0,1.5,Math.PI,-1.5])expect(look(4.25,yaw)).toMatchObject({kind:'bed',bed:6});
   expect(look(11.5,0)).toBeNull();
+ });
+});
+
+describe('kit feel', () => {
+ it('steps faster as the body speeds up, and not at all standing', () => {
+  expect(stepRate(0)).toBe(0);
+  expect(stepRate(2.2)).toBeCloseTo(1.8, 1);
+  expect(stepRate(4.4)).toBeGreaterThan(stepRate(2.2));
+  expect(stepRate(7.4)).toBeLessThanOrEqual(3.2);
+  expect(stepRate(7.4)).toBeGreaterThan(2.9);
+ });
+ it('shakes only on hard landings, and the shake is smooth and bounded', () => {
+  expect(landTrauma(5)).toBe(0);
+  expect(landTrauma(7)).toBeLessThan(.1);
+  expect(landTrauma(14)).toBeGreaterThan(.5);
+  expect(landTrauma(40)).toBe(1);
+  let max = 0;
+  for (let t = 0; t < 2; t += .01) { const s = shake(1, t); max = Math.max(max, Math.abs(s.x), Math.abs(s.y)); expect(Math.abs(s.roll)).toBeLessThanOrEqual(.046) }
+  expect(max).toBeLessThanOrEqual(.33);
+  const z = shake(0, .5); expect(Math.abs(z.x) + Math.abs(z.y) + Math.abs(z.roll)).toBe(0);
+  expect(Math.abs(shake(1, .5).x - shake(1, .51).x)).toBeLessThan(.06); // no per-frame jitter
+ });
+ it('takes a lone Ctrl tap as crouch and leaves Ctrl shortcuts to the browser', () => {
+  const c = ctrlTap();
+  expect(c.key('ControlLeft', true)).toBe(false);
+  expect(c.key('ControlLeft', false)).toBe(true);
+  c.key('ControlLeft', true); c.key('KeyC', true); c.key('KeyC', false);
+  expect(c.key('ControlLeft', false)).toBe(false); // Ctrl+C
+  c.key('ControlRight', true); c.key('ControlRight', true); // key repeat
+  expect(c.key('ControlRight', false)).toBe(true);
+  c.key('ControlLeft', true); c.spoil();
+  expect(c.key('ControlLeft', false)).toBe(false); // Ctrl+click
+  expect(c.key('KeyW', false)).toBe(false);
  });
 });
