@@ -11,10 +11,12 @@ export type Placed={id:string;model:string;name:string;folder:Folder;district:st
 export const modelUrl=(b:Pick<Placed,'folder'|'model'>,far=false)=>'/worlds/'+b.folder+'/'+b.model+(far?'-lod1':'')+'.glb';
 export type Area={id:string;name:string;type:string;x:number;z:number};
 export type Spot={x:number;z:number;r:number;pad:number};
+/** Where a community project of the game stands. `pad` is null where the ground is never levelled. */
+export type CivicSite={id:string;x:number;z:number;r:number;pad:number|null;yaw:number};
 export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:string;
  grid:{cols:number;rows:number;cell:number;x0:number;z0:number;low:number;range:number};
  tile:{cells:number;cols:number;rows:number};overview:{step:number;cols:number;rows:number};
- buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];areas:Area[];channels:number[][];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
+ buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];areas:Area[];channels:number[][];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
  /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};
@@ -46,7 +48,8 @@ const FINE=3.6;
 /** Level ground for every walk-in building and for the two practice grounds. */
 export function padsFor(w:EarthWorld):Pad[]{
  const all:Pad[]=[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad,blend:b.blend??6})),
-  ...[w.grounds.garden,w.grounds.sanctuary].map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7}))];
+  ...[w.grounds.garden,w.grounds.sanctuary].map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7})),
+  ...(w.civic??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:5}])];
  return all.flatMap(p=>{
   // Same height and no gap, so the parts meet as one level floor.
   const rim=p.blend+FINE;let nx=1,nz=1;while(Math.hypot(p.hx/nx+rim,p.hz/nz+rim)>PAD_REACH&&nx*nz<16)if(p.hx/nx>=p.hz/nz)nx++;else nz++;

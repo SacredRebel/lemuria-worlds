@@ -8,6 +8,7 @@ import {ProceduralCharacter,type BodyMotion} from '../../avatar-pack/Character';
 import {defaultSelf} from '../../avatar-pack/higher-self';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {readInteraction} from '../residences/residence-walk';
+import {extraPiece} from './PieceExtras';
 import {bedSpots,species,STATIONS,type Garden} from './garden';
 import {ACCENTS,centre,GROUNDS,SIDE,type Item,type Plot} from './plot';
 import {sharedSpots} from './interact';
@@ -62,6 +63,7 @@ export function PieceModel({item,accent}:{item:Pick<Item,'piece'>;accent:string}
   case'screen':return<>{Array.from({length:9},(_,i)=><Box key={i} at={[-.8+i*.2,.85,i%2?.03:-.03]} size={[.17,1.6,.03]} colour={i%4===2?accent:'#b08d5b'}/>)}<Box at={[0,1.6,0]} size={[1.8,.07,.1]} colour={dark}/><Box at={[0,.2,0]} size={[1.8,.07,.1]} colour={dark}/></>;
   case'stones':return<>{[[0,.12,0,.42],[.03,.32,0,.34],[-.02,.48,.02,.3]].map(([x,y,z,r],i)=><mesh key={i} position={[x,y,z]} scale={[1,.42,.9]} rotation={[0,i,0]} castShadow><dodecahedronGeometry args={[r,0]}/><meshLambertMaterial color={['#8f8875','#a49c88','#98907c'][i]}/></mesh>)}</>;
   case'birdhouse':return<><mesh position={[0,.9,0]} castShadow><cylinderGeometry args={[.04,.05,1.8,8]}/><meshLambertMaterial color={dark}/></mesh><Box at={[0,1.95,0]} size={[.32,.34,.32]} colour={wood}/><mesh position={[0,2.2,0]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[.33,.24,4]}/><meshLambertMaterial color={accent}/></mesh><mesh position={[0,1.97,.165]}><circleGeometry args={[.06,12]}/><meshBasicMaterial color="#2a1f17"/></mesh></>;
+  default:return<>{extraPiece(item.piece,accent)}</>;
  }
 }
 export function PlotView({spot,plot,ghost}:{spot:Spot;plot:Plot;ghost:{item:Item;ok:boolean}|null}){
