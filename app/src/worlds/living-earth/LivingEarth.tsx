@@ -276,7 +276,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);
  // Out of a tide door: back on the land in front of it, without the start card in between.
- useEffect(()=>{if(!tides.coming)return;if(!playing){if(account.state==='opening'&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack();if(!b)return;travelNow.current(b.x,b.z,'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,playing,account.state,opened.earth,say]);
+ useEffect(()=>{if(!tides.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack();if(!b)return;travelNow.current(b.x,b.z,'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,playing,onAccount,account.known,opened.earth,say]);
  const togetherNow=useRef(together);togetherNow.current=together;
  const acting=useRef<string>('idle');acting.current=live?.inside?live.me().act:'idle';
  const meet=liveWorld?.waypoint?.place===EARTH?liveWorld.waypoint:null;

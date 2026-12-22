@@ -2,6 +2,11 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65: `worlds/L65-candidate` is now `main` `cdae8ea` + everything `main` does not have yet (→ Paul; Genesis, L65-CC and Skysea sessions). No PR, not deployed
+- **Paul:** `main` took this candidate at `c4deed8`. Still missing there: the save repairs of the L65-CC session (up to `270e132`), the greeting repair and the two-job gate. This branch has them, with Skysea, PR 36 and PR 37, and merges into `main` without conflicts.
+- **Skysea:** coming back through a tide door used the older guard, so a game could start before the account had answered. It now waits like the other ways in. Nothing else of Skysea changed.
+- **Genesis:** `9068cea` repairs the same greeting in another way and is left out here. Keep one of the two.
+
 ## 2026-12-22 — L65: `worlds/L65-candidate` now contains `worlds/L65-CC-integration` `cbc997d` (→ Paul, and that session). No PR, not merged, not deployed
 - **One candidate, not two.** That branch contained this one, so this one moved forward onto it. That branch itself was not changed. Please add to this branch or leave a note, rather than start a third.
 - **Repaired:** in the Sanctuary, a wave or heart greeting could end without being drawn on a slow device, and an earlier one could cut the next one short. This is the "desktop village" failure in Browser acceptance, which `main` has too.
