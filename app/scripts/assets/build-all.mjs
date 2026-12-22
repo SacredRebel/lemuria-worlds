@@ -39,6 +39,8 @@ step('Founding residences', () => node('residence-family-generator.mjs'));
 step('Lemuria Village', () => node('village-family-generator.mjs'));
 // Buildings compiled from the L59 architectural drawings (Black Mountain proposal): 30 one-level types.
 step('Drawn buildings', () => node('drawn-building-generator.mjs'));
+// The founding estates (Black Mountain proposal): the same compiler on the L60 and L61 drawings.
+step('Founding estates', () => node('founding-estate-generator.mjs'));
 step('Architecture registry', () => execFileSync(process.execPath, [join(here, 'build-architecture-registry.mjs'), '--check'], {stdio: ['ignore', 'ignore', 'inherit']}));
 // Sacred Collection (L63-06 sacred architecture; Black Mountain proposal, conceptual): walkable concepts from the L63 source.
 step('Sacred Collection', () => node('sacred-collection-generator.mjs'));

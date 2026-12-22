@@ -2,7 +2,8 @@
 // loop. Four buildings on desktop (public hall, home, wellness, studio) and one at 390 px with touch: choose it, go in
 // by the drawn front door, let the guide walk to every room, step outside and return.
 // Every building's walk is proved without a browser in tests/drawn-buildings.test.ts.
-// Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [short id ...]
+// With --estates the same visit is paid to the founding estates (tests/founding-estates.test.ts).
+// Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [--estates] [short id ...]
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize, sep} from 'node:path';
@@ -17,8 +18,10 @@ const server = createServer((req, res) => {
   if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file));
 }).listen(port);
-const asked = process.argv.slice(2), errors = [], tours = [];
+const asked = process.argv.slice(2).filter((a) => a !== '--estates'), estates = process.argv.includes('--estates'), errors = [], tours = [];
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const SET = estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 5, first: 'lemuria-signature-estate', name: 'estates', tours: ['lemuria-signature-estate', 'aqua-sanctuary']}
+  : {page: '/worlds/drawn', card: 'drawn-card-', id: 'drawn-', count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
 const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
 
 async function visit(short, w, h, tag) {
@@ -26,14 +29,14 @@ async function visit(short, w, h, tag) {
   page.on('pageerror', (e) => errors.push(where + ' pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|React DevTools/i.test(m.text())) errors.push(where + ' console: ' + m.text().slice(0, 200)); });
   try {
-    await page.goto(base + '/worlds/drawn', {waitUntil: 'domcontentloaded'});
-    await page.getByTestId('drawn-card-' + short).waitFor({timeout: 30000});
-    const cards = await page.locator('[data-testid^="drawn-card-"]').count(), over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    if (cards !== 30) errors.push(where + ': ' + cards + ' cards, expected 30');
+    await page.goto(base + SET.page, {waitUntil: 'domcontentloaded'});
+    await page.getByTestId(SET.card + short).waitFor({timeout: 30000});
+    const cards = await page.locator(`[data-testid^="${SET.card}"]`).count(), over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (cards !== SET.count) errors.push(where + ': ' + cards + ' cards, expected ' + SET.count);
     if (over > 0) errors.push(where + ': the page scrolls sideways by ' + over + ' px');
-    if (short === 'l-arrival-visitor') await page.screenshot({path: join(out, tag + '-drawn-collection.png')});
-    await page.getByTestId('drawn-card-' + short).click();
-    await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, 'drawn-' + short, 60);
+    if (short === SET.first) await page.screenshot({path: join(out, tag + `-${SET.name}-collection.png`)});
+    await page.getByTestId(SET.card + short).click();
+    await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, SET.id + short, 60);
     const shot = async (n) => { await until(page, () => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.visible && v.inFrame; }, null, 45).catch(() => errors.push(`${where} ${n}: the traveller is not in clear view`)); await page.screenshot({path: join(out, `${tag}-drawn-${short}-${n}.png`)}); };
     await shot('approach');
     await page.keyboard.down('Shift');
@@ -50,15 +53,15 @@ async function visit(short, w, h, tag) {
     await until(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding; }, null, 60);
     await page.keyboard.up('Shift');
     await page.getByTestId('residence-return').click();
-    await page.getByTestId('drawn-card-' + short).waitFor({timeout: 15000});
+    await page.getByTestId(SET.card + short).waitFor({timeout: 15000});
     tours.push({where, rooms, of: names.length, progress: line, ms: Date.now() - t0});
   } catch (e) { errors.push(where + ': ' + String(e.message).split('\n')[0]); }
   await context.close();
 }
-const desktop = asked.length ? asked : ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod'];
+const desktop = asked.length ? asked : SET.tours;
 // One tour at a time: five software-rendered (swiftshader) tours at once starve the CPU runner's frames.
 for (const s of desktop) await visit(s, 1366, 900, 'desktop');
-await visit(desktop[0], 390, 844, 'mobile-390');
+await visit(estates ? desktop.at(-1) : desktop[0], 390, 844, 'mobile-390');
 await browser.close(); server.close();
-const result = {base, tours, errors}; writeFileSync(join(out, 'drawn-results.json'), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
+const result = {base, tours, errors}; writeFileSync(join(out, SET.name + '-results.json'), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
 process.exit(errors.length || tours.length !== desktop.length + 1 || tours.some((t) => t.rooms.length !== t.of) ? 1 : 0);

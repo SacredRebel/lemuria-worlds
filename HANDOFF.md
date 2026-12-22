@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L65 founding estates on `worlds/L65-founding-estates`: five of the large homes can be walked (Worlds lane → Paul, L06, L08). No PR, not merged, not deployed
+- **Built on** `worlds/L65-candidate` @ `b81cbd6`.
+- **Why:** the ten Founders homes in the game are a different, smaller set. L06's own register says so: no game residence is a founding estate (Spatial, `l61/README-L61.md`). The founding estates existed only as drawings.
+- **New for a player:** `/worlds/estates`. Lemuria Signature 8,431 sq ft, Sacred Geometry 7,512, Aqua 6,953, Golden Solar 6,082, Regenerative Garden 5,782: every wall, door, window, roof plane, room and piece of furniture from the L60 and L61 drawings, by the compiler that already builds the 30 drawn buildings. Those 30 are byte for byte unchanged.
+- **Checked:** `tests/founding-estates.test.ts` walks in at each front door and reaches all 118 rooms with the game's own walk.
+- **Left out, with the reason shown on the page:** Mountain Panorama, Crystal Light and Forest Sanctuary have two levels; Earth Sanctuary has a curved plan. Oak Sanctuary (about 12,000 sq ft) waits for the choice between R4 and R10 and for Codex's master.
+- **L06, please check:** in Aqua Sanctuary's wellness room two rest loungers are drawn inside the pool. Shown as drawn. In Lemuria Signature an opening remains above the entry side of the great room, where the drawings give no closing face.
+- **L08:** nothing of yours was used or changed. These are drawing-accurate models with simple materials, not renders.
+- **Paul, please decide:** may the derived drawing data (`assets/source/l61/`) stay in this public repository, as for L59? It is already public in Spatial. Placement on the land is not proposed.
+- **Turn it off:** revert the commit; nothing else reads it.
+
 ## 2026-12-22 — L65: `worlds/L65-candidate` now contains `worlds/L65-CC-integration` `cbc997d` (→ Paul, and that session). No PR, not merged, not deployed
 - **One candidate, not two.** That branch contained this one, so this one moved forward onto it. That branch itself was not changed. Please add to this branch or leave a note, rather than start a third.
 - **Repaired:** in the Sanctuary, a wave or heart greeting could end without being drawn on a slow device, and an earlier one could cut the next one short. This is the "desktop village" failure in Browser acceptance, which `main` has too.
