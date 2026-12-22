@@ -1,0 +1,59 @@
+// What the player can use from where they stand, and where the compass should point. Pure.
+import {bedSpots,species,STATIONS,stage,suggestTool,TOOLS,work,type Garden,type SpeciesId,type StationId,type Tool} from './garden';
+import {canPlace,cellOf,itemAt,piece,SIDE,span,type Item,type PieceId,type Plot} from './plot';
+import type {Area,EarthWorld} from './terrain';
+import {toWorld} from './terrain';
+import type {Channels} from './scatter';
+export type Target=
+ |{kind:'bed';bed:number;tool:Tool;label:string;detail:string}|{kind:'station';id:StationId;label:string;detail:string}
+ |{kind:'place';item:Item;ok:boolean;label:string;detail:string}|{kind:'remove';index:number;label:string;detail:string}
+ |{kind:'shared';bed:number;label:string;detail:string}|{kind:'photo';label:string;detail:string}|{kind:'read';area:Area;label:string;detail:string};
+type P={x:number;z:number};
+const within=(p:P,q:P,r:number)=>Math.hypot(p.x-q.x,p.z-q.z)<=r;
+export const inPlot=(w:EarthWorld,p:P,pad=0)=>Math.abs(p.x-w.grounds.sanctuary.x)<=SIDE/2+pad&&Math.abs(p.z-w.grounds.sanctuary.z)<=SIDE/2+pad;
+export const inGarden=(w:EarthWorld,p:P,pad=0)=>Math.abs(p.x-w.grounds.garden.x)<=w.grounds.garden.r+pad&&Math.abs(p.z-w.grounds.garden.z)<=w.grounds.garden.r+pad;
+/** The shared row, only there while playing together. */
+export const sharedSpots=Array.from({length:8},(_,i)=>({x:-7+2*i,z:-8.5}));
+export const AREA_REACH=28;
+
+export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plot:Plot;tool:Tool|null;seed:SpeciesId;piece:PieceId;turn:0|1|2|3;free:boolean;indoors:boolean;shared:boolean}):Target|null{
+ if(s.free)return{kind:'photo',label:'Frame this view',detail:'Moves the camera only. You stay where you are.'};
+ if(s.indoors)return null;
+ const g=s.world.grounds.garden,here={x:s.at.x-g.x,z:s.at.z-g.z};
+ if(inGarden(s.world,s.at,3)){
+  const st=STATIONS.filter(q=>within(here,q,2.3)).sort((a,b)=>Math.hypot(here.x-a.x,here.z-a.z)-Math.hypot(here.x-b.x,here.z-b.z))[0];
+  if(st)return{kind:'station',id:st.id,label:{tank:'Fill the watering can',heap:'Take compost and mulch',bench:'Rest until morning',table:'Share a basket'}[st.id],detail:st.label};
+  const row=s.shared?sharedSpots.map((q,k)=>({k,d:Math.hypot(q.x-here.x,q.z-here.z)})).filter(q=>q.d<1.9).sort((a,b)=>a.d-b.d)[0]?.k??-1:-1;
+  if(row>=0)return{kind:'shared',bed:row,label:'Tend shared bed '+(row+1),detail:'Everyone in this session sees it'};
+  // Reach a little ahead of the feet, so facing a bed chooses it.
+  const reach={x:here.x+Math.sin(s.yaw)*.7,z:here.z+Math.cos(s.yaw)*.7};
+  const i=bedSpots.map((b,k)=>({k,d:Math.hypot(b.x-reach.x,b.z-reach.z)})).sort((a,b)=>a.d-b.d)[0];
+  if(i.d<2.3){const tool=s.tool??suggestTool(s.garden,i.k),b=s.garden.beds[i.k],t=TOOLS.find(q=>q.id===tool)!.label;
+   return{kind:'bed',bed:i.k,tool,label:t+(tool==='plant'?' '+species(s.seed).name.toLowerCase():''),detail:'Bed '+(i.k+1)+' · '+(b.crop?species(b.crop).name+', '+stage(b).toLowerCase():'empty')+(work(s.garden,i.k,tool,s.seed).ok?'':' · not possible now')}}
+ }
+ if(inPlot(s.world,s.at,1.5)){
+  const o=s.world.grounds.sanctuary,c=cellOf(s.at.x-o.x+Math.sin(s.yaw)*1.9,s.at.z-o.z+Math.cos(s.yaw)*1.9),k=itemAt(s.plot,c.x,c.z);
+  if(k>=0)return{kind:'remove',index:k,label:'Take back '+piece(s.plot.items[k].piece).label.toLowerCase(),detail:'It returns to your pack'};
+  const size=span({piece:s.piece,turn:s.turn}),item:Item={piece:s.piece,turn:s.turn,x:c.x-Math.floor((size.w-1)/2),z:c.z-Math.floor((size.d-1)/2)},r=canPlace(s.plot,item);
+  if(c.x>=0&&c.z>=0&&c.x<SIDE&&c.z<SIDE)return{kind:'place',item,ok:r.ok,label:'Place '+piece(s.piece).label.toLowerCase(),detail:r.why};
+ }
+ const a=s.world.areas.find(q=>within(s.at,q,4));
+ return a?{kind:'read',area:a,label:'Read the marker',detail:a.name}:null;
+}
+
+/** A place in the world for a mission step's `where`, or null when it can be done anywhere. */
+export function whereIs(where:string|null,world:EarthWorld,at:P,areas:readonly string[],channels:Channels):{x:number;z:number;label:string}|null{
+ if(!where)return null;
+ const b=world.buildings.find(q=>q.id===where);
+ if(b){const p=toWorld({x:0,z:b.d/2+4},b);return{...p,label:{'village-01-farm-stand':'Farm Stand','village-02-visitor-centre':'Visitor Centre','village-03-shop-row':'Shop Row'}[b.model]??'Building'}}
+ if(where==='garden')return{x:world.grounds.garden.x,z:world.grounds.garden.z,label:'Garden'};
+ if(where==='sanctuary')return{x:world.grounds.sanctuary.x,z:world.grounds.sanctuary.z,label:'Your sanctuary'};
+ if(where==='channel'){const c=channels.nearest(at.x,at.z);return Number.isFinite(c.d)?{x:c.x,z:c.z,label:'Drainage line'}:null}
+ const near=where==='nearest-area'?[...world.areas].filter(a=>!areas.includes(a.id)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0]:world.areas.find(a=>a.id===where);
+ return near?{x:near.x,z:near.z,label:near.name}:null;
+}
+/** What a field note can record here. */
+export function noteTopics(steepness:number,channel:number):('gentle'|'steep'|'channel')[]{
+ return[...(channel<9?['channel'] as const:[]),...(steepness<.12?['gentle'] as const:steepness>.35?['steep'] as const:[])];
+}
+export const degrees=(rise:number)=>Math.round(Math.atan(rise)*180/Math.PI);

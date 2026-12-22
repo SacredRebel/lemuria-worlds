@@ -1,0 +1,65 @@
+// One walker for open land and buildings. Outside, movement.ts reads the land; inside a building's core the existing
+// residence contract (doors, furniture, stairs, floors, rooms) takes over in the building's own frame, and hands back.
+import {heightAt,inRect,residenceWorld,restingWalk,roomAt,stepResidence,type Rect,type ResidenceInteraction,type ResidenceRoom,type ResidenceWorld,type WalkState} from '../residences/residence-walk';
+import {gaitOf,GRAVITY,JUMP,standing,stepBody,type Body,type Land,type Move,type Solid} from './movement';
+import {toLocal,toWorld,type Placed} from './terrain';
+
+export type House={at:Placed;ix:ResidenceInteraction;world:ResidenceWorld;core:Rect;top:number;solids:Solid[]};
+export type Inside={house:string;walk:WalkState;lift:number};
+export type Walker={body:Body;inside:Inside|null};
+
+/** The part of a building that needs its own floors and walls: plinths, terraces and walls, with a margin. */
+export function coreOf(ix:ResidenceInteraction):Rect{
+ const boxes=[...ix.raised,...ix.colliders.filter(c=>c.kind!=='tree').map(c=>({x0:c.min[0],x1:c.max[0],z0:c.min[2],z1:c.max[2]}))];
+ const m=.95;return{x0:Math.min(...boxes.map(b=>b.x0))-m,x1:Math.max(...boxes.map(b=>b.x1))+m,z0:Math.min(...boxes.map(b=>b.z0))-m,z1:Math.max(...boxes.map(b=>b.z1))+m};
+}
+export function placeHouse(at:Placed,ix:ResidenceInteraction):House{
+ const core=coreOf(ix),wide=40;
+ // Same building, wider yard: the core decides where its floor ends, not the study's own site line.
+ const world=residenceWorld({...ix,site:{x0:core.x0-wide,x1:core.x1+wide,z0:core.z0-wide,z1:core.z1+wide}});
+ const solids=[...ix.colliders,...ix.obstacles].flatMap(b=>{const p={x:(b.min[0]+b.max[0])/2,z:(b.min[2]+b.max[2])/2};if(inRect(core,p)||b.min[1]>1.8)return[];return[{...toWorld(p,at),r:Math.min(1.2,Math.max(b.max[0]-b.min[0],b.max[2]-b.min[2])/2)}]});
+ return{at,ix,world,core,top:Math.max(...ix.colliders.map(c=>c.max[1]))+1.6,solids};
+}
+export const outdoors=(body:Body):Walker=>({body,inside:null});
+export function roomOf(w:Walker,houses:readonly House[]):{house:House;room:ResidenceRoom|null;level:number}|null{
+ const i=w.inside,h=i&&houses.find(q=>q.at.id===i.house);if(!i||!h)return null;
+ return{house:h,room:roomAt(h.ix,i.walk.level,i.walk.loco.position)??null,level:i.walk.level};
+}
+
+function enter(b:Body,h:House):Walker{
+ const p=toLocal(b,h.at),v=toLocal({x:b.vx,z:b.vz},{x:0,z:0,yaw:h.at.yaw}),speed=Math.hypot(v.x,v.z),k=speed>4.6?4.6/speed:1;
+ const walk=restingWalk({level:0,p});walk.loco={...walk.loco,velocity:{x:v.x*k,z:v.z*k}};
+ return{body:b,inside:{house:h.at.id,walk,lift:Math.max(0,b.y-h.at.pad-heightAt(h.ix,0,p))}};
+}
+
+export function stepWalker(land:Land,houses:readonly House[],w:Walker,m:Move,dt:number):Walker{
+ let left=Number.isFinite(dt)&&dt>0?(dt>2.5?.1:dt):0,s=w,jump=m.jump;
+ while(left>1e-9){const t=Math.min(left,1/60);s=once(land,houses,s,{...m,jump},t);jump=false;left-=t}
+ return s;
+}
+function once(land:Land,houses:readonly House[],w:Walker,m:Move,dt:number):Walker{
+ const i=w.inside;
+ if(!i){
+  const body=stepBody(land,w.body,m,dt),h=houses.find(q=>inRect(q.core,toLocal(body,q.at)));
+  return h?enter(body,h):{body,inside:null};
+ }
+ const h=houses.find(q=>q.at.id===i.house);if(!h)return{body:w.body,inside:null};
+ const pace=m.crouch?.6:1,turn=toLocal({x:m.x*pace,z:m.z*pace},{x:0,z:0,yaw:h.at.yaw});
+ const walk=stepResidence(h.world,i.walk,{x:turn.x,z:turn.z,run:m.sprint&&!m.crouch},dt),p=walk.loco.position;
+ const floor=h.at.pad+heightAt(h.ix,walk.level,p),at=toWorld(p,h.at),v=toWorld(walk.loco.velocity,{x:0,z:0,yaw:h.at.yaw});
+ // A smaller hop indoors, so heads stay under the ceiling.
+ let{vy}=w.body,lift=i.lift;if(m.jump&&lift<=0)vy=JUMP*.72;
+ if(vy>0||lift>0){vy-=GRAVITY*dt;lift+=vy*dt;if(lift<=0){lift=0;vy=0}}
+ const grounded=lift<=0,landed=grounded&&!w.body.grounded?0:w.body.landed+dt;
+ let yaw=w.body.yaw;if(Math.hypot(v.x,v.z)>.25){const a=Math.atan2(v.x,v.z)-yaw;yaw+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-14*dt))}
+ const body:Body={x:at.x,z:at.z,y:floor+lift,vx:v.x,vz:v.z,vy,yaw,grounded,sinceGround:grounded?0:w.body.sinceGround+dt,sinceJump:Infinity,gait:'idle',landed};
+ body.gait=gaitOf(body,m,false);
+ if(walk.level===0&&!inRect(h.core,p,.25))return{body,inside:null};
+ return{body,inside:{house:i.house,walk,lift}};
+}
+/** Put a walker down at a saved or chosen spot; never inside a wall. */
+export function placeWalker(land:Land,houses:readonly House[],x:number,z:number,yaw=0):Walker{
+ const h=houses.find(q=>inRect(q.core,toLocal({x,z},q.at)));
+ if(h){const p=toWorld({x:h.ix.markers.exit[0],z:Math.max(h.ix.markers.exit[2],h.core.z1+.8)},h.at);return outdoors(standing(p.x,land.height(p.x,p.z),p.z,yaw))}
+ return outdoors(standing(x,land.height(x,z),z,yaw));
+}

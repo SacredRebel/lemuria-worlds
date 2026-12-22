@@ -29,6 +29,7 @@ const AvatarStudio = lazy(() => import('./avatar-pack/AvatarStudio'));
 const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const FoundersCollection = lazy(() => import('./worlds/residences/FoundersCollection'));
 const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollection').then((m) => ({default: m.ResidencePathLink})));
+const LivingEarth = lazy(() => import('./worlds/living-earth/LivingEarth'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
 
 function Gallery() {
@@ -74,6 +75,7 @@ export function AppRoutes() {
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
     <Route path="/worlds/residences" element={<FoundersCollection/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
+    <Route path="/worlds/living-earth" element={<LivingEarth/>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>

@@ -8,11 +8,12 @@ import {nextPracticeGoal,type JourneyContext} from './game-start';
 /** Feature flag. On unless the build sets VITE_START_GAME=off, so it can be withdrawn without a code change. */
 export function startGameEnabled(flag:string|undefined=import.meta.env.VITE_START_GAME){return flag!=='off'}
 
-export type DestinationId='sanctuary'|'village'|'residences'|'black-mountain'|'future-earth'|'seven-worlds';
+export type DestinationId='sanctuary'|'living-earth'|'village'|'residences'|'black-mountain'|'future-earth'|'seven-worlds';
 export type Destination={id:DestinationId;title:string;summary:string;firstActivity:string;status:string;href:string;minutes:number};
 /** Where a game can start. The Sanctuary opens inside the portal; the rest are existing routes of this site. */
 export const DESTINATIONS:readonly Destination[]=[
  {id:'sanctuary',title:'Central Lemurian Sanctuary',summary:'The guided start: learn to move, restore a garden and find the four gates.',firstActivity:'Plant and water a garden plot west of the centre.',status:'Concept world',href:'/portal?depth=world',minutes:30},
+ {id:'living-earth',title:'Living Earth',summary:'One open landscape: walk the whole land, enter the village, grow a garden and shape your own sanctuary.',firstActivity:'Walk into the Farm Stand, then follow the compass.',status:'Proposal: not surveyed, georeferenced, acquired or entitled',href:'/worlds/living-earth',minutes:40},
  {id:'village',title:'Lemuria Village',summary:'Walk the farm stand, visitor centre and shop row, and enter their rooms.',firstActivity:'Walk into the Farm Stand and discover a room.',status:'Concept buildings; not built or approved',href:'/worlds/village',minutes:15},
  {id:'residences',title:'Founders Collection',summary:'Ten residence design studies you can walk through, door by door.',firstActivity:'Choose a residence and walk in through its front door.',status:'Design studies',href:'/worlds/residences',minutes:15},
  {id:'black-mountain',title:'Black Mountain Ranch proposal',summary:'Phases, buildings and ideas for a regenerative ranch.',firstActivity:'Open a phase and read one building’s idea.',status:'Proposal: not surveyed, georeferenced, acquired or entitled',href:'/worlds/black-mountain',minutes:10},

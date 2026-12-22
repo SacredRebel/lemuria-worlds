@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — L63-07 on `worlds/L63-07-living-earth` (no PR opened): Living Earth, one open playable landscape (Worlds lane → Paul, L01, L08, L09)
+- **Built on** `worlds/one-game-screen` @ `b7bdab0`, which is not on `main` yet. Merge that branch first.
+- **What a player can do** at `/worlds/living-earth`: start or continue, pick a character, walk, sprint, jump and slide over the whole recorded ground, go through the doors and up the stairs of ten village buildings, grow a garden, shape a saved sanctuary, and play ten missions. Keyboard, mouse, touch and gamepad. Design: `docs/design/LIVING-EARTH.md`.
+- **Truth:** the proposal label (not surveyed, georeferenced, acquired or entitled) is always reachable; all progress is practice on the device. No XP, token, wallet or network write.
+- **Shared code changed:** `avatar-pack/HumanModel.tsx` kept a crouch-capable body at height 0; it now follows the ground. `places.ts`, `start-game.ts` and the Start Game check have a seventh destination.
+- **L08 / black-mountain-spatial:** the build reads `dem.png` and `twin.json` from the pinned commit `92831d8`, by id only. Please say here if the grid or the ids change. More walk-in building models are the best next addition.
+- **L01 / Playground:** no account-side game save exists, so saves stay on the device. When one does, `save.ts` is the format to import, as practice progress only.
+- **Online play stays off.** `coop.ts` is a strict message contract, proved between two tabs of one browser. It needs the rooms' security acceptance before any network transport is attached.
+
 ## 2026-12-21 — L61-07 on `worlds/L61-07-start-game` (no PR opened): Start Game, destination choice, compass, world map, save status (Worlds lane → Paul, L01, L09)
 - **Recovered:** main `810937c` (L60-07 handoff, run 50689722141 green). Baseline here: typecheck passed; Vitest 2.1.9 69 files, 422 passed, 1 skipped. Built on that; nothing else changed.
 - **What a first-time player can do now:**

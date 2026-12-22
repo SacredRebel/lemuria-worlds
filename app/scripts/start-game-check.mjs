@@ -1,5 +1,5 @@
 // L61-07 browser acceptance: the first-time journey through Start Game, at 1440x900 and at 375x812 with touch.
-// Open /portal → one Start Game button in view (six destinations folded under "Choose another place") → choose Village in the fold and arrive → return → choose the Sanctuary and
+// Open /portal → one Start Game button in view (seven destinations folded under "Choose another place") → choose Village in the fold and arrive → return → choose the Sanctuary and
 // enter → learn movement and camera → compass points to the objective → world map (M) → walk to a plot → plant
 // and water it (first activity) → saved → reload → Resume. Synthetic guest only; nothing leaves the browser.
 // Usage (after `npm run assets && npm run build`): node scripts/start-game-check.mjs
@@ -39,11 +39,11 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text())) errors.push(run.tag + ' console: ' + m.text().slice(0, 240)); });
   const step = async (name, fn) => { try { await fn(); steps.push(name); } catch (e) { errors.push(run.tag + ' ' + name + ': ' + (e instanceof Error ? e.message.split('\n')[0] : String(e))); throw e; } };
   try {
-    await step('open portal: Start Game panel, six destinations, new game', async () => {
+    await step('open portal: Start Game panel, seven destinations, new game', async () => {
       await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'});
       const panel = page.getByRole('region', {name: 'Start Game'});
       await panel.waitFor({timeout: 60000});
-      assert.equal(await panel.locator('input[type=radio]').count(), 6);
+      assert.equal(await panel.locator('input[type=radio]').count(), 7);
       assert.ok(await panel.locator('input[type=radio]').first().isChecked(), 'Sanctuary is the default');
       // one main action, fully in view without scrolling; the other places are folded away
       const main = panel.getByRole('button', {name: 'Start Game', exact: true});
@@ -115,7 +115,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await dialog.waitFor();
       assert.equal(await dialog.locator('[data-step="move"]').getAttribute('data-done'), 'yes');
       assert.equal(await dialog.locator('[data-step="activity"]').getAttribute('data-done'), 'no');
-      assert.equal(await dialog.getByRole('navigation', {name: 'Other destinations'}).getByRole('link').count(), 5);
+      assert.equal(await dialog.getByRole('navigation', {name: 'Other destinations'}).getByRole('link').count(), 6);
       await page.screenshot({path: join(out, run.tag + '-world-map.png')});
       await page.keyboard.press('Escape');
       await dialog.waitFor({state: 'detached'});

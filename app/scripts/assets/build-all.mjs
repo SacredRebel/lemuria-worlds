@@ -54,6 +54,14 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   writeFileSync(file, bytes);
 }
 
+// Living Earth ground from the pinned Black Mountain geographic pack (heights, streams and where named places sit).
+{
+  const t = Date.now(); process.stdout.write('Living Earth ground … ');
+  const {buildLivingEarth} = await import('./build-living-earth.mjs');
+  await buildLivingEarth({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 const stock = JSON.parse(readFileSync(join(app, 'src/avatar-pack/data/stock-human-avatars.v1.json'), 'utf8'));
 mkdirSync(cache, {recursive: true});
 for (const a of stock.assets) {
