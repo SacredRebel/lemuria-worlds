@@ -9,6 +9,7 @@ import {plots} from './garden-challenge';
 import {DESTINATIONS,bearing,cardinal,firstSteps,toMap} from './start-game';
 import {isWorldInputPaused} from '../plugs/world-input';
 import type {Campaign} from './sanctuary-campaign';
+import {useAccountSave} from '../plugs/account-save';
 import type {Portal} from '../worlds/future-earth/global-world';
 
 type P={x:number;z:number};
@@ -26,7 +27,7 @@ export function CompassTape({position,target,label,heading=0}:{position:P;target
 }
 
 export function WorldWayfinding({heading,position,target,targetLabel,portals,campaign,saved,signedIn,hasSelf,keysOff}:{heading?:number;position:P;target?:P;targetLabel?:string;portals:Portal[];campaign:Campaign;saved:boolean;signedIn:boolean;hasSelf:boolean;keysOff?:boolean}){
- const [open,setOpen]=useState(false);const opener=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
+ const account=useAccountSave();const [open,setOpen]=useState(false);const opener=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(keysOff)return;const key=(e:KeyboardEvent)=>{
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
   if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,[contenteditable]'))return;
@@ -39,7 +40,7 @@ export function WorldWayfinding({heading,position,target,targetLabel,portals,cam
  return <>
   <CompassTape heading={heading} position={position} target={target} label={targetLabel}/>
   <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
-   <span role="status" aria-label="Save status" data-testid="save-status" data-saved={saved?'yes':'no'} className={saved?'text-[#8dd8cc]':'text-[#ffb4a2]'}>{saved?'✓ Saved':'Not saved'}<span className="sr-only sm:not-sr-only">{saved?' on this device':' · storage unavailable'}</span></span>
+   <span role="status" aria-label="Save status" data-testid="save-status" data-saved={saved?'yes':'no'} className={saved?'text-[#8dd8cc]':'text-[#ffb4a2]'}>{saved?'✓ Saved':'Not saved'}<span className="sr-only sm:not-sr-only">{saved?(account.state==='saved'?' to your account':' on this device'):' · storage unavailable'}</span></span>
    <button ref={opener} type="button" aria-label="Map (M)" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)} className="flex items-center gap-1 rounded-lg border border-white/30 px-2 py-1"><MapIcon className="h-3 w-3"/>Map<span aria-hidden="true" className="hidden sm:inline"> · M</span></button>
   </div>
   {open&&createPortal(<div className="fixed inset-0 z-[80] grid place-items-center bg-black/55 p-3" onClick={e=>{if(e.target===e.currentTarget)setOpen(false)}}>

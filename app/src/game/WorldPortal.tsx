@@ -1,5 +1,6 @@
 // The one game screen. The living world is always behind; every address opens a panel over it (dashboard/places.ts).
 // Home and the world share this shell, so moving between panels never reloads the world.
+import {useAccountSave} from '../plugs/account-save';
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useLocation,useNavigate,useOutlet,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,ExternalLink,House,MoreHorizontal,SlidersHorizontal,Sparkles,Wallet,X} from 'lucide-react';
@@ -81,7 +82,7 @@ function Panel({at,close,panel,children}:{at:Place;close:()=>void;panel:React.Re
 }
 
 export default function WorldPortal(){
- const {session,loading}=useIdentity(),uid=session?.user.id??'preview';
+ const {session,loading}=useIdentity(),uid=session?.user.id??'preview';const accountSave=useAccountSave();
  const [entered,setEntered]=useState(false),[mode,setMode]=useState<EntryMode>('solo'),[picked,setPicked]=useState<Portal|null>(null);
  // The world opens with its own interface, so data-hud="full" is what the player sees: objective, movement, Interact,
  // HUD modes and Exit. "World controls" folds the duplicated chrome into the quiet view; the objective always stays.
@@ -149,7 +150,7 @@ export default function WorldPortal(){
   {scenery&&!entered&&!arrival&&at?.size!=='full'&&!at?.ownWorld&&<Suspense fallback={null}><HomeWorld asleep={covered}/></Suspense>}
   {entered&&<div className={'immersive-portal-shell dash-world'+(walking?'':' dash-rest')}><div><Suspense fallback={<p role="status" className="p-4">Loading sanctuary…</p>}><GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={covered} keysOff={!walking} startShared={mode==='shared'} onExit={()=>{setEntered(false);setMode('solo');navigate('/portal?depth=portal',{replace:true})}} onDiscover={setPicked}/></Suspense></div></div>}
   {home&&<WorldPortalHub entered={entered} ready={!loading}/>}
-  {arrival&&<main className="dash-portal">{loading?<p role="status">Checking your account…</p>:<div key={uid}><GameArrival onEnter={enter}/></div>}</main>}
+  {arrival&&<main className="dash-portal">{loading?<p role="status">Checking your account…</p>:<div key={uid+':'+accountSave.revision}><GameArrival onEnter={enter}/></div>}</main>}
   {at&&<Panel key={at.id} at={at} close={close} panel={panel}>{page?<main className="game-page" data-page={page.id}>{page.id==='world'?<WorldPanel picked={picked}/>:page.Content&&<page.Content/>}</main>:outlet}</Panel>}
   <Bar current={at} playing={playing} controls={controls} onControls={()=>setControls(o=>!o)}/>
  </div>;

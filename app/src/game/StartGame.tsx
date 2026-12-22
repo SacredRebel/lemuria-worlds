@@ -10,9 +10,10 @@ import {DESTINATIONS,ago,destination,readStart,resumeLine,suggestedDestination,w
 import {TWIN_MAP_URL} from './twin-transition';
 import type {Campaign} from './sanctuary-campaign';
 import type {JourneyContext} from './game-start';
+import {accountSaveLine,useAccountSave} from '../plugs/account-save';
 
 export function StartGame({scope,campaign,context,hasJourney,hasCharacter,disabled,onSanctuary,onChooseCharacter,enterLabel}:{scope:string;campaign:Campaign;context:JourneyContext;hasJourney:boolean;hasCharacter:boolean;disabled:boolean;onSanctuary:()=>void;onChooseCharacter:()=>void;enterLabel:string}){
- const navigate=useNavigate();
+ const navigate=useNavigate();const account=useAccountSave();const accountLine=accountSaveLine(account.state);
  const [last]=useState(()=>{try{return readStart(localStorage,scope)}catch{return null}});
  const [choice,setChoice]=useState<DestinationId>(()=>suggestedDestination(last));
  const chosen=destination(choice);
@@ -27,6 +28,8 @@ export function StartGame({scope,campaign,context,hasJourney,hasCharacter,disabl
  return <section aria-labelledby="start-game" className="start-game rounded-xl border bg-[#102d28] p-3 text-[#f7f0df] sm:p-4 space-y-2" data-start-game={choice}>
   <div className="flex flex-wrap items-baseline justify-between gap-x-2"><h3 id="start-game" className="text-lg font-semibold">Start Game</h3>
    <p role="status" aria-label="Save status" className="text-xs text-[#c9dfd1]">{last?'Last played '+destination(last.destination).title+' · '+ago(last.at):hasJourney?'Saved progress found on this device':'New game · progress saves on this device'}</p></div>
+  {accountLine&&<p role="status" aria-label="Account save" data-testid="account-save" data-state={account.state} className="text-xs text-[#c9dfd1]">{accountLine}</p>}
+  {account.guest&&<p className="flex flex-wrap items-center gap-2 text-sm"><span>This device has a journey you played as a guest.</span><Button variant="outline" className="min-h-11 border-[#e3c689] bg-transparent text-[#f7f0df] hover:bg-white/10" onClick={account.addGuest}>Add it to my account</Button></p>}
   {!hasCharacter&&<p className="flex flex-wrap items-center gap-2 text-sm" data-testid="choose-first"><span>First, choose your character. Then press Start Game.</span><Button variant="outline" className="min-h-11 border-[#e3c689] bg-transparent text-[#f7f0df] hover:bg-white/10" aria-haspopup="dialog" onClick={onChooseCharacter}>Choose your character</Button></p>}
   <Button className="min-h-11 w-full bg-[#e3c689] text-[#153b35] hover:bg-[#ecd6a2]" disabled={disabled} onClick={start}><Play className="mr-1 h-4 w-4"/>{returning?'Resume Game':'Start Game'}</Button>
   {returning

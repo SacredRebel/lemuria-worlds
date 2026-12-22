@@ -54,6 +54,15 @@ jobs:
       # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
       - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
         run: node scripts/drawn-check.mjs
+      # L63: a signed-in journey reaches the account and resumes on a second device (contract stand-in; Playground tests the database).
+      - name: Account saves (computer to phone, account switch, saves not installed)
+        env:
+          VITE_APP_ENV: development
+          VITE_PLAYGROUND_SUPABASE_URL: http://localhost:54321
+          VITE_PLAYGROUND_SUPABASE_ANON_KEY: sb_publishable_localtest
+        run: |
+          npx vite build --outDir dist-account
+          node scripts/account-save-check.mjs
       # L60-07: map building -> Worlds arrival -> walk-in -> reload -> way back, desktop + 390 px.
       # L63: both sides are real. The map is the public Spatial repository at the reviewed head of its PR 15; move
       # the pin to that repository's main once Paul merges it.

@@ -1,0 +1,68 @@
+// L63 account saves, in the real app: a signed-in player plays on a computer, the journey reaches the account, and a
+// phone with the same account resumes it. Then a second account sees none of it, and a Playground without the save
+// calls leaves the game device-only. The account server here is a small stand-in that follows Playground's published
+// contract (docs/schemas/game-saves.v1.md); Playground tests the real database. No hosted service is contacted.
+// Usage: VITE_APP_ENV=development VITE_PLAYGROUND_SUPABASE_URL=http://localhost:54321 VITE_PLAYGROUND_SUPABASE_ANON_KEY=sb_publishable_localtest npx vite build --outDir dist-account && node scripts/account-save-check.mjs
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
+import {extname, join, normalize, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+
+const app = fileURLToPath(new URL('..', import.meta.url)), dist = join(app, 'dist-account'), out = join(app, 'test-results/browser'); mkdirSync(out, {recursive: true});
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml'}, port = 4183, base = 'http://localhost:' + port;
+const server = createServer((req, res) => { const path = decodeURIComponent(new URL(req.url, 'http://x').pathname); let file = normalize(join(dist, path));
+  if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
+  res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file)); }).listen(port);
+const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', rows = {}, errors = [], steps = [];
+let installed = true;
+const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'};
+const account = (uid) => async (route) => {
+  const q = route.request(), path = new URL(q.url()).pathname, say = (body, status = 200) => route.fulfill({status, headers: cors, contentType: 'application/json', body: JSON.stringify(body)});
+  if (q.method() === 'OPTIONS') return route.fulfill({status: 204, headers: cors});
+  if (path.endsWith('/logout')) return route.fulfill({status: 204, headers: cors});
+  if (path.includes('/rpc/lemuria_')) {
+    if (!installed) return say({code: 'PGRST202', message: 'Could not find the function'}, 404);
+    const a = q.postDataJSON() ?? {}, row = rows[uid] ?? null;
+    if (path.endsWith('/lemuria_resume_v1')) return say({v: 1, accountId: uid, displayName: '', member: true, character: null, saves: row ? [row] : [], missions: {accepted: 0, verified: 0}, rooms: []});
+    if (a.p_owner !== uid) return say({code: '42501', message: 'Save belongs to another account'}, 403);
+    if ((row?.revision ?? -1) !== a.p_expected) return say({status: 'conflict', replayed: false, current: row});
+    rows[uid] = {slot: 'auto', revision: (row?.revision ?? -1) + 1, save: a.p_save, deviceId: a.p_device, savedAt: new Date().toISOString()};
+    return say({status: 'saved', replayed: false, current: rows[uid]});
+  }
+  return say(q.headers().accept?.includes('vnd.pgrst.object') ? {id: uid, display_name: 'Test traveler', avatar_url: null, region: '', public_opt_in: false} : path.includes('/rpc/') ? null : []);
+};
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+async function device(tag, uid, viewport, touch = false) {
+  const c = await browser.newContext({viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1}), exp = Math.floor(Date.now() / 1000) + 86400;
+  await c.route(/^https:\/\/fonts\./, (r) => r.fulfill({contentType: 'text/css', body: ''})); await c.route('http://localhost:54321/**', account(uid));
+  const user = {id: uid, aud: 'authenticated', role: 'authenticated', email: 'traveler@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z'};
+  await c.addInitScript(([s]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('sb-localhost-auth-token', s); } }, [JSON.stringify({access_token: b64({alg: 'HS256'}) + '.' + b64({sub: uid, exp, role: 'authenticated'}) + '.x', refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user})]);
+  const page = await c.newPage(); page.on('pageerror', (e) => errors.push(tag + ': ' + e.message));
+  await page.goto(base + '/portal?depth=portal', {waitUntil: 'domcontentloaded'}); await page.getByRole('region', {name: 'Start Game'}).waitFor({timeout: 60000});
+  return {page, c, state: (s) => page.waitForFunction((v) => document.querySelector('[data-testid=account-save]')?.dataset.state === v, s, {timeout: 30000}), journey: (id) => page.evaluate((k) => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:' + k))?.journey ?? null, id)};
+}
+const step = async (name, fn) => { try { await fn(); steps.push(name); } catch (e) { errors.push(name + ': ' + String(e.message ?? e).split('\n')[0]); throw e; } };
+try {
+  let pc;
+  await step('computer: signed in, new game, account checked', async () => { pc = await device('computer', A, {width: 1280, height: 800}); await pc.state('idle'); });
+  await step('computer: play, and the journey reaches the account', async () => {
+    await pc.page.getByText('Having trouble? Use a simple character').click(); await pc.page.getByRole('button', {name: 'Use lightweight character'}).click();
+    await pc.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Start Game', exact: true}).click(); await pc.page.locator('[aria-label="Portal position"]').first().waitFor({state: 'attached', timeout: 60000});
+    for (let i = 0; i < 8 && !(await pc.journey(A))?.moved; i++) { await pc.page.keyboard.press('ArrowUp'); await pc.page.waitForTimeout(400); }
+    assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');
+    for (let i = 0; i < 60 && !rows[A]?.save.progress.journey.moved; i++) await pc.page.waitForTimeout(500);
+    assert.equal(rows[A]?.save.progress.journey.moved, true, 'the account has the move'); assert.equal(rows[A].save.destination, 'sanctuary');
+    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 20000}); await pc.page.screenshot({path: join(out, 'account-save-computer.png')});
+  });
+  await step('phone: the same account resumes the journey', async () => {
+    const phone = await device('phone', A, {width: 390, height: 844}, true); await phone.state('saved');
+    await phone.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).waitFor({timeout: 20000}); assert.equal((await phone.journey(A)).moved, true);
+    assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll'); await phone.page.screenshot({path: join(out, 'account-save-phone.png')}); await phone.c.close();
+  });
+  await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
+  await step('without the save calls the game stays device-only and says so', async () => { installed = false; const old = await device('old server', B, {width: 390, height: 844}, true); await old.state('unavailable'); await old.page.getByText('account saves are not switched on yet').waitFor(); await old.c.close(); });
+} catch { /* reported below */ } finally { await browser.close(); server.close(); }
+console.log(JSON.stringify({steps, errors}, null, 2)); process.exit(errors.length ? 1 : 0);

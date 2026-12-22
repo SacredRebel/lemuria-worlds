@@ -7,6 +7,7 @@ import {ThemeProvider} from './theme/ThemeContext';
 import {SettingsProvider} from './shared/contexts/SettingsContext';
 import {AvatarProvider} from './avatar-pack/AvatarContext';
 import {IdentityProvider} from './plugs/identity';
+import {AccountSaveProvider} from './plugs/account-save';
 import {HumanAvatarProvider} from './avatar-pack/HumanAvatarContext';
 import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
 import {CharacterArrival} from './avatar-pack/CharacterArrival';
@@ -100,11 +101,11 @@ export function AppRoutes() {
 }
 
 export default function App() {
-  return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><HumanAvatarProvider>
+  return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><AccountSaveProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
       <BrowserRouter><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></BrowserRouter>
     </TooltipProvider>
-  </HumanAvatarProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
+  </HumanAvatarProvider></AccountSaveProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }
 
 /** Journey chapter 3: opening Lemuria Village counts as the visit, as opening the Black Mountain twin does. Kept here
