@@ -1,0 +1,113 @@
+{
+  "generator": "sacred-collection-generator.mjs",
+  "status": "conceptual",
+  "area": "Sacred Collection (L63)",
+  "assets": [
+    {
+      "id": "l63-sg-01-octave-hearth-house",
+      "concept": "l63-sg-01-octave-hearth-house",
+      "name": "Octave Hearth House",
+      "lod": 0,
+      "file": "l63-sg-01-octave-hearth-house.glb",
+      "triangles": 3872,
+      "drawCalls": 11,
+      "bytes": 623256,
+      "colliders": 540,
+      "doors": 7,
+      "rooms": 9,
+      "stairs": 0,
+      "idea": "A lantern-lit hearth hall at the centre of an octagon of rooms: a φ² ring of three bedrooms, kitchen, study and two covered terraces, with a natural pool on the south axis.",
+      "l63": "L63-SG-01",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "water",
+          "name": "Still water",
+          "hex": "#387c81"
+        }
+      ],
+      "roomNames": [
+        "Hearth hall",
+        "Entry and boot room",
+        "Kitchen and dining",
+        "East terrace",
+        "Primary bedroom",
+        "Bath",
+        "Bedroom 2",
+        "West terrace",
+        "Study and bedroom 3"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "footprint": {
+        "width": 21.77,
+        "depth": 21.77,
+        "height": 9.31
+      }
+    },
+    {
+      "id": "l63-sg-01-octave-hearth-house-lod1",
+      "concept": "l63-sg-01-octave-hearth-house",
+      "name": "Octave Hearth House",
+      "lod": 1,
+      "file": "l63-sg-01-octave-hearth-house-lod1.glb",
+      "triangles": 816,
+      "drawCalls": 2,
+      "bytes": 123872,
+      "colliders": 345,
+      "doors": 1,
+      "rooms": 9,
+      "stairs": 0
+    }
+  ]
+}

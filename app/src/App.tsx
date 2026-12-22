@@ -79,6 +79,7 @@ export function AppRoutes() {
     <Route path="/worlds/drawn" element={<DrawnBuildings/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
     <Route path="/worlds/living-earth" element={<LivingEarth/>}/>
+    <Route path="/worlds/sacred" element={<SacredCollection/>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>

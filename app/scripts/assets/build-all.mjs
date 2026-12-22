@@ -40,6 +40,8 @@ step('Lemuria Village', () => node('village-family-generator.mjs'));
 // Buildings compiled from the L59 architectural drawings (Black Mountain proposal): 30 one-level types.
 step('Drawn buildings', () => node('drawn-building-generator.mjs'));
 step('Architecture registry', () => execFileSync(process.execPath, [join(here, 'build-architecture-registry.mjs'), '--check'], {stdio: ['ignore', 'ignore', 'inherit']}));
+// Sacred Collection (L63-06 sacred architecture; Black Mountain proposal, conceptual): walkable concepts from the L63 source.
+step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
