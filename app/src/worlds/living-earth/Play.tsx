@@ -2,12 +2,14 @@
 // ten times a second. All rules are in the pure modules beside this file.
 import {useEffect,useMemo,useRef,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {PerspectiveCamera,type Group} from 'three';
+import {PerspectiveCamera,Vector3,type Group} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import {relative} from '../sanctuary/explore';
 import {isInterior} from '../../game/place-interactions';
+import {advanceFilm,sample,type Film} from './director';
+import {useFilmHook} from './film-hook';
 import {readPad,RIM,type Action} from './input';
 import {pose,type Gait,type Land,type Move,type Solid} from './movement';
 import type {Ground} from './terrain';
@@ -15,16 +17,21 @@ import {back,boom,easeBoom,flyover,holdFree,type V3,type View} from './view';
 import {placeWalker,roomOf,stepWalker,type House,type Walker} from './world-walk';
 
 /** Live, frame-by-frame state shared with the interface through one ref. React sees only `Report`. */
-export type Sim={walker:Walker;yaw:number;pitch:number;zoom:number;held:Set<Action>;sprintOn:boolean;crouch:boolean;jump:boolean;stick:{x:number;z:number};look:{x:number;y:number};free:V3|null;fly:number;goto:{x:number;z:number;yaw:number}|null;arrived:boolean;padHeld:number;moved:number;turned:number;jumped:number;sprinted:number;shared:readonly(string|null)[]};
-export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:View;moved:number;turned:number;jumped:number;sprinted:number};
+export type Sim={walker:Walker;yaw:number;pitch:number;zoom:number;held:Set<Action>;sprintOn:boolean;crouch:boolean;jump:boolean;stick:{x:number;z:number};look:{x:number;y:number};free:V3|null;fly:number;goto:{x:number;z:number;yaw:number}|null;arrived:boolean;padHeld:number;moved:number;turned:number;jumped:number;sprinted:number;shared:readonly(string|null)[];
+ /** A shot being directed or played (director.ts). While it is set the camera follows it; the player can still walk. */
+ film?:Film|null;
+ /** Lens for the photo camera, and where the camera stands now, so any view can become a key. */
+ lens?:number;pose?:{eye:V3;look:V3;fov:number}};
+export type Shown=View|'film';
+export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:Shown;/** Second of the shot, and the hour it asks for; null when no shot is set. */filmT?:number|null;filmHour?:number|null;filmPlaying?:boolean;moved:number;turned:number;jumped:number;sprinted:number};
 declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[]}}}
 export type Tuning={view:View;sensitivity:number;invert:boolean;reduced:boolean;indoorFirst:boolean;hold:boolean;paused:boolean};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
 export function Play({sim,ground,houses,solids,tuning,self,tour,onAction,onReport}:{sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const land=useMemo<Land>(()=>({height:(x,z)=>ground.height(x,z),slope:(x,z)=>ground.slope(x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
- const motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0);
- const camera=useThree(s=>s.camera);
+ const motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0),ahead=useRef(new Vector3());
+ const camera=useThree(s=>s.camera);useFilmHook(sim,ground,()=>houses.current.length);
  useEffect(()=>()=>{delete window.__livingEarth},[]);
  useFrame((_,raw)=>{
   const s=sim.current,t=tuning.current,dt=Math.min(raw,.25),paused=t.paused||isWorldInputPaused();frames.current++;fps.current+=(1/Math.max(raw,.001)-fps.current)*.05;
@@ -51,18 +58,21 @@ export function Play({sim,ground,houses,solids,tuning,self,tour,onAction,onRepor
   const m=motion.current;m.x=b.x;m.y=b.y;m.z=b.z;m.yaw=b.yaw;m.speed=paused?0:b.grounded?speed:Math.min(speed,1);
 
   // Camera
-  const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),shown:View=t.view==='third'&&interior&&t.indoorFirst?'first':t.view;
+  const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),shown:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;let filmHour:number|null=null;
   pivotY.current=pivotY.current===null||Math.abs(pivotY.current-b.y)>3?b.y:pivotY.current+(b.y-pivotY.current)*damp(b.grounded?14:20,dt);
   const low=s.crouch?.5:0,c=camera as PerspectiveCamera;let fov=62;
   if(body.current)body.current.visible=shown!=='first';
-  if(shown==='flyover'){
+  if(shown==='film'&&s.film){
+   const f=s.film,q=sample(f.shot,f.t,(x,z)=>ground.height(x,z));if(f.playing)s.film=advanceFilm(f,dt);
+   camera.position.set(q.eye.x,q.eye.y,q.eye.z);camera.lookAt(q.look.x,q.look.y,q.look.z);filmHour=q.hour;if(c.isPerspectiveCamera&&c.fov!==q.fov){c.fov=q.fov;c.updateProjectionMatrix()}fov=q.fov;
+  }else if(shown==='flyover'){
    if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>ground.height(x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52;
   }else{
    const look=back(s.yaw,s.pitch);
    if(shown==='free'){
     const at=s.free??{x:camera.position.x,y:camera.position.y,z:camera.position.z},v=(sprint?16:6)*dt;
     s.free=holdFree({x:at.x+dir.x*v,y:at.y+(Number(wantsUp)-Number(s.held.has('crouch')||s.crouch))*v*.7-mz*look.y*-v*.6,z:at.z+dir.z*v},{x:b.x,y:b.y,z:b.z},(x,z)=>ground.height(x,z));
-    camera.position.set(s.free.x,s.free.y,s.free.z);fov=50;
+    camera.position.set(s.free.x,s.free.y,s.free.z);fov=s.lens??50;
    }else{
     s.free=null;
     const eye=b.y+1.62-low;
@@ -84,9 +94,10 @@ export function Play({sim,ground,houses,solids,tuning,self,tour,onAction,onRepor
   if(!t.reduced&&(shown==='third'||shown==='first')&&b.gait==='sprint')fov+=6;
   if(c.isPerspectiveCamera&&Math.abs(c.fov-fov)>.05){c.fov+=(fov-c.fov)*damp(6,dt);c.updateProjectionMatrix()}
 
+  camera.getWorldDirection(ahead.current);const e=camera.position,h=ahead.current;s.pose={eye:{x:e.x,y:e.y,z:e.z},look:{x:e.x+h.x*20,y:e.y+h.y*20,z:e.z+h.z*20},fov:c.fov};
   since.current+=raw;if(since.current<.1)return;since.current=0;
   const g=place?{x:0,z:0}:ground.slope(b.x,b.z);
-  const r:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown,moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
+  const r:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...r,house:null,view:t.view,boom:length.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared};onReport(r);
  },-1);
  return<group ref={body}><Character appearance={self} motion={motion} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>;
