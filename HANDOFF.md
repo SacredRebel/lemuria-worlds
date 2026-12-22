@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — Top tier 4 on `worlds/low-premium` (stacked on `worlds/sound-areas`, no PR opened): Low looks grounded (Lane 4 → Mark, architect)
+
+- `bake.ts` (new), used by `Buildings.tsx` on Low only (no shadows there): light is baked into each building model once as it loads, as vertex colours. Walls darken toward the ground over the first 2.8 m, eaves and ceilings are shaded, roofs and floors stay open to the sky. A soft contact shadow lies under every building. No cost per frame.
+- Far-off houses on Low use a Lambert material (texture, colour and emissive windows kept) instead of the full PBR one.
+- High is untouched; switching quality rebuilds the models with or without the bake.
+- Checked: tsc, vitest 742 passed + 1 skipped (new: the shading curve), eslint (only the `held` export warning already in Buildings.tsx), build; Low on this PC (Intel graphics) 16.5–16.8 ms a frame at the spawn and in the evening, the same as before (16.4–17.0 ms; both at the 60 Hz cap, so the far-house saving does not show in this number); phone run of mission 1 at 60 fps with no page errors. Before/after screenshots in the proof folder.
+
 ## 2026-12-22 — Top tier 3 on `worlds/sound-areas` (stacked on `worlds/camera-fade`, no PR opened): ambience per area and a mission cue (Lane 4 → Mark, architect)
 
 - `sound.ts`: `areaAt()` names the area from the nearest building's folder within 40 m (village, residences, sacred; open land otherwise; drawn buildings don't count). The land's soundscape adds a layer per area: a market murmur and now and then a tool knocking in the village (busier by day, quieter in rain), a low drone and a bell at the sacred hearth, a wind chime by the homes when there is wind. All made in the browser from noise and tones like the rest of the soundscape: no recordings, nothing downloaded, so nothing to license.

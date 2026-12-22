@@ -7,6 +7,7 @@ import {Mesh,Texture,type Group,type Material} from 'three';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {readInteraction} from '../residences/residence-walk';
 import {modelUrl,toLocal,type Placed} from './terrain';
+import {bakeLight,contactTexture} from './bake';
 import {placeHouse,shut,type House,type Walker} from './world-walk';
 
 /** The player, or the tour camera with its height, so a high flight fetches only light models. */
@@ -34,13 +35,13 @@ function useModel(url:string){
  return g;
 }
 
-function Far({at,full,where}:{at:Placed;full:{current:boolean};where:()=>P}){
- const g=useModel(modelUrl(at,true)),o=useMemo(()=>g.scene.clone(true),[g]);
+function Far({at,full,where,low}:{at:Placed;full:{current:boolean};where:()=>P;low:boolean}){
+ const g=useModel(modelUrl(at,true)),o=useMemo(()=>{const c=g.scene.clone(true);if(low)bakeLight(c,true);return c},[g,low]);
  useFrame(()=>{const p=where();o.visible=!full.current||Math.hypot(p.x-at.x,p.z-at.z)>=REACH.swap});
  return<primitive object={o} dispose={null}/>;
 }
 function Near({at,full,where,walker,onReady,onGone,shadow}:{at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
- const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useMemo(()=>g.scene.clone(true),[g]),doors=useRef<Group>(null);
+ const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useMemo(()=>{const c=g.scene.clone(true);if(!shadow)bakeLight(c,false);return c},[g,shadow]),doors=useRef<Group>(null);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix));shut.delete(at.id);full.current=true;return()=>{full.current=false;shut.set(at.id,at);onGone?.(at.id)}},[ix,at,onReady,onGone,full]);
  useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
  useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);o.visible=d<REACH.swap;if(doors.current)doors.current.visible=d<45});
@@ -54,7 +55,8 @@ function Building({at,near,...p}:Shared&{at:Placed;near:boolean}){
  useEffect(()=>{if(failed)shut.delete(at.id)},[failed,at]);
  if(failed)return null;
  return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}>
-  <Quiet onFail={()=>undefined}><Suspense fallback={null}><Far at={at} full={full} where={p.where}/></Suspense></Quiet>
+  <Quiet onFail={()=>undefined}><Suspense fallback={null}><Far at={at} full={full} where={p.where} low={!p.shadow}/></Suspense></Quiet>
+  {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
   {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={null}><Near at={at} full={full} where={p.where} walker={p.walker} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow}/></Suspense></Quiet>}
  </group>;
 }
