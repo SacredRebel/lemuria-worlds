@@ -95,7 +95,7 @@ export const CONCEPTS = [
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-class Mesh {
+export class Mesh {
   constructor() { this.parts = {}; }
   tri(k, a, b, c) {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -634,10 +634,11 @@ export function identity(c) {
   };
 }
 
-export function writeGlb(c, lod) {
-  const {mesh, colliders, obstacles, doors, markers, levels, stairs, rooms, raised, site} = buildResidence(c, lod);
+/** Packs one building as a GLB. Other families may pass their own built parts and footprint (drawn-building-generator.mjs). */
+export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(c)) {
+  const {mesh, colliders, obstacles, doors, markers, levels, stairs, rooms, raised, site} = built;
   // Re-centre so the origin sits under the centre of the architecture's footprint (canon rule).
-  const fp = footprint(c), [cx, cz] = fp.centre, shift = (p) => [+(p[0] - cx).toFixed(3), p[1], +(p[2] - cz).toFixed(3)];
+  const [cx, cz] = fp.centre, shift = (p) => [+(p[0] - cx).toFixed(3), p[1], +(p[2] - cz).toFixed(3)];
   const shiftRect = (q) => Object.assign(q, {x0: +(q.x0 - cx).toFixed(3), x1: +(q.x1 - cx).toFixed(3), z0: +(q.z0 - cz).toFixed(3), z1: +(q.z1 - cz).toFixed(3)});
   for (const q of Object.values(mesh.parts)) for (let i = 0; i < q.p.length; i += 3) { q.p[i] -= cx; q.p[i + 2] -= cz; }
   for (const k of Object.keys(markers)) markers[k] = shift(markers[k]);

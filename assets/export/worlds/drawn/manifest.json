@@ -1,0 +1,3168 @@
+{
+  "generator": "drawn-building-generator.mjs",
+  "status": "L59 design drawings for the Black Mountain Ranch proposal: not surveyed, engineered, approved or entitled",
+  "source": {
+    "repository": "SacredRebel/black-mountain-spatial",
+    "commit": "92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a",
+    "path": "docs/master-plan/l59/drawings/packages",
+    "revision": "L59",
+    "frame": "metres, Z up, origin at the footprint centre, front = -Y"
+  },
+  "notCovered": [
+    {
+      "id": "bm-program/c-retreat/lodge",
+      "name": "Retreat lodge",
+      "reason": "more than one level (needs stairs and upper floors)",
+      "twinCandidates": [
+        {
+          "id": "b057",
+          "type": "lodge",
+          "territory": "C"
+        }
+      ],
+      "source": {
+        "production": "d288fca102e5ccb74c52b6748096e99f443e1b9264e8042e37734084c90ccc41",
+        "drawings": "345d3badf51d49e1085a6aaf9dda9169adc38b3bd7553a916ba757bf83f3cfc1"
+      }
+    },
+    {
+      "id": "bm-program/c-retreat/lodge-r1",
+      "name": "Retreat lodge, alternative LG-R1 (en-suite keys)",
+      "reason": "more than one level (needs stairs and upper floors)",
+      "twinCandidates": [
+        {
+          "id": "b057",
+          "type": "lodge",
+          "territory": "C"
+        }
+      ],
+      "source": {
+        "production": "d129c538b0f6aa9a24007c7f8afce2613763ccd9ab20b0656671b6e04b624b89",
+        "drawings": "5a4e15ee852ec3ee3c06bf19aa2c3ded7942b727739eca5234acca37616605d0"
+      }
+    },
+    {
+      "id": "bm-l58/council/house",
+      "name": "Octagonal council house",
+      "reason": "rooms or walls off the axes",
+      "twinCandidates": [],
+      "source": {
+        "production": "3ba351853fddcad39a3d26a463d6de8f684bd344abe8100a8b0ef06a77a40646",
+        "drawings": "a19b78e9e4c9e24630b93b1aeb2e0e1146d3ef2406ba34650cbb23e13a617890"
+      }
+    },
+    {
+      "id": "bm-program/f-majestic/support",
+      "name": "Studio support building",
+      "reason": "more than one level (needs stairs and upper floors)",
+      "twinCandidates": [
+        {
+          "id": "b090",
+          "type": "studio_support",
+          "territory": "F"
+        },
+        {
+          "id": "b128",
+          "type": "studio_support",
+          "territory": "F"
+        }
+      ],
+      "source": {
+        "production": "9fb098edc91ea3b63dae8a7ef1b75bb0b09c966aa7d1f698a05a46013d6d88a2",
+        "drawings": "0d2bb5a2fe321c89c017b60ae6e960db8c0900a8bb90da7e65b1e7c032caa1dd"
+      }
+    },
+    {
+      "id": "bm-l58/healing/cluster",
+      "name": "Seed-of-life healing cluster",
+      "reason": "rooms or walls off the axes",
+      "twinCandidates": [],
+      "source": {
+        "production": "c7c63dfe9443e22966cf7339585473dd5d910a555ee02c9eec73dcfbd02d429a",
+        "drawings": "94ddac57fbbe38d9d1a843fb3d5aafb2c24a1c03f026e492aac044eb54c2f8c0"
+      }
+    },
+    {
+      "id": "bm-program/j-partner/hall",
+      "name": "Partner campus hall (prototype)",
+      "reason": "more than one level (needs stairs and upper floors)",
+      "twinCandidates": [
+        {
+          "id": "b094",
+          "type": "partner_hall",
+          "territory": "J"
+        },
+        {
+          "id": "b095",
+          "type": "partner_hall",
+          "territory": "J"
+        },
+        {
+          "id": "b096",
+          "type": "partner_hall",
+          "territory": "J"
+        },
+        {
+          "id": "b097",
+          "type": "partner_hall",
+          "territory": "J"
+        }
+      ],
+      "source": {
+        "production": "bd5ae1701a5856e430c1afceeb912a30a95ea799b6a428d208657614f8430805",
+        "drawings": "3bbc8eb5659fc7974cc4467d0e1cac75bc82fe3bd6f4b8587adfe6e541db3a18"
+      }
+    },
+    {
+      "id": "bm-program/m-chalets/chalet",
+      "name": "Ridge chalet (prototype)",
+      "reason": "more than one level (needs stairs and upper floors)",
+      "twinCandidates": [
+        {
+          "id": "b054",
+          "type": "chalet",
+          "territory": "M"
+        },
+        {
+          "id": "b055",
+          "type": "chalet",
+          "territory": "M"
+        },
+        {
+          "id": "b056",
+          "type": "chalet",
+          "territory": "M"
+        }
+      ],
+      "source": {
+        "production": "b0bac208efc14fccc22460e94988605abd7694c592ca97a458b8ec3a62e83651",
+        "drawings": "cd7291b00f7453ddccc727d79e701d56f80f32ccb16dc6d06c7265dd2ac7a6ff"
+      }
+    },
+    {
+      "id": "bm-l58/meditation/pavilion",
+      "name": "Hexagonal meditation pavilion",
+      "reason": "rooms or walls off the axes",
+      "twinCandidates": [],
+      "source": {
+        "production": "caee1e2e2a617cafab0da92e4f2ee693b5336fdba17fd6765e58e87e6f14c0bb",
+        "drawings": "315123b0013f6fad738de76eb225e3ffbd6dd66eed786349dbb73a5fad37a940"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "drawn-b-pods-pod",
+      "concept": "drawn-b-pods-pod",
+      "name": "Earth pod home (prototype)",
+      "lod": 0,
+      "file": "drawn-b-pods-pod.glb",
+      "triangles": 3472,
+      "drawCalls": 9,
+      "bytes": 514884,
+      "colliders": 32,
+      "doors": 10,
+      "rooms": 7,
+      "stairs": 0,
+      "idea": "Single-family dwelling (earth-sheltered). Built from the L59 drawings: 7 rooms, 225 m².",
+      "drawing": {
+        "id": "bm-program/b-pods/pod",
+        "revision": "L59",
+        "sha256": "50061469f9080060505e2a79a7e850f91457cdd20e72e3d9bb95d92d036e22fb",
+        "twinCandidates": [
+          {
+            "id": "b042",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b043",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b044",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b045",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b046",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b047",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b048",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b049",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b050",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b051",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b052",
+            "type": "pod_home",
+            "territory": "B"
+          },
+          {
+            "id": "b053",
+            "type": "pod_home",
+            "territory": "B"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        }
+      ],
+      "roomNames": [
+        "Living, kitchen and dining",
+        "Laundry and mechanical",
+        "Entry",
+        "Hall",
+        "Bathroom (step-free)",
+        "Bedroom 1",
+        "Bedroom 2"
+      ],
+      "floors": 1,
+      "doorways": 10,
+      "stair": null,
+      "footprint": {
+        "width": 15,
+        "depth": 15,
+        "height": 5.7
+      }
+    },
+    {
+      "id": "drawn-b-pods-pod-lod1",
+      "concept": "drawn-b-pods-pod",
+      "name": "Earth pod home (prototype)",
+      "lod": 1,
+      "file": "drawn-b-pods-pod-lod1.glb",
+      "triangles": 422,
+      "drawCalls": 1,
+      "bytes": 67692,
+      "colliders": 13,
+      "doors": 10,
+      "rooms": 7,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-c-retreat-cabin01",
+      "concept": "drawn-c-retreat-cabin01",
+      "name": "Retreat cabin 1",
+      "lod": 0,
+      "file": "drawn-c-retreat-cabin01.glb",
+      "triangles": 1242,
+      "drawCalls": 8,
+      "bytes": 189656,
+      "colliders": 14,
+      "doors": 4,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "Retreat cabin (1 key). Built from the L59 drawings: 3 rooms, 54 m².",
+      "drawing": {
+        "id": "bm-program/c-retreat/cabin01",
+        "revision": "L59",
+        "sha256": "0886a920290fa48339543a972a2c7d0271de021083dea2189316038c19af3603",
+        "twinCandidates": [
+          {
+            "id": "b060",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b061",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b062",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b063",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b064",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b065",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b066",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b067",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b068",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b069",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b070",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b071",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b082",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b083",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b084",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b085",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b086",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b087",
+            "type": "cabin",
+            "territory": "E"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        }
+      ],
+      "roomNames": [
+        "Sleeping and sitting room",
+        "Entry and wardrobe",
+        "Bathroom (accessible)"
+      ],
+      "floors": 1,
+      "doorways": 4,
+      "stair": null,
+      "footprint": {
+        "width": 9,
+        "depth": 6,
+        "height": 4.6
+      }
+    },
+    {
+      "id": "drawn-c-retreat-cabin01-lod1",
+      "concept": "drawn-c-retreat-cabin01",
+      "name": "Retreat cabin 1",
+      "lod": 1,
+      "file": "drawn-c-retreat-cabin01-lod1.glb",
+      "triangles": 160,
+      "drawCalls": 1,
+      "bytes": 27556,
+      "colliders": 9,
+      "doors": 4,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-c-retreat-spa",
+      "concept": "drawn-c-retreat-spa",
+      "name": "Spa and bathhouse",
+      "lod": 0,
+      "file": "drawn-c-retreat-spa.glb",
+      "triangles": 3750,
+      "drawCalls": 8,
+      "bytes": 558236,
+      "colliders": 53,
+      "doors": 16,
+      "rooms": 12,
+      "stairs": 0,
+      "idea": "Geothermal / mineral spa with accessory eating establishment. Built from the L59 drawings: 12 rooms, 640 m².",
+      "drawing": {
+        "id": "bm-program/c-retreat/spa",
+        "revision": "L59",
+        "sha256": "99e4f6fad7c528e86662ea2465f0b6f44bfeee7ab1140fe7d215168cc7019612",
+        "twinCandidates": [
+          {
+            "id": "b058",
+            "type": "spa",
+            "territory": "C"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        }
+      ],
+      "roomNames": [
+        "Spa reception and tea lounge",
+        "Changing (private cubicles, all-gender)",
+        "Sauna and steam",
+        "Relaxation room",
+        "Bathing hall (warm mineral pool)",
+        "Treatment corridor",
+        "Treatment room 1",
+        "Treatment room 2",
+        "Treatment room 3",
+        "Treatment room 4",
+        "Staff room and office",
+        "Pool plant and laundry"
+      ],
+      "floors": 1,
+      "doorways": 16,
+      "stair": null,
+      "footprint": {
+        "width": 32,
+        "depth": 20,
+        "height": 4.9
+      }
+    },
+    {
+      "id": "drawn-c-retreat-spa-lod1",
+      "concept": "drawn-c-retreat-spa",
+      "name": "Spa and bathhouse",
+      "lod": 1,
+      "file": "drawn-c-retreat-spa-lod1.glb",
+      "triangles": 330,
+      "drawCalls": 1,
+      "bytes": 57760,
+      "colliders": 19,
+      "doors": 16,
+      "rooms": 12,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-d-healing-kitchen-hall",
+      "concept": "drawn-d-healing-kitchen-hall",
+      "name": "Kitchen and gathering hall",
+      "lod": 0,
+      "file": "drawn-d-healing-kitchen-hall.glb",
+      "triangles": 2494,
+      "drawCalls": 7,
+      "bytes": 371588,
+      "colliders": 20,
+      "doors": 7,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "Retreat kitchen and dining (accessory). Built from the L59 drawings: 4 rooms, 364 m².",
+      "drawing": {
+        "id": "bm-program/d-healing/kitchen-hall",
+        "revision": "L59",
+        "sha256": "8badbf747d7488457e7fd12958779dd78706125eda35a4bb198590aeab59c2d9",
+        "twinCandidates": [
+          {
+            "id": "b080",
+            "type": "kitchen_hall",
+            "territory": "D"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Dining and gathering hall",
+        "Restrooms (accessible)",
+        "Farm-to-table kitchen",
+        "Cold and dry store"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "footprint": {
+        "width": 26,
+        "depth": 14,
+        "height": 7.2
+      }
+    },
+    {
+      "id": "drawn-d-healing-kitchen-hall-lod1",
+      "concept": "drawn-d-healing-kitchen-hall",
+      "name": "Kitchen and gathering hall",
+      "lod": 1,
+      "file": "drawn-d-healing-kitchen-hall-lod1.glb",
+      "triangles": 220,
+      "drawCalls": 1,
+      "bytes": 38468,
+      "colliders": 12,
+      "doors": 7,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-d-healing-pav1",
+      "concept": "drawn-d-healing-pav1",
+      "name": "Wellness pavilion 1",
+      "lod": 0,
+      "file": "drawn-d-healing-pav1.glb",
+      "triangles": 3204,
+      "drawCalls": 9,
+      "bytes": 479592,
+      "colliders": 35,
+      "doors": 10,
+      "rooms": 8,
+      "stairs": 0,
+      "idea": "Retreat wellness pavilion (no medical use). Built from the L59 drawings: 8 rooms, 308 m².",
+      "drawing": {
+        "id": "bm-program/d-healing/pav1",
+        "revision": "L59",
+        "sha256": "1cbfd6b9febc1c2b9c2c382ea442dd2f844b3178071fc40d6246676307ba66cb",
+        "twinCandidates": [
+          {
+            "id": "b077",
+            "type": "pavilion",
+            "territory": "D"
+          },
+          {
+            "id": "b078",
+            "type": "pavilion",
+            "territory": "D"
+          },
+          {
+            "id": "b079",
+            "type": "pavilion",
+            "territory": "D"
+          },
+          {
+            "id": "b110",
+            "type": "pavilion",
+            "territory": "P"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Entry and reception",
+        "Restroom (accessible)",
+        "Store",
+        "Group practice room",
+        "Corridor",
+        "Treatment room 1",
+        "Treatment room 2",
+        "Treatment room 3"
+      ],
+      "floors": 1,
+      "doorways": 10,
+      "stair": null,
+      "footprint": {
+        "width": 22,
+        "depth": 14,
+        "height": 7
+      }
+    },
+    {
+      "id": "drawn-d-healing-pav1-lod1",
+      "concept": "drawn-d-healing-pav1",
+      "name": "Wellness pavilion 1",
+      "lod": 1,
+      "file": "drawn-d-healing-pav1-lod1.glb",
+      "triangles": 296,
+      "drawCalls": 1,
+      "bytes": 52896,
+      "colliders": 18,
+      "doors": 10,
+      "rooms": 8,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-e-retreat-cabin01",
+      "concept": "drawn-e-retreat-cabin01",
+      "name": "Retreat cabin 1 (oak hollow)",
+      "lod": 0,
+      "file": "drawn-e-retreat-cabin01.glb",
+      "triangles": 1242,
+      "drawCalls": 8,
+      "bytes": 189668,
+      "colliders": 14,
+      "doors": 4,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "Retreat cabin (1 key). Built from the L59 drawings: 3 rooms, 54 m².",
+      "drawing": {
+        "id": "bm-program/e-retreat/cabin01",
+        "revision": "L59",
+        "sha256": "29eb6e9dd13c6e9874fbac655fe99ab9bf7c5d2aaaf322a119effac94bcc9ab3",
+        "twinCandidates": [
+          {
+            "id": "b060",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b061",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b062",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b063",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b064",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b065",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b066",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b067",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b068",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b069",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b070",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b071",
+            "type": "cabin",
+            "territory": "C"
+          },
+          {
+            "id": "b082",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b083",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b084",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b085",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b086",
+            "type": "cabin",
+            "territory": "E"
+          },
+          {
+            "id": "b087",
+            "type": "cabin",
+            "territory": "E"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        }
+      ],
+      "roomNames": [
+        "Sleeping and sitting room",
+        "Entry and wardrobe",
+        "Bathroom (accessible)"
+      ],
+      "floors": 1,
+      "doorways": 4,
+      "stair": null,
+      "footprint": {
+        "width": 9,
+        "depth": 6,
+        "height": 4.6
+      }
+    },
+    {
+      "id": "drawn-e-retreat-cabin01-lod1",
+      "concept": "drawn-e-retreat-cabin01",
+      "name": "Retreat cabin 1 (oak hollow)",
+      "lod": 1,
+      "file": "drawn-e-retreat-cabin01-lod1.glb",
+      "triangles": 160,
+      "drawCalls": 1,
+      "bytes": 27568,
+      "colliders": 9,
+      "doors": 4,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-e-retreat-hall",
+      "concept": "drawn-e-retreat-hall",
+      "name": "Retreat hall",
+      "lod": 0,
+      "file": "drawn-e-retreat-hall.glb",
+      "triangles": 2942,
+      "drawCalls": 10,
+      "bytes": 439432,
+      "colliders": 26,
+      "doors": 7,
+      "rooms": 6,
+      "stairs": 0,
+      "idea": "Retreat (no sleeping in the hall). Built from the L59 drawings: 6 rooms, 392 m².",
+      "drawing": {
+        "id": "bm-program/e-retreat/hall",
+        "revision": "L59",
+        "sha256": "9a29d2e251454aa472b542b48afab51ab4c0a9bf2d1afdd2697787731a561c62",
+        "twinCandidates": [
+          {
+            "id": "b081",
+            "type": "retreat_hall",
+            "territory": "E"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Foyer and shoe room",
+        "Restrooms (accessible)",
+        "Tea kitchen",
+        "Meditation and gathering hall",
+        "Quiet library",
+        "Mat and cushion store"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "footprint": {
+        "width": 28,
+        "depth": 14,
+        "height": 7.6
+      }
+    },
+    {
+      "id": "drawn-e-retreat-hall-lod1",
+      "concept": "drawn-e-retreat-hall",
+      "name": "Retreat hall",
+      "lod": 1,
+      "file": "drawn-e-retreat-hall-lod1.glb",
+      "triangles": 208,
+      "drawCalls": 1,
+      "bytes": 37248,
+      "colliders": 13,
+      "doors": 7,
+      "rooms": 6,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-f-majestic-stage-b",
+      "concept": "drawn-f-majestic-stage-b",
+      "name": "Sound stage B",
+      "lod": 0,
+      "file": "drawn-f-majestic-stage-b.glb",
+      "triangles": 1224,
+      "drawCalls": 6,
+      "bytes": 186616,
+      "colliders": 23,
+      "doors": 7,
+      "rooms": 5,
+      "stairs": 0,
+      "idea": "Permanent filming facility. Built from the L59 drawings: 5 rooms, 1408 m².",
+      "drawing": {
+        "id": "bm-program/f-majestic/stage-b",
+        "revision": "L59",
+        "sha256": "9dc69fa88ae5b25abfe87677ad0114f5c432a549ea1909ecf31afe913301b099",
+        "twinCandidates": [
+          {
+            "id": "b088",
+            "type": "stage",
+            "territory": "F"
+          },
+          {
+            "id": "b089",
+            "type": "stage",
+            "territory": "F"
+          },
+          {
+            "id": "b124",
+            "type": "stage",
+            "territory": "F"
+          },
+          {
+            "id": "b125",
+            "type": "stage",
+            "territory": "F"
+          },
+          {
+            "id": "b126",
+            "type": "stage",
+            "territory": "F"
+          },
+          {
+            "id": "b127",
+            "type": "stage",
+            "territory": "F"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Stage floor",
+        "Scene dock",
+        "Sound lock",
+        "Grip and electric",
+        "Stage control"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "footprint": {
+        "width": 44,
+        "depth": 32,
+        "height": 14.9
+      }
+    },
+    {
+      "id": "drawn-f-majestic-stage-b-lod1",
+      "concept": "drawn-f-majestic-stage-b",
+      "name": "Sound stage B",
+      "lod": 1,
+      "file": "drawn-f-majestic-stage-b-lod1.glb",
+      "triangles": 212,
+      "drawCalls": 1,
+      "bytes": 36036,
+      "colliders": 12,
+      "doors": 7,
+      "rooms": 5,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-h-market-barn-barn",
+      "concept": "drawn-h-market-barn-barn",
+      "name": "Market farm barn",
+      "lod": 0,
+      "file": "drawn-h-market-barn-barn.glb",
+      "triangles": 2568,
+      "drawCalls": 7,
+      "bytes": 384484,
+      "colliders": 29,
+      "doors": 13,
+      "rooms": 5,
+      "stairs": 0,
+      "idea": "Agricultural structure. Built from the L59 drawings: 5 rooms, 530 m².",
+      "drawing": {
+        "id": "bm-program/h-market-barn/barn",
+        "revision": "L59",
+        "sha256": "18dd1f55a181967dbbbeb253914099854500bfe34507671687b18634cfa61237",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Equipment bay (3 drive-through bays)",
+        "Workshop",
+        "Seed and dry store",
+        "Farm office and crew room",
+        "Restrooms and showers"
+      ],
+      "floors": 1,
+      "doorways": 13,
+      "stair": null,
+      "footprint": {
+        "width": 29.44,
+        "depth": 18,
+        "height": 10.1
+      }
+    },
+    {
+      "id": "drawn-h-market-barn-barn-lod1",
+      "concept": "drawn-h-market-barn-barn",
+      "name": "Market farm barn",
+      "lod": 1,
+      "file": "drawn-h-market-barn-barn-lod1.glb",
+      "triangles": 378,
+      "drawCalls": 1,
+      "bytes": 63288,
+      "colliders": 19,
+      "doors": 13,
+      "rooms": 5,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-h-greenhouses-gh1",
+      "concept": "drawn-h-greenhouses-gh1",
+      "name": "Greenhouse 1",
+      "lod": 0,
+      "file": "drawn-h-greenhouses-gh1.glb",
+      "triangles": 1456,
+      "drawCalls": 6,
+      "bytes": 217368,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Agricultural structure. Built from the L59 drawings: 1 room, 300 m².",
+      "drawing": {
+        "id": "bm-program/h-greenhouses/gh1",
+        "revision": "L59",
+        "sha256": "2400059ad50fe7cdc845bb857a017a4c6a28fe9fb1c4742059839ee31cd49fe5",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Greenhouse 1"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 31.25,
+        "depth": 9.6,
+        "height": 5.1
+      }
+    },
+    {
+      "id": "drawn-h-greenhouses-gh1-lod1",
+      "concept": "drawn-h-greenhouses-gh1",
+      "name": "Greenhouse 1",
+      "lod": 1,
+      "file": "drawn-h-greenhouses-gh1-lod1.glb",
+      "triangles": 156,
+      "drawCalls": 2,
+      "bytes": 26716,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-h-greenhouses-gh2",
+      "concept": "drawn-h-greenhouses-gh2",
+      "name": "Greenhouse 2",
+      "lod": 0,
+      "file": "drawn-h-greenhouses-gh2.glb",
+      "triangles": 1456,
+      "drawCalls": 6,
+      "bytes": 217368,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Agricultural structure. Built from the L59 drawings: 1 room, 300 m².",
+      "drawing": {
+        "id": "bm-program/h-greenhouses/gh2",
+        "revision": "L59",
+        "sha256": "49cebe511ef9c4db43a338569a73151b476fafca58e0ce6160a728602a929b70",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Greenhouse 2"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 31.25,
+        "depth": 9.6,
+        "height": 5.1
+      }
+    },
+    {
+      "id": "drawn-h-greenhouses-gh2-lod1",
+      "concept": "drawn-h-greenhouses-gh2",
+      "name": "Greenhouse 2",
+      "lod": 1,
+      "file": "drawn-h-greenhouses-gh2-lod1.glb",
+      "triangles": 156,
+      "drawCalls": 2,
+      "bytes": 26716,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-h-greenhouses-gh3",
+      "concept": "drawn-h-greenhouses-gh3",
+      "name": "Greenhouse 3",
+      "lod": 0,
+      "file": "drawn-h-greenhouses-gh3.glb",
+      "triangles": 1456,
+      "drawCalls": 6,
+      "bytes": 217368,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Agricultural structure. Built from the L59 drawings: 1 room, 300 m².",
+      "drawing": {
+        "id": "bm-program/h-greenhouses/gh3",
+        "revision": "L59",
+        "sha256": "84f72b1ff9c479513fa059c41dceae3acd885f85b32136c79fb3425806d349cb",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Greenhouse 3"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 31.25,
+        "depth": 9.6,
+        "height": 5.1
+      }
+    },
+    {
+      "id": "drawn-h-greenhouses-gh3-lod1",
+      "concept": "drawn-h-greenhouses-gh3",
+      "name": "Greenhouse 3",
+      "lod": 1,
+      "file": "drawn-h-greenhouses-gh3-lod1.glb",
+      "triangles": 156,
+      "drawCalls": 2,
+      "bytes": 26716,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-h-packing-shed",
+      "concept": "drawn-h-packing-shed",
+      "name": "Packing and processing shed",
+      "lod": 0,
+      "file": "drawn-h-packing-shed.glb",
+      "triangles": 1104,
+      "drawCalls": 7,
+      "bytes": 169820,
+      "colliders": 22,
+      "doors": 6,
+      "rooms": 5,
+      "stairs": 0,
+      "idea": "Food processing. Built from the L59 drawings: 5 rooms, 280 m².",
+      "drawing": {
+        "id": "bm-program/h-packing/shed",
+        "revision": "L59",
+        "sha256": "183eac46eb16c4ff31d7edc15d8c0790b2f5bdeeee509ae78569a36ee878d956",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Dispatch dock (covered loading)",
+        "Wash and pack line",
+        "Cold room 1",
+        "Cold room 2",
+        "Cold room 3"
+      ],
+      "floors": 1,
+      "doorways": 6,
+      "stair": null,
+      "footprint": {
+        "width": 23.33,
+        "depth": 12,
+        "height": 8.3
+      }
+    },
+    {
+      "id": "drawn-h-packing-shed-lod1",
+      "concept": "drawn-h-packing-shed",
+      "name": "Packing and processing shed",
+      "lod": 1,
+      "file": "drawn-h-packing-shed-lod1.glb",
+      "triangles": 194,
+      "drawCalls": 1,
+      "bytes": 33012,
+      "colliders": 12,
+      "doors": 6,
+      "rooms": 5,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-i-farmworker-homes-home1",
+      "concept": "drawn-i-farmworker-homes-home1",
+      "name": "Home 1 (2 bed)",
+      "lod": 0,
+      "file": "drawn-i-farmworker-homes-home1.glb",
+      "triangles": 1848,
+      "drawCalls": 8,
+      "bytes": 278296,
+      "colliders": 22,
+      "doors": 6,
+      "rooms": 5,
+      "stairs": 0,
+      "idea": "Farmworker dwelling. Built from the L59 drawings: 5 rooms, 88 m².",
+      "drawing": {
+        "id": "bm-program/i-farmworker-homes/home1",
+        "revision": "L59",
+        "sha256": "3a66ab08975220bc1aa34cbc1783fdecccb4a68f2071d0a0be60c1f879009491",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        }
+      ],
+      "roomNames": [
+        "Living, kitchen and dining",
+        "Hall",
+        "Bedroom 1",
+        "Bathroom (step-free)",
+        "Bedroom 2"
+      ],
+      "floors": 1,
+      "doorways": 6,
+      "stair": null,
+      "footprint": {
+        "width": 11,
+        "depth": 8,
+        "height": 5
+      }
+    },
+    {
+      "id": "drawn-i-farmworker-homes-home1-lod1",
+      "concept": "drawn-i-farmworker-homes-home1",
+      "name": "Home 1 (2 bed)",
+      "lod": 1,
+      "file": "drawn-i-farmworker-homes-home1-lod1.glb",
+      "triangles": 198,
+      "drawCalls": 1,
+      "bytes": 34056,
+      "colliders": 12,
+      "doors": 6,
+      "rooms": 5,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-i-farmworker-homes-home3",
+      "concept": "drawn-i-farmworker-homes-home3",
+      "name": "Home 3 (3 bed)",
+      "lod": 0,
+      "file": "drawn-i-farmworker-homes-home3.glb",
+      "triangles": 2132,
+      "drawCalls": 8,
+      "bytes": 320368,
+      "colliders": 26,
+      "doors": 7,
+      "rooms": 6,
+      "stairs": 0,
+      "idea": "Farmworker dwelling. Built from the L59 drawings: 6 rooms, 104 m².",
+      "drawing": {
+        "id": "bm-program/i-farmworker-homes/home3",
+        "revision": "L59",
+        "sha256": "d55e40a3662619916a5529d422270604ca4299604aa768527bdb8c1e27dc4ca3",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        }
+      ],
+      "roomNames": [
+        "Living, kitchen and dining",
+        "Bedroom 3",
+        "Hall",
+        "Bedroom 1",
+        "Bathroom (step-free)",
+        "Bedroom 2"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "footprint": {
+        "width": 11.56,
+        "depth": 9,
+        "height": 5.2
+      }
+    },
+    {
+      "id": "drawn-i-farmworker-homes-home3-lod1",
+      "concept": "drawn-i-farmworker-homes-home3",
+      "name": "Home 3 (3 bed)",
+      "lod": 1,
+      "file": "drawn-i-farmworker-homes-home3-lod1.glb",
+      "triangles": 212,
+      "drawCalls": 1,
+      "bytes": 36948,
+      "colliders": 13,
+      "doors": 7,
+      "rooms": 6,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-i-farmworker-homes-shared",
+      "concept": "drawn-i-farmworker-homes-shared",
+      "name": "Shared laundry and gathering room",
+      "lod": 0,
+      "file": "drawn-i-farmworker-homes-shared.glb",
+      "triangles": 824,
+      "drawCalls": 7,
+      "bytes": 127936,
+      "colliders": 10,
+      "doors": 3,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "Farmworker shared room. Built from the L59 drawings: 2 rooms, 40 m².",
+      "drawing": {
+        "id": "bm-program/i-farmworker-homes/shared",
+        "revision": "L59",
+        "sha256": "c1ac8f96ff98b05d678702a0b84234a58d0b5a4f03a47a85f592cc86fc79e317",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Gathering room",
+        "Laundry"
+      ],
+      "floors": 1,
+      "doorways": 3,
+      "stair": null,
+      "footprint": {
+        "width": 8,
+        "depth": 5,
+        "height": 4.3
+      }
+    },
+    {
+      "id": "drawn-i-farmworker-homes-shared-lod1",
+      "concept": "drawn-i-farmworker-homes-shared",
+      "name": "Shared laundry and gathering room",
+      "lod": 1,
+      "file": "drawn-i-farmworker-homes-shared-lod1.glb",
+      "triangles": 144,
+      "drawCalls": 1,
+      "bytes": 24732,
+      "colliders": 8,
+      "doors": 3,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-k-accessory-energy-enclosure",
+      "concept": "drawn-k-accessory-energy-enclosure",
+      "name": "Battery and inverter enclosure (per cluster)",
+      "lod": 0,
+      "file": "drawn-k-accessory-energy-enclosure.glb",
+      "triangles": 248,
+      "drawCalls": 5,
+      "bytes": 41828,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Accessory energy. Built from the L59 drawings: 1 room, 18 m².",
+      "drawing": {
+        "id": "bm-program/k-accessory-energy/enclosure",
+        "revision": "L59",
+        "sha256": "201f16f211f324c5a0e4af82eb3adc8236d384707c38b149c80df3fd4fb2daf4",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Battery and inverter room"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 6,
+        "depth": 3,
+        "height": 3.7
+      }
+    },
+    {
+      "id": "drawn-k-accessory-energy-enclosure-lod1",
+      "concept": "drawn-k-accessory-energy-enclosure",
+      "name": "Battery and inverter enclosure (per cluster)",
+      "lod": 1,
+      "file": "drawn-k-accessory-energy-enclosure-lod1.glb",
+      "triangles": 96,
+      "drawCalls": 1,
+      "bytes": 16688,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-k-energy-hub",
+      "concept": "drawn-k-energy-hub",
+      "name": "Battery and microgrid hub",
+      "lod": 0,
+      "file": "drawn-k-energy-hub.glb",
+      "triangles": 812,
+      "drawCalls": 6,
+      "bytes": 126060,
+      "colliders": 15,
+      "doors": 5,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "Energy storage facility. Built from the L59 drawings: 3 rooms, 220 m².",
+      "drawing": {
+        "id": "bm-program/k-energy/hub",
+        "revision": "L59",
+        "sha256": "bbbc86a7ea9717e1a99ebcb4b5683baf21ba8ab6b3631a00a26872d10a71bffc",
+        "twinCandidates": [
+          {
+            "id": "b032",
+            "type": "battery",
+            "territory": "K"
+          },
+          {
+            "id": "b104",
+            "type": "battery",
+            "territory": "K"
+          },
+          {
+            "id": "b199",
+            "type": "battery",
+            "territory": "K"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Battery room",
+        "Switchgear and interconnection",
+        "Control and monitoring"
+      ],
+      "floors": 1,
+      "doorways": 5,
+      "stair": null,
+      "footprint": {
+        "width": 22,
+        "depth": 10,
+        "height": 4.7
+      }
+    },
+    {
+      "id": "drawn-k-energy-hub-lod1",
+      "concept": "drawn-k-energy-hub",
+      "name": "Battery and microgrid hub",
+      "lod": 1,
+      "file": "drawn-k-energy-hub-lod1.glb",
+      "triangles": 208,
+      "drawCalls": 1,
+      "bytes": 34716,
+      "colliders": 11,
+      "doors": 5,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-l-arrival-visitor",
+      "concept": "drawn-l-arrival-visitor",
+      "name": "Visitor centre and commons",
+      "lod": 0,
+      "file": "drawn-l-arrival-visitor.glb",
+      "triangles": 2168,
+      "drawCalls": 9,
+      "bytes": 327288,
+      "colliders": 27,
+      "doors": 8,
+      "rooms": 6,
+      "stairs": 0,
+      "idea": "Interpretive centre. Built from the L59 drawings: 6 rooms, 512 m².",
+      "drawing": {
+        "id": "bm-program/l-arrival/visitor",
+        "revision": "L59",
+        "sha256": "d4e63e8e08a34dd090915f7576ffda2d48aea5203a5f9901b2bd514c5940c1cb",
+        "twinCandidates": [
+          {
+            "id": "b105",
+            "type": "visitor",
+            "territory": "L"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Restrooms (accessible)",
+        "Staff and store",
+        "Refreshment counter and pantry",
+        "Welcome hall",
+        "Exhibition gallery",
+        "Learning room"
+      ],
+      "floors": 1,
+      "doorways": 8,
+      "stair": null,
+      "footprint": {
+        "width": 32,
+        "depth": 16,
+        "height": 7.9
+      }
+    },
+    {
+      "id": "drawn-l-arrival-visitor-lod1",
+      "concept": "drawn-l-arrival-visitor",
+      "name": "Visitor centre and commons",
+      "lod": 1,
+      "file": "drawn-l-arrival-visitor-lod1.glb",
+      "triangles": 258,
+      "drawCalls": 1,
+      "bytes": 44700,
+      "colliders": 15,
+      "doors": 8,
+      "rooms": 6,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-l-farm-stand-stand",
+      "concept": "drawn-l-farm-stand-stand",
+      "name": "Farm stand",
+      "lod": 0,
+      "file": "drawn-l-farm-stand-stand.glb",
+      "triangles": 788,
+      "drawCalls": 7,
+      "bytes": 122436,
+      "colliders": 10,
+      "doors": 3,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "Small agricultural sales. Built from the L59 drawings: 2 rooms, 33 m².",
+      "drawing": {
+        "id": "bm-program/l-farm-stand/stand",
+        "revision": "L59",
+        "sha256": "28bad0465bdcf6d46375800d9219eef35521a53a50dcd17834d53bd657dc5f31",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Sales room",
+        "Cold display and store"
+      ],
+      "floors": 1,
+      "doorways": 3,
+      "stair": null,
+      "footprint": {
+        "width": 7.5,
+        "depth": 4.4,
+        "height": 4.6
+      }
+    },
+    {
+      "id": "drawn-l-farm-stand-stand-lod1",
+      "concept": "drawn-l-farm-stand-stand",
+      "name": "Farm stand",
+      "lod": 1,
+      "file": "drawn-l-farm-stand-stand-lod1.glb",
+      "triangles": 146,
+      "drawCalls": 1,
+      "bytes": 24696,
+      "colliders": 8,
+      "doors": 3,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-l-trailhead-restroom",
+      "concept": "drawn-l-trailhead-restroom",
+      "name": "Trailhead restroom",
+      "lod": 0,
+      "file": "drawn-l-trailhead-restroom.glb",
+      "triangles": 432,
+      "drawCalls": 7,
+      "bytes": 71108,
+      "colliders": 9,
+      "doors": 2,
+      "rooms": 2,
+      "stairs": 0,
+      "idea": "Trailhead restroom. Built from the L59 drawings: 2 rooms, 14 m².",
+      "drawing": {
+        "id": "bm-program/l-trailhead/restroom",
+        "revision": "L59",
+        "sha256": "e532d669025679781f1a793afdc2b61b3ac835de19769c6204718120a75f61fe",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Restroom A (single-user, accessible)",
+        "Restroom B (single-user, accessible)"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 4.67,
+        "depth": 3,
+        "height": 4
+      }
+    },
+    {
+      "id": "drawn-l-trailhead-restroom-lod1",
+      "concept": "drawn-l-trailhead-restroom",
+      "name": "Trailhead restroom",
+      "lod": 1,
+      "file": "drawn-l-trailhead-restroom-lod1.glb",
+      "triangles": 142,
+      "drawCalls": 1,
+      "bytes": 24228,
+      "colliders": 8,
+      "doors": 2,
+      "rooms": 2,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-n-equestrian-arena",
+      "concept": "drawn-n-equestrian-arena",
+      "name": "Covered riding arena",
+      "lod": 0,
+      "file": "drawn-n-equestrian-arena.glb",
+      "triangles": 1606,
+      "drawCalls": 7,
+      "bytes": 242252,
+      "colliders": 20,
+      "doors": 7,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "Equestrian centre. Built from the L59 drawings: 4 rooms, 1920 m².",
+      "drawing": {
+        "id": "bm-program/n-equestrian/arena",
+        "revision": "L59",
+        "sha256": "a1de562c73a4cc3b4416e008f81762e462ea3373473fafb47491907d99fb1797",
+        "twinCandidates": [
+          {
+            "id": "b106",
+            "type": "arena",
+            "territory": "N"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Riding arena (covered)",
+        "Viewing gallery",
+        "Restrooms",
+        "Arena store"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "footprint": {
+        "width": 64,
+        "depth": 30,
+        "height": 11
+      }
+    },
+    {
+      "id": "drawn-n-equestrian-arena-lod1",
+      "concept": "drawn-n-equestrian-arena",
+      "name": "Covered riding arena",
+      "lod": 1,
+      "file": "drawn-n-equestrian-arena-lod1.glb",
+      "triangles": 216,
+      "drawCalls": 1,
+      "bytes": 36464,
+      "colliders": 12,
+      "doors": 7,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-n-private-stable-hay-barn",
+      "concept": "drawn-n-private-stable-hay-barn",
+      "name": "Hay barn (open sides)",
+      "lod": 0,
+      "file": "drawn-n-private-stable-hay-barn.glb",
+      "triangles": 236,
+      "drawCalls": 5,
+      "bytes": 40172,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Hay storage. Built from the L59 drawings: 1 room, 150 m².",
+      "drawing": {
+        "id": "bm-program/n-private-stable/hay-barn",
+        "revision": "L59",
+        "sha256": "fdcfaa14d92b7c42e1916532d9e7ca7d28077034b2729b584be2133af3ed3706",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Hay storage (open sides)"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 15,
+        "depth": 10,
+        "height": 7.4
+      }
+    },
+    {
+      "id": "drawn-n-private-stable-hay-barn-lod1",
+      "concept": "drawn-n-private-stable-hay-barn",
+      "name": "Hay barn (open sides)",
+      "lod": 1,
+      "file": "drawn-n-private-stable-hay-barn-lod1.glb",
+      "triangles": 96,
+      "drawCalls": 1,
+      "bytes": 16640,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-n-private-stable-stable",
+      "concept": "drawn-n-private-stable-stable",
+      "name": "Private stable",
+      "lod": 0,
+      "file": "drawn-n-private-stable-stable.glb",
+      "triangles": 2892,
+      "drawCalls": 7,
+      "bytes": 431848,
+      "colliders": 48,
+      "doors": 14,
+      "rooms": 11,
+      "stairs": 0,
+      "idea": "Private animal keeping. Built from the L59 drawings: 11 rooms, 260 m².",
+      "drawing": {
+        "id": "bm-program/n-private-stable/stable",
+        "revision": "L59",
+        "sha256": "c59b6eb63e747229470769ed1451ea140b0f31e97cf8fbe3ef3d5aee74436381",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Stall L1",
+        "Stall L2",
+        "Stall L3",
+        "Stall L4",
+        "Aisle",
+        "Stall R1",
+        "Stall R2",
+        "Stall R3",
+        "Stall R4",
+        "Grooming, wash-down and first-aid bay",
+        "Tack and feed room"
+      ],
+      "floors": 1,
+      "doorways": 14,
+      "stair": null,
+      "footprint": {
+        "width": 18.06,
+        "depth": 14.4,
+        "height": 7.5
+      }
+    },
+    {
+      "id": "drawn-n-private-stable-stable-lod1",
+      "concept": "drawn-n-private-stable-stable",
+      "name": "Private stable",
+      "lod": 1,
+      "file": "drawn-n-private-stable-stable-lod1.glb",
+      "triangles": 330,
+      "drawCalls": 1,
+      "bytes": 55900,
+      "colliders": 20,
+      "doors": 14,
+      "rooms": 11,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-o-water-boathouse",
+      "concept": "drawn-o-water-boathouse",
+      "name": "Swim and boathouse",
+      "lod": 0,
+      "file": "drawn-o-water-boathouse.glb",
+      "triangles": 960,
+      "drawCalls": 7,
+      "bytes": 148408,
+      "colliders": 15,
+      "doors": 5,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "Natural park recreation. Built from the L59 drawings: 3 rooms, 162 m².",
+      "drawing": {
+        "id": "bm-program/o-water/boathouse",
+        "revision": "L59",
+        "sha256": "5332cdab6b76c98c3bb56945b57d866c3cb0ec513ace1ae6fbffcb08523ec560",
+        "twinCandidates": [
+          {
+            "id": "b107",
+            "type": "boathouse",
+            "territory": "O"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Boat and paddle store",
+        "Changing (private cubicles)",
+        "Lifeguard and first aid"
+      ],
+      "floors": 1,
+      "doorways": 5,
+      "stair": null,
+      "footprint": {
+        "width": 18,
+        "depth": 9,
+        "height": 5.6
+      }
+    },
+    {
+      "id": "drawn-o-water-boathouse-lod1",
+      "concept": "drawn-o-water-boathouse",
+      "name": "Swim and boathouse",
+      "lod": 1,
+      "file": "drawn-o-water-boathouse-lod1.glb",
+      "triangles": 192,
+      "drawCalls": 1,
+      "bytes": 32496,
+      "colliders": 11,
+      "doors": 5,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-p-gardens-gh1",
+      "concept": "drawn-p-gardens-gh1",
+      "name": "Garden greenhouse 1",
+      "lod": 0,
+      "file": "drawn-p-gardens-gh1.glb",
+      "triangles": 1460,
+      "drawCalls": 6,
+      "bytes": 217808,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Botanic garden greenhouse. Built from the L59 drawings: 1 room, 270 m².",
+      "drawing": {
+        "id": "bm-program/p-gardens/gh1",
+        "revision": "L59",
+        "sha256": "69922974467abe6a3e501f05f6decc8f65a147c759d910d0b8a8ea1dc37e56f0",
+        "twinCandidates": [
+          {
+            "id": "b017",
+            "type": "greenhouse",
+            "territory": "H"
+          },
+          {
+            "id": "b018",
+            "type": "greenhouse",
+            "territory": "H"
+          },
+          {
+            "id": "b019",
+            "type": "greenhouse",
+            "territory": "H"
+          },
+          {
+            "id": "b108",
+            "type": "greenhouse",
+            "territory": "P"
+          },
+          {
+            "id": "b109",
+            "type": "greenhouse",
+            "territory": "P"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Garden greenhouse 1"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 30,
+        "depth": 9,
+        "height": 4.9
+      }
+    },
+    {
+      "id": "drawn-p-gardens-gh1-lod1",
+      "concept": "drawn-p-gardens-gh1",
+      "name": "Garden greenhouse 1",
+      "lod": 1,
+      "file": "drawn-p-gardens-gh1-lod1.glb",
+      "triangles": 156,
+      "drawCalls": 1,
+      "bytes": 25720,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-p-gardens-gh2",
+      "concept": "drawn-p-gardens-gh2",
+      "name": "Garden greenhouse 2",
+      "lod": 0,
+      "file": "drawn-p-gardens-gh2.glb",
+      "triangles": 1460,
+      "drawCalls": 6,
+      "bytes": 217808,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Botanic garden greenhouse. Built from the L59 drawings: 1 room, 270 m².",
+      "drawing": {
+        "id": "bm-program/p-gardens/gh2",
+        "revision": "L59",
+        "sha256": "31667843c73ff6ebe4ba4063fcc05ec81177e9f282614f895951c7e5e1c92dcd",
+        "twinCandidates": [
+          {
+            "id": "b017",
+            "type": "greenhouse",
+            "territory": "H"
+          },
+          {
+            "id": "b018",
+            "type": "greenhouse",
+            "territory": "H"
+          },
+          {
+            "id": "b019",
+            "type": "greenhouse",
+            "territory": "H"
+          },
+          {
+            "id": "b108",
+            "type": "greenhouse",
+            "territory": "P"
+          },
+          {
+            "id": "b109",
+            "type": "greenhouse",
+            "territory": "P"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Garden greenhouse 2"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 30,
+        "depth": 9,
+        "height": 4.9
+      }
+    },
+    {
+      "id": "drawn-p-gardens-gh2-lod1",
+      "concept": "drawn-p-gardens-gh2",
+      "name": "Garden greenhouse 2",
+      "lod": 1,
+      "file": "drawn-p-gardens-gh2-lod1.glb",
+      "triangles": 156,
+      "drawCalls": 1,
+      "bytes": 25720,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-p-gardens-pavilion",
+      "concept": "drawn-p-gardens-pavilion",
+      "name": "Garden pavilion",
+      "lod": 0,
+      "file": "drawn-p-gardens-pavilion.glb",
+      "triangles": 1946,
+      "drawCalls": 7,
+      "bytes": 295472,
+      "colliders": 18,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "Botanic garden. Built from the L59 drawings: 4 rooms, 308 m².",
+      "drawing": {
+        "id": "bm-program/p-gardens/pavilion",
+        "revision": "L59",
+        "sha256": "2b21c9483651d53a73c463a8f25e5d374d2f509106e4378c7e263ce0957648aa",
+        "twinCandidates": [
+          {
+            "id": "b077",
+            "type": "pavilion",
+            "territory": "D"
+          },
+          {
+            "id": "b078",
+            "type": "pavilion",
+            "territory": "D"
+          },
+          {
+            "id": "b079",
+            "type": "pavilion",
+            "territory": "D"
+          },
+          {
+            "id": "b110",
+            "type": "pavilion",
+            "territory": "P"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Garden room (classes and tea)",
+        "Potting and tool room",
+        "Restrooms (accessible)",
+        "Store"
+      ],
+      "floors": 1,
+      "doorways": 5,
+      "stair": null,
+      "footprint": {
+        "width": 22,
+        "depth": 14,
+        "height": 7
+      }
+    },
+    {
+      "id": "drawn-p-gardens-pavilion-lod1",
+      "concept": "drawn-p-gardens-pavilion",
+      "name": "Garden pavilion",
+      "lod": 1,
+      "file": "drawn-p-gardens-pavilion-lod1.glb",
+      "triangles": 194,
+      "drawCalls": 1,
+      "bytes": 37632,
+      "colliders": 11,
+      "doors": 5,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-q-research-shed",
+      "concept": "drawn-q-research-shed",
+      "name": "Research shed (prototype)",
+      "lod": 0,
+      "file": "drawn-q-research-shed.glb",
+      "triangles": 1772,
+      "drawCalls": 7,
+      "bytes": 265640,
+      "colliders": 14,
+      "doors": 4,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "Agricultural research structure (no laboratory occupancy). Built from the L59 drawings: 3 rooms, 200 m².",
+      "drawing": {
+        "id": "bm-program/q-research/shed",
+        "revision": "L59",
+        "sha256": "9648f1cc9cc0ef28315a85aada3d0c8a2de50bb37a0ccd755eb6b871080aa65f",
+        "twinCandidates": [
+          {
+            "id": "b111",
+            "type": "research",
+            "territory": "Q"
+          },
+          {
+            "id": "b112",
+            "type": "research",
+            "territory": "Q"
+          }
+        ]
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Sample prep and seed room",
+        "Tool and equipment store",
+        "Restroom (accessible)"
+      ],
+      "floors": 1,
+      "doorways": 4,
+      "stair": null,
+      "footprint": {
+        "width": 20,
+        "depth": 10,
+        "height": 6
+      }
+    },
+    {
+      "id": "drawn-q-research-shed-lod1",
+      "concept": "drawn-q-research-shed",
+      "name": "Research shed (prototype)",
+      "lod": 1,
+      "file": "drawn-q-research-shed-lod1.glb",
+      "triangles": 146,
+      "drawCalls": 1,
+      "bytes": 26096,
+      "colliders": 9,
+      "doors": 4,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "drawn-r-trails-and-stations-station",
+      "concept": "drawn-r-trails-and-stations-station",
+      "name": "Meditation station (one of five)",
+      "lod": 0,
+      "file": "drawn-r-trails-and-stations-station.glb",
+      "triangles": 316,
+      "drawCalls": 5,
+      "bytes": 52168,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "Natural park shelter. Built from the L59 drawings: 1 room, 9 m².",
+      "drawing": {
+        "id": "bm-program/r-trails-and-stations/station",
+        "revision": "L59",
+        "sha256": "1a8a856d2efa6246cea14f54dfdd01f8f5e2bad03f8fbb11f0e6f7ac104aa704",
+        "twinCandidates": []
+      },
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        }
+      ],
+      "roomNames": [
+        "Station platform (open)"
+      ],
+      "floors": 1,
+      "doorways": 2,
+      "stair": null,
+      "footprint": {
+        "width": 3,
+        "depth": 3,
+        "height": 3.9
+      }
+    },
+    {
+      "id": "drawn-r-trails-and-stations-station-lod1",
+      "concept": "drawn-r-trails-and-stations-station",
+      "name": "Meditation station (one of five)",
+      "lod": 1,
+      "file": "drawn-r-trails-and-stations-station-lod1.glb",
+      "triangles": 114,
+      "drawCalls": 1,
+      "bytes": 19684,
+      "colliders": 6,
+      "doors": 2,
+      "rooms": 1,
+      "stairs": 0
+    }
+  ]
+}

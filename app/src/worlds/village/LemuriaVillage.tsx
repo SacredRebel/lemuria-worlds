@@ -44,6 +44,7 @@ export default function LemuriaVillage() {
         <p className="mt-3 inline-block rounded-full border border-[#eacc88]/50 px-3 py-1 text-xs text-[#eacc88]">{CONCEPT_NOTE} The phases are the twin's scenario phases; the shop row would need a rezone.</p>
         <nav aria-label="Journey" className="mt-4 flex flex-wrap gap-2" data-testid="village-journey">
           <Link className={link} to="/worlds/black-mountain">Black Mountain twin</Link>
+          <Link className={link} to="/worlds/drawn">Drawn buildings</Link>
           <Link className={link} to="/worlds/residences">Founders Collection</Link>
           <Link className={link} to="/sanctuary">Sanctuary</Link>
           <Link className={link} to="/worlds">Seven worlds</Link>

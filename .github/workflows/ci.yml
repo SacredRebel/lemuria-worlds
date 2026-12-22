@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
-    branches: [main, 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality']
+    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,8 +51,24 @@ jobs:
       # V29: all ten residences chosen, entered and toured room by room (stairs included) in the real renderer.
       - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
         run: npm run check:residences
-      # L60-07: map building -> Worlds arrival -> walk-in -> reload -> way back, desktop + 390 px (map side stubbed here).
+      # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
+      - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
+        run: node scripts/drawn-check.mjs
+      # L60-07: map building -> Worlds arrival -> walk-in -> reload -> way back, desktop + 390 px.
+      # L63: both sides are real. The map is the public Spatial repository at the reviewed head of its PR 15; move
+      # the pin to that repository's main once Paul merges it.
+      - uses: actions/checkout@v4
+        with:
+          repository: SacredRebel/black-mountain-spatial
+          ref: 73364ad6f617fef62a9f04e8c42887c2f7fd4384
+          path: spatial
+          persist-credentials: false
+      - name: The map's own pinned three.js (the app uses a newer one)
+        run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/twin-three" three@0.170.0
       - name: Twin transitions (map to building to map, desktop + 390 px)
+        env:
+          TWIN_DIR: ${{ github.workspace }}/spatial
+          THREE_DIR: ${{ runner.temp }}/twin-three/node_modules/three
         run: node scripts/twin-transition-check.mjs
       # L61-07: Start Game -> destination -> world -> movement -> compass/map -> first activity -> saved -> resume.
       - name: Start Game first-time journey (desktop + 390 px)

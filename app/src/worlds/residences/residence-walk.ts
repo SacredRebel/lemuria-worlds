@@ -140,7 +140,10 @@ export function stepResidence(w: ResidenceWorld, s: WalkState, input: MoveInput,
 export type Leg = {level: number; points: Point[]};
 /** Route grid: 0.25 m, so a 1.1 m stair between rails (a 0.4 m band for the body's centre) always holds a cell line. */
 export const ROUTE_CELL = 0.25;
-const plan = (m: SanctuaryManifest, a: Point, b: Point) => planPath(m, a, b, ROUTE_CELL, 200000);
+/** A drawn 0.915 m door leaves the body's centre a 0.155 m band, which a 0.25 m grid can miss. So when the usual grid
+ * finds no way, look once more on a grid finer than that band. Routes the usual grid finds are unchanged. */
+export const FINE_CELL = 0.125;
+const plan = (m: SanctuaryManifest, a: Point, b: Point) => { const usual = planPath(m, a, b, ROUTE_CELL, 200000); return usual.length ? usual : planPath(m, a, b, FINE_CELL, 200000); };
 /** A guided route as legs on one floor each; between floors it climbs or descends the stair. */
 export function planRoute(w: ResidenceWorld, from: Place, to: Place): Leg[] | null {
   if (from.level === to.level) { const pts = plan(w.routeFloors[from.level], from.p, to.p); return pts.length ? [{level: from.level, points: pts}] : null; }
