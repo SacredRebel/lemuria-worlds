@@ -45,7 +45,7 @@ export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plo
 export function whereIs(where:string|null,world:EarthWorld,at:P,areas:readonly string[],channels:Channels):{x:number;z:number;label:string}|null{
  if(!where)return null;
  const b=world.buildings.find(q=>q.id===where);
- if(b){const p=toWorld({x:0,z:b.d/2+4},b);return{...p,label:{'village-01-farm-stand':'Farm Stand','village-02-visitor-centre':'Visitor Centre','village-03-shop-row':'Shop Row'}[b.model]??'Building'}}
+ if(b){const p=toWorld({x:0,z:b.d/2+4},b);return{...p,label:b.name}}
  if(where==='garden')return{x:world.grounds.garden.x,z:world.grounds.garden.z,label:'Garden'};
  if(where==='sanctuary')return{x:world.grounds.sanctuary.x,z:world.grounds.sanctuary.z,label:'Your sanctuary'};
  if(where==='channel'){const c=channels.nearest(at.x,at.z);return Number.isFinite(c.d)?{x:c.x,z:c.z,label:'Drainage line'}:null}

@@ -31,7 +31,8 @@ import {ACCENTS,centre,cleanName,GROUNDS,piece,PIECES,place,remove,type Item,typ
 import {exportEarth,freshEarth,importEarth,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
 import {loadGround,type Ground} from './terrain';
-import {GardenView,Goal,Markers,PeerView,PlotView,SharedBeds,Sky,Village} from './Things';
+import {GardenView,Goal,Markers,PeerView,PlotView,SharedBeds,Sky} from './Things';
+import {Village} from './Buildings';
 import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,type House} from './world-walk';
 import './living-earth.css';

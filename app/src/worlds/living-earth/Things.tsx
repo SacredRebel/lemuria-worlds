@@ -1,6 +1,6 @@
 // Buildings, garden, sanctuary, markers, sky and other players of Living Earth. Everything here is drawn from code or
 // from the village models that npm run assets generates; nothing is a photograph of the land.
-import {Component,Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
+import {Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
 import {BackSide,Color,DirectionalLight,Fog,Mesh,ShaderMaterial,Vector3,type Group,type Material} from 'three';
@@ -13,26 +13,7 @@ import {ACCENTS,centre,GROUNDS,SIDE,type Item,type Plot} from './plot';
 import {sharedSpots} from './interact';
 import type {Placed,Spot,Area,Ground} from './terrain';
 import {toLocal} from './terrain';
-import {placeHouse,type House,type Walker} from './world-walk';
 import type {Peer,SharedBed} from './coop';
-
-const villageRoot='/worlds/village/';
-type Loaded={scene:Group;parser:{json:Parameters<typeof readInteraction>[0]}};
-class Quiet extends Component<{children:ReactNode;onFail:()=>void},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}componentDidCatch(){this.props.onFail()}render(){return this.state.failed?null:this.props.children}}
-
-/** One village building on its recorded spot: full model near, the light one far, moving doors for the one in use. */
-function Building({at,where,walker,onReady,shadow}:{at:Placed;where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;shadow:boolean}){
- const near=useGLTF(villageRoot+at.model+'.glb') as unknown as Loaded,far=useGLTF(villageRoot+at.model+'-lod1.glb') as unknown as Loaded;
- const ix=useMemo(()=>readInteraction(near.parser.json),[near]),a=useMemo(()=>near.scene.clone(true),[near]),b=useMemo(()=>far.scene.clone(true),[far]),doors=useRef<Group>(null),nearest=useRef(false);
- useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix))},[ix,at,onReady]);
- useEffect(()=>{a.traverse(o=>{if(o instanceof Mesh){const glass=(o.material as Material).name==='glass';o.castShadow=shadow&&!glass;o.receiveShadow=shadow}})},[a,shadow]);
- useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);a.visible=d<120;b.visible=!a.visible;nearest.current=d<45;if(doors.current)doors.current.visible=nearest.current});
- const traveller=()=>{const w=walker();if(w.inside?.house===at.id)return{level:w.inside.walk.level,...w.inside.walk.loco.position};return{level:0,...toLocal(w.body,at)}};
- return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}><primitive object={a} dispose={null}/><primitive object={b} dispose={null}/>{ix&&<group ref={doors}><PlaceDoors ix={ix} traveller={traveller}/></group>}</group>;
-}
-export function Village(p:{buildings:readonly Placed[];where:()=>{x:number;z:number};walker:()=>Walker;onReady:(h:House)=>void;onFail:()=>void;shadow:boolean}){
- return<>{p.buildings.map(at=><Quiet key={at.id} onFail={p.onFail}><Suspense fallback={null}><Building at={at} where={p.where} walker={p.walker} onReady={p.onReady} shadow={p.shadow}/></Suspense></Quiet>)}</>;
-}
 
 const wood='#8a6744',dark='#5b4430';
 function Box({at,size,colour,turn=0}:{at:[number,number,number];size:[number,number,number];colour:string;turn?:number}){return<mesh position={at} rotation={[0,turn,0]} castShadow receiveShadow><boxGeometry args={size}/><meshLambertMaterial color={colour}/></mesh>}

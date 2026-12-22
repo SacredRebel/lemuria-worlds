@@ -1,15 +1,23 @@
 // The real ground of the Black Mountain proposal, streamed in tiles around the player. Heights come from the pinned
 // geographic pack (scripts/assets/build-living-earth.mjs): metres, x east, z south, y up, from a local origin.
 // Pure data and maths: no React, no three.js.
-export type Placed={id:string;model:string;x:number;z:number;yaw:number;w:number;d:number;pad:number};
+/** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
+export const FOLDERS=['village','residences','sacred','drawn'] as const;
+export type Folder=typeof FOLDERS[number];
+/** `recorded`: the model's generator records this map building. `concept`: our own labelled placement on a box or site
+ * the map shows. It is not approved, surveyed or permitted. */
+export type Basis='recorded'|'concept';
+export type Placed={id:string;model:string;name:string;folder:Folder;district:string;basis:Basis;x:number;z:number;yaw:number;w:number;d:number;pad:number;blend?:number};
+export const modelUrl=(b:Pick<Placed,'folder'|'model'>,far=false)=>'/worlds/'+b.folder+'/'+b.model+(far?'-lod1':'')+'.glb';
 export type Area={id:string;name:string;type:string;x:number;z:number};
 export type Spot={x:number;z:number;r:number;pad:number};
 export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:string;
  grid:{cols:number;rows:number;cell:number;x0:number;z0:number;low:number;range:number};
  tile:{cells:number;cols:number;rows:number};overview:{step:number;cols:number;rows:number};
- buildings:Placed[];areas:Area[];channels:number[][];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
+ buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];areas:Area[];channels:number[][];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
-export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number};
+export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
+ /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};
 
 export const earthRoot='/worlds/living-earth/';
 const finite=(...v:unknown[])=>v.every(n=>typeof n==='number'&&Number.isFinite(n));
@@ -19,7 +27,7 @@ export function readWorld(v:unknown):EarthWorld{
  const w=v as EarthWorld;
  if(!w||typeof w!=='object'||w.schema!=='lemuria.living-earth.v1'||!w.grid||!w.tile||!w.overview||!w.grounds||
   !finite(w.grid.cols,w.grid.rows,w.grid.cell,w.grid.x0,w.grid.z0,w.grid.low,w.grid.range,w.tile.cells,w.tile.cols,w.tile.rows,w.overview.step,w.overview.cols,w.overview.rows)||
-  !Array.isArray(w.buildings)||!w.buildings.length||!Array.isArray(w.areas)||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
+  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
  return w;
 }
 /** Local coordinates of a world point in a frame turned by `yaw` (three.js rotation.y), and back. */
@@ -27,23 +35,38 @@ export function toLocal(p:{x:number;z:number},o:{x:number;z:number;yaw:number}){
 export function toWorld(p:{x:number;z:number},o:{x:number;z:number;yaw:number}){const c=Math.cos(o.yaw),s=Math.sin(o.yaw);return{x:o.x+c*p.x+s*p.z,z:o.z-s*p.x+c*p.z}}
 
 export function padWeight(p:Pad,x:number,z:number){
- const q=toLocal({x,z},p),out=Math.hypot(Math.max(0,Math.abs(q.x)-p.hx),Math.max(0,Math.abs(q.z)-p.hz));
+ const dx=x-p.x,dz=z-p.z;if(p.reach!==undefined&&(dx>p.reach||dx<-p.reach||dz>p.reach||dz<-p.reach))return 0;
+ const c=p.c??Math.cos(p.yaw),s=p.s??Math.sin(p.yaw),out=Math.hypot(Math.max(0,Math.abs(c*dx-s*dz)-p.hx),Math.max(0,Math.abs(s*dx+c*dz)-p.hz));
  if(out<=0)return 1;if(out>=p.blend)return 0;
  const t=1-out/p.blend;return t*t*(3-2*t);
 }
+/** Furthest a pad may change the ground from its middle; wider ground is laid as several pads side by side. */
+export const PAD_REACH=36;
+const FINE=3.6;
 /** Level ground for every walk-in building and for the two practice grounds. */
 export function padsFor(w:EarthWorld):Pad[]{
- return[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad,blend:6})),
+ const all:Pad[]=[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad,blend:b.blend??6})),
   ...[w.grounds.garden,w.grounds.sanctuary].map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7}))];
+ return all.flatMap(p=>{
+  // Same height and no gap, so the parts meet as one level floor.
+  const rim=p.blend+FINE;let nx=1,nz=1;while(Math.hypot(p.hx/nx+rim,p.hz/nz+rim)>PAD_REACH&&nx*nz<16)if(p.hx/nx>=p.hz/nz)nx++;else nz++;
+  const hx=p.hx/nx,hz=p.hz/nz,c=Math.cos(p.yaw),s=Math.sin(p.yaw),out:Pad[]=[];
+  for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const m=nx*nz===1?p:toWorld({x:(2*i+1-nx)*hx,z:(2*k+1-nz)*hz},p);out.push({...p,x:m.x,z:m.z,hx,hz,c,s,reach:Math.hypot(hx,hz)+p.blend+5})}
+  return out;
+ });
 }
+const PAD_CELL=32;
 
 export class Ground{
  readonly pads:Pad[];
  private tiles=new Map<string,Uint16Array>();
+ private byCell=new Map<string,Pad[]>();
  constructor(readonly world:EarthWorld,private overview:Uint16Array){
   const o=world.overview;if(overview.length!==o.cols*o.rows)throw Error('The land overview is incomplete.');
   this.pads=padsFor(world);
+  for(const p of this.pads){const r=p.reach!;for(let i=Math.floor((p.x-r)/PAD_CELL);i<=Math.floor((p.x+r)/PAD_CELL);i++)for(let k=Math.floor((p.z-r)/PAD_CELL);k<=Math.floor((p.z+r)/PAD_CELL);k++){const key=i+','+k,at=this.byCell.get(key);if(at)at.push(p);else this.byCell.set(key,[p])}}
  }
+ private padsAt(x:number,z:number){return this.byCell.get(Math.floor(x/PAD_CELL)+','+Math.floor(z/PAD_CELL))}
  key(x:number,z:number){const{grid:g,tile:t}=this.world,s=g.cell*t.cells;return Math.floor((x-g.x0)/s)+'-'+Math.floor((z-g.z0)/s)}
  has(key:string){return this.tiles.has(key)}
  get loaded(){return this.tiles.size}
@@ -71,14 +94,14 @@ export class Ground{
  }
  /** The ground the player stands on: recorded height, levelled where a building or practice ground sits. */
  height(x:number,z:number){
-  const h=this.natural(x,z);let top=0,sum=0,mix=0;
-  for(const p of this.pads){if(Math.abs(p.x-x)>45||Math.abs(p.z-z)>45)continue;const w=padWeight(p,x,z);if(w>0){top=Math.max(top,w);sum+=w;mix+=w*p.y}}
+  const h=this.natural(x,z),near=this.padsAt(x,z);if(!near)return h;let top=0,sum=0,mix=0;
+  for(const p of near){const w=padWeight(p,x,z);if(w>0){top=Math.max(top,w);sum+=w;mix+=w*p.y}}
   return top>0?h*(1-top)+mix/sum*top:h;
  }
  /** Uphill gradient (rise over run along x and z). */
  slope(x:number,z:number,d=.8){return{x:(this.height(x+d,z)-this.height(x-d,z))/(2*d),z:(this.height(x,z+d)-this.height(x,z-d))/(2*d)}}
  /** A 5 m cell that a pad reshapes is drawn at 1 m instead. */
- fine(cx:number,cz:number){return this.pads.some(p=>{const q=toLocal({x:cx,z:cz},p);return Math.hypot(Math.max(0,Math.abs(q.x)-p.hx),Math.max(0,Math.abs(q.z)-p.hz))<p.blend+3.6})}
+ fine(cx:number,cz:number){return(this.padsAt(cx,cz)??[]).some(p=>{const q=toLocal({x:cx,z:cz},p);return Math.hypot(Math.max(0,Math.abs(q.x)-p.hx),Math.max(0,Math.abs(q.z)-p.hz))<p.blend+FINE})}
 }
 
 /** Detailed tiles to keep around a point, nearest first. */
