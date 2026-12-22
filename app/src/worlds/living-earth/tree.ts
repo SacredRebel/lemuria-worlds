@@ -48,8 +48,10 @@ export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
  // Leaves. Each spray hangs off a twig and faces out and up; those deep in the crown are dark, those on the rim catch the sky.
  const sprays=rich?h.sprays:h.sprays*2,size=h.card*(rich?1:1.25),C=h.crown;
  const low=Math.min(...tips.map(t=>t.at[1])),high=Math.max(...tips.map(t=>t.at[1]));let cx=0,cz=0;for(const t of tips){cx+=t.at[0]/tips.length;cz+=t.at[2]/tips.length}
+ // Deer and people keep the lowest leaves off: nothing hangs below the first fork.
+ const least=h.trunk*1.05+size*1.75,headroom=(c:V):V=>[c[0],Math.max(least,c[1]),c[2]];
  for(const t of tips)for(let i=0;i<sprays;i++){
-  const o:V=[roll()-.5,roll()-.42,roll()-.5],c=add(t.at,o,size*(rich?1.7:2.3)),rim:V=unit([(c[0]-cx)/C.rx,(c[1]-C.y+C.ry*.35)/C.ry,(c[2]-cz)/C.rx]),depth=Math.min(1,Math.hypot((c[0]-cx)/C.rx,(c[1]-C.y)/C.ry,(c[2]-cz)/C.rx));
+  const o:V=[roll()-.5,roll()-.42,roll()-.5],c=headroom(add(t.at,o,size*(rich?1.7:2.3))),rim:V=unit([(c[0]-cx)/C.rx,(c[1]-C.y+C.ry*.35)/C.ry,(c[2]-cz)/C.rx]),depth=Math.min(1,Math.hypot((c[0]-cx)/C.rx,(c[1]-C.y)/C.ry,(c[2]-cz)/C.rx));
   const face=unit(add(add(rim,t.dir,.35),[roll()-.5,roll()-.4,roll()-.5],2.1)),u=unit(cross(face,[roll()-.5,.35,roll()-.5])),v=cross(face,u),w=size*(.74+.5*roll());
   const light=Math.min(1,Math.max(0,.1+.5*depth*depth+.34*(c[1]-low)/(high-low||1)+(roll()-.5)*.34)),col=mix(h.leaf[0],h.leaf[1],light),warm=(roll()-.5)*.14,tint:V=[col[0]*(1+warm),col[1],col[2]*(1-warm)];
   // Lit as a soft mass with some face of its own, so a crown reads round and still glitters.
@@ -60,7 +62,7 @@ export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
 
 export const LEAVES=256;
 /** A spray of leaves on its twigs, as grey-and-alpha pixels. Oaks: many small stiff ovals. Sycamores: broad five-pointed hands. */
-export function leafPixels(kind:Kind):Uint8Array{
+export function leafPixels(kind:Kind){
  const S=LEAVES,d=new Uint8Array(S*S*4);for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=175;
  const dot=(x:number,y:number,v:number)=>{if(x<0||y<0||x>=S||y>=S)return;const i=(y*S+x)*4,t=Math.max(0,Math.min(255,v*255));d[i]=d[i+1]=d[i+2]=t;d[i+3]=255};
  const twig=(x0:number,y0:number,x1:number,y1:number,w:number)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*2);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)dot(Math.round(x+a),Math.round(y+b),.3)}};
