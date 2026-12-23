@@ -59,7 +59,7 @@ function once(land:Land,houses:readonly House[],w:Walker,m:Move,dt:number):Walke
  }
  // A building that is only being fetched again (a new picture setting) keeps its guest standing still until it is back.
  const h=houses.find(q=>q.at.id===i.house);if(!h)return shut.has(i.house)?w:{body:w.body,inside:null};
- const pace=m.crouch?.6:1,turn=toLocal({x:m.x*pace,z:m.z*pace},{x:0,z:0,yaw:h.at.yaw});
+ const pace=m.crouch||m.walk?.6:1,turn=toLocal({x:m.x*pace,z:m.z*pace},{x:0,z:0,yaw:h.at.yaw});
  const walk=stepResidence(h.world,i.walk,{x:turn.x,z:turn.z,run:m.sprint&&!m.crouch},dt),p=walk.loco.position;
  const floor=h.at.pad+heightAt(h.ix,walk.level,p),at=toWorld(p,h.at),v=toWorld(walk.loco.velocity,{x:0,z:0,yaw:h.at.yaw});
  // A smaller hop indoors, so heads stay under the ceiling.
