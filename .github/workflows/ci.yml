@@ -66,10 +66,14 @@ jobs:
       - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
         if: matrix.part == 'homes'
         run: npm run check:residences
+      # L66: the resort buildings, in this part so the tour runs even while the Living Earth step in 'land' is failing.
+      - name: Resort acceptance (entered and toured, desktop + 390 px)
+        if: matrix.part == 'homes'
+        run: node scripts/drawn-check.mjs --resort
       # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
       - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
         if: matrix.part == 'land'
-        run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --estates && node scripts/drawn-check.mjs --resort
+        run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --estates
       # L63: a signed-in journey reaches the account and resumes on a second device (contract stand-in; Playground tests the database).
       - name: Account saves (computer to phone, account switch, saves not installed)
         if: matrix.part == 'journeys'
