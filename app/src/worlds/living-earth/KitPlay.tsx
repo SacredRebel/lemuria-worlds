@@ -3,6 +3,7 @@
 // walking views, and the motion kit's mocap clips move the body. Mark's world, houses, saves and inputs are untouched:
 // keys, touch stick and gamepad still go through Sim, and indoors his residence walk (doors, stairs, floors) still runs.
 // Outdoors on slow frames Mark's land walk moves the body too (kit/steady.ts), because ecctrl needs a real frame rate.
+// So it does in the lake (water.ts): the physics ground is the lake bed, and people wade, slow down and float.
 // Loaded lazily; Play.tsx (the home-made walker) stands in while this loads or if physics cannot start.
 import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
@@ -22,6 +23,7 @@ import {useFilmHook} from './film-hook';
 import {readPad,RIM,type Action} from './input';
 import {gaitOf,pose,type Body,type Gait,type Land,type Move,type Solid} from './movement';
 import {toLocal,type Ground} from './terrain';
+import {depthAt,footing,footingSlope,overWater,wading} from './water';
 import {back,boom,easeBoom,flyover,holdFree,type View} from './view';
 import {enter,placeWalker,roomOf,stepWalker,type House} from './world-walk';
 import type {Report,Shown,Sim,Tuning} from './Play';
@@ -70,12 +72,12 @@ function Patch({ground,solids,at,rev}:{ground:Ground;solids:(x:number,z:number)=
 /** An invisible copy of the patch for the camera to bump into (camera-controls tests against meshes, not physics). */
 function useCameraGround(ground:Ground,at:{x:number;z:number},rev:number){
  return useMemo(()=>{const g=new PlaneGeometry(PATCH,PATCH,PATCH/4,PATCH/4);g.rotateX(-Math.PI/2);const p=g.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,ground.height(at.x+p.getX(i),at.z+p.getZ(i))+.3);g.computeBoundingSphere();
+  for(let i=0;i<p.count;i++)p.setY(i,overWater(ground,at.x+p.getX(i),at.z+p.getZ(i))+.3);g.computeBoundingSphere();
   const m=new Mesh(g,new MeshBasicMaterial({visible:false}));m.position.set(at.x,0,at.z);m.updateMatrixWorld();return m},[ground,at.x,at.z,rev]);// eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
- const land=useMemo<Land>(()=>({height:(x,z)=>ground.height(x,z),slope:(x,z)=>ground.slope(x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
+ const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
  const solidsAt=useMemo(()=>(x:number,z:number)=>solids.current(x,z),[solids]);
  const snap=(v:number)=>Math.round(v/STEP)*STEP,start=sim.current.walker.body;
  const [at,setAt]=useState({x:snap(start.x),z:snap(start.z)}),[pace,setPace]=useState<keyof typeof PACE>('jog'),[carried,setCarried]=useState(true);
@@ -85,7 +87,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0);
  // `kinematic`: the capsule is a kinematic body that Mark's walk carries along (indoors, or on slow frames); else physics moves it.
  const shown=useRef<Shown>('third');// the view drawn now, read by Fade
- const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false);
+ const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false),wet=useRef(false);
  const [,wake]=useState(0);
  const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
  const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState;
@@ -124,6 +126,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
   }
   s.look.x=s.look.y=0;
+  // Water slows everybody: no running in it, and out of depth no jumping or ducking either (the same rule as Play.tsx).
+  const here=s.walker.inside||!s.walker.body.grounded?'dry':wading(depthAt(ground,s.walker.body.x,s.walker.body.z));if(here!=='dry'){sprint=false;slow=true}if(here==='swim'){s.crouch=false;s.jump=false}
   const film=t.view==='free'||t.view==='flyover',moving=!film&&!paused&&s.arrived&&(mx||mz),dir=relative(mx,mz,s.yaw);
   const want:keyof typeof PACE=s.crouch?'crouch':slow?'walk':'jog';if(want!==pace)setPace(want);
   // ecctrl turns the joystick angle into a heading: heading = angle − π/2, and a heading θ walks along (sin θ, cos θ).
@@ -142,8 +146,10 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const m:Move=mv.current;
   if(s.goto){if(ground.ready(s.goto.x,s.goto.z)){s.walker=placeWalker(land,houses.current,s.goto.x,s.goto.z,s.goto.yaw);s.goto=null;s.arrived=true;const b=s.walker.body,inside=Boolean(s.walker.inside);const carry=inside||!steady.current!.fast;kinematic.current=carry;r.setBodyType(carry?2:0,true);setCarried(carry);r.setTranslation({x:b.x,y:b.y+FEET+.05,z:b.z},true);r.setLinvel({x:0,y:0,z:0},true);setAt({x:snap(b.x),z:snap(b.z)})}else s.arrived=false}
   const was=s.walker.body,fast=steady.current!.frame(raw,was.grounded);let b:Body;
-  if(s.walker.inside||!fast){
-   // Indoors, and outdoors on slow frames: Mark's walk moves the body; the capsule is carried along as a kinematic body.
+  // In the lake too, until the water is well below the knee again (a gap between the two depths, so the shore never flickers).
+  const depth=s.walker.inside?0:depthAt(ground,was.x,was.z);wet.current=wet.current?depth>.12:wading(depth)!=='dry';
+  if(s.walker.inside||!fast||wet.current){
+   // Indoors, in the water, and outdoors on slow frames: Mark's walk moves the body; the capsule is carried along as a kinematic body.
    if(!kinematic.current){kinematic.current=true;r.setBodyType(2,true);setCarried(true)}
    s.walker=stepWalker(land,houses.current,s.walker,{...m,jump:m.jump},s.arrived&&!paused?dt:0);b=s.walker.body;
    r.setNextKinematicTranslation({x:b.x,y:b.y+FEET,z:b.z});
@@ -207,7 +213,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
     const pivot={x:head.x+Math.cos(yaw)*side,y:head.y,z:head.z-Math.sin(yaw)*side};
     // Indoors and out, the boom stops short of the ground, walls and every building (camera-controls only sees the ground).
     // The drone looks down from high above any roof; only camera-controls' ground check applies to it outdoors.
-    const clear=view==='drone'&&!s.walker.inside?dist:boom(pivot,back(yaw,polar-Math.PI/2),dist,(x,z)=>ground.height(x,z),houses.current,s.walker.inside);
+    const clear=view==='drone'&&!s.walker.inside?dist:boom(pivot,back(yaw,polar-Math.PI/2),dist,(x,z)=>overWater(ground,x,z),houses.current,s.walker.inside);
     boomLen.current=Math.max(.35,easeBoom(boomLen.current,clear,dt));
     c.minDistance=.3;c.maxDistance=rig.max;c.moveTo(pivot.x,pivot.y,pivot.z,false);c.rotateTo(yaw,polar,true);c.dollyTo(boomLen.current,clear>=dist-.01);
    }
@@ -221,13 +227,13 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
     // Land, grass, building detail and sun shadows gather where the camera looks, not where it stands.
     const d=Math.hypot(q.look.x-q.eye.x,q.look.y-q.eye.y,q.look.z-q.eye.z),along=(k:number)=>({x:q.eye.x+(q.look.x-q.eye.x)/d*k,y:q.eye.y+(q.look.y-q.eye.y)/d*k,z:q.eye.z+(q.look.z-q.eye.z)/d*k});let k=4;while(k<90&&along(k).y>ground.height(along(k).x,along(k).z)+1)k+=4;const g=along(Math.min(k,d>8?d:k));s.focus={x:g.x,y:ground.height(g.x,g.z),z:g.z};
     if(cam.isPerspectiveCamera&&cam.fov!==q.fov){cam.fov=q.fov;cam.updateProjectionMatrix()}fov=q.fov;
-   }else if(view==='flyover'){if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>ground.height(x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52}
+   }else if(view==='flyover'){if(!paused&&!t.reduced)s.fly+=dt;const f=flyover(tour,s.fly,(x,z)=>overWater(ground,x,z));camera.position.set(f.eye.x,f.eye.y,f.eye.z);camera.lookAt(f.look.x,f.look.y,f.look.z);fov=52}
    else if(view==='free'){const fr=s.free??{x:camera.position.x,y:camera.position.y,z:camera.position.z},k=(m.sprint?16:6)*dt;
-    s.free=holdFree({x:fr.x+mv.current.x*k,y:fr.y+(Number(s.held.has('jump'))-Number(s.held.has('crouch')))*k*.7,z:fr.z+mv.current.z*k},{x:b.x,y:b.y,z:b.z},(x,z)=>ground.height(x,z));
+    s.free=holdFree({x:fr.x+mv.current.x*k,y:fr.y+(Number(s.held.has('jump'))-Number(s.held.has('crouch')))*k*.7,z:fr.z+mv.current.z*k},{x:b.x,y:b.y,z:b.z},(x,z)=>overWater(ground,x,z));
     camera.position.set(s.free.x,s.free.y,s.free.z);const lk=back(s.yaw,s.pitch);camera.lookAt(s.free.x-lk.x,s.free.y-lk.y,s.free.z-lk.z);fov=s.lens??50}
    else{ // cinematic: Mark's slow drifting boom
     if(!t.reduced)drift.current+=dt;const yaw=s.yaw+Math.sin(drift.current*.16)*.55,pitch=Math.max(-.5,Math.min(.18,s.pitch*.6+.02)),d=back(yaw,pitch),pivot={x:b.x,y:b.y+1.15-low,z:b.z};
-    boomLen.current=Math.max(.35,easeBoom(boomLen.current,boom(pivot,d,8.5,(x,z)=>ground.height(x,z),houses.current,s.walker.inside),dt));
+    boomLen.current=Math.max(.35,easeBoom(boomLen.current,boom(pivot,d,8.5,(x,z)=>overWater(ground,x,z),houses.current,s.walker.inside),dt));
     camera.position.set(pivot.x+d.x*boomLen.current,pivot.y+d.y*boomLen.current,pivot.z+d.z*boomLen.current);camera.lookAt(pivot.x,pivot.y,pivot.z);fov=40}
   }
   // FOV kick on sprint (62 → 70), eased in and out by the damp below.
@@ -238,7 +244,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   camera.getWorldDirection(ahead.current);const e=camera.position,h=ahead.current;s.pose={eye:{x:e.x,y:e.y,z:e.z},look:{x:e.x+h.x*20,y:e.y+h.y*20,z:e.z+h.z*20},fov:cam.fov};
   since.current+=raw;if(since.current<.1)return;since.current=0;
   if(ground.loaded!==tiles.current){tiles.current=ground.loaded;setRev(v=>v+1)}
-  const g=place?{x:0,z:0}:ground.slope(b.x,b.z);
+  const g=place?{x:0,z:0}:footingSlope(ground,b.x,b.z);
   const rep:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait as Gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown:view,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,carried:kinematic.current,inside:Boolean(s.walker.inside),canJump:Boolean((r?.userData as {canJump?:boolean}|undefined)?.canJump),bodyY:r?.translation().y,groundY:land.height(b.x,b.z)};onReport(rep);
  },-1.5);

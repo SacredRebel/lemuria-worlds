@@ -83,6 +83,11 @@ async function observeAvatar(page, model, timeout = 60000) {
   return canvas;
 }
 // Explicitly select the legacy linen fixture for linen-specific parity and gameplay checks.
+/** A new game opens in Living Earth by default. The portal journey is in the Sanctuary, so it is chosen here as a player would. */
+async function chooseSanctuary(page) {
+  await page.getByText('Choose another place').click();
+  await page.getByRole('radio', {name: /Central Lemurian Sanctuary/}).check();
+}
 async function seedLinenLook(context) {
   await context.addInitScript(origin => {
     if (location.origin === origin && localStorage.getItem('lemuria-look-v1') === null)
@@ -280,7 +285,7 @@ try {
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
         await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
-        await frame.getByRole('button',{name:'Start Game',exact:true}).click({timeout:60000});
+        await chooseSanctuary(frame);await frame.getByRole('button',{name:'Start Game',exact:true}).click({timeout:60000});
         const pilot=body+'-pilot.glb';
         await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilot,{timeout:210000});
         await observeClip(frame,pilot,'Idle');
@@ -335,7 +340,7 @@ try {
     if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
       portalPage = await open(context, '/portal?depth=portal', tag + ' flagship HUD', portalErrors);
       await portalPage.getByText('Having trouble? Use a simple character').click();await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
-      await portalPage.getByRole('button', {name:'Start Game', exact:true}).click({timeout:60000});
+      await chooseSanctuary(portalPage);await portalPage.getByRole('button', {name:'Start Game', exact:true}).click({timeout:60000});
       const canvas = await observeAvatar(portalPage, 'lemurian-linen-feminine.glb');
       const mountedCanvas = await canvas.elementHandle();
       const stage = portalPage.locator('.immersive-world');
@@ -435,6 +440,7 @@ try {
       if (!resume) {
         await page.getByText('Having trouble? Use a simple character').click();
         await page.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
+        await chooseSanctuary(page);
       }
       // After the World Builder panel the world is still running behind Home, whose main action is then 'Return to the world'.
       const resumeGame = page.getByRole('button', {name: 'Resume Game', exact: true}).or(page.getByRole('link', {name: 'Return to the world', exact: true}));
@@ -603,7 +609,7 @@ try {
     try {
       m = await open(mobile, '/portal?depth=portal', 'mobile-390 journey', mobileErrors);
       await m.getByText('Having trouble? Use a simple character').click();await m.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
-      await m.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
+      await chooseSanctuary(m);await m.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
       await observeAvatar(m, 'lemurian-linen-feminine.glb');
       const card = m.getByRole('region', {name: 'Current journey objective'});
       await card.waitFor();

@@ -114,7 +114,7 @@ export function heightAt(ix: ResidenceInteraction, level: number, p: Point) {
 }
 
 /** Which floor a stair leaves the walker on after moving to p. */
-function stairLevel(ix: ResidenceInteraction, level: number, p: Point) {
+export function stairLevel(ix: ResidenceInteraction, level: number, p: Point) {
   for (const s of ix.stairs) {
     if (!inRect(s.rect, p)) continue;
     const t = stairT(s, p);
