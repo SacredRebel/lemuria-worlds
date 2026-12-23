@@ -6,7 +6,8 @@ import {defaultStockPreset,parseStockPreset,type StockPreset} from './stock-pres
 import type {PilotClip} from './avatar-pilot.mjs';
 import {downloadStockAvatar} from './stock-avatars';
 import {inspectAvatarGlb,MAX_AVATAR_BYTES} from './avatar-glb';
-import {fetchLook,saveLook,type LookId} from './wardrobe';
+import {fetchLook,type LookId} from './wardrobe';
+import {noteLook} from './chosen-character';
 type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string;lookId?:LookId};
 /** The stock body on its way (or the one that did not make it). */
 type Arrival={id:string;percent:number;failed:boolean};
@@ -56,7 +57,7 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    if(request!==generation.current){disposeModel(candidate);return false}
    if(stockId)gltf.scene.traverse(o=>{if(o instanceof Mesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(mat instanceof MeshStandardMaterial)mat.metalness=0});
    // Persist only the validated candidate from the current generation, atomically with model acceptance.
-   if(lookId&&remember)saveLook(lookId);
+   if(lookId&&remember)noteLook(lookId);
    setModel(candidate);setPreset(stockId?defaultStockPreset(stockId):null);setPreviewAction('Idle');candidate=null;return true;
   }catch(e){disposeModel(candidate);if(request===generation.current)setError(e instanceof Error?e.message:'Could not load 3D model.');return false}
   finally{if(request===generation.current)setLoading(false)}

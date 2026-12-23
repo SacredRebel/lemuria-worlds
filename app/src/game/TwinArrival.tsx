@@ -4,6 +4,9 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {cameFromInnerMap} from './outer-game';
+import {useHumanAvatar} from '../avatar-pack/HumanAvatarContext';
+import {cardForMap, useChosenCharacter} from '../avatar-pack/chosen-character';
+import {characterEntryHash} from '../plugs/character-entry';
 import {
   clearTwinEntry, crosswalk, entryType, lessonChapter, lessonFor, onTwinPage, parseTwinEntry, phaseInfo, phaseMismatch,
   readTwinEntry, saveTwinEntry, SITE_CONTEXT, TWIN_TYPES, twinReturnUrl, type TwinEntry, type TwinRecord,
@@ -25,7 +28,7 @@ function useVillageRecords(active: boolean) {
 }
 
 export function TwinArrival() {
-  const {pathname, search} = useLocation(), navigate = useNavigate();
+  const {pathname, search} = useLocation(), navigate = useNavigate(), {card} = useChosenCharacter(), {model} = useHumanAvatar();
   const here = onTwinPage(pathname);
   const fromUrl = useMemo(() => parseTwinEntry(search), [search]);
   const [entry, setEntry] = useState<TwinEntry | null>(() => fromUrl ?? (here ? readTwinEntry() : null));
@@ -45,7 +48,7 @@ export function TwinArrival() {
   const back: TwinEntry = walk.kind === 'walk-in' && phaseMismatch(entry.phase, walk.buildingPhase) ? {...entry, phase: walk.buildingPhase} : entry;
   const name = type ? TWIN_TYPES[type].label : 'Building ' + entry.building;
   const lesson = lessonFor(type), chapter = lesson ? lessonChapter(lesson.topic) : null;
-  const inside = cameFromInnerMap(), mapHref = inside ? '/portal/map' + new URL(twinReturnUrl(back)).search : twinReturnUrl(back);
+  const inside = cameFromInnerMap(), mapHref = inside ? '/portal/map' + new URL(twinReturnUrl(back)).search : twinReturnUrl(back) + characterEntryHash(cardForMap(card, model)); // the same person walks on
   const framed = typeof window !== 'undefined' && window.parent !== window;
   const btn = 'inline-flex min-h-11 items-center justify-center rounded-xl border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   const returnLink = <a data-testid="twin-return" href={mapHref} onClick={(e) => { if (inside) { e.preventDefault(); navigate(mapHref); } }} target={framed ? '_blank' : undefined} rel="noopener" className={btn + ' border-[#d8b36a] bg-[#d8b36a] font-semibold text-[#0b2a25]'}>Return to the map at this building</a>;
