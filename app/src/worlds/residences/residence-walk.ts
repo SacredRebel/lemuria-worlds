@@ -145,16 +145,35 @@ export const ROUTE_CELL = 0.25;
  * finds no way, look once more on a grid finer than that band. Routes the usual grid finds are unchanged. */
 export const FINE_CELL = 0.125;
 const plan = (m: SanctuaryManifest, a: Point, b: Point) => { const usual = planPath(m, a, b, ROUTE_CELL, 200000); return usual.length ? usual : planPath(m, a, b, FINE_CELL, 200000); };
-/** A guided route as legs on one floor each; between floors it climbs or descends the stair. */
+/** Every simple way from one floor to another by the stairs, fewest flights first. A stair with a landing is two flights
+ * joined by a level of its own, so a floor above can be two or more flights away. */
+function stairWays(ix: ResidenceInteraction, from: number, to: number, most = 6): ResidenceStair[][] {
+  const out: ResidenceStair[][] = [];
+  const go = (level: number, taken: ResidenceStair[], seen: number[]) => {
+    if (level === to && taken.length) { out.push(taken); return; }
+    if (taken.length === most) return;
+    for (const s of ix.stairs) { const next = s.from === level ? s.to : s.to === level ? s.from : -1; if (next >= 0 && !seen.includes(next)) go(next, [...taken, s], [...seen, next]); }
+  };
+  go(from, [], [from]);
+  return out.sort((a, b) => a.length - b.length);
+}
+/** A guided route as legs on one floor each; between floors it climbs or descends the stairs, flight by flight. */
 export function planRoute(w: ResidenceWorld, from: Place, to: Place): Leg[] | null {
   if (from.level === to.level) { const pts = plan(w.routeFloors[from.level], from.p, to.p); return pts.length ? [{level: from.level, points: pts}] : null; }
-  const s = w.ix.stairs.find((q) => (q.from === from.level && q.to === to.level) || (q.to === from.level && q.from === to.level));
-  if (!s) return null;
-  // Hand over between the change-over point and the furthest the body can stand on the old floor.
-  const len = Math.hypot(s.top[0] - s.bottom[0], s.top[2] - s.bottom[2]), up = s.from === from.level;
-  const handoff = stairPoint(s, up ? (STAIR_UP + 1 - 0.37 / len) / 2 : (STAIR_DOWN + STAIR_TOP_ZONE + 0.37 / len) / 2);
-  const first = plan(w.routeFloors[from.level], from.p, handoff), second = plan(w.routeFloors[to.level], handoff, to.p);
-  return first.length && second.length ? [{level: from.level, points: first}, {level: to.level, points: second}] : null;
+  for (const way of stairWays(w.ix, from.level, to.level)) {
+    const legs: Leg[] = []; let level = from.level, p = from.p;
+    for (const s of way) {
+      // Hand over between the change-over point and the furthest the body can stand on the old floor.
+      const len = Math.hypot(s.top[0] - s.bottom[0], s.top[2] - s.bottom[2]), up = s.from === level;
+      const handoff = stairPoint(s, up ? (STAIR_UP + 1 - 0.37 / len) / 2 : (STAIR_DOWN + STAIR_TOP_ZONE + 0.37 / len) / 2), points = plan(w.routeFloors[level], p, handoff);
+      if (!points.length) break;
+      legs.push({level, points}); level = up ? s.to : s.from; p = handoff;
+    }
+    if (legs.length < way.length) continue;
+    const last = plan(w.routeFloors[to.level], p, to.p);
+    if (last.length) return [...legs, {level: to.level, points: last}];
+  }
+  return null;
 }
 
 /** A clear spot beside someone, reachable from the gate and with a way back. The planner forgives a goal just past the

@@ -20,7 +20,7 @@ const r2 = (q) => +q.toFixed(2), r3 = (q) => +q.toFixed(3);
 export const drawnId = (id) => 'drawn-' + id.split('/').slice(1).join('-');
 
 const WALLS = [[/polycarbonate|hoop/i, 'glass'], [/rammed/i, 'rammed_earth'], [/limestone|concrete/i, 'limestone'], [/stone/i, 'fieldstone'], [/oak|glulam|cedar/i, 'timber_light'], [/plaster/i, 'plaster'], [/steel/i, 'roof_metal'], [/timber/i, 'timber_light']];
-const surface = (name) => (WALLS.find(([re]) => re.test(name)) ?? [0, 'plaster'])[1];
+export const surface = (name) => (WALLS.find(([re]) => re.test(name)) ?? [0, 'plaster'])[1];
 
 // Furniture as simple solids: [base material, height, top material, top thickness]. Plan sizes are the drawings'.
 const PIECES = {bed: ['timber', 0.3, 'linen', 0.25], sofa: ['timber', 0.25, 'linen', 0.5], armchair: ['timber', 0.25, 'linen', 0.5], seat: ['timber_light', 0.45], cushion: ['linen', 0.14], bench: ['timber', 0.45],

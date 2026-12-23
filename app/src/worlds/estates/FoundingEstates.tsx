@@ -31,7 +31,7 @@ export default function FoundingEstates() {
       {!chosen && <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-6 md:p-8">
         <p className="text-[11px] uppercase tracking-[0.3em] text-[#eacc88]">Lemuria Worlds · Black Mountain Ranch proposal</p>
         <h1 className="mt-2 font-serif text-3xl md:text-5xl">Founding estates</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">The large homes designed for the founders, built from their own drawings. Go in by the front door and walk through every room. Oak Sanctuary, the largest, has two floors and the R10 look its founder chose.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">The large homes designed for the founders, built from their own drawings. Go in by the front door and walk the rooms, upstairs too where a home has two levels. Oak Sanctuary, the largest, has the R10 look its founder chose. In Forest Sanctuary two lofts stay closed until their stairs are redesigned.</p>
         <p className="mt-3 max-w-3xl text-xs leading-relaxed text-[#eacc88]">Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.</p>
         <nav aria-label="Other places" className="mt-4 flex flex-wrap gap-2"><Link className={link} to="/worlds/residences">Founders Collection</Link><Link className={link} to="/worlds/drawn">Drawn buildings</Link><Link className={link} to="/worlds/black-mountain">Black Mountain</Link></nav>
       </header>}
@@ -41,7 +41,7 @@ export default function FoundingEstates() {
       {items && asked && !chosen && <p role="status" className="mb-4 rounded-xl border border-[#eacc88]/40 p-3 text-sm">That estate link was not recognised, so here is the whole collection.</p>}
       {items && chosen && <Explorer key={chosen.id} r={chosen} cfg={ESTATES} onReturn={() => open(null)}/>}
       {items && !chosen && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((r, i) => <div key={r.id} className="flex flex-col"><p className="mb-1 text-sm text-[#eacc88]">{size(r.area)}</p><Card r={r} n={i + 1} cfg={ESTATES} onOpen={() => open(r)}/></div>)}</div>}
-      {data && !chosen && <section aria-label="Not walkable yet" className="mt-8 rounded-2xl border border-white/15 p-4 text-sm text-[#d9d1bf]"><h2 className="font-serif text-lg text-[#f3ead6]">Drawn, not walkable yet</h2>
+      {data && !chosen && data.notCovered.length > 0 && <section aria-label="Not walkable yet" className="mt-8 rounded-2xl border border-white/15 p-4 text-sm text-[#d9d1bf]"><h2 className="font-serif text-lg text-[#f3ead6]">Drawn, not walkable yet</h2>
         <ul className="mt-2 space-y-1">{data.notCovered.map((n) => <li key={n.id}>{n.name}, {size(n.area)}: {n.reason}</li>)}</ul></section>}
     </div>
   </main>;

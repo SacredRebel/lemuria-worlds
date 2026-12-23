@@ -20,7 +20,7 @@ const server = createServer((req, res) => {
 }).listen(port);
 const asked = process.argv.slice(2).filter((a) => a !== '--estates'), estates = process.argv.includes('--estates'), errors = [], tours = [];
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const SET = estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 6, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary']}
+const SET = estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 10, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary', 'mountain-panorama', 'earth-sanctuary']}
   : {page: '/worlds/drawn', card: 'drawn-card-', id: 'drawn-', count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
 const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
 

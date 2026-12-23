@@ -15,10 +15,9 @@ const all = ESTATES as Estate[], bytesOf = (b: Estate, lod = 0) => compileEstate
 const interaction = (b: Estate): ResidenceInteraction => { const g = bytesOf(b), n = new DataView(g.buffer).getUint32(12, true); return readInteraction(JSON.parse(new TextDecoder().decode(g.subarray(20, 20 + n))))!; };
 
 describe('founding estates compiled from the L60 and L61 drawings', () => {
-  it('covers five of the nine drawn estates and says why the others wait', () => {
+  it('covers the five one-level estates; the other four are in storeyed-estates.test.ts and none is left out', () => {
     expect(all.map((b) => b.as)).toEqual(['estate-aqua-sanctuary', 'estate-golden-solar-estate', 'estate-lemuria-signature-estate', 'estate-regenerative-garden-estate', 'estate-sacred-geometry-estate']);
-    expect(ESTATES_LEFT.length).toBe(4);
-    for (const s of ESTATES_LEFT as {name: string; reason: string}[]) expect(s.reason.length, s.name).toBeGreaterThan(10);
+    expect(ESTATES_LEFT).toEqual([]);
   });
   for (const b of all) it(`${b.name}: walk in at the front door and reach every room`, () => {
     const ix = interaction(b), w = residenceWorld(ix), [ex, , ez] = ix.markers.entry, missed: string[] = [];
