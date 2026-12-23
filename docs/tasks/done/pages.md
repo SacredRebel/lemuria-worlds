@@ -8,8 +8,9 @@ Counted on `main` 605902b, 23 December 2026: **41 places** (Home and 40 panels),
 | Home | `/`, `/portal` | Stays | yes | |
 | Map > Land: Map, Land, Black Mountain | `/portal/map`, `/portal/land`, `/worlds/black-mountain` | Stays (the one map is lane M) | yes | |
 | Map > Worlds: Worlds, Living Earth, Sanctuary, Skysea, Seven Worlds, Future Earth, World Portal | `/portal/worlds`, `/worlds/living-earth`, `/sanctuary`, `/worlds/skysea`, `/worlds`, `/worlds/future-earth`, `/portal/world` | Stay | yes | |
-| Map > Buildings | `/portal/buildings` | Becomes the one Places collection | yes | W2 |
-| Founders Collection, Village, Founding estates, Resort, Drawn buildings, Sacred Collection, Masterworks, Library | `/worlds/residences`, `/worlds/village`, `/worlds/estates`, `/worlds/resort`, `/worlds/drawn`, `/worlds/sacred`, `/worlds/masterworks`, `/worlds/library` | Filters of Places | yes | W2 |
+| Map > Buildings | `/portal/buildings` | Is now Places, the one collection (tab renamed) | yes | W2 |
+| Founders Collection, Village, Founding estates, Resort, Drawn buildings, Sacred Collection, Masterworks | `/worlds/residences`, `/worlds/village`, `/worlds/estates`, `/worlds/resort`, `/worlds/drawn`, `/worlds/sacred`, `/worlds/masterworks` | Bare address: Places on that filter. With a building: its walk-in view. Full page: `?list=1` | yes | W2 |
+| Library | `/worlds/library` | Stays: the full register and communities, linked from Places | yes | W2 |
 | Missions, Challenges, My Journey | `/portal/missions`, `/portal/challenges`, `/portal/journey` | Stay. Missions now holds today's step, Living Earth, real missions and yours | yes | W1 |
 | Community, Communities and inbox, Members, Steward, Onboarding | `/community`, `/portal/communities`, `/portal/members`, `/portal/steward`, `/portal/onboarding` | Stay | yes | |
 | Academy, Activities, Regenerate | `/portal/academy`, `/activities`, `/regenerate` | Stay; Regenerate becomes a path of stops | yes | W2 |
@@ -23,3 +24,4 @@ Counted on `main` 605902b, 23 December 2026: **41 places** (Home and 40 panels),
 |---|---|
 | main 605902b | 41 |
 | W1 | 41 (no page added; the Playground drawer is now Not found) |
+| W2 stage 1 | 41 addresses, but 7 of the 9 building lists now open as one collection: 34 different screens a visitor meets |

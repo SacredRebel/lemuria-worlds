@@ -16,6 +16,7 @@ import {TwinArrival} from './game/TwinArrival';
 import {PageHeader} from './theme/PageHeader';
 import {Away} from './theme/kit';
 import {FORWARD} from './game/dashboard/places';
+import type {Kind} from './game/dashboard/Places';
 import WorldPortal from './game/WorldPortal';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
@@ -37,6 +38,7 @@ const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollect
 const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const Masterworks = lazy(() => import('./worlds/masterworks/Masterworks'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
+const Places = lazy(() => import('./game/dashboard/Places').then((m) => ({default: m.Places})));
 const Library = lazy(() => import('./worlds/library/Library.tsx'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
 const Resort = lazy(() => import('./worlds/resort/Resort'));
@@ -65,6 +67,13 @@ function NotFound() {
   </main>;
 }
 
+/** A collection page: a link to one building (or `?list=1`) opens the page itself; its bare address opens Places on its filter. */
+const DEEP = ['building', 'residence', 'estate', 'space', 'from', 'list'];
+function Gate({kind, children}: {kind: Kind; children: React.ReactNode}) {
+  const asked = new URLSearchParams(useLocation().search);
+  return DEEP.some((k) => asked.has(k)) ? <>{children}</> : <Places kind={kind}/>;
+}
+
 /** An old or Playground address opens the same thing here, keeping its query; an anchor in the target wins. */
 function Moved({to}: {to: string}) {
   const {search, hash} = useLocation();
@@ -83,17 +92,17 @@ export function AppRoutes() {
     <Route path="/worlds" element={<Gallery/>}/>
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>
-    <Route path="/worlds/residences" element={<FoundersCollection/>}/>
+    <Route path="/worlds/residences" element={<Gate kind="residences"><FoundersCollection/></Gate>}/>
     <Route path="/worlds/library" element={<Library/>}/>
-    <Route path="/worlds/drawn" element={<DrawnBuildings/>}/>
-    <Route path="/worlds/resort" element={<Resort/>}/>
-    <Route path="/worlds/estates" element={<FoundingEstates/>}/>
-    <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
+    <Route path="/worlds/drawn" element={<Gate kind="drawn"><DrawnBuildings/></Gate>}/>
+    <Route path="/worlds/resort" element={<Gate kind="resort"><Resort/></Gate>}/>
+    <Route path="/worlds/estates" element={<Gate kind="estates"><FoundingEstates/></Gate>}/>
+    <Route path="/worlds/village" element={<><VillageVisitMark/><Gate kind="village"><LemuriaVillage/></Gate></>}/>
     {/* The two worlds are drawn by the game screen too: they stay in place under a menu. */}
     <Route path="/worlds/living-earth" element={null}/>
     <Route path="/worlds/skysea" element={null}/>
-    <Route path="/worlds/sacred" element={<SacredCollection/>}/>
-    <Route path="/worlds/masterworks" element={<Masterworks/>}/>
+    <Route path="/worlds/sacred" element={<Gate kind="sacred"><SacredCollection/></Gate>}/>
+    <Route path="/worlds/masterworks" element={<Gate kind="masterworks"><Masterworks/></Gate>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>

@@ -24,6 +24,7 @@ import {holdWorld,isHeldWorld,WorldRest,type Held,type HeldWorld} from './world-
 import {handToOuterGame} from './outer-game';
 import {useShellGamepad} from './useShellGamepad';
 import './game-screen.css';
+const Places=lazy(()=>import('./dashboard/Places').then(m=>({default:m.Places})));
 
 const loadWorld=()=>import('../worlds/future-earth/GlobalWorldWalk');
 const GlobalWorldWalk=lazy(()=>loadWorld().then(m=>({default:m.GlobalWorldWalk})));
@@ -65,7 +66,7 @@ function Panel({at,close,panel,children}:{at:Place;close:()=>void;panel:React.Re
    {menu&&menu.tabs.length>1&&<TabRow label={menu.label+' pages'} current={tab!.id} replace tabs={menu.tabs.map(t=>({id:t.id,label:t.label,to:place(t.pages[0]).path}))}/>}
    <button type="button" className="game-icon" aria-label="Close panel" title="Close (Esc)" onClick={close}><X size={22}/></button></header>
   <div ref={body} className="game-panel-body">{at.about&&<p className="dash-about">{at.about}</p>}<InPanel.Provider value={true}><Suspense fallback={<p role="status" className="p-4 text-sm">Opening {at.label}…</p>}>
-   {tab&&!deeper&&CARDS[tab.pages[1]]&&<Shelf of={at.id}/>}{children}</Suspense></InPanel.Provider></div>
+   {at.id==='buildings'?<Places/>:tab&&!deeper&&CARDS[tab.pages[1]]&&<Shelf of={at.id}/>}{children}</Suspense></InPanel.Provider></div>
  </section>;
 }
 

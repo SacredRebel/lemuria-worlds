@@ -28,7 +28,7 @@ const extra:Place[]=[
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'Your character',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
- {id:'buildings',path:'/portal/buildings',label:'Buildings',Icon:Building2,size:'wide',about:'Everything drawn or modelled for Lemuria. Designs for a proposal: none is built or approved for construction.'},
+ {id:'buildings',path:'/portal/buildings',label:'Places',Icon:Building2,size:'wide'},
  {id:'you',path:'/portal/you',label:'You',Icon:UserRound,size:'side'},
 ];
 const wide=['about','world','worlds'],full=['map'];
@@ -48,7 +48,7 @@ export const BAR:Menu[]=[
  {id:'map',label:'Map',Icon:MapIcon,tabs:[
   {id:'land',label:'Land',pages:['map','land','black-mountain']},
   {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','world']},
-  {id:'buildings',label:'Buildings',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
+  {id:'buildings',label:'Places',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
  ]},
  {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
  {id:'community',label:'Community',Icon:Users,tabs:[{id:'community',label:'Community',pages:['community','communities']},...each('members','steward','onboarding')]},

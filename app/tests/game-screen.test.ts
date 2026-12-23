@@ -17,16 +17,16 @@ describe('one game screen',()=>{
   expect(placeFor('/worlds/residences/r01')?.id).toBe('residences');
   expect(placeFor('/missions/abc')?.id).toBe('playground');
  });
- it('has the six agreed bar items, Home first, and Land, Worlds and Buildings on the map',()=>{
+ it('has the six agreed bar items, Home first, and Land, Worlds and Places on the map',()=>{
   expect(BAR.map(m=>m.label)).toEqual(['Map','Missions','Community','Learn','Build']);
-  expect(BAR[0].tabs.map(t=>t.label)).toEqual(['Land','Worlds','Buildings']);
+  expect(BAR[0].tabs.map(t=>t.label)).toEqual(['Land','Worlds','Places']);
  });
  it('lands every address in the agreed menu and tab',()=>{
   const at=(path:string)=>{const id=placeFor(path)!.id;return menuOf(id)!.label+' > '+tabOf(id)!.label};
   const agreed:Record<string,string[]>={
    'Map > Land':['/portal/map','/portal/land','/worlds/black-mountain'],
    'Map > Worlds':['/worlds','/worlds/living-earth','/worlds/skysea','/sanctuary','/worlds/future-earth','/portal/worlds','/portal/world'],
-   'Map > Buildings':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
+   'Map > Places':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
    'Missions > Missions':['/portal/missions'],'Learn > Academy':['/portal/academy'],'Learn > Activities':['/activities'],'Build > Builder':['/builder','/world-builder'],
    'You > You':['/avatar','/portal/wallet','/portal/settings','/account','/portal/about','/portal/ar-vr','/portal/you'],
   };
