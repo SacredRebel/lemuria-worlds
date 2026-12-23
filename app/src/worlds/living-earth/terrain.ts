@@ -3,7 +3,7 @@
 // Pure data and maths: no React, no three.js.
 import type {Water} from './water';
 /** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
-export const FOLDERS=['village','residences','sacred','drawn'] as const;
+export const FOLDERS=['village','residences','sacred','drawn','resort'] as const;
 export type Folder=typeof FOLDERS[number];
 /** `recorded`: the model's generator records this map building. `concept`: our own labelled placement on a box or site
  * the map shows. It is not approved, surveyed or permitted. */
@@ -19,7 +19,8 @@ export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:st
  tile:{cells:number;cols:number;rows:number};overview:{step:number;cols:number;rows:number};
  buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];
  /** Drawn models with no site, shown together in the concept yard; readWorld adds them to `buildings`. */yard?:Placed[];
- /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
+ /** The Lemuria World Resort (L66): concept buildings in their own level clearings; readWorld adds them too. */resort?:Placed[];
+ /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];/** Plants round a model's buildings, by model, in the building's frame: kind, x, z, size (1 is the family's usual oak or shrub). */gardens?:Record<string,[kind:'oak'|'shrub'|'sage',x:number,z:number,size:number][]>;areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
  /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};
@@ -29,7 +30,7 @@ const finite=(...v:unknown[])=>v.every(n=>typeof n==='number'&&Number.isFinite(n
 
 /** Refuses a world file this build cannot walk on; a missing file is served as HTML by static hosts. */
 export function readWorld(v:unknown):EarthWorld{
- const raw=v as EarthWorld,w=raw&&typeof raw==='object'&&Array.isArray(raw.yard)&&Array.isArray(raw.buildings)?{...raw,buildings:[...raw.buildings,...raw.yard]}:raw;
+ const raw=v as EarthWorld,w=raw&&typeof raw==='object'&&Array.isArray(raw.yard)&&Array.isArray(raw.buildings)?{...raw,buildings:[...raw.buildings,...raw.yard,...(Array.isArray(raw.resort)?raw.resort:[])]}:raw;
  if(!w||typeof w!=='object'||w.schema!=='lemuria.living-earth.v1'||!w.grid||!w.tile||!w.overview||!w.grounds||
   !finite(w.grid.cols,w.grid.rows,w.grid.cell,w.grid.x0,w.grid.z0,w.grid.low,w.grid.range,w.tile.cells,w.tile.cols,w.tile.rows,w.overview.step,w.overview.cols,w.overview.rows)||
   !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||(w.waters!==undefined&&(!Array.isArray(w.waters)||w.waters.some(q=>!finite(q.level,q.bank?.x,q.bank?.z,q.bank?.yaw)||!Array.isArray(q.ring)||q.ring.length<6||q.ring.length%2!==0||!finite(...q.ring))))||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');

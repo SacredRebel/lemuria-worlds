@@ -2,18 +2,19 @@
 import raw from '../../../../assets/structures.v1.json';
 import {drawnPath} from '../drawn/drawn-links';
 import {residencePath,shortResidenceId} from '../residences/residence-links';
+import {resortPath} from '../resort/resort-links';
 import {sacredPath,sacredShort} from '../sacred/sacred-links';
 import {villagePath,villageShort} from '../village/village-links';
 
-export type Family='residences'|'village'|'drawn'|'sacred';
+export type Family='residences'|'village'|'drawn'|'sacred'|'resort';
 export type Model={id:string;name:string;family:Family;idea?:string;made:string;license:string;size:number[];levels:number;rooms:string[];doorways:number;stairs:number;colliders:number;materials:string[];model:string;sha256:string;triangles:number;walkable:boolean;drawing:string|null;blender:string|null;placed:{record:string;basis:string}[]};
 export type Concept={id:string;name:string;category:string;area:string;rooms:number;levels:number;size:number[];model:string|null};
 export type StructureRecord={id:string;label:string;type:string;kind:string;area:string;phase:number|null;size:number[]|null;model:string|null;candidates:string[]};
 export type Register={schema:string;status:string;totals:{records:number;buildings:number;concepts:number;models:number;walkable:number;conceptsWithModel:number;recordsShowingModel:number;recordsWithCandidateOnly:number;recordsWithNothing:number;blenderMasters:number;approved:number};models:Model[];concepts:Concept[];records:StructureRecord[]};
 export const REGISTER=raw as unknown as Register;
-export const FAMILIES:Readonly<Record<Family,string>>={residences:'Founders homes',village:'Village',drawn:'From the drawings',sacred:'Sacred geometry'};
+export const FAMILIES:Readonly<Record<Family,string>>={residences:'Founders homes',village:'Village',drawn:'From the drawings',sacred:'Sacred geometry',resort:'Resort and healing center'};
 
-export const walkPath=(m:Pick<Model,'id'|'family'>)=>m.family==='residences'?residencePath(shortResidenceId(m.id)):m.family==='village'?villagePath(villageShort(m.id)):m.family==='sacred'?sacredPath(sacredShort(m.id)):drawnPath(m.id);
+export const walkPath=(m:Pick<Model,'id'|'family'>)=>m.family==='residences'?residencePath(shortResidenceId(m.id)):m.family==='village'?villagePath(villageShort(m.id)):m.family==='sacred'?sacredPath(sacredShort(m.id)):m.family==='resort'?resortPath(m.id):drawnPath(m.id);
 /** Where the model stands in Living Earth, or null when it has no place there. */
 export const landPath=(m:Pick<Model,'placed'>)=>m.placed.length?'/worlds/living-earth?place='+encodeURIComponent(m.placed[0].record):null;
 /** What a record or concept really has today. A drawing or a box on the map is never called a building. */

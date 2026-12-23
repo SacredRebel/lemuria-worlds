@@ -1,8 +1,8 @@
 import {describe,expect,it} from 'vitest';
-import {Vector3} from 'three';
 import {Pathfinding} from 'three-pathfinding';
 import {navGeometry} from '../src/worlds/living-earth/kit/navmesh';
-import {compactGlb} from '../scripts/assets/build-life-kit.mjs';
+import {rig} from '../scripts/assets/rocketbox-animals.mjs';
+import {Bone,Object3D,Vector3} from 'three';
 
 describe('life navmesh',()=>{
  // a gentle slope with a 12 m house in the middle and a steep bank in one corner
@@ -22,17 +22,17 @@ describe('life navmesh',()=>{
 });
 
 describe('life kit GLB cutter',()=>{
- it('keeps only the bytes of the kept clips',()=>{
-  // one mesh accessor (3 floats) and two animation clips, each with its own input/output
-  const f=(...v:number[])=>Buffer.from(new Float32Array(v).buffer);
-  const bin=Buffer.concat([f(0,1,2),f(0,1),f(5,6),f(0,1),f(7,8)]);
-  const acc=(bv:number,type='SCALAR',count=2)=>({bufferView:bv,componentType:5126,count,type});
-  const gltf={asset:{version:'2.0'},buffers:[{byteLength:bin.length,uri:'data:application/octet-stream;base64,'+bin.toString('base64')}],
-   bufferViews:[0,12,20,28,36].map((o,i)=>({buffer:0,byteOffset:o,byteLength:i?8:12})),accessors:[acc(0,'VEC3',1),acc(1),acc(2),acc(3),acc(4)],
-   meshes:[{primitives:[{attributes:{POSITION:0}}]}],nodes:[{mesh:0}],
-   animations:[{name:'Walk',channels:[],samplers:[{input:1,output:2}]},{name:'Death',channels:[],samplers:[{input:3,output:4}]}]};
-  const glb=compactGlb(gltf,['Walk']),json=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString());
-  expect(json.animations.map((a:{name:string})=>a.name)).toEqual(['Walk']);expect(json.accessors).toHaveLength(3);expect(json.buffers[0].byteLength).toBe(28);
-  const off=20+glb.readUInt32LE(12)+8,v=json.bufferViews[json.accessors[2].bufferView];expect(glb.readFloatLE(off+v.byteOffset+4)).toBe(6);
+ it('puts a hoof where the ground is and bends the leg the way it bends at rest',()=>{
+  // a stick quadruped with the source's bone names, facing +z, standing 100 units high at the hip
+  const bone=(name:string,parent:Object3D|null,x:number,y:number,z:number)=>{const b=new Bone();b.name=name;parent?.updateWorldMatrix(true,false);if(parent)b.position.copy(parent.worldToLocal(new Vector3(x,y,z)));else b.position.set(x,y,z);(parent??root).add(b);return b};
+  const root=new Object3D(),top=bone('Bip01',null,0,100,-50),spine=bone('horse_Spine',bone('horse_Pelvis',top,0,100,-50),0,105,-30),neck=bone('horse_Neck',spine,0,100,30);
+  for(const[s,x]of[['L',10],['R',-10]]as const){
+   const clav=bone(`horse_${s}_Clavicle`,neck,x,115,30);bone(`horse_${s}_Finger0`,bone(`horse_${s}_Hand`,bone(`horse_${s}_Forearm`,bone(`horse_${s}_UpperArm`,clav,x,95,45),x,65,28),x,38,30),x,12,31);
+   bone(`horse_${s}_Toe0`,bone(`horse_${s}_Foot`,bone(`horse_${s}_Calf`,bone(`horse_${s}_Thigh`,spine,x,100,-50),x,70,-38),x,42,-55),x,12,-53)}
+  const r=rig(root);
+  for(const leg of r.legs)for(const[dy,dz,fold]of[[0,0,0],[0,18,0],[0,-18,0],[8,5,leg.hind?-.4:1]]as const){
+   r.reset();r.lift(-4);expect(r.place(leg,dy,dz,fold,0)).toBeLessThan(.05);
+   const hoof=r.wp(leg.b[3]);expect(hoof.y).toBeCloseTo(12+dy,1);expect(hoof.z).toBeCloseTo((leg.hind?-53:31)+dz,1);
+   const[a,b,c]=leg.b.slice(0,3).map(r.wp);if(!fold)expect(Math.sign((b.y-a.y)*(c.z-b.z)-(b.z-a.z)*(c.y-b.y))).toBe(leg.bend)}
  });
 });

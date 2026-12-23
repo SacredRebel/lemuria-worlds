@@ -5,10 +5,46 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 ## 2026-12-23 — Masterworks on `worlds/L66-04-sacred-masterworks` (from `main` 28ff8f0, no PR opened): ten walkable contemplative spaces (L66-04 → Mark, Paul)
 
 - New page `/worlds/masterworks` (`?space=<slug>`): walk, guided tour, sun by hour and season over each site's real skyline, placed sound (HRTF), VR through `WorldXR`. Code: `app/src/worlds/masterworks/`.
-- Models come from `SacredRebel/black-mountain-spatial` `docs/master-plan/l66-04`, pinned by commit and hash in `app/scripts/assets/masterworks.json`. **After that branch merges, move the pin to a commit on its `main`:** a squash merge followed by deleting the branch could make the present commit unreachable.
+- Models come from `SacredRebel/black-mountain-spatial` `docs/master-plan/l66-04`, pinned by commit and hash in `app/scripts/assets/masterworks.json`. That branch is now part of Spatial's `main`, so the pinned commit stays reachable.
 - The White Buffalo temple and the Indigenous Wisdom Center are named and held, with no form (AGENTS.md rule 3). The consultation brief is in the Spatial folder.
 - VR is checked against the scripted runtime only. Nobody has worn a headset for it, and phone frame rates are not measured.
-- The map links here: its ten new rows point at this page, so merge this side first or together.
+- The map links here: its ten new rows point at this page, and the map side is already on Spatial's `main`: until this branch is merged and deployed, those links open a page that does not exist.
+
+## 2026-12-22: W1 stage 1, one menu and one look (Lane 4)
+
+- **Where things are:** `app/src/game/dashboard/places.ts` (menus, tabs, addresses), `app/src/theme/tokens.css` + `kit.css` + `kit.tsx` (the look), `docs/W1-CONTENT-TABLE.md` (what moved where).
+- **Worlds stay mounted under a menu.** `WorldPortal` draws Living Earth and Skysea itself (their routes in `App.tsx` are empty) and keeps the last one asleep under any menu and under Home. A world reads `useContext(WorldRest)` (`game/world-rest.ts`): true means stop drawing, stop listening, be quiet.
+- **For the Living Earth owner:** four small changes in `LivingEarth.tsx`: the canvas and its volume follow `WorldRest`, the keyboard effect leaves while resting, Home's Enter (`state.enter`) skips the start card on a later visit. `--glass` went from 85 % to 90 % so text keeps its backing. A new world needs `WorldRest` too, plus an entry in `HELD_WORLDS`.
+- **For the Skysea owner:** `game.ts` has `rest(on)`: the loop stops and goes on from the same moment.
+- `setLocalWorldInputPaused(on, who)` counts who asked, so closing one panel never wakes a world another still covers.
+
+## 2026-12-22 — Step B on `worlds/integrate-L66`: `main` a4840e1 + the four original estates + the resort + the living-nature extras (Lane 4 → Mark, architect)
+
+- **Merged:** `worlds/L66-original-estates` e99c0aa, `worlds/L66-resort` 6d53471, and from `worlds/L65-XR-immersive` only what living-vr does not have: buildings always arrive, real oaks round buildings, the Rocketbox/Quaternius body moves (no Ready Player Me clips), the textured Rocketbox animals, and e9795c0 (signs let a drag through, slow walking indoors). Its own lake, VR and checks are left out. The alpaca is not in that animal set, so it leaves the village; a goat and a shepherd dog join.
+- **Fixed in the estates' route planner** (`residence-walk.ts`, `planLeg`): a route on one floor now keeps off the part of a stair that would change floors. In Mountain Panorama the guide went up and down the same stair without end from 106 of 210 starts in one corridor. New case in `storeyed-estates.test.ts`.
+- **Check:** the lake step of `living-earth-check.mjs` waits 0.4 s more before it reads the speed, because a sprint takes about 0.2 s to slow; the limit (2.6 m/s) is the same.
+- **Two tabs:** on GitHub the two-tab part of the same check runs last and alone; it timed out on `main` a4840e1 and three other commits while sharing the runner. Deadlines and assertions are the same. The timeout could not be repeated on this PC, so GitHub's run has to confirm it.
+- **Address:** the production check tests https://worlds.lemuria.life; the map check accepts that and the old address, which the map still links to.
+- **Later small fixes from `worlds/L65-XR-immersive` (c0e9a8a, 647d17d, 4fc2964):** the guided house walk keeps walking pace on a slow device; a VR pull right after a slow frame counts. **Not taken:** a056db9's VR check is written for that branch's own Living Earth VR and does not fit the VR here (only its typed motion-kit test is in); aee9cbc's crash fix was already here in another form, so only its new check step (Detail change, then another world) is in, and it passes.
+- **Parity ledger** written again: 67 designs.
+- **Frame time, this PC (Intel graphics), at the village start:** Low 5.1 to 5.6 ms uncapped, about the same draw calls and triangles as step A; 17.6 ms with the normal cap while villagers and animals walk. On High 29 ms, step A 17 to 24. Not measured on a phone.
+
+## 2026-12-22 — The last four original estates on `worlds/L66-original-estates` (from `main` 28ff8f0, no PR opened) (Worlds lane → Paul, Mark)
+
+- **What a player gets:** `/worlds/estates` now has all ten original homes. New: Mountain Panorama (7,268 sq ft, two levels), Forest Sanctuary (6,910, two levels), Crystal Light (6,448, two levels) and Earth Sanctuary (5,264, curved plan).
+- **How:** `storeyed-estate-generator.mjs` compiles the committed L61 drawings (`assets/source/l61/storeyed-estates.json`, pinned by commit and hash). It adds walls at any angle, upper floors, stairs with landings and rails, and the near garden. `planRoute` in `residence-walk.ts` now takes several flights; routes on one floor or one flight are planned as before.
+- **Unchanged:** the 35 buildings already compiled from drawings are byte for byte the same (70 files compared).
+- **Not in the drawings (new L66 design):** furniture shapes, stair and rail sections, two dining tables and one kitchen island. The three added pieces carry `added: "L66"`.
+- **Forest Sanctuary, decision L61-D21 (Mark):** its two loft stairs are left out and five loft rooms stay closed. As drawn, one of those stairs also bars the way to the ground-floor guest suite; the L61 walk test passed only by walking through the steps.
+- **Checked here:** every offered room (85) reached from the gate and back by the game's own walk, no jump in height over 0.2 m; related unit test files pass under a small stand-in for vitest, because packages could not be installed. **Not checked here:** typecheck of the whole app, the build, and any browser. CI on this branch is the first real run of those.
+- **Undo:** revert the branch's commit; nothing else depends on it.
+
+## 2026-12-22 — L66-03 Lemuria World Resort and International Healing Center on `worlds/L66-resort` (from `main` 28ff8f0, no PR opened) (Worlds lane → Paul, Mark, Lane 4)
+- **New page `/worlds/resort`:** 13 furnished buildings on the shared explorer. Five are recovered originals that could not be walked before (the two-storey L59 lodge, four L63 wellness concepts); eight are new L66 concepts. Each card says which. What is original, what is new and the 100-room count: `docs/design/resort.md`.
+- **Living Earth:** the lodge stands on its recorded box `b057`; the other twelve get labelled level clearings and claim no site. New `folder: 'resort'` and `world.resort` in the land file.
+- **Touches your files (Lane 4):** `terrain.ts` (`FOLDERS`, `readWorld`), `sound.ts` (one condition), `LivingEarth.tsx` (`showPlaces`), `build-living-earth.mjs`. Small additions; please say if they clash.
+- **Budget:** a new class `resort-lod0` (62,000 triangles, 34 draws) because every room is furnished. The lodge is the heaviest at 60,744 triangles and 4.3 MB. Frame rate on a real phone is not measured.
+- **Blender:** none was run and no master was touched. If Codex builds masters for these, the drawings are in `resort-design.mjs`.
 
 ## 2026-12-22 — Step A on `worlds/step-a-living-vr`: `main` d1ad529 + `worlds/L65-XR-living-vr` 7d29956, nothing else (Lane 4 → Mark, architect)
 

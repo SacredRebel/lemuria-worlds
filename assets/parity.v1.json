@@ -2,7 +2,7 @@
  "schema": "lemuria.parity.v1",
  "meaning": {"land":"stands on the open land of Living Earth","map":"stands on the Black Mountain map as a labelled concept","light":"has a light copy for distance and phones"},
  "spatial": "4363cb4981e1f6aeef28c69ebb545f047b821db1",
- "totals": {"designs":50,"land":44,"map":5,"everywhere":4},
+ "totals": {"designs":67,"land":45,"map":5,"everywhere":4},
  "designs": [
   {"id":"village-01-farm-stand","family":"village","page":"/worlds/village","light":true,"land":true,"map":true},
   {"id":"village-02-visitor-centre","family":"village","page":"/worlds/village","light":true,"land":true,"map":true},
@@ -49,10 +49,27 @@
   {"id":"drawn-q-research-shed","family":"drawn","page":"/worlds/drawn","light":true,"land":true,"map":false},
   {"id":"drawn-r-trails-and-stations-station","family":"drawn","page":"/worlds/drawn","light":true,"land":true,"map":false},
   {"id":"estate-aqua-sanctuary","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
+  {"id":"estate-crystal-light-residence","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
+  {"id":"estate-earth-sanctuary","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
+  {"id":"estate-forest-sanctuary","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
   {"id":"estate-golden-solar-estate","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
   {"id":"estate-lemuria-signature-estate","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
+  {"id":"estate-mountain-panorama","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
   {"id":"estate-oak-sanctuary","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":true},
   {"id":"estate-regenerative-garden-estate","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
-  {"id":"estate-sacred-geometry-estate","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false}
+  {"id":"estate-sacred-geometry-estate","family":"estates","page":"/worlds/estates","light":true,"land":false,"map":false},
+  {"id":"l63-wr-01-thermal-bath-house","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"l63-wr-02-movement-hall","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"l63-wr-05-guest-lodge-of-three-courts","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"l63-wr-06-sauna-and-plunge-pavilion","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-arrival-house","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-garden-suites","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-international-healing-center","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-meadow-yoga-pavilion","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-orchard-table","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-retreat-lodge","family":"resort","page":"/worlds/resort","light":true,"land":true,"map":false},
+  {"id":"resort-retreat-villa","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-still-water-pavilion","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false},
+  {"id":"resort-water-court","family":"resort","page":"/worlds/resort","light":true,"land":false,"map":false}
  ]
 }

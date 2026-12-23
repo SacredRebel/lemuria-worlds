@@ -1,7 +1,9 @@
 import {describe, expect, it} from 'vitest';
 import manifest from '../src/avatar-pack/data/motion-kit.v1.json';
-import {CHILD, KIT_LOCO, closeLoop, kitBoneName, kitMoves, locoWeights} from '../src/avatar-pack/motion-kit';
+import {CHILD, KIT_LOCO, KIT_PACE, closeLoop, kitBoneName, kitMoves, locoWeights} from '../src/avatar-pack/motion-kit';
 
+type Clip = {sha256: string; size: number};
+type Move = {rig: string; masculine: Clip; feminine: Clip};
 describe('motion kit', () => {
   it('maps shared body bones and drops face bones', () => {
     expect(kitBoneName('LeftHandIndex2')).toBe('LeftHandIndex2');
@@ -15,23 +17,25 @@ describe('motion kit', () => {
     expect(CHILD('Spine2')).toBe('Neck');
     expect(CHILD('Head')).toBeUndefined();
   });
-  it('has a pinned, hashed manifest for all 21 moves', () => {
+  it('has a pinned, hashed manifest for all 23 moves', () => {
     expect(manifest.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(kitMoves).toHaveLength(21);
-    for (const m of Object.values(manifest.moves) as any[]) for (const s of ['masculine', 'feminine']) {
-      expect(m[s].sha256).toMatch(/^[0-9a-f]{64}$/); expect(m[s].size).toBeGreaterThan(1000);
+    expect(kitMoves).toHaveLength(23);
+    for (const m of Object.values(manifest.moves) as Move[]) for (const s of ['masculine', 'feminine']) {
+      expect(m[s as 'masculine'].sha256).toMatch(/^[0-9a-f]{64}$/); expect(m[s as 'masculine'].size).toBeGreaterThan(1000);
     }
     expect(manifest.quaternius.commit).toMatch(/^[0-9a-f]{40}$/);
-    for (const m of kitMoves) expect(['rpm', 'quaternius']).toContain((manifest.moves[m] as any).rig);
-    for (const m of ['punch', 'block', 'jumpLand', 'hit', 'hitHead', 'crouchIdle', 'sit', 'talk']) expect((manifest.moves[m] as any).rig).toBe('quaternius');
-    expect((manifest as any).mixamo).toBeUndefined();
+    for (const m of kitMoves) expect(['rocketbox', 'quaternius']).toContain((manifest.moves[m] as Move).rig);
+    for (const m of ['punch', 'block', 'jumpLand', 'hit', 'hitHead', 'crouchIdle', 'crouchWalk', 'jumpStart', 'jumpAir', 'swim', 'swimIdle']) expect((manifest.moves[m] as Move).rig).toBe('quaternius');
+    // Only sources that may be used on any body and passed on: Ready Player Me's library allows neither.
+    expect(manifest.license).toMatch(/^MIT/); expect(manifest.quaternius.license).toMatch(/^CC0/); expect(JSON.stringify(manifest)).not.toMatch(/readyplayer|mixamo/i);
+    for (const m of ['walk', 'jog', 'run'] as const) for (const s of ['masculine', 'feminine'] as const) expect(Math.abs(manifest.moves[m][s].pace / KIT_PACE[m]! - 1)).toBeLessThan(.06);
     expect(manifest.rest.masculine.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it('blends locomotion by speed: two neighbours, weights sum to 1', () => {
     const g = KIT_LOCO.ground;
     expect(locoWeights(g, 0).idle).toBe(1);
     expect(locoWeights(g, 99).run).toBe(1);
-    const w = locoWeights(g, 2.45); // halfway walk(1.5) -> jog(3.4)... = 1.5 + .5*1.9
+    const w = locoWeights(g, (KIT_PACE.walk! + KIT_PACE.jog!) / 2);
     expect(w.walk! + w.jog!).toBeCloseTo(1); expect(w.jog).toBeCloseTo(.5, 1); expect(w.run).toBe(0);
     expect(locoWeights(KIT_LOCO.crouch, .6).crouchWalk).toBeCloseTo(.5);
   });

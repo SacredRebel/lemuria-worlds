@@ -2,11 +2,11 @@
 .dash-card,.dash-twin{--muted:176 30% 18%;--background:176 40% 10%;--foreground:40 35% 94%;--card:176 40% 13%;--card-foreground:40 35% 94%;--muted-foreground:160 12% 74%;--border:170 20% 30%;--input:170 20% 30%;--accent:170 30% 22%;--accent-foreground:40 35% 94%;color:#f4efe2}
 .dash-card{padding:14px;display:grid;gap:8px;align-content:start;min-width:0;overflow-wrap:anywhere}
 .dash-card h2{margin:0;font-size:16px;font-weight:600}
-.dash-link{justify-self:start;text-decoration:underline;font-size:14px;min-height:24px}
+.dash-link{justify-self:start;text-decoration:underline;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
 .dash-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .dash-list small{display:block;opacity:.75}
 .dash-note,.dash-planned{font-size:12px;opacity:.8}
-.dash-planned strong{margin-right:6px;padding:1px 6px;border:1px solid currentColor;border-radius:99px;text-transform:uppercase;font-size:10px}
+.dash-planned strong{margin-right:6px;padding:1px 6px;border:1px solid currentColor;border-radius:99px;text-transform:uppercase;font-size:11px}
 .dash-twin{min-width:0}
 
 /* One line per page saying what it is for. */

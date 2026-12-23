@@ -81,7 +81,9 @@ export async function buildLivingEarth({cache, out}) {
   const garden = spot(13, []), sanctuary = spot(15, [garden]);
 
   // ---- Concept placements. None is approved: each stands on a box or site the map already shows, and says "concept". ----
-  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => ({...a, folder, core: coreRect(readExtras(readFileSync(join(out, 'worlds', folder, a.file))))}));
+  /** What each family planted round its buildings, in the building's own frame; the game grows real plants there. */
+  const gardens = {};
+  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => { const ix = readExtras(readFileSync(join(out, 'worlds', folder, a.file))); if (ix.plants) gardens[a.id] = ix.plants; return {...a, folder, core: coreRect(ix)}; });
   const placed = WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, name: VILLAGE_NAMES[model], folder: 'village', district: DISTRICTS.L, basis: 'recorded', x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; });
   const cores = new Map(models('village').map((m) => [m.id, m.core])), solid = placed.map((b) => ({...b, core: cores.get(b.model)})), dropped = [];
   const used = new Set(placed.map((b) => b.id)), relief = (b) => { const f = padFit(height, {x: X(b.x), z: Z(b.y), yaw: b.rot, hx: b.w / 2, hz: b.d / 2, y: 0}); return f.high - f.low; };
@@ -137,6 +139,16 @@ export async function buildLivingEarth({cache, out}) {
   // A world's landmarks reach about 43 m from its middle and its batched hills further: the clearing is its bound and 14 m.
   const worlds = sevenWorlds.map((v) => { const g = levelSpot({height, footprints: builtOn, near: {x: 0, z: 0}, min: 160, max: 900, clear: 12, radius: v.bound + 14, taken: shown}); shown.push(g); return {id: v.id, title: v.title, ...g}; });
 
+  // The Lemuria World Resort (L66). The original lodge stands on the box the map already shows for it (b057), if its ground
+  // allows. Everything else has no approved site: each building gets its own level clearing, near one another, and says so.
+  const resort = [], resortModels = models('resort'), lodge = resortModels.find((m) => m.id === 'resort-retreat-lodge'), lodgeWhy = lodge ? put(lodge, 'b057', lodge.name, 'C', building('b057')) : 'not built';
+  if (lodgeWhy) console.warn('Retreat Lodge is shown in the clearings, not on b057: ' + lodgeWhy);
+  let around = null;
+  for (const m of resortModels.filter((q) => q !== lodge || lodgeWhy).sort((a, b) => area(b) - area(a) || (a.id < b.id ? -1 : 1))) {
+    const q = size(m), g = levelSpot({height, footprints: [...builtOn, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], near: around ?? {x: 0, z: 0}, min: around ? 40 : 200, max: around ? 420 : 1100, clear: 12, radius: Math.hypot(q.w, q.d) / 2, taken: shown});
+    shown.push(g); around ??= g; resort.push({id: 'resort-' + m.id.replace(/^resort-/, ''), model: m.id, name: m.name, folder: 'resort', district: 'Resort clearings', basis: 'concept', site: 'yard', x: g.x, z: g.z, yaw: 0, ...q, pad: g.pad, blend: 12});
+  }
+
   // Where a building now stands on an area's own point, its marker moves to the open ground in front of the door side.
   const inFront = (p) => {
     const o = solid.find((q) => boxesMeet({...p, yaw: q.yaw, core: {x0: -1, x1: 1, z0: -1, z1: 1}}, q)); if (!o) return p;
@@ -162,7 +174,8 @@ export async function buildLivingEarth({cache, out}) {
     tile: {cells: TILE, cols: Math.ceil((grid.width - 1) / TILE), rows: Math.ceil((grid.height - 1) / TILE)},
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
     buildings: placed, notPlaced: dropped,
-    yard, worlds,
+    gardens: Object.fromEntries(Object.entries(gardens).filter(([id]) => placed.some((b) => b.model === id) || yard.some((b) => b.model === id))),
+    yard, worlds, resort,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
     channels: channels.map((c) => c.flat()), waters, civic,

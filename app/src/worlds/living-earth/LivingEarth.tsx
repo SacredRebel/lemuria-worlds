@@ -1,10 +1,10 @@
 // Living Earth: one continuous, playable landscape on the recorded ground of the Black Mountain proposal, with the
 // village's walk-in buildings, a regenerative garden, a personal sanctuary, a small simulated community and the Genesis missions. The design is in
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
-import {Component,lazy,memo,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
+import {Component,lazy,memo,Suspense,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import type {WebGLRenderer} from 'three';
-import {Link,useSearchParams} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {Backpack,BookOpen,Sprout,Redo2,Undo2,Camera,Clapperboard,Eye,Footprints,Glasses,Hand,Map as MapIcon,Settings2,Sparkles,Users,Volume2,VolumeX,X} from 'lucide-react';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {lemurianLooks} from '../../avatar-pack/wardrobe';
@@ -24,6 +24,7 @@ import {WorldXR,type WorldXRMode} from '../../shared/spatial/WorldXR';
 import type {ComfortSettings} from '../../shared/spatial/xr-comfort';
 import {XRComfortControls,useComfortSettings} from '../../shared/spatial/XRComfortControls';
 import {useWorldInput} from '../../plugs/world-input';
+import {WorldRest} from '../../game/world-rest';
 import {Stick} from '../sanctuary/ExploreRig';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {EarthMap,type Pin} from './EarthMap';
@@ -63,7 +64,7 @@ class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed
  componentDidCatch(e:unknown){console.warn('The kit walker could not start; the classic walker carries on.',e)}
  render(){return this.state.failed?this.props.fallback:this.props.children}
 }
-const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Spin'},{move:'dance4',label:'Celebrate'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
+const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Playful'},{move:'dance4',label:'Bold'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
 import {exportEarth,freshComfort,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
@@ -253,9 +254,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  },[did,goView,live,move,note,say,use,world]);
 
  // ---- Keyboard ----
+ const resting=useContext(WorldRest);// a menu is open over the world
  const keysNow=useRef(keys);keysNow.current=keys;
  useWorldInput(()=>{sim.current.held.clear();sim.current.stick={x:0,z:0}},()=>true);
- useEffect(()=>{
+ useEffect(()=>{if(resting)return;
   const s=sim.current,busy=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,select,textarea,[contenteditable]'));
   const down=(e:KeyboardEvent)=>{
    if(e.key==='Escape'&&document.querySelector('.earth-sheet')){e.preventDefault();setSheet(null);return}
@@ -268,7 +270,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   const stay=(e:KeyboardEvent)=>{if(e.key==='Escape'&&playing&&!dialogs().length)e.preventDefault()};window.addEventListener('keydown',stay,true);
   const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(a)s.held.delete(a)},clear=()=>s.held.clear();
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);return()=>{window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
- },[act,playing]);
+ },[act,playing,resting]);
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
  // ---- Mouse and touch look ----
@@ -322,6 +324,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const travelNow=useRef(travel);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);
+ // Home's Enter goes on where this player was, without the start card in between. A first visit, or a save that needs a
+ // word first, still gets the card; a player Playground sent with a chosen character does not choose again.
+ const entering=(useLocation().state as {enter?:unknown}|null)?.enter;
+ useEffect(()=>{if(playing||!entering||opened.damaged||opened.recovered||opened.newer||(onAccount&&!account.known&&!opened.earth))return;if(opened.earth||brought||entering==='chosen')beginNow.current(false)},[entering,playing,opened,onAccount,account.known,brought]);
  // Out of a tide door: back on the land in front of it, without the start card in between.
  useEffect(()=>{if(!tides.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack();if(!b)return;travelNow.current(b.x,b.z,'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,playing,onAccount,account.known,opened.earth,say]);
  const togetherNow=useRef(together);togetherNow.current=together;
@@ -345,8 +351,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
-   <WorldCanvasBoundary><Canvas shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}>
-    <Scene key={immersive&&q==='high'?'headset':comfort.detail} xr={xr==='immersive-vr'?{comfort:xrComfort,words}:null} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
+   <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}>
+    <Scene key={immersive&&q==='high'?'headset':comfort.detail} xr={xr==='immersive-vr'?{comfort:xrComfort,words}:null} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow&&!resting?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
   {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} onBegin={begin}/>}
@@ -360,7 +366,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    </div>
    {!cinema&&!bare&&<section className="earth-quest" aria-label="Current mission">{mission?<><p>{CHAPTERS[mission.chapter].title} · {mission.theme}</p><h2>{mission.title}</h2><p data-testid="earth-step">{step?.text}{step&&step.need>1?' · '+stepCount(earth.progress,mission,step)+' of '+step.need:''}</p>{goal&&<p className="earth-dim">{goal.label} · {distance(where,goal)}</p>}</>:<><p>All {MISSIONS.length} missions</p><h2>Complete</h2><p>The land is yours to wander.</p></>}</section>}
    {!cinema&&!bare&&comfort.guide&&told!==line.text&&<aside className="earth-guide" aria-label="Higher Self guide"><p><Sparkles size={13} aria-hidden="true"/><b>Higher Self</b> <i>{GUIDE_LABEL}</i><button type="button" aria-label="Hide this tip" onClick={()=>setTold(line.text)}><X size={14}/></button></p><p data-testid="earth-guide">{line.text}{lesson&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''}</p></aside>}
-   <Suspense fallback={null}><Sound ground={ground} volume={playing&&!pausedNow?comfort.volume:0}/></Suspense>
+   <Suspense fallback={null}><Sound ground={ground} volume={playing&&!pausedNow&&!resting?comfort.volume:0}/></Suspense>
    <nav className="earth-side" aria-label="Game menus">
     <Side label="Journal" hint={keyName(keys.journal)} Icon={BookOpen} on={()=>setSheet('journal')}/><Side label="Map" hint={keyName(keys.map)} Icon={MapIcon} on={()=>setSheet('map')}/><Side label="Pack" hint={keyName(keys.pack)} Icon={Backpack} on={()=>setSheet('pack')}/>
     <Side label="Community" Icon={Sprout} on={()=>setSheet('community')}/><Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Film" Icon={Clapperboard} on={()=>{setDirecting(v=>!v);if(view!=='free')goView('free')}}/><Side label="Play together" Icon={Users} on={()=>live?live.show():setSheet('together')}/><Side label={comfort.volume?'Sound on: mute':'Sound off: turn on'} Icon={comfort.volume?Volume2:VolumeX} on={()=>{const v=latest.current.comfort.volume;if(v)heard.current=v;change(e=>({...e,comfort:{...e.comfort,volume:v?0:heard.current}}))}}/><Side label="Enter VR" Icon={Glasses} on={()=>setSheet('vr')}/><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>
@@ -493,8 +499,8 @@ function Journal({earth,follow,answer,wait}:{wait:(until:number)=>void;earth:Ear
 /** Map stops for what the land shows beyond the village: the Founders homes, the Octave Hearth House, the concept yard and the seven concept worlds. */
 function showPlaces(w:Ground['world']){
  const at=(b:Ground['world']['buildings'][number],label:string)=>{const o=toWorld({x:0,z:b.d/2+6},b);return{id:'place-'+b.id,label,x:o.x,z:o.z,to:{x:b.x,z:b.z}}};
- const home=w.buildings.find(b=>b.folder==='residences'),hearth=w.buildings.find(b=>b.folder==='sacred'),yard=w.buildings.filter(b=>b.id.startsWith('yard-'));
- return[...(home?[at(home,'Founders Estates (concept homes)')]:[]),...(hearth?[at(hearth,hearth.name+' (concept)')]:[]),
+ const home=w.buildings.find(b=>b.folder==='residences'),hearth=w.buildings.find(b=>b.folder==='sacred'),yard=w.buildings.filter(b=>b.id.startsWith('yard-')),resort=['resort-arrival-house','resort-international-healing-center','resort-retreat-villa'].flatMap(m=>w.buildings.filter(b=>b.model===m));
+ return[...resort.map(b=>at(b,b.name+' (resort concept)')),...(home?[at(home,'Founders Estates (concept homes)')]:[]),...(hearth?[at(hearth,hearth.name+' (concept)')]:[]),
   ...(yard.length?[{id:'yard',label:'Concept yard',x:yard.reduce((a,b)=>a+b.x,0)/yard.length,z:Math.max(...yard.map(b=>b.z+b.d/2))+8,to:{x:yard.reduce((a,b)=>a+b.x,0)/yard.length,z:yard.reduce((a,b)=>a+b.z,0)/yard.length}}]:[]),
   ...(w.worlds??[]).map(v=>({id:'world-'+v.id,label:v.title+' (concept world)',x:v.x,z:v.z+v.r+4,to:{x:v.x,z:v.z}}))];
 }

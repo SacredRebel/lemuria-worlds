@@ -22,8 +22,12 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   const card={v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
   const fragment=Buffer.from(JSON.stringify(card)).toString('base64url');
   const html=target=>'<html><body style="margin:0"><iframe title="Worlds" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe><script>window.acks=[];addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&e.origin==="'+base+'")acks.push(e.data)})</script></body></html>';
-  await page.route(host+'/**',r=>r.fulfill({contentType:'text/html',body:html(base+'/portal#character='+fragment)}));
-  await page.goto(host);const frame=await (await page.getByTitle('Worlds').elementHandle()).contentFrame();assert.ok(frame);
+  const embedded=async(page,address)=>{await page.route(host+'/**',r=>r.fulfill({contentType:'text/html',body:html(address)}));await page.goto(host);const f=await (await page.getByTitle('Worlds').elementHandle()).contentFrame();assert.ok(f);return f};
+  // Play in Playground: the character is chosen, so it lands on the land itself, with no form page and no start card.
+  {const own=await browser.newPage({viewport:{width,height}}),played=await embedded(own,base+'/portal#character='+fragment);own.on('pageerror',e=>errors.push(e.message));await played.waitForURL(u=>u.pathname==='/worlds/living-earth'&&!u.hash,{timeout:60000});
+   await played.waitForFunction(()=>window.__livingEarth?.arrived,null,{timeout:210000});assert.equal(await played.getByRole('button',{name:'Start Game',exact:true}).count(),0);await own.close()}
+  // The start page is still there for another place or a simple character.
+  const frame=await embedded(page,base+'/portal?depth=portal#character='+fragment);
   await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
   await frame.getByText('Choose another place').click();await frame.getByRole('radio',{name:/Central Lemurian Sanctuary/}).check();// the default is Living Earth
   await frame.getByRole('button',{name:'Start Game',exact:true}).click();

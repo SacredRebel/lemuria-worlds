@@ -1,6 +1,6 @@
 // Illustrative planting for the land: always the same plants in the same place, chosen from slope and drainage.
 // It is scenery, not a vegetation survey.
-import {padWeight,type Ground} from './terrain';
+import {padWeight,toWorld,type Ground} from './terrain';
 import type {Solid} from './movement';
 import {toShore} from './water';
 export type Plant={kind:'oak'|'sycamore'|'shrub'|'sage'|'rock';x:number;y:number;z:number;size:number;yaw:number;tone:number};
@@ -17,6 +17,15 @@ export class Channels{
  nearest(x:number,z:number){let best={x:0,z:0,d:Infinity};for(const l of this.lines)for(let i=0;i<l.length;i+=2){const d=Math.hypot(l[i]-x,l[i+1]-z);if(d<best.d)best={x:l[i],z:l[i+1],d}}return best}
 }
 export const PLANT_CELL=10;
+const tended=new WeakMap<object,Map<string,Omit<Plant,'y'>[]>>();
+/** The oaks and brush that belong to buildings (world.gardens), by tile. They are grown like every other plant of the land. */
+function gardens(g:Ground){
+ const done=tended.get(g.world);if(done)return done;const by=new Map<string,Omit<Plant,'y'>[]>();tended.set(g.world,by);
+ if(g.world.gardens)for(const b of g.world.buildings)for(const[i,[kind,lx,lz,s]]of(g.world.gardens[b.model]??[]).entries()){
+  const p=toWorld({x:lx,z:lz},b),a=Math.round(p.x*10),c=Math.round(p.z*10);if(!g.inside(p.x,p.z,3)||toShore(g,p.x,p.z,3)<2)continue;
+  const key=g.key(p.x,p.z),q={kind,x:p.x,z:p.z,size:s*(kind==='oak'?7.4:kind==='shrub'?1.7:1.25),yaw:hash(a,c,17)*6.283,tone:hash(a,c,i)};const l=by.get(key);if(l)l.push(q);else by.set(key,[q])}
+ return by;
+}
 /** Plants of one 320 m tile. `density` thins them for small devices without moving the ones that stay. */
 export function plantsIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
  const o=g.tileOrigin(key),n=g.world.tile.cells*g.world.grid.cell/PLANT_CELL,out:Plant[]=[];
@@ -30,6 +39,7 @@ export function plantsIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
   if(!kind)continue;const v=hash(a,b,4);
   out.push({kind,x,y:g.natural(x,z),z,size:kind==='oak'?3.6+v*4.4:kind==='sycamore'?5.2+v*4.6:kind==='shrub'?.9+v*1.3:kind==='sage'?.6+v*.7:.5+v*1.4,yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
  }
+ for(const q of gardens(g).get(key)??[])if(q.kind==='oak'||q.tone<=density)out.push({...q,y:g.height(q.x,q.z)-.04});
  return out;
 }
 export const plantSolid=(p:Plant):Solid|null=>p.kind==='oak'||p.kind==='sycamore'?{x:p.x,z:p.z,r:.05*p.size+.08}:p.kind==='rock'?{x:p.x,z:p.z,r:p.size*.7}:null;

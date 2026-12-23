@@ -44,6 +44,8 @@ step('Founding estates', () => node('founding-estate-generator.mjs'));
 step('Architecture registry', () => execFileSync(process.execPath, [join(here, 'build-architecture-registry.mjs'), '--check'], {stdio: ['ignore', 'ignore', 'inherit']}));
 // Sacred Collection (L63-06 sacred architecture; Black Mountain proposal, conceptual): walkable concepts from the L63 source.
 step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
+// The Lemuria World Resort and International Healing Center (L66): recovered originals and new concepts.
+step('Resort and healing center', () => node('resort-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
@@ -98,7 +100,7 @@ await buildAvatars({cache, out, app, repo});
 // Our own copy of the stock bodies (verified above): the app asks this site first, then the pinned address.
 for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name));
 
-// Mocap clips (Ready Player Me animation library) for the four humans, loaded on demand by motion-kit.ts.
+// Body moves (Microsoft Rocketbox, MIT, and Quaternius, CC0) for the four humans, loaded on demand by motion-kit.ts.
 {
   const t = Date.now(); process.stdout.write('Motion kit … ');
   const {buildMotionKit} = await import('./build-motion-kit.mjs');

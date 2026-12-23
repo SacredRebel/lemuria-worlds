@@ -2,16 +2,16 @@
 import {useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {ArrowRight,Bell,CalendarDays,ChevronRight,Compass,Gamepad2,Globe2,Leaf,Map as MapIcon,MapPin,Search,Sparkles,UserRound,Users,Wallet} from 'lucide-react';
-import {paths} from '../avatar-pack/higher-self';
-import {useHigherSelf} from '../avatar-pack/useHigherSelf';
 import {useIdentity} from '../plugs/identity';
 import {missionUrl,playgroundHome} from '../plugs/missions';
 import {useMissions} from './dashboard/useMissions';
-import {PanelButton,playgroundAccountUrl} from './PlaygroundPanel';
+import {playgroundAccountUrl} from './PlaygroundPanel';
 import type {SanctuaryManifest,VillageDistrict} from '../worlds/sanctuary/sanctuary';
 import {useSanctuaryManifest} from '../worlds/sanctuary/useSanctuaryManifest';
 import {BlackMountainCard} from './dashboard/HomeCards';
-import {startLabel} from './start-game';
+import {Badge} from './dashboard/You';
+import {ago,enterPlan,writeStart} from './start-game';
+import {useAccountSave,useStartGuard} from '../plugs/account-save';
 import './world-portal-hub.css';
 
 const village='/sanctuary';
@@ -29,17 +29,31 @@ function VillageMapLink({manifest}:{manifest?:SanctuaryManifest}){
  </Link>;
 }
 
+/** Enter: straight into the world. Later visits go on where this player was; a first one meets the land's own card, where
+ * the character is chosen once. Another place, a shared room or a different character: the start page, one link below. */
+function Enter({resting,onSanctuary}:{resting:string|null;onSanctuary:()=>void}){
+ const navigate=useNavigate(),{session}=useIdentity(),account=useAccountSave(),scope=session?.user.id??'guest';
+ const plan=enterPlan(localStorage,scope),{waiting,blind}=useStartGuard(plan.returning);
+ const go=()=>{try{writeStart(localStorage,scope,plan.id)}catch{/* an optional device note */}
+  if(plan.id==='sanctuary')onSanctuary();else navigate(plan.href,{state:{enter:'on'}})};
+ return <div className="hub-world-entry">
+  {resting?<Link className="hub-enter lm-button" data-main to={resting}><Compass size={20}/>Return to the world</Link>
+   :<button type="button" className="hub-enter lm-button" data-main disabled={waiting} onClick={go}><Compass size={20}/>{blind?'Enter as a new player':'Enter'}</button>}
+  <p className="hub-enter-line" role="status">{resting?'The world is waiting where you left it.':waiting?'Checking your account for where you left off…':blind?'Your account has not answered. If you enter now, this becomes your saved place.':plan.returning?'Continue in '+plan.title+(plan.at?' · '+ago(plan.at):''):'Choose who you walk as, then step onto the land.'}</p>
+  {account.guest&&!resting&&<p className="lm-prompt"><span>This device has a journey you played as a guest.</span><button type="button" className="lm-button" onClick={account.addGuest}>Add it to my account</button></p>}
+  <div className="hub-more-ways"><Link className="lm-button" to="/worlds/living-earth?place=village"><MapPin size={18}/>Explore the village</Link><Link className="lm-button" to="/portal?depth=portal">Start somewhere else</Link></div>
+ </div>;
+}
+
 /** Inside Playground its own bar already carries the brand, the account and sign-in. */
 const framed=window.parent!==window;
-export function WorldPortalHub({entered,ready}:{entered:boolean;ready:boolean}){
- const navigate=useNavigate();const {profile,session}=useIdentity();const {value}=useHigherSelf();const {manifest}=useSanctuaryManifest();
+export function WorldPortalHub({resting,ready,onSanctuary}:{/** The way back to a world that is waiting behind Home. */resting:string|null;ready:boolean;onSanctuary:()=>void}){
+ const navigate=useNavigate();const {session}=useIdentity();const {manifest}=useSanctuaryManifest();
  const [query,setQuery]=useState(''),[searchOpen,setSearchOpen]=useState(false);
  const term=query.trim().toLowerCase();const places=term?manifest?.districts?.filter(d=>d.label.toLowerCase().includes(term))??[]:[];
  const {missions,error,retry}=useMissions();
- const name=value.name||profile?.display_name||'Lemuria Traveler';
- const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
  return <div className="portal-hub" data-framed={framed||undefined}>
-  <header className="hub-header">
+  <header className="hub-header"><Badge/>
    {!framed&&<><Link to="/portal/about" className="hub-brand">LEMURIA</Link>
    <p className="hub-motto">A Living World for a Regenerative Earth</p></>}
    <div className="hub-search-area" onFocus={()=>setSearchOpen(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setSearchOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setSearchOpen(false)}}>
@@ -57,20 +71,13 @@ export function WorldPortalHub({entered,ready}:{entered:boolean;ready:boolean}){
    </div>}
   </header>
   <main className="hub-grid">
-   <section className="hub-profile hub-glass" aria-labelledby="hub-profile-title">
-    <PanelButton kind="character" className="hub-portrait" aria-label="Customize my Higher Self"><span aria-hidden="true">{initials}</span><img src="/portal/portal-traveler.webp" alt="" onError={e=>{e.currentTarget.hidden=true}}/></PanelButton>
-    <h2 id="hub-profile-title">{name}</h2>
-    <p>{paths.find(p=>p.id===value.path)?.label}</p>
-    <Go to={session?'/portal/journey':'/sign-in?next=/portal'} className="hub-progress"><span>Verified progress</span><strong>{session?'On Playground':'Sign in'}</strong></Go>
-    <div className="hub-profile-links"><PanelButton kind="character"><Sparkles/>Higher Self</PanelButton><PanelButton kind="wallet"><Wallet/>Wallet</PanelButton><a href={away('/my-missions')}><Leaf/>My missions</a><Link to="/regenerate"><Globe2/>Impact</Link></div>
-   </section>
    <section className="hub-world" aria-labelledby="hub-title">
     <div className="hub-world-head">
      <h1 id="hub-title">The World Portal</h1>
      <p>Meet · Explore · Collaborate · Create real-world impact</p>
      <nav className="hub-world-nav" aria-label="World activities"><Link to={village}><Compass size={17}/>Explore</Link><Link to="/community"><Users size={17}/>Meet</Link><Link to="/portal/challenges"><CalendarDays size={17}/>Challenges</Link><Link to={village+'#sanctuary-xr'}><Gamepad2 size={18}/>AR / VR</Link></nav>
     </div>
-    <div className="hub-world-entry">{!ready?<p role="status">Checking your account…</p>:entered?<Link className="hub-enter" to="/portal?depth=world"><Compass size={19}/>Return to the world</Link>:<Link className="hub-enter" to="/portal?depth=portal"><Compass size={19}/>{startLabel(session?.user.id??'guest')}</Link>}<Link to="/worlds/living-earth?place=village"><MapPin size={18}/>Explore the village</Link></div>
+    {ready?<Enter resting={resting} onSanctuary={onSanctuary}/>:<p role="status">Checking your account…</p>}
    </section>
    <aside className="hub-rail" aria-label="Missions and community">
     <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>
@@ -84,7 +91,6 @@ export function WorldPortalHub({entered,ready}:{entered:boolean;ready:boolean}){
       :missions.slice(0,3).map((m,i)=><a className="hub-mission" key={m.id+':'+m.version} href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')}><span className={'hub-mission-art hub-mission-art-'+i}/><span><strong>{m.title}</strong><small>{m.expectedMinutes?m.expectedMinutes+' min':m.category}</small></span><ChevronRight size={14}/></a>)}
     </section>
    </aside>
-   <nav className="hub-quick" aria-label="Today"><Link to="/portal/map"><MapIcon size={18}/>Map</Link><Link to="/portal/missions"><Leaf size={18}/>Missions</Link><Link to={village+'#village-guide'}><Compass size={18}/>Village</Link></nav>
   </main>
  </div>;
 }

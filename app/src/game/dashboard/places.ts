@@ -1,5 +1,5 @@
-// Which panel an address opens in the game screen, how big it is and which bar item it belongs to.
-import {Box,Building2,DraftingCompass,Footprints,Globe2,GraduationCap,Hammer,Info,Leaf,Library,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,Users,Waves,type LucideIcon} from 'lucide-react';
+// Which panel an address opens in the game screen, how big it is and which menu it belongs to.
+import {Box,Building2,DraftingCompass,Globe2,GraduationCap,Hammer,Info,Leaf,Library,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Waves,type LucideIcon} from 'lucide-react';
 import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
@@ -22,34 +22,62 @@ const extra:Place[]=[
  {id:'village',path:'/worlds/village',label:'Lemuria Village',Icon:Store,size:'wide',ownWorld:true},
  {id:'drawn',path:'/worlds/drawn',label:'Drawn buildings',Icon:DraftingCompass,size:'wide',ownWorld:true},
  {id:'estates',path:'/worlds/estates',label:'Founding estates',Icon:DraftingCompass,size:'wide',ownWorld:true},
+ {id:'resort',path:'/worlds/resort',label:'Resort and healing center',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'masterworks',path:'/worlds/masterworks',label:'Masterworks',Icon:Mountain,size:'full',ownWorld:true},
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
+ {id:'buildings',path:'/portal/buildings',label:'Buildings',Icon:Building2,size:'wide',about:'Everything drawn or modelled for Lemuria. Designs for a proposal: none is built or approved for construction.'},
+ {id:'you',path:'/portal/you',label:'You',Icon:UserRound,size:'side'},
 ];
-const wide=['about','world'],full=['map'];
+const wide=['about','world','worlds'],full=['map'];
 export const PLACES:Place[]=[
  ...PAGES.filter(p=>p.id).map(p=>({id:p.id,path:pagePath(p.id),label:p.label,Icon:p.Icon,about:p.about,size:(full.includes(p.id)?'full':wide.includes(p.id)?'wide':'side') as PanelSize})),
  ...extra,
 ];
 export const place=(id:string)=>PLACES.find(p=>p.id===id)!;
 
-export type Group={id:string;label:string;Icon:LucideIcon;pages:string[]};
-/** The bar, in order. Home and More are drawn by the bar itself; the first page of a group is what its button opens. */
-export const GROUPS:Group[]=[
- {id:'map',label:'Map',Icon:MapIcon,pages:['map','land']},
- {id:'missions',label:'Missions',Icon:Leaf,pages:['missions','challenges','journey']},
- {id:'community',label:'Community',Icon:Users,pages:['community','communities','members','steward','onboarding']},
- {id:'learn',label:'Learn',Icon:GraduationCap,pages:['academy','activities','regenerate']},
- {id:'build',label:'Build',Icon:Box,pages:['create','builder','build-future-earth']},
+/** A menu is one bar item (or the badge). Its tabs are the only tab row on screen: a tab opens its first page, and a tab
+ * with more pages lists them on that first page as cards or rows (dashboard/Shelf.tsx, MapPanel.tsx, You.tsx). */
+export type Tab={id:string;label:string;pages:string[]};
+export type Menu={id:string;label:string;Icon:LucideIcon;tabs:Tab[]};
+const each=(...ids:string[]):Tab[]=>ids.map(id=>({id,label:place(id).label,pages:[id]}));
+/** The bar, in order, after Home. */
+export const BAR:Menu[]=[
+ {id:'map',label:'Map',Icon:MapIcon,tabs:[
+  {id:'land',label:'Land',pages:['map','land','black-mountain']},
+  {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','world']},
+  {id:'buildings',label:'Buildings',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
+ ]},
+ {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
+ {id:'community',label:'Community',Icon:Users,tabs:each('community','communities','members','steward','onboarding')},
+ {id:'learn',label:'Learn',Icon:GraduationCap,tabs:each('academy','activities','regenerate')},
+ {id:'build',label:'Build',Icon:Box,tabs:each('create','builder','build-future-earth')},
 ];
-/** Everything behind More, in two groups. */
-export const MORE:Group[]=[
- {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','skysea','sanctuary','future-earth','black-mountain','residences','estates','village','drawn','sacred','masterworks','library','world','ar-vr']},
- {id:'you',label:'You and settings',Icon:Footprints,pages:['avatar','wallet','settings','account','about']},
-];
-export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));
+/** Behind the character badge, top left. One tab, so no tab row: the first page lists the rest. */
+export const YOU:Menu={id:'you',label:'You',Icon:UserRound,tabs:[{id:'you',label:'You',pages:['you','avatar','wallet','settings','account','ar-vr','about']}]};
+export const MENUS=[...BAR,YOU];
+export const menuOf=(id:string)=>MENUS.find(m=>m.tabs.some(t=>t.pages.includes(id)));
+export const tabOf=(id:string)=>menuOf(id)?.tabs.find(t=>t.pages.includes(id));
+
+/** What the cards on Worlds and Buildings say. */
+export const CARDS:Record<string,{text:string;chip:string}>={
+ 'living-earth':{text:'Walk the whole land of the proposal, enter its village, grow a garden and shape a sanctuary.',chip:'Walk · proposal'},
+ sanctuary:{text:'The quiet courtyard and its four village districts. The guided start.',chip:'Walk · concept'},
+ skysea:{text:'An invented dream world above Lemuria: twelve things to find, and calls to answer.',chip:'Ride · dream world'},
+ gallery:{text:'Seven landscapes of Lemuria, from forest to coast, each with stations to visit.',chip:'Walk · concepts'},
+ 'future-earth':{text:'Regenerative projects and places on the living globe.',chip:'Globe'},
+ world:{text:'The way into the 3D Sanctuary, alone or in a shared room.',chip:'Way in'},
+ residences:{text:'Ten homes in rammed earth, limestone, timber and living roofs. Walk in, room by room.',chip:'Homes · concepts'},
+ village:{text:'A farm stand, a visitor centre and commons, and a row of shops under studios.',chip:'Village · concept'},
+ estates:{text:'The large homes designed for the founders, built from their own drawings.',chip:'Homes · proposal'},
+ resort:{text:'Arrive, bathe, gather, dine and rest. Every room can be walked into.',chip:'Resort · concept'},
+ drawn:{text:"Buildings straight from the project's architectural drawings, wall for wall.",chip:'Drawings · proposal'},
+ sacred:{text:'Homes drawn from proportion: octagons, golden ratios and light from above.',chip:'Homes · concept'},
+ masterworks:{text:'Ten quiet places shaped by geometry. Take the tour, move the sun, listen.',chip:'Walk · concepts'},
+ library:{text:'Every building with a 3D model, the full register behind it, and the communities.',chip:'Everything'},
+};
 
 const ON_PLAYGROUND:Place={id:'playground',path:'',label:'On Playground',Icon:Info,size:'side'};
 /** Home is null. An address this site does not have opens the panel that points to Playground. */

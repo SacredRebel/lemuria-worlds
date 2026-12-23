@@ -79,7 +79,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
     if(performance.now()-gestureAt.current<400)return;
     if(!hit.current||!freshHit(performance.now(),fresh.current))return;
     root.current.matrix.copy(hit.current);root.current.matrixWorldNeedsUpdate=true;root.current.visible=true;placed.current=true;announce('Model placed. Select another level surface to reposition.');
-   }else if(head.current&&freshHit(performance.now(),fresh.current)){
+   }else if(head.current&&event.frame.getViewerPose(space)){// tracked at the moment of the pull; a slow frame before it is no reason to drop it
     const pose=event.frame.getPose(event.inputSource.targetRaySpace,space);if(!pose)return;const q=pose.transform.orientation;const dir=new Vector3(0,0,-1).applyQuaternion(new Quaternion(q.x,q.y,q.z,q.w));
     const selected=raySelection(pose.transform.position,dir,settings.current.targets,offset.current,head.current);if(selected){
      // The consumer shows its own message; hold routine status, then resume it.

@@ -14,7 +14,7 @@ const [placementsPath, second] = process.argv.slice(2), checking = second === '-
 if (!placementsPath || !second) throw Error('Usage: parity-check.mjs <placements.json> <Spatial commit | --check>');
 const {placements} = JSON.parse(readFileSync(placementsPath, 'utf8')), land = JSON.parse(readFileSync(join(out, 'living-earth/world.json'), 'utf8'));
 /** Every family of walk-in buildings Worlds builds, and the page that opens one. */
-const FAMILIES = {village: '/worlds/village', residences: '/worlds/residences', sacred: '/worlds/sacred', drawn: '/worlds/drawn', estates: '/worlds/estates'};
+const FAMILIES = {village: '/worlds/village', residences: '/worlds/residences', sacred: '/worlds/sacred', drawn: '/worlds/drawn', estates: '/worlds/estates', resort: '/worlds/resort'};
 const onLand = new Set([...land.buildings, ...(land.yard ?? [])].map((b) => b.model)), onMap = new Set(placements.map((p) => p.model));
 const designs = Object.keys(FAMILIES).flatMap((family) => readdirSync(join(out, family)).filter((f) => f.endsWith('.glb') && !f.endsWith('-lod1.glb')).sort().map((f) => {
   const id = f.slice(0, -4); return {id, family, page: FAMILIES[family], light: existsSync(join(out, family, id + '-lod1.glb')), land: onLand.has(id), map: onMap.has(id)};

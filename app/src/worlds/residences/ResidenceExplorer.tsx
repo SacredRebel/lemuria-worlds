@@ -147,7 +147,8 @@ function Walker({world, state, input, guide, onCommit, onArrive}: {
     const i = input.current, t = Math.min(dt, 0.25);
     if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
     if (guide.current) {
-      const r = stepGuided(world, state.current, guide.current, i.run, t);
+      // The guide steers in small steps of its own, so on a slow device it keeps walking pace instead of slow motion.
+      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5));
       state.current = r.state; guide.current = r.guide.legs.length ? r.guide : null;
       if (!guide.current) onArrive();
     } else state.current = stepResidence(world, state.current, i, t);

@@ -1,0 +1,48 @@
+/* The kit: panel, tab row, card, button, chip, list row, progress bar, prompt, toast. Values come from tokens.css. */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+@media(pointer:coarse){input,textarea,select{font-size:16px!important}}
+.game-screen :is(a,button,summary,[role=button]){touch-action:manipulation}
+.game-screen :is(button,.lm-tabs a,.lm-card,.lm-row,.dash-bar a){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+.lm-panel{color:var(--lm-ink);background:var(--lm-panel);border:1px solid var(--lm-line);border-radius:var(--lm-r3);box-shadow:var(--lm-shadow)}
+.lm-title{margin:0;font-family:var(--lm-serif);font-size:var(--lm-t4);font-weight:600;line-height:1.2}
+
+.lm-tabs{display:flex;gap:var(--lm-1);min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.lm-tabs a{flex:none;display:grid;place-items:center;min-height:var(--lm-tap);padding:0 14px;border-radius:var(--lm-round);font-size:var(--lm-t2);color:var(--lm-soft);transition:background var(--lm-fast),color var(--lm-fast)}
+.lm-tabs a[aria-current]{background:var(--lm-gold-soft);color:var(--lm-on-gold);font-weight:600}
+
+.lm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:var(--lm-3);margin:0;padding:0;list-style:none}
+.lm-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--lm-1) var(--lm-3);align-content:start;height:100%;padding:var(--lm-4);border:1px solid var(--lm-line);border-radius:var(--lm-r2);background:var(--lm-raise);color:var(--lm-ink);transition:transform var(--lm-fast) var(--lm-ease),border-color var(--lm-fast)}
+.lm-card>svg{grid-row:1/4;width:40px;height:40px;padding:9px;border:1px solid var(--lm-line);border-radius:50%;color:var(--lm-gold);background:var(--lm-deep)}
+.lm-card strong{font-family:var(--lm-serif);font-size:18px;font-weight:600;line-height:1.25}
+.lm-card>span{font-size:var(--lm-t2);line-height:1.45;color:var(--lm-soft)}
+.lm-card .lm-chip{justify-self:start;margin-top:var(--lm-1)}
+
+.lm-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--lm-2);min-height:var(--lm-tap);padding:0 18px;border:1px solid var(--lm-line);border-radius:var(--lm-round);font-size:var(--lm-t2);font-weight:600;color:var(--lm-ink);background:var(--lm-panel);transition:transform var(--lm-fast) var(--lm-ease),background var(--lm-fast)}
+.lm-button[data-main]{color:var(--lm-on-gold);background:var(--lm-gold-soft);border-color:#fff3d7}
+.lm-button:disabled{opacity:.6}
+
+.lm-chip{display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border:1px solid var(--lm-line);border-radius:var(--lm-round);font-size:var(--lm-t1);color:var(--lm-gold)}
+
+.lm-rows{margin:0;padding:0;list-style:none}
+.lm-rows>li+li{border-top:1px solid var(--lm-line-soft)}
+.lm-row{display:flex;align-items:center;gap:var(--lm-3);width:100%;min-height:52px;padding:var(--lm-2);border-radius:var(--lm-r1);font-size:var(--lm-t2);text-align:left;color:var(--lm-ink);transition:background var(--lm-fast)}
+.lm-row>svg:first-child{flex:none;width:20px;height:20px;color:var(--lm-gold)}
+.lm-row>span{flex:1;min-width:0}
+.lm-row small{display:block;font-size:var(--lm-t1);color:var(--lm-soft)}
+.lm-row>svg:last-child:not(:first-child){flex:none;width:16px;height:16px;color:var(--lm-soft)}
+
+.lm-progress{display:grid;gap:var(--lm-1);font-size:var(--lm-t1);color:var(--lm-soft)}
+.lm-progress i{display:block;height:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}
+.lm-progress i::before{content:'';display:block;width:var(--done);height:100%;border-radius:4px;background:var(--lm-gold)}
+
+.lm-prompt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--lm-2) var(--lm-3);padding:var(--lm-2) var(--lm-4);border:1px solid var(--lm-line);border-radius:var(--lm-r2);font-size:var(--lm-t2);color:var(--lm-ink);background:var(--lm-panel)}
+.lm-toast{color:var(--lm-ink)!important;background:var(--lm-solid)!important;border-color:var(--lm-line)!important;border-radius:var(--lm-r2)!important;box-shadow:var(--lm-shadow)}
+
+:is(.lm-button,.lm-card,.lm-row,.lm-tabs a):active{transform:scale(.98)}
+@media(hover:hover) and (pointer:fine){
+ .lm-tabs a:not([aria-current]):hover,.lm-row:hover{background:#ffffff1a;color:var(--lm-ink)}
+ .lm-card:hover{border-color:var(--lm-gold);transform:translateY(-2px)}
+ .lm-button:hover{background:var(--lm-raise)}.lm-button[data-main]:hover{background:#fff3d7}
+}
+@media(prefers-reduced-motion:reduce){:is(.lm-button,.lm-card,.lm-row,.lm-tabs a){transition:none;transform:none!important}}
