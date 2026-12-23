@@ -62,6 +62,8 @@ try {
   await step('computer: signed in, new game, account checked', async () => { pc = await device('computer', A, {width: 1280, height: 800}); await pc.state('idle'); });
   await step('computer: play, and the journey reaches the account', async () => {
     await pc.page.getByText('Having trouble? Use a simple character').click(); await pc.page.getByRole('button', {name: 'Use lightweight character'}).click();
+    // New games open in Living Earth by default; this step follows the Sanctuary journey, so it is chosen like a player would.
+    await pc.page.getByText('Choose another place').click(); await pc.page.getByRole('radio', {name: /Central Lemurian Sanctuary/}).check();
     await pc.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Start Game', exact: true}).click(); await pc.page.locator('[aria-label="Portal position"]').first().waitFor({state: 'attached', timeout: 60000});
     for (let i = 0; i < 8 && !(await pc.journey(A))?.moved; i++) { await pc.page.keyboard.press('ArrowUp'); await pc.page.waitForTimeout(400); }
     assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');
@@ -111,7 +113,7 @@ try {
     await d.state('saved'); await d.page.waitForTimeout(12000); assert.deepEqual([rows[A].save.world, rows[A].save.position], [was.world, was.position]);
     // Starting there is playing there: now the account follows this device. Without a graphics card, building the world can hold the page for 20 s first.
     await d.page.getByText('Having trouble? Use a simple character').click(); await d.page.getByRole('button', {name: 'Use lightweight character'}).click();
-    await d.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).click(); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
+    await d.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Resume Game', exact: true}).click({timeout: 60000 * patience}); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
     assert.equal(rows[A].save.destination, 'sanctuary'); assert.equal(rows[A].save.progress.journey.moved, true); await d.c.close();
   });
   await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.state('idle'); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });

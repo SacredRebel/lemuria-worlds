@@ -44,7 +44,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       const panel = page.getByRole('region', {name: 'Start Game'});
       await panel.waitFor({timeout: 60000});
       assert.equal(await panel.locator('input[type=radio]').count(), 7);
-      assert.ok(await panel.locator('input[type=radio]').first().isChecked(), 'Sanctuary is the default');
+      assert.ok(await panel.locator('input[type=radio][value=living-earth]').isChecked(), 'Living Earth is the default');
       // one main action, fully in view without scrolling; the other places are folded away
       const main = panel.getByRole('button', {name: 'Start Game', exact: true});
       const box = await main.boundingBox();
@@ -53,7 +53,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       assert.equal(await panel.locator('details').evaluate((d) => d.open), false, 'fold should start closed');
       assert.equal(await panel.locator('input[type=radio]').first().isVisible(), false);
       assert.ok(await panel.getByTestId('choose-first').isVisible(), 'a new player without a character is told to choose one first');
-      assert.match(await panel.getByTestId('first-activity').textContent(), /Central Lemurian Sanctuary/);
+      assert.match(await panel.getByTestId('first-activity').textContent(), /Living Earth/);
       assert.equal(await page.getByRole('button', {name: 'Enter Lemuria', exact: true}).isVisible(), false, 'Enter Lemuria belongs in the fold');
       assert.ok(await page.getByRole('button', {name: 'Enter shared Lemuria'}).isVisible(), 'Enter shared Lemuria stays');
       assert.match(await panel.getByRole('status', {name: 'Save status'}).textContent(), /New game/);

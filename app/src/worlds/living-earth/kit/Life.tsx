@@ -31,7 +31,7 @@ const CAST={high:{humans:['feminine','masculine','aarav','ananya','feminine','ma
  low:{humans:['feminine','masculine','feminine'] as HumanId[],animals:['shibainu','cow','horse'] as Species[]}};
 const WALK_PACE=1.5;// the kit's walk clip, m/s (KIT_PACE.walk)
 
-type Agent={kind:'human'|'animal';root:Group;mixer:AnimationMixer;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
+type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
  x:number;z:number;yaw:number;face:number;speed:number;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number};
 type LifeReport={state:string;tris:number;groups:number;pois:number;agents:Agent[]};
 declare global{interface Window{__life?:{state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{tris:number;groups:number;pois:number};sample:()=>{kind:string;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
@@ -106,7 +106,8 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
   };
   const add=(kind:Agent['kind'],root:Group,mixer:AnimationMixer,acts:Agent['acts'],speed:number,home:{x:number;z:number},range:number)=>{
    const n=nav.current!,p=randomNear(n.pf,n.group,tmp.current.a.set(home.x,ground.height(home.x,home.z),home.z),range);
-   const a:Agent={kind,root,mixer,acts,now:null,x:p.x,z:p.z,yaw:rand(-3,3),face:0,speed,path:[],at:0,state:'pause',wait:rand(.5,4),home,range,near:false,waved:-99};
+   const skeletons:Skeleton[]=[];root.traverse(o=>{if(o instanceof SkinnedMesh)skeletons.push(o.skeleton)});
+   const a:Agent={kind,root,body:root.children[0],skeletons,mixer,acts,now:null,x:p.x,z:p.z,yaw:rand(-3,3),face:0,speed,path:[],at:0,state:'pause',wait:rand(.5,4),home,range,near:false,waved:-99};
    play(a,'idle');mixer.update(rand(0,3));holder.current?.add(root);L.agents.push(a);
   };
   const populate=async()=>{
@@ -144,7 +145,8 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
   wait();
   return()=>{live=false;window.clearTimeout(timer);delete window.__life;
    const skeletons=new Set<Skeleton>();
-   for(const a of L.agents){a.mixer.stopAllAction();a.mixer.uncacheRoot(a.root.children[0]);a.root.traverse(o=>{if(o instanceof SkinnedMesh)skeletons.add(o.skeleton)});a.root.removeFromParent()}
+   // Leaving the land, React has already taken every body out of its group by now: `root.children[0]` would be undefined.
+   for(const a of L.agents){a.mixer.stopAllAction();a.mixer.uncacheRoot(a.body);for(const s of a.skeletons)skeletons.add(s);a.root.removeFromParent()}
    skeletons.forEach(s=>s.dispose());L.agents.length=0;
    for(const g of owned)g.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of[o.material].flat())m.dispose()}});
   };
