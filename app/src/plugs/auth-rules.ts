@@ -55,7 +55,7 @@ export function readPlugConfig(env: Record<string, string | undefined> | undefin
 }
 
 /** Routes a sign-in may return to. Auth routes are excluded so a return can never loop. */
-const RETURN_ROUTES = ['/', '/sanctuary', '/worlds', '/worlds/future-earth', '/worlds/black-mountain', '/worlds/living-earth', '/worlds/library', '/worlds/village', '/worlds/sacred', '/worlds/drawn', '/worlds/estates', '/worlds/residences', '/world-builder', '/portal', '/activities', '/regenerate', '/avatar', '/builder', '/build-future-earth', '/account', '/community'];
+const RETURN_ROUTES = ['/', '/sanctuary', '/worlds', '/worlds/future-earth', '/worlds/black-mountain', '/worlds/living-earth', '/worlds/library', '/worlds/village', '/worlds/sacred', '/worlds/masterworks', '/worlds/drawn', '/worlds/estates', '/worlds/residences', '/world-builder', '/portal', '/activities', '/regenerate', '/avatar', '/builder', '/build-future-earth', '/account', '/community'];
 const SECRET_PARAMS = /^(code|token|token_hash|access_token|refresh_token|provider_token|error|error_code|error_description|type)$/i;
 
 /** Only allowlisted same-origin app routes may be used as a return target after sign-in. */

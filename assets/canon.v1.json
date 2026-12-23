@@ -26,7 +26,8 @@
     "estate-lod0": {"triangles": 14000, "drawCalls": 14, "bytes": 2100000, "maxExtent": 80, "groundOrigin": true},
     "oak-lod0": {"triangles": 180000, "drawCalls": 24, "bytes": 7200000, "maxExtent": 80, "groundOrigin": true, "note": "the flagship: two furnished floors and its pond garden"},
     "oak-lod1": {"triangles": 16000, "drawCalls": 2, "bytes": 1300000, "maxExtent": 80, "groundOrigin": true},
-    "estate-lod1": {"triangles": 1600, "drawCalls": 2, "bytes": 180000, "maxExtent": 80, "groundOrigin": true}
+    "estate-lod1": {"triangles": 1600, "drawCalls": 2, "bytes": 180000, "maxExtent": 80, "groundOrigin": true},
+    "masterwork": {"triangles": 130000, "drawCalls": 24, "bytes": 5000000, "maxExtent": 80, "note": "one space at a time, on its own page; the invisible walk mesh is counted. No groundOrigin check: pools and steps go below grade, and a walk mesh stands in for box colliders (tests/masterworks.test.ts walks each one)"}
   },
   "groups": [
     {"id": "lemurian-sanctuary", "dir": "worlds/lemurian-sanctuary", "files": ["sanctuary"], "class": "world", "generator": "build-lemurian-sanctuary.mjs", "lod1": false},
@@ -41,7 +42,8 @@
     {"id": "drawn-halls", "dir": "worlds/drawn", "files": ["drawn-f-majestic-stage-b", "drawn-n-equestrian-arena"], "class": "hall-lod0", "lod1Class": "hall-lod1", "generator": "drawn-building-generator.mjs", "lod1": true, "status": "design drawings"},
     {"id": "oak-sanctuary", "dir": "worlds/estates", "files": ["estate-oak-sanctuary"], "class": "oak-lod0", "lod1Class": "oak-lod1", "generator": "oak-sanctuary-generator.mjs", "lod1": true, "status": "design study"},
     {"id": "founding-estates", "dir": "worlds/estates", "files": ["estate-aqua-sanctuary", "estate-golden-solar-estate", "estate-lemuria-signature-estate", "estate-regenerative-garden-estate", "estate-sacred-geometry-estate"], "class": "estate-lod0", "lod1Class": "estate-lod1", "generator": "founding-estate-generator.mjs", "lod1": true, "status": "design drawings"},
-    {"id": "sacred-collection", "dir": "worlds/sacred", "files": ["l63-sg-01-octave-hearth-house"], "class": "building-lod0", "lod1Class": "building-lod1", "generator": "sacred-collection-generator.mjs", "lod1": true, "status": "conceptual", "note": "L63-06 sacred architecture collection (black-mountain-spatial docs/master-plan/l63): one walkable concept per branch; the other 59 L63 concepts are design files there, not Worlds assets yet"}
+    {"id": "sacred-collection", "dir": "worlds/sacred", "files": ["l63-sg-01-octave-hearth-house"], "class": "building-lod0", "lod1Class": "building-lod1", "generator": "sacred-collection-generator.mjs", "lod1": true, "status": "conceptual", "note": "L63-06 sacred architecture collection (black-mountain-spatial docs/master-plan/l63): one walkable concept per branch; the other 59 L63 concepts are design files there, not Worlds assets yet"},
+    {"id": "masterworks", "dir": "worlds/masterworks", "files": ["temple-of-sound", "central-sanctuary", "meditation-pavilions", "mountain-observation", "water-garden", "amphitheatre", "gathering-sanctuary", "botanical-labyrinth", "celestial-pavilion", "geometry-trail"], "class": "masterwork", "generator": "import-masterworks.mjs", "lod1": false, "status": "conceptual", "note": "L66-04 (black-mountain-spatial docs/master-plan/l66-04), fetched at a pinned commit. The light far copies are used by the map there, not here. The White Buffalo temple and the Indigenous Wisdom Center are held: no asset"}
   ],
   "intermediates": ["worlds/sanctuary-kit/source-sanctuary", "worlds/sanctuary-kit/rebuilt-source/sanctuary"],
   "territories": {

@@ -23,6 +23,7 @@ const extra:Place[]=[
  {id:'drawn',path:'/worlds/drawn',label:'Drawn buildings',Icon:DraftingCompass,size:'wide',ownWorld:true},
  {id:'estates',path:'/worlds/estates',label:'Founding estates',Icon:DraftingCompass,size:'wide',ownWorld:true},
  {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
+ {id:'masterworks',path:'/worlds/masterworks',label:'Masterworks',Icon:Mountain,size:'full',ownWorld:true},
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
@@ -45,7 +46,7 @@ export const GROUPS:Group[]=[
 ];
 /** Everything behind More, in two groups. */
 export const MORE:Group[]=[
- {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','skysea','sanctuary','future-earth','black-mountain','residences','estates','village','drawn','sacred','library','world','ar-vr']},
+ {id:'worlds',label:'Worlds',Icon:Globe2,pages:['worlds','gallery','living-earth','skysea','sanctuary','future-earth','black-mountain','residences','estates','village','drawn','sacred','masterworks','library','world','ar-vr']},
  {id:'you',label:'You and settings',Icon:Footprints,pages:['avatar','wallet','settings','account','about']},
 ];
 export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));

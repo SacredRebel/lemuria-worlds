@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — Masterworks on `worlds/L66-04-sacred-masterworks` (from `main` 28ff8f0, no PR opened): ten walkable contemplative spaces (L66-04 → Mark, Paul)
+
+- New page `/worlds/masterworks` (`?space=<slug>`): walk, guided tour, sun by hour and season over each site's real skyline, placed sound (HRTF), VR through `WorldXR`. Code: `app/src/worlds/masterworks/`.
+- Models come from `SacredRebel/black-mountain-spatial` `docs/master-plan/l66-04`, pinned by commit and hash in `app/scripts/assets/masterworks.json`. **After that branch merges, move the pin to a commit on its `main`:** a squash merge followed by deleting the branch could make the present commit unreachable.
+- The White Buffalo temple and the Indigenous Wisdom Center are named and held, with no form (AGENTS.md rule 3). The consultation brief is in the Spatial folder.
+- VR is checked against the scripted runtime only. Nobody has worn a headset for it, and phone frame rates are not measured.
+- The map links here: its ten new rows point at this page, so merge this side first or together.
+
 ## 2026-12-22 — Integration on `worlds/integrate-L64-L67` (from `main` 75f39a3, no PR opened): Mark's seven newer branches merged (Lane 4 → Mark, architect)
 
 - Merged: L64-genesis, L65-candidate (with L65-CC-integration), L65-oak-sanctuary (with L65-founding-estates), L65-XR-living-nature, L67-wave-gesture. Both sides kept everywhere except where they were the same fix twice:
