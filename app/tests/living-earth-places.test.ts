@@ -26,7 +26,7 @@ describe.runIf(made)('places on the open land',()=>{
   expect(w.buildings.slice(10).every(b=>b.basis==='concept')).toBe(true);
   expect(new Set(w.buildings.map(b=>b.id)).size).toBe(w.buildings.length);
   const count=(f:string)=>w.buildings.filter(b=>b.folder===f).length;
-  expect(FOLDERS.map(count)).toEqual([10,10,1,21]);
+  expect(FOLDERS.map(count)).toEqual([10,10,1,21,w.buildings.some(b=>b.id==='b057')?1:0]);
   for(const b of w.buildings){expect(b.name.length).toBeGreaterThan(3);expect(b.district.length).toBeGreaterThan(3)}
   expect(w.notPlaced!.every(q=>q.model&&q.why)).toBe(true);
   expect(count('drawn')+w.notPlaced!.length).toBe(30);
@@ -40,7 +40,7 @@ describe.runIf(made)('places on the open land',()=>{
  it('shows every model it could not site: the drawn ones in the concept yard, the seven worlds in level clearings',()=>{
   const yard=w.yard??[];expect(yard.map(b=>b.model).sort()).toEqual(w.notPlaced!.map(q=>q.model).sort());
   for(const b of yard){expect(b.district).toBe('Concept yard');expect(b.basis).toBe('concept');for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far)))).toBe(true)}
-  const all=[...w.buildings,...yard];expect(readWorld(w).buildings.length).toBe(all.length);
+  const all=[...w.buildings,...yard,...(w.resort??[])];expect(readWorld(w).buildings.length).toBe(all.length);
   const ids=JSON.parse(readFileSync(join(process.cwd(),'src/worlds/seven-worlds/data/seven-worlds.v1.json'),'utf8')).worlds.map((v:{id:string})=>v.id);
   expect((w.worlds??[]).map(v=>v.id)).toEqual(ids);
   const g=ground(),spots=[...(w.worlds??[]),w.grounds.garden,w.grounds.sanctuary];
@@ -49,6 +49,11 @@ describe.runIf(made)('places on the open land',()=>{
    for(const b of all)expect(Math.hypot(b.x-v.x,b.z-v.z),v.id+' '+b.id).toBeGreaterThan(v.r+Math.hypot(b.w,b.d)/2);
    for(const[dx,dz]of[[0,0],[-.9,0],[.9,0],[0,-.9],[0,.9]])expect(Math.abs(g.height(v.x+dx*v.r,v.z+dz*v.r)-v.pad),v.id).toBeLessThan(.05);
   }
+ });
+ it('shows every resort building once, as a concept with no claimed site',()=>{
+  const made=JSON.parse(readFileSync(join(exported,'worlds/resort/manifest.json'),'utf8')).assets.filter((a:{lod:number})=>a.lod===0).map((a:{id:string})=>a.id),all=[...w.buildings,...(w.resort??[])].filter(b=>b.folder==='resort');
+  expect(all.map(b=>b.model).sort()).toEqual([...made].sort());expect(all.every(b=>b.basis==='concept')).toBe(true);
+  for(const b of w.resort??[]){expect(b.district).toBe('Resort clearings');for(const o of [...w.buildings,...(w.yard??[]),...(w.resort??[])])if(o!==b)expect(Math.hypot(o.x-b.x,o.z-b.z),b.id+' '+o.id).toBeGreaterThan((Math.max(b.w,b.d)+Math.max(o.w,o.d))/2)}
  });
  it('has a full and a light model for every place',()=>{for(const b of w.buildings)for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far))),modelUrl(b,far)).toBe(true)});
  it('gives every building its own ground',()=>{
