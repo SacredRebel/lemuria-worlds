@@ -103,3 +103,17 @@ img.pl-pic{background:#fbf8f1}
 .rg-dot{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--lm-line);border-radius:50%;font-size:var(--lm-t2);font-weight:600;color:var(--lm-gold);background:var(--lm-deep)}
 .rg-stops>li[data-done] .rg-dot{color:var(--lm-on-gold);background:var(--lm-gold-soft)}
 .rg-land summary{display:flex;align-items:center;min-height:var(--lm-tap);cursor:pointer;font-weight:600}
+
+/* Field journal on You: four counts, the animals as a collection, one quiet line. */
+.jr{display:grid;gap:var(--lm-3);margin:var(--lm-3) 0}
+.jr h3{margin:0;font-size:var(--lm-t2);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--lm-soft)}
+.jr-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--lm-2);margin:0;padding:0;list-style:none}
+@media(max-width:380px){.jr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jr-stat{display:grid;gap:2px;padding:var(--lm-3) var(--lm-2);border:1px solid var(--lm-line);border-radius:var(--lm-r2);background:linear-gradient(to top,#e9cc8c26 calc(var(--p)*100%),transparent 0),var(--lm-raise);text-align:center}
+.jr-stat b{font-family:var(--lm-serif);font-size:var(--lm-t5);font-weight:600;line-height:1;color:var(--lm-gold)}
+.jr-stat b small{font-size:var(--lm-t2);color:var(--lm-soft)}
+.jr-stat span{font-size:var(--lm-t1);color:var(--lm-soft)}
+.jr-animals{display:flex;flex-wrap:wrap;gap:var(--lm-1);margin:0;padding:0;list-style:none}
+.jr-animals li{min-width:28px;padding:2px 9px;border:1px dashed var(--lm-line);border-radius:var(--lm-round);font-size:var(--lm-t1);text-align:center;color:var(--lm-soft)}
+.jr-animals li[data-met]{border-style:solid;color:var(--lm-ink);background:var(--lm-raise)}
+.jr-note,.jr-empty{margin:0;font-size:var(--lm-t1);color:var(--lm-soft)}.jr-empty{font-size:var(--lm-t2)}

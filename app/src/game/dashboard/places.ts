@@ -83,7 +83,8 @@ export const CARDS:Record<string,{text:string;chip:string}>={
  * that panel links on to Playground's full page. Anchors are opened inside the panel. */
 export const FORWARD:Record<string,string>={
  '/missions':'/portal/missions','/today':'/portal/missions','/my-missions':'/portal/missions#yours','/challenges':'/portal/challenges',
- '/progress':'/portal/journey','/wallet':'/portal/wallet','/settings':'/portal/settings','/connect':'/portal/communities','/community-design':'/portal/create','/dashboard':'/',
+ '/progress':'/portal/journey','/wallet':'/portal/wallet','/settings':'/portal/settings','/connect':'/portal/communities','/community-design':'/portal/create',
+ '/steward-review':'/portal/steward','/tools':'/portal/academy','/help':'/portal/about','/land-atlas':'/portal/land','/spatial':'/portal/world','/dashboard':'/',
 };
 const ON_PLAYGROUND:Place={id:'playground',path:'',label:'Not found',Icon:Info,size:'side'};
 /** Home is null. An address this site does not have opens a small "Not found" panel with the way home. */
