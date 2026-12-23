@@ -5,7 +5,7 @@
 // the stair is walkable and the rest of the stairwell is void. The walker changes floor part-way up or
 // down (with hysteresis), so there is never a teleport. Pure functions: no React, no three.js.
 // The data comes from each residence GLB's `interaction` node (scripts/assets/residence-family-generator.mjs).
-import type {Collider, Point, SanctuaryManifest} from '../sanctuary/sanctuary';
+import {canWalk, type Collider, type Point, type SanctuaryManifest} from '../sanctuary/sanctuary';
 import {clearLine, planPath, restingLocomotion, stepLocomotion, type Locomotion, type MoveInput} from '../sanctuary/sanctuary-locomotion';
 
 export type Vec3 = [number, number, number];
@@ -145,6 +145,20 @@ export const ROUTE_CELL = 0.25;
  * finds no way, look once more on a grid finer than that band. Routes the usual grid finds are unchanged. */
 export const FINE_CELL = 0.125;
 const plan = (m: SanctuaryManifest, a: Point, b: Point) => { const usual = planPath(m, a, b, ROUTE_CELL, 200000); return usual.length ? usual : planPath(m, a, b, FINE_CELL, 200000); };
+/** Routes keep a few centimetres more from walls than the body must, so a body that coasts to a stop against a sofa can
+ * rest where no route may begin. Then the way starts with a step back to the nearest clear spot in a straight line.
+ * Routes that can begin where the walker stands are unchanged. `least`: how far the step must be, for a walker who is stuck. */
+export function planRoute(w: ResidenceWorld, from: Place, to: Place, least = 0): Leg[] | null {
+  const direct = least ? null : routeFrom(w, from, to); if (direct) return direct;
+  const tried: Point[] = []; // spots already refused: another one right beside them is in the same pocket
+  for (let r = Math.max(0.05, least); r <= 1.2 && tried.length < 8; r += 0.05) for (let k = 0; k < 16 && tried.length < 8; k++) {
+    const a = k * Math.PI / 8, p = {x: from.p.x + r * Math.cos(a), z: from.p.z + r * Math.sin(a)};
+    if (tried.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.3) || !canWalk(w.routeFloors[from.level], p) || !clearLine(w.floors[from.level], from.p, p, 0.05)) continue;
+    tried.push(p);
+    const legs = routeFrom(w, {level: from.level, p}, to); if (legs) return [{level: from.level, points: [p, ...legs[0].points]}, ...legs.slice(1)];
+  }
+  return least ? routeFrom(w, from, to) : null;
+}
 /** Every simple way from one floor to another by the stairs, fewest flights first. A stair with a landing is two flights
  * joined by a level of its own, so a floor above can be two or more flights away. */
 function stairWays(ix: ResidenceInteraction, from: number, to: number, most = 6): ResidenceStair[][] {
@@ -158,7 +172,7 @@ function stairWays(ix: ResidenceInteraction, from: number, to: number, most = 6)
   return out.sort((a, b) => a.length - b.length);
 }
 /** A guided route as legs on one floor each; between floors it climbs or descends the stairs, flight by flight. */
-export function planRoute(w: ResidenceWorld, from: Place, to: Place): Leg[] | null {
+function routeFrom(w: ResidenceWorld, from: Place, to: Place): Leg[] | null {
   if (from.level === to.level) { const pts = plan(w.routeFloors[from.level], from.p, to.p); return pts.length ? [{level: from.level, points: pts}] : null; }
   for (const way of stairWays(w.ix, from.level, to.level)) {
     const legs: Leg[] = []; let level = from.level, p = from.p;
@@ -220,7 +234,7 @@ export function stepGuided(w: ResidenceWorld, state: WalkState, guide: Guide, ru
     g = {...g, legs: r.legs};
     const p = s.loco.position;
     if (Math.hypot(p.x - g.last.x, p.z - g.last.z) > 0.05) g = {...g, stall: 0, last: p};
-    else if ((g.stall += t) > 1.5) g = {...g, stall: 0, last: p, legs: planRoute(w, {level: s.level, p}, g.goal) ?? []};
+    else if ((g.stall += t) > 1.5) g = {...g, stall: 0, last: p, legs: planRoute(w, {level: s.level, p}, g.goal, 0.15) ?? []};
     if (!g.legs.length && s.level !== g.goal.level) g = {...g, legs: planRoute(w, {level: s.level, p}, g.goal) ?? []};
     left -= t;
   }
