@@ -1,14 +1,14 @@
 // The dashboard pages. Each is built once and shown in the shell or as a panel over the world.
 // Only real plug data is shown; anything missing says "Planned".
 import type {ReactNode} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {Box,CalendarDays,Compass,Gamepad2,Globe2,GraduationCap,House,Leaf,Map,Settings,ShieldCheck,UserCheck,UserRound,Users,Wallet,Flag,Info,type LucideIcon} from 'lucide-react';
 import {Button} from '../../shared/ui/button';
 import {useIdentity} from '../../plugs/identity';
 import {useCommunity} from '../../plugs/useCommunity';
 import {pathLabel} from '../../plugs/community';
 import {lemuriaCard} from '../../plugs/community-card';
-import {missionUrl,missionsNotice,playgroundHome} from '../../plugs/missions';
+import {playgroundHome} from '../../plugs/missions';
 import {paths} from '../../avatar-pack/higher-self';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {JourneyPanel} from '../JourneyPanel';
@@ -20,7 +20,7 @@ import {Away,CardLink} from '../../theme/kit';
 import {sevenWorlds} from '../../worlds/seven-worlds/seven-worlds';
 import {useSanctuaryManifest} from '../../worlds/sanctuary/useSanctuaryManifest';
 import {BmrTwinPanel} from '../../worlds/black-mountain/BmrTwinPanel';
-import {useMissions} from './useMissions';
+import {MissionsPage} from './MissionsPage';
 import {AccountLinks,PanelButton} from '../PlaygroundPanel';
 import {ProgressCard} from './HomeCards';
 import {MapPanel} from './MapPanel';
@@ -54,22 +54,6 @@ function MyJourney(){
   <ProgressCard/>
   <Card title="Verified progress">{c.progress?<p>{c.progress.verifiedXp} XP · rank {c.progress.rank} · {c.progress.completedCount} verified · {c.progress.activeCount} active</p>:<p>{session?'No verified progress returned by Playground.':'Sign in to see verified progress.'}</p>}<Out to="/progress">Open progress on Playground</Out></Card>
  </>;
-}
-
-function Missions(){
- const {missions:all,error,retry}=useMissions(),q=(useSearchParams()[0].get('q')??'').trim().slice(0,100);
- const missions=q&&all?all.filter(m=>(m.title+' '+m.category).toLowerCase().includes(q.toLowerCase())):all;
- return <Card title="Missions">
-  {q&&<p role="status">Searching for “{q}”. <Link className="dash-link" to="/portal/missions">Show every mission</Link></p>}
-  {error?<><p role="status">Mission library unavailable.</p><Button size="sm" variant="outline" onClick={retry}>Retry loading missions</Button></>
-   :missions===undefined?<p role="status">Loading missions…</p>
-   :missions===null?<p>This build is not connected to Playground. Missions, evidence and review happen there.</p>
-   :!missions.length?<p>{q?'No published mission matches.':'No published missions yet.'}</p>
-   :<ul className="dash-list">{missions.map(m=><li key={m.id+':'+m.version}><Away href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')}><strong>{m.title}</strong></Away><small>{m.category}{m.expectedMinutes?' · '+m.expectedMinutes+' min':''}</small></li>)}</ul>}
-  <p className="dash-note">{missionsNotice}</p>
-  {q&&<Out to={'/missions?q='+encodeURIComponent(q)}>Search “{q}” on Playground</Out>}<Out to="/missions">Mission library on Playground</Out><Out to="/my-missions">My missions</Out><Go to="/regenerate">Real impact</Go>
-  <Planned>Accepting and following a mission from inside this dashboard.</Planned>
- </Card>;
 }
 
 function Communities(){
@@ -141,7 +125,7 @@ export type DashPage={id:string;label:string;Icon:LucideIcon;Content?:()=>ReactN
 export const PAGES:DashPage[]=[
  {id:'',label:'Home',Icon:House},
  {id:'journey',label:'My Journey',Icon:UserRound,about:'Your own path: your character, your practice in the Sanctuary and your verified progress. Verified XP and rank appear when Worlds is connected to Playground and you sign in.',Content:MyJourney},
- {id:'missions',label:'Missions',Icon:Leaf,about:'Real-world tasks you can take on. The published mission list appears here when Worlds is connected to Playground; accepting and proving a mission happens there.',Content:Missions},
+ {id:'missions',label:'Missions',Icon:Leaf,Content:MissionsPage},
  {id:'world',label:'World Portal',Icon:Globe2,about:'The way into the 3D Sanctuary. It works without an account; shared rooms, when enabled, need a Playground sign-in.',Content:WorldIntro},
  {id:'communities',label:'Communities and inbox',Icon:Users,about:'Lemuria among the other communities, and your messages. Both live on Playground.',Content:Communities},
  {id:'academy',label:'Academy',Icon:GraduationCap,about:'Practice and learning. The games here work now; courses with progress verified on Playground are planned.',Content:Academy},

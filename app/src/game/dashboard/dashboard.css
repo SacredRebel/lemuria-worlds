@@ -18,3 +18,37 @@
 .game-screen[data-quiet] .dash-world .world-hud-quest{top:12px}
 .game-screen[data-quiet] .dash-world .world-hud-movement{bottom:12px}
 @media(pointer:fine){.game-screen[data-quiet] .dash-world .world-hud-movement{display:none}}
+
+/* Missions: today's step first, then the world's chapters, real missions and yours. */
+.ms{display:grid;gap:var(--lm-4);min-width:0}
+.ms-today{display:grid;gap:var(--lm-2);padding:var(--lm-4);border:1px solid var(--lm-line);border-radius:var(--lm-r2);background:var(--lm-raise)}
+.ms-today .lm-chip{justify-self:start}
+.ms-head{margin:0;font-family:var(--lm-serif);font-size:var(--lm-t4);font-weight:600;line-height:1.25}
+.ms-step{margin:0;font-size:var(--lm-t3);color:var(--lm-ink)}.ms-step span{color:var(--lm-gold)}
+.ms-actions{display:flex;align-items:center;gap:var(--lm-3);flex-wrap:wrap}
+.ms-actions .lm-button svg{width:16px;height:16px}
+.ms-count{margin-left:auto;font-size:var(--lm-t2);color:var(--lm-soft)}.ms-count b{font-size:var(--lm-t5);font-family:var(--lm-serif);color:var(--lm-gold);font-weight:600}
+.ms-block{display:grid;gap:var(--lm-2);min-width:0}
+.ms-block h3{display:flex;align-items:center;gap:var(--lm-2);margin:0;font-size:var(--lm-t2);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--lm-soft)}
+.ms-i{display:inline;width:16px;height:16px;flex:none}
+.ms-chapters details{border-top:1px solid var(--lm-line-soft)}
+.ms-chapters summary{display:flex;align-items:center;gap:var(--lm-3);min-height:var(--lm-tap);cursor:pointer;font-size:var(--lm-t3)}
+.ms-chapters summary span{flex:1}.ms-chapters summary small{font-size:var(--lm-t2);color:var(--lm-soft)}
+.ms-list{display:grid;gap:var(--lm-2);margin:0 0 var(--lm-3);padding:0;list-style:none}
+.ms-list li{display:flex;align-items:flex-start;gap:var(--lm-3);font-size:var(--lm-t2)}
+.ms-list li>svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--lm-soft)}
+.ms-list li[data-done]>svg{color:var(--lm-gold)}
+.ms-list li>span{flex:1;min-width:0}.ms-list small{display:block;color:var(--lm-soft)}.ms-list .ms-n{flex:none}
+.ms-links{display:flex;flex-wrap:wrap;gap:0 var(--lm-4)}
+.ms-stats{display:flex;gap:var(--lm-5)}
+.ms-stats p{display:grid;margin:0;font-size:var(--lm-t1);color:var(--lm-soft)}
+.ms-stats b{font-family:var(--lm-serif);font-size:var(--lm-t5);font-weight:600;color:var(--lm-gold)}
+.ms-note{display:grid;gap:var(--lm-2);margin:0;font-size:var(--lm-t2);color:var(--lm-soft)}
+.ms-note .lm-chip{justify-self:start;gap:var(--lm-1);min-height:var(--lm-tap);background:none;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.ms-chapters details[open] .ms-list{animation:ms-in var(--lm-fast) var(--lm-ease)}}
+@keyframes ms-in{from{opacity:0;transform:translateY(-4px)}}
+
+/* Not found: one line and the way home. */
+.lost{display:grid;justify-items:start;gap:var(--lm-3);padding:var(--lm-2) 0}
+.lost p{margin:0;font-size:var(--lm-t2);color:var(--lm-soft)}.lost .lm-title{color:var(--lm-ink)}
+.lost-mark{width:40px;height:40px;padding:9px;border:1px solid var(--lm-line);border-radius:50%;color:var(--lm-gold);background:var(--lm-deep)}

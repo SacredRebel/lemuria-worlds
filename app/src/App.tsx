@@ -1,6 +1,7 @@
 // Lemuria Worlds — the Lemuria community's 3D worlds, opened from Playground's community card.
 import {lazy} from 'react';
-import {BrowserRouter, Navigate, Route, Routes, useLocation} from 'react-router-dom';
+import {BrowserRouter, Link, Navigate, Route, Routes, useLocation} from 'react-router-dom';
+import {Compass} from 'lucide-react';
 import {Toaster} from './shared/ui/toaster';
 import {TooltipProvider} from './shared/ui/tooltip';
 import {ThemeProvider} from './theme/ThemeContext';
@@ -13,6 +14,8 @@ import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
 import {CharacterArrival} from './avatar-pack/CharacterArrival';
 import {TwinArrival} from './game/TwinArrival';
 import {PageHeader} from './theme/PageHeader';
+import {Away} from './theme/kit';
+import {FORWARD} from './game/dashboard/places';
 import WorldPortal from './game/WorldPortal';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
@@ -43,8 +46,8 @@ function Gallery() {
   return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
 
-/** Platform pages (missions, progress, wallet, dashboard) live on Playground, not here. */
-function OnPlayground() {
+/** An address this site does not have: a friendly way home, and Playground's page of the same name one tap away. */
+function NotFound() {
   const {pathname, search} = useLocation();
   // Forward only recognized navigation filters, never arbitrary URL credentials.
   const filters = new URLSearchParams(search);
@@ -53,21 +56,21 @@ function OnPlayground() {
   if (category && /^[a-z0-9-]{1,64}$/.test(category)) safe.set("category",category);
   if (version && /^[1-9][0-9]{0,8}$/.test(version)) safe.set("version",version);
   const query = safe.toString();
-  return <main className="min-h-screen bg-background"><PageHeader/>
-    <div className="mx-auto max-w-md space-y-3 px-4 pt-28">
-      <h1 className="text-2xl font-semibold">This page is on Playground</h1>
-      <p className="text-sm">Missions, evidence, steward review, progress and your account are part of Playground, the shared platform.</p>
-      <a className="underline" href={playgroundHome + pathname + (query ? "?" + query : "")} target={window.parent!==window?'_blank':undefined} rel="noopener noreferrer">Open it on Playground</a>
-    </div>
+  return <main className="game-page lost" data-page="not-found">
+    <Compass className="lost-mark" aria-hidden="true"/>
+    <p className="lm-title">Nothing here</p>
+    <p>This address is not a place in Lemuria Worlds.</p>
+    <Link className="lm-button" data-main="" to="/">Home</Link>
+    <Away className="dash-link" href={playgroundHome + pathname + (query ? "?" + query : "")}>Open it on Playground</Away>
   </main>;
 }
 
-/** An old address keeps its query and anchor on the way to the new one. */
+/** An old or Playground address opens the same thing here, keeping its query; an anchor in the target wins. */
 function Moved({to}: {to: string}) {
   const {search, hash} = useLocation();
-  return <Navigate to={to + search + hash} replace/>;
+  const [path, anchor] = to.split('#');
+  return <Navigate to={path + search + (anchor ? '#' + anchor : hash)} replace/>;
 }
-
 export function AppRoutes() {
   return <Routes>
     <Route path="/sign-in" element={<SignIn/>}/>
@@ -109,7 +112,9 @@ export function AppRoutes() {
     <Route path="/world-builder" element={<WorldBuilder/>}/>
     {/* moves to Playground; kept until Paul confirms */}
     <Route path="/higher-self" element={<Moved to="/avatar"/>}/>
-    <Route path="*" element={<OnPlayground/>}/>
+    {/* Playground's addresses open the panel that holds the same thing here. */}
+    {Object.entries(FORWARD).map(([from, to]) => <Route key={from} path={from} element={<Moved to={to}/>}/>)}
+    <Route path="*" element={<NotFound/>}/>
     </Route>
   </Routes>;
 }

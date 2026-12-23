@@ -79,10 +79,17 @@ export const CARDS:Record<string,{text:string;chip:string}>={
  library:{text:'Every building with a 3D model, the full register behind it, and the communities.',chip:'Everything'},
 };
 
-const ON_PLAYGROUND:Place={id:'playground',path:'',label:'On Playground',Icon:Info,size:'side'};
-/** Home is null. An address this site does not have opens the panel that points to Playground. */
+/** Playground's own addresses that the game answers itself: each opens the panel that holds the same thing here, and
+ * that panel links on to Playground's full page. Anchors are opened inside the panel. */
+export const FORWARD:Record<string,string>={
+ '/missions':'/portal/missions','/today':'/portal/missions','/my-missions':'/portal/missions#yours','/challenges':'/portal/challenges',
+ '/progress':'/portal/journey','/wallet':'/portal/wallet','/settings':'/portal/settings','/connect':'/portal/communities','/dashboard':'/',
+};
+const ON_PLAYGROUND:Place={id:'playground',path:'',label:'Not found',Icon:Info,size:'side'};
+/** Home is null. An address this site does not have opens a small "Not found" panel with the way home. */
 export function placeFor(pathname:string):Place|null{
- const path=pathname.replace(/\/+$/,'')||'/';
+ let path=pathname.replace(/\/+$/,'')||'/';
+ if(FORWARD[path])path=FORWARD[path].replace(/#.*/,'');
  if(path==='/'||path==='/portal')return null;
  if(path==='/world-builder')return place('builder');
  if(path.startsWith('/worlds/residences/'))return place('residences');
