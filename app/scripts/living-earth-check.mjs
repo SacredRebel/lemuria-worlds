@@ -169,7 +169,8 @@ const parts={
  },
 };
 const wanted=process.argv.slice(2).filter(a=>parts[a]),run=wanted.length?wanted:Object.keys(parts),results={};let failed=false;
-const queue=[...run];await Promise.all((process.env.CI?[1,2]:[1,2,3]).map(async()=>{for(let name=queue.shift();name;name=queue.shift())await play(name)}));
+// Two tabs draw two whole worlds, so that part has the machine to itself, after the others.
+const queue=run.filter(n=>n!=='together');await Promise.all((process.env.CI?[1,2]:[1,2,3]).map(async()=>{for(let name=queue.shift();name;name=queue.shift())await play(name)}));if(run.includes('together'))await play('together');
 async function play(name){
  const errors=[],steps=[],t0=Date.now(),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const step=async(label,f)=>{const t=Date.now();try{await f();steps.push(label);console.log(`ok   ${name}: ${label} (${((Date.now()-t)/1000).toFixed(1)} s)`)}catch(e){errors.push(label+': '+e.message.split('\n')[0]);for(const c of browser.contexts())for(const[i,q]of c.pages().entries())await q.screenshot({path:join(out,`living-earth-FAIL-${name}-${i}.png`)}).catch(()=>{});throw e}};
