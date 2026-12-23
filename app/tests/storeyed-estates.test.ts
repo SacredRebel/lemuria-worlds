@@ -39,6 +39,16 @@ describe('founding estates with two levels or a curved plan', () => {
     expect(planRoute(w, gate, top)!.map((l) => l.level)).toEqual([0, 2, 1]);
     expect(planRoute(w, top, gate)!.map((l) => l.level)).toEqual([1, 2, 0]);
   });
+  it('walks past the foot of a stair to a room on the same floor, and does not get carried up it', () => {
+    const ix = interaction(named('mountain-panorama')), w = residenceWorld(ix), hall = ix.rooms.find((r) => r.name.startsWith('Stair and lift hall'))!, goal = {level: 0, p: {x: hall.spot![0], z: hall.spot![2]}};
+    let tried = 0; const lost: string[] = [];
+    for (let x = -4.4; x < -3.7; x += 0.1) for (let z = 18; z < 19; z += 0.1) {
+      if (!canWalk(w.floors[0], {x, z})) continue;
+      const walk = walkRoute(w, restingWalk({level: 0, p: {x, z}}), goal, {dt: 1 / 60, seconds: 20, run: true}); tried++;
+      if (!walk.arrived || walk.trace.some((q) => q.level !== 0)) lost.push(`${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+    expect(tried).toBeGreaterThan(30); expect(lost).toEqual([]);
+  });
   it('offers no room whose stair is an undecided design, and says so', () => {
     const b = named('forest-sanctuary'), shut = closed(b) as string[], r = compileStoreyed(b, 0);
     expect(shut).toEqual(['FS-STAIR3-U', 'FS-WSTU', 'FS-VOID3', 'FS-STAIR2-U', 'FS-GS2', 'FS-GS2B', 'FS-VOID4']);

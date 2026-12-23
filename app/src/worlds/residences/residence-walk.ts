@@ -5,7 +5,7 @@
 // the stair is walkable and the rest of the stairwell is void. The walker changes floor part-way up or
 // down (with hysteresis), so there is never a teleport. Pure functions: no React, no three.js.
 // The data comes from each residence GLB's `interaction` node (scripts/assets/residence-family-generator.mjs).
-import {canWalk, type Collider, type Point, type SanctuaryManifest} from '../sanctuary/sanctuary';
+import {canWalk, PLAYER_RADIUS, type Collider, type Point, type SanctuaryManifest} from '../sanctuary/sanctuary';
 import {clearLine, planPath, restingLocomotion, stepLocomotion, type Locomotion, type MoveInput} from '../sanctuary/sanctuary-locomotion';
 
 export type Vec3 = [number, number, number];
@@ -159,6 +159,20 @@ export function planRoute(w: ResidenceWorld, from: Place, to: Place, least = 0):
   }
   return least ? routeFrom(w, from, to) : null;
 }
+/** One leg on one floor. The upper part of a flight changes the walker's floor, so a leg that does not use a stair keeps
+ * off that part: a straight line through it would carry the walker upstairs, back down and up again without end.
+ * `uses`: the stair this leg ends on. Where keeping off leaves no way, the leg is planned as before. */
+function planLeg(w: ResidenceWorld, level: number, a: Point, b: Point, uses?: ResidenceStair): Point[] {
+  const m = w.routeFloors[level], others = w.ix.stairs.filter((s) => (s.from === level || s.to === level) && s !== uses);
+  if (!others.length) return plan(m, a, b);
+  // The planner keeps the body's radius off a collider, so a thin core keeps its centre out of the whole zone.
+  const core = others.map((s): Collider => {
+    const z = s.from === level ? stairZone(s, STAIR_UP, 1) : stairZone(s, 0, STAIR_DOWN), thin = (v: number) => Math.max(0.02, v - 2 * PLAYER_RADIUS);
+    return {kind: 'box', x: (z.x0 + z.x1) / 2, z: (z.z0 + z.z1) / 2, w: thin(z.x1 - z.x0), d: thin(z.z1 - z.z0)};
+  });
+  const clear = plan({...m, colliders: [...m.colliders, ...core]}, a, b);
+  return clear.length ? clear : plan(m, a, b);
+}
 /** Every simple way from one floor to another by the stairs, fewest flights first. A stair with a landing is two flights
  * joined by a level of its own, so a floor above can be two or more flights away. */
 function stairWays(ix: ResidenceInteraction, from: number, to: number, most = 6): ResidenceStair[][] {
@@ -173,18 +187,18 @@ function stairWays(ix: ResidenceInteraction, from: number, to: number, most = 6)
 }
 /** A guided route as legs on one floor each; between floors it climbs or descends the stairs, flight by flight. */
 function routeFrom(w: ResidenceWorld, from: Place, to: Place): Leg[] | null {
-  if (from.level === to.level) { const pts = plan(w.routeFloors[from.level], from.p, to.p); return pts.length ? [{level: from.level, points: pts}] : null; }
+  if (from.level === to.level) { const pts = planLeg(w, from.level, from.p, to.p); return pts.length ? [{level: from.level, points: pts}] : null; }
   for (const way of stairWays(w.ix, from.level, to.level)) {
     const legs: Leg[] = []; let level = from.level, p = from.p;
     for (const s of way) {
       // Hand over between the change-over point and the furthest the body can stand on the old floor.
       const len = Math.hypot(s.top[0] - s.bottom[0], s.top[2] - s.bottom[2]), up = s.from === level;
-      const handoff = stairPoint(s, up ? (STAIR_UP + 1 - 0.37 / len) / 2 : (STAIR_DOWN + STAIR_TOP_ZONE + 0.37 / len) / 2), points = plan(w.routeFloors[level], p, handoff);
+      const handoff = stairPoint(s, up ? (STAIR_UP + 1 - 0.37 / len) / 2 : (STAIR_DOWN + STAIR_TOP_ZONE + 0.37 / len) / 2), points = planLeg(w, level, p, handoff, s);
       if (!points.length) break;
       legs.push({level, points}); level = up ? s.to : s.from; p = handoff;
     }
     if (legs.length < way.length) continue;
-    const last = plan(w.routeFloors[to.level], p, to.p);
+    const last = planLeg(w, to.level, p, to.p);
     if (last.length) return [...legs, {level: to.level, points: last}];
   }
   return null;
