@@ -11,7 +11,7 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {Pathfinding} from 'three-pathfinding';
 import {downloadStockAvatar} from '../../../avatar-pack/stock-avatars';
 import {fetchLook} from '../../../avatar-pack/wardrobe';
-import {loadKitClips} from '../../../avatar-pack/motion-kit';
+import {KIT_PACE,loadKitClips} from '../../../avatar-pack/motion-kit';
 import {inRect} from '../../residences/residence-walk';
 import type {Solid} from '../movement';
 import type {Sim} from '../Play';
@@ -29,7 +29,7 @@ const SPECIES={shibainu:{h:.62,speed:1.4,pace:1.4},cow:{h:1.45,speed:.85,pace:.9
 type Species=keyof typeof SPECIES;
 const CAST={high:{humans:['feminine','masculine','aarav','ananya','feminine','masculine'] as HumanId[],animals:['shibainu','cow','horse','alpaca','donkey','cow'] as Species[]},
  low:{humans:['feminine','masculine','feminine'] as HumanId[],animals:['shibainu','cow','horse'] as Species[]}};
-const WALK_PACE=1.5;// the kit's walk clip, m/s (KIT_PACE.walk)
+const WALK_PACE=KIT_PACE.walk!;// the kit's walk clip, m/s
 
 type Agent={kind:'human'|'animal';root:Group;mixer:AnimationMixer;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
  x:number;z:number;yaw:number;face:number;speed:number;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number};
