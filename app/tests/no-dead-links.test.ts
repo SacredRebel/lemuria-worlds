@@ -1,9 +1,10 @@
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {describe,expect,it} from 'vitest';
 import {FORWARD,PLACES} from '../src/game/dashboard/places';
 
-const src=new URL('../src/',import.meta.url).pathname;
+const src=fileURLToPath(new URL('../src/',import.meta.url));
 const files=(d:string):string[]=>readdirSync(d).flatMap(f=>{const p=join(d,f);return statSync(p).isDirectory()?files(p):/\.tsx?$/.test(f)?[p]:[]});
 const app=readFileSync(join(src,'App.tsx'),'utf8');
 const routes=[...app.matchAll(/<Route path="([^"]+)"/g)].map(m=>m[1]);
