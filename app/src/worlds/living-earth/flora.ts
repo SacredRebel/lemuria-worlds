@@ -1,7 +1,7 @@
 // Trees, brush and flowers drawn from code. Trees come from tree.ts, limb by limb; brush is leaf cards over a dark core.
 // Leaf shapes are painted into small textures at start-up. No asset files. Illustrative: coast live oak, sycamore,
 // chamise-like brush and sage.
-import {BufferAttribute,BufferGeometry,Color,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RGBAFormat,SRGBColorSpace,Vector3} from 'three';
+import {BufferAttribute,BufferGeometry,Color,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RGBAFormat,SRGBColorSpace,Vector3,MeshDepthMaterial,RGBADepthPacking} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
 import {hash} from './scatter';
@@ -74,7 +74,10 @@ const SWAY=`#ifdef USE_INSTANCING
 #endif`;
 /** Where shadows are drawn, a crown would shade itself black: leaves pass daylight on to each other, and the sky reaches
  * in from above. Only with shadows on; without them nothing is dark to begin with. */
-const scatter=(k:string)=>`#ifdef USE_SHADOWMAP
+const scatter=(k:string)=>`#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+ // Under the physical sky shade is already lit; only what leaves pass on to each other is missing.
+ totalEmissiveRadiance+=diffuseColor.rgb*uLit*vec3(.5,.56,.3)*vLeaf*.42*clamp(uSun.y*3.+.25,0.,1.)*(1.-uCloud*.45)*(1.-uRain*.7);
+#elif defined( USE_SHADOWMAP )
  {float up=.62+.38*(inverseTransformDirection(normal,viewMatrix).y);totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.34,.36,.4),uLit*vec3(.62,.68,.42)+vec3(.05,.08,.1),vLeaf)*${k}*up*uDay*(1.-uCloud*.3)*(1.-uRain*.55);}
 #endif
 `;
@@ -92,13 +95,25 @@ export function plantMaterial(air:Air,map:DataTexture,kind:FloraKind){
    .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='sycamore'?'diffuseColor.rgb*=mix(vec3(1.),uTint,vLeaf);':kind==='oak'?'':'diffuseColor.rgb*=mix(vec3(1.16,1.02,.8),vec3(.94,1.05,.88),uGreen);')+'\ndiffuseColor.rgb*=1.-.14*uWet;'+(tree?`
  // Wood gets its bark; the heart of a crown stays in its own shade.
  float open=vLeaf>.5?clamp(length(vAt.xz)*.8+vAt.y*.35+.12,.42,1.):clamp(1.25-vAt.y*1.1,.45,1.);
- if(vLeaf<.5)diffuseColor.rgb=bark(vColor.rgb,vAt,${kind==='sycamore'?'1.':'0.'})*(1.-.25*uWet);else diffuseColor.rgb*=1.75;diffuseColor.rgb*=open;`:''))
+ if(vLeaf<.5)diffuseColor.rgb=bark(vColor.rgb,vAt,${kind==='sycamore'?'1.':'0.'})*(1.-.25*uWet);else{
+ #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+ diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.25,.6,.15)))*vec3(1.05,1.,.75),diffuseColor.rgb,.74)*1.3;
+ #else
+ diffuseColor.rgb*=1.75;
+ #endif
+ }diffuseColor.rgb*=open;`:''))
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
    // Sunlight comes through leaves when they stand between the eye and the sun.
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+scatter(tree?'2.3':'1.')+(tree?'{vec3 s=normalize((viewMatrix*vec4(uSun,0.)).xyz);float through=max(dot(-normalize(vViewPosition),s),0.);totalEmissiveRadiance+=vLeaf*diffuseColor.rgb*vec3(1.2,1.3,.5)*uLit*through*through*.55*uDay*smoothstep(-.02,.08,uSun.y)*(1.-uCloud*.4)*(1.-uRain);}':''));};
  m.customProgramCacheKey=()=>'earth-plant-'+kind;return m;
 }
 
+/** The shadow of a far crown: the same card, turned to face the sun. */
+export function crownShade(air:Air,map:DataTexture){
+ const m=new MeshDepthMaterial({depthPacking:RGBADepthPacking,map,alphaTest:.4,side:DoubleSide});
+ m.onBeforeCompile=s=>{s.uniforms.uSun={value:air.sun};s.vertexShader='attribute vec3 seat;attribute vec4 tree;uniform vec3 uSun;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 sun3=normalize(uSun+vec3(1e-4,0.,0.)),side3=normalize(vec3(sun3.z,0.,-sun3.x)),up3=cross(sun3,side3);vec3 transformed=seat+vec3(0.,tree.y*.5,0.)+side3*position.x*tree.x*.92+up3*(position.y-.5)*tree.y;')};
+ m.customProgramCacheKey=()=>'earth-crown-shade';return m;
+}
 /** Camera-facing crowns: two triangles a tree. `tree` holds width, height, tone and whether it is a sycamore. */
 export function crownMaterial(air:Air,map:DataTexture){
  const m=new MeshLambertMaterial({map,alphaTest:.4,side:DoubleSide});
@@ -109,7 +124,13 @@ export function crownMaterial(air:Air,map:DataTexture){
   s.fragmentShader='uniform float uLeaf;uniform vec3 uTint;varying vec4 vTree;\n'+s.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
  {vec2 px=vMapUv*${SIZE}.;float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));float a=diffuseColor.a*(1.+lod*.22);
- vec3 oak=vec3(.115,.16,.055),syc=vec3(.2,.28,.085)*mix(vec3(1.),uTint,1.);diffuseColor.rgb*=mix(oak,syc,vTree.w)*vTree.z*1.75;
+ vec3 oak=vec3(.115,.16,.055),syc=vec3(.2,.28,.085)*mix(vec3(1.),uTint,1.);diffuseColor.rgb*=mix(oak,syc,vTree.w)*vTree.z;
+ #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+ diffuseColor.rgb*=.8;
+ #else
+ diffuseColor.rgb*=1.75;
+ #endif
+
  if(vTree.w>.5)a*=mix(.62,1.,uLeaf);diffuseColor.a=a;}`)
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
  m.customProgramCacheKey=()=>'earth-crown';return m;

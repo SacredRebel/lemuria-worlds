@@ -16,7 +16,7 @@ const LIGHT:[number,string,string,string,string,number,string,string,number][]=[
 ];
 const ROWS=LIGHT.map(([s,a,b,c,d,e,f,g,h])=>({s,top:new Color(a),low:new Color(b),glow:new Color(c),sun:new Color(d),power:e,air:new Color(f),earth:new Color(g),fill:h}));
 const mixed={top:new Color(),low:new Color(),glow:new Color(),sun:new Color(),air:new Color(),earth:new Color(),power:0,fill:0};
-function lightAt(s:number){
+export function lightAt(s:number){
  let i=0;while(i<ROWS.length-2&&s>ROWS[i+1].s)i++;const a=ROWS[i],b=ROWS[i+1],t=Math.min(1,Math.max(0,(s-a.s)/(b.s-a.s)));
  for(const k of['top','low','glow','sun','air','earth'] as const)mixed[k].copy(a[k]).lerp(b[k],t);
  mixed.power=a.power+(b.power-a.power)*t;mixed.fill=a.fill+(b.fill-a.fill)*t;return mixed;

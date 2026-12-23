@@ -5,7 +5,8 @@ import {useThree} from '@react-three/fiber';
 import type {MutableRefObject} from 'react';
 import type {Sim} from './Play';
 import type {Action} from './input';
-import {Raycaster,Vector3} from 'three';
+import {Raycaster,Vector3,type PerspectiveCamera} from 'three';
+import {finishing} from './render/finishing';
 import {decodeShot,sample} from './director';
 import {wantedTiles,type Ground} from './terrain';
 
@@ -22,6 +23,10 @@ export type FilmHook={
  clear:(json:string,t:number)=>number;
  /** Moves time by `dt`, draws once and returns that picture. dt 0 draws the same moment again. */
  frame:(dt:number,type?:string,quality?:number)=>Promise<string>;
+ /** What the last picture cost: draws and triangles of every pass together, and what is held on the graphics card. */
+ info:()=>{draws:number;triangles:number;textures:number;geometries:number;programs:number};
+ /** Draws this moment at `width` x `height` native pixels, in overlapping tiles the size of the canvas, and returns a PNG. Nothing is enlarged. */
+ still:(width:number,height:number)=>Promise<{url:string;width:number;height:number;tiles:number;tile:[number,number]}>;
 };
 declare global{interface Window{__livingEarthFilm?:FilmHook}}
 const turn=()=>new Promise<void>(r=>setTimeout(r,0));
@@ -33,13 +38,27 @@ export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>n
   // The canvas component puts its own loop back whenever the page draws; the empty setter keeps it stopped.
   get().setFrameloop('never');set({setFrameloop:()=>{}});
   const step=async(dt:number,n=1)=>{for(let i=0;i<n;i++){clock+=dt;get().advance(clock,true);await turn();await turn()}};
+  // Counted over all passes of a frame: shadows, sky, mirror and finishing, not only the last.
+  const gl0=get().gl;gl0.info.autoReset=false;let cost={draws:0,triangles:0};
+  const draw=()=>{gl0.info.reset();get().advance(clock,true);cost={draws:gl0.info.render.calls,triangles:gl0.info.render.triangles}};
   window.__livingEarthFilm={
+   info:()=>({...cost,textures:gl0.info.memory.textures,geometries:gl0.info.memory.geometries,programs:gl0.info.programs?.length??0}),
+   still:async(width,height)=>{
+     const cam=get().camera as PerspectiveCamera,el=gl0.domElement,w=el.width,h=el.height,edge=Math.round(w*.05),edgeY=Math.round(h*.05),iw=w-edge*2,ih=h-edgeY*2,to=document.createElement('canvas');to.width=width;to.height=height;const pen=to.getContext('2d')!;let tiles=0;
+     if(Math.abs(w/h-width/height)>.01)throw Error('The canvas must have the shape of the still');
+     // Exposure is read from the whole view once and then held, so every tile is exposed alike.
+     for(let i=0;i<3;i++){draw();await turn()}if(finishing.air)finishing.air.held=true;
+     try{for(let y=0;y<height;y+=ih)for(let x=0;x<width;x+=iw){cam.setViewOffset(width,height,x-edge,y-edgeY,w,h);draw();draw();pen.drawImage(el,edge,edgeY,iw,ih,x,y,iw,ih);tiles++;await turn()}}
+     finally{cam.clearViewOffset();if(finishing.air)finishing.air.held=false}
+     const blob=await new Promise<Blob|null>(r=>to.toBlob(r,'image/png'));if(!blob)throw Error('No picture');
+     return{url:await new Promise<string>(r=>{const f=new FileReader();f.onload=()=>r(String(f.result));f.readAsDataURL(blob)}),width,height,tiles,tile:[w,h]}},
    step,
-   settle:async(radius=600)=>{let steps=0,calm=0,last='';for(;;){
+   // While land arrives nobody looks: the game runs on, but the scene itself is not drawn.
+   settle:async(radius=600)=>{const real=gl0.render;gl0.render=()=>undefined;finishing.idle=true;try{let steps=0,calm=0,last='';for(;;){
      await step(.35);steps++;await new Promise(r=>setTimeout(r,25));
      const c=(sim.current.film&&sim.current.focus)||sim.current.walker.body,ok=(Boolean(sim.current.film)||sim.current.arrived)&&wantedTiles(ground.world,c.x,c.z,radius).every(k=>ground.has(k)),now=ground.loaded+'/'+houses();
      calm=ok&&now===last?calm+1:0;last=now;if(steps%48===0&&calm>=16)return{steps,tiles:ground.loaded,houses:houses()};
-     if(steps>=960)throw Error('The land did not finish loading: '+now)}},
+     if(steps>=960)throw Error('The land did not finish loading: '+now)}}finally{gl0.render=real;finishing.idle=false}},
    shot:json=>{if(json===null){sim.current.film=null;return true}const s=decodeShot(json);if(!s)return false;sim.current.film={shot:s,t:0,playing:false};return true},
    seek:t=>{if(sim.current.film)sim.current.film={...sim.current.film,t,playing:false}},
    place:(x,z,yaw)=>{sim.current.goto={x,z,yaw};sim.current.arrived=false},
@@ -49,8 +68,8 @@ export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>n
    clear:(json,t)=>{const s=decodeShot(json);if(!s)return 0;const f=sample(s,t),eye=new Vector3(f.eye.x,f.eye.y,f.eye.z),to=new Vector3(f.look.x,f.look.y,f.look.z).sub(eye).normalize(),side=new Vector3(-to.z,0,to.x).normalize(),up=new Vector3().crossVectors(side,to),k=Math.tan(f.fov*Math.PI/360);
      let near=f.eye.y-ground.height(f.eye.x,f.eye.z);for(const[a,b]of[[0,0],[1.4,.8],[-1.4,.8],[1.4,-.8],[-1.4,-.8]]){const hit=new Raycaster(eye,to.clone().addScaledVector(side,a*k).addScaledVector(up,b*k).normalize(),.05,3).intersectObjects(get().scene.children,true)[0];if(hit)near=Math.min(near,hit.distance)}return near},
    // Read in the same turn as the draw, while the picture is still in the buffer.
-   frame:async(dt,type='image/png',quality)=>{clock+=dt;get().advance(clock,true);const url=get().gl.domElement.toDataURL(type,quality);await turn();await turn();return url},
+   frame:async(dt,type='image/png',quality)=>{clock+=dt;draw();const url=get().gl.domElement.toDataURL(type,quality);await turn();await turn();return url},
   };
-  return()=>{delete window.__livingEarthFilm};
+  return()=>{gl0.info.autoReset=true;delete window.__livingEarthFilm};
  },[get,set,sim,ground]);// eslint-disable-line react-hooks/exhaustive-deps -- `houses` reads a ref
 }

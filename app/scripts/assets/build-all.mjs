@@ -48,6 +48,9 @@ step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 step('Resort and healing center', () => node('resort-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
+// Material library as KTX2 texture arrays, and the stored light of every walk-in building. Both keep what has not changed.
+step('Material library', () => node('build-surfaces.mjs'));
+step('Room light', () => node('build-room-light.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
 
 // Oak Sanctuary: the project's own published Oak source, run with python3 and numpy, then fitted to the browser.

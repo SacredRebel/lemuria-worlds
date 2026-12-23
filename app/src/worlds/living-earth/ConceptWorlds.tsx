@@ -7,6 +7,7 @@ import {Html,useGLTF} from '@react-three/drei';
 import {BufferAttribute,Mesh,Vector3,type BufferGeometry,type Group} from 'three';
 import {sevenWorlds} from '../seven-worlds/seven-worlds';
 import {detailUrl} from '../seven-worlds/world-detail';
+import {useFinish,type Finish} from './Buildings';
 import type {Solid} from './movement';
 import type {EarthWorld} from './terrain';
 
@@ -38,15 +39,15 @@ export function worldSolids(spots:readonly WorldSpot[]):Solid[]{
 }
 
 class Quiet extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?null:this.props.children}}
-function Model({url}:{url:string}){const {scene}=useGLTF(url) as unknown as {scene:Group};const o=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});return c},[scene]);useEffect(()=>()=>{useGLTF.clear(url)},[url]);return<primitive object={o} dispose={null}/>}
+function Model({url,finish}:{url:string;finish:Finish|null}){const {scene}=useGLTF(url) as unknown as {scene:Group};const o=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});return c},[scene]);useFinish(o,url,finish,false);useEffect(()=>()=>{useGLTF.clear(url)},[url]);return<primitive object={o} dispose={null}/>}
 
-function World({spot,where}:{spot:WorldSpot;where:()=>P}){
+function World({spot,where,finish}:{spot:WorldSpot;where:()=>P;finish:Finish|null}){
  const w=sevenWorlds.find(v=>v.id===spot.id),[sign,setSign]=useState(false),door=w?{x:spot.x+w.spawn.x,z:spot.z+w.spawn.z}:spot;
  useFrame(()=>{const p=where(),near=Math.hypot(p.x-door.x,p.z-door.z)<REACH.sign;if(near!==sign)setSign(near)});
  if(!w)return null;
  const layers=[w.model,detailUrl(w.id),'/worlds/landmarks/'+w.id+'.glb'].filter((u):u is string=>Boolean(u));
  return<group position={[spot.x,spot.pad+LIFT,spot.z]}>
-  {layers.map(u=><Quiet key={u}><Suspense fallback={null}><Model url={u}/></Suspense></Quiet>)}
+  {layers.map(u=><Quiet key={u}><Suspense fallback={null}><Model url={u} finish={finish}/></Suspense></Quiet>)}
   {sign&&<Html position={[w.spawn.x,2.6,w.spawn.z]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{w.title}</strong><span>Concept world · a story place, not part of the land plan</span></div></Html>}
  </group>;
 }
@@ -57,11 +58,11 @@ function YardSign({at,where}:{at:{x:number;z:number;y:number};where:()=>P}){
  return near?<Html position={[at.x,at.y+2.4,at.z]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>Concept yard</strong><span>Drawn buildings the map has no site for yet · concept only</span></div></Html>:null;
 }
 
-export default function ConceptWorlds({world,where,onSolids}:{world:EarthWorld;where:()=>P;onSolids:(s:Solid[])=>void}){
+export default function ConceptWorlds({world,where,onSolids,finish=null}:{finish?:Finish|null;world:EarthWorld;where:()=>P;onSolids:(s:Solid[])=>void}){
  const spots=useMemo(()=>world.worlds??[],[world]),[held,setHeld]=useState<ReadonlySet<string>>(new Set()),wait=useRef(0);
  useEffect(()=>{onSolids(worldSolids(spots));return()=>onSolids([])},[spots,onSolids]);
  useFrame((_,dt)=>{wait.current-=dt;if(wait.current>0)return;wait.current=.5;const p=where();
   setHeld(now=>{const next=new Set(spots.filter(s=>Math.hypot(s.x-p.x,s.z-p.z)<(now.has(s.id)?REACH.leave:REACH.take)).map(s=>s.id));return next.size===now.size&&[...next].every(id=>now.has(id))?now:next})});
  const yard=world.buildings.filter(b=>b.id.startsWith('yard-')),mid=yard.length?{x:yard.reduce((a,b)=>a+b.x,0)/yard.length,z:Math.max(...yard.map(b=>b.z+b.d/2))+1,y:yard[0].pad}:null;
- return<>{spots.filter(s=>held.has(s.id)).map(s=><World key={s.id} spot={s} where={where}/>)}{mid&&<YardSign at={mid} where={where}/>}</>;
+ return<>{spots.filter(s=>held.has(s.id)).map(s=><World key={s.id} spot={s} where={where} finish={finish}/>)}{mid&&<YardSign at={mid} where={where}/>}</>;
 }

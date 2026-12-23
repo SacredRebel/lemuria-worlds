@@ -1,5 +1,6 @@
 // How the pond looks: the shader text and the shapes of fish and reeds, as plain strings and numbers, so they can be drawn
 // and checked without the app. Water.tsx puts them on the land. No picture files.
+import {SKY_MAP} from './render/atmosphere';
 import {hash,patch} from './scatter';
 import {depthAt,RINGS,shore,type Water} from './water';
 
@@ -14,7 +15,8 @@ export const CLEAR=`const vec3 TAKE=vec3(.52,.2,.31),GIVE=vec3(.032,.088,.062);\
 
 export const WATER_VERT=`attribute float deep;varying vec3 vP;varying float vDeep;
 void main(){vP=(modelMatrix*vec4(position,1.)).xyz;vDeep=deep;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
-export const WATER_FRAG=`uniform vec3 top,low,glow,lit,sun,fogTint;uniform float uTime,uNow,uWind,uRain,uCloud,uDay,fogNear,fogFar;uniform vec4 uRings[${RINGS}];varying vec3 vP;varying float vDeep;
+/** `real`: mirrors the physical sky picture; `glass`: and the land itself (render/Mirror.tsx). */
+export const waterFrag=(real:boolean,glass:boolean)=>`${real?'uniform sampler2D uSky;\n'+SKY_MAP:''}${glass?'uniform sampler2D uGlass;uniform mat4 uGlassAt;uniform float uGlassOn;':''}uniform vec3 top,low,glow,lit,sun,fogTint;uniform float uTime,uNow,uWind,uRain,uCloud,uDay,fogNear,fogFar;uniform vec4 uRings[${RINGS}];varying vec3 vP;varying float vDeep;
 ${WATER_NOISE}${CLEAR}
 // The slope of the surface: long swell, wind ripples and fine chop, each let go before it is too small to draw.
 vec2 slope(vec2 p,float away){
@@ -28,7 +30,7 @@ vec2 slope(vec2 p,float away){
  if(uRain>.02){vec2 g=floor(p*3.),o=fract(p*3.)-.5;float h=wh(g),a=fract(uNow*1.6+h*7.);o-=(vec2(wh(g+3.1),wh(g+9.7))-.5)*.5;float l=length(o)+1e-4;s+=o/l*sin((l-a*.45)*42.)*smoothstep(.09,0.,abs(l-a*.45))*(1.-a)*step(h,uRain)*.32*(1.-smoothstep(12.,40.,away));}
  return s;}
 vec3 skyAt(vec3 r,float away){
- float u=max(r.y,0.);vec3 c=mix(low,top,pow(u,.5));float s=max(dot(r,sun),0.),fair=1.-uRain*.95;c+=glow*(pow(s,6.)*.16+pow(s,48.)*.22)*fair;
+ float u=max(r.y,0.);vec3 c=${real?'texture2D(uSky,skyUV(normalize(vec3(r.x,max(r.y,.004),r.z)))).rgb':'mix(low,top,pow(u,.5))'};float s=max(dot(r,sun),0.),fair=1.-uRain*.95;c+=glow*(pow(s,6.)*.16+pow(s,48.)*.22)*fair;
  vec2 q=r.xz/(u+.16)*1.25+vec2(uTime*.006,uTime*.0022);float e=mix(.68,.2,uCloud);c=mix(c,mix(top*.6,lit*.8+.04,uDay)*(1.-.4*uRain),smoothstep(e,e+.3,wf(q))*smoothstep(.02,.2,u)*.7);
  // The hills around stand between the water and the lowest sky.
  float a=atan(r.x,r.z),ridge=.045+.075*wf(vec2(a*2.3+4.,1.))+.02*wn(vec2(a*17.,3.));vec3 hill=mix(vec3(.05,.062,.03),low*.55,.32)*(.12+.88*uDay);
@@ -38,7 +40,9 @@ void main(){
  vec3 toEye=cameraPosition-vP;float away=length(toEye);vec3 v=toEye/away;vec2 s=slope(vP.xz,away);s*=smoothstep(0.,.25,vDeep)*.8+.2;
  vec3 n=normalize(vec3(-s.x,1.,-s.y));float c=max(dot(n,v),.02);
  float f=.02+.98*pow(1.-c,5.);f*=mix(1.,.72,smoothstep(40.,300.,away));
- vec3 r=reflect(-v,n);r.y=abs(r.y)+.004;vec3 sky=skyAt(normalize(r),away);
+ vec3 r=reflect(-v,n);r.y=abs(r.y)+.004;vec3 sky=skyAt(normalize(r),away);${glass?`
+ // The mirrored land, shaken by the ripples: more up and down than sideways, as on real water.
+ if(uGlassOn>.01){vec4 q=uGlassAt*vec4(vP+vec3(n.x,0.,n.z)*min(2.5+away*.045,9.),1.);vec2 w=clamp(q.xy/q.w,.002,.998);vec3 m=texture2D(uGlass,w).rgb;m=(m*2.+texture2D(uGlass,clamp(w+vec2(0.,.004),.002,.998)).rgb+texture2D(uGlass,clamp(w-vec2(0.,.004),.002,.998)).rgb)*.25;sky=mix(sky,min(m,vec3(8.)),uGlassOn);}`:''}
  // The sun's own path on the water, broken by the ripples.
  float g=max(dot(normalize(r),sun),0.);sky+=lit*(pow(g,900.)*26.+pow(g,140.)*1.1)*(1.-uRain)*(1.-uCloud*.5)*smoothstep(-.02,.06,sun.y);
  // Below the surface: the ray bends, so the bottom looks nearer than it is and wavers with the ripples.

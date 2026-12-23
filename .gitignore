@@ -31,3 +31,6 @@ dist-live/
 *.tsbuildinfo
 dist-skysea/
 assets/export/worlds/resort/
+assets/export/surfaces/
+assets/export/worlds/**/*.light
+assets/export/worlds/room-light.json
