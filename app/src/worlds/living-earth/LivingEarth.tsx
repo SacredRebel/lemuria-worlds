@@ -125,8 +125,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const liveBeds=useMemo<SharedBed[]|null>(()=>liveWorld?sharedRow(liveWorld.beds):null,[liveWorld]),livePlot=useMemo(()=>liveWorld?{...freshPlot(),name:liveWorld.title,ground:'clover' as const,items:liveWorld.pieces.filter(q=>isPiece(q.piece)).map(q=>({piece:q.piece as PieceId,x:q.x,z:q.z,turn:q.turn}))}:null,[liveWorld]);
  const plot=livePlot??earth.plot,bedsShown=liveBeds??shared;
  const comfort=earth.comfort,reduced=comfort.reduced||media('(prefers-reduced-motion: reduce)'),keys=useMemo(()=>keysFrom(earth.keys),[earth.keys]);
- // Low / High (saved as 'light' / 'rich'). Automatic is Low on phones, small or four-core machines and PCs without a graphics card.
- const q=comfort.detail==='auto'?autoQuality():comfort.detail==='light'?'low':'high',filmed=filmingAllowed(window.location);
+ // Low / High (saved as 'light' / 'rich'). Automatic is Low on phones, small or four-core machines and PCs without a graphics card,
+ // and wherever High turns out too slow; a choice made by hand is always kept.
+ const[tooSlow,setTooSlow]=useState(false),q=comfort.detail==='auto'?tooSlow?'low':autoQuality():comfort.detail==='light'?'low':'high',filmed=filmingAllowed(window.location);
  // In a headset the land is drawn twice, so it takes the light picture there, whatever is chosen for the screen. The glow and
  // soft shadows of High draw past the headset's own picture, so they step aside as soon as a session is asked for.
  const [xr,setXR]=useState<WorldXRMode|null>(null),[xrPending,setXRPending]=useState(false),[renderer,setRenderer]=useState<WebGLRenderer|null>(null),{comfort:xrComfort,setComfort:setXRComfort}=useComfortSettings(),immersive=xr!==null||xrPending;
@@ -359,8 +360,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
    <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={dpr} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}>
-    {!filmed&&!immersive&&<Adaptive scale={scale} floor={profile.floor} onScale={v=>setSize({id,scale:v})}/>}
-    <Scene key={immersive&&q==='high'?'headset':comfort.detail} profile={profile} xr={xr==='immersive-vr'?{comfort:xrComfort,words}:null} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow&&!resting?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
+    {!filmed&&!immersive&&<Adaptive scale={scale} floor={profile.floor} onScale={v=>setSize({id,scale:v})} onGiveUp={comfort.detail==='auto'&&q==='high'?()=>setTooSlow(true):undefined}/>}
+    <Scene key={immersive&&q==='high'?'headset':comfort.detail+(tooSlow?'-low':'')} profile={profile} xr={xr==='immersive-vr'?{comfort:xrComfort,words}:null} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow&&!resting?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
   {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} onBegin={begin}/>}

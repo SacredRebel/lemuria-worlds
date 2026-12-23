@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — Living Earth rendering on `worlds/L70-02-render-engine` (from `main` 7b0c467, no PR opened) (Worlds lane, Mark's Claude → Paul)
+
+- **What it is:** one physical day (`living-earth/render/`): scattered sky and sun, three shadow distances, contact shade, haze, clouds, measured exposure, nine code-made materials as KTX2, stored daylight in the walk-in buildings. High uses it; Ultra (new in Settings) adds a real pond mirror, finer maps and shadows. Low, phones and headsets keep the painted sky and their cost.
+- **`render/profiles.ts` is the one table** of what each profile draws. `cinematic` is for stills and film only (`?film=1&profile=cinematic`).
+- **A new walk-in building needs nothing extra:** `npm run assets` makes its room light. Name materials like the existing ones (`library.ts`, `MADE`) and they get a surface.
+- **`npm run build` now also compresses the resort models** (lossless, each checked triangle for triangle). Estates are left alone because the map's own site reads them; small models because gzip already does better.
+- **Look for yourself:** `node scripts/render-check.mjs --out <dir> --detail light,rich,ultra`; native 8K: `--detail cinematic --still --size 7680x4320`.
+- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs several times what it did. Try High and Ultra on a real computer before merging.
+- **Undo:** revert the branch's commits. A saved "Ultra" setting then reads as the default.
+
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 
 - **"Cannot read properties of undefined (reading 'x')" is a fault in the check, not in the game.** A new Detail setting restarts the scene, and for a moment `window.__livingEarth` does not exist. The check read its position in that moment. Reproduced on the live site: six Detail changes, one such gap, no page error, the player never moved. The check now waits for the scene.

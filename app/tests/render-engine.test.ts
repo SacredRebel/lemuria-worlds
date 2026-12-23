@@ -3,7 +3,7 @@ import {BoxGeometry,Matrix4,ShaderChunk,Vector3} from 'three';
 import {SURFACES,surface} from '../scripts/assets/surface-maps.mjs';
 import {bake} from '../scripts/assets/build-room-light.mjs';
 import {daylight,exposureFor,skyLight,sunThrough} from '../src/worlds/living-earth/render/atmosphere';
-import {nextScale} from '../src/worlds/living-earth/render/Adaptive';
+import {nextScale,struggles} from '../src/worlds/living-earth/render/Adaptive';
 import {installCascades} from '../src/worlds/living-earth/render/cascades';
 import {LAYERS,layFlat,METRES} from '../src/worlds/living-earth/render/library';
 import {hidden} from '../src/worlds/living-earth/render/occlusion';
@@ -37,6 +37,7 @@ describe('stored room light',()=>{
 describe('drawing less',()=>{
  it('hides a tile behind a ridge, and never one in the open, underfoot or taller than the ridge',()=>{const ridge=(x:number)=>Math.abs(x-300)<40?60:0,eye={x:0,y:2,z:80},b={x:600,z:0,size:160,top:0};expect(hidden(eye,b,ridge)).toBe(true);expect(hidden(eye,b,()=>0)).toBe(false);expect(hidden({...eye,y:140},b,ridge)).toBe(false);expect(hidden(eye,{...b,top:200},ridge)).toBe(false);expect(hidden({x:650,y:2,z:50},b,ridge)).toBe(false)});
  it('gives up pixels fast, takes them back slowly and settles',()=>{expect(nextScale(1,50,.6)).toBeLessThan(.9);expect(nextScale(.62,50,.6)).toBe(.6);expect(nextScale(.8,18,.6)).toBe(.8);const up=nextScale(.8,9,.6);expect(up).toBeGreaterThan(.8);expect(up).toBeLessThan(.85);expect(nextScale(.99,9,.6)).toBe(1)});
+ it('calls a machine too slow only at its smallest picture',()=>{expect(struggles(.7,60,.7)).toBe(true);expect(struggles(.8,60,.7)).toBe(false);expect(struggles(.7,30,.7)).toBe(false)});
 });
 describe('profiles',()=>{
  it('keep phones and headsets on the plain picture and only cinematic beyond ultra',()=>{for(const id of['mobile','xr'] as const){const p=PROFILES[id];expect(p.physical||p.maps||p.shadows.length||p.mirror||p.clouds).toBeFalsy()}for(const id of['desktop','ultra','cinematic'] as const)expect(PROFILES[id].shadows).toHaveLength(3);expect(PROFILES.xr.floor).toBe(1);expect(PROFILES.ultra.dpr).toBeGreaterThan(PROFILES.desktop.dpr)});

@@ -1,6 +1,7 @@
 // Fixed cameras for comparing rendering work in Living Earth: the same places, hours and lenses every time, with numbers.
-//   node scripts/render-check.mjs --out <dir> [--dist <dir>] [--detail light,rich,ultra] [--shots terrain,water] [--size 1280x720] [--still] [--metrics]
+//   node scripts/render-check.mjs --out <dir> [--dist <dir>] [--detail light,rich,ultra] [--shots terrain,water] [--size 1280x720] [--still] [--flight]
 // --still draws native pixels in overlapping tiles at --size (7680x4320 for 8K) and writes a PNG with a .json beside it.
+// --flight times every frame of one 1.6 km camera flight: long ones are the stalls of land and buildings arriving.
 // Times come from whatever draws here. Without a graphics card that is a software renderer: compare them, do not quote them.
 import {createServer} from 'node:http';import {existsSync,readFileSync,statSync,mkdirSync,writeFileSync} from 'node:fs';import {extname,join,normalize,resolve,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';import {createHash} from 'node:crypto';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -42,6 +43,13 @@ async function open(detail){
 await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
  const{ctx,p,bad,load}=await open(detail);
  await p.addStyleTag({content:'.earth-view~*,.earth-hud{visibility:hidden}'});
+ if(arg('flight')){// 1.6 km over the land in 240 frames at a small size, so what is timed is mostly arriving land, not drawn pixels.
+  const row=await p.evaluate(async()=>{const f=window.__livingEarthFilm,k=(x,z,lx,lz)=>({eye:{x,y:f.height(x,z)+14,z},look:{x:lx,y:f.height(lx,lz)+4,z:lz},fov:55,hour:10});
+   f.place(-700,900,0);await f.settle(100);if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'flight',keys:[{at:0,...k(-700,900,-500,750)},{at:12,...k(600,-60,800,-210)}]})))throw Error('The flight was refused');
+   f.seek(0);for(let i=0;i<8;i++)await f.step(.1);const ms=[];for(let i=0;i<240;i++){f.seek(i/20);const a=performance.now();await f.step(.05);ms.push(performance.now()-a);await new Promise(r=>setTimeout(r,8))}
+   const o=[...ms].sort((a,b)=>a-b),mid=o[120],net=performance.getEntriesByType('resource');return{medianMs:Math.round(mid),p95Ms:Math.round(o[228]),worstMs:Math.round(o[239]),stalls:ms.filter(v=>v>mid+100).length,stallMs:Math.round(ms.reduce((t,v)=>t+Math.max(0,v-mid-100),0)),files:net.length,loadedMB:+(net.reduce((t,r)=>t+r.decodedBodySize,0)/1e6).toFixed(1),info:f.info?.()}}).catch(e=>({error:e.message}));
+  console.log(JSON.stringify({detail,flight:row,visitsMs:load}));rows.push({detail,flight:row});await ctx.close();return;
+ }
  for(const name of String(arg('shots',Object.keys(SHOTS).join())).split(',')){
   const s=SHOTS[name],t=Date.now();
   // Land and buildings arrive while the picture is small, so a software renderer is not kept busy with frames nobody sees.

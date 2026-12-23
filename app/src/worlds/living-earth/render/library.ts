@@ -35,8 +35,8 @@ Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy){vec4 a=textureGrad(uColour,vec3(u
 `;
 
 /** What each named building material is made of, and how strongly the library shows. */
-const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number,/** Brings a colour picked for a brighter light down to what the real thing reflects. */dim?:number]>={
- plaster:['plaster',1,1],rammed_earth:['plaster',1.6,1],travertine:['plaster',.8,1],paper:['plaster',.5,.6],limestone:['masonry',1.25,.7],fieldstone:['masonry',.8,1],
+const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number,/** Brings a colour picked for a brighter light down to what the real thing reflects. */dim?:number,/** How deep its joints and grain look; 1 is as made. */depth?:number]>={
+ plaster:['plaster',1,1],rammed_earth:['plaster',1.6,1],travertine:['plaster',.8,1],paper:['plaster',.5,.6],/* sawn blocks, fine pale joints */limestone:['masonry',1.25,.4,1,.3],fieldstone:['masonry',.8,1],
  timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['timber',1,1],charcoal:['timber',.7,.6],
  linen:['cloth',1,.8],white_linen:['cloth',1,.7],clay_cloth:['cloth',1,.8],sage_cloth:['cloth',1,.8],sand_wool:['cloth',1.8,.9],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
  // The seven concept worlds.
@@ -61,10 +61,10 @@ export function layFlat(geometry:BufferGeometry,toModel:Matrix4,along:'long'|'do
  g.setAttribute('flatUv',new BufferAttribute(uv,2));g.setAttribute('spot',new BufferAttribute(at,3));return g;
 }
 /** A building's materials with the library and its stored light laid in. Returns what to free. */
-export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun):()=>void{
+export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun,/** What parts without a name are made of. */plain?:keyof typeof MADE):()=>void{
  const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial)||m.material.transparent)return;
-  const src=m.material,use=lib?MADE[src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')]:undefined;if(!use&&!rooms)return;
+  const src=m.material,use=lib?MADE[src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'']:undefined;if(!use&&!rooms)return;
   const was=m.geometry,g=layFlat(was,rel.multiplyMatrices(root,m.matrixWorld),use?.[0]==='timber'?'long':use?.[0]==='metal'?'down':null);m.geometry=g;free.push(()=>{m.geometry=was;g.dispose()});
   let to=made.get(src);
   if(!to){const c=src.clone();to=c;made.set(src,c);free.push(()=>c.dispose());
@@ -72,9 +72,9 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
    c.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms);
     s.vertexShader='attribute vec2 flatUv;attribute vec3 spot;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=normal;');
     let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+'Surf bs;\n':'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce;\n':'')+s.fragmentShader;
-    if(use){const[layer,scale,colour,dim=1]=use;
+    if(use){const[layer,scale,colour,dim=1,depth=1]=use;
      f=f.replace('#include <color_fragment>',`#include <color_fragment>
- {vec2 q=vFlat/${(METRES[layer]*scale).toFixed(4)};bs=surf(q,${LAYERS.indexOf(layer)}.,dFdx(q),dFdy(q));diffuseColor.rgb*=mix(vec3(1.),bs.tint,${colour.toFixed(2)})*${dim.toFixed(2)};}`)
+ {vec2 q=vFlat/${(METRES[layer]*scale).toFixed(4)};bs=surf(q,${LAYERS.indexOf(layer)}.,dFdx(q),dFdy(q));${depth<1?`bs.bend.xy*=${depth.toFixed(2)};bs.open=mix(1.,bs.open,${depth.toFixed(2)});`:''}diffuseColor.rgb*=mix(vec3(1.),bs.tint,${colour.toFixed(2)})*${dim.toFixed(2)};}`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+bs.rough*.9,.06,1.);')
       // The frame of the surface comes from how it was laid flat, so relief works on walls, slopes and beams alike.
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
