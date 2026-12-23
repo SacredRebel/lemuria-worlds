@@ -9,6 +9,10 @@ import {BufferAttribute,BufferGeometry,CanvasTexture,DoubleSide,Group,Line,LineB
 import {isInterior} from '../../game/place-interactions';
 import {ComfortVignette} from '../../shared/spatial/ComfortVignette';
 import {controllerIntent,easeVignette,SEATED_LIFT,smoothTurn,snapTurn,vignetteTarget,type ComfortSettings,type PadInput,type SnapState} from '../../shared/spatial/xr-comfort';
+import {Board} from '../../shared/spatial/xr-board';
+import {points,Pulls,stickless} from '../../shared/spatial/xr-input';
+import {XRHands} from '../../shared/spatial/XRHands';
+import {factsOf,pointedAt} from './xr-inspect';
 import type {Action} from './input';
 import type {Land,Solid} from './movement';
 import type {Report,Sim} from './Play';
@@ -19,7 +23,7 @@ import {aim,fromRig,headingOf,LEAP,rigOffset,rigOver,roomStep,turned,type Aim,ty
 
 /** What the floating card says: the mission step, what can be used here, and the last message. */
 export type XRWords={title:string;step:string;offer:string;said:string};
-declare global{interface Window{__earthVR?:{rig:Rig;head:P3;/** Where three.js itself put the camera. */camera:P3;aim:'ok'|'no'|'none';teleports:number;used:number;tracked:boolean}}}
+declare global{interface Window{__earthVR?:{rig:Rig;head:P3;/** Where three.js itself put the camera. */camera:P3;aim:'ok'|'no'|'none';teleports:number;used:number;tracked:boolean;/** The building a hand points at, whose card is showing. */looking:string|null}}}
 const DEAD=.22,POINTS=80;
 type Q={x:number;y:number;z:number;w:number};
 const ahead=(q:Q):P3=>({x:-2*(q.x*q.z+q.w*q.y),y:-2*(q.y*q.z-q.w*q.x),z:-(1-2*(q.x*q.x+q.y*q.y))});
@@ -30,7 +34,8 @@ export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,
  const now=useRef({comfort,words,onAction,onReport});now.current={comfort,words,onAction,onReport};
  const base=useRef<XRReferenceSpace|null>(null),rig=useRef<Rig|null>(null),sent=useRef(''),last=useRef<{x:number;z:number}|null>(null),face=useRef(true);
  const snap=useRef<SnapState>({armed:true}),centre=useRef({recenter:false}),held=useRef<Record<string,boolean>>({}),vignette=useRef(0),since=useRef(1),fps=useRef(72),frames=useRef(0),teleports=useRef(0),used=useRef(0),card=useRef<Group>(null),cardAt=useRef<number|null>(null);
- const pointing=useRef<Aim|null>(null);
+ const pointing=useRef<Aim|null>(null),pulls=useRef(new Pulls<XRInputSource>()),looking=useRef<string|null>(null),label=useRef<Group>(null),plate=useMemo(()=>new Board(1024,420),[]);
+ useEffect(()=>()=>plate.dispose(),[plate]);
  // The arc and the ring where it lands.
  const arc=useMemo(()=>{const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(POINTS*3),3));g.setDrawRange(0,0);const l=new Line(g,new LineBasicMaterial({color:'#b6f4d1',transparent:true,opacity:.9,fog:false,toneMapped:false}));l.frustumCulled=false;l.renderOrder=20;return l},[]);
  const ring=useRef<Mesh>(null);
@@ -48,21 +53,25 @@ export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,
   // The device moved its own origin: lay the world out around the head again, where the player already stands.
   const reset=()=>{last.current=null;face.current=true};floor?.addEventListener('reset',reset);
   const select=(e:XRInputSourceEvent)=>{
-   if(session.visibilityState!=='visible'||!rig.current||!floor)return;const p=e.frame.getPose(e.inputSource.targetRaySpace,floor);if(!p)return;const s=sim.current;if(!s.arrived)return;
+   if(session.visibilityState!=='visible'||!rig.current||!floor||pulls.current.turned(e.inputSource))return;const p=e.frame.getPose(e.inputSource.targetRaySpace,floor);if(!p)return;const s=sim.current;if(!s.arrived)return;
    const a=aim(land,houses.current,s.walker,fromRig(rig.current,p.transform.position),turned(rig.current.yaw,ahead(p.transform.orientation)));
    // Pointing at ground you can stand on goes there. Pointing anywhere else uses what is in reach, so hands need no buttons.
    if(a.to){const was=s.walker.body;s.walker=a.to;s.moved+=Math.min(20,Math.hypot(a.to.body.x-was.x,a.to.body.z-was.z));teleports.current++;last.current=null}
    else{used.current++;now.current.onAction('use')}
   };
+  // A pinch that is pulled sideways turns the player: hands and eye-and-pinch have no thumbstick.
+  const pinch=(e:XRInputSourceEvent)=>{if(!floor||!stickless(e.inputSource))return;const p=e.frame.getPose(e.inputSource.gripSpace??e.inputSource.targetRaySpace,floor),v=e.frame.getViewerPose(floor);if(p&&v)pulls.current.start(e.inputSource,p.transform.position,headingOf(v.transform.orientation))};
+  const letGo=(e:XRInputSourceEvent)=>pulls.current.end(e.inputSource),held=pulls.current;
+  session.addEventListener('selectstart',pinch);session.addEventListener('selectend',letGo);
   session.addEventListener('select',select);const cam=camera as PerspectiveCamera;
-  return()=>{session.removeEventListener('select',select);floor?.removeEventListener('reset',reset);
+  return()=>{session.removeEventListener('select',select);session.removeEventListener('selectstart',pinch);session.removeEventListener('selectend',letGo);held.clear();floor?.removeEventListener('reset',reset);
    // Leave the renderer as it was found: the floor space of a running session, none at all once it has ended.
    gl.xr.setReferenceSpace((gl.xr.getSession()===session?floor:null) as XRReferenceSpace);cam.up.set(0,1,0);cam.fov=62;cam.zoom=1;cam.updateProjectionMatrix();delete window.__livingEarth;delete window.__earthVR};
  },[gl,camera,sim,land,houses]);
 
  useFrame((_,raw,xrFrame)=>{
   const s=sim.current,frame=xrFrame as XRFrame|undefined,floor=base.current,dt=Math.min(raw,.1);frames.current++;fps.current+=(1/Math.max(raw,.001)-fps.current)*.05;
-  arc.visible=false;if(ring.current)ring.current.visible=false;pointing.current=null;
+  arc.visible=false;if(ring.current)ring.current.visible=false;if(label.current)label.current.visible=false;pointing.current=null;looking.current=null;
   // Travel waits for the ground itself, never for a guess of it. The player then faces what they travelled to.
   if(s.goto){if(ground.ready(s.goto.x,s.goto.z)){s.walker=placeWalker(land,houses.current,s.goto.x,s.goto.z,s.goto.yaw);s.goto=null;s.arrived=true;face.current=true;last.current=null}else s.arrived=false}
   const pose=frame&&floor?frame.getViewerPose(floor):null,seen=Boolean(pose)&&frame!.session.visibilityState==='visible';
@@ -76,6 +85,7 @@ export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,
    const want=controllerIntent(pads,c.smoothMove,centre.current);centre.current=want.state;
    if(c.turn==='snap'){const t=snapTurn(want.turnX,snap.current,c.snapDegrees);snap.current=t.state;if(t.turn){yaw-=t.turn*Math.PI/180;s.turned+=Math.abs(t.turn)*Math.PI/180;if(c.vignette)vignette.current=Math.max(vignette.current,.6)}}
    else if(c.turn==='smooth'){const d=smoothTurn(want.turnX,dt);yaw-=d*Math.PI/180;s.turned+=Math.abs(d)*Math.PI/180;turnRate=Math.abs(d)/Math.max(dt,1e-3)}
+   if(c.turn!=='off')for(const i of inputs){if(!stickless(i))continue;const p=frame!.getPose(i.gripSpace??i.targetRaySpace,floor!);const t=p?pulls.current.move(i,p.transform.position,c.snapDegrees):0;if(t){yaw-=t*Math.PI/180;s.turned+=Math.abs(t)*Math.PI/180;if(c.vignette)vignette.current=Math.max(vignette.current,.6)}}
    const[mx,mz]=want.move,push=Math.hypot(mx,mz);
    if(c.smoothMove&&push>DEAD){
     const k=Math.min(1,push)/push,d=turned(facing+yaw,{x:mx*k,y:0,z:mz*k}),from=s.walker.body;s.walker=stepWalker(land,houses.current,s.walker,{x:d.x,z:d.z,sprint:false,crouch:false,walk:true,jump:false},dt);
@@ -90,13 +100,16 @@ export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,
 
   // The arc of whichever hand points first; with two, the right one.
   if(s.arrived){
-   const hands=inputs.filter(i=>i.targetRayMode==='tracked-pointer'),hand=hands.find(i=>i.handedness==='right')??hands[0],p=hand&&frame!.getPose(hand.targetRaySpace,floor!);
+   const hands=inputs.filter(points),hand=hands.find(i=>i.handedness==='right')??hands[0],p=hand&&frame!.getPose(hand.targetRaySpace,floor!);
    if(p){
     const a=aim(land,houses.current,s.walker,fromRig(rig.current!,p.transform.position),turned(rig.current!.yaw,ahead(p.transform.orientation)));pointing.current=a;
     const at=arc.geometry.attributes.position as BufferAttribute,o=a.path[0]??eye,n=Math.min(POINTS,a.path.length);arc.position.set(o.x,o.y,o.z);// kept near its own origin, so far from the map's middle it stays smooth
     for(let i=0;i<n;i++){const q=a.path[Math.round(i*(a.path.length-1)/Math.max(1,n-1))];at.setXYZ(i,q.x-o.x,q.y-o.y,q.z-o.z)}
     at.needsUpdate=true;arc.geometry.setDrawRange(0,n);arc.visible=n>1;(arc.material as LineBasicMaterial).color.set(a.to?'#b6f4d1':'#e0b36a');
     if(a.to&&ring.current){const b=a.to.body,g=a.to.inside?{x:0,z:0}:land.slope(b.x,b.z);ring.current.visible=true;ring.current.position.set(b.x,b.y+.04,b.z);ring.current.quaternion.setFromUnitVectors(UP,tilt.set(-g.x,1,-g.z).normalize())}
+    // Pointing at a building shows what it is. The card stands on the line to it, never further than arm's length and a half.
+    const from=fromRig(rig.current!,p.transform.position),way=turned(rig.current!.yaw,ahead(p.transform.orientation)),found=a.to?null:pointedAt(ground.world.buildings,from,way,s.walker.inside?.house??null);
+    if(found&&label.current){looking.current=found.at.id;plate.write(factsOf(found.at,found.distance));const far=Math.min(1.9,Math.max(.6,found.distance*.8)),to=Math.atan2(eye.x-from.x-way.x*far,eye.z-from.z-way.z*far);label.current.position.set(from.x+way.x*far,Math.max(eye.y-.1,from.y+way.y*far),from.z+way.z*far);label.current.rotation.set(0,to,0);label.current.visible=true}
    }
   }
   // The card floats low and ahead. It follows a turn of the head only once it is well out of view, so it never sticks to the eyes.
@@ -110,13 +123,15 @@ export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,
   since.current+=raw;if(since.current<.1)return;since.current=0;const s=sim.current,b=s.walker.body,place=roomOf(s.walker,houses.current),g=place?{x:0,z:0}:footingSlope(ground,b.x,b.z);
   const r:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:s.yaw+Math.PI,gait:speed>.15?'walk':'idle',speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior:Boolean(place?.room&&isInterior(place.room)),level:place?.level??0,arrived:s.arrived,shown:'first',filmT:null,filmHour:null,filmPlaying:false,moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...r,house:null,view:'first',boom:0,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,inside:Boolean(s.walker.inside)};
-  if(rig.current)window.__earthVR={rig:rig.current,head:eye??{x:b.x,y:b.y,z:b.z},camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},aim:!pointing.current?'none':pointing.current.to?'ok':'no',teleports:teleports.current,used:used.current,tracked};
+  if(rig.current)window.__earthVR={rig:rig.current,head:eye??{x:b.x,y:b.y,z:b.z},camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},aim:!pointing.current?'none':pointing.current.to?'ok':'no',teleports:teleports.current,used:used.current,tracked,looking:looking.current};
   now.current.onReport(r);
  }
  return<>
   <primitive object={arc}/>
   <mesh ref={ring} visible={false} renderOrder={21}><primitive object={RING} attach="geometry"/><meshBasicMaterial color="#b6f4d1" side={DoubleSide} transparent opacity={.9} fog={false} toneMapped={false}/></mesh>
   <group ref={card} visible={false}><mesh renderOrder={900} frustumCulled={false}><planeGeometry args={[1.12,.35]}/><meshBasicMaterial map={board.map} transparent depthTest={false} depthWrite={false} fog={false} toneMapped={false}/></mesh></group>
+  <group ref={label} visible={false}><mesh renderOrder={901} frustumCulled={false}><planeGeometry args={[.9,.37]}/><meshBasicMaterial map={plate.map} transparent depthTest={false} depthWrite={false} fog={false} toneMapped={false}/></mesh></group>
+  <XRHands/>
   <ComfortVignette strength={vignette}/>
  </>;
 }

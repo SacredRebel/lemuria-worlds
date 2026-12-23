@@ -4,7 +4,9 @@
 // This proves session lifecycle, permission handling, input mapping and reference-space maths.
 // It is NOT a headset or phone test: no real tracking, optics, camera passthrough or comfort.
 // Physical-device acceptance is a separate manual procedure (see the L-07 PR).
-// Usage (after `npm run assets && npm run build`): node scripts/xr-browser-check.mjs
+// Usage (after `npm run assets && npm run build`): node scripts/xr-browser-check.mjs [words in a scenario's name]
+// Parts can run side by side when each has its own XR_CHECK_PORT and its own words.
+// XR_CHECK_VIDEO=<folder> also records each scenario. Such a film shows the scripted runtime, not a headset.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize} from 'node:path';
@@ -31,11 +33,12 @@ const server = createServer((req, res) => {
 const emulator = join(app, 'scripts/xr-emulator.js');
 const worlds = JSON.parse(readFileSync(join(app, 'src/worlds/seven-worlds/data/seven-worlds.v1.json'), 'utf8')).worlds;
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const results = [];
+const results = [], only = process.argv.slice(2).map((w) => w.toLowerCase());
 const ignorable = (t) => /GPU stall due to ReadPixels|Failed to load resource.*favicon/i.test(t);
 
 async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary'} = {}) {
-  const context = await browser.newContext({viewport: {width, height}});
+  if (only.length && !only.some((w) => name.toLowerCase().includes(w))) return;
+  const context = await browser.newContext({viewport: {width, height}, ...(process.env.XR_CHECK_VIDEO ? {recordVideo: {dir: process.env.XR_CHECK_VIDEO, size: {width, height}}} : {})});
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -59,7 +62,10 @@ async function scenario(name, fn, {width = 1280, height = 900, config = {}, rout
     await page.screenshot({path: join(out, 'xr-fail-' + name.replace(/\W+/g, '-') + '.png')}).catch(() => {});
     results.push({name, ok: false, error: String(e?.message ?? e), errors});
     console.log('  ✗', name, '\n    ', e?.message ?? e, errors.length ? '\n     page errors: ' + errors.join(' | ') : '');
-  } finally { await context.close(); }
+  } finally {
+    const video = page.video(); await context.close();
+    if (video) await video.saveAs(join(process.env.XR_CHECK_VIDEO, name.replace(/\W+/g, '-').toLowerCase().slice(0, 60) + '.webm')).then(() => video.delete());
+  }
 }
 
 const xrButton = (page, label) => page.getByRole('button', {name: label, exact: true});
@@ -400,8 +406,112 @@ await scenario('Living Earth: enter VR where you stand, teleport, turn, step, us
   assert.deepEqual(l.requests[0].init, {requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'], domOverlay: false});
 }, {route: '/worlds/living-earth', width: 1024, height: 600});
 
+// ---- L70-08: two eyes, hands, eye-and-pinch, pacing, the land on a table ----
+const table = (page) => page.evaluate(() => window.__tabletop);
+const tableReady = async (page) => { await page.getByTestId('table-list').waitFor({timeout: 60000}); await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'VR preview' && !b.disabled), null, {timeout: 60000}); await page.getByText('Loading the detailed ground').waitFor({state: 'detached', timeout: 60000}); };
+/** Points input 0 at places on the table until it meets something; says what. */
+const findOnTable = async (page, from) => {
+  const t = await table(page);
+  for (let r = 0; r <= .4; r += .05) for (let a = 0; a < Math.PI * 2; a += r ? .4 : 7) {
+    const to = {x: t.x + Math.cos(a) * r * t.width, y: t.y + .02, z: t.z + Math.sin(a) * r * t.width};
+    await page.evaluate((v) => window.__xr.updateInput(0, v), {origin: from, dir: {x: to.x - from.x, y: to.y - from.y, z: to.z - from.z}}); await frames(page, 2);
+    const h = (await table(page)).hover; if (h) return h;
+  }
+  return null;
+};
+
+await scenario('Table: works without XR, by list, by address and at 390 px', async (page) => {
+  await tableReady(page);
+  await page.getByTestId('table-part').selectOption('lemuria-village'); await page.getByText('Buildings here').waitFor();
+  await page.getByTestId('table-list').getByRole('button', {name: 'Farm Stand', exact: true}).click();
+  await page.getByTestId('table-facts').getByRole('heading', {name: 'Farm Stand'}).waitFor();
+  assert.match(page.url(), /part=lemuria-village/); assert.match(page.url(), /building=b029/);
+  assert.match(await page.getByTestId('table-facts').innerText(), /Not surveyed, permitted or built/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nothing runs off the side');
+  await page.waitForTimeout(1500); await page.screenshot({path: join(out, 'table-390.png')});
+  // The iPhone file is a real archive, made here.
+  await page.getByRole('button', {name: 'Make the table model'}).click(); await page.getByTestId('table-usdz').waitFor({timeout: 60000});
+  const head = await page.evaluate(async () => { const b = new Uint8Array(await (await fetch(document.querySelector('[data-testid=table-usdz]').href)).arrayBuffer()); return {pk: b[0] === 0x50 && b[1] === 0x4b, size: b.length}; });
+  assert.ok(head.pk && head.size > 100000 && head.size < 20000000, JSON.stringify(head));
+}, {width: 390, height: 844, route: '/worlds/tabletop', config: {vr: true}});
+
+await scenario('Table in AR: surface, placing, picking up, resizing, moving, back (390 px)', async (page) => {
+  await tableReady(page); await enter(page, 'Place the table in AR'); await waitActive(page);
+  assert.deepEqual((await log(page)).requests[0].init, {requiredFeatures: ['local', 'hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: true});
+  await waitStatus(page, /find a level surface/);
+  await page.evaluate(() => window.__xr.setHit([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, .1, .9, -1, 1])); await waitStatus(page, /Level surface found/);
+  await page.evaluate(() => window.__xr.setInputs([{targetRayMode: 'tracked-pointer', handedness: 'right', grip: true, origin: {x: .2, y: 1.4, z: 0}, dir: {x: 0, y: -.5, z: -1}, axes: [0, 0, 0, 0]}])); await frames(page);
+  await statusAfter(page, /Table placed/, () => page.evaluate(() => window.__xr.select(0)));
+  await frames(page, 3); const t = await table(page);
+  assert.ok(Math.hypot(t.x - .1, t.y - .9, t.z + 1) < 1e-3, 'it stands on the surface that was found: ' + JSON.stringify(t));
+  const found = await findOnTable(page, {x: .2, y: 1.6, z: -.3}); assert.ok(found, 'a district can be pointed at');
+  await page.evaluate(() => window.__xr.select(0)); await page.waitForFunction((id) => new URL(location.href).searchParams.get('part') === id, found);
+  const near = await findOnTable(page, {x: .2, y: 1.6, z: -.3}); assert.ok(near, 'a building can be pointed at');
+  await page.evaluate(() => window.__xr.select(0)); await page.waitForFunction((id) => new URL(location.href).searchParams.get('building') === id, near);
+  await page.getByRole('button', {name: 'Put it back', exact: true}).first().waitFor(); await frames(page, 4); await page.screenshot({path: join(out, 'table-ar-390.png')});
+  // Two hands apart: larger. Then the gold handle, and a new place.
+  await page.evaluate(() => { window.__xr.setInputs([{handedness: 'left', grip: true, origin: {x: -.1, y: 1.2, z: -.3}}, {handedness: 'right', grip: true, origin: {x: .1, y: 1.2, z: -.3}}]); window.__xr.fire('selectstart', 0); window.__xr.fire('selectstart', 1); }); await frames(page, 3);
+  for (const x of [.11, .12, .13]) { await page.evaluate((x) => { window.__xr.updateInput(0, {origin: {x: -x, y: 1.2, z: -.3}}); window.__xr.updateInput(1, {origin: {x, y: 1.2, z: -.3}}); }, x); await frames(page, 3); }
+  await page.evaluate(() => { window.__xr.fire('selectend', 0); window.__xr.fire('selectend', 1); }); await frames(page, 3);
+  const big = await table(page); assert.ok(Math.abs(big.width / t.width - 1.3) < .03, 'hands 30% further apart, 30% larger: ' + t.width + ' -> ' + big.width);
+  await page.waitForTimeout(450); const front = big.width / 2 + .07, a = Math.atan2(0 - .1, 0 + 1), h = {x: big.x + Math.sin(a) * front, y: big.y + .02, z: big.z + Math.cos(a) * front};
+  await page.evaluate((v) => window.__xr.updateInput(0, v), {origin: {x: 0, y: 1.5, z: .2}, dir: {x: h.x, y: h.y - 1.5, z: h.z - .2}}); await frames(page, 2);
+  await statusAfter(page, /Moving the table/, () => page.evaluate(() => window.__xr.select(0)));
+  await page.evaluate(() => window.__xr.setHit([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -.4, .5, -1.4, 1])); await waitStatus(page, /Level surface found/); await page.evaluate(() => window.__xr.select(0)); await frames(page, 3);
+  const moved = await table(page); assert.ok(Math.hypot(moved.x + .4, moved.y - .5, moved.z + 1.4) < 1e-3, 'moved to the new surface');
+  await page.evaluate(() => window.__xr.setTracking('lost')); await waitStatus(page, /Tracking lost/); await page.evaluate(() => window.__xr.setTracking('tracked')); await frames(page, 3);
+  await exitXR(page); const l = await log(page); assert.equal(l.hitSourcesCreated, 1); assert.equal(l.hitSourcesCancelled, 1);
+}, {width: 390, height: 844, route: '/worlds/tabletop'});
+
+await scenario('Table in VR: two eyes, tracked hands, pinch and pull, pacing, device report', async (page) => {
+  await tableReady(page); await enter(page, 'VR preview'); await waitActive(page); await page.waitForFunction(() => window.__tabletop?.placed);
+  const t = await table(page); assert.ok(t.y > .45 && t.y <= 1.05 && Math.hypot(t.x, t.z) < 1.2, 'at hand height within reach: ' + JSON.stringify(t));
+  await page.evaluate(() => window.__xr.setInputs([{handedness: 'right', hand: true, origin: {x: .15, y: 1.35, z: -.35}, dir: {x: -.1, y: -.3, z: -1}}, {handedness: 'left', hand: true, origin: {x: -.2, y: 1.35, z: -.35}, dir: {x: .1, y: -.3, z: -1}}])); await frames(page, 4);
+  assert.equal((await table(page)).hands, 2); await page.getByText('Hands detected').waitFor();
+  // The two eyes must see different pictures, and the near hands must shift more between them than the far floor does.
+  const shot = await page.getByTestId('table-view').locator('canvas').screenshot({path: join(out, 'table-vr-stereo.png')});
+  const seen = await page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const h = Math.floor(i.width / 2), L = g.getImageData(0, 0, h, i.height).data, R = g.getImageData(h, 0, h, i.height).data; let differ = 0; const tones = [new Set(), new Set()]; for (let k = 0; k < L.length; k += 4) { if (Math.abs(L[k] - R[k]) + Math.abs(L[k + 1] - R[k + 1]) > 40) differ++; tones[0].add(L[k] >> 4 | (L[k + 1] >> 4) << 4); tones[1].add(R[k] >> 4 | (R[k + 1] >> 4) << 4); } return {differ: differ / (L.length / 4), left: tones[0].size, right: tones[1].size}; }, shot.toString('base64'));
+  assert.ok(seen.left > 20 && seen.right > 20 && seen.differ > .02, 'two different pictures: ' + JSON.stringify(seen));
+  // One pinch pulled 13 cm to the right turns the near edge to the right, and does not count as a selection.
+  const yaw = (await table(page)).yaw, url = page.url();
+  await page.evaluate(() => { window.__xr.updateInput(1, {dir: {x: 0, y: 1, z: 0}}); window.__xr.fire('selectstart', 0); }); await frames(page, 2); await page.evaluate(() => window.__xr.updateInput(0, {origin: {x: .28, y: 1.35, z: -.35}})); await frames(page, 4); await page.evaluate(() => { window.__xr.fire('select', 0); window.__xr.fire('selectend', 0); }); await frames(page, 3);
+  assert.ok(Math.abs((await table(page)).yaw - yaw - 15 * Math.PI / 180) < .01, 'a pull turns the table 15 degrees'); assert.equal(page.url(), url, 'and picks nothing up');
+  const l = await log(page); assert.equal(l.rateRequests[0], 90, 'asks for the best rate up to 90 Hz'); assert.ok(l.rateRequests.every((r) => [72, 80, 90].includes(r)), 'only listed rates, never under 72: ' + l.rateRequests); assert.equal(l.foveation[0], 1);
+  await exitXR(page); await page.getByTestId('xr-report').locator('summary').click(); const said = await page.getByTestId('xr-report').innerText();
+  assert.match(said, /a scripted WebXR runtime, not a headset or phone/); assert.match(said, /one for each eye/); assert.match(said, /hands/); assert.match(said, /72, 80, 90, 120 Hz/);
+}, {width: 1280, height: 800, route: '/worlds/tabletop?part=lemuria-village', config: {stereo: true, rates: [72, 80, 90, 120]}});
+
+await scenario('Sanctuary with hands and with eye-and-pinch: turn, teleport, no stray selection', async (page) => {
+  await sanctuaryReady(page); await enter(page, 'VR preview'); await waitActive(page); await waitStatus(page, /VR tracking active/);
+  for (const kind of [{hand: true}, {targetRayMode: 'transient-pointer', grip: true}]) {
+    await page.evaluate((k) => window.__xr.setInputs([{handedness: 'right', ...k, origin: {x: .2, y: 1.2, z: -.3}, dir: {x: 0, y: -.6, z: -1}}]), kind); await frames(page, 3); const v = await viewer(page);
+    await page.evaluate(() => window.__xr.fire('selectstart', 0)); await frames(page, 2); await page.evaluate(() => window.__xr.updateInput(0, {origin: {x: .06, y: 1.2, z: -.3}})); await frames(page, 4);
+    const w = await viewer(page), turn = ((v.yawDeg - w.yawDeg) % 360 + 540) % 360 - 180; assert.ok(Math.abs(turn - 30) < .01, 'pulled left, turned 30 right: ' + turn);
+    const said = await page.evaluate(() => { window.__xr.fire('select', 0); window.__xr.fire('selectend', 0); }).then(() => frames(page, 3)).then(() => statusText(page)); assert.doesNotMatch(said, /Teleported/, 'the pull does not teleport');
+    // The same input teleports when it only pinches. Blocked ground refuses, so try round about until some is open.
+    let went = false; for (let deg = 0; deg < 360 && !went; deg += 45) { const r = deg * Math.PI / 180; await page.evaluate((d) => window.__xr.updateInput(0, {dir: d}), {x: Math.sin(r), y: -.6, z: -Math.cos(r)}); await frames(page, 2); await page.evaluate(() => { window.__xr.fire('selectstart', 0); window.__xr.fire('select', 0); window.__xr.fire('selectend', 0); }); await frames(page, 2); went = /Teleported/.test(await statusText(page)); }
+    assert.ok(went, 'a plain pinch teleports: ' + JSON.stringify(kind)); await page.waitForTimeout(1600);
+    // A pinch-only pointer is gone between pinches; the app must live with an empty list.
+    await page.evaluate(() => window.__xr.setInputs([])); await frames(page, 3);
+  }
+  await exitXR(page);
+});
+
+await scenario('Living Earth: pointing at a building shows what it is, and a hand can turn', async (page) => {
+  const until = (f, arg) => page.waitForFunction(f, arg, {timeout: 120000, polling: 100}), vr = () => page.evaluate(() => window.__earthVR);
+  const drawn = async (n = 3) => { const f = await page.evaluate(() => window.__livingEarth.frames); await until((k) => window.__livingEarth?.frames >= k, f + n); };
+  const start = page.getByRole('button', {name: 'Start Game', exact: true}); await start.click({timeout: 120000}); await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 1);
+  await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await enter(page, 'VR preview'); await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived);
+  await page.evaluate(() => window.__xr.setInputs([{handedness: 'right', hand: true, origin: {x: .15, y: 1.4, z: -.3}, dir: {x: 0, y: .02, z: -1}}]));
+  let looking = null; for (let deg = 0; deg < 360 && !looking; deg += 12) { const r = deg * Math.PI / 180; await page.evaluate((d) => window.__xr.updateInput(0, {dir: d}), {x: Math.sin(r), y: .12, z: -Math.cos(r)}); await drawn(2); looking = (await vr()).looking; }
+  assert.ok(looking, 'a building nearby can be pointed at'); await page.screenshot({path: join(out, 'xr-inspect-desktop.png')});
+  const a = await page.evaluate(() => window.__livingEarth), hops = (await vr()).teleports; await page.evaluate(() => { window.__xr.updateInput(0, {dir: {x: 0, y: -.5, z: -1}}); window.__xr.fire('selectstart', 0); }); await drawn(2); await page.evaluate(() => window.__xr.updateInput(0, {origin: {x: .01, y: 1.4, z: -.3}})); await drawn(3); await page.evaluate(() => { window.__xr.fire('select', 0); window.__xr.fire('selectend', 0); }); await drawn(3);
+  const b = await page.evaluate(() => window.__livingEarth), turn = Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw)) * 180 / Math.PI; assert.ok(Math.abs(turn - 30) < 1, 'pulled left, turned 30 right: ' + turn); assert.equal((await vr()).teleports, hops, 'and went nowhere');
+  await exitXR(page, 90000);
+}, {route: '/worlds/living-earth?place=b029', width: 800, height: 480, config: {stereo: true}});
+
 await browser.close(); server.close();
-writeFileSync(join(out, 'xr-results.json'), JSON.stringify({base, results}, null, 2));
+writeFileSync(join(out, only.length ? 'xr-results-' + port + '.json' : 'xr-results.json'), JSON.stringify({base, results}, null, 2));
 const failed = results.filter((r) => !r.ok);
 console.log(`${results.length - failed.length}/${results.length} XR browser scenarios passed`);
 if (failed.length) process.exit(1);

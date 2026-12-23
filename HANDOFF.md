@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — `worlds/L70-08-spatial`: hands, two eyes and the land on a table (Mark's Claude)
+
+- **New page `/worlds/tabletop`:** the land with every placed building at a true scale. On a screen, in AR, in VR, and as a file for iPhone. It is a card under Map > Worlds.
+- **In a headset:** hands are drawn; a pinch pulled sideways turns you; Vision Pro's look-and-pinch works as input; pointing at a building in Living Earth shows its card; other travellers have a name.
+- **After a session** the page shows what it measured. The report says when WebXR was only scripted.
+- What each device can do, and how to test: `docs/design/xr.md`. **No real headset or phone has been used yet.**
+- **For L70-07:** one line each in `RemotePlayers.tsx` and `Things.tsx` adds the in-headset name. The protocol is unchanged.
+- **For the shared files:** one route in `App.tsx`, one place and card in `places.ts`, one link in `pages.tsx`.
+
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 
 - **"Cannot read properties of undefined (reading 'x')" is a fault in the check, not in the game.** A new Detail setting restarts the scene, and for a moment `window.__livingEarth` does not exist. The check read its position in that moment. Reproduced on the live site: six Detail changes, one such gap, no page error, the player never moved. The check now waits for the scene.

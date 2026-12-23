@@ -94,7 +94,7 @@ function SevenWorldsPage(){
 }
 
 function Challenges(){return <Card title="Challenges"><Out to="/challenges">Challenges on Playground</Out><Planned>Challenges listed here with your entries and results.</Planned></Card>}
-function ArVr(){return <Card title="AR / VR (experimental)"><p>Headset and phone AR are experimental and depend on your device.</p><Go to="/sanctuary#sanctuary-xr">Open Sanctuary AR / VR</Go></Card>}
+function ArVr(){return <Card title="AR / VR (experimental)"><p>Headset and phone AR are experimental and depend on your device.</p><Go to="/worlds/tabletop">Put the land on your table</Go><Go to="/sanctuary#sanctuary-xr">Open Sanctuary AR / VR</Go></Card>}
 
 function SettingsPage(){
  const {session,profile}=useIdentity();
@@ -132,7 +132,7 @@ export const PAGES:DashPage[]=[
  {id:'create',label:'Create & Build',Icon:Box,about:'Design your own worlds. Drafts are saved on this device; community design tools open on Playground.',Content:Create},
  {id:'worlds',label:'Worlds',Icon:Compass,about:'Concept worlds and places you can walk now; they are not surveyed sites.',Content:SevenWorldsPage},
  {id:'challenges',label:'Challenges',Icon:CalendarDays,about:'Time-bound community challenges. They run on Playground; a list with your entries and results is planned here.',Content:Challenges},
- {id:'ar-vr',label:'AR / VR',Icon:Gamepad2,about:'Try the Sanctuary in a headset or phone AR. Experimental, and it depends on your device.',Content:ArVr},
+ {id:'ar-vr',label:'AR / VR',Icon:Gamepad2,about:'The land on your table, or the Sanctuary in a headset or phone AR. Experimental, and it depends on your device.',Content:ArVr},
  {id:'settings',label:'Settings',Icon:Settings,about:'Your account, your look and the ways out of the dashboard.',Content:SettingsPage,person:true},
  {id:'members',label:'Members',Icon:UserCheck,about:'Who belongs to Lemuria. Your membership shows when Worlds is connected to Playground; a directory of members who chose to be listed is planned.',Content:Members,community:true},
  {id:'steward',label:'Steward',Icon:ShieldCheck,about:'For the people who review work and care for the community. Your role shows after you sign in; review itself happens on Playground.',Content:Steward,community:true},

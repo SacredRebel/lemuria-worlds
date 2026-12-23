@@ -7,6 +7,7 @@ import {AnimationMixer,Box3,LoopOnce,LoopRepeat,Mesh,SkinnedMesh,Vector3,type An
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {ProceduralCharacter,type BodyMotion} from '../../avatar-pack/Character';
+import {XRNameTag} from '../../shared/spatial/XRNameTag';
 import {defaultSelf} from '../../avatar-pack/higher-self';
 import {fetchLook} from '../../avatar-pack/wardrobe';
 import {downloadStockAvatar} from '../../avatar-pack/stock-avatars';
@@ -41,7 +42,7 @@ function Remote({peer,live,rich,rank,ground,hide}:{peer:Peer;live:Live;rich:bool
  const look=useMemo(()=>({...defaultSelf,name:peer.name,...paletteOf(peer.look,peer.id)}),[peer.name,peer.look,peer.id]);
  const speaking=live.voice.speaking.has(peer.id),last=live.snap.chat.filter(c=>c.from===peer.id&&c.scope!=='direct').at(-1),bubble=last&&Date.now()-last.at<8000?last.text:null;
  return<group ref={all}>{lod==='full'&&gltf?<Safe><LookBody gltf={gltf} motion={motion} act={act}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}
-  <group ref={tag}>{named&&live.choices.names&&!hide?.(peer.y)&&<Html center zIndexRange={[4,0]}><div className="live-tag" data-speaking={speaking||undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
+  <group ref={tag}>{named&&live.choices.names&&!hide?.(peer.y)&&<XRNameTag name={peer.name}/>}{named&&live.choices.names&&!hide?.(peer.y)&&<Html center zIndexRange={[4,0]}><div className="live-tag" data-speaking={speaking||undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
 }
 declare global{interface Window{__livePeers?:()=>{id:string;name:string;x:number;z:number;place:string;act:string;state:string}[]}}
 /** `place` is the world being drawn; only travellers in that same place appear. */

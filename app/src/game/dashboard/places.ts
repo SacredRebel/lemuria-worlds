@@ -1,5 +1,5 @@
 // Which panel an address opens in the game screen, how big it is and which menu it belongs to.
-import {Box,Building2,DraftingCompass,Globe2,GraduationCap,Hammer,Info,Leaf,Library,LogIn,Map as MapIcon,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Waves,type LucideIcon} from 'lucide-react';
+import {Box,Building2,DraftingCompass,Globe2,GraduationCap,Hammer,Info,Leaf,Library,LogIn,Map as MapIcon,MapPinned as Map2,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Waves,type LucideIcon} from 'lucide-react';
 import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
@@ -25,6 +25,7 @@ const extra:Place[]=[
  {id:'resort',path:'/worlds/resort',label:'Resort and healing center',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'masterworks',path:'/worlds/masterworks',label:'Masterworks',Icon:Mountain,size:'full',ownWorld:true},
+ {id:'tabletop',path:'/worlds/tabletop',label:'Land on a table',Icon:Map2,size:'full',ownWorld:true},
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'Your character',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
@@ -47,7 +48,7 @@ const each=(...ids:string[]):Tab[]=>ids.map(id=>({id,label:place(id).label,pages
 export const BAR:Menu[]=[
  {id:'map',label:'Map',Icon:MapIcon,tabs:[
   {id:'land',label:'Land',pages:['map','land','black-mountain']},
-  {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','world']},
+  {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','tabletop','world']},
   {id:'buildings',label:'Places',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
  ]},
  {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
@@ -68,6 +69,7 @@ export const CARDS:Record<string,{text:string;chip:string}>={
  skysea:{text:'An invented dream world above Lemuria: twelve things to find, and calls to answer.',chip:'Ride · dream world'},
  gallery:{text:'Seven landscapes of Lemuria, from forest to coast, each with stations to visit.',chip:'Walk · concepts'},
  'future-earth':{text:'Regenerative projects and places on the living globe.',chip:'Globe'},
+ tabletop:{text:'The whole plan as a model: pick up a building, or stand it on your own table with AR.',chip:'Model · proposal'},
  world:{text:'The way into the 3D Sanctuary, alone or in a shared room.',chip:'Way in'},
  residences:{text:'Ten homes in rammed earth, limestone, timber and living roofs. Walk in, room by room.',chip:'Homes · concepts'},
  village:{text:'A farm stand, a visitor centre and commons, and a row of shops under studios.',chip:'Village · concept'},
