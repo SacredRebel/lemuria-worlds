@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — The last four original estates on `worlds/L66-original-estates` (from `main` 28ff8f0, no PR opened) (Worlds lane → Paul, Mark)
+
+- **What a player gets:** `/worlds/estates` now has all ten original homes. New: Mountain Panorama (7,268 sq ft, two levels), Forest Sanctuary (6,910, two levels), Crystal Light (6,448, two levels) and Earth Sanctuary (5,264, curved plan).
+- **How:** `storeyed-estate-generator.mjs` compiles the committed L61 drawings (`assets/source/l61/storeyed-estates.json`, pinned by commit and hash). It adds walls at any angle, upper floors, stairs with landings and rails, and the near garden. `planRoute` in `residence-walk.ts` now takes several flights; routes on one floor or one flight are planned as before.
+- **Unchanged:** the 35 buildings already compiled from drawings are byte for byte the same (70 files compared).
+- **Not in the drawings (new L66 design):** furniture shapes, stair and rail sections, two dining tables and one kitchen island. The three added pieces carry `added: "L66"`.
+- **Forest Sanctuary, decision L61-D21 (Mark):** its two loft stairs are left out and five loft rooms stay closed. As drawn, one of those stairs also bars the way to the ground-floor guest suite; the L61 walk test passed only by walking through the steps.
+- **Checked here:** every offered room (85) reached from the gate and back by the game's own walk, no jump in height over 0.2 m; related unit test files pass under a small stand-in for vitest, because packages could not be installed. **Not checked here:** typecheck of the whole app, the build, and any browser. CI on this branch is the first real run of those.
+- **Undo:** revert the branch's commit; nothing else depends on it.
+
 ## 2026-12-22 — Integration on `worlds/integrate-L64-L67` (from `main` 75f39a3, no PR opened): Mark's seven newer branches merged (Lane 4 → Mark, architect)
 
 - Merged: L64-genesis, L65-candidate (with L65-CC-integration), L65-oak-sanctuary (with L65-founding-estates), L65-XR-living-nature, L67-wave-gesture. Both sides kept everywhere except where they were the same fix twice:
