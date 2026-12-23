@@ -76,7 +76,8 @@ const parts={
   await step('a new Detail setting and a visit to another world keep the game going, people and animals included',async()=>{
    await travel(p,'Garden');await until(p,()=>window.__life?.state()==='ready',null,120000);const was=await st(p),grazing=errors.length;
    for(const d of['light','auto']){await p.getByRole('button',{name:'Settings',exact:true}).click();await p.getByRole('dialog',{name:'Settings'}).getByLabel('Detail').selectOption(d);await p.keyboard.press('Escape');
-    await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.frames>2,null,60000);const s=await st(p);assert.ok(Math.hypot(s.x-was.x,s.z-was.z)<3,'the player was moved');await until(p,()=>window.__life?.state()==='ready',null,120000)}
+    const s=await(await until(p,()=>{const s=window.__livingEarth;return s?.arrived&&s.frames>2&&{x:s.x,z:s.z}},null,60000)).jsonValue();assert.ok(Math.hypot(s.x-was.x,s.z-was.z)<3,'the player was moved');await until(p,()=>window.__life?.state()==='ready',null,120000)}
+   await until(p,()=>window.__livingEarth?.arrived);
    // A menu over the land: the same walk goes on after Esc. Then the other world, from Map > Worlds.
    const here=await st(p),life=await p.evaluateHandle(()=>window.__life),bar=p.getByRole('navigation',{name:'Dashboard'});
    await bar.getByRole('link',{name:'Community',exact:true}).click();await p.getByRole('heading',{name:'Community',exact:true}).waitFor();await p.waitForTimeout(1200);await p.keyboard.press('Escape');await p.waitForURL(/living-earth/);await p.waitForTimeout(400);

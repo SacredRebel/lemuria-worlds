@@ -132,9 +132,10 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const want:keyof typeof PACE=s.crouch?'crouch':slow?'walk':'jog';if(want!==pace)setPace(want);
   // ecctrl turns the joystick angle into a heading: heading = angle − π/2, and a heading θ walks along (sin θ, cos θ).
   if(moving)joy().setJoystick(1,Math.atan2(dir.x,dir.z)+Math.PI/2,sprint&&!s.crouch);else joy().resetJoystick();
-  const jump=!film&&!paused&&s.arrived&&s.jump;s.jump=false;if(jump){s.jumped++;buffer.current=.25;held.current=0}
+  const jump=!film&&!paused&&s.arrived&&s.jump;s.jump=false;if(jump){s.jumped++;held.current=0}
   // Jump buffer: keep ecctrl's button down until the body lifts off, at most 0.25 s (one frame is missed when its ground ray bounces).
-  const lifting=kinematic.current||(rb.current?.linvel().y??0)>1.5;buffer.current=lifting?0:Math.max(0,buffer.current-dt);if(buffer.current>0)joy().pressButton1();else joy().releaseAllButtons();
+  // The frame of the press never uses it up, and a long frame counts as 0.06 s: one slow frame used to swallow the jump whole.
+  const lifting=kinematic.current||(rb.current?.linvel().y??0)>1.5;buffer.current=jump?.25:lifting?0:Math.max(0,buffer.current-Math.min(dt,.06));if(buffer.current>0)joy().pressButton1();else joy().releaseAllButtons();
   if(s.held.has('jump')||pad?.pressed.includes('jump'))held.current+=dt;else held.current=99;
   mv.current={x:moving?dir.x:0,z:moving?dir.z:0,sprint,crouch:s.crouch&&!film,walk:slow,jump} satisfies Move;
   const hz=Math.max(20,Math.round(fps.current/15)*15);if(hz!==weight.hz&&frames.current%30===0&&rb.current){const kg=rb.current.mass();setWeight({acc:SPEED_UP*hz,drag:kg*(1-Math.exp(-1/(STOP*hz))),hz})}
@@ -156,8 +157,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   }else{
    if(kinematic.current){kinematic.current=false;r.setBodyType(0,true);r.setTranslation({x:was.x,y:was.y+FEET,z:was.z},true);r.setLinvel({x:was.vx,y:Math.max(0,was.vy),z:was.vz},true);setCarried(false)}
    const p=r.translation(),lv=r.linvel(),floor=ground.height(p.x,p.z);
-   // Safety net: never under the terrain (the patch can arrive a few frames after the body, or a patch edge can let it slip).
-   if(p.y-FEET<floor-.3){p.y=floor+FEET;r.setTranslation({x:p.x,y:p.y,z:p.z},true);r.setLinvel({x:lv.x,y:0,z:lv.z},true);lv.y=0}
+   // Safety net: never under the terrain (the patch can arrive a few frames after the body, or a patch edge can let it slip). It ends a fall, never a jump that has just begun.
+   if(p.y-FEET<floor-.3){p.y=floor+FEET;r.setTranslation({x:p.x,y:p.y,z:p.z},true);lv.y=Math.max(0,lv.y);r.setLinvel({x:lv.x,y:lv.y,z:lv.z},true)}
    const feet=p.y-FEET,grounded=feet-floor<.32&&lv.y<1.5;
    // Hold jump to rise higher: for a short while, the climb loses speed more slowly.
    if(!grounded&&lv.y>0&&held.current<.28)r.setLinvel({x:lv.x,y:lv.y+9*dt,z:lv.z},true);

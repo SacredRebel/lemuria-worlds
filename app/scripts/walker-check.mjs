@@ -31,6 +31,9 @@ async function at(fps){
   await p.keyboard.down('ShiftLeft');l=await run(1.5);say(last(l).gait==='sprint'&&last(l).speed>6,'sprints',last(l).gait+' at '+last(l).speed.toFixed(1)+' m/s');
   await p.keyboard.down('Space');l=await run(2/fps);await p.keyboard.up('Space');l.push(...await run(1.6));const high=Math.max(...l.map(q=>q.up));say(l.some(q=>!q.grounded)&&last(l).grounded&&high>.4&&high<2.5,'jumps and lands',high.toFixed(2)+' m up');
   await p.keyboard.up('ShiftLeft');await p.keyboard.up('KeyS');l=await run(1.5);say(last(l).speed<.1,'stops',last(l).speed.toFixed(2)+' m/s');
+  if(legs===false){// a press just before one long frame (0.12 to 0.4 s) still jumps, every time
+   const stalls=[.12,.2,.26,.26,.4,.4],rose=[];for(const s of stalls){const y=(await st()).y;await p.evaluate(({s,fps})=>new Promise(done=>{for(const type of['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{code:'Space',bubbles:true}));window.__setRate(1/s);requestAnimationFrame(()=>{window.__setRate(fps);done()})}),{s,fps});l=await run(1.6);rose.push(Math.max(...l.map(q=>q.y))-y)}
+   say(rose.every(r=>r>.1),'a jump pressed just before a slow frame is not lost',rose.map(r=>r.toFixed(2)).join(', ')+' m up')}
   await p.keyboard.press('KeyC');await p.keyboard.down('KeyW');l=await run(1.5);say(last(l).gait==='crouch'&&top(l)<3,'crouches',last(l).gait+' at '+last(l).speed.toFixed(1)+' m/s');await p.keyboard.up('KeyW');await p.keyboard.press('KeyC');await run(.5);
   if(legs!==undefined){// the device speeds up or slows down in the middle of a jog: the other walker takes over without a jolt
    await p.keyboard.down('KeyW');await run(1);const other=legs?60:12;await p.evaluate(v=>window.__setRate(v),other);fps=other;l=await run(3);await p.keyboard.up('KeyW');const now=(await st()).carried;
