@@ -12,6 +12,13 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Checked here:** every offered room (85) reached from the gate and back by the game's own walk, no jump in height over 0.2 m; related unit test files pass under a small stand-in for vitest, because packages could not be installed. **Not checked here:** typecheck of the whole app, the build, and any browser. CI on this branch is the first real run of those.
 - **Undo:** revert the branch's commit; nothing else depends on it.
 
+## 2026-12-22 — L66-03 Lemuria World Resort and International Healing Center on `worlds/L66-resort` (from `main` 28ff8f0, no PR opened) (Worlds lane → Paul, Mark, Lane 4)
+- **New page `/worlds/resort`:** 13 furnished buildings on the shared explorer. Five are recovered originals that could not be walked before (the two-storey L59 lodge, four L63 wellness concepts); eight are new L66 concepts. Each card says which. What is original, what is new and the 100-room count: `docs/design/resort.md`.
+- **Living Earth:** the lodge stands on its recorded box `b057`; the other twelve get labelled level clearings and claim no site. New `folder: 'resort'` and `world.resort` in the land file.
+- **Touches your files (Lane 4):** `terrain.ts` (`FOLDERS`, `readWorld`), `sound.ts` (one condition), `LivingEarth.tsx` (`showPlaces`), `build-living-earth.mjs`. Small additions; please say if they clash.
+- **Budget:** a new class `resort-lod0` (62,000 triangles, 34 draws) because every room is furnished. The lodge is the heaviest at 60,744 triangles and 4.3 MB. Frame rate on a real phone is not measured.
+- **Blender:** none was run and no master was touched. If Codex builds masters for these, the drawings are in `resort-design.mjs`.
+
 ## 2026-12-22 — Integration on `worlds/integrate-L64-L67` (from `main` 75f39a3, no PR opened): Mark's seven newer branches merged (Lane 4 → Mark, architect)
 
 - Merged: L64-genesis, L65-candidate (with L65-CC-integration), L65-oak-sanctuary (with L65-founding-estates), L65-XR-living-nature, L67-wave-gesture. Both sides kept everywhere except where they were the same fix twice:

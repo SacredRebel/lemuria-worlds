@@ -23,7 +23,7 @@ const WALLS = [[/polycarbonate|hoop/i, 'glass'], [/rammed/i, 'rammed_earth'], [/
 export const surface = (name) => (WALLS.find(([re]) => re.test(name)) ?? [0, 'plaster'])[1];
 
 // Furniture as simple solids: [base material, height, top material, top thickness]. Plan sizes are the drawings'.
-const PIECES = {bed: ['timber', 0.3, 'linen', 0.25], sofa: ['timber', 0.25, 'linen', 0.5], armchair: ['timber', 0.25, 'linen', 0.5], seat: ['timber_light', 0.45], cushion: ['linen', 0.14], bench: ['timber', 0.45],
+export const PIECES = {bed: ['timber', 0.3, 'linen', 0.25], sofa: ['timber', 0.25, 'linen', 0.5], armchair: ['timber', 0.25, 'linen', 0.5], seat: ['timber_light', 0.45], cushion: ['linen', 0.14], bench: ['timber', 0.45],
   desk: ['timber', 0.74], table6: ['timber', 0.74], island: ['limestone', 0.86, 'timber', 0.05], counter: ['timber_light', 0.86, 'limestone', 0.05], wardrobe: ['timber', 2.1], shelving: ['timber', 1.9], nightstand: ['timber', 0.5],
   wc: ['plaster', 0.42], lavatory: ['plaster', 0.82], shower: ['limestone', 0.03], 'treatment-table': ['timber', 0.55, 'linen', 0.15], planter: ['fieldstone', 0.45, 'chaparral', 0.4], rug: ['linen', 0.015],
   'rest-lounger': ['timber', 0.3, 'linen', 0.12], steam: ['limestone', 0.45]};
