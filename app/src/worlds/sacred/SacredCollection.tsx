@@ -5,6 +5,7 @@
 // interaction node. Design: docs/design/sacred/octave-hearth-house.md.
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
+import {Intro,Nearby} from '../Collection';
 import {PageHeader} from '../../theme/PageHeader';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {Card, CONCEPT_NOTE, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
@@ -37,19 +38,7 @@ export default function SacredCollection() {
   const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
-      <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[radial-gradient(120%_140%_at_0%_0%,#4f5a2a_0%,#2c3a1c_45%,#0a2420_100%)] p-6 md:p-8">
-        <p className="text-[11px] uppercase tracking-[0.3em] text-[#eacc88]">Lemuria Worlds · Black Mountain Ranch proposal · L63 sacred architecture</p>
-        <h1 className="mt-2 font-serif text-3xl md:text-5xl">Sacred Collection</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">Homes drawn from proportion: octagons, golden ratios and light from above. The first is the Octave Hearth House, a lantern-lit hearth hall at the centre of an octagon of rooms. Choose it, walk in and explore it, room by room.</p>
-        <p className="mt-3 inline-block rounded-full border border-[#eacc88]/50 px-3 py-1 text-xs text-[#eacc88]">{CONCEPT_NOTE} Not placed on the land: its map spot is a labelled candidate only. Not permit-ready and not structurally certified.</p>
-        <nav aria-label="Journey" className="mt-4 flex flex-wrap gap-2" data-testid="sacred-journey">
-          <Link className={link} to="/worlds/black-mountain">Black Mountain twin</Link>
-          <Link className={link} to="/worlds/residences">Founders Collection</Link>
-          <Link className={link} to="/worlds/village">Lemuria Village</Link>
-          <Link className={link} to="/worlds">Seven worlds</Link>
-          {playgroundOrigin && <a className={link} href={playgroundOrigin} target={window.parent !== window ? '_blank' : undefined} rel="noopener noreferrer">Back to Playground</a>}
-        </nav>
-      </header>
+      {!chosen && <Intro where="Black Mountain Ranch proposal · L63 sacred architecture" note={CONCEPT_NOTE+' Not placed on the land: its map spot is a labelled candidate only. Not permit-ready and not structurally certified.'}>Homes drawn from proportion: octagons, golden ratios and light from above. The first is the Octave Hearth House, a lantern-lit hearth hall at the centre of an octagon of rooms. Choose it, walk in and explore it, room by room.</Intro>}
       {failed && <div role="alert" data-testid="sacred-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The collection did not load. Check your connection and try again.</span>
         <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button>
         <Link className="inline-flex min-h-11 items-center underline" to="/worlds">Back to Worlds</Link></div>}
@@ -57,6 +46,7 @@ export default function SacredCollection() {
       {unknown && <p role="status" data-testid="sacred-unknown" className="mb-4 rounded-xl border border-[#eacc88]/40 p-3 text-sm">That building link was not recognised, so here is the whole collection. <button type="button" className="underline" onClick={() => open(null)}>Clear the link</button></p>}
       {items && (chosen ? <Explorer key={chosen.id} r={chosen} cfg={SACRED} onReturn={() => open(null)}/>
         : <section aria-label="Sacred Collection buildings" data-testid="sacred-collection" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((r, i) => <Card key={r.id} r={r} n={i + 1} cfg={SACRED} onOpen={() => open(r)}/>)}</section>)}
+      <Nearby testid="sacred-journey" home links={[['/worlds/black-mountain','Black Mountain twin'],['/worlds/residences','Founders Collection'],['/worlds/village','Lemuria Village'],['/worlds','Seven worlds']]}/>
     </div>
   </main>;
 }

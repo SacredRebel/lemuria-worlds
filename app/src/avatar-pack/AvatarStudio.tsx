@@ -1,9 +1,10 @@
-// Moves to Playground; kept until the Playground panel is live. Menus open the character panel instead of this page.
+// Your character: the Playground editor opens in place from here; the linen looks and movements are this site's own.
 import {Suspense, useRef, useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Link} from 'react-router-dom';
 import {PageHeader} from '../theme/PageHeader';
+import {PanelButton} from '../game/PlaygroundPanel';
 import {Button} from '../shared/ui/button';
 import {Character} from './Character';
 import {useHumanAvatar} from './HumanAvatarContext';
@@ -31,8 +32,7 @@ export default function AvatarStudio() {
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-24 pt-24">
       <header>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">Lemuria avatar pack</p>
-        <h1 className="text-3xl font-semibold">Your Lemurian traveler</h1>
+        <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Lemuria avatar pack</p>
         <p className="mt-1 max-w-3xl text-sm">Natural linen on Playground's portable human body, with 13 movements and facial expression. Choose a look, try the movements, then walk into the Sanctuary.</p>
       </header>
       <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
@@ -46,6 +46,7 @@ export default function AvatarStudio() {
           </Canvas>
         </div>
         <aside className="space-y-4">
+          <PanelButton kind="character" className="lm-button w-full">Body, colours and outfit</PanelButton>
           <fieldset className="space-y-2 rounded-xl border bg-card p-3">
             <legend className="px-1 text-sm font-medium">Look</legend>
             {lemurianLooks.map((l) => <label key={l.id} className="flex items-center gap-2 text-sm">

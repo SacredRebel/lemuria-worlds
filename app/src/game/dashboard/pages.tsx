@@ -1,7 +1,7 @@
 // The dashboard pages. Each is built once and shown in the shell or as a panel over the world.
 // Only real plug data is shown; anything missing says "Planned".
 import type {ReactNode} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {Box,CalendarDays,Compass,Gamepad2,Globe2,GraduationCap,House,Leaf,Map,Settings,ShieldCheck,UserCheck,UserRound,Users,Wallet,Flag,Info,type LucideIcon} from 'lucide-react';
 import {Button} from '../../shared/ui/button';
 import {useIdentity} from '../../plugs/identity';
@@ -11,15 +11,15 @@ import {lemuriaCard} from '../../plugs/community-card';
 import {missionUrl,missionsNotice,playgroundHome} from '../../plugs/missions';
 import {paths} from '../../avatar-pack/higher-self';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
-import {PublishedEvents,JourneyPanel} from '../JourneyPanel';
+import {JourneyPanel} from '../JourneyPanel';
 import {campaignKey,readCampaign} from '../sanctuary-campaign';
 import {activities} from '../world-activities';
 import {worldTemplates} from '../../builder/world-templates';
 import {readLibrary} from '../../shared/world-library';
+import {Away,CardLink} from '../../theme/kit';
 import {sevenWorlds} from '../../worlds/seven-worlds/seven-worlds';
 import {useSanctuaryManifest} from '../../worlds/sanctuary/useSanctuaryManifest';
 import {BmrTwinPanel} from '../../worlds/black-mountain/BmrTwinPanel';
-import {onlineRoomsStatus} from '../../multiplayer/realtime';
 import {useMissions} from './useMissions';
 import {AccountLinks,PanelButton} from '../PlaygroundPanel';
 import {ProgressCard} from './HomeCards';
@@ -30,7 +30,7 @@ import './dashboard.css';
 const away=(path:string)=>playgroundHome+path;
 function Card({title,children}:{title:string;children:ReactNode}){return <section className="dash-card hub-glass" aria-label={title}><h2>{title}</h2>{children}</section>}
 function Planned({children}:{children:ReactNode}){return <p className="dash-planned"><strong>Planned</strong> {children}</p>}
-function Out({to,children}:{to:string;children:ReactNode}){return <a className="dash-link" href={away(to)}>{children}</a>}
+function Out({to,children}:{to:string;children:ReactNode}){return <Away className="dash-link" href={away(to)}>{children}</Away>}
 function Go({to,children}:{to:string;children:ReactNode}){return <Link className="dash-link" to={to}>{children}</Link>}
 
 function Membership(){
@@ -57,26 +57,25 @@ function MyJourney(){
 }
 
 function Missions(){
- const {missions,error,retry}=useMissions();
+ const {missions:all,error,retry}=useMissions(),q=(useSearchParams()[0].get('q')??'').trim().slice(0,100);
+ const missions=q&&all?all.filter(m=>(m.title+' '+m.category).toLowerCase().includes(q.toLowerCase())):all;
  return <Card title="Missions">
+  {q&&<p role="status">Searching for “{q}”. <Link className="dash-link" to="/portal/missions">Show every mission</Link></p>}
   {error?<><p role="status">Mission library unavailable.</p><Button size="sm" variant="outline" onClick={retry}>Retry loading missions</Button></>
    :missions===undefined?<p role="status">Loading missions…</p>
    :missions===null?<p>This build is not connected to Playground. Missions, evidence and review happen there.</p>
-   :!missions.length?<p>No published missions yet.</p>
-   :<ul className="dash-list">{missions.map(m=><li key={m.id+':'+m.version}><a href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')}><strong>{m.title}</strong></a><small>{m.category}{m.expectedMinutes?' · '+m.expectedMinutes+' min':''}</small></li>)}</ul>}
+   :!missions.length?<p>{q?'No published mission matches.':'No published missions yet.'}</p>
+   :<ul className="dash-list">{missions.map(m=><li key={m.id+':'+m.version}><Away href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')}><strong>{m.title}</strong></Away><small>{m.category}{m.expectedMinutes?' · '+m.expectedMinutes+' min':''}</small></li>)}</ul>}
   <p className="dash-note">{missionsNotice}</p>
-  <Out to="/missions">Mission library on Playground</Out><Out to="/my-missions">My missions</Out><Go to="/regenerate">Real impact</Go>
+  {q&&<Out to={'/missions?q='+encodeURIComponent(q)}>Search “{q}” on Playground</Out>}<Out to="/missions">Mission library on Playground</Out><Out to="/my-missions">My missions</Out><Go to="/regenerate">Real impact</Go>
   <Planned>Accepting and following a mission from inside this dashboard.</Planned>
  </Card>;
 }
 
 function Communities(){
- const {session}=useIdentity();
  return <>
-  <Card title="Lemuria community"><p>{lemuriaCard.status==='concept'?'A concept community, not yet verified.':'Status: '+lemuriaCard.status}</p><Go to="/community">Full community page</Go><Out to="/communities">Communities on Playground</Out></Card>
-  <Membership/>
-  <Card title="Gather Together · Community Circle"><p>{onlineRoomsStatus(Boolean(session))}</p><p>Open the Sanctuary to see available room options.</p><Go to="/sanctuary">Enter Sanctuary</Go><Out to="/connect">Connect inbox</Out></Card>
-  <Card title="Events"><PublishedEvents/></Card>
+  <Card title="Lemuria community"><p>{lemuriaCard.status==='concept'?'A concept community, not yet verified.':'Status: '+lemuriaCard.status}</p><Go to="/community">Membership, events and the Community Circle</Go><Out to="/communities">Communities on Playground</Out></Card>
+  <Card title="Connect inbox"><p>Messages between travelers are kept on Playground.</p><Out to="/connect">Connect inbox</Out></Card>
   <Card title="Other communities"><Planned>A list of other communities you can join, read from Playground.</Planned></Card>
  </>;
 }
@@ -103,9 +102,10 @@ function AboutPage(){return <LemuriaHome/>}
 function SevenWorldsPage(){
  const {manifest}=useSanctuaryManifest();
  return <>
-  <Card title="Seven Worlds"><ul className="dash-list">{sevenWorlds.map(w=><li key={w.id}><Go to={'/worlds?world='+w.id}>{w.title}</Go><small>{w.category} · {w.description}</small></li>)}</ul><Go to="/worlds">All worlds</Go></Card>
+  <section className="dash-seven" aria-labelledby="seven-worlds"><h3 id="seven-worlds" className="lm-title">Seven Worlds</h3><p>Seven landscapes of Lemuria, from forest to coast, each with stations to visit.</p>
+   <ul className="lm-cards">{sevenWorlds.map(w=><li key={w.id}><CardLink to={'/worlds?world='+w.id} title={w.title} text={w.description} chip={w.category+' · concept'} Icon={Globe2}/></li>)}</ul>
+   <Go to="/worlds">Explorer journal, 3D viewer and downloads</Go></section>
   <Card title="Sanctuary village"><ul className="dash-list">{manifest?.districts?.map(d=><li key={d.id}><Go to={'/sanctuary?district='+encodeURIComponent(d.id)+'#village-guide'}>{d.label}</Go></li>)}</ul><Go to="/sanctuary">Walk the village</Go></Card>
-  <Card title="Earth sites"><Go to="/worlds/future-earth">Future Earth</Go><Go to="/worlds/black-mountain">Black Mountain (concept)</Go></Card>
  </>;
 }
 
@@ -125,7 +125,7 @@ function Members(){
 }
 function Steward(){
  const {role,session}=useIdentity();
- return <Card title="Steward"><p>{session?'Your role here: '+(role??'participant')+'. Lemuria does not raise roles.':'Sign in to see your role.'}</p><a className="dash-link" href={playgroundHome}>Open Playground, where review happens</a><Planned>Review queue and community care tools for stewards.</Planned></Card>;
+ return <Card title="Steward"><p>{session?'Your role here: '+(role??'participant')+'. Lemuria does not raise roles.':'Sign in to see your role.'}</p><Away className="dash-link" href={playgroundHome}>Open Playground, where review happens</Away><Planned>Review queue and community care tools for stewards.</Planned></Card>;
 }
 function Onboarding(){
  const {session}=useIdentity();const c=useCommunity();const uid=session?.user.id??'guest';const journey=readCampaign(campaignKey(uid)).journey;
@@ -143,10 +143,10 @@ export const PAGES:DashPage[]=[
  {id:'journey',label:'My Journey',Icon:UserRound,about:'Your own path: your character, your practice in the Sanctuary and your verified progress. Verified XP and rank appear when Worlds is connected to Playground and you sign in.',Content:MyJourney},
  {id:'missions',label:'Missions',Icon:Leaf,about:'Real-world tasks you can take on. The published mission list appears here when Worlds is connected to Playground; accepting and proving a mission happens there.',Content:Missions},
  {id:'world',label:'World Portal',Icon:Globe2,about:'The way into the 3D Sanctuary. It works without an account; shared rooms, when enabled, need a Playground sign-in.',Content:WorldIntro},
- {id:'communities',label:'Communities',Icon:Users,about:'The Lemuria community and its gatherings. Your membership and published events appear when Worlds is connected to Playground.',Content:Communities},
+ {id:'communities',label:'Communities and inbox',Icon:Users,about:'Lemuria among the other communities, and your messages. Both live on Playground.',Content:Communities},
  {id:'academy',label:'Academy',Icon:GraduationCap,about:'Practice and learning. The games here work now; courses with progress verified on Playground are planned.',Content:Academy},
  {id:'create',label:'Create & Build',Icon:Box,about:'Design your own worlds. Drafts are saved on this device; community design tools open on Playground.',Content:Create},
- {id:'worlds',label:'Seven Worlds',Icon:Compass,about:'Concept worlds and places you can walk now; they are not surveyed sites.',Content:SevenWorldsPage},
+ {id:'worlds',label:'Worlds',Icon:Compass,about:'Concept worlds and places you can walk now; they are not surveyed sites.',Content:SevenWorldsPage},
  {id:'challenges',label:'Challenges',Icon:CalendarDays,about:'Time-bound community challenges. They run on Playground; a list with your entries and results is planned here.',Content:Challenges},
  {id:'ar-vr',label:'AR / VR',Icon:Gamepad2,about:'Try the Sanctuary in a headset or phone AR. Experimental, and it depends on your device.',Content:ArVr},
  {id:'settings',label:'Settings',Icon:Settings,about:'Your account, your look and the ways out of the dashboard.',Content:SettingsPage,person:true},

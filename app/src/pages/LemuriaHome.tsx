@@ -1,4 +1,5 @@
 import {Link} from 'react-router-dom';
+import {Away} from '../theme/kit';
 import {PageHeader} from '../theme/PageHeader';
 import {PanelButton} from '../game/PlaygroundPanel';
 import {sevenWorlds} from '../worlds/seven-worlds/seven-worlds';
@@ -20,13 +21,13 @@ export default function LemuriaHome() {
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-6xl space-y-6 px-4 pb-24 pt-24">
       <header className="lemuria-portal-hero rounded-2xl p-6 sm:p-10">
-        <p className="text-xs uppercase tracking-widest text-[#e6cc94]">Lemuria Worlds · concept community</p>
+        <p className="text-[12px] uppercase tracking-widest text-[#e6cc94]">Lemuria Worlds · concept community</p>
         <h1 className="mt-2 text-3xl font-semibold sm:text-5xl">Enter the worlds of Lemuria</h1>
         <p className="mt-3 max-w-2xl">Explore fictional regenerative worlds with your traveler, learn together, and find real missions on Playground. Black Mountain Ranch appears only as a proposal: not surveyed, acquired or entitled.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           {/* The canonical entry (issue #8): the arrival screen picks the traveler and offers Resume Journey. */}
           <Link to="/portal?depth=portal" className="rounded-full bg-[#d5c38c] px-5 py-2 font-medium text-[#102d28]">Enter Lemuria</Link>
-          <a href={website} className="rounded-full border border-white/40 px-5 py-2">About Lemuria</a>
+          <Away href={website} className="rounded-full border border-white/40 px-5 py-2">About Lemuria</Away>
         </div>
       </header>
       <section aria-label="Doors" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

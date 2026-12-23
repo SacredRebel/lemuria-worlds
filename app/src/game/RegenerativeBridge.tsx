@@ -34,11 +34,10 @@ export default function RegenerativeBridge() {
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-6xl space-y-5 px-4 pb-24 pt-24">
       <header className="lemuria-portal-hero rounded-2xl p-6">
-        <p className="text-xs uppercase tracking-widest text-[#e6cc94]">Play · Learn · Regenerate</p>
+        <p className="text-[12px] uppercase tracking-widest text-[#e6cc94]">Play · Learn · Regenerate</p>
         <h1 className="mt-2 text-3xl font-semibold">From the seven worlds to real regeneration</h1>
         <p className="mt-2 max-w-3xl">Practise in a virtual world, prepare safely, then take on an approved mission where you live. Real impact is counted only after an independent steward verifies your evidence.</p>
       </header>
-      <RegenerationJourney current="/world-portal"/>
       <nav aria-label="Seven worlds" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {worldPaths.map((p) => <button key={p.worldId} onClick={() => choose(p.worldId)} aria-pressed={p.worldId === worldId}
           className={'rounded-xl border p-3 text-left text-sm ' + (p.worldId === worldId ? 'bg-[#173e36] text-white' : 'bg-card hover:bg-accent')}>
@@ -49,7 +48,7 @@ export default function RegenerativeBridge() {
       </nav>
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3 rounded-xl border bg-card p-4">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">{domainLabels[path.domain]}</p>
+          <p className="text-[12px] uppercase tracking-widest text-muted-foreground">{domainLabels[path.domain]}</p>
           <h2 className="text-2xl font-semibold">{path.worldTitle}</h2>
           <p className="text-sm">{path.summary}</p>
           <div className="flex flex-wrap gap-2">
@@ -65,6 +64,7 @@ export default function RegenerativeBridge() {
         <MissionLinks key={path.worldId} path={path} learned={done}/>
       </section>
       <BmrTwinPanel/>
+      <RegenerationJourney current="/world-portal"/>
     </div>
   </main>;
 }

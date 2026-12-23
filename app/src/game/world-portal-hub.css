@@ -32,24 +32,23 @@
 .hub-world-head { text-align: center; text-shadow: 0 2px 12px #092625; }
 .hub-world-head h1 { font-family: var(--lm-serif); font-size: clamp(30px, 3.4vw, 50px); font-weight: 600; line-height: 1.15; }
 .hub-world-head p { margin-top: 5px; font-size: 14px; }
-.hub-world-nav { display: flex; justify-content: center; flex-wrap: wrap; width: fit-content; margin: 14px auto 0; background: var(--lm-panel); border: 1px solid var(--lm-line); border-radius: 25px; }
-.hub-world-nav a { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 14px; border-radius: 24px; font-size: 12px; white-space: nowrap; }
 .hub-map { display: grid; place-items: center; align-content: center; gap: 2px; align-self: end; margin: 16px 0 auto; width: 78px; height: 78px; border: 1px solid #fff0cb; border-radius: 50%; font-size: 12px; background: radial-gradient(circle,#287572b2,#0d292bdd), url('/portal/portal-earth.webp') center/cover; box-shadow: 0 3px 15px #071e23a8; }
 .hub-world-entry { display: grid; justify-items: center; gap: 10px; margin-top: 16px; text-align: center; }
 .hub-world-entry .hub-enter { min-width: 210px; min-height: 60px; font-size: 20px; font-family: var(--lm-serif); box-shadow: 0 6px 26px #0007, 0 0 0 4px #f5e7bc33; }
 .hub-enter-line { max-width: 46ch; padding: 4px 14px; border-radius: 999px; font-size: 14px; text-wrap: balance; background: #0a201ee6; }
-.hub-more-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hub-more-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; padding: 0 16px; border-radius: 999px; background: #0a201ee6; }
+.hub-more-ways a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .hub-rail { display: grid; gap: 10px; }
 .hub-focus { display: flex; align-items: flex-start; gap: 10px; padding: 11px; }
 .hub-focus svg { color: #e1cc8b; flex: none; }
 .hub-rail h2 { font-size: 14px; font-weight: 700; }
-.hub-rail p { font-size: 12px; margin-top: 3px; }
+.hub-rail p { font-size: 14px; margin-top: 3px; }
 .hub-paper { background: var(--lm-panel); color: var(--lm-ink); border-radius: var(--lm-r2); padding: 14px; border: 1px solid var(--lm-line); }
 .hub-panel-title, .hub-panel-title h2, .hub-panel-title a { display: flex; align-items: center; gap: 5px; }
 .hub-panel-title { justify-content: space-between; margin-bottom: 9px; }
 .hub-panel-title svg { color: var(--lm-gold); flex: none; }
-.hub-panel-title a { white-space: nowrap; font-size: 12px; }
-.hub-mission { display: grid; grid-template-columns: 53px minmax(0,1fr) auto; align-items: center; gap: 7px; padding-block: 5px; font-size: 12px; }
+.hub-panel-title a { white-space: nowrap; font-size: 14px; }
+.hub-mission { display: grid; grid-template-columns: 53px minmax(0,1fr) auto; align-items: center; gap: 7px; padding-block: 5px; font-size: 14px; }
 .hub-mission strong { display: block; line-height: 1.25; }
 .hub-mission small { display: block; color: var(--lm-soft); font-size: 12px; }
 .hub-mission-art { width: 100%; min-height: 48px; align-self: stretch; border-radius: 7px; background: var(--portal-scene) 65% 49% / 255px auto, #2e5545; }
@@ -86,8 +85,8 @@
 .hub-search-results a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 10px; border-radius: 8px; font-size: 14px; }
 .hub-search-results a:hover, .hub-search-results a:focus-visible { background: #e0eee4; }
 
-.hub-mission-retry { min-height: 40px; font-size: 12px; font-weight: 650; text-decoration: underline; }
+.hub-mission-retry { min-height: 44px; font-size: 14px; font-weight: 650; text-decoration: underline; }
 
 @media(max-width:950px) { .portal-hub .hub-grid { min-height: auto; } }
 
-.hub-card-link { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; font-size: 12px; font-weight: 650; text-decoration: underline; min-height: 44px; }
+.hub-card-link { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; font-size: 14px; font-weight: 650; text-decoration: underline; min-height: 44px; }

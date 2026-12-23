@@ -15,8 +15,8 @@ export function XRComfortControls({comfort,onChange,disabled=false}:{comfort:Com
  return <fieldset className="rounded-lg border p-3 space-y-2 text-sm" aria-label="VR comfort settings" disabled={disabled}>
   <legend className="px-1 font-medium">VR comfort</legend>
   <div className="flex flex-wrap gap-2" role="group" aria-label="Comfort presets">
-   {(Object.keys(comfortPresets) as (keyof typeof comfortPresets)[]).map(k=><button key={k} type="button" className="rounded-full border px-3 py-1 text-xs capitalize" aria-pressed={JSON.stringify(comfortPresets[k])===JSON.stringify(comfort)} onClick={()=>onChange(comfortPresets[k])}>{k}</button>)}
-   <button type="button" className="rounded-full border px-3 py-1 text-xs" onClick={()=>onChange(DEFAULT_COMFORT)}>Reset</button>
+   {(Object.keys(comfortPresets) as (keyof typeof comfortPresets)[]).map(k=><button key={k} type="button" className="rounded-full border px-3 py-1 text-[12px] capitalize" aria-pressed={JSON.stringify(comfortPresets[k])===JSON.stringify(comfort)} onClick={()=>onChange(comfortPresets[k])}>{k}</button>)}
+   <button type="button" className="rounded-full border px-3 py-1 text-[12px]" onClick={()=>onChange(DEFAULT_COMFORT)}>Reset</button>
   </div>
   <label className="flex flex-wrap items-center gap-2">Turning
    <select aria-label="VR turning" value={comfort.turn} onChange={e=>set({turn:e.target.value as ComfortSettings['turn']})} className="rounded border bg-background px-2 py-1">

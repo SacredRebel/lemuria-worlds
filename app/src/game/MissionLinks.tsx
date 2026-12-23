@@ -1,9 +1,10 @@
 import {missionModes, type WorldPath} from './world-paths';
+import {Away} from '../theme/kit';
 import {missionUrl, missionsNotice} from '../plugs/missions';
 
 export function MissionAnchor({id, version, children}: {id: string; version: number; children: React.ReactNode}) {
   const url = missionUrl(id, version);
-  return url ? <a className="underline" href={url}>{children}</a> : <span title="Opens on Playground once this deployment knows Playground's address">{children}</span>;
+  return url ? <Away className="underline" href={url}>{children}</Away> : <span title="Opens on Playground once this deployment knows Playground's address">{children}</span>;
 }
 
 /** The real missions a world prepares for. They are taken on, evidenced and reviewed on Playground. */

@@ -2,9 +2,9 @@
 .sanctuary-world{position:absolute;inset:0;overflow:hidden;background:#b5c9c2;color:#f4efe2}
 .sanctuary-view{position:absolute;inset:0;overflow:hidden}
 .sanctuary-controls,.sanctuary-tabs,.sanctuary-sheets{position:absolute;background:#0f2f2bee;border:1px solid #d5c38c55;box-shadow:0 10px 34px #0006}
-.sanctuary-controls{left:12px;bottom:12px;max-width:min(660px,calc(100% - 24px));padding:10px 12px;border-radius:18px;display:grid;gap:8px;font-size:13px}
+.sanctuary-controls{left:12px;bottom:12px;max-width:min(660px,calc(100% - 24px));padding:10px 12px;border-radius:18px;display:grid;gap:8px;font-size:14px}
 .sanctuary-you{max-width:200px}
-.sanctuary-you p{font-size:12px;line-height:1.35}
+.sanctuary-you p{font-size:14px;line-height:1.35}
 .sanctuary-you p:first-child{font-size:14px}
 .sanctuary-tabs{top:10px;left:12px;display:flex;gap:4px;max-width:calc(100% - 24px);padding:4px;border-radius:999px;overflow-x:auto;scrollbar-width:none}
 .sanctuary-tabs button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;font-size:13px}

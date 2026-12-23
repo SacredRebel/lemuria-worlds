@@ -16,7 +16,7 @@
 .game-screen .hub-rail{max-height:100%;align-content:start;gap:12px}
 .game-screen .hub-maps{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
 .game-screen .hub-map{margin:0;align-self:center}
-.game-screen .hub-panel-title a{font-size:12px;min-height:44px}
+.game-screen .hub-panel-title a{font-size:14px;min-height:44px}
 
 /* The world, and the world at rest behind Home or a panel */
 .game-screen .immersive-portal-shell.dash-world{position:absolute;inset:0 0 var(--bar);z-index:1;visibility:visible;overflow:visible}
@@ -59,13 +59,14 @@
 .you-portrait img[hidden]{display:none}
 .you-badge[aria-current] .you-portrait{box-shadow:0 0 0 3px #e9cc8c80}
 .you-head{display:flex;align-items:center;gap:14px;padding:4px 8px}
+.you-portrait svg{width:58%;height:58%}
 .you-head .you-portrait{width:64px;height:64px;font-size:22px}
 .you-head p:last-child:not(:first-child){font-size:var(--lm-t2);color:var(--lm-soft)}
 .you>.lm-rows+.lm-rows{border-top:1px solid var(--lm-line);padding-top:8px}
 /* The Sanctuary's own top row makes room for the badge. */
 .game-screen[data-scene=world] .world-hud-header{padding-left:62px}
 .game-screen[data-scene=world] .immersive-world:is([data-hud=minimal],[data-hud=cinematic]) .world-hud-mode{left:62px}
-.game-screen .world-hud-header p:first-child{font-size:max(11px,1em)}
+.game-screen .world-hud-header p:first-child{font-size:max(12px,1em)}
 /* a control scrolled into view (keyboard focus, in-page jumps) stops clear of the bottom bar and the top edge */
 .game-screen .dash-portal,.game-panel-body{scroll-padding-block:16px 24px}
 .game-panel:not([data-size=side]) .dash-about{padding:14px 16px 0;text-shadow:none;color:var(--lm-soft)}
@@ -94,7 +95,8 @@
 .dash-bar>.dash-world-toggle[aria-pressed=true]{background:#ffffff26}
 @media(hover:hover) and (pointer:fine){.dash-bar>:is(a,button):not([aria-current]):hover,.game-icon:hover{background:#ffffff1a}}
 
-@keyframes game-panel{from{opacity:0;transform:scale(.9) translateY(14px)}}
+/* No scaling: a 3D view measures itself while its panel is still arriving. */
+@keyframes game-panel{from{opacity:0;transform:translateY(20px)}}
 @keyframes game-home{from{opacity:0;transform:translateY(10px)}}
 
 /* Tablets and phones: one column that fits, details one tap away in their panels. */
@@ -105,14 +107,16 @@
 }
 @media(max-width:700px){
  .game-screen .dash-bar{justify-content:space-between;gap:0;padding:0 2px var(--lm-bottom)}
- .dash-bar>:is(a,button){flex:1 1 0;flex-direction:column;gap:2px;min-width:0;height:50px;padding:0;font-size:11px}
+ .dash-bar>:is(a,button){flex:1 1 0;flex-direction:column;gap:2px;min-width:0;height:52px;padding:0;font-size:12px;letter-spacing:-.02em}
  .dash-bar>.dash-world-toggle{position:static;flex:0 0 44px}
  .game-panel[data-size=wide]{inset:calc(6px + var(--lm-top)) 6px calc(var(--bar) + 6px)}
  .game-panel[data-size=side],.game-panel[data-size=side][data-menu=you]{inset:auto 6px calc(var(--bar) + 6px);width:auto;height:min(78%,640px)}
  .game-panel>header:has(.lm-tabs){flex-wrap:wrap}
+ .game-panel>header h2{flex:1 1 0;min-width:0;font-size:18px}
  .game-panel>header .lm-tabs{order:3;width:100%;margin:0 0 4px}
  /* A few tabs share the row; more of them scroll, and the edge fades to say so. */
  .game-panel>header .lm-tabs a{flex:1 0 auto;padding:0 12px}
+ .game-panel>header .lm-tabs:has(a:nth-child(4)){gap:0}.game-panel>header .lm-tabs:has(a:nth-child(4)) a{padding:0 8px}
  .game-panel>header .lm-tabs:has(a:nth-child(5)){-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
  .lm-card{padding:12px}
  .game-map-note{gap:0 16px}.game-map-note span{order:3;min-height:0;padding-bottom:8px}
@@ -120,9 +124,6 @@
  .game-screen .hub-header{flex-wrap:nowrap}
  .game-screen .hub-brand{display:none}
  .hub-world-head::before{content:'LEMURIA';display:block;margin-bottom:2px;font-size:12px;letter-spacing:.35em;text-indent:.35em;color:var(--lm-gold-soft)}
- .game-screen .hub-world-nav{display:grid;grid-template-columns:repeat(4,1fr);width:100%;border-radius:var(--lm-r2)}
- .game-screen .hub-world-nav a{flex-direction:column;gap:2px;height:52px;padding:0 4px}
  .game-screen .hub-search-area{order:0;width:auto;flex:1;min-width:0}
- .game-screen .hub-header-links a[target],.game-screen .hub-header-links a[aria-label=Communities]{display:none}
 }
 @media(prefers-reduced-motion:reduce){.game-panel,.game-screen .portal-hub,.game-screen .dash-portal{animation:none}.home-world{transition:none}}

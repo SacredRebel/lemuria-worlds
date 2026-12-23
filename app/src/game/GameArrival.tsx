@@ -17,7 +17,7 @@ import {journeyChapters} from './game-start';
 import {readLibrary} from '../shared/world-library';
 import {readStarter,writeStarter,validStarter,canEnterStarter,settleStarter,type StarterChoice} from './play-entry';
 import {openPlaygroundPanel,PanelButton} from './PlaygroundPanel';
-import {useChosenCharacter} from '../avatar-pack/chosen-character';
+import {noteBody,useChosenCharacter} from '../avatar-pack/chosen-character';
 import {StartGame} from './StartGame';
 import {startGameEnabled} from './start-game';
 export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
@@ -27,13 +27,13 @@ export function GameArrival({onEnter}:{onEnter:(mode:EntryMode)=>void}){
  useEffect(()=>{const settled=settleStarter(choice,model?.stockId,loading,Boolean(error));if(settled!==choice)setChoice(settled)},[choice,model?.stockId,loading,error]);
  // A body that arrives by itself (the saved character, or the default) is the choice shown.
  useEffect(()=>{if(!loading&&validStarter(model?.stockId))setChoice(model.stockId)},[model?.stockId,loading]);
- function choose(next:StarterChoice){setNotice('');setChoice(next);if(next==='stylized')clear();else if(model?.stockId!==next)void importStock(next)}
+ function choose(next:StarterChoice){setNotice('');setChoice(next);noteBody(next);if(next==='stylized')clear();else if(model?.stockId!==next)void importStock(next)}
  const configured=Boolean(backend&&import.meta.env.VITE_SOCIAL_WORLD_BETA==='true');
  const ready=!identityLoading&&!selfLoading&&!loading&&!busy;const signedIn=Boolean(session);const privateReady=Boolean(model&&!model.stockId&&choice===null);const characterReady=privateReady||canEnterStarter(choice,model?.stockId,loading);// Stepping in never waits for a body: the simple figure stands in until it arrives. A blank name gets a plain one.
  const eligible=!identityLoading&&!selfLoading&&!busy;const entryName=displayName.trim()||'Traveler';
- async function enter(mode:EntryMode){if(!eligible||(mode==='shared'&&!canRequestShared(signedIn,configured,consent)))return;setBusy(true);setNotice('');try{if(!backend||signedIn)await save({...value,name:entryName});if(choice)try{writeStarter(localStorage,scope,choice)}catch{/* optional device preference */}onEnter(mode)}catch(e){setNotice(e instanceof Error?e.message:'Unable to save your character. Try again.')}finally{setBusy(false)}}
+ async function enter(mode:EntryMode){if(!eligible||(mode==='shared'&&!canRequestShared(signedIn,configured,consent)))return;setBusy(true);setNotice('');try{if(!backend||signedIn)await save({...value,name:entryName});if(choice)try{writeStarter(localStorage,scope,choice);if(!hasCharacter&&choice===model?.stockId)noteBody(choice)}catch{/* optional device preference */}onEnter(mode)}catch(e){setNotice(e instanceof Error?e.message:'Unable to save your character. Try again.')}finally{setBusy(false)}}
  return <section className="game-arrival rounded-2xl border bg-card p-4 sm:p-6 space-y-4" aria-labelledby="game-arrival">
- <div><p className="text-xs uppercase tracking-widest text-muted-foreground">Your first adventure · World 001</p><h2 id="game-arrival" className="text-xl font-semibold">Choose your Higher Self</h2><p className="text-sm text-muted-foreground">Choose your character, then step into the sanctuary. No wallet or purchase required.</p></div>
+ <div><p className="text-[12px] uppercase tracking-widest text-muted-foreground">Your first adventure · World 001</p><h2 id="game-arrival" className="text-xl font-semibold">Choose your Higher Self</h2><p className="text-sm text-muted-foreground">Choose your character, then step into the sanctuary. No wallet or purchase required.</p></div>
  {startGameEnabled()&&<StartGame scope={scope} campaign={saved.campaign} context={saved.context} hasJourney={hasJourney} hasCharacter={hasCharacter} disabled={!eligible} onSanctuary={()=>void enter('solo')} onChooseCharacter={()=>openPlaygroundPanel('character')} enterLabel={busy?'Saving…':hasJourney&&characterReady?'Resume Journey':'Enter Lemuria'}/>}
  <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
  <div className="rounded-xl border bg-[#d6e5d9] h-64 overflow-hidden" aria-label="Character selection 3D preview"><WorldCanvasBoundary><Canvas dpr={[1,1.25]} camera={{position:[2.1,1.55,3.5],fov:33}}><hemisphereLight args={['#fff8ed','#677b70',1.8]}/><directionalLight position={[4,6,3]} intensity={2.3}/><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.025,0]}><circleGeometry args={[.9,40]}/><meshStandardMaterial color="#9baa92"/></mesh><Character appearance={{...value,name:displayName}}/><OrbitControls target={[0,1,0]} enablePan={false} minDistance={2.3} maxDistance={5}/></Canvas></WorldCanvasBoundary></div>

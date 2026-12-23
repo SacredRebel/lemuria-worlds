@@ -22,6 +22,17 @@ export function hasSavedLook(): boolean {
 export function saveLook(id: LookId) {
   try { localStorage.setItem(KEY, id); } catch { /* storage unavailable: choice lasts for this visit */ }
 }
+/** A Playground body picked in Worlds. It shares the look's key, so the newest pick is the only one. */
+export type BodyId = 'aarav' | 'ananya';
+export function readBody(): BodyId | null {
+  try { const v = localStorage.getItem(KEY); return v === 'aarav' || v === 'ananya' ? v : null; } catch { return null; }
+}
+export function saveBody(id: BodyId) {
+  try { localStorage.setItem(KEY, id); } catch { /* storage unavailable: choice lasts for this visit */ }
+}
+export function forgetBody() {
+  try { if (readBody()) localStorage.removeItem(KEY); } catch { /* nothing was kept */ }
+}
 export async function fetchLook(id: LookId, signal?: AbortSignal): Promise<File> {
   const look = lemurianLooks.find((l) => l.id === id);
   if (!look) throw Error('Unknown look');

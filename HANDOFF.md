@@ -2,6 +2,18 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22: W1 stage 2, the pages (Lane 4)
+
+- **What moved where, and which links leave:** `docs/W1-CONTENT-TABLE.md`, stage 2.
+- **The badge and You** show the chosen character: `avatar-pack/portrait.ts` draws one small picture from the body already loaded and keeps it on the device. No choice, or the simple figure, is a plain icon.
+- **A body picked in Worlds is remembered** (`noteBody` in `chosen-character.ts`), so the next visit starts with it. A Playground card still comes first.
+- **For the Living Earth owner:** `LivingEarth.tsx` calls `noteBody` in the two body buttons and in Start; `living-earth.css` has no text under 12 px. Nothing else in the world changed. Skysea is untouched.
+- **Text sizes:** `text-xs` is 14 px now (`tailwind.config.ts`). A label uses `text-[12px]`; nothing is smaller.
+- **Parts to reuse:** `Away` (a link that leaves: new tab, arrow), `.lm-filters` (a select instead of a second row of buttons), `worlds/Collection.tsx` (`Intro`, `Nearby`).
+- **Panels no longer scale in.** The scale made a 3D view measure itself too small and leave a strip at its edge.
+- **Known, not from this change:** on this PC `living-earth-check.mjs` misses one garden key press when it runs three browsers at once (the same on stage 1, 575f738). `garden` and `village` alone pass on both.
+- **The map opened inside the game** hands a building over inside too, and "Back to the map" returns to `/portal/map` at the same building (`cameFromInnerMap`). A visitor from the map's own site goes back to that site, as before.
+
 ## 2026-12-22: W1 stage 1, one menu and one look (Lane 4)
 
 - **Where things are:** `app/src/game/dashboard/places.ts` (menus, tabs, addresses), `app/src/theme/tokens.css` + `kit.css` + `kit.tsx` (the look), `docs/W1-CONTENT-TABLE.md` (what moved where).

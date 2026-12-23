@@ -20,6 +20,8 @@ export default {
 			}
 		},
 		extend: {
+			// Small body text is 14 px. A label asks for text-[12px], the smallest size there is.
+			fontSize: { xs: ['0.875rem', { lineHeight: '1.25rem' }] },
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',

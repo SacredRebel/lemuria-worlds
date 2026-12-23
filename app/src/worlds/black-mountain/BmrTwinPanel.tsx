@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Button} from '../../shared/ui/button';
+import {Away} from '../../theme/kit';
 import {MissionAnchor} from '../../game/MissionLinks';
 import {provenance, twinLinks, twinPhases, zoneParticipation, zonesInPhase} from './bmr-twin';
 
@@ -9,7 +10,7 @@ export function BmrTwinPanel() {
   const current = twinPhases.find((p) => p.number === phase) ?? twinPhases[0];
   return <section id="black-mountain-twin" className="scroll-mt-24 space-y-4 rounded-2xl border bg-card p-4 sm:p-6" aria-labelledby="bmr-twin-title">
     <div>
-      <p className="text-xs uppercase tracking-widest text-muted-foreground">Conceptual digital twin</p>
+      <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Conceptual digital twin</p>
       <h2 id="bmr-twin-title" className="text-2xl font-semibold">Black Mountain Ranch</h2>
       <p className="mt-1 text-sm">{provenance.disclaimer}</p>
     </div>
@@ -17,20 +18,18 @@ export function BmrTwinPanel() {
       <Button asChild><Link to={twinLinks.walk}>Walk the concept world</Link></Button>
       <Button asChild variant="outline"><Link to={twinLinks.edit}>Remix the layout in World Builder</Link></Button>
       <Button asChild variant="outline"><Link to={twinLinks.design}>Plan land use</Link></Button>
-      <Button asChild variant="outline"><a href="https://black-mountain-spatial.vercel.app/twin/" target="_blank" rel="noopener noreferrer">Walk the real-ground map</a></Button>
-      <Button asChild variant="outline"><a href="https://lemuria.life/black-mountain" target="_blank" rel="noopener noreferrer">Read the land plan</a></Button>
+      <Button asChild variant="outline"><Link to="/portal/map">Walk the real-ground map</Link></Button>
+      <Button asChild variant="outline"><Away href="https://lemuria.life/black-mountain">Read the land plan</Away></Button>
     </div>
-    <div role="tablist" aria-label="Masterplan phases" className="flex flex-wrap gap-2">
-      {twinPhases.map((p) => <button key={p.id} role="tab" aria-selected={p.number === phase} onClick={() => setPhase(p.number)} className={'rounded-full border px-3 py-1 text-sm ' + (p.number === phase ? 'bg-[#173e36] text-white' : 'hover:bg-accent')}>Phase {p.number} · {p.title}</button>)}
-    </div>
-    <div role="tabpanel" className="space-y-3">
+    <div className="lm-filters"><label>Phase <select value={phase} onChange={(e) => setPhase(Number(e.target.value))}>{twinPhases.map((p) => <option key={p.id} value={p.number}>{p.number} · {p.title}</option>)}</select></label></div>
+    <div className="space-y-3">
       <p className="text-sm">{current.summary}</p>
       <p className="rounded-lg bg-muted p-3 text-xs"><strong>Gate before anything physical:</strong> {current.gate}</p>
       <div className="grid gap-3 md:grid-cols-2">
         {zonesInPhase(current.number).map((z) => {
           const part = zoneParticipation(z);
           return <article key={z.id} className="rounded-xl border p-3">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{z.theme}</p>
+            <p className="text-[12px] uppercase tracking-wide text-muted-foreground">{z.theme}</p>
             <h3 className="font-semibold">{z.title}</h3>
             <p className="mt-1 text-sm">{z.description}</p>
             <ul className="mt-2 space-y-1 text-sm">
@@ -40,7 +39,7 @@ export function BmrTwinPanel() {
                 <span className="text-xs text-muted-foreground">{m.remote ? 'remote or your own site' : 'your own permitted site only'}</span>
               </li>)}
             </ul>
-            {!part.onSiteAllowed && <p className="mt-2 text-xs text-red-700">No on-site work at the ranch: written permission is not on file.</p>}
+            {!part.onSiteAllowed && <p className="mt-2 text-xs text-[#ffd0a8]">No on-site work at the ranch: written permission is not on file.</p>}
           </article>;
         })}
       </div>

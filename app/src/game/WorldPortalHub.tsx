@@ -1,11 +1,10 @@
 // Home: the cinematic front of the World Portal, brought over from Mark's playground-app work, laid over the living world.
 import {useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {ArrowRight,Bell,CalendarDays,ChevronRight,Compass,Gamepad2,Globe2,Leaf,Map as MapIcon,MapPin,Search,Sparkles,UserRound,Users,Wallet} from 'lucide-react';
+import {ArrowRight,ChevronRight,Compass,ExternalLink,Leaf,MapPin,Search} from 'lucide-react';
 import {useIdentity} from '../plugs/identity';
 import {missionUrl,playgroundHome} from '../plugs/missions';
 import {useMissions} from './dashboard/useMissions';
-import {playgroundAccountUrl} from './PlaygroundPanel';
 import type {SanctuaryManifest,VillageDistrict} from '../worlds/sanctuary/sanctuary';
 import {useSanctuaryManifest} from '../worlds/sanctuary/useSanctuaryManifest';
 import {BlackMountainCard} from './dashboard/HomeCards';
@@ -16,10 +15,6 @@ import './world-portal-hub.css';
 
 const village='/sanctuary';
 const away=(path:string)=>playgroundHome+path;
-// Absolute addresses are Playground pages; the rest are routes of this site.
-function Go({to,children,...rest}:{to:string;children:React.ReactNode;className?:string;'aria-label'?:string;'aria-current'?:'page';onClick?:()=>void}){
- return to.startsWith('/')?<Link to={to} {...rest}>{children}</Link>:<a href={to} {...rest}>{children}</a>;
-}
 const districtPath=(d:VillageDistrict)=>village+'?district='+encodeURIComponent(d.id)+'#village-guide';
 
 function VillageMapLink({manifest}:{manifest?:SanctuaryManifest}){
@@ -41,7 +36,7 @@ function Enter({resting,onSanctuary}:{resting:string|null;onSanctuary:()=>void})
    :<button type="button" className="hub-enter lm-button" data-main disabled={waiting} onClick={go}><Compass size={20}/>{blind?'Enter as a new player':'Enter'}</button>}
   <p className="hub-enter-line" role="status">{resting?'The world is waiting where you left it.':waiting?'Checking your account for where you left off…':blind?'Your account has not answered. If you enter now, this becomes your saved place.':plan.returning?'Continue in '+plan.title+(plan.at?' · '+ago(plan.at):''):'Choose who you walk as, then step onto the land.'}</p>
   {account.guest&&!resting&&<p className="lm-prompt"><span>This device has a journey you played as a guest.</span><button type="button" className="lm-button" onClick={account.addGuest}>Add it to my account</button></p>}
-  <div className="hub-more-ways"><Link className="lm-button" to="/worlds/living-earth?place=village"><MapPin size={18}/>Explore the village</Link><Link className="lm-button" to="/portal?depth=portal">Start somewhere else</Link></div>
+  <div className="hub-more-ways"><Link to="/worlds/living-earth?place=village">Explore the village</Link><Link to="/portal?depth=portal">Start somewhere else</Link></div>
  </div>;
 }
 
@@ -57,25 +52,19 @@ export function WorldPortalHub({resting,ready,onSanctuary}:{/** The way back to 
    {!framed&&<><Link to="/portal/about" className="hub-brand">LEMURIA</Link>
    <p className="hub-motto">A Living World for a Regenerative Earth</p></>}
    <div className="hub-search-area" onFocus={()=>setSearchOpen(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setSearchOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setSearchOpen(false)}}>
-    <form className="hub-search" role="search" onSubmit={e=>{e.preventDefault();const exact=places.find(p=>p.label.toLowerCase()===term);if(exact)navigate(districtPath(exact));else if(term)window.location.assign(away('/missions?q='+encodeURIComponent(query.trim())))}}>
+    <form className="hub-search" role="search" onSubmit={e=>{e.preventDefault();const exact=places.find(p=>p.label.toLowerCase()===term);if(exact)navigate(districtPath(exact));else if(term)navigate('/portal/missions?q='+encodeURIComponent(query.trim()))}}>
      <button type="submit" aria-label="Submit portal search"><Search size={17}/></button>
      <input type="search" aria-label="Search missions or places" placeholder="Search missions or places…" value={query} onChange={e=>{setQuery(e.target.value);setSearchOpen(true)}} maxLength={100}/>
     </form>
     {searchOpen&&places.length>0&&<div className="hub-search-results" aria-label="Matching village places">{places.map(p=><Link key={p.id} to={districtPath(p)}><MapPin size={15}/><span>{p.label}</span><ChevronRight size={14}/></Link>)}</div>}
    </div>
-   {!framed&&<div className="hub-header-links">
-    <Go aria-label="Connect inbox" to={away('/connect')}><Bell size={20}/></Go>
-    <Go aria-label="Communities" to="/portal/communities"><Users size={21}/></Go>
-    <a aria-label="My account on Playground (new tab)" href={playgroundAccountUrl} target="_blank" rel="noopener noreferrer"><UserRound size={20}/></a>
-    {!session&&<Link className="hub-signin" to={'/sign-in?next='+'/portal'}>Sign in</Link>}
-   </div>}
+   {!framed&&!session&&<div className="hub-header-links"><Link className="hub-signin" to="/sign-in?next=/portal">Sign in</Link></div>}
   </header>
   <main className="hub-grid">
    <section className="hub-world" aria-labelledby="hub-title">
     <div className="hub-world-head">
      <h1 id="hub-title">The World Portal</h1>
      <p>Meet · Explore · Collaborate · Create real-world impact</p>
-     <nav className="hub-world-nav" aria-label="World activities"><Link to={village}><Compass size={17}/>Explore</Link><Link to="/community"><Users size={17}/>Meet</Link><Link to="/portal/challenges"><CalendarDays size={17}/>Challenges</Link><Link to={village+'#sanctuary-xr'}><Gamepad2 size={18}/>AR / VR</Link></nav>
     </div>
     {ready?<Enter resting={resting} onSanctuary={onSanctuary}/>:<p role="status">Checking your account…</p>}
    </section>
@@ -88,7 +77,7 @@ export function WorldPortalHub({resting,ready,onSanctuary}:{/** The way back to 
       :missions===undefined?<p role="status">Loading missions…</p>
       :missions===null?<p>Missions, evidence and review happen on Playground.</p>
       :!missions.length?<p>No published missions yet.</p>
-      :missions.slice(0,3).map((m,i)=><a className="hub-mission" key={m.id+':'+m.version} href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')}><span className={'hub-mission-art hub-mission-art-'+i}/><span><strong>{m.title}</strong><small>{m.expectedMinutes?m.expectedMinutes+' min':m.category}</small></span><ChevronRight size={14}/></a>)}
+      :missions.slice(0,3).map((m,i)=><a className="hub-mission" key={m.id+':'+m.version} href={missionUrl(m.id,m.version,playgroundHome)??away('/missions')} target="_blank" rel="noopener noreferrer"><span className={'hub-mission-art hub-mission-art-'+i}/><span><strong>{m.title}</strong><small>{m.expectedMinutes?m.expectedMinutes+' min':m.category}</small></span><ExternalLink size={14} role="img" aria-label="opens outside Lemuria"/></a>)}
     </section>
    </aside>
   </main>

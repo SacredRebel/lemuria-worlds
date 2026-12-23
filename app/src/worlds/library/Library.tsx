@@ -5,6 +5,7 @@ import {Canvas,useThree} from '@react-three/fiber';
 import {OrbitControls,useGLTF} from '@react-three/drei';
 import {Box3,Vector3,type PerspectiveCamera} from 'three';
 import {Link,useSearchParams} from 'react-router-dom';
+import {Away} from '../../theme/kit';
 import {PageHeader} from '../../theme/PageHeader';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {FAMILIES,find,landPath,pick,REGISTER,ROWS,walkPath,type Family,type Model} from './library';
@@ -19,10 +20,9 @@ export default function Library(){
  const [params,setParams]=useSearchParams(),asked=params.get('view'),view:ViewId=VIEWS.some(v=>v[0]===asked)?asked as ViewId:'models',t=REGISTER.totals;
  const set=(k:string,v:string|null)=>{const n=new URLSearchParams(params);if(v)n.set(k,v);else n.delete(k);setParams(n,{replace:k==='building'})};
  return<main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
-  <h1 className="font-serif text-3xl md:text-5xl">Library</h1>
-  <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">{t.models} buildings have a 3D model you can walk in. The register behind them holds {t.records} places drawn on the map and {t.concepts} written concepts; most have no model yet.</p>
+  <p className="max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">{t.models} buildings have a 3D model you can walk in. The register behind them holds {t.records} places drawn on the map and {t.concepts} written concepts; most have no model yet.</p>
   <p className="mt-2 max-w-3xl text-xs text-[#eacc88]">{REGISTER.status}.</p>
-  <div role="group" aria-label="Library sections" className="my-5 flex flex-wrap gap-2">{VIEWS.map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>set('view',id==='models'?null:id)} className={'min-h-11 rounded-xl px-4 text-sm font-semibold '+ring+(view===id?' bg-[#d8b36a] text-[#0b2a25]':' border border-white/20 hover:bg-white/10')}>{label}</button>)}</div>
+  <div className="lm-filters my-4"><label>Show <select value={view} onChange={e=>set('view',e.target.value==='models'?null:e.target.value)}>{VIEWS.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>
   {view==='models'?<Models chosen={pick(params.get('building'))} asked={params.get('building')} choose={id=>set('building',id)}/>:view==='register'?<Registered/>:<Network/>}
  </div></main>;
 }
@@ -50,7 +50,7 @@ function Models({chosen,asked,choose}:{chosen:Model|null;asked:string|null;choos
   </section>
   <section aria-label="Buildings" className="order-2 min-w-0 lg:order-1">
    <label className="mb-3 flex items-center gap-3 text-sm">Show <select className={field} value={family} onChange={e=>setFamily(e.target.value as Family|'')}><option value="">All {REGISTER.models.length}</option>{(Object.keys(FAMILIES) as Family[]).map(f=><option key={f} value={f}>{FAMILIES[f]} ({REGISTER.models.filter(q=>q.family===f).length})</option>)}</select></label>
-   <ul className="space-y-1 lg:max-h-[70vh] lg:overflow-y-auto lg:pr-2">{list.map(q=><li key={q.id}><button type="button" aria-pressed={q.id===m.id} onClick={()=>choose(q.id)} className={'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm '+ring+(q.id===m.id?' bg-[#d8b36a]/25':' hover:bg-white/10')}><span>{q.name}</span><small className="shrink-0 text-[#b7c9c3]">{FAMILIES[q.family]}</small></button></li>)}</ul>
+   <ul className="space-y-1 lg:max-h-[70vh] lg:overflow-y-auto lg:pr-2">{list.map(q=><li key={q.id}><button type="button" aria-pressed={q.id===m.id} onClick={()=>choose(q.id)} className={'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm '+ring+(q.id===m.id?' bg-[#d8b36a]/25':' hover:bg-white/10')}><span>{q.name}</span><small className="text-[12px] shrink-0 text-[#b7c9c3]">{FAMILIES[q.family]}</small></button></li>)}</ul>
   </section>
  </div>;
 }
@@ -95,6 +95,6 @@ function Network(){
   <p className="max-w-3xl text-sm text-[#e4dccb]">The long-term vision is a network of {VISION.toLocaleString('en-US')} communities. Operating today: {operating()}. A place appears here only with a source, and its standing is stated.</p>
   <ul className="mt-5 grid gap-4 md:grid-cols-2">{NETWORK.map(c=><li key={c.id} data-community={c.id} className="rounded-2xl border border-white/15 p-5 text-sm"><h2 className="font-serif text-xl">{c.name}</h2><p className="mt-1 text-[#eacc88]">{STANDING[c.standing]}</p><p className="mt-2">{c.region}{c.identity?'. '+c.identity:''}.</p>
    <p className="mt-2 text-[#b7c9c3]">Source: {c.source}.{missing(c).length?' Still missing: '+missing(c).join(', ')+'.':''}</p>
-   {c.enter&&<p className="mt-3">{c.enter.outside?<a className={link} href={c.enter.to} target="_blank" rel="noopener noreferrer">Open the outside site</a>:<Link className={link} to={c.enter.to}>Enter</Link>}</p>}</li>)}</ul>
+   {c.enter&&<p className="mt-3">{c.enter.outside?<Away className={link} href={c.enter.to}>Open the outside site</Away>:<Link className={link} to={c.enter.to}>Enter</Link>}</p>}</li>)}</ul>
  </section>;
 }

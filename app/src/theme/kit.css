@@ -29,8 +29,20 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overs
 .lm-row{display:flex;align-items:center;gap:var(--lm-3);width:100%;min-height:52px;padding:var(--lm-2);border-radius:var(--lm-r1);font-size:var(--lm-t2);text-align:left;color:var(--lm-ink);transition:background var(--lm-fast)}
 .lm-row>svg:first-child{flex:none;width:20px;height:20px;color:var(--lm-gold)}
 .lm-row>span{flex:1;min-width:0}
-.lm-row small{display:block;font-size:var(--lm-t1);color:var(--lm-soft)}
+.lm-row small{display:block;font-size:var(--lm-t2);color:var(--lm-soft)}
 .lm-row>svg:last-child:not(:first-child){flex:none;width:16px;height:16px;color:var(--lm-soft)}
+
+.lm-away{display:inline;width:.95em;height:.95em;margin-left:.3em;vertical-align:-.1em}
+.lm-filters{display:flex;flex-wrap:wrap;gap:var(--lm-2) var(--lm-4);align-items:center}
+.lm-filters label{display:flex;align-items:center;gap:var(--lm-2);min-width:0;font-size:var(--lm-t2)}
+.lm-filters select{min-width:0;min-height:var(--lm-tap);padding:0 var(--lm-3);border:1px solid var(--lm-line);border-radius:var(--lm-r1);font-size:var(--lm-t2);color:var(--lm-ink);background:var(--lm-solid)}
+.lm-near{margin-top:var(--lm-5);padding-top:var(--lm-3);border-top:1px solid var(--lm-line)}
+.lm-near h2{margin:0 0 var(--lm-1);font-size:var(--lm-t2);font-weight:600;color:var(--lm-soft)}
+.lm-near div{display:flex;flex-wrap:wrap;gap:0 var(--lm-4)}
+.lm-near a{display:inline-flex;align-items:center;min-height:var(--lm-tap);font-size:var(--lm-t2);text-decoration:underline;text-underline-offset:3px}
+/* The panel already carries the title, so a page's own hero is a plain heading. */
+.game-panel-body .lemuria-portal-hero{padding:0;border:0;background:none;color:var(--lm-ink)}
+.game-panel-body .lemuria-portal-hero h1{margin-top:0;font-family:var(--lm-serif);font-size:var(--lm-t4);line-height:1.25}
 
 .lm-progress{display:grid;gap:var(--lm-1);font-size:var(--lm-t1);color:var(--lm-soft)}
 .lm-progress i{display:block;height:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}

@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {useHumanAvatar} from './HumanAvatarContext';
-import {hasSavedLook, readLook} from './wardrobe';
+import {hasSavedLook, readBody, readLook} from './wardrobe';
 import {useIdentity} from '../plugs/identity';
 import {characterEntryCard, parseCharacterCard} from '../plugs/character-entry';
 import {playground} from '../plugs/playground-auth';
@@ -45,7 +45,7 @@ export function LemurianAvatarBootstrap() {
     return () => { live = false; };
   }, [uid, revision]);
 
-  const want = card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : 'aarav');
+  const want = card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : readBody() ?? 'aarav');
   useEffect(() => {
     if (identityLoading || loading) return;
     const key = want + '|' + (uid ?? '');

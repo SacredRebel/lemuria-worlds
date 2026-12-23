@@ -4,6 +4,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
+import {Intro,Nearby} from '../Collection';
 import {PageHeader} from '../../theme/PageHeader';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
@@ -59,11 +60,11 @@ function Swatches({items, size = 'h-3'}: {items: ResidenceSummary['materials']; 
 
 export function Card({r, n, onOpen, cfg = RESIDENCES}: {r: ResidenceSummary; n: number; onOpen: () => void; cfg?: CollectionConfig}) {
   return <article className="group flex flex-col rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6] shadow-[0_10px_30px_#0003] transition hover:border-[#d8b36a]/70">
-    <div className="flex items-baseline justify-between"><span className="font-serif text-sm tracking-[0.25em] text-[#d8b36a]">{String(n).padStart(2, '0')}</span><span className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">Concept</span></div>
+    <div className="flex items-baseline justify-between"><span className="font-serif text-sm tracking-[0.25em] text-[#d8b36a]">{String(n).padStart(2, '0')}</span><span className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">Concept</span></div>
     <h3 className="mt-2 font-serif text-xl leading-tight">{r.name}</h3>
     <p className="mt-2 flex-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p>
     <div className="mt-3"><Swatches items={r.materials}/></div>
-    <ul className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-[#cfe9e2]" aria-label="Key facts">
+    <ul className="mt-3 flex flex-wrap gap-1.5 text-[12px] text-[#cfe9e2]" aria-label="Key facts">
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.roomNames?.length ?? r.rooms} spaces</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.floors === 2 ? 'Two levels' : 'One level'}</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.doorways ?? r.doors} doorways</li>
@@ -96,64 +97,50 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
     <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
       <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/>
       <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
-        <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
+        <p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
         <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
         {status.guiding && <p className="text-xs text-[#eacc88]">Walking to {status.guiding}…</p>}
       </div>
     </div>
     <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
-      <div><p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{cfg.label} · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
+      <div><p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{cfg.label} · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Arrive">
         <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('approach')}>Approach</button>
         <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('enter')}>Enter</button>
         <button type="button" className={btn + ' border-[#3fd0c0]/60'} onClick={() => send('exit')}>Step outside</button>
         {status.guiding && <button type="button" className={btn + ' border-white/30'} onClick={() => send('stop')}>Stop</button>}
       </div>
-      <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Walk to</h3>
+      <div><h3 className="text-[12px] uppercase tracking-widest text-[#d8b36a]">Walk to</h3>
         <p data-testid="place-progress" aria-live="polite" className="mt-1 text-xs text-[#eacc88]">{place.line}</p>
         {place.next && <button type="button" data-testid="place-next-room" className={btn + ' mt-2 w-full border-[#eacc88]/60'} onClick={() => send('room', place.next!)}>Guided tour: next room, {place.next.name}</button>}
-        <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={() => send('room', room)}>{room.name}<span className="block text-[11px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
+        <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={() => send('room', room)}>{room.name}<span className="block text-[12px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
         <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.{left > 1 ? ` The guided tour has ${left} rooms left.` : ''}</p>
       </div>
       {insight && <section aria-label="About this room" aria-live="polite" data-testid="room-insight" className="rounded-xl border border-[#3fd0c0]/40 bg-[#0b2a25] p-3">
-        <p className="text-[11px] uppercase tracking-widest text-[#8fd6c8]">{here!.name} · design idea</p>
+        <p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{here!.name} · design idea</p>
         <h3 className="font-serif text-lg leading-tight">{insight.theme}</h3>
         <p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{insight.text}</p>
         {note && <p className="mt-2 text-xs text-[#eacc88]">Field note: {note.title}. Unlocked in your journey by the “{note.lesson}” lesson in the Sanctuary.</p>}
-        <p className="mt-1 text-[11px] text-[#9fc9bf]">A general design idea behind this concept, not a measured result.</p>
+        <p className="mt-1 text-[12px] text-[#9fc9bf]">A general design idea behind this concept, not a measured result.</p>
       </section>}
-      {ways.length > 0 && <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Ways in and out</h3>
+      {ways.length > 0 && <div><h3 className="text-[12px] uppercase tracking-widest text-[#d8b36a]">Ways in and out</h3>
         {out && <button type="button" data-testid="place-way-out" className={btn + ' mt-2 w-full border-[#3fd0c0]/60'} onClick={() => send('room', doorwayGoal(out))}>Nearest way out: {out.label}</button>}
         <ul className="mt-2 space-y-1 text-xs text-[#cfe9e2]" data-testid="place-doorways">{ways.map((w) => <li key={w.name} className="flex items-center justify-between gap-2"><span>{w.label}{w.level ? ' · upper level' : ''}</span><span className="shrink-0 text-[#9fc9bf]">{w.moves ? 'door' : 'open threshold'}</span></li>)}</ul>
       </div>}
-      <div><h3 className="text-xs uppercase tracking-widest text-[#d8b36a]">Materials</h3>
+      <div><h3 className="text-[12px] uppercase tracking-widest text-[#d8b36a]">Materials</h3>
         <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">{(r.materials ?? []).map((m) => <li key={m.key} className="flex items-center gap-2"><span className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-white/30" style={{background: m.hex}} aria-hidden/>{m.name}</li>)}</ul>
       </div>
       <dl className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Footprint</dt><dd>{r.footprint ? `${r.footprint.width} × ${r.footprint.depth} m` : '—'}</dd></div>
-        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Levels</dt><dd>{r.floors ?? 1}{r.stair ? ' · stair ' + r.stair : ''}</dd></div>
-        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Doorways</dt><dd>{r.doorways ?? r.doors}</dd></div>
-        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[11px] text-[#9fc9bf]">Model</dt><dd>{r.triangles.toLocaleString()} tris · {r.drawCalls} draws</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Footprint</dt><dd>{r.footprint ? `${r.footprint.width} × ${r.footprint.depth} m` : '—'}</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Levels</dt><dd>{r.floors ?? 1}{r.stair ? ' · stair ' + r.stair : ''}</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Doorways</dt><dd>{r.doorways ?? r.doors}</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Model</dt><dd>{r.triangles.toLocaleString()} tris · {r.drawCalls} draws</dd></div>
       </dl>
       {r.twin && <p className="rounded-xl border border-[#eacc88]/40 p-2 text-xs leading-relaxed text-[#eacc88]" data-testid="building-twin">Sized from the Black Mountain twin's massing ({r.twin.width} × {r.twin.depth} m, {r.twin.storeys === 2 ? 'two storeys' : 'one storey'}, {PHASE[r.twin.phase] ?? r.twin.phase}{r.twin.ids.length > 1 ? `, ${r.twin.ids.length} placements` : ''}). {r.twin.note}.</p>}
       <p className="text-xs leading-relaxed text-[#b7c9c3]">{CONCEPT_NOTE}</p>
       <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
     </aside>
   </section>;
-}
-
-/** Where the collection sits in the journey: the Black Mountain twin it belongs to, the Sanctuary and the portal,
- * and the way home to Playground (only when this build is configured with Playground's origin). */
-function Journey() {
-  const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
-  return <nav aria-label="Journey" className="mt-4 flex flex-wrap gap-2" data-testid="residence-journey">
-    <Link className={link} to="/worlds/black-mountain">Black Mountain twin</Link>
-    <Link className={link} to="/worlds/village">Lemuria Village</Link>
-    <Link className={link} to="/sanctuary">Sanctuary</Link>
-    <Link className={link} to="/portal">World portal</Link>
-    <Link className={link} to="/worlds">Seven worlds</Link>
-    {playgroundOrigin && <a className={link} href={playgroundOrigin} target={window.parent !== window ? '_blank' : undefined} rel="noopener noreferrer">Back to Playground</a>}
-  </nav>;
 }
 
 export default function FoundersCollection() {
@@ -168,13 +155,7 @@ export default function FoundersCollection() {
   const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('residence', short(r.id)); else next.delete('residence'); setParams(next); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
-      <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[radial-gradient(120%_140%_at_0%_0%,#1d6b5c_0%,#0f3b33_45%,#0a2420_100%)] p-6 md:p-8">
-        <p className="text-[11px] uppercase tracking-[0.3em] text-[#8fd6c8]">Lemuria Worlds · Black Mountain Ranch proposal</p>
-        <h1 className="mt-2 font-serif text-3xl md:text-5xl">Founders Collection</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">Ten residence concepts in rammed earth, limestone, timber and living roofs. Choose one, walk up the path, go inside and explore every room.</p>
-        <p className="mt-3 inline-block rounded-full border border-[#eacc88]/50 px-3 py-1 text-xs text-[#eacc88]">{CONCEPT_NOTE}</p>
-        <Journey/>
-      </header>
+      {!chosen && <Intro where="Black Mountain Ranch proposal" note={CONCEPT_NOTE}>Ten residence concepts in rammed earth, limestone, timber and living roofs. Choose one, walk up the path, go inside and explore every room.</Intro>}
       {failed && <div role="alert" data-testid="residence-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The collection did not load. Check your connection and try again.</span>
         <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button>
         <Link className="inline-flex min-h-11 items-center underline" to="/worlds">Back to Worlds</Link></div>}
@@ -182,6 +163,7 @@ export default function FoundersCollection() {
       {unknown && <p role="status" data-testid="residence-unknown" className="mb-4 rounded-xl border border-[#eacc88]/40 p-3 text-sm">That residence link was not recognised, so here is the whole collection. <button type="button" className="underline" onClick={() => open(null)}>Clear the link</button></p>}
       {items && (chosen ? <Explorer key={chosen.id} r={chosen} onReturn={() => open(null)}/>
         : <section aria-label="Residences" data-testid="residence-collection" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map((r, i) => <Card key={r.id} r={r} n={i + 1} onOpen={() => open(r)}/>)}</section>)}
+      <Nearby testid="residence-journey" home links={[['/worlds/black-mountain','Black Mountain twin'],['/worlds/village','Lemuria Village'],['/sanctuary','Sanctuary'],['/portal','World portal'],['/worlds','Seven worlds']]}/>
     </div>
   </main>;
 }

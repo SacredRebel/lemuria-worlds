@@ -7,6 +7,7 @@ import type {WebGLRenderer} from 'three';
 import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {Backpack,BookOpen,Sprout,Redo2,Undo2,Camera,Clapperboard,Eye,Footprints,Glasses,Hand,Map as MapIcon,Settings2,Sparkles,Users,Volume2,VolumeX,X} from 'lucide-react';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
+import {noteBody,useChosenCharacter} from '../../avatar-pack/chosen-character';
 import {lemurianLooks} from '../../avatar-pack/wardrobe';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
@@ -469,13 +470,13 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
 }
 
 function StartCard({kept,earth,opened,scope,signedIn,brought,onBegin}:{brought:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
- const {model,loading,error,loadLook,importStock}=useHumanAvatar(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,/* Starting now would replace a place the account may hold, so it is never the plain start button. */{waiting,blind}=useStartGuard(returning),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
- const bodies=[{id:'aarav',label:'Aarav',pick:()=>importStock('aarav'),on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>importStock('ananya'),on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
+ const {model,loading,error,loadLook,importStock}=useHumanAvatar(),{card}=useChosenCharacter(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,/* Starting now would replace a place the account may hold, so it is never the plain start button. */{waiting,blind}=useStartGuard(returning),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
+ const bodies=[{id:'aarav',label:'Aarav',pick:()=>{noteBody('aarav');return importStock('aarav')},on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>{noteBody('ananya');return importStock('ananya')},on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>
   <p className="earth-note">{STATUS}. The ground follows public elevation data; buildings, plants and places are concepts.</p>
   <fieldset disabled={loading}><legend>Who will you walk as?</legend><div>{bodies.map(b=><button key={b.id} type="button" aria-pressed={b.on} onClick={()=>void b.pick()}>{b.label}</button>)}</div><p role="status">{loading?'Your character is arriving…':error?'That character did not load. The simple figure stands in.':model?'Ready.':'The simple figure is ready.'} <Link to="/avatar">Change hair, colours and more</Link></p></fieldset>
-  <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':blind?'Start at the village anyway':'Start Game'}</button>
+  <button type="button" className="earth-main" disabled={waiting} onClick={()=>{if(!card?.body)noteBody(model?.stockId);onBegin(false)}}>{returning?'Continue Game':blind?'Start at the village anyway':'Start Game'}</button>
   <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?m!.title+' · next: '+s.text.toLowerCase():'All '+MISSIONS.length+' missions complete')+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village. Your first mission: '+MISSIONS[0].title.toLowerCase()+'.'}</p>
   {(waiting||blind)&&<p role="status">{blind?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
   {opened.damaged&&<p role="status">The save on this device was damaged and had no earlier copy, so this is a fresh start.</p>}

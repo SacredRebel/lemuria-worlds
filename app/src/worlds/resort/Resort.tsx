@@ -3,6 +3,7 @@
 // Data: /worlds/resort/manifest.json (scripts/assets/resort-generator.mjs) and each GLB's interaction node.
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
+import {Intro,Nearby} from '../Collection';
 import {PageHeader} from '../../theme/PageHeader';
 import {Card, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
 import {JOURNEY, resolveResort, resortShort} from './resort-links';
@@ -31,13 +32,7 @@ export default function Resort() {
   const step = chosen ? JOURNEY.findIndex((j) => j.building === resortShort(chosen.id)) : -1, next = step >= 0 ? JOURNEY[step + 1] : undefined;
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
-      {!chosen && <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-6 md:p-8">
-        <p className="text-[11px] uppercase tracking-[0.3em] text-[#eacc88]">Lemuria Worlds · Black Mountain Ranch proposal</p>
-        <h1 className="mt-2 font-serif text-3xl md:text-5xl">Lemuria World Resort and International Healing Center</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">Arrive, settle in, bathe, gather, dine and end the day by the water. Every building is furnished and every room can be walked into. Each card says whether it is an original design or a new concept.</p>
-        <p className="mt-3 max-w-3xl text-xs leading-relaxed text-[#eacc88]">Concept design for a proposal. Not surveyed, engineered, approved or entitled, and no site is claimed. Places for rest and pleasure: no medical use or health claim.</p>
-        <nav aria-label="Other places" className="mt-4 flex flex-wrap gap-2"><Link className={link} to="/worlds/drawn">Drawn buildings</Link><Link className={link} to="/worlds/sacred">Sacred Collection</Link><Link className={link} to="/worlds/black-mountain">Black Mountain</Link></nav>
-      </header>}
+      {!chosen && <Intro where="Black Mountain Ranch proposal" title="Lemuria World Resort and International Healing Center" note="Concept design for a proposal. Not surveyed, engineered, approved or entitled, and no site is claimed. Places for rest and pleasure: no medical use or health claim.">Arrive, settle in, bathe, gather, dine and end the day by the water. Every building is furnished and every room can be walked into. Each card says whether it is an original design or a new concept.</Intro>}
       {failed && <div role="alert" data-testid="resort-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The resort did not load. Check your connection and try again.</span>
         <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button></div>}
       {!items && !failed && <p role="status" className="text-sm text-[#b7c9c3]">Loading the resort…</p>}
@@ -50,6 +45,7 @@ export default function Resort() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.filter((r) => r.group === g).map((r, i) => <div key={r.id} className="flex flex-col"><p className="mb-1 text-sm text-[#eacc88]">{from(r)}</p><Card r={r} n={i + 1} cfg={RESORT} onOpen={() => go(resortShort(r.id))}/></div>)}</div></section>)}
       {data && !chosen && <section aria-label="Rooms" className="rounded-2xl border border-white/15 p-4 text-sm text-[#d9d1bf]"><h2 className="font-serif text-lg text-[#f3ead6]">{data.keys.reduce((a, k) => a + k.keys, 0)} guest rooms</h2>
         <ul className="mt-2 space-y-1">{data.keys.map((k) => <li key={k.model}>{k.name}: {k.keys} {k.buildings > 1 ? `in ${k.buildings} buildings ` : ''}({k.origin === 'original' ? 'original design' : 'new concept'})</li>)}</ul></section>}
+      <Nearby links={[['/worlds/drawn','Drawn buildings'],['/worlds/sacred','Sacred Collection'],['/worlds/black-mountain','Black Mountain']]}/>
     </div>
   </main>;
 }

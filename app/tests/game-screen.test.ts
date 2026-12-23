@@ -27,7 +27,7 @@ describe('one game screen',()=>{
    'Map > Land':['/portal/map','/portal/land','/worlds/black-mountain'],
    'Map > Worlds':['/worlds','/worlds/living-earth','/worlds/skysea','/sanctuary','/worlds/future-earth','/portal/worlds','/portal/world'],
    'Map > Buildings':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
-   'Missions > Missions':['/portal/missions'],'Learn > Academy':['/portal/academy'],'Learn > Activities':['/activities'],'Build > World Builder':['/builder','/world-builder'],
+   'Missions > Missions':['/portal/missions'],'Learn > Academy':['/portal/academy'],'Learn > Activities':['/activities'],'Build > Builder':['/builder','/world-builder'],
    'You > You':['/avatar','/portal/wallet','/portal/settings','/account','/portal/about','/portal/ar-vr','/portal/you'],
   };
   for(const [where,paths] of Object.entries(agreed))for(const p of paths)expect(at(p),p).toBe(where);

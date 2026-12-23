@@ -3,6 +3,7 @@
 // Data: /worlds/drawn/manifest.json (scripts/assets/drawn-building-generator.mjs) and each GLB's interaction node.
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
+import {Intro,Nearby} from '../Collection';
 import {PageHeader} from '../../theme/PageHeader';
 import {Card, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
 import {AREAS, areaOf, drawnShort, resolveDrawn} from './drawn-links';
@@ -28,13 +29,7 @@ export default function DrawnBuildings() {
   const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', drawnShort(r.id)); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
-      {!chosen && <header className="mb-6 rounded-3xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-6 md:p-8">
-        <p className="text-[11px] uppercase tracking-[0.3em] text-[#eacc88]">Lemuria Worlds · Black Mountain Ranch proposal</p>
-        <h1 className="mt-2 font-serif text-3xl md:text-5xl">Drawn buildings</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">These buildings come straight from the project's architectural drawings: every wall, door, window, roof and piece of furniture is where the drawings put it. Choose one and walk in.</p>
-        <p className="mt-3 max-w-3xl text-xs leading-relaxed text-[#eacc88]">Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.</p>
-        <nav aria-label="Other places" className="mt-4 flex flex-wrap gap-2"><Link className={link} to="/worlds/village">Lemuria Village</Link><Link className={link} to="/worlds/estates">Founding estates</Link><Link className={link} to="/worlds/residences">Founders Collection</Link><Link className={link} to="/worlds/black-mountain">Black Mountain</Link></nav>
-      </header>}
+      {!chosen && <Intro where="Black Mountain Ranch proposal" note="Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.">These buildings come straight from the project's architectural drawings: every wall, door, window, roof and piece of furniture is where the drawings put it. Choose one and walk in.</Intro>}
       {failed && <div role="alert" data-testid="drawn-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The buildings did not load. Check your connection and try again.</span>
         <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-11 rounded-xl bg-[#d8b36a] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Try again</button></div>}
       {!items && !failed && <p role="status" className="text-sm text-[#b7c9c3]">Loading the buildings…</p>}
@@ -44,6 +39,7 @@ export default function DrawnBuildings() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.filter((r) => areaOf(r.id) === a).map((r, i) => <Card key={r.id} r={r} n={i + 1} cfg={DRAWN} onOpen={() => open(r)}/>)}</div></section>)}
       {data && !chosen && <section aria-label="Not walkable yet" className="rounded-2xl border border-white/15 p-4 text-sm text-[#d9d1bf]"><h2 className="font-serif text-lg text-[#f3ead6]">Drawn, not walkable yet</h2>
         <ul className="mt-2 space-y-1">{data.notCovered.map((n) => <li key={n.id}>{n.name}: {n.reason}</li>)}</ul></section>}
+      <Nearby links={[['/worlds/village','Lemuria Village'],['/worlds/estates','Founding estates'],['/worlds/residences','Founders Collection'],['/worlds/black-mountain','Black Mountain']]}/>
     </div>
   </main>;
 }

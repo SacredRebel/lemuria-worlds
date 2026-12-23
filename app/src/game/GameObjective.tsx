@@ -15,7 +15,7 @@ export function GameObjective({campaign,context,position,portals,shared,connecte
  const action=goal.href?<Link className={compact?'mt-1 inline-block rounded-lg bg-[#e3c689] px-2 py-1 text-xs font-semibold text-[#153b35]':'text-sm underline'} to={goal.href}>{linkLabel(goal.href)}</Link>
   :goal.kind==='social'||goal.kind==='contribution'?<button type="button" className={compact?'mt-1 rounded-lg bg-[#e3c689] px-2 py-1 text-xs font-semibold text-[#153b35]':'text-sm underline'} onClick={()=>onAction?.(goal.kind as 'social'|'contribution')}>{goal.kind==='social'?'Open Meet':'Open real contribution board'}</button>:null;
  if(compact)return <section aria-label="Current journey objective" className="world-hud-quest rounded-xl border border-[#d8c392]/60 bg-[#102d28]/95 px-3 py-2 text-left text-sm text-white shadow-lg">
-  <p className="text-[10px] uppercase tracking-wider text-[#e3c689]">{goal.kind==='complete'?goal.chapterTitle:'Chapter '+goal.chapter+'/'+JOURNEY_CHAPTERS+' · '+goal.chapterTitle}</p>
+  <p className="text-[12px] uppercase tracking-wider text-[#e3c689]">{goal.kind==='complete'?goal.chapterTitle:'Chapter '+goal.chapter+'/'+JOURNEY_CHAPTERS+' · '+goal.chapterTitle}</p>
   <p className="font-semibold leading-snug" data-testid="quest-title">{goal.title}</p>
   {direction&&<p className="text-xs text-[#c9dfd1]">{direction}</p>}
   <progress aria-label="Chapter progress" className="mt-1 block h-1.5 w-full accent-emerald-400" max={goal.total} value={goal.progress}/>

@@ -15,7 +15,7 @@ const extra:Place[]=[
  {id:'sanctuary',path:'/sanctuary',label:'Sanctuary',Icon:Trees,size:'full'},
  {id:'living-earth',path:'/worlds/living-earth',label:'Living Earth',Icon:Sprout,size:'full',ownWorld:true},
  {id:'skysea',path:'/worlds/skysea',label:'Skysea',Icon:Waves,size:'full',ownWorld:true},
- {id:'gallery',path:'/worlds',label:'World gallery',Icon:Globe2,size:'wide',ownWorld:true},
+ {id:'gallery',path:'/worlds',label:'Seven Worlds',Icon:Globe2,size:'wide',ownWorld:true},
  {id:'future-earth',path:'/worlds/future-earth',label:'Future Earth',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'black-mountain',path:'/worlds/black-mountain',label:'Black Mountain',Icon:Mountain,size:'wide',ownWorld:true},
  {id:'residences',path:'/worlds/residences',label:'Founders Collection',Icon:Building2,size:'wide',ownWorld:true},
@@ -25,7 +25,7 @@ const extra:Place[]=[
  {id:'resort',path:'/worlds/resort',label:'Resort and healing center',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
- {id:'avatar',path:'/avatar',label:'My look',Icon:Sparkles,size:'wide',ownWorld:true},
+ {id:'avatar',path:'/avatar',label:'Your character',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
  {id:'buildings',path:'/portal/buildings',label:'Buildings',Icon:Building2,size:'wide',about:'Everything drawn or modelled for Lemuria. Designs for a proposal: none is built or approved for construction.'},
  {id:'you',path:'/portal/you',label:'You',Icon:UserRound,size:'side'},
@@ -50,9 +50,9 @@ export const BAR:Menu[]=[
   {id:'buildings',label:'Buildings',pages:['buildings','residences','village','estates','resort','drawn','sacred','library']},
  ]},
  {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
- {id:'community',label:'Community',Icon:Users,tabs:each('community','communities','members','steward','onboarding')},
+ {id:'community',label:'Community',Icon:Users,tabs:[{id:'community',label:'Community',pages:['community','communities']},...each('members','steward','onboarding')]},
  {id:'learn',label:'Learn',Icon:GraduationCap,tabs:each('academy','activities','regenerate')},
- {id:'build',label:'Build',Icon:Box,tabs:each('create','builder','build-future-earth')},
+ {id:'build',label:'Build',Icon:Box,tabs:[{id:'create',label:'Create',pages:['create']},{id:'builder',label:'Builder',pages:['builder']},{id:'build-future-earth',label:'Future Earth',pages:['build-future-earth']}]},
 ];
 /** Behind the character badge, top left. One tab, so no tab row: the first page lists the rest. */
 export const YOU:Menu={id:'you',label:'You',Icon:UserRound,tabs:[{id:'you',label:'You',pages:['you','avatar','wallet','settings','account','ar-vr','about']}]};

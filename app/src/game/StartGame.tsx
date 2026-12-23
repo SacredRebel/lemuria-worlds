@@ -1,13 +1,12 @@
 // L61-07 / lane 4: the Start Game step of the arrival screen. One main button, one line under it, and the six
 // destinations folded under "Choose another place". The Sanctuary starts inside the portal through the arrival
-// screen's own entry (character save included); Black Mountain opens the real 3D map on its own site (a full
-// navigation); the rest are existing routes. Practice only; no wallet, purchase or reward.
+// screen's own entry (character save included); Black Mountain opens the live 3D map inside the
+// game; the rest are existing routes. Practice only; no wallet, purchase or reward.
 import {useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {Play} from 'lucide-react';
 import {Button} from '../shared/ui/button';
 import {DESTINATIONS,ago,destination,readStart,resumeLine,suggestedDestination,writeStart,type DestinationId} from './start-game';
-import {TWIN_MAP_URL} from './twin-transition';
 import type {Campaign} from './sanctuary-campaign';
 import type {JourneyContext} from './game-start';
 import {accountSaveLine,useAccountSave,useStartGuard} from '../plugs/account-save';
@@ -21,10 +20,10 @@ export function StartGame({scope,campaign,context,hasJourney,hasCharacter,disabl
  function start(){
   try{writeStart(localStorage,scope,choice)}catch{/* the start record is an optional device note */}
   if(choice==='sanctuary')onSanctuary();
-  else if(choice==='black-mountain')window.location.assign(TWIN_MAP_URL);// another site: a full navigation, not the router
+  else if(choice==='black-mountain')navigate('/portal/map');// the live map, inside the game
   else navigate(chosen.href);
  }
- const target=choice==='black-mountain'?'Opens the 3D map of Black Mountain on its own site. ':'';
+ const target=choice==='black-mountain'?'Opens the 3D map of Black Mountain. ':'';
  return <section aria-labelledby="start-game" className="start-game rounded-xl border bg-[#102d28] p-3 text-[#f7f0df] sm:p-4 space-y-2" data-start-game={choice}>
   <div className="flex flex-wrap items-baseline justify-between gap-x-2"><h3 id="start-game" className="text-lg font-semibold">Start Game</h3>
    <p role="status" aria-label="Save status" className="text-xs text-[#c9dfd1]">{last?'Last played '+destination(last.destination).title+' · '+ago(last.at):hasJourney?'Saved progress found on this device':'New game · progress saves on this device'}</p></div>

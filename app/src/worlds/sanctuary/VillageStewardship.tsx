@@ -1,3 +1,4 @@
+import {Away} from '../../theme/kit';
 import { useEffect, useState } from 'react';
 import { playgroundHome } from '../../plugs/missions';
 import { Button } from '../../shared/ui/button';
@@ -64,7 +65,7 @@ export function VillageStewardship({ completed, advance, destination, position, 
         <div className="mt-3 space-y-3">
           <p className="text-sm font-medium" role="status">Your orchard sapling has been planted and watered.</p>
           <p className="text-sm text-muted-foreground">Village practice is complete. Browse soil restoration missions to find a real-world contribution. A steward must verify mission evidence before XP is awarded.</p>
-          <Button asChild variant="outline"><a href={playgroundHome + '/missions?category=soil'}>Browse soil restoration missions</a></Button>
+          <Button asChild variant="outline"><Away href={playgroundHome + '/missions?category=soil'}>Browse soil restoration missions</Away></Button>
         </div>
       )}
     </section>

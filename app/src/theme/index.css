@@ -189,7 +189,7 @@
 @media(max-width:700px){
 .world-hud-header{padding:8px 12px;gap:4px}
 .world-hud-header h2{font-size:0.95rem}
-.world-hud-header p:first-child{font-size:10px}
+.world-hud-header p:first-child{font-size:12px}
 .world-hud-header button,.world-hud-header a{padding-inline:8px;font-size:12px}
 .world-hud-nav{top:84px}
 .world-hud-session{top:154px}

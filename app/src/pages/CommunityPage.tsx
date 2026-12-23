@@ -4,6 +4,7 @@ import {Link} from 'react-router-dom';
 import {AccountLinks} from '../game/PlaygroundPanel';
 import {CalendarDays, Compass, IdCard, ShieldCheck, Sparkles, Users} from 'lucide-react';
 import type {ReactNode} from 'react';
+import {Row} from '../theme/kit';
 import {PageHeader} from '../theme/PageHeader';
 import {Button} from '../shared/ui/button';
 import {useIdentity} from '../plugs/identity';
@@ -33,8 +34,7 @@ export default function CommunityPage() {
   return <main className="min-h-screen bg-background"><PageHeader/>
     <div className="mx-auto max-w-3xl space-y-4 px-4 pb-24 pt-24">
       <header className="space-y-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">Lemuria Life · {lemuriaCard.status === 'concept' ? 'concept community' : lemuriaCard.status}</p>
-        <h1 className="text-3xl font-bold">Lemuria community</h1>
+        <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Lemuria Life · {lemuriaCard.status === 'concept' ? 'concept community' : lemuriaCard.status}</p>
         <p className="text-sm">Your Playground account, Lemuria membership, linked missions and verified progress. Solo exploration never needs any of this.</p>
       </header>
 
@@ -91,6 +91,7 @@ export default function CommunityPage() {
       <Section title="Events" icon={<CalendarDays className="h-5 w-5"/>}>
         <PublishedEvents/>
       </Section>
+      <ul className="lm-rows"><li><Row to="/portal/communities" title="Communities and inbox" text="Other communities, and your messages" Icon={Users}/></li></ul>
     </div>
   </main>;
 }

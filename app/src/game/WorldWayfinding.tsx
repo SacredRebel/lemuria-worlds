@@ -18,11 +18,11 @@ export function CompassTape({position,target,label,heading=0}:{position:P;target
  // The middle of the tape is where the camera looks (north when it does not turn).
  const at=(d:number)=>(((d-heading+180)%360+360)%360)/360*100;
  return <div className="mt-1" data-testid="compass" data-bearing={deg===null?'':Math.round(deg)}>
-  <div role="img" aria-label={deg===null?'Compass: you are at the objective':'Compass: objective '+cardinal(deg)+', '+dist.toFixed(1)+' units'} className="relative h-5 overflow-hidden rounded border border-white/25 bg-black/25 text-[10px] leading-5">
+  <div role="img" aria-label={deg===null?'Compass: you are at the objective':'Compass: objective '+cardinal(deg)+', '+dist.toFixed(1)+' units'} className="relative h-5 overflow-hidden rounded border border-white/25 bg-black/25 text-[12px] leading-5">
    {([['S',at(180)],['W',at(270)],['N',at(0)],['E',at(90)],...(heading===0?[['S',100]] as const:[])] as const).map(([c,l],i)=><span key={i} aria-hidden="true" className={'absolute -translate-x-1/2 '+(c==='N'?'font-bold text-[#e3c689]':'text-[#c9dfd1]')} style={{left:l+'%'}}>{c}</span>)}
    {deg!==null&&<span aria-hidden="true" className="absolute top-0 h-full w-1.5 -translate-x-1/2 rounded bg-[#8dd8cc]" style={{left:at(deg)+'%'}}/>}
   </div>
-  {deg!==null&&<p className="hidden text-[11px] text-[#c9dfd1] sm:block">{label?label+' · ':''}{cardinal(deg)} · {dist.toFixed(1)} units</p>}
+  {deg!==null&&<p className="hidden text-[12px] text-[#c9dfd1] sm:block">{label?label+' · ':''}{cardinal(deg)} · {dist.toFixed(1)} units</p>}
  </div>;
 }
 
@@ -39,7 +39,7 @@ export function WorldWayfinding({heading,position,target,targetLabel,portals,cam
  const steps=firstSteps({signedIn,hasSelf,started:true,campaign,saved});const me=toMap(position);
  return <>
   <CompassTape heading={heading} position={position} target={target} label={targetLabel}/>
-  <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
+  <div className="mt-1 flex items-center justify-between gap-2 text-[12px]">
    <span role="status" aria-label="Save status" data-testid="save-status" data-saved={saved?'yes':'no'} className={saved?'text-[#8dd8cc]':'text-[#ffb4a2]'}>{saved?'✓ Saved':'Not saved'}<span className="sr-only sm:not-sr-only">{saved?(account.state==='saved'?' to your account':' on this device'):' · storage unavailable'}</span></span>
    <button ref={opener} type="button" aria-label="Map (M)" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)} className="flex items-center gap-1 rounded-lg border border-white/30 px-2 py-1"><MapIcon className="h-3 w-3"/>Map<span aria-hidden="true" className="hidden sm:inline"> · M</span></button>
   </div>
@@ -70,5 +70,5 @@ export function WorldWayfinding({heading,position,target,targetLabel,portals,cam
 const pos=(m:{left:number;top:number})=>({left:m.left+'%',top:m.top+'%'});
 function Marker({at,className,label,quiet}:{at:{left:number;top:number};className:string;label:string;quiet?:boolean}){
  // Gates are labelled; plots and the objective are told apart by the legend, so labels never overlap.
- return <span className="absolute -translate-x-1/2 -translate-y-1/2" style={pos(at)} title={label}><span aria-hidden="true" className={'block '+className}/>{!quiet&&<span className="absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap text-[10px] text-[#f1ead7]">{label}</span>}</span>;
+ return <span className="absolute -translate-x-1/2 -translate-y-1/2" style={pos(at)} title={label}><span aria-hidden="true" className={'block '+className}/>{!quiet&&<span className="absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap text-[12px] text-[#f1ead7]">{label}</span>}</span>;
 }

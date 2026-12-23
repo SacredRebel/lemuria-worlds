@@ -48,7 +48,7 @@
 .earth-file{position:relative;min-height:40px;margin:0!important;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#ffffff14;cursor:pointer}.earth-file input{position:absolute;inset:0;opacity:0;cursor:pointer}.earth-file:focus-within{outline:3px solid var(--gold)}
 .earth-map{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:10px}.earth-map canvas{display:block;width:100%;height:100%}.earth-map b{position:absolute;top:4px;left:50%;text-shadow:0 1px 3px #000}
 .earth-pin{position:absolute;transform:translate(-50%,-50%)}.earth-pin i{display:block;width:9px;height:9px;border:1.5px solid #17302b;border-radius:50%;background:#e8e0c8}.earth-pin[data-kind=found] i{background:#7fe0cd}.earth-pin[data-kind=place] i{border-radius:2px;background:#fff}.earth-pin[data-kind=goal] i{width:15px;height:15px;background:var(--gold)}.earth-pin[data-kind=you]{z-index:2}.earth-pin[data-kind=you] i{width:15px;height:18px;border:0;border-radius:0;background:#fff;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);filter:drop-shadow(0 0 2px #000)}
-.earth-sign,.earth-peer{width:max-content;max-width:210px;padding:5px 10px;border-radius:8px;color:#f7f2e4;background:#0e2623d9;text-align:center;font-size:13px;pointer-events:none}.earth-sign span{display:block;font-size:11px;opacity:.85}
+.earth-sign,.earth-peer{width:max-content;max-width:210px;padding:5px 10px;border-radius:8px;color:#f7f2e4;background:#0e2623d9;text-align:center;font-size:13px;pointer-events:none}.earth-sign span{display:block;font-size:12px;opacity:.85}
 /* The library wraps each floating sign in two boxes of its own; they must let a drag through to the view as the sign does. */
 div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)){pointer-events:none}
 
@@ -56,7 +56,7 @@ div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)
 @media (min-width:641px) and (max-width:1060px){.earth-top{left:274px;width:calc(100% - 350px);transform:none}.earth-status{flex-direction:column;gap:0}}
 @media (max-width:640px){
  .earth-start{inset:auto 0 0;width:100%;max-height:88%;padding:16px;transform:none;border-radius:18px 18px 0 0}.earth-start>h2{font-size:1.6em}
- .earth-top{left:12px;width:calc(100% - 78px);transform:none}.earth-status{flex-direction:column;gap:0;font-size:11px}
+ .earth-top{left:12px;width:calc(100% - 78px);transform:none}.earth-status{flex-direction:column;gap:0;font-size:12px}
  .earth-quest{top:80px;width:190px;padding:7px 10px;font-size:13px}.earth-guide{top:auto;bottom:206px;left:12px;width:min(270px,calc(100% - 80px));font-size:13px}
  .earth-side{gap:4px}.earth-side button{width:42px;height:42px}.earth-bottom{bottom:142px;min-width:0}.earth:not(:has(.earth-touch)) .earth-bottom{bottom:12px}
  .earth:has(.earth-tools) .earth-guide{display:none}.earth-tools{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none}.earth-tools>*{flex:none}.earth-toast{top:272px}
@@ -66,7 +66,7 @@ div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)
 /* The dance wheel (kit walker): four dances round the middle of the view. */
 .earth-dances{position:absolute;z-index:6;left:50%;top:50%;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;background:var(--glass);backdrop-filter:blur(10px)}
 .earth-dances button{position:absolute;left:50%;top:50%;width:96px;height:48px;margin:-24px 0 0 -48px;display:flex;gap:6px;align-items:center;justify-content:center;border-radius:24px;transform:rotate(calc(var(--i) * 360deg / var(--n) - 90deg)) translateX(82px) rotate(calc(var(--i) * -360deg / var(--n) + 90deg))}
-.earth-dances kbd{font-size:11px;opacity:.75}
+.earth-dances kbd{font-size:12px;opacity:.75}
 .earth-dances .earth-dances-close{width:40px;height:40px;margin:-20px 0 0 -20px;transform:none;border-radius:50%}
 @media (prefers-reduced-motion:no-preference){.earth-dances{animation:earth-dances-in .16s ease-out}}
 @keyframes earth-dances-in{from{opacity:0;scale:.92}}
