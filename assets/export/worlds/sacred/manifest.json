@@ -1240,6 +1240,956 @@
       "doors": 1,
       "rooms": 1,
       "stairs": 0
+    },
+    {
+      "id": "l63-sg-02-pentagram-court-house",
+      "concept": "l63-sg-02-pentagram-court-house",
+      "name": "Pentagram Court House",
+      "lod": 0,
+      "file": "l63-sg-02-pentagram-court-house.glb",
+      "triangles": 3158,
+      "drawCalls": 11,
+      "bytes": 544604,
+      "colliders": 572,
+      "doors": 8,
+      "rooms": 11,
+      "stairs": 0,
+      "idea": "A family home of five wings around an open pentagonal court, with five garden points that draw a star.",
+      "l63": "L63-SG-02",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Entry and family room",
+        "Pentagonal court",
+        "Garden point",
+        "Kitchen and dining",
+        "Garden point 2",
+        "Primary suite",
+        "Garden point 3",
+        "Children's rooms",
+        "Garden point 4",
+        "Living room",
+        "Garden point 5"
+      ],
+      "floors": 1,
+      "doorways": 8,
+      "stair": null,
+      "simplified": [],
+      "footprint": {
+        "width": 24.9,
+        "depth": 23.68,
+        "height": 3.67
+      }
+    },
+    {
+      "id": "l63-sg-02-pentagram-court-house-lod1",
+      "concept": "l63-sg-02-pentagram-court-house",
+      "name": "Pentagram Court House",
+      "lod": 1,
+      "file": "l63-sg-02-pentagram-court-house-lod1.glb",
+      "triangles": 844,
+      "drawCalls": 2,
+      "bytes": 149708,
+      "colliders": 426,
+      "doors": 4,
+      "rooms": 11,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-03-honeycomb-court-house",
+      "concept": "l63-sg-03-honeycomb-court-house",
+      "name": "Honeycomb Court House",
+      "lod": 0,
+      "file": "l63-sg-03-honeycomb-court-house.glb",
+      "triangles": 3724,
+      "drawCalls": 11,
+      "bytes": 592540,
+      "colliders": 418,
+      "doors": 10,
+      "rooms": 7,
+      "stairs": 0,
+      "idea": "Six hexagonal rooms around a hexagonal court: you walk from room to room without a corridor.",
+      "l63": "L63-SG-03",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        },
+        {
+          "key": "water",
+          "name": "Still water",
+          "hex": "#387c81"
+        }
+      ],
+      "roomNames": [
+        "Living hall",
+        "Hexagonal court",
+        "Kitchen and dining",
+        "Primary bedroom",
+        "Bedroom 2",
+        "Bedroom 3 and bath",
+        "Studio and bedroom 4"
+      ],
+      "floors": 1,
+      "doorways": 10,
+      "stair": null,
+      "simplified": [
+        "The front door is on the living hall's outer wall; L63's rule had put it on the courtyard wall, on top of the court door"
+      ],
+      "footprint": {
+        "width": 21,
+        "depth": 21.82,
+        "height": 6.7
+      }
+    },
+    {
+      "id": "l63-sg-03-honeycomb-court-house-lod1",
+      "concept": "l63-sg-03-honeycomb-court-house",
+      "name": "Honeycomb Court House",
+      "lod": 1,
+      "file": "l63-sg-03-honeycomb-court-house-lod1.glb",
+      "triangles": 1776,
+      "drawCalls": 2,
+      "bytes": 245464,
+      "colliders": 350,
+      "doors": 4,
+      "rooms": 7,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-04-golden-spiral-house",
+      "concept": "l63-sg-04-golden-spiral-house",
+      "name": "Golden Spiral House",
+      "lod": 0,
+      "file": "l63-sg-04-golden-spiral-house.glb",
+      "triangles": 1692,
+      "drawCalls": 9,
+      "bytes": 258240,
+      "colliders": 24,
+      "doors": 5,
+      "rooms": 5,
+      "stairs": 0,
+      "idea": "A retreat for two that grows square by square along a golden spiral, up to a tall great room.",
+      "l63": "L63-SG-04",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Entry",
+        "WC",
+        "Bath",
+        "Bedroom suite",
+        "Great room"
+      ],
+      "floors": 1,
+      "doorways": 5,
+      "stair": null,
+      "simplified": [
+        "The WC is 1.5 m square as drawn, too small to show a fixture and still let a body in, so it is empty",
+        "The planted lightwell has no door in the drawing, so it can be seen but not entered"
+      ],
+      "footprint": {
+        "width": 19.5,
+        "depth": 12,
+        "height": 6.54
+      }
+    },
+    {
+      "id": "l63-sg-04-golden-spiral-house-lod1",
+      "concept": "l63-sg-04-golden-spiral-house",
+      "name": "Golden Spiral House",
+      "lod": 1,
+      "file": "l63-sg-04-golden-spiral-house-lod1.glb",
+      "triangles": 765,
+      "drawCalls": 2,
+      "bytes": 97056,
+      "colliders": 16,
+      "doors": 1,
+      "rooms": 5,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-06-sun-wheel-house",
+      "concept": "l63-sg-06-sun-wheel-house",
+      "name": "Sun Wheel House",
+      "lod": 0,
+      "file": "l63-sg-06-sun-wheel-house.glb",
+      "triangles": 4158,
+      "drawCalls": 11,
+      "bytes": 674480,
+      "colliders": 569,
+      "doors": 10,
+      "rooms": 13,
+      "stairs": 0,
+      "idea": "A twelve-sided home around a domed atrium. The front door is inside the entry porch.",
+      "l63": "L63-SG-06",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Entry",
+        "Domed atrium",
+        "Kitchen",
+        "Pantry and laundry",
+        "Dining",
+        "Terrace",
+        "Primary bedroom",
+        "Primary bath",
+        "Bedroom 2",
+        "Bedroom 3",
+        "Terrace 2",
+        "Bedroom 4 and bath",
+        "Terrace 3"
+      ],
+      "floors": 1,
+      "doorways": 10,
+      "stair": null,
+      "simplified": [
+        "The dome is closed at the top: its small round opening is not modelled"
+      ],
+      "footprint": {
+        "width": 18.55,
+        "depth": 18.55,
+        "height": 7.3
+      }
+    },
+    {
+      "id": "l63-sg-06-sun-wheel-house-lod1",
+      "concept": "l63-sg-06-sun-wheel-house",
+      "name": "Sun Wheel House",
+      "lod": 1,
+      "file": "l63-sg-06-sun-wheel-house-lod1.glb",
+      "triangles": 2262,
+      "drawCalls": 2,
+      "bytes": 310320,
+      "colliders": 397,
+      "doors": 8,
+      "rooms": 13,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-07-ad-quadratum-house",
+      "concept": "l63-sg-07-ad-quadratum-house",
+      "name": "Ad Quadratum House",
+      "lod": 0,
+      "file": "l63-sg-07-ad-quadratum-house.glb",
+      "triangles": 3054,
+      "drawCalls": 9,
+      "bytes": 488860,
+      "colliders": 242,
+      "doors": 6,
+      "rooms": 5,
+      "stairs": 0,
+      "idea": "A square home with a tall diamond hall in the middle and a room in each corner.",
+      "l63": "L63-SG-07",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Entry and study",
+        "Diamond hall",
+        "Bedroom 1 and bath",
+        "Bedroom 2 and bath",
+        "Kitchen and dining"
+      ],
+      "floors": 1,
+      "doorways": 6,
+      "stair": null,
+      "simplified": [],
+      "footprint": {
+        "width": 18,
+        "depth": 18,
+        "height": 8.9
+      }
+    },
+    {
+      "id": "l63-sg-07-ad-quadratum-house-lod1",
+      "concept": "l63-sg-07-ad-quadratum-house",
+      "name": "Ad Quadratum House",
+      "lod": 1,
+      "file": "l63-sg-07-ad-quadratum-house-lod1.glb",
+      "triangles": 1358,
+      "drawCalls": 2,
+      "bytes": 184808,
+      "colliders": 242,
+      "doors": 6,
+      "rooms": 5,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-08-sunflower-pavilions",
+      "concept": "l63-sg-08-sunflower-pavilions",
+      "name": "Sunflower Pavilions",
+      "lod": 0,
+      "file": "l63-sg-08-sunflower-pavilions.glb",
+      "triangles": 5618,
+      "drawCalls": 8,
+      "bytes": 862988,
+      "colliders": 386,
+      "doors": 7,
+      "rooms": 7,
+      "stairs": 0,
+      "idea": "One household in seven small round-cornered pavilions, placed like the seeds of a sunflower.",
+      "l63": "L63-SG-08",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Living",
+        "Kitchen",
+        "Sleeping 1",
+        "Bath house",
+        "Sleeping 2",
+        "Sleeping 3",
+        "Studio"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "simplified": [
+        "The studio door moved 0.4 m along its own wall: as drawn it touches the corner of the next wall",
+        "The covered walks between the pavilions are described in L63 but not drawn, so they are not built"
+      ],
+      "footprint": {
+        "width": 26.1,
+        "depth": 31.12,
+        "height": 5.21
+      }
+    },
+    {
+      "id": "l63-sg-08-sunflower-pavilions-lod1",
+      "concept": "l63-sg-08-sunflower-pavilions",
+      "name": "Sunflower Pavilions",
+      "lod": 1,
+      "file": "l63-sg-08-sunflower-pavilions-lod1.glb",
+      "triangles": 3488,
+      "drawCalls": 2,
+      "bytes": 454972,
+      "colliders": 386,
+      "doors": 7,
+      "rooms": 7,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-09-ring-house",
+      "concept": "l63-sg-09-ring-house",
+      "name": "Ring House",
+      "lod": 0,
+      "file": "l63-sg-09-ring-house.glb",
+      "triangles": 3830,
+      "drawCalls": 10,
+      "bytes": 639756,
+      "colliders": 689,
+      "doors": 20,
+      "rooms": 17,
+      "stairs": 0,
+      "idea": "A single-storey family home that wraps around a round garden with an oak.",
+      "l63": "L63-SG-09",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Entry",
+        "Round garden court",
+        "Entry 2",
+        "Kitchen",
+        "Kitchen 2",
+        "Living",
+        "Living 2",
+        "Living 3",
+        "Bedroom 1",
+        "Bedroom 1 2",
+        "Bath",
+        "Bedroom 2",
+        "Bedroom 2 2",
+        "Bedroom 3",
+        "Bedroom 3 2",
+        "Utility",
+        "Terrace"
+      ],
+      "floors": 1,
+      "doorways": 20,
+      "stair": null,
+      "simplified": [],
+      "footprint": {
+        "width": 22.22,
+        "depth": 22.22,
+        "height": 3.42
+      }
+    },
+    {
+      "id": "l63-sg-09-ring-house-lod1",
+      "concept": "l63-sg-09-ring-house",
+      "name": "Ring House",
+      "lod": 1,
+      "file": "l63-sg-09-ring-house-lod1.glb",
+      "triangles": 1828,
+      "drawCalls": 2,
+      "bytes": 264684,
+      "colliders": 465,
+      "doors": 6,
+      "rooms": 17,
+      "stairs": 0
+    },
+    {
+      "id": "l63-sg-10-pentagonal-tower-house",
+      "concept": "l63-sg-10-pentagonal-tower-house",
+      "name": "Pentagonal Tower House",
+      "lod": 0,
+      "file": "l63-sg-10-pentagonal-tower-house.glb",
+      "triangles": 3937,
+      "drawCalls": 10,
+      "bytes": 625940,
+      "colliders": 474,
+      "doors": 8,
+      "rooms": 7,
+      "stairs": 1,
+      "idea": "A five-sided stone tower with a study at the top of the stair, and a ring of rooms around its foot.",
+      "l63": "L63-SG-10",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Living room",
+        "Tower hall and stair",
+        "Kitchen and dining",
+        "Primary bedroom",
+        "Bath and laundry",
+        "Bedroom 2",
+        "Tower study"
+      ],
+      "floors": 2,
+      "doorways": 8,
+      "stair": "20 risers of 180 mm",
+      "simplified": [
+        "The door between the primary bedroom and the bath moved about 0.5 m along its own wall: in the middle it opens against a sharp corner",
+        "L63 names no front door; the south glass door of the living room is used",
+        "The stair is as drawn: 20 risers of 180 mm on a 175 mm going, which is steep"
+      ],
+      "footprint": {
+        "width": 16.11,
+        "depth": 14.94,
+        "height": 10.8
+      }
+    },
+    {
+      "id": "l63-sg-10-pentagonal-tower-house-lod1",
+      "concept": "l63-sg-10-pentagonal-tower-house",
+      "name": "Pentagonal Tower House",
+      "lod": 1,
+      "file": "l63-sg-10-pentagonal-tower-house-lod1.glb",
+      "triangles": 968,
+      "drawCalls": 2,
+      "bytes": 147488,
+      "colliders": 322,
+      "doors": 2,
+      "rooms": 7,
+      "stairs": 1
+    },
+    {
+      "id": "l63-sg-11-isometric-hex-house",
+      "concept": "l63-sg-11-isometric-hex-house",
+      "name": "Isometric Hex House",
+      "lod": 0,
+      "file": "l63-sg-11-isometric-hex-house.glb",
+      "triangles": 1384,
+      "drawCalls": 8,
+      "bytes": 234232,
+      "colliders": 230,
+      "doors": 7,
+      "rooms": 7,
+      "stairs": 0,
+      "idea": "A compact two-bedroom home set out entirely from equal triangles.",
+      "l63": "L63-SG-11",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Entry and coats",
+        "Living and kitchen",
+        "Pantry and laundry",
+        "Bedroom 1",
+        "Bath",
+        "Bedroom 2",
+        "Garden room"
+      ],
+      "floors": 1,
+      "doorways": 7,
+      "stair": null,
+      "simplified": [],
+      "footprint": {
+        "width": 12,
+        "depth": 10.39,
+        "height": 5.1
+      }
+    },
+    {
+      "id": "l63-sg-11-isometric-hex-house-lod1",
+      "concept": "l63-sg-11-isometric-hex-house",
+      "name": "Isometric Hex House",
+      "lod": 1,
+      "file": "l63-sg-11-isometric-hex-house-lod1.glb",
+      "triangles": 490,
+      "drawCalls": 2,
+      "bytes": 74188,
+      "colliders": 127,
+      "doors": 1,
+      "rooms": 7,
+      "stairs": 0
     }
   ]
 }
