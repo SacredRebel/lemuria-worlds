@@ -5,7 +5,6 @@ import {paths} from '../../avatar-pack/higher-self';
 import {usePortrait} from '../../avatar-pack/portrait';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import {useIdentity} from '../../plugs/identity';
-import {playgroundHome} from '../../plugs/missions';
 import {playgroundOrigin} from '../../plugs/playground-auth';
 import {Row} from '../../theme/kit';
 import {place,YOU} from './places';
@@ -33,7 +32,7 @@ export function You(){
   <ul className="lm-rows" aria-label="Your pages">{YOU.tabs[0].pages.slice(1).map(id=>{const p=place(id);return <li key={id}><Row to={p.path} title={p.label} text={LINES[id]} Icon={p.Icon}/></li>})}</ul>
   <ul className="lm-rows" aria-label="Your progress">
    <li><Row to={session?'/portal/journey':'/sign-in?next=/portal'} title="Verified progress" text={session?'On Playground':'Sign in to see it'} Icon={TrendingUp}/></li>
-   <li><Row href={playgroundHome+'/my-missions'} title="My missions" text="On Playground" Icon={Leaf}/></li>
+   <li><Row to="/portal/missions#yours" title="My missions" text="Today's step, practice and verified" Icon={Leaf}/></li>
    <li><Row to="/regenerate" title="Impact" text="The regeneration bridge" Icon={Globe2}/></li>
    {playgroundOrigin&&<li><a className="lm-row" href={playgroundOrigin} target={framed?'_blank':undefined} rel="noopener noreferrer"><ArrowLeft aria-hidden="true"/><span>Back to Playground</span></a></li>}
   </ul>

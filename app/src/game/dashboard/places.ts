@@ -28,7 +28,7 @@ const extra:Place[]=[
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'Your character',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
- {id:'buildings',path:'/portal/buildings',label:'Buildings',Icon:Building2,size:'wide',about:'Everything drawn or modelled for Lemuria. Designs for a proposal: none is built or approved for construction.'},
+ {id:'buildings',path:'/portal/buildings',label:'Places',Icon:Building2,size:'wide'},
  {id:'you',path:'/portal/you',label:'You',Icon:UserRound,size:'side'},
 ];
 const wide=['about','world','worlds'],full=['map'];
@@ -48,7 +48,7 @@ export const BAR:Menu[]=[
  {id:'map',label:'Map',Icon:MapIcon,tabs:[
   {id:'land',label:'Land',pages:['map','land','black-mountain']},
   {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','world']},
-  {id:'buildings',label:'Buildings',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
+  {id:'buildings',label:'Places',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
  ]},
  {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
  {id:'community',label:'Community',Icon:Users,tabs:[{id:'community',label:'Community',pages:['community','communities']},...each('members','steward','onboarding')]},
@@ -79,10 +79,17 @@ export const CARDS:Record<string,{text:string;chip:string}>={
  library:{text:'Every building with a 3D model, the full register behind it, and the communities.',chip:'Everything'},
 };
 
-const ON_PLAYGROUND:Place={id:'playground',path:'',label:'On Playground',Icon:Info,size:'side'};
-/** Home is null. An address this site does not have opens the panel that points to Playground. */
+/** Playground's own addresses that the game answers itself: each opens the panel that holds the same thing here, and
+ * that panel links on to Playground's full page. Anchors are opened inside the panel. */
+export const FORWARD:Record<string,string>={
+ '/missions':'/portal/missions','/today':'/portal/missions','/my-missions':'/portal/missions#yours','/challenges':'/portal/challenges',
+ '/progress':'/portal/journey','/wallet':'/portal/wallet','/settings':'/portal/settings','/connect':'/portal/communities','/community-design':'/portal/create','/dashboard':'/',
+};
+const ON_PLAYGROUND:Place={id:'playground',path:'',label:'Not found',Icon:Info,size:'side'};
+/** Home is null. An address this site does not have opens a small "Not found" panel with the way home. */
 export function placeFor(pathname:string):Place|null{
- const path=pathname.replace(/\/+$/,'')||'/';
+ let path=pathname.replace(/\/+$/,'')||'/';
+ if(FORWARD[path])path=FORWARD[path].replace(/#.*/,'');
  if(path==='/'||path==='/portal')return null;
  if(path==='/world-builder')return place('builder');
  if(path.startsWith('/worlds/residences/'))return place('residences');
