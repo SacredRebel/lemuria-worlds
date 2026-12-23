@@ -96,7 +96,7 @@ try {
   });
   await step('Living Earth: an account out of reach is said plainly before a start that would replace its place', async () => {
     down = true; const d = await device('out of reach', A, {width: 390, height: 844}, true, '/worlds/living-earth');
-    await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.getByText('that becomes your saved place').waitFor();
+    await d.page.getByRole('button', {name: 'Start at the village anyway', exact: true}).waitFor({timeout: 90000 * patience}); await d.page.getByText('that becomes your saved place').waitFor({timeout: 30000 * patience});
     assert.ok(!(await d.page.evaluate(() => window.__offered)).includes('Start Game'), 'the plain start button never opened');
     // The account comes back while the card is open: the saved game must arrive without a reload.
     down = false; await d.page.getByRole('button', {name: 'Continue Game', exact: true}).waitFor({timeout: 45000 * patience}); assert.equal(rows[A].save.world, 'living-earth'); await d.c.close();
