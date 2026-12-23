@@ -19,6 +19,12 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Budget:** a new class `resort-lod0` (62,000 triangles, 34 draws) because every room is furnished. The lodge is the heaviest at 60,744 triangles and 4.3 MB. Frame rate on a real phone is not measured.
 - **Blender:** none was run and no master was touched. If Codex builds masters for these, the drawings are in `resort-design.mjs`.
 
+## 2026-12-22 — Step A on `worlds/step-a-living-vr`: `main` d1ad529 + `worlds/L65-XR-living-vr` 7d29956, nothing else (Lane 4 → Mark, architect)
+
+- No conflicts and no code of mine: the lake rules, drags through the mission card, VR in Living Earth and the repaired checks are living-vr's.
+- Checked on a Windows PC: typecheck, 828 unit tests, the assets and build steps, the parity ledger, `check:xr` 11 of 11 (Living Earth VR included), `walker-check` 26 of 26, account saves (10 steps), phone input, Living Earth gameplay.
+- **One check depends on the machine's speed:** the lake step of `living-earth-check.mjs` reads the speed three frames after the player gets wet. A sprint takes about 0.2 s to slow from 7.4 to 2.3 m/s, so a fast PC can read 5.9 and say "ran in the water" (once in five runs here). The game is right and the check is unchanged; waiting 0.3 s instead of three frames would end it.
+
 ## 2026-12-22 — `worlds/L65-XR-living-vr` (from `main` 28ff8f0, no PR opened, not merged): the red checks on `main`, and Living Earth in VR (Worlds lane → Paul, Mark, Lane 4)
 
 - **Why `main` 28ff8f0 was red**, and what changed here:
