@@ -1,7 +1,7 @@
 // Browser acceptance for Lemuria Worlds: serves the built app, loads every world at 390 px and
 // desktop, checks the avatar model loads, and proves two travelers see each other in a room.
 // Usage (after `npm run assets && npm run build`): node scripts/browser-check.mjs
-// LEMURIA_BASE_URL=https://lemuria-worlds.vercel.app runs the same acceptance against a deployment
+// LEMURIA_BASE_URL=https://worlds.lemuria.life runs the same acceptance against a deployment
 // (no local server). Every asset check then goes over HTTP to that deployment.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';

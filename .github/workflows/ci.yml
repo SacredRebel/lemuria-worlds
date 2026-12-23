@@ -206,7 +206,7 @@ jobs:
         run: node scripts/media-capture.mjs
 
   # The same browser acceptance against the live deployment. Production is built from main, so
-  # wait until Vercel reports the main commit deployed, then test https://lemuria-worlds.vercel.app
+  # wait until Vercel reports the main commit deployed, then test https://worlds.lemuria.life
   # over plain HTTPS: no credentials, no writes, nothing uploaded but approved screenshots.
   production:
     # Branch-only runs verify the local build; the deployed-main gate is unchanged for PRs and main.
@@ -220,7 +220,7 @@ jobs:
       run:
         working-directory: app
     env:
-      LEMURIA_BASE_URL: https://lemuria-worlds.vercel.app
+      LEMURIA_BASE_URL: https://worlds.lemuria.life
       # On pull requests production is main, which predates the change set under review: run the
       # existing checks only. After merge (push) production is this commit: require everything.
       LEMURIA_PR_FEATURES: ${{ github.event_name == 'pull_request' && 'skip' || 'require' }}

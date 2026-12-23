@@ -31,7 +31,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, {'content-type': hit.contentType}); res.end(hit.body);
 }).listen(port);
 
-const TWIN = 'https://black-mountain-spatial.vercel.app', WORLDS = 'https://lemuria-worlds.vercel.app';
+const TWIN = 'https://black-mountain-spatial.vercel.app', WORLDS = /^https:\/\/(worlds\.lemuria\.life|lemuria-worlds\.vercel\.app)\//; // the map may link to either address
 const twinDir = process.env.TWIN_DIR, threeDir = process.env.THREE_DIR;
 const mapSide = !!(twinDir && threeDir && existsSync(join(twinDir, 'twin/index.html')) && existsSync(join(threeDir, 'build/three.module.js')));
 const results = {base, mapSide: mapSide ? 'real twin page (local checkout, routed)' : 'skipped: set TWIN_DIR and THREE_DIR', runs: [], cases: [], errors: []};
@@ -39,7 +39,7 @@ const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enab
 
 async function route(context) {
   // The live Worlds address the twin links to is this build; the twin and its pinned three.js come from disk.
-  await context.route(WORLDS + '/**', (r) => { const hit = serve(dist, new URL(r.request().url()).pathname, true); return hit ? r.fulfill({status: 200, contentType: hit.contentType, body: hit.body}) : r.fulfill({status: 404, body: 'Missing asset'}); });
+  await context.route(WORLDS, (r) => { const hit = serve(dist, new URL(r.request().url()).pathname, true); return hit ? r.fulfill({status: 200, contentType: hit.contentType, body: hit.body}) : r.fulfill({status: 404, body: 'Missing asset'}); });
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.fulfill({status: 200, contentType: 'text/css', body: ''}));
   // Without a twin checkout, the map's address answers with a stub, so the way back is followed without the network.
   if (!mapSide) { await context.route(TWIN + '/**', (r) => r.fulfill({status: 200, contentType: 'text/html', body: '<!doctype html><title>twin stub</title><p>Black Mountain map (stub)</p>'})); return; }
