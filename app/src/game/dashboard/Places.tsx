@@ -1,5 +1,5 @@
-// Places: every building of Lemuria in one collection, under Map > Buildings. The nine collection pages are its filters,
-// and each building opens in place with Walk in and On the land. Data: the register (assets/structures.v1.json) for the
+// Places: every building of Lemuria in one collection, under Map > Places. The collection pages are its filters, and
+// each building opens in place with Walk in and On the land; the pages stay as the walk-in views, one tap away. Data: the register (assets/structures.v1.json) for the
 // five families it holds, and the estates' and Masterworks' own manifests for theirs. Nothing is invented or placed here.
 import {useEffect,useMemo,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -105,6 +105,6 @@ export function Places({kind:start}:{kind?:Kind}){
   {!shown.length&&!loading?<p role="status" className="pl-quiet">Nothing matches. <button type="button" className="dash-link" onClick={()=>{const n=new URLSearchParams(params);n.delete('q');n.delete('kind');setParams(n,{replace:true})}}>Show every place</button></p>
    :<><ul className="pl-cards" aria-label="Places">{(all||kind||words.length?shown:shown.slice(0,FEW)).map(i=><li key={i.kind+':'+i.id}><button type="button" className="pl-card" aria-pressed={open===i.id} data-place-id={i.id} onClick={()=>set('place',i.id)}><Massing item={i}/><strong>{i.name}</strong><span>{i.line}</span></button></li>)}</ul>
    {!all&&!kind&&!words.length&&shown.length>FEW&&<button type="button" className="lm-button pl-more" onClick={()=>setAll(true)}>Show all {shown.length}</button>}</>}
-  <nav aria-label="Nearby" className="lm-near"><h2>Also</h2><div>{KINDS.filter(k=>!kind||k.id===kind).map(k=><Link key={k.id} to={k.page+'?list=1'}>{k.label}: the full page</Link>)}<Link to="/worlds/library?view=register">Full register</Link><Link to="/worlds/library?view=network">Communities</Link></div></nav>
+  <nav aria-label="Nearby" className="lm-near"><h2>Also</h2><div>{KINDS.filter(k=>!kind||k.id===kind).map(k=><Link key={k.id} to={k.page}>{k.label} page</Link>)}<Link to="/worlds/library?view=register">Full register</Link><Link to="/worlds/library?view=network">Communities</Link></div></nav>
  </div>;
 }

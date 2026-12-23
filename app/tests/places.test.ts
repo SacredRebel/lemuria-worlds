@@ -16,9 +16,11 @@ describe('Places, the one collection',()=>{
   for(const k of KINDS)expect(app,k.page).toContain(`<Route path="${k.page}"`);
   expect(new Set(KINDS.map(k=>k.id)).size).toBe(KINDS.length);
  });
- it('opens a deep link on the page itself and a bare address on its filter',()=>{
-  const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
-  for(const p of ['building','residence','estate','space','list'])expect(app).toContain(`'${p}'`);
+ it('is the first page of Map > Places, and every collection page stays one tap away',()=>{
+  const portal=readFileSync(new URL('../src/game/WorldPortal.tsx',import.meta.url),'utf8');
+  expect(portal).toMatch(/at\.id==='buildings'\?<Places\/>/);
+  const src=readFileSync(new URL('../src/game/dashboard/Places.tsx',import.meta.url),'utf8');
+  expect(src).toContain('to={k.page}');
  });
  it.skipIf(!existsSync(exported('estates/manifest.json')))('reads the estates and the Masterworks from their own manifests',()=>{
   const estates=estateItems(JSON.parse(readFileSync(exported('estates/manifest.json'),'utf8')));

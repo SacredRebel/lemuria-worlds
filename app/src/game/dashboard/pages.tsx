@@ -76,7 +76,7 @@ function Create(){
  return <>
   <Card title="World templates"><ul className="dash-list">{worldTemplates.map(t=><li key={t.id}><Go to={'/world-builder?template='+t.id}>{t.name}</Go><small>{t.description}</small></li>)}</ul></Card>
   <Card title="Saved on this device"><p>{drafts.length?drafts.length+' saved world'+(drafts.length>1?'s':''):'No saved worlds yet.'}</p><Go to="/builder">World Builder</Go></Card>
-  <Card title="Design tools"><Go to="/activities">Regeneration Game Studio</Go><Go to="/build-future-earth">Build Future Earth</Go><Go to="/community-design">Community design and AR field kit (Playground)</Go></Card>
+  <Card title="Design tools"><Go to="/activities">Regeneration Game Studio</Go><Go to="/build-future-earth">Build Future Earth</Go><Out to="/create">Community design and AR field kit (Playground)</Out></Card>
  </>;
 }
 

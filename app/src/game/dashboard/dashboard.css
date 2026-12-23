@@ -90,3 +90,16 @@ img.pl-pic{background:#fbf8f1}
 @media(hover:hover) and (pointer:fine){.pl-card:hover{border-color:var(--lm-gold);transform:translateY(-2px)}.pl-kinds button:not([aria-current]):hover{background:#ffffff1a;color:var(--lm-ink)}}
 :is(.pl-card,.pl-kinds button):active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){:is(.pl-card,.pl-kinds button){transition:none;transform:none!important}}
+
+/* Regenerate: a path of three stops. */
+.rg-head h1{margin:0}
+.rg-why{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lm-2);margin:var(--lm-1) 0 0;font-size:var(--lm-t2);color:var(--lm-soft)}
+.rg-why .lm-chip{min-height:var(--lm-tap);background:none;cursor:pointer}
+.rg-worlds button{flex:none;min-height:var(--lm-tap);padding:0 14px;border-radius:var(--lm-round);font-size:var(--lm-t2);color:var(--lm-soft)}
+.rg-worlds button[aria-current]{background:var(--lm-gold-soft);color:var(--lm-on-gold);font-weight:600}
+.rg-stops{display:grid;gap:var(--lm-4);margin:0;padding:0;list-style:none}
+.rg-stops>li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:var(--lm-3);align-items:start}
+.rg-stops>li+li{border-top:1px solid var(--lm-line-soft);padding-top:var(--lm-4)}
+.rg-dot{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--lm-line);border-radius:50%;font-size:var(--lm-t2);font-weight:600;color:var(--lm-gold);background:var(--lm-deep)}
+.rg-stops>li[data-done] .rg-dot{color:var(--lm-on-gold);background:var(--lm-gold-soft)}
+.rg-land summary{display:flex;align-items:center;min-height:var(--lm-tap);cursor:pointer;font-weight:600}
