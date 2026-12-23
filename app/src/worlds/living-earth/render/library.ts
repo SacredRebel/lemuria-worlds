@@ -15,7 +15,7 @@ const kept=new Map<string,Promise<Library>>();
 async function load(gl:WebGLRenderer,size:number):Promise<Library>{
  const l=new KTX2Loader().setTranscoderPath('/surfaces/basis/').detectSupport(gl);
  try{const[colour,relief]=await Promise.all(['colour','relief'].map(k=>l.loadAsync(`/surfaces/${k}-${size}.ktx2`)));
-  for(const t of[colour,relief]){t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true}
+  for(const t of[colour,relief]){t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(size>512?8:4,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true}
   return{colour,relief,size}}finally{l.dispose()}
 }
 /** The library, or null while it loads or if it cannot: surfaces are then drawn in their plain colours. */
