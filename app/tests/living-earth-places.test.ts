@@ -26,13 +26,13 @@ describe.runIf(made)('places on the open land',()=>{
   expect(w.buildings.slice(10).every(b=>b.basis==='concept')).toBe(true);
   expect(new Set(w.buildings.map(b=>b.id)).size).toBe(w.buildings.length);
   const count=(f:string)=>w.buildings.filter(b=>b.folder===f).length;
-  expect(FOLDERS.map(count)).toEqual([10,10,1,21,w.buildings.some(b=>b.id==='b057')?1:0]);
+  expect(FOLDERS.map(count)).toEqual([10,10,13,21,w.buildings.some(b=>b.id==='b057')?1:0]);
   for(const b of w.buildings){expect(b.name.length).toBeGreaterThan(3);expect(b.district.length).toBeGreaterThan(3)}
   expect(w.notPlaced!.every(q=>q.model&&q.why)).toBe(true);
   expect(count('drawn')+w.notPlaced!.length).toBe(30);
  });
  it('never uses territory G, and says nothing of parcels or positions on Earth',()=>{
-  const parts=['Founders Estates','Earth Village','Resort & Wellness','Healing Campus','Retreat Center','Majestic Studios','Regenerative Farm','Farm Community','Energy Hub','Lemuria Village','Ranch','Lakeside','Healing Gardens','Research'];
+  const parts=['Founders Estates','Earth Village','Resort & Wellness','Healing Campus','Retreat Center','Majestic Studios','Regenerative Farm','Farm Community','Energy Hub','Lemuria Village','Ranch','Lakeside','Healing Gardens','Research','Partner Campuses','Conservation'];
   for(const b of w.buildings)expect(parts).toContain(b.district);
   expect(w.buildings.some(b=>/temple|buffalo|sacred site/i.test(b.name+b.district+b.model))).toBe(false);
   expect(raw).not.toMatch(/apn|parcel|address|"lat|"lng|longitude|latitude|epsg|well(?!ness)/i);
@@ -78,8 +78,9 @@ describe.runIf(made)('places on the open land',()=>{
    const n=h.ix.doors.find(d=>d.interaction==='enter')!,past={x:n.position[0]-n.normal[0]*.8,z:n.position[2]-n.normal[1]*.8};
    const before={x:n.position[0]+n.normal[0]*.8,z:n.position[2]+n.normal[1]*.8},way=planRoute(h.world,{level:0,p:{x:e[0],z:e[2]}},{level:0,p:before});expect(way,h.at.id+' way to the door').toBeTruthy();
    const legs=planRoute(h.world,{level:0,p:past},{level:0,p:{x:inside[0],z:inside[2]}});expect(legs,h.at.id+' route').toBeTruthy();
-   const points=[{x:e[0],z:e[2]},...way!.flatMap(l=>l.points),past,...legs!.flatMap(l=>l.points)].map(p=>toWorld(p,h.at));
    let s:Walker=placeWalker(land,houses,h.at.x,h.at.z);// set down at its door, never inside it
+   const round=planRoute(h.world,{level:0,p:toLocal(s.body,h.at)},{level:0,p:{x:e[0],z:e[2]}})??[];// a forecourt may have seats to walk around
+   const points=[...round.flatMap(l=>l.points),{x:e[0],z:e[2]},...way!.flatMap(l=>l.points),past,...legs!.flatMap(l=>l.points)].map(p=>toWorld(p,h.at));
    expect(inRect(h.core,toLocal(s.body,h.at)),h.at.id+' starts outside').toBe(false);
    let door=false;
    for(const p of points){let near=false;for(let i=0;i<1500&&!near;i++){const dx=p.x-s.body.x,dz=p.z-s.body.z,d=Math.hypot(dx,dz);near=d<.25;const pace=Math.min(1,Math.max(.25,d));if(!near)s=stepWalker(land,houses,s,{...still,x:dx/d*pace,z:dz/d*pace},1/60);

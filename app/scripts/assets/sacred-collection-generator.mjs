@@ -17,8 +17,23 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {PALETTE, MATERIAL_NAMES} from './residence-family-generator.mjs';
 
-export const IDS = ['l63-sg-01-octave-hearth-house'];
-export const BUDGET = {lod0: {triangles: 14000, drawCalls: 14, bytes: 1_400_000}, lod1: {triangles: 1600, drawCalls: 2, bytes: 140_000}};
+export const IDS = ['l63-sg-01-octave-hearth-house',
+  // L66-05: twelve civic, farm and lake concepts; sources from black-mountain-spatial docs/master-plan/l66-05/worlds-source.
+  // The thirteenth, L63-WR-06, is already built in the resort family (resort-generator.mjs).
+  'l63-ag-01-seed-vault-and-seed-library',
+  'l63-ag-03-sunken-earth-greenhouse',
+  'l63-ag-04-fibonacci-propagation-range',
+  'l63-ag-05-food-forest-field-station',
+  'l63-ag-06-soil-and-compost-lab',
+  'l63-ce-01-lemuria-headquarters',
+  'l63-ce-02-learning-commons',
+  'l63-ce-03-gathering-hall',
+  'l63-ce-04-makers-barn',
+  'l63-ce-05-library-rotunda',
+  'l63-ce-06-community-kitchen-and-food-hall',
+  'l63-lp-06-pond-bird-hide',
+];
+export const BUDGET = {lod0: {triangles: 14000, drawCalls: 14, bytes: 1_400_000}, lod1: {triangles: 3800, drawCalls: 2, bytes: 500_000}};   // far view: the ring-shaped headquarters and rotunda need the room, most are near 100 kB
 /** The route grid is 0.25 m: a doorway's collider gap is at least this wide (0.45 m more in a diagonal wall, whose
  * collider is a chain of small boxes) so a guided route always finds it. The door's true clear width is kept in
  * `doors[].width`. */
@@ -101,9 +116,29 @@ function pieces(w) {
   return {L, out};
 }
 
+/** A room's whole floor for "which room is this": its bounds, and strips along its true outline where it is not a rectangle.
+ * The source's own rectangle is only the largest one inside, so the edge of a round room would belong to no room. */
+function outline(r) {
+  const xs = r.poly.map((p) => p[0]), zs = r.poly.map((p) => p[1]), rect = {x0: r2(Math.min(...xs)), x1: r2(Math.max(...xs)), z0: r2(Math.min(...zs)), z1: r2(Math.max(...zs))};
+  if (r.poly.every(([x, z]) => (Math.abs(x - rect.x0) < 0.02 || Math.abs(x - rect.x1) < 0.02) && (Math.abs(z - rect.z0) < 0.02 || Math.abs(z - rect.z1) < 0.02))) return {rect};
+  const n = Math.ceil((rect.z1 - rect.z0) / 0.5), step = (rect.z1 - rect.z0) / n, parts = [];
+  for (let k = 0; k < n; k++) {
+    const z = rect.z0 + (k + 0.5) * step, cuts = [];
+    r.poly.forEach((a, i) => { const b = r.poly[(i + 1) % r.poly.length]; if (a[1] > z !== b[1] > z) cuts.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); });
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < cuts.length; i += 2) parts.push({x0: r2(cuts[i]), x1: r2(cuts[i + 1]), z0: r2(z - step / 2), z1: r2(z + step / 2)});
+  }
+  return {rect, parts};
+}
+
+/** An opening people walk through; a glass door between two rooms (`link`) is one, a fixed pane is not. */
+const way = (o) => o.kind === 'door' || o.kind === 'opening' || (o.kind === 'glass' && !!o.link);
+
 export function buildSacred(src, lod = 0) {
   const m = new Mesh(), lo = lod > 0, colliders = [], obstacles = [], doors = [];
   const F = src.finishedFloor;
+  // The civic sources name their front door by the rooms it joins; the residences have an entry room ENT.
+  const isFront = (link) => src.front ? link.includes(src.front[0]) && link.includes(src.front[1]) : link[1] === 'out' && link[0] === 'ENT';
   // Plinth and floors
   m.prism('limestone', src.plinth, 0, F - 0.02);
   if (!lo) for (const r of src.rooms) m.fan(r.floor, [...(area2(r.poly) > 0 ? r.poly : [...r.poly].reverse())].map(([x, z]) => [x, F, z]).reverse());
@@ -116,9 +151,9 @@ export function buildSacred(src, lod = 0) {
     const mid = (a, b) => at((a + b) / 2);
     for (const [a, b, y0, y1, o] of out) {
       const c = mid(a, b), len = b - a;
-      if (lo) { if (!o || o.kind === 'door' || o.kind === 'opening') { if (!o) m.seg('massing_' + w.mat, c, d, len, w.t, y0, y1); } else m.seg('glass', c, d, len, 0.03, y0, y1); continue; }
+      if (lo) { if (!o || way(o)) { if (!o) m.seg('massing_' + w.mat, c, d, len, w.t, y0, y1); } else m.seg('glass', c, d, len, 0.03, y0, y1); continue; }
       if (!o) { m.seg(w.mat, c, d, len, w.t, y0, y1); continue; }
-      if (['window', 'glazing', 'clerestory', 'glass'].includes(o.kind)) {
+      if (!way(o)) {
         m.seg('glass', c, d, len, 0.03, y0, y1);
         if (o.kind !== 'glass') { m.seg('bronze', c, d, len, w.t + 0.02, y0 - 0.04, y0); m.seg('bronze', c, d, len, w.t + 0.02, y1, y1 + 0.04); }
       }
@@ -137,21 +172,29 @@ export function buildSacred(src, lod = 0) {
     }
     // Doors
     for (const o of w.openings) if (o.link && ['door', 'glass', 'opening'].includes(o.kind)) {
-      const c = mid(o.s0, o.s1), nrm = [-d[1], d[0]], room = src.rooms.find((r) => r.id === o.link[0]);
+      const c = mid(o.s0, o.s1), nrm = [-d[1], d[0]], room = src.rooms.find((r) => r.id === (isFront(o.link) ? src.front?.[0] ?? 'ENT' : o.link[0]));
       let normal = nrm;
       if (room) { const cx = room.poly.reduce((q, p) => q + p[0], 0) / room.poly.length, cz = room.poly.reduce((q, p) => q + p[1], 0) / room.poly.length; if ((cx - c[0]) * nrm[0] + (cz - c[1]) * nrm[1] > 0) normal = [-nrm[0], -nrm[1]]; }
       const outside = o.link[1] === 'out';
       doors.push({name: `${src.id}-door-${doors.length}`, position: [r3(c[0]), F, r3(c[1])], normal: normal.map(r3), width: r2(o.s1 - o.s0), height: r2(o.head), opens: 'inward',
-        interaction: outside ? (doors.some((q) => q.interaction === 'enter') || o.link[0] !== 'ENT' ? 'outside' : 'enter') : 'pass', level: 0, rooms: o.link});
+        interaction: isFront(o.link) ? 'front' : outside ? 'outside' : 'pass', level: 0, rooms: o.link});
     }
+  }
+  // One front door: the one nearest the approach (+Z). Another door between the same rooms is a side door.
+  const fronts = doors.filter((d) => d.interaction === 'front').sort((a, b) => src.front ? b.position[2] - a.position[2] : 0);
+  fronts.forEach((d, i) => { d.interaction = i === 0 ? 'enter' : d.rooms[1] === 'out' ? 'outside' : 'pass'; });
+  // Gable ends, screens and other thin infill, seen from both sides
+  for (const q of src.sheets ?? []) {
+    const k = q.mat === 'glass' ? 'glass' : lo ? 'massing_' + q.mat : q.mat;
+    m.fan(k, q.pts); if (!lo && k !== 'glass') m.fan(k, [...q.pts].reverse());
   }
   // Roofs (facet slabs with soffits and edges), lantern dome
   for (const rf of src.roofs) {
-    const mat = lo ? 'massing_' + rf.mat : rf.mat;
+    const mat = rf.mat === 'glass' ? 'glass' : lo ? 'massing_' + rf.mat : rf.mat;
     if (rf.kind === 'facets') {
       const edges = new Map();
       for (const f of rf.facets) {
-        m.fan(mat, f); if (!lo) m.fan('timber', f.map(([x, y, z]) => [x, y - rf.t, z]).reverse());
+        m.fan(mat, f); if (!lo && mat !== 'glass') m.fan('timber', f.map(([x, y, z]) => [x, y - rf.t, z]).reverse());
         for (let i = 0; i < f.length; i++) { const a = f[i], b = f[(i + 1) % f.length], k = [a, b].map((p) => p.map((v) => v.toFixed(2)).join(',')).sort().join('|'); edges.set(k, [(edges.get(k)?.[0] ?? 0) + 1, a, b]); }
       }
       if (!lo) for (const [cnt, a, b] of edges.values()) if (cnt === 1) { const a1 = [a[0], a[1] - rf.t, a[2]], b1 = [b[0], b[1] - rf.t, b[2]]; m.quad('bronze', a, b, b1, a1); m.quad('bronze', a, a1, b1, b); }
@@ -202,12 +245,15 @@ export function buildSacred(src, lod = 0) {
   const hall = src.rooms[0];
   // Inside spawn: the entry room's standing place (the front door's room), as the founding residences use their
   // first room, so stepping in stops just past the front door and its leaf is seen open.
-  const entryRoom = src.rooms.find((r) => r.id === 'ENT') ?? hall;
+  const entryRoom = src.rooms.find((r) => r.id === (src.front?.[0] ?? 'ENT')) ?? hall;
   const markers = {entry: [src.entry[0], F, src.entry[1]], exit: [src.entry[0], 0, r2(Math.min(src.site.z1 - 0.5, src.entry[1] + 3.5))], insideSpawn: null};
-  const rooms = src.rooms.map((r) => ({name: r.name, use: r.use, level: 0, rect: r.rect, spot: clearSpot(r, [...colliders, ...obstacles], F)}));
+  const rooms = src.rooms.map((r) => ({name: r.name, use: r.use, level: 0, ...(src.front ? outline(r) : {rect: r.rect}), spot: clearSpot(r, [...colliders, ...obstacles], F)}));
   // Stepping in stops within 3 m of the front door (its leaf closes at 3 m), on the nearest clear 0.25 m point.
   const front = doors.find((d) => d.interaction === 'enter'), boxes = [...colliders, ...obstacles];
-  const clear = (x, z) => inPoly(entryRoom.poly, x, z) && boxes.every((b) => b.max[1] <= F + 0.25 || x < b.min[0] - 0.5 || x > b.max[0] + 0.5 || z < b.min[2] - 0.5 || z > b.max[2] + 0.5);
+  const clear = (x, z) => inPoly(entryRoom.poly, x, z) && free(x, z);
+  // A forecourt with seats: someone arriving stands closer to the door instead of on a bench.
+  const free = (x, z) => boxes.every((b) => b.max[1] <= F + 0.25 || x < b.min[0] - 0.5 || x > b.max[0] + 0.5 || z < b.min[2] - 0.5 || z > b.max[2] + 0.5);
+  for (let z = src.entry[1]; !free(markers.entry[0], markers.entry[2]) && z > front.position[2] + 1; z -= 0.1) markers.entry[2] = r2(z);
   let spawn = null;
   for (let k = 1.5; k <= 2.75 && !spawn; k += 0.25) for (const lat of [0, 0.5, -0.5, 1, -1]) {
     const x = r2(front.position[0] - front.normal[0] * k + front.normal[1] * lat), z = r2(front.position[2] - front.normal[1] * k - front.normal[0] * lat);
@@ -228,7 +274,7 @@ export function footprintOf(src) {
   return {width: r2(Math.max(...xs) - Math.min(...xs)), depth: r2(Math.max(...zs) - Math.min(...zs)), height: r2(top)};
 }
 export function identity(src) {
-  const used = new Set(['limestone', ...src.walls.map((w) => w.mat), ...src.walls.map((w) => w.inner), ...src.roofs.map((r) => r.mat), ...src.furniture.map((f) => f.mat), ...src.rooms.map((r) => r.floor), 'glass', 'bronze', 'timber', 'oak_leaf', ...(src.pools.length ? ['water'] : [])]);
+  const used = new Set(['limestone', ...src.walls.map((w) => w.mat), ...src.walls.map((w) => w.inner), ...src.roofs.map((r) => r.mat), ...(src.sheets ?? []).map((q) => q.mat), ...src.furniture.map((f) => f.mat), ...src.rooms.map((r) => r.floor), 'glass', 'bronze', 'timber', 'oak_leaf', ...(src.pools.length ? ['water'] : [])]);
   return {materials: Object.keys(PALETTE).filter((k) => used.has(k)).map((k) => ({key: k, name: MATERIAL_NAMES[k], hex: '#' + PALETTE[k][0].map(srgb).join('')})),
     roomNames: src.rooms.map((r) => r.name), floors: 1, doorways: null, stair: null, footprint: footprintOf(src)};
 }

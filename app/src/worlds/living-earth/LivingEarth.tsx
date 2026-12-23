@@ -497,11 +497,11 @@ function Journal({earth,follow,answer,wait}:{wait:(until:number)=>void;earth:Ear
   <h3>Field notes</h3>{earth.notes.length?<ul>{earth.notes.slice().reverse().map(n=><li key={n}>{n}</li>)}</ul>:<p className="earth-dim">None yet. Take one outdoors to record the slope under your feet.</p>}</>;
 }
 
-/** Map stops for what the land shows beyond the village: the Founders homes, the Octave Hearth House, the concept yard and the seven concept worlds. */
+/** Map stops for what the land shows beyond the village: the Founders homes, the sacred and civic buildings, the concept yard and the seven concept worlds. */
 function showPlaces(w:Ground['world']){
  const at=(b:Ground['world']['buildings'][number],label:string)=>{const o=toWorld({x:0,z:b.d/2+6},b);return{id:'place-'+b.id,label,x:o.x,z:o.z,to:{x:b.x,z:b.z}}};
- const home=w.buildings.find(b=>b.folder==='residences'),hearth=w.buildings.find(b=>b.folder==='sacred'),yard=w.buildings.filter(b=>b.id.startsWith('yard-')),resort=['resort-arrival-house','resort-international-healing-center','resort-retreat-villa'].flatMap(m=>w.buildings.filter(b=>b.model===m));
- return[...resort.map(b=>at(b,b.name+' (resort concept)')),...(home?[at(home,'Founders Estates (concept homes)')]:[]),...(hearth?[at(hearth,hearth.name+' (concept)')]:[]),
+ const home=w.buildings.find(b=>b.folder==='residences'),sacred=w.buildings.filter(b=>b.folder==='sacred'),yard=w.buildings.filter(b=>b.id.startsWith('yard-')),resort=['resort-arrival-house','resort-international-healing-center','resort-retreat-villa'].flatMap(m=>w.buildings.filter(b=>b.model===m));
+ return[...resort.map(b=>at(b,b.name+' (resort concept)')),...(home?[at(home,'Founders Estates (concept homes)')]:[]),...sacred.map(b=>at(b,b.name+' (concept)')),
   ...(yard.length?[{id:'yard',label:'Concept yard',x:yard.reduce((a,b)=>a+b.x,0)/yard.length,z:Math.max(...yard.map(b=>b.z+b.d/2))+8,to:{x:yard.reduce((a,b)=>a+b.x,0)/yard.length,z:yard.reduce((a,b)=>a+b.z,0)/yard.length}}]:[]),
   ...(w.worlds??[]).map(v=>({id:'world-'+v.id,label:v.title+' (concept world)',x:v.x,z:v.z+v.r+4,to:{x:v.x,z:v.z}}))];
 }

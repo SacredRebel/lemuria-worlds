@@ -56,9 +56,9 @@ describe('places on the land',()=>{
   for(const dir of['residences/','sacred/'])for(const f of readdirSync(new URL(dir,root)).filter(n=>n.endsWith('.glb')&&!n.includes('lod1'))){
    const b=readFileSync(new URL(dir+f,root)),ix=readInteraction(JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString()));if(!ix)continue;houses++;
    const w=residenceWorld(ix),d=ix.doors[0],gate:Place={level:0,p:{x:ix.markers.exit[0],z:ix.site.z1-1.2}},door:Place={level:0,p:{x:d.position[0]-d.normal[0]*1.3,z:d.position[2]-d.normal[1]*1.3}};
-   for(const at of[gate.p,{x:0,z:12}]){const spot=standBeside(w,gate,0,at);expect(spot&&planRoute(w,spot,door),f+' '+JSON.stringify(at)).toBeTruthy()}
+   for(const at of[gate.p,{x:0,z:Math.min(12,ix.site.z1-1.2)}]){const spot=standBeside(w,gate,0,at);expect(spot&&planRoute(w,spot,door),f+' '+JSON.stringify(at)).toBeTruthy()}
   }
-  expect(houses).toBe(11);
+  expect(houses).toBe(23);
  });
  it('no shared step or tour stop stands in or against a building: arriving there would move people to its door',()=>{
   const w=JSON.parse(readFileSync(new URL('../../assets/export/worlds/living-earth/world.json',import.meta.url),'utf8')) as {buildings:{name:string;x:number;z:number;yaw:number;w:number;d:number}[]};

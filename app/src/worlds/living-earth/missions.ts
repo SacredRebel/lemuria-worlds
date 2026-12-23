@@ -85,8 +85,8 @@ export const MISSIONS:readonly Mission[]=[
  {id:'three-views',chapter:4,theme:'Creativity',title:'Three views',why:'Framing a view teaches you to notice light, shape and distance.',learned:'Moving a few steps changes a picture more than any setting does.',steps:[
   {id:'photos',text:'Frame a view with the photo camera in three different places',need:3,count:d=>d.kind==='photo'?d.spot:null,where:'nearest-area'}]},
  {id:'hearth-house',chapter:4,theme:'Architecture',title:'Eight around a hearth',why:'Walk a house where geometry shapes the rooms, not just the ornament.',learned:'Eight equal sides give every room the same distance to the shared centre.',steps:[
-  {id:'in',text:'Walk into the Octave Hearth House',need:1,count:d=>d.kind==='enter'&&d.folder==='sacred'?'in':null,where:'folder:sacred'},
-  {id:'rooms',text:'Discover three of its rooms',need:3,count:d=>d.kind==='room'&&d.folder==='sacred'?d.room:null,where:'folder:sacred'}]},
+  {id:'in',text:'Walk into the Octave Hearth House',need:1,count:d=>d.kind==='enter'&&d.place==='s-l63-sg-01'?'in':null,where:'s-l63-sg-01'},
+  {id:'rooms',text:'Discover three of its rooms',need:3,count:d=>d.kind==='room'&&d.place==='s-l63-sg-01'?d.room:null,where:'s-l63-sg-01'}]},
  {id:'night-walk',chapter:4,theme:'Education',title:'Dusk to dark',why:'The same path is a different place after sunset.',learned:'Eyes adapt in the dark when lights stay low, and night animals need that dark too.',steps:[
   {id:'dusk',text:'Be outdoors at dusk',need:1,count:d=>d.kind==='hour'&&d.part==='dusk'?'dusk':null,where:null},
   {id:'night',text:'Be outdoors at night',need:1,count:d=>d.kind==='hour'&&d.part==='night'?'night':null,where:null},

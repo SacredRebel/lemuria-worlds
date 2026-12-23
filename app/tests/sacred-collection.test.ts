@@ -34,7 +34,7 @@ describe('Sacred Collection', () => {
     for (const {src} of houses) for (const lod of [0, 1]) {
       const a = writeGlb(src, lod), b = writeGlb(src, lod);
       expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes)), src.id).toBe(true);
-      const r = auditGlb(a.bytes, canon.budgets[lod ? 'building-lod1' : 'building-lod0']);
+      const r = auditGlb(a.bytes, canon.budgets[lod ? 'civic-lod1' : 'civic-lod0']);
       expect(r.errors, `${src.id} lod${lod}`).toEqual([]);
       const budget = lod ? BUDGET.lod1 : BUDGET.lod0;
       expect(a.triangles).toBeLessThanOrEqual(budget.triangles);
@@ -73,6 +73,14 @@ describe('Sacred Collection', () => {
     expect(buildSacred(h.src, 0).obstacles.filter((o: {kind: string}) => o.kind === 'furniture').length).toBeGreaterThan(40);
   });
 
+  it('every building has one front door, on its approach side, and it comes first', () => {
+    for (const {src, ix} of houses) {
+      expect(ix.doors.filter((d) => d.interaction === 'enter').length, src.id).toBe(1);
+      expect(ix.doors[0].interaction, src.id).toBe('enter');
+      expect(ix.doors[0].normal[1], src.id).toBeGreaterThan(0.9);
+    }
+  });
+
   it('every rendered doorway is open at both levels of detail', () => {
     for (const {src} of houses) for (const lod of [0, 1]) for (const r of doorwayRays(writeGlb(src, lod).bytes)) expect(r.blocked, `${src.id} lod${lod} ${r.door}`).toBe(0);
   });
@@ -102,7 +110,8 @@ describe('walking the Sacred Collection', () => {
 describe('Sacred Collection links', () => {
   const ids = IDS as string[];
   it('resolves the short id, the full id, the L63 code and any case; rejects anything else', () => {
-    expect(ids.map(sacredShort)).toEqual(['octave-hearth-house']);
+    expect(ids.map(sacredShort)[0]).toBe('octave-hearth-house');
+    for (const id of ids) for (const v of [sacredShort(id), id, id.slice(0, 9)]) expect(resolveSacred(v, ids), v).toBe(sacredShort(id));   // the map links every building by its short id
     for (const v of ['octave-hearth-house', 'l63-sg-01-octave-hearth-house', 'sg-01', 'L63-SG-01', 'OCTAVE-HEARTH-HOUSE']) expect(resolveSacred(v, ids), v).toBe('octave-hearth-house');
     for (const v of ['', 'oak-court', '../x', 'octave hearth', 'sg-02', 'a'.repeat(80), null]) expect(resolveSacred(v, ids)).toBeNull();
     expect(sacredPath('octave-hearth-house')).toBe('/worlds/sacred?building=octave-hearth-house');

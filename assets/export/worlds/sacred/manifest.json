@@ -108,6 +108,1138 @@
       "doors": 1,
       "rooms": 9,
       "stairs": 0
+    },
+    {
+      "id": "l63-ag-01-seed-vault-and-seed-library",
+      "concept": "l63-ag-01-seed-vault-and-seed-library",
+      "name": "Seed Vault and Seed Library",
+      "lod": 0,
+      "file": "l63-ag-01-seed-vault-and-seed-library.glb",
+      "triangles": 1666,
+      "drawCalls": 9,
+      "bytes": 252372,
+      "colliders": 17,
+      "doors": 3,
+      "rooms": 3,
+      "stairs": 0,
+      "idea": "A public seed library in front of a cool, earth-covered seed vault.",
+      "l63": "L63-AG-01",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Seed library and cleaning room",
+        "Seed vault",
+        "Cold room (5 °C)"
+      ],
+      "floors": 1,
+      "doorways": 3,
+      "stair": null,
+      "footprint": {
+        "width": 13,
+        "depth": 24,
+        "height": 5.7
+      }
+    },
+    {
+      "id": "l63-ag-01-seed-vault-and-seed-library-lod1",
+      "concept": "l63-ag-01-seed-vault-and-seed-library",
+      "name": "Seed Vault and Seed Library",
+      "lod": 1,
+      "file": "l63-ag-01-seed-vault-and-seed-library-lod1.glb",
+      "triangles": 816,
+      "drawCalls": 2,
+      "bytes": 102164,
+      "colliders": 13,
+      "doors": 1,
+      "rooms": 3,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ag-03-sunken-earth-greenhouse",
+      "concept": "l63-ag-03-sunken-earth-greenhouse",
+      "name": "Sunken Earth Greenhouse",
+      "lod": 0,
+      "file": "l63-ag-03-sunken-earth-greenhouse.glb",
+      "triangles": 572,
+      "drawCalls": 8,
+      "bytes": 91840,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "An earth-sheltered winter greenhouse with a grassed north roof.",
+      "l63": "L63-AG-03",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Growing pit (-2.0 m)"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 8,
+        "depth": 21,
+        "height": 3.3
+      }
+    },
+    {
+      "id": "l63-ag-03-sunken-earth-greenhouse-lod1",
+      "concept": "l63-ag-03-sunken-earth-greenhouse",
+      "name": "Sunken Earth Greenhouse",
+      "lod": 1,
+      "file": "l63-ag-03-sunken-earth-greenhouse-lod1.glb",
+      "triangles": 288,
+      "drawCalls": 2,
+      "bytes": 37968,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ag-04-fibonacci-propagation-range",
+      "concept": "l63-ag-04-fibonacci-propagation-range",
+      "name": "Fibonacci Propagation Range",
+      "lod": 0,
+      "file": "l63-ag-04-fibonacci-propagation-range.glb",
+      "triangles": 1626,
+      "drawCalls": 8,
+      "bytes": 247208,
+      "colliders": 17,
+      "doors": 4,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "Four glasshouse bays of 3, 5, 8 and 13 m: plants move along as they grow.",
+      "l63": "L63-AG-04",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Glasshouse 13 m bay",
+        "Glasshouse 3 m bay",
+        "Glasshouse 5 m bay",
+        "Glasshouse 8 m bay"
+      ],
+      "floors": 1,
+      "doorways": 4,
+      "stair": null,
+      "footprint": {
+        "width": 21,
+        "depth": 29,
+        "height": 8.5
+      }
+    },
+    {
+      "id": "l63-ag-04-fibonacci-propagation-range-lod1",
+      "concept": "l63-ag-04-fibonacci-propagation-range",
+      "name": "Fibonacci Propagation Range",
+      "lod": 1,
+      "file": "l63-ag-04-fibonacci-propagation-range-lod1.glb",
+      "triangles": 682,
+      "drawCalls": 2,
+      "bytes": 86048,
+      "colliders": 11,
+      "doors": 1,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ag-05-food-forest-field-station",
+      "concept": "l63-ag-05-food-forest-field-station",
+      "name": "Food Forest Field Station",
+      "lod": 0,
+      "file": "l63-ag-05-food-forest-field-station.glb",
+      "triangles": 1676,
+      "drawCalls": 9,
+      "bytes": 253936,
+      "colliders": 14,
+      "doors": 4,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "The food forest's tool room, harvest room and teaching porch.",
+      "l63": "L63-AG-05",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Tool room",
+        "Harvest and wash room",
+        "Accessible WC",
+        "Teaching porch"
+      ],
+      "floors": 1,
+      "doorways": 4,
+      "stair": null,
+      "footprint": {
+        "width": 21,
+        "depth": 8,
+        "height": 7.05
+      }
+    },
+    {
+      "id": "l63-ag-05-food-forest-field-station-lod1",
+      "concept": "l63-ag-05-food-forest-field-station",
+      "name": "Food Forest Field Station",
+      "lod": 1,
+      "file": "l63-ag-05-food-forest-field-station-lod1.glb",
+      "triangles": 646,
+      "drawCalls": 2,
+      "bytes": 81896,
+      "colliders": 11,
+      "doors": 3,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ag-06-soil-and-compost-lab",
+      "concept": "l63-ag-06-soil-and-compost-lab",
+      "name": "Soil and Compost Lab",
+      "lod": 0,
+      "file": "l63-ag-06-soil-and-compost-lab.glb",
+      "triangles": 1826,
+      "drawCalls": 7,
+      "bytes": 275120,
+      "colliders": 6,
+      "doors": 1,
+      "rooms": 9,
+      "stairs": 0,
+      "idea": "Eight compost bays and a soil lab that is also a classroom.",
+      "l63": "L63-AG-06",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Soil lab and classroom",
+        "Compost bay 1",
+        "Compost bay 2",
+        "Compost bay 3",
+        "Compost bay 4",
+        "Compost bay 5",
+        "Compost bay 6",
+        "Compost bay 7",
+        "Compost bay 8"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 13,
+        "depth": 8,
+        "height": 6.26
+      }
+    },
+    {
+      "id": "l63-ag-06-soil-and-compost-lab-lod1",
+      "concept": "l63-ag-06-soil-and-compost-lab",
+      "name": "Soil and Compost Lab",
+      "lod": 1,
+      "file": "l63-ag-06-soil-and-compost-lab-lod1.glb",
+      "triangles": 360,
+      "drawCalls": 2,
+      "bytes": 47656,
+      "colliders": 6,
+      "doors": 1,
+      "rooms": 9,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ce-01-lemuria-headquarters",
+      "concept": "l63-ce-01-lemuria-headquarters",
+      "name": "Lemuria Headquarters",
+      "lod": 0,
+      "file": "l63-ce-01-lemuria-headquarters.glb",
+      "triangles": 6076,
+      "drawCalls": 12,
+      "bytes": 1062660,
+      "colliders": 2164,
+      "doors": 16,
+      "rooms": 11,
+      "stairs": 0,
+      "idea": "Lemuria's headquarters: reception, exhibition, café, council room, library and workshop around a ten-sided forum court with an oak. Offices fill the upper ring.",
+      "l63": "L63-CE-01",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Reception and entry",
+        "Forum court",
+        "Exhibition",
+        "Exhibition 2",
+        "Café",
+        "Meeting rooms",
+        "Council room",
+        "Lift and stair",
+        "WCs",
+        "Workshop",
+        "Library"
+      ],
+      "floors": 1,
+      "doorways": 16,
+      "stair": null,
+      "footprint": {
+        "width": 38.83,
+        "depth": 36.93,
+        "height": 7.55
+      }
+    },
+    {
+      "id": "l63-ce-01-lemuria-headquarters-lod1",
+      "concept": "l63-ce-01-lemuria-headquarters",
+      "name": "Lemuria Headquarters",
+      "lod": 1,
+      "file": "l63-ce-01-lemuria-headquarters-lod1.glb",
+      "triangles": 2690,
+      "drawCalls": 2,
+      "bytes": 441748,
+      "colliders": 1590,
+      "doors": 6,
+      "rooms": 11,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ce-02-learning-commons",
+      "concept": "l63-ce-02-learning-commons",
+      "name": "Learning Commons",
+      "lod": 0,
+      "file": "l63-ce-02-learning-commons.glb",
+      "triangles": 2758,
+      "drawCalls": 9,
+      "bytes": 470828,
+      "colliders": 577,
+      "doors": 10,
+      "rooms": 6,
+      "stairs": 0,
+      "idea": "An open-air school: five classrooms fanned around a half-round commons.",
+      "l63": "L63-CE-02",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Classroom 3",
+        "Classroom 1",
+        "Classroom 2",
+        "Classroom 4",
+        "Classroom 5",
+        "Commons"
+      ],
+      "floors": 1,
+      "doorways": 10,
+      "stair": null,
+      "footprint": {
+        "width": 34.77,
+        "depth": 15.41,
+        "height": 3.6
+      }
+    },
+    {
+      "id": "l63-ce-02-learning-commons-lod1",
+      "concept": "l63-ce-02-learning-commons",
+      "name": "Learning Commons",
+      "lod": 1,
+      "file": "l63-ce-02-learning-commons-lod1.glb",
+      "triangles": 1174,
+      "drawCalls": 2,
+      "bytes": 179120,
+      "colliders": 441,
+      "doors": 6,
+      "rooms": 6,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ce-03-gathering-hall",
+      "concept": "l63-ce-03-gathering-hall",
+      "name": "Gathering Hall",
+      "lod": 0,
+      "file": "l63-ce-03-gathering-hall.glb",
+      "triangles": 3420,
+      "drawCalls": 10,
+      "bytes": 512788,
+      "colliders": 16,
+      "doors": 4,
+      "rooms": 4,
+      "stairs": 0,
+      "idea": "The village gathering hall: one big floor under a timber vault, with a kitchen, stores and a deep south porch.",
+      "l63": "L63-CE-03",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Gathering hall",
+        "Kitchen",
+        "Stores and WCs",
+        "South porch"
+      ],
+      "floors": 1,
+      "doorways": 4,
+      "stair": null,
+      "footprint": {
+        "width": 34,
+        "depth": 29,
+        "height": 11.7
+      }
+    },
+    {
+      "id": "l63-ce-03-gathering-hall-lod1",
+      "concept": "l63-ce-03-gathering-hall",
+      "name": "Gathering Hall",
+      "lod": 1,
+      "file": "l63-ce-03-gathering-hall-lod1.glb",
+      "triangles": 890,
+      "drawCalls": 2,
+      "bytes": 111056,
+      "colliders": 11,
+      "doors": 2,
+      "rooms": 4,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ce-04-makers-barn",
+      "concept": "l63-ce-04-makers-barn",
+      "name": "Makers' Barn",
+      "lod": 0,
+      "file": "l63-ce-04-makers-barn.glb",
+      "triangles": 2800,
+      "drawCalls": 8,
+      "bytes": 419960,
+      "colliders": 46,
+      "doors": 12,
+      "rooms": 11,
+      "stairs": 0,
+      "idea": "Wood, clay, textile and digital studios on both sides of a working street, under north-light roofs.",
+      "l63": "L63-CE-04",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Studio street",
+        "Wood studio",
+        "Clay studio",
+        "Textile studio",
+        "Digital studio",
+        "Tool library",
+        "Studio 6",
+        "Studio 7",
+        "Studio 8",
+        "Studio 9",
+        "Finishing room"
+      ],
+      "floors": 1,
+      "doorways": 12,
+      "stair": null,
+      "footprint": {
+        "width": 18.5,
+        "depth": 30,
+        "height": 6.9
+      }
+    },
+    {
+      "id": "l63-ce-04-makers-barn-lod1",
+      "concept": "l63-ce-04-makers-barn",
+      "name": "Makers' Barn",
+      "lod": 1,
+      "file": "l63-ce-04-makers-barn-lod1.glb",
+      "triangles": 1074,
+      "drawCalls": 2,
+      "bytes": 134316,
+      "colliders": 18,
+      "doors": 2,
+      "rooms": 11,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ce-05-library-rotunda",
+      "concept": "l63-ce-05-library-rotunda",
+      "name": "Library Rotunda",
+      "lod": 0,
+      "file": "l63-ce-05-library-rotunda.glb",
+      "triangles": 7454,
+      "drawCalls": 7,
+      "bytes": 1136396,
+      "colliders": 698,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "A round community library under a copper dome, ringed by a colonnade.",
+      "l63": "L63-CE-05",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_metal",
+          "name": "Standing-seam metal roof",
+          "hex": "#7c7e7c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "linen",
+          "name": "Linen",
+          "hex": "#dfd7c8"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Reading room"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 20,
+        "depth": 20,
+        "height": 10.92
+      }
+    },
+    {
+      "id": "l63-ce-05-library-rotunda-lod1",
+      "concept": "l63-ce-05-library-rotunda",
+      "name": "Library Rotunda",
+      "lod": 1,
+      "file": "l63-ce-05-library-rotunda-lod1.glb",
+      "triangles": 3680,
+      "drawCalls": 2,
+      "bytes": 489828,
+      "colliders": 698,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0
+    },
+    {
+      "id": "l63-ce-06-community-kitchen-and-food-hall",
+      "concept": "l63-ce-06-community-kitchen-and-food-hall",
+      "name": "Community Kitchen and Food Hall",
+      "lod": 0,
+      "file": "l63-ce-06-community-kitchen-and-food-hall.glb",
+      "triangles": 3308,
+      "drawCalls": 10,
+      "bytes": 495840,
+      "colliders": 36,
+      "doors": 11,
+      "rooms": 8,
+      "stairs": 0,
+      "idea": "A teaching kitchen, preserving room and shared food hall around a courtyard.",
+      "l63": "L63-CE-06",
+      "materials": [
+        {
+          "key": "rammed_earth",
+          "name": "Rammed earth",
+          "hex": "#b89573"
+        },
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "fieldstone",
+          "name": "Fieldstone",
+          "hex": "#a2998e"
+        },
+        {
+          "key": "plaster",
+          "name": "Lime plaster",
+          "hex": "#e5dbcb"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        },
+        {
+          "key": "chaparral",
+          "name": "Chaparral and sage",
+          "hex": "#898e61"
+        }
+      ],
+      "roomNames": [
+        "Entry and wash",
+        "Courtyard dining",
+        "Teaching kitchen",
+        "Preserving and cold room",
+        "Stores",
+        "Food hall",
+        "WCs",
+        "Office"
+      ],
+      "floors": 1,
+      "doorways": 11,
+      "stair": null,
+      "footprint": {
+        "width": 21,
+        "depth": 21,
+        "height": 5.38
+      }
+    },
+    {
+      "id": "l63-ce-06-community-kitchen-and-food-hall-lod1",
+      "concept": "l63-ce-06-community-kitchen-and-food-hall",
+      "name": "Community Kitchen and Food Hall",
+      "lod": 1,
+      "file": "l63-ce-06-community-kitchen-and-food-hall-lod1.glb",
+      "triangles": 1314,
+      "drawCalls": 2,
+      "bytes": 163868,
+      "colliders": 24,
+      "doors": 5,
+      "rooms": 8,
+      "stairs": 0
+    },
+    {
+      "id": "l63-lp-06-pond-bird-hide",
+      "concept": "l63-lp-06-pond-bird-hide",
+      "name": "Pond Bird Hide",
+      "lod": 0,
+      "file": "l63-lp-06-pond-bird-hide.glb",
+      "triangles": 406,
+      "drawCalls": 6,
+      "bytes": 65508,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0,
+      "idea": "A quiet timber hide for watching birds by the water.",
+      "l63": "L63-LP-06",
+      "materials": [
+        {
+          "key": "limestone",
+          "name": "Local limestone",
+          "hex": "#cec4af"
+        },
+        {
+          "key": "timber",
+          "name": "Dark timber",
+          "hex": "#957350"
+        },
+        {
+          "key": "timber_light",
+          "name": "Light timber",
+          "hex": "#c4a681"
+        },
+        {
+          "key": "glass",
+          "name": "Low-iron glass",
+          "hex": "#59737c"
+        },
+        {
+          "key": "roof_sod",
+          "name": "Living sod roof",
+          "hex": "#818e59"
+        },
+        {
+          "key": "bronze",
+          "name": "Bronze hardware",
+          "hex": "#b3905d"
+        },
+        {
+          "key": "oak_leaf",
+          "name": "Coast live oak",
+          "hex": "#557345"
+        }
+      ],
+      "roomNames": [
+        "Hide"
+      ],
+      "floors": 1,
+      "doorways": 1,
+      "stair": null,
+      "footprint": {
+        "width": 6,
+        "depth": 2.4,
+        "height": 3
+      }
+    },
+    {
+      "id": "l63-lp-06-pond-bird-hide-lod1",
+      "concept": "l63-lp-06-pond-bird-hide",
+      "name": "Pond Bird Hide",
+      "lod": 1,
+      "file": "l63-lp-06-pond-bird-hide-lod1.glb",
+      "triangles": 278,
+      "drawCalls": 2,
+      "bytes": 36648,
+      "colliders": 5,
+      "doors": 1,
+      "rooms": 1,
+      "stairs": 0
     }
   ]
 }

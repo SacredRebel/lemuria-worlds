@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — `worlds/civic-thirteen`: Mark's civic, farm and lake buildings come to life (Paul's Claude)
+
+- The map asked for 13 models from L66-05 that were never built here. Twelve now are: headquarters, learning commons, gathering hall, makers' barn, library rotunda, kitchen and food hall, seed vault, two greenhouses, field station, soil lab, pond bird hide. Sources copied unchanged from black-mountain-spatial `docs/master-plan/l66-05/worlds-source`.
+- The thirteenth, the sauna pavilion (L63-WR-06), already exists in the resort family. It is not built twice; the map will link to `/worlds/resort/`.
+- They open on the Sacred Collection page and stand on the Living Earth land at the map's own candidate sites. Nothing that stood there before has moved.
+- The Octave Hearth House model is unchanged. Its two mission steps now name the building itself, because it is no longer the only sacred one.
+- Concept designs: not surveyed, engineered, approved or entitled. Not checked: phone, headset, sound.
+
 ## 2026-12-23 — `worlds/integrate-masterworks`: Mark's Masterworks and leaf light joined with main (Paul's Claude)
 
 - Joins `worlds/L66-04-sacred-masterworks` and `worlds/L65-XR-leaf-light`. Nothing deleted.

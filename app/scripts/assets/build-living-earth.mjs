@@ -20,6 +20,11 @@ const SITES = {
   commit: '4283461db099a7ace19300eca9fb00615d792999', path: 'twin/data/placements.json',
   sha256: 'a7fed803c7d2b7a89468b1ee4fe9949470caf447c430d0f436c9889da2049133',
 };
+/** Where the map shows the twelve civic, farm and lake concepts (L66-05): candidate sites from the same land checks. */
+const CIVIC_SITES = {
+  commit: '858c05a22694858b3a645d68590c4718d8f54109', path: 'twin/data/placements.json',
+  sha256: '1ef6ed0511702a23c8b4757d4677560936972d32302f0e8230b7f29e84aa501a',
+};
 /** The recorded pond: its outline (wetland inventory) and the level of its surface (2018 lidar). */
 const WATERS = {
   commit: '3ae292317b18681e9eeaf6b4284fb424d649578b', path: 'waterscape.geojson',
@@ -33,7 +38,7 @@ const WALK_IN = [['b029', 'village-01-farm-stand'], ['b105', 'village-02-visitor
 /** Proposed areas to walk to. G (a ceremonial proposal) is left out: this game does not depict or stage ceremony. */
 const AREAS = 'ABCDEFHIJKLMNOPQR'.split('');
 /** Short names for the parts of the land, by territory letter. G is absent: nothing is ever placed there. */
-const DISTRICTS = {A: 'Founders Estates', B: 'Earth Village', C: 'Resort & Wellness', D: 'Healing Campus', E: 'Retreat Center', F: 'Majestic Studios', H: 'Regenerative Farm', I: 'Farm Community', K: 'Energy Hub', L: 'Lemuria Village', N: 'Ranch', O: 'Lakeside', P: 'Healing Gardens', Q: 'Research'};
+const DISTRICTS = {A: 'Founders Estates', B: 'Earth Village', C: 'Resort & Wellness', D: 'Healing Campus', E: 'Retreat Center', F: 'Majestic Studios', H: 'Regenerative Farm', I: 'Farm Community', J: 'Partner Campuses', K: 'Energy Hub', L: 'Lemuria Village', N: 'Ranch', O: 'Lakeside', P: 'Healing Gardens', Q: 'Research', R: 'Conservation'};
 const VILLAGE_NAMES = {'village-01-farm-stand': 'Farm Stand', 'village-02-visitor-centre': 'Visitor Centre', 'village-03-shop-row': 'Shop Row'};
 /** Drawings whose own size matches no box, and the twin type that shows the same use. Within SPARE metres of the box is accepted. */
 const SAME_USE = {'drawn-h-market-barn-barn': 'barn', 'drawn-h-greenhouses-gh1': 'greenhouse', 'drawn-h-greenhouses-gh2': 'greenhouse', 'drawn-h-greenhouses-gh3': 'greenhouse', 'drawn-i-farmworker-homes-home1': 'farmworker', 'drawn-i-farmworker-homes-home3': 'farmworker'};
@@ -48,7 +53,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export async function buildLivingEarth({cache, out}) {
   mkdirSync(cache, {recursive: true});
   const bytes = {};
-  for (const [name, s] of Object.entries({...SOURCES, sites: SITES, waters: WATERS})) {
+  for (const [name, s] of Object.entries({...SOURCES, sites: SITES, civic: CIVIC_SITES, waters: WATERS})) {
     const file = join(cache, 'black-mountain-' + name + '-' + s.sha256.slice(0, 12));
     if (!existsSync(file) || sha(readFileSync(file)) !== s.sha256) {
       const from = root.replace(COMMIT, s.commit ?? COMMIT) + s.path, res = await fetch(from);
@@ -108,7 +113,7 @@ export async function buildLivingEarth({cache, out}) {
   const area = (m) => (m.core.x1 - m.core.x0) * (m.core.z1 - m.core.z0);
   models('residences').sort((a, b) => area(b) - area(a) || (a.id < b.id ? -1 : 1)).forEach((m, i) => { const why = put(m, estates[i].id, m.name, 'A', estates[i]); if (why) drop(m.id, why); });
   const sites = JSON.parse(bytes.sites.toString('utf8')).placements.filter((p) => p.site);
-  for (const m of models('sacred')) { const s = sites.find((p) => p.model === m.id); const why = s ? put(m, s.site.id, m.name, s.site.territory, s.site) : 'the map shows no site for it'; if (why) drop(m.id, why); }
+  for (const m of models('sacred')) { const s = sites.find((p) => p.model === m.id); const why = s ? put(m, s.site.id, m.name, s.site.territory, s.site) : ''; if (why) drop(m.id, why); }   // the rest follow below, once everything that stood before them stands
   // Drawn buildings: the map's boxes of the same size (architecture.v1.json), else a box of the same use in the same part of the land.
   const registry = JSON.parse(readFileSync(fileURLToPath(new URL('../../../assets/architecture.v1.json', import.meta.url)), 'utf8'));
   for (const m of models('drawn')) {
@@ -156,6 +161,16 @@ export async function buildLivingEarth({cache, out}) {
   };
   const channels = twin.streams.map((s) => s.p.map(([x, y]) => [r1(X(x)), r1(Z(y))]));
   const civic = civicSites({height, footprints: [...footprints, ...placed.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))], taken: [...shown, {x: 14, z: -21, r: 7}], channels});
+  // The civic, farm and lake concepts come last, on the map's own candidate sites, so nothing that stood before them moves.
+  const civicRows = JSON.parse(bytes.civic.toString('utf8')).placements.filter((p) => p.site);
+  for (const m of models('sacred').filter((q) => !sites.some((p) => p.model === q.id))) {
+    const s = civicRows.find((p) => p.model === m.id); if (!s) { drop(m.id, 'the map shows no site for it'); continue; }
+    // `offset` and `turn` as the map applies them: from the middle of the footprint to the model's own origin.
+    const rot = s.site.rot + (s.turn ?? 0) * Math.PI / 180, [u, v] = s.offset ?? [0, 0], c = Math.cos(rot), n = Math.sin(rot);
+    const at = {x: s.site.x + u * c + v * n, y: s.site.y + u * n - v * c, rot}, q = size(m), x = X(at.x), z = Z(at.y);
+    const other = [...shown, ...civic].find((o) => Math.hypot(o.x - x, o.z - z) < (o.r ?? 8) + Math.hypot(q.w, q.d) / 2);
+    const why = other ? 'meets ' + (other.id ?? 'a clearing') : put(m, s.site.id, m.name, s.site.territory, at); if (why) drop(m.id, why);
+  }
   // The pond the map records. Only its outline and level are data; the bottom is shaped here and labelled illustrative.
   const frame = twin.frame, unit = (HIGH - LOW) / 65534, pond = JSON.parse(bytes.waters.toString('utf8')).features.find((f) => f.properties.kind === 'pond');
   if (!pond || pond.geometry.type !== 'Polygon') throw Error('The map records no pond');
@@ -167,7 +182,7 @@ export async function buildLivingEarth({cache, out}) {
   const waters = [{id: 'pond', name: 'The Lake', level: Math.round((surface - BRIM) * 100) / 100, ring: outline.flat(), bank, acres: pond.properties.acres, note: 'Shoreline and level are recorded (wetland inventory, 2018 lidar). Depth, plants and fish are illustrative.'}];
   const world = {
     schema: 'lemuria.living-earth.v1',
-    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}},
+    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}},
     credit: 'Elevation: USGS 3D Elevation Program, public domain, resampled to 5 m by black-mountain-spatial',
     status: 'Proposal: not surveyed, georeferenced, acquired or entitled',
     grid: {cols: grid.width, rows: grid.height, cell: CELL, x0, z0, low: LOW - base, range: HIGH - LOW},
