@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23: Trees on High, and the last red check, on `worlds/L65-XR-leaf-light` (from `main` 575f738, no PR opened) (Worlds lane, Mark's Claude → Paul)
+
+- **Trees on High** (`living-earth/flora.ts`): shaded crowns and trunks turned nearly black, because plants do not take the sky light that High adds. Leaves and bark now get scattered daylight, only where shadows are drawn. Low is unchanged; night stays dark. Seen at 9:30, 17:00 and 22:00 without a graphics card; the frame cost on real hardware is not measured.
+- **The red `land` part on `main`** ("the player was moved"): the check was wrong, not the game. On a slow frame `travel` read "arrived" from before the journey. It now waits for two new frames first. At about one frame a second the player stays at the same spot through a Detail change.
+- **`worlds/L65-XR-immersive` is finished** at 8de2f89 and needs no merge: everything else on it is already in `main`, or in it in another form.
+- **Licence note:** the earlier body moves (Ready Player Me's animation library) may not be used on other avatars or passed on. `main` no longer has them, but older commits of this public repository still show how they were fetched, and earlier deployments served them.
+- **Undo:** revert this branch's commits; nothing else depends on them.
+
 ## 2026-12-22: W1 stage 1, one menu and one look (Lane 4)
 
 - **Where things are:** `app/src/game/dashboard/places.ts` (menus, tabs, addresses), `app/src/theme/tokens.css` + `kit.css` + `kit.tsx` (the look), `docs/W1-CONTENT-TABLE.md` (what moved where).

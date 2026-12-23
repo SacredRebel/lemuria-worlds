@@ -61,7 +61,7 @@ async function walk(p,[x,z],near=.6,ms=40000){
   else await p.waitForTimeout(90)}}
  finally{if(down)await p.keyboard.up('KeyW')}
 }
-const travel=async(p,name)=>{await p.keyboard.press('KeyM');await p.getByRole('dialog',{name:'Map'}).getByRole('button',{name:'Go to '+name}).first().click();await p.getByRole('dialog').waitFor({state:'hidden'});await until(p,()=>window.__livingEarth.arrived);await p.waitForTimeout(350)};
+const travel=async(p,name)=>{await p.keyboard.press('KeyM');await p.getByRole('dialog',{name:'Map'}).getByRole('button',{name:'Go to '+name}).first().click();await p.getByRole('dialog').waitFor({state:'hidden'});/* on a slow frame the last report still says arrived, at the old place */await frames(p,2);await until(p,()=>window.__livingEarth.arrived);await p.waitForTimeout(350)};
 const shot=(p,n)=>p.screenshot({path:join(out,'living-earth-'+n+'.png')});
 
 const parts={
