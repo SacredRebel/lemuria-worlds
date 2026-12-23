@@ -1,6 +1,6 @@
 // The walk-in buildings of Living Earth. They stand kilometres apart, so each one comes and goes with the player:
 // the light model from far off, the full one with its doors and floors close by, and nothing at all beyond that.
-import {Component,Suspense,useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
+import {Component,Suspense,useEffect,useMemo,useReducer,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
 import {BufferGeometry,Mesh,Texture,type Group,type Material} from 'three';
@@ -8,6 +8,9 @@ import {PlaceDoors} from '../../game/PlaceDoors';
 import {AskAgain} from '../../shared/spatial/AskAgain';
 import {readInteraction} from '../residences/residence-walk';
 import {modelUrl,toLocal,type Placed} from './terrain';
+import {finishBuilding,useLibrary} from './render/library';
+import {useRooms} from './render/rooms';
+import type {Sun} from './render/Daylight';
 import {bakeLight,contactTexture} from './bake';
 import {placeHouse,shut,type House,type Walker} from './world-walk';
 
@@ -44,35 +47,43 @@ export function unplanted(model:Group):()=>void{
   if(!keep.length){o.visible=false;return}const g=new BufferGeometry();for(const[k,v]of Object.entries(from.attributes))g.setAttribute(k,v);g.setIndex(keep);g.boundingSphere=from.boundingSphere?.clone()??null;o.geometry=g;own.push(g)});
  return()=>own.forEach(g=>g.dispose());
 }
+/** What the physical profiles add to a building: the size of its material maps, whether rooms have stored light, and today's sun. */
+export type Finish={maps:number;rooms:boolean;sun:Sun};
+export function useFinish(o:Group,url:string,f:Finish|null,near:boolean,/** Its moving door leaves. */doors?:RefObject<Group>){
+ const lib=useLibrary(f?.maps??0),rooms=useRooms(url,Boolean(f?.rooms)&&near);
+ // In its own space: the copy may not be in the scene yet, and geometry is measured from the building's middle.
+ useEffect(()=>{if(!f)return;const undo=finishBuilding(o,lib,rooms,f.sun);if(!near)o.traverse(m=>{if(m instanceof Mesh)m.castShadow=m.receiveShadow=(m.material as Material).name!=='glass'});return undo},[o,lib,rooms,f,near]);
+ useEffect(()=>f&&doors?.current?finishBuilding(doors.current,lib,rooms,f.sun,'timber_light'):undefined,[doors,lib,rooms,f]);
+}
 /** A building's own copy of a loaded model, as it stands on the land. */
 function useStanding(from:Group,light:'none'|'near'|'far'){
  const made=useMemo(()=>{const o=from.clone(true);if(light!=='none')bakeLight(o,light==='far');return{o,drop:unplanted(o)}},[from,light]);
  useEffect(()=>made.drop,[made]);return made.o;
 }
 
-function Far({at,full,where,low}:{at:Placed;full:{current:boolean};where:()=>P;low:boolean}){
- const g=useModel(modelUrl(at,true)),o=useStanding(g.scene,low?'far':'none');
+function Far({at,full,where,low,finish}:{at:Placed;full:{current:boolean};where:()=>P;low:boolean;finish:Finish|null}){
+ const g=useModel(modelUrl(at,true)),o=useStanding(g.scene,low?'far':'none');useFinish(o,modelUrl(at,true),finish,false);
  useFrame(()=>{const p=where();o.visible=!full.current||Math.hypot(p.x-at.x,p.z-at.z)>=REACH.swap});
  return<primitive object={o} dispose={null}/>;
 }
-function Near({at,full,where,walker,onReady,onGone,shadow}:{at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
- const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near'),doors=useRef<Group>(null);
+function Near({at,full,where,walker,onReady,onGone,shadow,finish}:{finish:Finish|null;at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
+ const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near'),doors=useRef<Group>(null);useFinish(o,modelUrl(at),finish,true,doors);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix));shut.delete(at.id);full.current=true;return()=>{full.current=false;shut.set(at.id,at);onGone?.(at.id)}},[ix,at,onReady,onGone,full]);
  useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
  useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);o.visible=d<REACH.swap;if(doors.current)doors.current.visible=d<45});
  const traveller=()=>{const w=walker();if(w.inside?.house===at.id)return{level:w.inside.walk.level,...w.inside.walk.loco.position};return{level:0,...toLocal(w.body,at)}};
  return<><primitive object={o} dispose={null}/>{ix&&<group ref={doors}><PlaceDoors ix={ix} traveller={traveller}/></group>}</>;
 }
-type Shared={where:()=>P;walker:()=>Walker;/** Its doors and floors can be used from now on. */onReady:(h:House)=>void;/** It was let go; it can no longer be entered. */onGone?:(id:string)=>void;onFail:()=>void;shadow:boolean};
+type Shared={where:()=>P;walker:()=>Walker;/** Its doors and floors can be used from now on. */onReady:(h:House)=>void;/** It was let go; it can no longer be entered. */onGone?:(id:string)=>void;onFail:()=>void;shadow:boolean;finish?:Finish|null};
 function Building({at,near,...p}:Shared&{at:Placed;near:boolean}){
  const full=useRef(false),[failed,setFailed]=useState(false),[,again]=useReducer((n:number)=>n+1,0),waiting=<AskAgain ask={again}/>;
  // A model that will not load leaves open ground, not a picture of a house with nothing behind it.
  useEffect(()=>{if(failed)shut.delete(at.id)},[failed,at]);
  if(failed)return null;
  return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}>
-  <Quiet onFail={()=>undefined}><Suspense fallback={waiting}><Far at={at} full={full} where={p.where} low={!p.shadow}/></Suspense></Quiet>
+  <Quiet onFail={()=>undefined}><Suspense fallback={waiting}><Far at={at} full={full} where={p.where} low={!p.shadow} finish={p.finish??null}/></Suspense></Quiet>
   {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
-  {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={waiting}><Near at={at} full={full} where={p.where} walker={p.walker} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow}/></Suspense></Quiet>}
+  {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={waiting}><Near at={at} full={full} where={p.where} walker={p.walker} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow} finish={p.finish??null}/></Suspense></Quiet>}
  </group>;
 }
 export function Village({buildings,...p}:Shared&{buildings:readonly Placed[]}){

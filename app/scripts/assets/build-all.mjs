@@ -48,10 +48,14 @@ step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 step('Resort and healing center', () => node('resort-generator.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
+// Material library as KTX2 texture arrays, and the stored light of every walk-in building. Both keep what has not changed.
+step('Material library', () => node('build-surfaces.mjs'));
+step('Room light', () => node('build-room-light.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
 
 // Oak Sanctuary: the project's own published Oak source, run with python3 and numpy, then fitted to the browser.
 step('Oak Sanctuary', () => node('oak-sanctuary-generator.mjs'));
+step('Room light, Oak Sanctuary', () => node('build-room-light.mjs')); // the buildings above are kept as they are
 
 // World Portal artwork (Mark's, from the public playground-app repository), pinned by hash like the avatars.
 const art = 'https://raw.githubusercontent.com/SacredRebel/playground-app/31a82fede53f63a5cd89ab19a6483a09d63bab05/public/assets/lemuria/';
