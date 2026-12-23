@@ -27,4 +27,6 @@ test -s ../assets/export/assets/sound/steps-grass.ogg
 test -s ../assets/export/worlds/estates/estate-oak-sanctuary-lod1.glb
 # The masterworks page needs its models; they are fetched at a pinned commit, not committed here.
 test -s ../assets/export/worlds/masterworks/temple-of-sound.glb
+test -s ../assets/export/surfaces/relief-1024.ktx2
+test -s ../assets/export/worlds/estates/estate-oak-sanctuary.light
 npm run build
