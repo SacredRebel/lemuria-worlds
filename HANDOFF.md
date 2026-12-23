@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22 — `worlds/L67-creations` (from `main` a4840e1, no PR opened, not merged): buildings from the architectural creation pipeline (Worlds lane → Paul, Mark)
+
+- New page `/worlds/creations`. It uses the existing card, explorer, walk and camera; no new viewer.
+- `fetch-creations.mjs` brings each building in from `black-mountain-spatial` by commit and SHA-256 (`assets/creations.json`). No binary is committed here.
+- **Approval gate:** a production build takes only buildings a named person has approved for those exact files, and checks the record itself. With `CREATIONS_REVIEW=1` it also takes those in review, and the page shows them only on a link with `&review=<id>`. Until one is approved, the page says that none is.
+- The first building, the Crescent Weaving House, is in review. Its design, renders and checks are on `l67/architectural-engine` in the Spatial repository.
+- Checks: `.github/workflows/creations.yml` (this branch only): the production build without it, types, unit tests, build, and a tour of every room at desktop size and 390 px.
+- **Not done:** no real headset or phone. The page is not linked from the menu, and the building is not in Living Earth. Both wait for an approval.
+
 ## 2026-12-22 — Step A on `worlds/step-a-living-vr`: `main` d1ad529 + `worlds/L65-XR-living-vr` 7d29956, nothing else (Lane 4 → Mark, architect)
 
 - No conflicts and no code of mine: the lake rules, drags through the mission card, VR in Living Earth and the repaired checks are living-vr's.

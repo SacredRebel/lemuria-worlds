@@ -1,0 +1,49 @@
+{
+  "about": "Buildings from the architectural creation pipeline, pinned by commit and hash. Written by production/archgen/cli.mjs pin in black-mountain-spatial. Only an approved building reaches a production build (fetch-creations.mjs checks).",
+  "repository": "SacredRebel/black-mountain-spatial",
+  "reviewers": [
+    "markeduardpancis",
+    "SacredRebel"
+  ],
+  "creations": [
+    {
+      "id": "crescent-weaving-house",
+      "name": "Crescent Weaving House",
+      "idea": "A crescent building called the Crescent Weaving House, a fibre-craft school that curves around a sunny court.",
+      "commit": "deff7a3ce3c7f0ff2054f6dec45566761490488b",
+      "building": [
+        36.14,
+        23.29
+      ],
+      "height": 6.67,
+      "files": {
+        "model": {
+          "name": "crescent-weaving-house.glb",
+          "path": "twin/architect/creations/crescent-weaving-house/crescent-weaving-house.glb",
+          "sha256": "7f5711c59422be4d11a8ce8ca8bf28606a23062ee11d98a0ae370889ba419b51"
+        },
+        "far": {
+          "name": "crescent-weaving-house-lod1.glb",
+          "path": "twin/architect/creations/crescent-weaving-house/crescent-weaving-house-lod1.glb",
+          "sha256": "7f3387f2deedcf90858f99a9e3c63c6cecd728b9230c16b2a5348a1abf090839"
+        }
+      },
+      "review": {
+        "schema": "lemuria-arch-review/1",
+        "creation": "crescent-weaving-house",
+        "state": "in-review",
+        "reviewer": null,
+        "date": null,
+        "evidence": null,
+        "files": {
+          "model": "7f5711c59422be4d11a8ce8ca8bf28606a23062ee11d98a0ae370889ba419b51",
+          "far": "7f3387f2deedcf90858f99a9e3c63c6cecd728b9230c16b2a5348a1abf090839"
+        },
+        "understood": {
+          "professional_review_required": null
+        },
+        "comments": []
+      }
+    }
+  ]
+}

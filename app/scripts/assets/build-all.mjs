@@ -44,6 +44,8 @@ step('Founding estates', () => node('founding-estate-generator.mjs'));
 step('Architecture registry', () => execFileSync(process.execPath, [join(here, 'build-architecture-registry.mjs'), '--check'], {stdio: ['ignore', 'ignore', 'inherit']}));
 // Sacred Collection (L63-06 sacred architecture; Black Mountain proposal, conceptual): walkable concepts from the L63 source.
 step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
+// Buildings from the architectural creation pipeline: pinned by commit and hash. Those in review are left out unless CREATIONS_REVIEW=1.
+step('New buildings', () => node('fetch-creations.mjs'));
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);

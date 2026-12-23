@@ -1,0 +1,49 @@
+# New buildings from the architectural creation pipeline: the approval gate, the walk through every room, and the page in a real browser.
+name: new buildings
+on:
+  push:
+    branches: ['worlds/L67-creations']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  creations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci
+      - name: A production build leaves out a building in review
+        run: node scripts/assets/fetch-creations.mjs && node -e "const m=JSON.parse(require('fs').readFileSync('../assets/export/worlds/creations/manifest.json'));if(m.assets.some(a=>a.state!=='approved'))throw Error('a building in review reached the production manifest')"
+      - run: npm run assets
+        env:
+          CREATIONS_REVIEW: '1'
+      - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      - run: npm run typecheck
+      - run: npx eslint src/worlds/creations
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Enter and tour the building (desktop + 390 px)
+        run: node scripts/creations-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creations-screenshots
+          path: app/test-results/browser/creation-*.png
+          if-no-files-found: ignore
+          retention-days: 14
