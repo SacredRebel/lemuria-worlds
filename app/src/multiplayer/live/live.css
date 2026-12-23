@@ -1,6 +1,9 @@
 /* Lemuria Live: a small bar at the edge of the game screen, and one side panel. Same glass and gold as Living Earth. */
 .live{--glass:#0e2623ec;--line:#e9d9ad4d;--gold:#ffdd8f;position:fixed;z-index:60;right:12px;bottom:calc(66px + var(--live-lift,0px));display:grid;justify-items:end;gap:8px;max-width:calc(100vw - 24px);color:#f7f2e4;font-size:14px;line-height:1.4;pointer-events:none}
-:root:has(.earth-touch){--live-lift:128px}
+/* Clear of the three rows of touch actions. */
+:root:has(.earth-touch){--live-lift:188px}
+/* On a phone in Living Earth the side menu fills the right edge, so the bar stands on the left, over the stick; the written tip moves up for it. */
+@media (max-width:640px){:root:has(.earth-touch) .live{right:66px;left:12px;justify-items:start}:root:has(.earth-touch) :is(.live-notes,.live-recent){justify-items:start}:root:has(.earth-touch) .live-bar{flex-wrap:wrap}:root:has(.live-bar) .earth:has(.earth-touch) .earth-guide{bottom:258px}}
 .live[data-large]{font-size:17px}.live>*{pointer-events:auto}
 .live button,.live input:not([type=checkbox],[type=radio],[type=range]),.live select{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;background:#ffffff14;font:inherit}
 .live button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.live button:disabled{opacity:.5}.live select option{color:#17302b}

@@ -23,7 +23,7 @@ export function placeHouse(at:Placed,ix:ResidenceInteraction):House{
 /** Buildings whose walls and doors have not arrived (Buildings.tsx keeps this list). Nobody walks onto their ground, and
  * whoever would be put down there stands in front instead, so nobody is ever caught inside a building as it appears. */
 export const shut=new Map<string,Placed>();
-const shutAt=(p:{x:number;z:number})=>{for(const b of shut.values()){if(Math.abs(b.x-p.x)>60||Math.abs(b.z-p.z)>60)continue;const q=toLocal(p,b);if(Math.abs(q.x)<b.w/2&&Math.abs(q.z)<b.d/2)return b}return null};
+export const shutAt=(p:{x:number;z:number})=>{for(const b of shut.values()){if(Math.abs(b.x-p.x)>60||Math.abs(b.z-p.z)>60)continue;const q=toLocal(p,b);if(Math.abs(q.x)<b.w/2&&Math.abs(q.z)<b.d/2)return b}return null};
 export const outdoors=(body:Body):Walker=>({body,inside:null});
 export function roomOf(w:Walker,houses:readonly House[]):{house:House;room:ResidenceRoom|null;level:number}|null{
  const i=w.inside,h=i&&houses.find(q=>q.at.id===i.house);if(!i||!h)return null;

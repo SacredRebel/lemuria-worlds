@@ -6,6 +6,8 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {extname,join,normalize,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+/** The built code a page error came from: its first two places in our own files, with the text around each. */
+function codeAt(stack=''){return[...stack.matchAll(/\/(assets\/[\w.-]+\.js):(\d+):(\d+)/g)].slice(0,2).map(([,file,line,col])=>{try{const text=readFileSync(join(dist,file),'utf8').split('\n')[line-1];return' @ '+file+': …'+text.slice(Math.max(0,col-140),Number(col)+60)+'…'}catch{return' @ '+file+':'+line+':'+col}}).join('')}
 export const app=fileURLToPath(new URL('../..',import.meta.url)),dist=process.env.LIVE_DIST||join(app,'dist-live'),out=join(app,'test-results/live');mkdirSync(out,{recursive:true});
 export const API='http://localhost:54321',ANON=process.env.ANON_KEY,ADMIN=process.env.SERVICE_ROLE_KEY;
 if(!ANON||!ADMIN){console.error('Set ANON_KEY and SERVICE_ROLE_KEY to the fixture keys of the local stack');process.exit(2)}
@@ -23,7 +25,7 @@ export async function browserFor(tag,hz,{errors,viewport={width:760,height:440},
  await context.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  await context.addInitScript(([s,forced])=>{if(s&&!sessionStorage.getItem('live-signed')){localStorage.setItem('sb-localhost-auth-token',s);sessionStorage.setItem('live-signed','1')}if(forced)window.__liveRelayOnly=true;
   window.__mics=[];const m=navigator.mediaDevices,real=m.getUserMedia.bind(m);m.getUserMedia=async c=>{const r=await real(c);window.__mics.push(...r.getTracks());return r}},[session&&JSON.stringify(session),relay]);
- const page=await context.newPage();page.setDefaultTimeout(30000);if(errors){page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost|Failed to load resource|ERR_INTERNET/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,300))})}
+ const page=await context.newPage();page.setDefaultTimeout(30000);if(errors){page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message+codeAt(e.stack)));page.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost|Failed to load resource|ERR_INTERNET/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,300))})}
  return{tag,hz,browser,context,page,errors};
 }
 export async function player(tag,hz,options={}){const who=await account(tag);return{who,...await browserFor(tag,hz,{...options,session:who.session})}}

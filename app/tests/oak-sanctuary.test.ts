@@ -7,7 +7,7 @@ import {OAK_COMMIT, OAK_ID} from '../scripts/assets/oak-sanctuary-generator.mjs'
 import {simplify} from '../scripts/assets/mesh-simplify.mjs';
 import {doorways, doorMoves, waysOut} from '../src/game/place-interactions';
 import {estatePath, resolveEstate} from '../src/worlds/estates/estate-links';
-import {heightAt, readInteraction, residenceWorld, restingWalk, roomAt, walkRoute, type ResidenceInteraction, type ResidenceWorld} from '../src/worlds/residences/residence-walk';
+import {heightAt, readInteraction, residenceWorld, restingWalk, roomAt, startGuide, stepGuided, stepResidence, walkRoute, type ResidenceInteraction, type ResidenceWorld} from '../src/worlds/residences/residence-walk';
 import {canWalk, type SanctuaryManifest} from '../src/worlds/sanctuary/sanctuary';
 
 // The built model (npm run assets): the walk is tested on the file a player loads.
@@ -83,4 +83,21 @@ describe('the round body and the simplifier', () => {
     const s = simplify(S, G, 0.02); expect(s.F.length).toBeLessThan(G.length / 2);
     for (let t = 0; t < s.F.length; t += 3) { const c = [0, 1, 2].map((q) => (s.P[s.F[t] * 3 + q] + s.P[s.F[t + 1] * 3 + q] + s.P[s.F[t + 2] * 3 + q]) / 3); expect(Math.hypot(...c)).toBeGreaterThan(0.93); }
   });
+});
+
+describe('walking Oak as a browser does, with uneven frames', () => {
+  // GitHub's tour once stopped here: the body coasted to rest against the sofa, where no route could begin, and every later walk was refused.
+  it('never strands the visitor: 12 visits, rooms in any order, frames from 4 to 60 a second, coasting to a stop each time', () => {
+    let seed = 1; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }, lost: string[] = [];
+    for (let visit = 0; visit < 12; visit++) {
+      seed = visit * 7919 + 3; const dt = () => [0.25, 0.2 + 0.05 * rnd(), 0.016 + 0.234 * rnd()][visit % 3]; let s = restingWalk({level: 0, p: gate()});
+      for (const r of [...ix.rooms].sort(() => rnd() - 0.5)) {
+        let guide = startGuide(w, s, {level: r.level, p: {x: r.spot![0], z: r.spot![2]}}); if (!guide) { lost.push(`visit ${visit}: no way to ${r.name}`); break; }
+        for (let t = 0; t < 60 && guide.legs.length;) { const d = dt(), q = stepGuided(w, s, guide, true, d); s = q.state; guide = q.guide; t += d; }
+        for (let i = 0; i < 8; i++) s = stepResidence(w, s, {x: 0, z: 0, run: true}, dt());
+        if (s.level !== r.level || Math.hypot(s.loco.position.x - r.spot![0], s.loco.position.z - r.spot![2]) > 1) { lost.push(`visit ${visit}: stuck on the way to ${r.name}`); break; }
+      }
+    }
+    expect(lost).toEqual([]);
+  }, 60000);
 });

@@ -10,6 +10,26 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - VR is checked against the scripted runtime only. Nobody has worn a headset for it, and phone frame rates are not measured.
 - The map links here: its ten new rows point at this page, so merge this side first or together.
 
+## 2026-12-22 — Step A on `worlds/step-a-living-vr`: `main` d1ad529 + `worlds/L65-XR-living-vr` 7d29956, nothing else (Lane 4 → Mark, architect)
+
+- No conflicts and no code of mine: the lake rules, drags through the mission card, VR in Living Earth and the repaired checks are living-vr's.
+- Checked on a Windows PC: typecheck, 828 unit tests, the assets and build steps, the parity ledger, `check:xr` 11 of 11 (Living Earth VR included), `walker-check` 26 of 26, account saves (10 steps), phone input, Living Earth gameplay.
+- **One check depends on the machine's speed:** the lake step of `living-earth-check.mjs` reads the speed three frames after the player gets wet. A sprint takes about 0.2 s to slow from 7.4 to 2.3 m/s, so a fast PC can read 5.9 and say "ran in the water" (once in five runs here). The game is right and the check is unchanged; waiting 0.3 s instead of three frames would end it.
+
+## 2026-12-22 — `worlds/L65-XR-living-vr` (from `main` 28ff8f0, no PR opened, not merged): the red checks on `main`, and Living Earth in VR (Worlds lane → Paul, Mark, Lane 4)
+
+- **Why `main` 28ff8f0 was red**, and what changed here:
+  - *The lake (a real fault for players):* the lake's water rules were only in `Play.tsx`. On any computer fast enough for the physics walker (`KitPlay.tsx`), people ran along the bottom. The land walker now carries them in the water, as it does indoors, and the camera stays above the surface.
+  - *The "Mission complete" card (a real fault):* it lay over the middle of the view and swallowed the drag that turns the camera. Drags now pass through it; its buttons still work.
+  - *Account, portal, phone-input, founder and Start Game checks:* they expected a new game to open in the Sanctuary. Since brief 160 it opens in Living Earth. The checks now choose the Sanctuary first, as a player would. Nothing they assert about the journey was removed; the two lines that named the default now name Living Earth.
+  - *Play together (never run on `main` until now):* leaving the land for a house threw an error and leaked every villager's skeleton (`kit/Life.tsx`); on phones the live bar lay over the third row of action buttons.
+- **VR in Living Earth:** side menu → Enter VR. Same land, place, missions, saves and buildings (`xr-walk.ts`, `XRPlay.tsx`). The session is the shared `WorldXR`. Rules and limits: `docs/design/LIVING-EARTH.md`.
+- **New checks:** `tests/living-earth-vr.test.ts`; a Living Earth scenario in `xr-browser-check.mjs`; `walker-check.mjs` now also walks the lake at 60 frames a second and runs in CI.
+- **Also here:** the Oak guide fix `1c977f3`, merged from `worlds/L65-oak-sanctuary`.
+- **Parity ledger:** `assets/parity.v1.json`, derived by `scripts/parity-check.mjs` and checked in CI. Of 50 walk-in designs, 44 stand on the open land of Living Earth and 5 on the Black Mountain map; 4 on both. The six founding estates are on their own page only, except Oak Sanctuary, which the map shows.
+- **Not done:** no real headset, controller or hand has been used, and no frame rate has been measured on one. No AR in Living Earth yet.
+- **Undo:** VR is the `Enter VR` button and the `earth-vr` block in `LivingEarth.tsx`; without them nothing else loads `XRPlay.tsx`.
+
 ## 2026-12-22 — Integration on `worlds/integrate-L64-L67` (from `main` 75f39a3, no PR opened): Mark's seven newer branches merged (Lane 4 → Mark, architect)
 
 - Merged: L64-genesis, L65-candidate (with L65-CC-integration), L65-oak-sanctuary (with L65-founding-estates), L65-XR-living-nature, L67-wave-gesture. Both sides kept everywhere except where they were the same fix twice:
@@ -113,6 +133,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Shared code:** a house may ask for a round body (`interaction.round`), because its walls stand at every angle; rooms may have a true outline (`parts`); places with over 400 colliders are looked up by square; the camera's sight test skips whole blocks. Homes without these fields walk as before.
 - **Differences from the source, all in the walk:** one lift-and-slide pond panel by the kitchen is shown open, which the source allows; doorways are 1.25 m clear for the body; in two lanes (primary bedroom bench and sofa, one dining chair) the furniture does not stop the body, because the source sets it too close to pass. Nothing drawn was moved.
 - **Checked:** `tests/oak-sanctuary.test.ts` walks from the gate to every room on both floors with the game's own walk, and shows the walls have no gap but the doors.
+- **Fix after the merge into `main` (22 December, evening):** GitHub's tour of `7def5ea` got stuck upstairs-bound. A visitor who coasted to a stop against the sofa stood where no route may begin, so every later "walk to" was refused. The guide now steps back to a clear spot first (all homes, only where it refused before), and a round body slides round corners (Oak only). 17,690 simulated walks with uneven frames: none stuck; before, about 1 in 230. `main` needs this commit.
 - **L02:** the same files are proposed for the Spatial map, as a concept on a candidate site (branch in that repository). They load there only after this is merged and deployed.
 - **Paul, please decide:** may the copy of the Oak source stay in this public repository? It is already public in Spatial.
 

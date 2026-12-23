@@ -39,6 +39,7 @@
 .earth[data-cinema] .earth-top,.earth[data-view=free] .earth-compass{display:none}
 
 .earth-shade{position:absolute;z-index:10;inset:0;display:flex;justify-content:flex-end;background:#0005}
+.earth-vr-live{position:absolute;z-index:9;left:50%;bottom:16px;width:min(420px,calc(100% - 32px));padding:10px 16px;transform:translateX(-50%);border:1px solid var(--gold);border-radius:14px;background:var(--glass)}.earth-vr[hidden]{display:none}.earth-vr label input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}.earth-vr select{color:#153b35}
 .earth-sheet{display:flex;flex-direction:column;width:min(480px,100%);height:100%;background:#10302bf7;border-left:1px solid var(--line);outline:none}.earth-sheet>header{display:flex;flex:none;justify-content:space-between;align-items:center;padding:10px 12px 10px 20px;border-bottom:1px solid var(--line)}.earth-sheet>header button{display:grid;place-items:center;width:44px;padding:0}.earth-sheet>div{flex:1;min-height:0;padding:14px 20px 28px;overflow:auto;overscroll-behavior:contain}.earth-sheet>div>p{margin:8px 0}
 .earth-sheet ul:not([class]){margin:6px 0 6px 18px;list-style:disc}.earth-sheet ol{margin:6px 0 10px 20px;list-style:decimal}.earth-sheet ol [data-done]{opacity:.65;text-decoration:line-through}
 .earth-missions>li{border-bottom:1px solid #ffffff24}.earth-missions summary{min-height:44px;padding:10px 0;cursor:pointer}.earth-missions summary small{float:right;opacity:.8}.earth-missions details{padding-bottom:10px}.earth-missions summary{padding-bottom:6px}.earth-missions fieldset{display:grid;gap:6px;margin:8px 0}.earth-missions fieldset button{text-align:left}
@@ -93,6 +94,8 @@
 }
 /* The first minute (brief 160 next round): what comes after a finished mission, and where to drag to look around on touch. */
 .earth-next{position:absolute;z-index:6;top:82px;left:50%;display:grid;gap:4px;width:min(420px,calc(100% - 32px));padding:12px 16px;transform:translateX(-50%);border:1px solid var(--gold);border-radius:14px;background:var(--glass)}
+/* The card lies over the view, so a drag that starts on it still turns the camera; only its buttons take the pointer. */
+.earth-next{pointer-events:none}.earth-next button{pointer-events:auto}
 .earth-next>p:first-child{color:var(--gold);font-size:.9em}.earth-next .earth-row{margin:6px 0 0}.earth:has(.earth-next) .earth-toast{display:none}
 .earth-lookhint{position:absolute;z-index:3;right:66px;top:max(38%,306px);display:grid;justify-items:center;gap:4px;padding:10px 14px;border-radius:14px;color:#f7f2e4;background:#0e2623b3;font-size:13px;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.earth-lookhint svg{animation:earth-swipe 1.6s ease-in-out infinite}}

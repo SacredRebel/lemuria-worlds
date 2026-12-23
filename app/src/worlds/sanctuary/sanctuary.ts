@@ -19,9 +19,17 @@ export function canWalk(m:SanctuaryManifest,p:Point){
  const r=PLAYER_RADIUS,b=m.bounds;
  return Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=b.minX+r&&p.x<=b.maxX-r&&p.z>=b.minZ+r&&p.z<=b.maxZ-r&&!nearColliders(m.colliders,p).some(c=>stops(c,p,r,m.round));
 }
+/** A round body that meets a wall at an angle, or a rounded corner head-on, slides along it: the step is turned, a little
+ * at a time to either side, until it is free, and shortened by as much as it was turned. */
+const TURNS=[0,15,30,45,60,75].flatMap(a=>a?[a,-a]:[0]).map(a=>{const t=a*Math.PI/180,c=Math.cos(t);return[c*c,c*Math.sin(t)] as const;});
+function slide(m:SanctuaryManifest,p:Point,dx:number,dz:number):Point{
+ for(const[c,s]of TURNS){const q={x:p.x+dx*c-dz*s,z:p.z+dx*s+dz*c};if(canWalk(m,q))return q;}
+ return p;
+}
 export function walk(m:SanctuaryManifest,p:Point,dx:number,dz:number):Point{
  if(!Number.isFinite(dx)||!Number.isFinite(dz))return p;
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));let q=p;
+ if(m.round){for(let i=0;i<n;i++)q=slide(m,q,dx/n,dz/n);return q;}
  for(let i=0;i<n;i++){const x={x:q.x+dx/n,z:q.z};if(canWalk(m,x))q=x;const z={x:q.x,z:q.z+dz/n};if(canWalk(m,z))q=z;}return q;
 }
 export function nearbyPortal(m:SanctuaryManifest,p:Point){return m.portals.find(a=>Math.hypot(a.x-p.x,a.z-p.z)<1.7)}
