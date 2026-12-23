@@ -3,7 +3,8 @@
 // by the drawn front door, let the guide walk to every room, step outside and return.
 // Every building's walk is proved without a browser in tests/drawn-buildings.test.ts.
 // With --estates the same visit is paid to the founding estates (tests/founding-estates.test.ts) and Oak Sanctuary (tests/oak-sanctuary.test.ts).
-// Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [--estates] [short id ...]
+// With --resort it is paid to the Lemuria World Resort (tests/resort.test.ts), the two-storey lodge's stairs included.
+// Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [--estates | --resort] [short id ...]
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize, sep} from 'node:path';
@@ -18,9 +19,11 @@ const server = createServer((req, res) => {
   if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file));
 }).listen(port);
-const asked = process.argv.slice(2).filter((a) => a !== '--estates'), estates = process.argv.includes('--estates'), errors = [], tours = [];
+const asked = process.argv.slice(2).filter((a) => !['--estates', '--resort'].includes(a)), estates = process.argv.includes('--estates'), errors = [], tours = [];
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const SET = estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 6, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary']}
+const resort = process.argv.includes('--resort');
+const SET = resort ? {page: '/worlds/resort', card: 'resort-card-', id: 'resort-', count: 13, first: 'arrival-house', name: 'resort', tours: ['arrival-house', 'retreat-villa', 'water-court', 'international-healing-center']}
+  : estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 6, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary']}
   : {page: '/worlds/drawn', card: 'drawn-card-', id: 'drawn-', count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
 const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
 

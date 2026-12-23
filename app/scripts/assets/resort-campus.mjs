@@ -2,7 +2,7 @@
 // A PACKAGE LAYOUT, NOT A SITE PLAN. It has its own flat-to-rolling ground and its own origin; no parcel, survey or map
 // position is implied. The project's own land checks find no approved spot for a resort of this size (see docs).
 // Metres; x east, z south (arrival side), y up. A building's front faces its yaw: 0 = south, PI/2 = east.
-import {rng} from './resort-fittings.mjs';
+import {rng} from './resort-rng.mjs';
 const Q = Math.PI / 2;
 export const PLACES = [
   ['resort-arrival-house', 0, 110, 0], ['resort-retreat-lodge', -72, 40, Q], ['resort-orchard-table', 64, 46, -Q], ['resort-international-healing-center', 0, -100, 0],

@@ -2,6 +2,7 @@
 // geometry; no third-party assets. Every piece is drawn in its own frame (x right, +z towards the person using it, y up)
 // and turned by `a`. NAV says how high each piece blocks a walker (0: walk over it).
 import {Mesh, PALETTE as BASE, MATERIAL_NAMES as BASE_NAMES} from './residence-family-generator.mjs';
+import {rng} from './resort-rng.mjs';
 export {Mesh};
 // [linear base colour, metallic, roughness, alpha, emissive]
 export const PALETTE = {...BASE,
@@ -12,7 +13,7 @@ export const PALETTE = {...BASE,
   soil: [[0.12, 0.075, 0.045], 0, 1], gravel: [[0.47, 0.40, 0.30], 0, 1], paper: [[0.55, 0.42, 0.30], 0, 0.9], copper: [[0.62, 0.30, 0.17], 0.85, 0.35]};
 export const MATERIAL_NAMES = {...BASE_NAMES, travertine: 'Honed travertine', oak_floor: 'Oiled oak floor', cedar: 'Red cedar', white_linen: 'Undyed linen', sage_cloth: 'Sage wool', clay_cloth: 'Clay-dyed cloth', sand_wool: 'Undyed wool rug', charcoal: 'Dark steel', tile_teal: 'Glazed tile', lamp: 'Paper and brass lamps', ember: 'Hearth fire', leaf: 'Garden planting', leaf_silver: 'Olive and sage', lavender: 'Lavender', bloom: 'Seasonal flowers', reed: 'Reeds', soil: 'Garden soil', gravel: 'Decomposed granite', paper: 'Books and paper', copper: 'Copper'};
 
-export function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+export {rng};
 
 /** A turtle that draws in the piece's own frame. */
 class Pen {
@@ -25,7 +26,7 @@ class Pen {
     const m = this.m, face = (a, b, c, d) => m.quad(k, a, b, c, d), S = [-1, 1];
     for (const s of S) { const o = (a, b, c, d) => (s > 0 ? face(a, b, c, d) : face(d, c, b, a)); o(q(s, -1, 1, 0), q(s, -1, -1, 0), q(s, 1, -1, 0), q(s, 1, 1, 0)); o(q(-1, s, 1, 1), q(1, s, 1, 1), q(1, s, -1, 1), q(-1, s, -1, 1)); o(q(-1, -1, s, 2), q(1, -1, s, 2), q(1, 1, s, 2), q(-1, 1, s, 2)); }
     const e = (a, b, c, d, flip) => (flip ? face(d, c, b, a) : face(a, b, c, d));
-    for (const i of S) for (const j of S) { e(q(i, j, -1, 0), q(i, j, -1, 1), q(i, j, 1, 1), q(i, j, 1, 0), i * j > 0); e(q(-1, i, j, 1), q(-1, i, j, 2), q(1, i, j, 2), q(1, i, j, 1), i * j > 0); e(q(i, -1, j, 0), q(i, 1, j, 0), q(i, 1, j, 2), q(i, -1, j, 2), i * j < 0); }
+    for (const i of S) for (const j of S) { e(q(i, j, -1, 0), q(i, j, -1, 1), q(i, j, 1, 1), q(i, j, 1, 0), i * j < 0); e(q(-1, i, j, 1), q(-1, i, j, 2), q(1, i, j, 2), q(1, i, j, 1), i * j < 0); e(q(i, -1, j, 0), q(i, 1, j, 0), q(i, 1, j, 2), q(i, -1, j, 2), i * j < 0); }
     for (const i of S) for (const j of S) for (const l of S) { const a = q(i, j, l, 0), b = q(i, j, l, 1), c = q(i, j, l, 2); i * j * l > 0 ? m.tri(k, a, b, c) : m.tri(k, c, b, a); }
   }
   /** Turned piece: [[radius, height], ...]. */
@@ -71,7 +72,7 @@ const D = {
     p.box('sand_wool', 0, 0.746, 0, long ? w * 0.86 : 0.3, 0.006, long ? 0.3 : d * 0.86); if (f.chairs === false) return;
     const L = long ? w : d, n = Math.max(1, Math.floor(L / 0.62)), off = (long ? d : w) / 2 + 0.22;
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const u = (i - (n - 1) / 2) * L / n; long ? chair(p, u, s * off, s > 0 ? Math.PI : 0) : chair(p, s * off, u, s > 0 ? Math.PI / 2 : -Math.PI / 2); }
-    for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const u = (i - (n - 1) / 2) * L / n, v = s * ((long ? d : w) / 2 - 0.19); p.turn('white_linen', long ? u : v, long ? v : u, [[0, 0.75], [0.115, 0.752], [0.13, 0.768]], 10); }
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const u = (i - (n - 1) / 2) * L / n, v = s * ((long ? d : w) / 2 - 0.19); p.turn('white_linen', long ? u : v, long ? v : u, [[0.13, 0.768], [0.115, 0.754], [0, 0.752]], 10); }
     p.turn('lamp', 0, 0, [[0.035, 0.75], [0.04, 0.8], [0, 0.86]], 8); p.turn('bronze', long ? 0.18 : 0, long ? 0 : 0.18, [[0.05, 0.75], [0.07, 0.85], [0.04, 0.95]], 8); p.leaves('leaf_silver', long ? 0.18 : 0, 0.93, long ? 0 : 0.18, 0.1, 14, 0.14, 1);
   },
   roundtable(p, w) { const r = w / 2; p.turn('timber', 0, 0, [[0.26, 0], [0.24, 0.03], [0.05, 0.08], [0.05, 0.7]], 10); p.turn('travertine', 0, 0, [[0, 0.7], [r, 0.7], [r, 0.74], [0, 0.74]], 18); for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2 + 0.4; chair(p, (r + 0.2) * Math.sin(t), (r + 0.2) * Math.cos(t), Math.PI - t, 'sage_cloth'); } p.turn('lamp', 0, 0, [[0.035, 0.74], [0.04, 0.79], [0, 0.85]], 8); },

@@ -69,7 +69,7 @@ jobs:
       # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
       - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
         if: matrix.part == 'land'
-        run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --estates
+        run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --estates && node scripts/drawn-check.mjs --resort
       # L63: a signed-in journey reaches the account and resumes on a second device (contract stand-in; Playground tests the database).
       - name: Account saves (computer to phone, account switch, saves not installed)
         if: matrix.part == 'journeys'
