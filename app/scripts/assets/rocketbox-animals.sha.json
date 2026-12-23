@@ -1,0 +1,22 @@
+{
+  "cow": {
+    "fbx": "fc7da5797f73b22aeddc1a2fc793417942ca1def103bccc675fcf1a86da75b6b",
+    "tga": "19584258377acbab2d2fed5d26effeb1ad03a4310f2eb2321ec0030eb105a3e3"
+  },
+  "dog": {
+    "fbx": "b4da665a4be93d5b8b6d87a8b4677dbd05be84071f81d68476bcfc9c7eaf8ff8",
+    "tga": "92d40d25d38835d430aeb409c90d8ddabede34c7f3aa2a13718defb64d4a64b6"
+  },
+  "donkey": {
+    "fbx": "7ddc75aa7ebe0e15a5e466c54aa8f09274ec40804f627809734759a31f4f0893",
+    "tga": "240e92edcd6974340bc477b3844b650bf151bc529f4e2fd0166d734c1af0b0f2"
+  },
+  "goat": {
+    "fbx": "c9664be325c4bc1443c7b25e0884820fd7cab731ad5bf5b94f95093e6a86a287",
+    "tga": "4e8c6a1dba6fe7697380892d538050796efad7a22ad8c35051ac421352a894c4"
+  },
+  "horse": {
+    "fbx": "4a5cc2cfc3db8d182036e0003023154f33642662c5d44ea3b0587bb1e24af061",
+    "tga": "85d196162b151762bff457251ae0db0f6580f884f526bb2a1ed3b9fa2735debe"
+  }
+}
