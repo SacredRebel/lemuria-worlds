@@ -20,7 +20,7 @@ export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:st
  buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];
  /** Drawn models with no site, shown together in the concept yard; readWorld adds them to `buildings`. */yard?:Placed[];
  /** The Lemuria World Resort (L66): concept buildings in their own level clearings; readWorld adds them too. */resort?:Placed[];
- /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
+ /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];/** Plants round a model's buildings, by model, in the building's frame: kind, x, z, size (1 is the family's usual oak or shrub). */gardens?:Record<string,[kind:'oak'|'shrub'|'sage',x:number,z:number,size:number][]>;areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
  /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};

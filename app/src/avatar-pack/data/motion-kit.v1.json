@@ -297,6 +297,32 @@
         "size": 90608,
         "sha256": "0311fd0aea33827b13abb58dcc9444dfbb6c60ea7c103dbec99be322a52982ff"
       }
+    },
+    "swim": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Swim_Fwd_Loop",
+        "size": 44992,
+        "sha256": "9f2a5b312490f788932609e28c4ce54673e65312b965a24214db5ba4ae1e500a"
+      },
+      "feminine": {
+        "path": "Swim_Fwd_Loop",
+        "size": 44992,
+        "sha256": "9f2a5b312490f788932609e28c4ce54673e65312b965a24214db5ba4ae1e500a"
+      }
+    },
+    "swimIdle": {
+      "rig": "quaternius",
+      "masculine": {
+        "path": "Swim_Idle_Loop",
+        "size": 102148,
+        "sha256": "3e71c495a3b76c1e1342f98e34a39f9adf7fb7517ace76166af417aa30af64a4"
+      },
+      "feminine": {
+        "path": "Swim_Idle_Loop",
+        "size": 102148,
+        "sha256": "3e71c495a3b76c1e1342f98e34a39f9adf7fb7517ace76166af417aa30af64a4"
+      }
     }
   }
 }

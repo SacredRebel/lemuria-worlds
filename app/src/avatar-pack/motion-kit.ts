@@ -109,7 +109,7 @@ export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, cl
 }
 
 /** Moves that repeat; their last frame is eased onto their first so the loop has no seam (RPM's run and jog snap ~11 deg). */
-export const KIT_LOOPS = new Set<KitMove>(['idle', 'walk', 'jog', 'run', 'crouchIdle', 'crouchWalk', 'sit', 'talk', 'dance1', 'dance2', 'dance3', 'dance4'] as KitMove[]);
+export const KIT_LOOPS = new Set<KitMove>(['idle', 'walk', 'jog', 'run', 'crouchIdle', 'crouchWalk', 'sit', 'talk', 'swim', 'swimIdle', 'dance1', 'dance2', 'dance3', 'dance4'] as KitMove[]);
 /** Eases the last `frac` of a flat key array (`stride` numbers per key) onto its first key; rotations are nlerped on the short arc. */
 export function closeLoop(vals: number[], stride: number, quat: boolean, frac = 0.25): number[] {
   const n = vals.length / stride, m = Math.max(2, Math.ceil(n * frac)), out = vals.slice();

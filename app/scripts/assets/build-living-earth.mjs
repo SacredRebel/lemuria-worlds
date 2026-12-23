@@ -81,7 +81,9 @@ export async function buildLivingEarth({cache, out}) {
   const garden = spot(13, []), sanctuary = spot(15, [garden]);
 
   // ---- Concept placements. None is approved: each stands on a box or site the map already shows, and says "concept". ----
-  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => ({...a, folder, core: coreRect(readExtras(readFileSync(join(out, 'worlds', folder, a.file))))}));
+  /** What each family planted round its buildings, in the building's own frame; the game grows real plants there. */
+  const gardens = {};
+  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => { const ix = readExtras(readFileSync(join(out, 'worlds', folder, a.file))); if (ix.plants) gardens[a.id] = ix.plants; return {...a, folder, core: coreRect(ix)}; });
   const placed = WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, name: VILLAGE_NAMES[model], folder: 'village', district: DISTRICTS.L, basis: 'recorded', x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; });
   const cores = new Map(models('village').map((m) => [m.id, m.core])), solid = placed.map((b) => ({...b, core: cores.get(b.model)})), dropped = [];
   const used = new Set(placed.map((b) => b.id)), relief = (b) => { const f = padFit(height, {x: X(b.x), z: Z(b.y), yaw: b.rot, hx: b.w / 2, hz: b.d / 2, y: 0}); return f.high - f.low; };
@@ -172,6 +174,7 @@ export async function buildLivingEarth({cache, out}) {
     tile: {cells: TILE, cols: Math.ceil((grid.width - 1) / TILE), rows: Math.ceil((grid.height - 1) / TILE)},
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
     buildings: placed, notPlaced: dropped,
+    gardens: Object.fromEntries(Object.entries(gardens).filter(([id]) => placed.some((b) => b.model === id) || yard.some((b) => b.model === id))),
     yard, worlds, resort,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
