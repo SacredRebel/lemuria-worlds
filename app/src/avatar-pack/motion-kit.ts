@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import manifest from './data/motion-kit.v1.json';
 
-/** Ready Player Me mocap (mixed, mostly in place) plus Quaternius (CC0) clips RPM lacks (punch, hit, crouch idle, sit, talk,
- *  landing) for Rocketbox bodies, loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
+/** Microsoft Rocketbox mocap (MIT, made for these bodies) plus Quaternius (CC0) clips Rocketbox lacks (punch, hit, crouch, jump,
+ *  landing, swimming), loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
 export type KitMove = keyof typeof manifest.moves;
 export const kitMoves = Object.keys(manifest.moves) as KitMove[];
 
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
 const SIDES = ['Left', 'Right'];
-/** Body bones both rigs share by name (Rocketbox and RPM both use the plain Mixamo-style names); face bones are not animated. */
+/** Body bones every source is given by name when it is cut (plain Mixamo-style names); face bones are not animated. */
 export const kitBones = new Set(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
   ...SIDES.flatMap((s) => [s + 'Shoulder', s + 'Arm', s + 'ForeArm', s + 'Hand', s + 'UpLeg', s + 'Leg', s + 'Foot', s + 'ToeBase',
     ...FINGERS.flatMap((f) => [1, 2, 3].map((i) => `${s}Hand${f}${i}`))])]);
@@ -21,7 +21,7 @@ export function CHILD(n: string): string | undefined {
   const f = /^Hand(\w+?)([12])$/.exec(r);
   return side ? (f ? `${side}Hand${f[1]}${+f[2] + 1}` : limb[r] && side + limb[r]) : spine[n];
 }
-/** The RPM bone that drives a Rocketbox bone, or undefined when the rig has none. */
+/** The source bone that drives a Rocketbox bone, or undefined when the rig has none. */
 export const kitBoneName = (name: string) => (kitBones.has(name) ? name : undefined);
 
 const files = new Map<string, Promise<GLTF>>();
@@ -33,7 +33,7 @@ const loadFile = (url: string) => {
 type Rest = Record<string, {p: number[]; q: number[]}>;
 let restFile: Promise<Record<string, Rest>> | undefined;
 const loadRest = () => (restFile ??= fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }));
-/** Quaternius clips are cut at build time with bones already named like Rocketbox's; their rest pose is rest.json's `quaternius`. */
+/** Each source has its own rest pose in rest.json: one per body for Rocketbox, one for Quaternius. */
 const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => {
   const rig = (manifest.moves[move] as {rig?: string}).rig;
   return rig === 'quaternius' ? rests[rig] : rests[sex];
@@ -67,7 +67,7 @@ export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, cl
   const side = (g: (n: string) => THREE.Object3D) => pos(g('RightUpLeg')).sub(pos(g('LeftUpLeg'))).setY(0).normalize();
   const F = new THREE.Quaternion().setFromUnitVectors(side((n) => src.getObjectByName(n)!), side((n) => skin.skeleton.getBoneByName(n)!));
   const Fi = F.clone().invert();
-  // Rocketbox rests with the arms down, RPM in a T: turn each target bone to point where the source's rest bone points.
+  // The sources rest differently (arms down, or in a T): turn each target bone to point where the source's rest bone points.
   const tgtRest = new Map<THREE.Bone, THREE.Quaternion>();
   for (const b of bones) {
     const c = CHILD(b.name), tc = c && skin.skeleton.getBoneByName(c), sc = c && src.getObjectByName(c);
@@ -108,7 +108,7 @@ export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, cl
   return new THREE.AnimationClip(name, hold ? 1 : clip.duration, tracks);
 }
 
-/** Moves that repeat; their last frame is eased onto their first so the loop has no seam (RPM's run and jog snap ~11 deg). */
+/** Moves that repeat; their last frame is eased onto their first so the loop has no seam (captured loops never quite meet). */
 export const KIT_LOOPS = new Set<KitMove>(['idle', 'walk', 'jog', 'run', 'crouchIdle', 'crouchWalk', 'sit', 'talk', 'swim', 'swimIdle', 'dance1', 'dance2', 'dance3', 'dance4'] as KitMove[]);
 /** Eases the last `frac` of a flat key array (`stride` numbers per key) onto its first key; rotations are nlerped on the short arc. */
 export function closeLoop(vals: number[], stride: number, quat: boolean, frac = 0.25): number[] {
@@ -142,8 +142,8 @@ export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'f
 /** What the game asks the body to do: a looping base move (by speed and state) and a one-off act on top (punch,
  *  kick, wave, a dance), retriggered whenever `actId` changes. */
 export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number}};
-/** Natural ground speed of each travelling clip in m/s, so the feet keep pace when the body moves faster or slower. */
-export const KIT_PACE: Partial<Record<KitMove, number>> = {walk: 1.5, jog: 3.4, run: 5.8, crouchWalk: 1.2};
+/** Natural ground speed of each travelling clip in m/s (measured from the captures: manifest `pace`), so the feet keep pace when the body moves faster or slower. */
+export const KIT_PACE: Partial<Record<KitMove, number>> = {walk: 1.35, jog: 3.1, run: 5.6, crouchWalk: 1.2};
 /** Speed-blended ground and crouch moves: [clip, natural pace in m/s], slowest first. The blend tree weights the two nearest by speed. */
 export const KIT_LOCO: Record<'ground' | 'crouch', [KitMove, number][]> = {
   ground: [['idle', 0], ['walk', KIT_PACE.walk!], ['jog', KIT_PACE.jog!], ['run', KIT_PACE.run!]] as [KitMove, number][],

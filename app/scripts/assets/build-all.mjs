@@ -92,7 +92,7 @@ await buildAvatars({cache, out, app, repo});
 // Our own copy of the stock bodies (verified above): the app asks this site first, then the pinned address.
 for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name));
 
-// Mocap clips (Ready Player Me animation library) for the four humans, loaded on demand by motion-kit.ts.
+// Body moves (Microsoft Rocketbox, MIT, and Quaternius, CC0) for the four humans, loaded on demand by motion-kit.ts.
 {
   const t = Date.now(); process.stdout.write('Motion kit … ');
   const {buildMotionKit} = await import('./build-motion-kit.mjs');

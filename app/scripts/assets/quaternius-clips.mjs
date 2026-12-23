@@ -12,7 +12,7 @@ const QFILES = {
   'AnimationLibrary_Godot_Standard.gltf': '0ff075c7ad6855c5c2c37a171592ee8f0d6ab2f58259e2be77a9b63dd8027765',
   'AnimationLibrary_Godot_Standard.bin': '6e65377d81558333c4093dbb144a48fd19019343d82b1a3a7992a98ec0e0543c',
 };
-/** move -> source clip. `end` freezes the clip's last pose (the library has no block: the guard raised by Punch_Enter). */
+/** move -> source clip. `from` skips its first seconds; `low` takes out the hips' own rise (the game lifts the body itself); `end` freezes the clip's last pose (the library has no block: the guard raised by Punch_Enter). */
 export const QPLAN = {
   punch: {src: 'Punch_Jab'},
   block: {src: 'Punch_Enter', end: true, note: 'The library has no block: the guard Punch_Enter raises, held on its last pose'},
@@ -20,8 +20,9 @@ export const QPLAN = {
   hit: {src: 'Hit_Chest'},
   hitHead: {src: 'Hit_Head'},
   crouchIdle: {src: 'Crouch_Idle_Loop'},
-  sit: {src: 'Sitting_Idle_Loop'},
-  talk: {src: 'Idle_Talking_Loop'},
+  jumpStart: {src: 'Jump_Start', from: .2, low: true},
+  jumpAir: {src: 'Jump_Loop'},
+  crouchWalk: {src: 'Crouch_Fwd_Loop'},
   swim: {src: 'Swim_Fwd_Loop'},
   swimIdle: {src: 'Swim_Idle_Loop'},
 };
@@ -89,7 +90,7 @@ export function packClip(nodes, root, tracks, name, generator) {
 }
 
 /** One move as a self-contained GLB (nodes + one animation); returns it with the rest pose of its nodes. */
-export function clipGlb(lib, move, {src, end}) {
+export function clipGlb(lib, move, {src, end, from = 0, low}) {
   const {gltf} = lib, anim = gltf.animations.find((a) => a.name === src);
   if (!anim) throw Error('No such Quaternius clip: ' + src);
   const keep = gltf.nodes.map((n, i) => [n, i]).filter(([n]) => n.mesh === undefined);
@@ -106,6 +107,9 @@ export function clipGlb(lib, move, {src, end}) {
     if (!name || !(path === 'rotation' || (path === 'translation' && name === 'Hips'))) continue; // root motion and scale are dropped
     const s = anim.samplers[c.sampler], t = read(lib, s.input), v = read(lib, s.output), w = NCOMP[v.a.type];
     let times = t.data, vals = v.data;
+    const first = Math.max(0, times.findIndex((x) => x >= from));
+    if (first) { times = times.slice(first).map((x) => x - times[first]); vals = vals.slice(first * w); }
+    if (low && path === 'translation') { const at = node.translation, up = [0, 1, 2].reduce((m, k) => (Math.abs(at[k]) > Math.abs(at[m]) ? k : m), 0); vals = vals.map((x, k) => (k % 3 === up && Math.abs(x) > Math.abs(at[up]) ? at[up] : x)); }
     if (end) { times = new Float32Array([0, 1]); vals = new Float32Array([...vals.slice(-w), ...vals.slice(-w)]); }
     tracks.push({node: remap.get(gltf.nodes.indexOf(node)), path, times, vals, type: v.a.type});
   }

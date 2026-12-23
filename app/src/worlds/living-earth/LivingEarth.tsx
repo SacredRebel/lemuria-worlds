@@ -63,7 +63,7 @@ class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed
  componentDidCatch(e:unknown){console.warn('The kit walker could not start; the classic walker carries on.',e)}
  render(){return this.state.failed?this.props.fallback:this.props.children}
 }
-const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Spin'},{move:'dance4',label:'Celebrate'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
+const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Playful'},{move:'dance4',label:'Bold'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
 import {exportEarth,freshComfort,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,type Plant} from './scatter';
