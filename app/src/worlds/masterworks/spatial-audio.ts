@@ -1,6 +1,6 @@
 // Sound placed in space: every source is made here with Web Audio (no recordings) and heard through an HRTF panner at its
 // spot in the model. The room echo is noise shaped by the building's own reverberation estimate; it is an illustration, not a prediction.
-import type {Emitter} from './masterworks';
+import type {Emitter} from './spaces';
 
 export class SpaceSound {
   readonly ctx: AudioContext; private out: GainNode; private wet: GainNode; private echo: ConvolverNode; private timers: number[] = []; private tubes: {name: string; hz: number; to: AudioNode}[] = [];

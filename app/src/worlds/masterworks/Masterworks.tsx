@@ -5,7 +5,7 @@ import {Component, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {PageHeader} from '../../theme/PageHeader';
 import MasterworkView from './MasterworkView';
-import {resolveSpace, ROOT, type Manifest, type Space} from './masterworks';
+import {resolveSpace, ROOT, type Manifest, type Space} from './spaces';
 
 const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
 class Boundary extends Component<{children: ReactNode}, {failed: boolean}> {

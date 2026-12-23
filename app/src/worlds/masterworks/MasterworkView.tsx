@@ -10,7 +10,7 @@ import {XRComfortControls, useComfortSettings} from '../../shared/spatial/XRComf
 import {controllerIntent, easeVignette, SEATED_LIFT, smoothTurn, snapTurn, vignetteTarget, type ComfortSettings, type PadInput, type SnapState} from '../../shared/spatial/xr-comfort';
 import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
-import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './masterworks';
+import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
 import {SpaceSound} from './spatial-audio';
 
 type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string};

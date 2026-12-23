@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — `worlds/integrate-masterworks`: Mark's Masterworks and leaf light joined with main (Paul's Claude)
+
+- Joins `worlds/L66-04-sacred-masterworks` and `worlds/L65-XR-leaf-light`. Nothing deleted.
+- `masterworks.ts` is now `spaces.ts`: on Windows it clashed with `Masterworks.tsx`, and the page stayed empty. Please do not name two files with only a capital letter between them.
+- All ten places open on a computer without errors. Not checked: phone, headset, sound.
+
 ## 2026-12-22: W1 stage 2, the pages (Lane 4)
 
 - **What moved where, and which links leave:** `docs/W1-CONTENT-TABLE.md`, stage 2.

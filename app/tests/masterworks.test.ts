@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {EYE, RADIUS, WalkGrid, type P3} from '../src/worlds/masterworks/walk-grid';
 import {skylineAt, sunAt} from '../src/worlds/masterworks/sun';
-import {arrive, resolveSpace, roomAt, tourAt, type Interaction, type Manifest} from '../src/worlds/masterworks/masterworks';
+import {arrive, resolveSpace, roomAt, tourAt, type Interaction, type Manifest} from '../src/worlds/masterworks/spaces';
 import {placeFor} from '../src/game/dashboard/places';
 
 const dir = join(__dirname, '../../assets/export/worlds/masterworks'), have = existsSync(join(dir, 'manifest.json'));
