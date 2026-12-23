@@ -319,8 +319,18 @@ function oak(m, x, z, s, lod, seed) {
   }
 }
 
+// What is planted is also written down (kind, place, size), and which vertices draw it, so a view with its own living
+// plants can grow real ones in the same places and leave these simple shapes out (Living Earth does).
+const PLANTED = ['timber', 'oak_leaf', 'chaparral'];
 function landscape(m, c, lod, obstacles) {
-  const r = rng(hash(c.id));
+  const r = rng(hash(c.id)), count = (k) => (m.parts[k]?.p.length ?? 0) / 3, from = PLANTED.map(count), plants = [];
+  const q = rng(hash(c.id)); // the same drifts for both levels of detail; only the near model draws them
+  for (let i = 0; i < 34; i++) {
+    const a = q() * 6.28, ring = 0.5 + q() * 0.5, px = Math.cos(a) * siteOf(c).width / 2 * ring, pz = Math.sin(a) * siteOf(c).depth / 2 * ring;
+    if (Math.abs(px) < envelopeOf(c).width / 2 + 1 && Math.abs(pz) < envelopeOf(c).depth / 2 + 1) continue;
+    const s = 0.5 + q() * 0.6, sage = q() > 0.4; q(); plants.push([sage ? 'sage' : 'shrub', px, pz, s]);
+  }
+  for (const [x, z, s] of c.trees) plants.push(['oak', x, z, s]);
   // Native planting: chaparral and sage drifts kept 9 m from walls (defensible space zone 1 is conceptual).
   if (!lod) for (let i = 0; i < 34; i++) {
     const a = r() * 6.28, ring = 0.5 + r() * 0.5, px = Math.cos(a) * siteOf(c).width / 2 * ring, pz = Math.sin(a) * siteOf(c).depth / 2 * ring;
@@ -331,6 +341,7 @@ function landscape(m, c, lod, obstacles) {
     oak(m, x, z, s, lod, hash(c.id) + i);
     obstacle(obstacles, 'tree', x, 0, z, 1.0 * s, 2.2 * s, 1.0 * s); // root flare and trunk; the crown starts above 2.6 m
   }
+  m.planted = {plants, ranges: Object.fromEntries(PLANTED.map((k, i) => [k, [from[i], count(k) - from[i]]]))};
   // Arrival path to the entry: stepping stones of local limestone.
   if (!lod) { const [ex, ez] = c.entry; for (let k = 0; k < 6; k++) { const t = k / 6; m.box('limestone', ex * (1 - t * 0.2), 0, ez + 0.9 + k * 0.8 * ((siteOf(c).depth / 2 - ez) / 4.8), 1.2, 0.08, 0.6); } }
   // A tree standing on the walk from the arrival point to the front door is kept: the stone path
@@ -649,9 +660,11 @@ export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(
   for (const r of rooms) { shiftRect(r.rect); if (r.spot) r.spot = shift(r.spot); }
   for (const q of raised) shiftRect(q);
   shiftRect(site);
+  const planted = mesh.planted, plants = planted?.plants.map(([kind, x, z, s]) => [kind, +(x - cx).toFixed(2), +(z - cz).toFixed(2), +s.toFixed(2)]), drawn = {};
+  for (const [k, [first, n]] of Object.entries(planted?.ranges ?? {})) if (n) drawn[k] = [[first, n]];
   const j = {asset: {version: '2.0', generator: c.family?.generator ?? 'Lemuria founding residence family v1', extras: {concept: c.id, name: c.name, lod, status: 'conceptual design study — not approved drawings; not surveyed, engineered or entitled',
     units: 'metre', up: '+Y', front: '+Z', origin: 'grade, footprint centre', finishedFloor: FLOOR, envelope: envelopeOf(c), footprint: {width: fp.width, depth: fp.depth, height: +fp.height.toFixed(2)}, provenance: c.family?.provenance ?? 'project-original procedural geometry (residence-family-generator.mjs)', ...(c.twin ? {twin: c.twin} : {})}},
-  scene: 0, scenes: [{nodes: [0]}], nodes: [{name: c.id + (lod ? '-lod1' : ''), mesh: 0, children: [1], extras: {lod}}, {name: 'interaction', extras: {markers, doors, colliders, obstacles, levels, stairs, rooms, raised, site}}],
+  scene: 0, scenes: [{nodes: [0]}], nodes: [{name: c.id + (lod ? '-lod1' : ''), mesh: 0, children: [1], extras: {lod}}, {name: 'interaction', extras: {markers, doors, colliders, obstacles, levels, stairs, rooms, raised, site, ...(plants ? {plants} : {})}}],
   meshes: [{name: c.id, primitives: []}], materials: [], accessors: [], bufferViews: [], buffers: [{byteLength: 0}]};
   const chunks = []; let length = 0, triangles = 0;
   const acc = (arr, type, comps, bounds) => {
@@ -668,7 +681,8 @@ export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(
     const massing = {p: [], n: [], uv: [], c: []};
     for (const [k, q] of groups) {
       if (k === 'glass' || !MASSING.has(k)) continue;
-      const col = PALETTE[k][0];
+      const col = PALETTE[k][0], at = massing.p.length / 3;
+      for (const [first, n] of drawn[k] ?? []) (drawn.massing ??= []).push([at + first, n]);
       massing.p.push(...q.p); massing.n.push(...q.n); massing.uv.push(...q.uv);
       for (let i = 0; i < q.c.length; i += 4) massing.c.push(q.c[i] * col[0], q.c[i + 1] * col[1], q.c[i + 2] * col[2], 1);
     }
@@ -676,7 +690,7 @@ export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(
   }
   for (const [k, q, [col, metal, rough, alpha = 1]] of groups) {
     const mi = j.materials.push({name: k, pbrMetallicRoughness: {baseColorFactor: [...col, alpha], metallicFactor: metal, roughnessFactor: rough}, ...(alpha < 1 ? {alphaMode: 'BLEND'} : {}), doubleSided: k === 'oak_leaf' || k === 'chaparral' || k === 'glass' || k === 'massing'}) - 1;
-    j.meshes[0].primitives.push({attributes: {POSITION: acc(q.p, 'VEC3', 3, true), NORMAL: acc(q.n, 'VEC3', 3), TEXCOORD_0: acc(q.uv, 'VEC2', 2), COLOR_0: acc(q.c, 'VEC4', 4)}, material: mi});
+    j.meshes[0].primitives.push({attributes: {POSITION: acc(q.p, 'VEC3', 3, true), NORMAL: acc(q.n, 'VEC3', 3), TEXCOORD_0: acc(q.uv, 'VEC2', 2), COLOR_0: acc(q.c, 'VEC4', 4)}, material: mi, ...(drawn[k] ? {extras: {planted: drawn[k]}} : {})});
     triangles += q.p.length / 9;
   }
   j.buffers[0].byteLength = length;

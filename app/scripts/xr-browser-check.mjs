@@ -4,7 +4,7 @@
 // This proves session lifecycle, permission handling, input mapping and reference-space maths.
 // It is NOT a headset or phone test: no real tracking, optics, camera passthrough or comfort.
 // Physical-device acceptance is a separate manual procedure (see the L-07 PR).
-// Usage (after `npm run assets && npm run build`): node scripts/xr-browser-check.mjs
+// Usage (after `npm run assets && npm run build`): node scripts/xr-browser-check.mjs [words in a scenario's name]
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize} from 'node:path';
@@ -30,11 +30,12 @@ const server = createServer((req, res) => {
 
 const emulator = join(app, 'scripts/xr-emulator.js');
 const worlds = JSON.parse(readFileSync(join(app, 'src/worlds/seven-worlds/data/seven-worlds.v1.json'), 'utf8')).worlds;
-const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const results = [];
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const results = [], only = process.argv.slice(2).join(' ').toLowerCase();
 const ignorable = (t) => /GPU stall due to ReadPixels|Failed to load resource.*favicon/i.test(t);
 
 async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary'} = {}) {
+  if (only && !name.toLowerCase().includes(only)) return;
   const context = await browser.newContext({viewport: {width, height}});
   const page = await context.newPage();
   const errors = [];
@@ -339,6 +340,62 @@ await scenario('VR teleport and portal travel return to browser gameplay (seven 
   assert.equal(l.sessions, 1); assert.equal(l.ended, 1);
   assert.equal(await page.getByRole('button', {name: 'Exit immersive mode'}).count(), 0);
 }, {route: '/worlds'});
+
+// Living Earth, the main game, in a headset: the same walker, land and save as on a screen.
+const earth = (page) => page.evaluate(() => { const s = window.__livingEarth, v = window.__earthVR; return {x: s.x, y: s.y, z: s.z, yaw: s.yaw, view: s.shown ?? s.view, moved: s.moved, vr: v ? {rig: v.rig, head: v.head, aim: v.aim, card: v.card, onCard: v.onCard} : null}; });
+const eyes = (page) => page.evaluate(() => window.__xr.viewerIn(() => window.__earthVR.space()));
+const turnOf = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI;
+await scenario('living earth: enter VR, look, turn, teleport, walk, use, leave and return', async (page) => {
+  const slow = process.env.CI ? 3 : 1;
+  await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000 * slow});
+  await page.waitForFunction(() => window.__livingEarth?.arrived && window.__livingEarth.view !== 'flyover', null, {timeout: 60000 * slow});
+  await page.waitForFunction(() => window.__livingEarth?.houses >= 3, null, {timeout: 60000 * slow});
+  const before = await earth(page);
+  await page.getByRole('button', {name: 'Enter in VR'}).click();
+  await enter(page, 'VR preview');
+  await page.waitForFunction(() => window.__earthVR?.head, null, {timeout: 30000 * slow});
+  await frames(page, 6);
+  let s = await earth(page), e = await eyes(page);
+  assert.ok(Math.hypot(s.x - before.x, s.z - before.z) < .5, 'entering does not move the player');
+  assert.ok(Math.hypot(s.vr.head.x - s.x, s.vr.head.z - s.z) < .05, 'the head stands where the body stands');
+  assert.ok(Math.abs(s.vr.head.y - s.y - 1.6) < .1, 'eyes 1.6 m above the ground: ' + (s.vr.head.y - s.y));
+  assert.ok(Math.hypot(e.x - s.vr.head.x, e.y - s.vr.head.y, e.z - s.vr.head.z) < .02, 'the headset renders from that spot: ' + JSON.stringify([e, s.vr.head]));
+  assert.ok(turnOf(s.yaw, before.yaw) < 3, 'the player still looks the way they looked');
+  // Snap turn, once per push of the stick.
+  const pad = (axes, buttons = [0, 0, 0, 0, 0, 0]) => page.evaluate(([axes, buttons]) => window.__xr.setInputs([{handedness: 'left', origin: {x: -.2, y: 1.2, z: -.1}, dir: {x: 0, y: 1, z: -.2}, axes: [0, 0, 0, 0], buttons: [0, 0, 0, 0, 0, 0]}, {handedness: 'right', origin: {x: .2, y: 1.2, z: -.1}, dir: {x: 0, y: -.6, z: -1}, axes, buttons}]), [axes, buttons]);
+  await pad([0, 0, 0, 0]); await frames(page, 4);
+  const yaw = (await earth(page)).yaw; await pad([0, 0, 1, 0]); await frames(page, 10); await pad([0, 0, 0, 0]); await frames(page, 4); s = await earth(page);
+  assert.ok(Math.abs(turnOf(s.yaw, yaw) - 30) < 1, 'one push turns 30 degrees, not ' + turnOf(s.yaw, yaw));
+  assert.ok(Math.hypot(s.vr.head.x - s.x, s.vr.head.z - s.z) < .05, 'turning keeps the head over the body');
+  // Teleport to where the arc lands.
+  await page.waitForFunction(() => window.__earthVR.aim, null, {timeout: 10000 * slow}); s = await earth(page); const aim = s.vr.aim;
+  await page.screenshot({path: join(out, 'xr-living-earth-aim.png')});
+  await page.evaluate(() => window.__xr.select(1)); await frames(page, 8);
+  const t = await earth(page), went = Math.hypot(t.x - s.x, t.z - s.z), want = Math.hypot(aim.x - s.x, aim.z - s.z);
+  assert.ok(want > 1.5 && went > 1 && Math.hypot(aim.x - t.x, aim.z - t.z) < want * .5, `teleport went ${went} of ${want} m`);
+  assert.ok(Math.hypot(t.vr.head.x - t.x, t.vr.head.z - t.z) < .05 && Math.abs(t.vr.head.y - t.y - 1.6) < .15, 'the head arrives with the body');
+  // A real step in the room moves the body by the same amount.
+  await page.evaluate(() => window.__xr.setHead({x: 0, y: 1.6, z: .5})); await frames(page, 6); let u = await earth(page);
+  assert.ok(Math.abs(Math.hypot(u.x - t.x, u.z - t.z) - .5) < .12, 'half a metre in the room is half a metre on the land: ' + Math.hypot(u.x - t.x, u.z - t.z));
+  assert.ok(Math.hypot(u.vr.head.x - u.x, u.vr.head.z - u.z) < .1);
+  // Smooth movement is a choice; off by default.
+  await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, 0, -1]})); await frames(page, 12); s = await earth(page);
+  assert.ok(Math.hypot(s.x - u.x, s.z - u.z) < .1, 'the stick does nothing until smooth movement is chosen');
+  await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, 0, 0]}));
+  // Losing tracking hides the pointers and never throws the player.
+  await page.evaluate(() => window.__xr.setTracking('lost')); await frames(page, 5); await page.evaluate(() => window.__xr.setTracking('tracked')); await frames(page, 6); u = await earth(page);
+  assert.ok(Math.hypot(s.x - u.x, s.z - u.z) < .1, 'back from lost tracking in the same place');
+  // The headset's own exit gives the screen its controls back, and VR can start again.
+  await page.evaluate(() => window.__xr.end()); await page.waitForFunction(() => !window.__earthVR, null, {timeout: 10000 * slow});
+  const f = await earth(page); await page.locator('canvas').first().focus().catch(() => {}); await page.keyboard.press('Escape').catch(() => {});
+  assert.ok(Math.hypot(f.x - u.x, f.z - u.z) < .2);
+  await page.waitForFunction(() => window.__livingEarth.shown !== 'first' || window.__livingEarth.view === 'first', null, {timeout: 10000 * slow});
+  await page.screenshot({path: join(out, 'xr-living-earth-after.png')});
+  if (!await page.getByRole('button', {name: 'VR preview', exact: true}).isVisible()) await page.getByRole('button', {name: 'Enter in VR'}).click();
+  await enter(page, 'VR preview'); await page.waitForFunction(() => window.__earthVR?.head, null, {timeout: 30000 * slow});
+  const l = await log(page); assert.equal(l.sessions, 2); assert.equal(l.ended, 1);
+  await page.evaluate(() => window.__xr.end()); await page.waitForFunction(() => !window.__earthVR);
+}, {route: '/worlds/living-earth', width: 1024, height: 600});
 
 await browser.close(); server.close();
 writeFileSync(join(out, 'xr-results.json'), JSON.stringify({base, results}, null, 2));

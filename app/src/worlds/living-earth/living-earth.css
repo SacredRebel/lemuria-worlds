@@ -99,3 +99,9 @@
 @keyframes earth-swipe{0%,100%{transform:translateX(14px)}50%{transform:translateX(-14px)}}
 @media (max-width:640px){.earth-next{top:226px;left:12px;right:66px;width:auto;transform:none;font-size:14px}.earth:has(.earth-next) .earth-guide{opacity:0;pointer-events:none}}
 .earth:has(.earth-toast[data-on]) .earth-lookhint,.earth:has(.earth-next) .earth-lookhint{display:none}
+/* Entering in VR: a small card over the game, kept mounted because it owns the session. */
+.earth-vr{position:absolute;z-index:6;right:66px;top:12px;display:grid;gap:10px;width:min(400px,calc(100% - 80px));max-height:calc(100% - 24px);padding:14px 16px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#10302bf7}.earth-vr[hidden]{display:none}
+.earth-vr header{display:flex;justify-content:space-between;align-items:center}.earth-vr header button{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.earth-vr :is(.text-muted-foreground,.text-xs){color:inherit;opacity:.86}.earth-vr fieldset label{display:flex;gap:8px;align-items:center;min-height:32px}.earth-vr select{background:#17342f}
+/* Cards over the view never swallow a drag: looking around goes on through them, and only their buttons take the pointer. */
+.earth-next,.earth-tide,.earth-guide{pointer-events:none;-webkit-user-select:none;user-select:none}:is(.earth-next,.earth-tide,.earth-guide) :is(button,a,input,select,summary){pointer-events:auto}

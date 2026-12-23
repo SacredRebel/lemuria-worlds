@@ -22,6 +22,8 @@ export const QPLAN = {
   crouchIdle: {src: 'Crouch_Idle_Loop'},
   sit: {src: 'Sitting_Idle_Loop'},
   talk: {src: 'Idle_Talking_Loop'},
+  swim: {src: 'Swim_Fwd_Loop'},
+  swimIdle: {src: 'Swim_Idle_Loop'},
 };
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 

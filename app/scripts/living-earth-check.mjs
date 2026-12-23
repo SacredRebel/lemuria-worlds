@@ -84,7 +84,7 @@ const parts={
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);
    await seed('yarrow');await bed(3,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Yarrow planted']]);await shot(p,'desktop-garden-planted');
    let s=await saved(p);assert.equal(s.progress['living-soil'].water.length,3);
-   await walk(p,[G.x+.2,G.z+6.6],.7);const day=(await saved(p)).garden.day;const rest=async n=>{await offered(p,'station');for(let i=0;i<n;i++)await press(p,'KeyE')};await rest(2);for(const i of[1,2,3])await bed(i,[['Water','Watered']]);await walk(p,[G.x+.2,G.z+6.6],.7);await rest(3);await toast(p,'Day '+(day+5));await shot(p,'desktop-garden-grown');
+   await walk(p,[G.x+.2,G.z+6.6],.7);const day=(await saved(p)).garden.day;const rest=async n=>{await offered(p,'station');for(let i=0;i<n;i++)await press(p,'KeyE')};await rest(2);for(const i of[1,2,3])await bed(i,[['Water','Watered']]);await walk(p,[G.x+.2,G.z+6.6],.7);await rest(3);/* the clock brings mornings of its own, so five or more */await until(p,d=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).garden.day>=d,day+5,8000);await shot(p,'desktop-garden-grown');
    for(const i of[1,2,3])await bed(i,[['Harvest','harvested']]);await walk(p,[G.x+8.4,G.z+4],.6);await offered(p,'station');await press(p,'KeyE');await toast(p,'shared table|basket');await press(p,'KeyE');await p.waitForTimeout(300);await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));s=await saved(p);assert.equal(s.progress['first-harvest'].harvest.length,3);assert.equal(s.progress['shared-table'].share.length,2)});
   await c.close();
  },
@@ -173,7 +173,7 @@ const queue=[...run];await Promise.all((process.env.CI?[1,2]:[1,2,3]).map(async(
 async function play(name){
  const errors=[],steps=[],t0=Date.now(),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const step=async(label,f)=>{const t=Date.now();try{await f();steps.push(label);console.log(`ok   ${name}: ${label} (${((Date.now()-t)/1000).toFixed(1)} s)`)}catch(e){errors.push(label+': '+e.message.split('\n')[0]);for(const c of browser.contexts())for(const[i,q]of c.pages().entries())await q.screenshot({path:join(out,`living-earth-FAIL-${name}-${i}.png`)}).catch(()=>{});throw e}};
- try{await parts[name](browser,step,errors)}catch(e){console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`)}finally{await browser.close()}
+ try{await parts[name](browser,step,errors)}catch(e){const why=e.message.split('\n')[0];console.log(`FAIL ${name}: ${why}`);if(!errors.some(x=>x.endsWith(why)))errors.push('outside a step: '+why)}finally{await browser.close()}// a part that stops anywhere has failed
  for(const e of errors)console.log((process.env.GITHUB_ACTIONS?'::error title=Living Earth::':'  ')+name+': '+e);results[name]={steps,errors,seconds:Math.round((Date.now()-t0)/1000)};if(errors.length)failed=true;
 }
 server.close();writeFileSync(join(out,'living-earth.json'),JSON.stringify(results,null,1));

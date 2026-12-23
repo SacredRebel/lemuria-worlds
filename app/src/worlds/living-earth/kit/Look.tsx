@@ -34,7 +34,8 @@ function Blob({sim,ground,strength}:{sim:MutableRefObject<Sim>;ground:Ground;str
  return<mesh ref={ref} renderOrder={1} frustumCulled={false}><primitive object={disc} attach="geometry"/><meshBasicMaterial map={map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} fog={false}/></mesh>;
 }
 
-export function Look({sim,ground,high}:{sim:MutableRefObject<Sim>;ground:Ground;high:boolean}){
+/** `flat`: the picture goes to a headset, which post-processing cannot draw for. */
+export function Look({sim,ground,high,flat=false}:{sim:MutableRefObject<Sim>;ground:Ground;high:boolean;flat?:boolean}){
  return<>
   {/* High blends in linear light inside the composer, where the same disc reads much fainter. */}
   <Blob sim={sim} ground={ground} strength={high?1:.6}/>
@@ -46,7 +47,7 @@ export function Look({sim,ground,high}:{sim:MutableRefObject<Sim>;ground:Ground;
     <Lightformer form="circle" color="#fff1d2" intensity={6} scale={10} position={[20,30,10]} target={[0,0,0]}/>
    </Environment>
    <SoftShadows size={18} samples={8} focus={.4}/>
-   <Suspense fallback={null}><Post/></Suspense>
+   {!flat&&<Suspense fallback={null}><Post/></Suspense>}
   </>}
  </>;
 }

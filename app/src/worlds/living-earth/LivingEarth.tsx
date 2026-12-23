@@ -3,8 +3,9 @@
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
 import {Component,lazy,memo,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
+import type {WebGLRenderer} from 'three';
 import {Link,useSearchParams} from 'react-router-dom';
-import {Backpack,BookOpen,Sprout,Redo2,Undo2,Camera,Clapperboard,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,Volume2,VolumeX,X} from 'lucide-react';
+import {Backpack,BookOpen,Sprout,Redo2,Undo2,Camera,Clapperboard,Eye,Footprints,Hand,Map as MapIcon,Settings2,Sparkles,Users,Volume2,VolumeX,X,Glasses} from 'lucide-react';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {lemurianLooks} from '../../avatar-pack/wardrobe';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
@@ -47,6 +48,7 @@ import type {KitMove} from '../../avatar-pack/motion-kit';
 // The walker, camera and moves from ready-made kits (ecctrl on Rapier physics, camera-controls, mocap clips). Loaded
 // lazily; Mark's walker (Play) stands in while it loads, if physics cannot start, and on ?walker=classic.
 const KitPlay=lazy(()=>import('./KitPlay'));
+const EarthVR=lazy(()=>import('./EarthVR'));// the headset's side, only while a session runs
 const Life=lazy(()=>import('./kit/Life'));// villagers and animals near the village (kit/Life.tsx)
 const Sound=lazy(()=>import('./kit/Sound'));const ConceptWorlds=lazy(()=>import('./ConceptWorlds'));
 const classicWalker=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('walker')==='classic';
@@ -76,6 +78,11 @@ import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
+import {inHeadset} from './vr';
+import type {VrCard} from './EarthVR';
+import {WorldXR} from '../../shared/spatial/WorldXR';
+import {useComfortSettings,XRComfortControls} from '../../shared/spatial/XRComfortControls';
+import type {ComfortSettings} from '../../shared/spatial/xr-comfort';
 import './living-earth.css';
 
 const LIVE_ACT:Record<Report['gait'],Act>={idle:'idle',crouch:'crouch',walk:'walk',jog:'run',sprint:'run',jump:'air',fall:'air',slide:'walk'};
@@ -117,6 +124,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  if(!sim.current){const w=earth.where&&ground.inside(earth.where.x,earth.where.z)?earth.where:home;sim.current={walker:outdoors(standing(w.x,ground.far(w.x,w.z),w.z,w.yaw+Math.PI)),yaw:w.yaw,pitch:-.16,zoom:4.6,held:new Set(),sprintOn:false,crouch:false,jump:false,stick:{x:0,z:0},look:{x:0,y:0},free:null,fly:0,goto:{...w,yaw:w.yaw+Math.PI},arrived:false,padHeld:0,moved:0,turned:0,jumped:0,sprinted:0,shared:[]}}
  sim.current.shared=bedsShown?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
+ const vrHere=useVrHere(),[renderer,setRenderer]=useState<WebGLRenderer|null>(null),[inVr,setInVr]=useState(false),[vrOpen,setVrOpen]=useState(false),{comfort:vrComfort,setComfort:setVrComfort}=useComfortSettings();
  // The side menu's sound button mutes the Settings level and gives back the level it had.
  const heard=useRef(comfort.volume||freshComfort().volume);
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:playing&&sheet!==null};
@@ -329,8 +337,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
-   <WorldCanvasBoundary><Canvas shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:false,stencil:false,powerPreference:'high-performance'}}>
-    <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
+   <WorldCanvasBoundary><Canvas shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} onCreated={s=>setRenderer(s.gl)} gl={{/* a headset takes its smooth edges from here; the desktop's come from SMAA */antialias:inHeadset(navigator.userAgent),stencil:false,powerPreference:'high-performance'}}>
+    <Scene key={comfort.detail} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow?comfort.volume:0} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing} vr={inVr?{comfort:vrComfort,onUse:use,card:{title:mission?.title??'Living Earth',line:toast?.text??(target?target.detail:step?.text??'The land is yours to wander.'),use:target?.label??null}}:null}/>
    </Canvas></WorldCanvasBoundary>
   </div>
   {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} onBegin={begin}/>}
@@ -347,9 +355,14 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    <Suspense fallback={null}><Sound ground={ground} volume={playing&&!pausedNow?comfort.volume:0}/></Suspense>
    <nav className="earth-side" aria-label="Game menus">
     <Side label="Journal" hint={keyName(keys.journal)} Icon={BookOpen} on={()=>setSheet('journal')}/><Side label="Map" hint={keyName(keys.map)} Icon={MapIcon} on={()=>setSheet('map')}/><Side label="Pack" hint={keyName(keys.pack)} Icon={Backpack} on={()=>setSheet('pack')}/>
-    <Side label="Community" Icon={Sprout} on={()=>setSheet('community')}/><Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Film" Icon={Clapperboard} on={()=>{setDirecting(v=>!v);if(view!=='free')goView('free')}}/><Side label="Play together" Icon={Users} on={()=>live?live.show():setSheet('together')}/><Side label={comfort.volume?'Sound on: mute':'Sound off: turn on'} Icon={comfort.volume?Volume2:VolumeX} on={()=>{const v=latest.current.comfort.volume;if(v)heard.current=v;change(e=>({...e,comfort:{...e.comfort,volume:v?0:heard.current}}))}}/><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>
+    <Side label="Community" Icon={Sprout} on={()=>setSheet('community')}/><Side label="Guide" hint={keyName(keys.guide)} Icon={Sparkles} on={()=>setSheet('guide')}/><Side label="Change view" hint={keyName(keys.view)} Icon={Eye} on={()=>act('view')}/><Side label="Photo camera" Icon={Camera} on={()=>goView(view==='free'?'third':'free')}/><Side label="Film" Icon={Clapperboard} on={()=>{setDirecting(v=>!v);if(view!=='free')goView('free')}}/><Side label="Play together" Icon={Users} on={()=>live?live.show():setSheet('together')}/><Side label={comfort.volume?'Sound on: mute':'Sound off: turn on'} Icon={comfort.volume?Volume2:VolumeX} on={()=>{const v=latest.current.comfort.volume;if(v)heard.current=v;change(e=>({...e,comfort:{...e.comfort,volume:v?0:heard.current}}))}}/><Side label="Settings" Icon={Settings2} on={()=>setSheet('settings')}/>{vrHere&&<Side label="Enter in VR" Icon={Glasses} on={()=>setVrOpen(v=>!v)}/>}
    </nav>
    {!cinema&&!bare&&<TideCard tides={tides}/>}
+   {/* Kept mounted while shut: it owns the running session, and unmounting it would end that. */}
+   {vrHere&&<section className="earth-vr" hidden={!vrOpen} aria-label="Enter in VR"><header><h2>Enter in VR</h2><button type="button" aria-label="Close" onClick={()=>setVrOpen(false)}><X size={18}/></button></header>
+    <p>The same land, place and saved game, all around you. Point and pull the trigger (or pinch) to move. Point at the card and pull it to use things, or press A or X. Press B or Y to jump.</p>
+    <WorldXR renderer={renderer} modes={VR_ONLY} onMode={m=>{setInVr(m==='immersive-vr');if(m)setView(v=>v==='free'||v==='flyover'||v==='cinematic'?'third':v)}}/>
+    <XRComfortControls comfort={vrComfort} onChange={setVrComfort}/><p className="earth-dim">Tested with a simulated headset only, not yet on a real one.</p></section>}
    <div className="earth-bottom">
     {report.house&&<p className="earth-place" data-testid="earth-room">{report.room??houseName(report.house)}{report.house.ix.levels[report.level]&&report.level>0?' · upstairs':''}</p>}
     {near==='garden'&&!report.house&&!bare&&<p className="earth-place">Garden day {earth.garden.day} · water {earth.garden.stores.water} · compost {earth.garden.stores.compost} · mulch {earth.garden.stores.mulch} · harvest {earth.garden.stores.harvest}{bed!==null?' · '+soilLine(earth.garden.beds[bed]):''}</p>}
@@ -376,13 +389,16 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  </main>;
 }
 
+const VR_ONLY:['immersive-vr']=['immersive-vr'];
+/** True when this browser can open an immersive VR session. */
+function useVrHere(){const[ok,setOk]=useState(false);useEffect(()=>{let live=true;if(window.isSecureContext)void navigator.xr?.isSessionSupported('immersive-vr').then(v=>{if(live)setOk(v)}).catch(()=>{});return()=>{live=false}},[]);return ok}
 const sharedRow=(beds:readonly{bed:number;crop:string;care:number}[]):SharedBed[]=>Array.from({length:8},(_,i)=>{const b=beds.find(q=>q.bed===i);return{rev:0,by:'',crop:b&&isSpecies(b.crop)?b.crop:null,care:b?.care??0}});
 const houseName=(h:House)=>h.at.name??'Building';
 const distance=(a:{x:number;z:number},b:{x:number;z:number})=>{const d=Math.hypot(a.x-b.x,a.z-b.z);return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'};
 const keyLine=(id:string,k:ReturnType<typeof keysFrom>)=>id==='move'?[k.forward,k.left,k.back,k.right].map(keyName).join(' ')+' or arrows':id==='look'?'drag the view':id==='sprint'?'hold '+keyName(k.sprint):id==='jump'?keyName(k.jump):keyName(k.use);
 function Side({label,hint,Icon,on}:{label:string;hint?:string;Icon:typeof MapIcon;on:()=>void}){return<button type="button" aria-label={label+(hint?' ('+hint+')':'')} title={label+(hint?' ('+hint+')':'')} onClick={e=>{e.currentTarget.blur();on()}}><Icon size={20}/></button>}
 
-type SceneProps={onPlaceSolids:(s:Solid[])=>void;tides:Tides['done'];live:Live|null;acting:{readonly current:string};jobs:readonly{x:number;z:number;step:string}[];meet:{x:number;z:number}|null;volume:number;seconds:number;onSeen:(id:AnimalId)=>void;onFish:(id:FishId)=>void;onGone:(id:string)=>void;filming:boolean;filmHour:number|null;civic:Earth['civic'];parts:number;ground:Ground;channels:Channels;sim:MutableRefObject<Sim>;tuning:MutableRefObject<Tuning>;houseList:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;detail:typeof RICH;self:HigherSelf;tourPoints:readonly{x:number;z:number}[];reduced:boolean;houses:House[];ghost:{item:Item;ok:boolean}|null;bed:number|null;peers:Peer[];shared:SharedBed[]|null;shot:MutableRefObject<(()=>Promise<void>)|null>;garden:Earth['garden'];plot:Earth['plot'];areas:string[];at:Report;goal:{x:number;z:number}|null;onAction:(a:Action)=>void;onReport:(r:Report)=>void;onHouse:(h:House)=>void;onTiles:(p:ReadonlyMap<string,Plant[]>)=>void;onLate:(v:boolean)=>void;onMissing:()=>void};
+type SceneProps={vr:{comfort:ComfortSettings;card:VrCard;onUse:()=>void}|null;onPlaceSolids:(s:Solid[])=>void;tides:Tides['done'];live:Live|null;acting:{readonly current:string};jobs:readonly{x:number;z:number;step:string}[];meet:{x:number;z:number}|null;volume:number;seconds:number;onSeen:(id:AnimalId)=>void;onFish:(id:FishId)=>void;onGone:(id:string)=>void;filming:boolean;filmHour:number|null;civic:Earth['civic'];parts:number;ground:Ground;channels:Channels;sim:MutableRefObject<Sim>;tuning:MutableRefObject<Tuning>;houseList:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;detail:typeof RICH;self:HigherSelf;tourPoints:readonly{x:number;z:number}[];reduced:boolean;houses:House[];ghost:{item:Item;ok:boolean}|null;bed:number|null;peers:Peer[];shared:SharedBed[]|null;shot:MutableRefObject<(()=>Promise<void>)|null>;garden:Earth['garden'];plot:Earth['plot'];areas:string[];at:Report;goal:{x:number;z:number}|null;onAction:(a:Action)=>void;onReport:(r:Report)=>void;onHouse:(h:House)=>void;onTiles:(p:ReadonlyMap<string,Plant[]>)=>void;onLate:(v:boolean)=>void;onMissing:()=>void};
 const MLand=memo(LandView),MVillage=memo(Village),MGarden=memo(GardenView,(a,b)=>a.active===b.active&&a.garden.beds===b.garden.beds),MPlot=memo(PlotView,(a,b)=>a.plot===b.plot&&JSON.stringify(a.ghost)===JSON.stringify(b.ghost)),MSky=memo(Sky),MRain=memo(Rain),MWild=memo(Wildlife),MMarkers=memo(Markers),MGoal=memo(Goal);
 function Scene(p:SceneProps){
  const {gl,scene,camera}=useThree(),where=useCallback(()=>p.sim.current.film&&p.sim.current.focus?p.sim.current.focus:p.tuning.current.view==='flyover'?{x:camera.position.x,y:camera.position.y,z:camera.position.z}:p.sim.current.goto??p.sim.current.walker.body,[p.tuning,p.sim,camera]) as()=>{x:number;y:number;z:number},walker=useCallback(()=>p.sim.current.walker,[p.sim]);
@@ -418,7 +434,8 @@ function Scene(p:SceneProps){
   {p.jobs.filter(j=>Math.hypot(j.x-p.at.x,j.z-p.at.z)<160).map(j=><MGoal key={j.step} at={j} ground={p.ground}/>)}
   {p.meet&&<Meet at={p.meet} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
-  <Look sim={p.sim} ground={p.ground} high={p.detail===RICH}/>
+  <Look sim={p.sim} ground={p.ground} high={p.detail===RICH} flat={Boolean(p.vr)}/>
+  {p.vr&&<Suspense fallback={null}><EarthVR sim={p.sim} ground={p.ground} houses={p.houseList} solids={p.solids} {...p.vr}/></Suspense>}
   {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
  </>;
 }

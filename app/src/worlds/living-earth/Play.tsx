@@ -25,7 +25,9 @@ export type Sim={kitAct?:{act:KitMove|null;actId:number};walker:Walker;yaw:numbe
  /** Lens for the photo camera, and where the camera stands now, so any view can become a key. */
  lens?:number;pose?:{eye:V3;look:V3;fov:number};
  /** While a shot plays: the ground the camera looks at. The page passes it on as the place the land gathers around. */
- focus?:V3};
+ focus?:V3;
+ /** Set while the player is in a headset (EarthVR.tsx): the head is the camera, and only a held grip hurries. */
+ vr?:{run:boolean}|null};
 export type Shown=View|'film';
 export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:Shown;/** Second of the shot, and the hour it asks for; null when no shot is set. */filmT?:number|null;filmHour?:number|null;filmPlaying?:boolean;moved:number;turned:number;jumped:number;sprinted:number};
 declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[];kit?:boolean;carried?:boolean;inside?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
@@ -52,7 +54,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
    let lx=s.look.x,ly=s.look.y;if(pad){lx+=pad.look.x*2.6*dt;ly+=pad.look.z*2*dt}
    if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
   }
-  s.look.x=s.look.y=0;
+  s.look.x=s.look.y=0;if(s.vr){sprint=false;walk=!s.vr.run}
   // Water slows everybody: no running in it, and out of depth no jumping or ducking either.
   const afloat=s.walker.inside?'dry':wading(depthAt(ground,s.walker.body.x,s.walker.body.z)),here=s.walker.body.grounded?afloat:'dry';if(here!=='dry'){sprint=false;walk=true}if(here==='swim'){s.crouch=false;s.jump=false}
   const dir=relative(mx,mz,s.yaw),filming=t.view==='free'||t.view==='flyover',move:Move={x:filming?0:dir.x,z:filming?0:dir.z,sprint,crouch:s.crouch&&!filming,walk,jump:s.jump&&!filming&&!paused};
@@ -64,7 +66,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
   const m=motion.current;m.x=b.x;m.y=b.y;m.z=b.z;m.yaw=b.yaw;m.speed=paused?0:b.grounded?speed:Math.min(speed,1);
 
   // Camera
-  const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),shown:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;let filmHour:number|null=null;
+  const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),shown:Shown=s.vr?'first':s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;let filmHour:number|null=null;
   pivotY.current=pivotY.current===null||Math.abs(pivotY.current-b.y)>3?b.y:pivotY.current+(b.y-pivotY.current)*damp(b.grounded?14:20,dt);
   const low=s.crouch?.5:0,c=camera as PerspectiveCamera;let fov=62;
   if(body.current)body.current.visible=shown!=='first';
