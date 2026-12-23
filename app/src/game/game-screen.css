@@ -112,7 +112,7 @@
  .game-panel[data-size=wide]{inset:calc(6px + var(--lm-top)) 6px calc(var(--bar) + 6px)}
  .game-panel[data-size=side],.game-panel[data-size=side][data-menu=you]{inset:auto 6px calc(var(--bar) + 6px);width:auto;height:min(78%,640px)}
  .game-panel>header:has(.lm-tabs){flex-wrap:wrap}
- .game-panel>header h2{flex:1 1 0;min-width:0;font-size:18px}
+ .game-panel>header h2{flex:1 1 0;min-width:0;font-size:18px;line-height:1.2;white-space:normal}
  .game-panel>header .lm-tabs{order:3;width:100%;margin:0 0 4px}
  /* A few tabs share the row; more of them scroll, and the edge fades to say so. */
  .game-panel>header .lm-tabs a{flex:1 0 auto;padding:0 12px}

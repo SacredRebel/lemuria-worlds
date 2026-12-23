@@ -11,7 +11,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Text sizes:** `text-xs` is 14 px now (`tailwind.config.ts`). A label uses `text-[12px]`; nothing is smaller.
 - **Parts to reuse:** `Away` (a link that leaves: new tab, arrow), `.lm-filters` (a select instead of a second row of buttons), `worlds/Collection.tsx` (`Intro`, `Nearby`).
 - **Panels no longer scale in.** The scale made a 3D view measure itself too small and leave a strip at its edge.
-- **Known, not from this change:** on this PC `living-earth-check.mjs` misses one garden key press when it runs three browsers at once (the same on stage 1, 575f738). `garden` and `village` alone pass on both.
+- **The "missed" garden key press, found (W2):** no press was lost. The bed was worked 17 ms after the key; an animal noticed 0.2 s later replaced the answer on screen. An animal noticed now joins the message instead (`living-earth/toast.ts`).
 - **The map opened inside the game** hands a building over inside too, and "Back to the map" returns to `/portal/map` at the same building (`cameFromInnerMap`). A visitor from the map's own site goes back to that site, as before.
 
 ## 2026-12-22: W1 stage 1, one menu and one look (Lane 4)

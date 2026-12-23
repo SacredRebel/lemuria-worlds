@@ -39,6 +39,7 @@ import {Community} from './Community';
 import {browserTransport,PARTS,Session,type Peer,type SharedBed} from './coop';
 import {DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
 import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
+import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {LandView,LIGHT,RICH} from './Land';
@@ -111,7 +112,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const world=ground.world,{value:self}=useHigherSelf(),channels=useMemo(()=>new Channels(world.channels),[world]);
  const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false,damaged:false}}});
  const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
- const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<{text:string;id:number;at:number}|null>(null);
+ const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<Toast|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
  const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[crouch,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)')),[told,setTold]=useState('');
  const [parts,setParts]=useState<string[]>([]),[past,setPast]=useState(noPast),account=useAccountSave(),[brought,setBrought]=useState(false),onAccount=signedIn&&account.state!=='off'&&account.state!=='unavailable';
@@ -157,7 +158,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const change=useCallback((f:(e:Earth)=>Earth)=>{latest.current=f(latest.current);dirty.current=true;setEarth(latest.current)},[]);
  // What comes after a finished mission: shown until the player picks the next thing to do.
  const [next,setNext]=useState<{done:string;learned:string;title:string|null;step:string|null}|null>(null);
- const say=useCallback((text:string)=>{const now=performance.now();setToast(t=>({text:t&&now-t.at<120&&t.text!==text?t.text+' '+text:text,id:(t?.id??0)+1,at:now}))},[]);
+ const say=useCallback((text:string,aside=false)=>{const now=performance.now();setToast(t=>nextToast(t,text,now,aside))},[]);
  // Travelling to a friend is not moving house: while a shared world is open, the player's own saved place waits.
  const stood=useRef<Earth['where']|null>(null),sharing=useRef(false);sharing.current=Boolean(live?.inside);
  const save=useCallback(()=>{
@@ -344,7 +345,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const onHouse=useCallback((h:House)=>setHouses(l=>[...l.filter(q=>q.at.id!==h.at.id),h]),[]),onTiles=useCallback((p:ReadonlyMap<string,Plant[]>)=>{plants.current=p},[]),onMissing=useCallback(()=>setMissing(true),[]);
  const onGone=useCallback((id:string)=>setHouses(l=>l.filter(q=>q.at.id!==id)),[]);
  const onFish=useCallback((id:FishId)=>{const f=FISH.find(q=>q.id===id);if(f&&inPlay.current)say(f.name+' ('+f.latin+'). '+f.note)},[say]);
- const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your journal.')}did({kind:'seen',species:id})},[change,did,say]);
+ const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your journal.',true)}did({kind:'seen',species:id})},[change,did,say]);
  const onShot=useCallback(()=>{change(e=>({...e,shots:e.shots+1}));did({kind:'film'})},[change,did]);
  const words:XRWords={title:mission?mission.title:'Living Earth',step:step?.text??'The land is yours to wander.',offer:target?.label??'',said:toast?.text??''};
  const ghost=target?.kind==='place'?{item:target.item,ok:target.ok}:null,bed=target?.kind==='bed'?target.bed:null;
