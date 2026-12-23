@@ -21,7 +21,9 @@ const designs = Object.keys(FAMILIES).flatMap((family) => readdirSync(join(out, 
 }));
 const faults = [], host = /^https:\/\/lemuria-worlds\.vercel\.app\/worlds\//;
 for (const p of placements) for (const key of ['file', 'far']) if (p[key] && host.test(p[key]) && !existsSync(join(out, p[key].replace(host, '')))) faults.push(`the map's ${p.model} points at a file Worlds does not build: ${p[key]}`);
-for (const p of placements) if (p.model && !designs.some((d) => d.id === p.model)) faults.push('the map shows a design Worlds does not have: ' + p.model);
+// L66-04: a masterwork has its own page and walk mesh (import-masterworks.mjs), so it is not in the ledger; it must still be built here.
+for (const p of placements) if (p.type === 'masterwork' && !existsSync(join(out, 'masterworks', p.file.split('/').pop()))) faults.push('the map shows a masterwork Worlds does not build: ' + p.model);
+for (const p of placements) if (p.model && p.type !== 'masterwork' && !designs.some((d) => d.id === p.model)) faults.push('the map shows a design Worlds does not have: ' + p.model);
 const count = (f) => designs.filter(f).length, totals = {designs: designs.length, land: count((d) => d.land), map: count((d) => d.map), everywhere: count((d) => d.land && d.map)};
 if (checking) {
   const was = JSON.parse(readFileSync(file, 'utf8'));

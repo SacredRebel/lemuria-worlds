@@ -13,6 +13,13 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Panels no longer scale in.** The scale made a 3D view measure itself too small and leave a strip at its edge.
 - **Known, not from this change:** on this PC `living-earth-check.mjs` misses one garden key press when it runs three browsers at once (the same on stage 1, 575f738). `garden` and `village` alone pass on both.
 - **The map opened inside the game** hands a building over inside too, and "Back to the map" returns to `/portal/map` at the same building (`cameFromInnerMap`). A visitor from the map's own site goes back to that site, as before.
+## 2026-12-23 — Masterworks on `worlds/L66-04-sacred-masterworks` (from `main` 28ff8f0, no PR opened): ten walkable contemplative spaces (L66-04 → Mark, Paul)
+
+- New page `/worlds/masterworks` (`?space=<slug>`): walk, guided tour, sun by hour and season over each site's real skyline, placed sound (HRTF), VR through `WorldXR`. Code: `app/src/worlds/masterworks/`.
+- Models come from `SacredRebel/black-mountain-spatial` `docs/master-plan/l66-04`, pinned by commit and hash in `app/scripts/assets/masterworks.json`. That branch is now part of Spatial's `main`, so the pinned commit stays reachable.
+- The White Buffalo temple and the Indigenous Wisdom Center are named and held, with no form (AGENTS.md rule 3). The consultation brief is in the Spatial folder.
+- VR is checked against the scripted runtime only. Nobody has worn a headset for it, and phone frame rates are not measured.
+- The map links here: its ten new rows point at this page, and the map side is already on Spatial's `main`: until this branch is merged and deployed, those links open a page that does not exist.
 
 ## 2026-12-22: W1 stage 1, one menu and one look (Lane 4)
 

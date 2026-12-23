@@ -32,6 +32,7 @@ const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const FoundersCollection = lazy(() => import('./worlds/residences/FoundersCollection'));
 const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollection').then((m) => ({default: m.ResidencePathLink})));
 const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
+const Masterworks = lazy(() => import('./worlds/masterworks/Masterworks'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
 const Library = lazy(() => import('./worlds/library/Library.tsx'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
@@ -89,6 +90,7 @@ export function AppRoutes() {
     <Route path="/worlds/living-earth" element={null}/>
     <Route path="/worlds/skysea" element={null}/>
     <Route path="/worlds/sacred" element={<SacredCollection/>}/>
+    <Route path="/worlds/masterworks" element={<Masterworks/>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>

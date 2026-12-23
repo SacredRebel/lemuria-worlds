@@ -6,7 +6,7 @@ import type {Portal} from '../worlds/future-earth/global-world';
 import type {Position} from '../avatar-pack/higher-self';
 
 /** The action label names where a journey link goes, so every objective says truthfully what it opens. */
-export function linkLabel(href:string){const path=href.split('?')[0];return ({'/sanctuary':'Open the full Sanctuary','/worlds':'Open the Seven Worlds','/worlds/black-mountain':'Open the Black Mountain proposal','/worlds/residences':'Open the Founders Collection','/worlds/village':'Open Lemuria Village','/worlds/sacred':'Open the Sacred Collection','/world-builder':'Open the World Builder'} as Record<string,string>)[path]??'Open'}
+export function linkLabel(href:string){const path=href.split('?')[0];return ({'/sanctuary':'Open the full Sanctuary','/worlds':'Open the Seven Worlds','/worlds/black-mountain':'Open the Black Mountain proposal','/worlds/residences':'Open the Founders Collection','/worlds/village':'Open Lemuria Village','/worlds/sacred':'Open the Sacred Collection','/worlds/masterworks':'Open the Masterworks','/world-builder':'Open the World Builder'} as Record<string,string>)[path]??'Open'}
 /** The current journey objective: chapter, task, direction and progress. Practice only. */
 export function GameObjective({campaign,context,position,portals,shared,connected,compact=false,onOpen,onAction,wayfinding}:{wayfinding?:(target:{x:number;z:number}|undefined,title:string)=>ReactNode;campaign:Campaign;context?:JourneyContext;position:Position;portals:Portal[];shared:boolean;connected:boolean;compact?:boolean;onOpen?:()=>void;onAction?:(kind:'social'|'contribution')=>void}){
  const goal=nextPracticeGoal(campaign,context);

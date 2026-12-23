@@ -24,6 +24,7 @@ const extra:Place[]=[
  {id:'estates',path:'/worlds/estates',label:'Founding estates',Icon:DraftingCompass,size:'wide',ownWorld:true},
  {id:'resort',path:'/worlds/resort',label:'Resort and healing center',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'sacred',path:'/worlds/sacred',label:'Sacred Collection',Icon:Sparkles,size:'wide',ownWorld:true},
+ {id:'masterworks',path:'/worlds/masterworks',label:'Masterworks',Icon:Mountain,size:'full',ownWorld:true},
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'Your character',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
@@ -47,7 +48,7 @@ export const BAR:Menu[]=[
  {id:'map',label:'Map',Icon:MapIcon,tabs:[
   {id:'land',label:'Land',pages:['map','land','black-mountain']},
   {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','world']},
-  {id:'buildings',label:'Buildings',pages:['buildings','residences','village','estates','resort','drawn','sacred','library']},
+  {id:'buildings',label:'Buildings',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
  ]},
  {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
  {id:'community',label:'Community',Icon:Users,tabs:[{id:'community',label:'Community',pages:['community','communities']},...each('members','steward','onboarding')]},
@@ -74,6 +75,7 @@ export const CARDS:Record<string,{text:string;chip:string}>={
  resort:{text:'Arrive, bathe, gather, dine and rest. Every room can be walked into.',chip:'Resort · concept'},
  drawn:{text:"Buildings straight from the project's architectural drawings, wall for wall.",chip:'Drawings · proposal'},
  sacred:{text:'Homes drawn from proportion: octagons, golden ratios and light from above.',chip:'Homes · concept'},
+ masterworks:{text:'Ten quiet places shaped by geometry. Take the tour, move the sun, listen.',chip:'Walk · concepts'},
  library:{text:'Every building with a 3D model, the full register behind it, and the communities.',chip:'Everything'},
 };
 

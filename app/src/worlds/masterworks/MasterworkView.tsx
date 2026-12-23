@@ -1,0 +1,179 @@
+// One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
+// placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
+import {Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject} from 'react';
+import {Canvas, useFrame, useThree} from '@react-three/fiber';
+import {PerspectiveCamera, useGLTF} from '@react-three/drei';
+import {BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, Mesh, MeshStandardMaterial, PMREMGenerator, Quaternion, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector3, type PerspectiveCamera as Cam, type WebGLRenderer} from 'three';
+import {WorldXR, type WorldXRMode} from '../../shared/spatial/WorldXR';
+import {ComfortVignette} from '../../shared/spatial/ComfortVignette';
+import {XRComfortControls, useComfortSettings} from '../../shared/spatial/XRComfortControls';
+import {controllerIntent, easeVignette, SEATED_LIFT, smoothTurn, snapTurn, vignetteTarget, type ComfortSettings, type PadInput, type SnapState} from '../../shared/spatial/xr-comfort';
+import {EYE, WalkGrid, type P3} from './walk-grid';
+import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
+import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './masterworks';
+import {SpaceSound} from './spatial-audio';
+
+type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string};
+type Hud = {room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
+declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number} } }
+
+const SKY_V = 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const SKY_F = 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);float h=max(n.y,0.0),s=clamp(sun.y*3.0+.25,0.0,1.0);vec3 top=mix(vec3(.012,.02,.05),vec3(.12,.27,.55),s),low=mix(vec3(.05,.05,.08),vec3(.62,.72,.80),s);float g=max(dot(n,sun),0.0),dusk=smoothstep(.45,.0,abs(sun.y))*s;low=mix(low,vec3(.95,.55,.28),dusk*pow(g,3.0)*.8);vec3 c=mix(low,top,pow(h,.45));c+=vec3(1.0,.85,.6)*(pow(g,900.0)*18.0+pow(g,24.0)*.25)*step(-.02,sun.y);if(n.y<0.0)c=mix(low*.6,vec3(.16,.14,.09)*(s*.8+.1),min(1.0,-n.y*6.0));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+
+/** Sky, sunlight, reflections and the ground out to the site's own skyline (from the 10 m terrain, not a photograph). */
+function Site({hour, season, skyline, pad}: {hour: number; season: Season; skyline: number[]; pad: number}) {
+  const {gl, scene} = useThree(), light = useRef<DirectionalLight>(null), sun = useMemo(() => sunAt(hour, SEASONS[season].decl), [hour, season]);
+  const over = sun.altitude - skylineAt(skyline, sun.azimuth), up = Math.max(0, Math.min(1, over / 1.5));
+  const sky = useMemo(() => new ShaderMaterial({side: BackSide, depthWrite: false, fog: false, uniforms: {sun: {value: new Vector3()}}, vertexShader: SKY_V, fragmentShader: SKY_F}), []);
+  const hills = useMemo(() => {
+    const g = new BufferGeometry(), N = 144, p: number[] = [], c: number[] = [], ix: number[] = [], near = new Color('#7d7748'), far = new Color('#8f9484'), R = [pad - .4, pad + 30, 220, 800];
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, e = Math.tan(skylineAt(skyline, i / N * 360) * Math.PI / 180); R.forEach((r, k) => { p.push(Math.sin(a) * r, k < 2 ? -.06 : (k === 2 ? .28 : 1) * e * r - (k === 2 ? 1 : 0), -Math.cos(a) * r); const q = near.clone().lerp(far, k / 3).multiplyScalar(.97 + .04 * Math.sin(i * .7 + k)); c.push(q.r, q.g, q.b); }); }
+    for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k; ix.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+    g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  }, [skyline, pad]);
+  useEffect(() => {
+    sky.uniforms.sun.value.set(...sun.dir); const s = new Scene(), geo = new SphereGeometry(50, 32, 16); s.add(new Mesh(geo, sky)); const pm = new PMREMGenerator(gl), old = scene.environment, t = pm.fromScene(s, 0, .1, 100); scene.environment = t.texture; (scene as Scene & {environmentIntensity: number}).environmentIntensity = .55; geo.dispose(); pm.dispose();
+    return () => { scene.environment = old; t.dispose(); };
+  }, [gl, scene, sky, sun]);
+  useEffect(() => { const l = light.current; if (l) { scene.add(l.target); gl.shadowMap.needsUpdate = true; } }, [scene, gl, sun]);
+  useEffect(() => () => { sky.dispose(); hills.dispose(); }, [sky, hills]);
+  const S = pad * 1.15, warm = Math.max(0, 1 - sun.altitude / 25);
+  return <><mesh material={sky} frustumCulled={false}><sphereGeometry args={[1500, 32, 16]}/></mesh>
+    <mesh geometry={hills} receiveShadow><meshStandardMaterial vertexColors roughness={1} side={DoubleSide}/></mesh>
+    <directionalLight ref={light} castShadow position={[sun.dir[0] * 90, Math.max(.02, sun.dir[1]) * 90, sun.dir[2] * 90]} intensity={3.4 * up} color={new Color('#fff1dc').lerp(new Color('#ffa766'), warm)} shadow-mapSize={[2048, 2048]} shadow-bias={-.0004} shadow-normalBias={.04} shadow-camera-left={-S} shadow-camera-right={S} shadow-camera-top={S} shadow-camera-bottom={-S} shadow-camera-near={5} shadow-camera-far={190}/>
+    <hemisphereLight args={['#dfe9f2', '#a5865c', .42 + .5 * Math.max(0, Math.min(1, sun.altitude / 30))]}/></>;
+}
+
+function Building({slug, onReady}: {slug: string; onReady: (info: Interaction, walk: WalkGrid, scene: Group) => void}) {
+  const gltf = useGLTF(modelUrl(slug)) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
+  useEffect(() => {
+    const info = gltf.parser.json.nodes[0].extras?.interaction; if (!info) throw Error('This model carries no walk data.');
+    let walk: Float32Array | null = null; const v = new Vector3();
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return; const m = o.material as MeshStandardMaterial;
+      if (o.name === 'collider') { const p = o.geometry.getAttribute('position'), ix = o.geometry.getIndex()!; walk = new Float32Array(ix.count * 3); for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(o.matrixWorld); walk.set([v.x, v.y, v.z], i * 3); } o.visible = false; return; }
+      const clear = m.name === 'glass' || m.name === 'water'; o.castShadow = !clear && m.name !== 'glow'; o.receiveShadow = true;
+      if (m.name === 'glow') m.emissiveIntensity = 3;
+    });
+    if (!walk) throw Error('This model carries no walk mesh.');
+    onReady(info, new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3)), gltf.scene);
+  }, [gltf, onReady]);
+  return <primitive object={gltf.scene}/>;
+}
+
+function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHud, echo, hour}: {slug: string; walker: MutableRefObject<Walker>; info: Interaction; grid: WalkGrid; building: Group; xr: boolean; comfort: ComfortSettings; sound: MutableRefObject<SpaceSound | null>; onHud: (h: Hud) => void; echo: boolean; hour: number}) {
+  const rig = useRef<Group>(null), cam = useRef<Cam>(null), spot = useRef<Mesh>(null), ray = useRef<Mesh>(null), {gl} = useThree();
+  const mem = useRef({hud: '', roof: false, at: 0, snap: {armed: true} as SnapState, dim: 0, cast: new Raycaster(), aim: null as P3 | null}), dim = useRef(0);
+  const live = useRef({comfort, sound}); live.current = {comfort, sound};
+  // Entering or leaving VR keeps the traveller where they stand.
+  useEffect(() => { const c = cam.current, r = rig.current; if (!c || !r) return; const w = walker.current; w.tour = null; r.rotation.set(0, xr ? w.yaw : 0, 0); if (!xr) { c.position.set(0, EYE, 0); c.fov = 62; c.updateProjectionMatrix(); } else c.rotation.set(0, 0, 0); }, [xr, walker]);
+  const aimFrom = useCallback((frame: XRFrame, src: XRInputSource): {from: Vector3; dir: Vector3; hit: P3 | null} | null => {
+    const space = gl.xr.getReferenceSpace(), pose = space && frame.getPose(src.targetRaySpace, space), r = rig.current; if (!pose || !r) return null;
+    const o = pose.transform.orientation, t = pose.transform.position, from = r.localToWorld(new Vector3(t.x, t.y, t.z)), dir = new Vector3(0, 0, -1).applyQuaternion(new Quaternion(o.x, o.y, o.z, o.w)).applyQuaternion(r.quaternion);
+    // A thrown arc, stepped every 25 cm, lands on the first floor a body can stand on.
+    const p = from.clone(), v = dir.clone().multiplyScalar(7), dt = .035; for (let i = 0; i < 70; i++) { const y0 = p.y; p.addScaledVector(v, dt); v.y -= 9.8 * dt; if (Math.hypot(p.x, p.z) > grid.reach) return {from, dir, hit: null}; const f = grid.floor(p.x, p.z, y0 + .02); if (v.y < 0 && f > -9 && p.y <= f) return {from, dir, hit: grid.blocked(p.x, p.z, f) ? null : [p.x, f, p.z]}; }
+    return {from, dir, hit: null};
+  }, [gl, grid]);
+  useEffect(() => {
+    if (!xr) return; const s = gl.xr.getSession(); if (!s) return;
+    const go = (e: XRInputSourceEvent) => { const a = aimFrom(e.frame, e.inputSource), r = rig.current, c = cam.current; if (!a?.hit || !r || !c) return; const h = new Vector3(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion); walker.current.p = a.hit; r.position.set(a.hit[0] - h.x, a.hit[1], a.hit[2] - h.z); };
+    s.addEventListener('select', go); return () => s.removeEventListener('select', go);
+  }, [xr, gl, aimFrom, walker]);
+  useFrame(({clock: ck}, dt0, frame) => {
+    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const dt = Math.min(dt0, .05), K = w.keys; let look: Vector3;
+    if (xr && frame) {
+      const f = frame as XRFrame, set = live.current.comfort, src = Array.from(f.session.inputSources), pads = src.filter((i) => i.gamepad).map((i) => ({handedness: i.handedness, axes: i.gamepad!.axes, buttons: i.gamepad!.buttons})) as PadInput[], head = new Vector3(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion);
+      const stick = (h: string) => { const a = pads.find((q) => q.handedness === h)?.axes ?? []; return a.length >= 4 ? [a[2], a[3]] : [a[0] ?? 0, a[1] ?? 0]; }, [tx] = stick('right'), [mx, mz] = stick('left'); let turn = 0, speed = 0;
+      if (set.turn === 'snap') { const q = snapTurn(tx, m.snap, set.snapDegrees); m.snap = q.state; turn = q.turn; } else if (set.turn === 'smooth') turn = smoothTurn(tx, dt);
+      if (turn) { const k = -turn * Math.PI / 180, x = r.position.x + head.x, z = r.position.z + head.z; r.rotation.y += k; head.set(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion); r.position.x = x - head.x; r.position.z = z - head.z; }
+      look = new Vector3(0, 0, -1).applyQuaternion(c.quaternion).applyQuaternion(r.quaternion);
+      let want: [number, number] = [r.position.x + head.x, r.position.z + head.z];
+      if (set.smoothMove && Math.hypot(mx, mz) > .18) { speed = 1.5; const a = Math.atan2(look.x, look.z); want = [want[0] + (-Math.sin(a) * mz - Math.cos(a) * mx) * speed * dt, want[1] + (-Math.cos(a) * mz + Math.sin(a) * mx) * speed * dt]; }
+      // Real steps count too: the floor rises and falls under the head; a wall holds artificial movement, never the head itself.
+      const next = grid.walk(w.p, want[0] - w.p[0], want[1] - w.p[2]); if (speed) { r.position.x = next[0] - head.x; r.position.z = next[2] - head.z; w.p = next; } else { const y = grid.stand(want[0], want[1], w.p[1]); w.p = [want[0], y ?? w.p[1], want[1]]; }
+      r.position.y += (w.p[1] + (set.seated ? SEATED_LIFT : 0) - r.position.y) * Math.min(1, dt * 12);
+      m.dim = easeVignette(m.dim, vignetteTarget(set.vignette, speed, set.turn === 'smooth' ? Math.abs(turn) / Math.max(dt, .001) : 0), dt); dim.current = m.dim;
+      const hand = src.find((i) => i.targetRayMode === 'tracked-pointer' && i.handedness === 'right') ?? src[0], a = hand ? aimFrom(f, hand) : null;
+      if (spot.current) { spot.current.visible = !!a?.hit; if (a?.hit) spot.current.position.set(a.hit[0], a.hit[1] + .03, a.hit[2]); }
+      if (ray.current) { ray.current.visible = !!a; if (a) { ray.current.position.copy(a.from); ray.current.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), a.dir); } }
+    } else {
+      if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
+      const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt;
+      if (w.tour !== null && (fx || sx)) w.tour = null;
+      if (w.tour !== null) {
+        w.tour = Math.min(1, w.tour + dt / (info.tour.length * 7)); const [p, l] = tourAt(info.tour, w.tour); r.position.set(p[0], 0, p[2]); r.rotation.y = 0; c.position.set(0, p[1], 0); c.lookAt(l[0], l[1], l[2]);
+        look = new Vector3(l[0] - p[0], l[1] - p[1], l[2] - p[2]).normalize(); w.yaw = Math.atan2(-look.x, -look.z); w.pitch = Math.asin(look.y); const y = grid.floor(p[0], p[2], p[1] - .7); w.p = [p[0], Number.isFinite(y) ? y : 0, p[2]]; if (w.tour >= 1) w.tour = null;
+      } else {
+        const n = Math.hypot(fx, sx); if (n > .05) { const v = (K.has('run') ? 4.4 : 2.1) * dt * Math.min(1, n) / n, s = Math.sin(w.yaw), k = Math.cos(w.yaw); w.p = grid.walk(w.p, (-s * fx + k * sx) * v, (-k * fx - s * sx) * v); }
+        const eye = w.p[1] + EYE; r.rotation.y = 0; r.position.set(w.p[0], 0, w.p[2]); c.position.set(0, c.position.y + (eye - c.position.y) * Math.min(1, dt * 10), 0); c.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); look = new Vector3(0, 0, -1).applyEuler(c.rotation);
+      }
+    }
+    const t = ck.elapsedTime, eye = c.getWorldPosition(new Vector3());
+    if (t - m.at > .4) {
+      m.at = t; if (echo) { m.cast.set(eye, new Vector3(0, 1, 0)); m.roof = m.cast.intersectObject(building, true).some((h) => h.object.visible); }
+      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, id = [room?.name, st?.title, w.tour !== null].join('|'); if (id !== m.hud) { m.hud = id; onHud({room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st}); }
+      window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles};
+    }
+    sound.current?.hear(eye.x, eye.y, eye.z, look.toArray(), [0, 1, 0], m.roof);
+  });
+  return <><group ref={rig} position={[walker.current.p[0], 0, walker.current.p[2]]}><PerspectiveCamera ref={cam} makeDefault fov={62} near={.06} far={3000} position={[0, walker.current.p[1] + EYE, 0]}/></group>
+    <mesh ref={spot} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[.24, .34, 32]}/><meshBasicMaterial color="#ffd98a" transparent opacity={.9}/></mesh>
+    <mesh ref={ray} visible={false}><boxGeometry args={[.006, .006, 1.2]}/><meshBasicMaterial color="#ffd98a"/></mesh><ComfortVignette strength={dim}/></>;
+}
+
+const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
+const btn = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0] aria-pressed:bg-[#d8b36a] aria-pressed:text-[#0b2a25]';
+
+function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: RefObject<HTMLDivElement>}) {
+  const [k, setK] = useState<[number, number]>([0, 0]), id = useRef<number | null>(null);
+  const move = (e: React.PointerEvent<HTMLDivElement>) => { if (id.current !== e.pointerId) return; const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left - b.width / 2) / 44, y = (e.clientY - b.top - b.height / 2) / 44, n = Math.max(1, Math.hypot(x, y)); walker.current.pad = [x / n, -y / n]; setK([x / n, y / n]); };
+  const end = () => { id.current = null; walker.current.pad = [0, 0]; setK([0, 0]); stage.current?.focus({preventScroll: true}); };
+  return <div role="group" aria-label="Walk pad" data-testid="walk-pad" className="absolute bottom-3 left-3 hidden h-28 w-28 touch-none rounded-full border border-white/40 bg-black/30 [@media(pointer:coarse)]:block" onPointerDown={(e) => { e.stopPropagation(); id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <span aria-hidden className="absolute left-1/2 top-1/2 h-11 w-11 rounded-full bg-[#ffd98a]/80" style={{transform: `translate(calc(-50% + ${k[0] * 34}px), calc(-50% + ${k[1] * 34}px))`}}/></div>;
+}
+
+export default function MasterworkView({space}: {space: Space}) {
+  const [loaded, setLoaded] = useState<{info: Interaction; grid: WalkGrid; scene: Group} | null>(null), [hour, setHour] = useState(space.slug === 'mountain-observation' ? 16 : 10), [season, setSeason] = useState<Season>('equinox'), [soundOn, setSoundOn] = useState(false);
+  const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>({room: 'Outside', note: '', tour: false, station: null});
+  const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), drag = useRef<{id: number; x: number; y: number} | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: ''});
+  const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group) => { const [x, y, z] = info.spawn, f = grid.floor(x, z, y + .5); Object.assign(walker.current, {p: [x, f, z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null}); setLoaded({info, grid, scene}); }, []);
+  const stop = useCallback(() => { sound.current?.close(); sound.current = null; setSoundOn(false); }, []);
+  useEffect(() => () => { sound.current?.close(); sound.current = null; delete window.__lemuriaMasterwork; }, []);
+  useEffect(() => { const w = walker.current, clear = () => w.keys.clear(); window.addEventListener('blur', clear); return () => window.removeEventListener('blur', clear); }, []);
+  const toggleSound = () => { if (sound.current) return stop(); if (!loaded) return; try { sound.current = new SpaceSound(loaded.info.audio, space.acoustics?.rt60_500hz_s_occupied ?? null); void sound.current.ctx.resume(); setSoundOn(true); } catch { setSoundOn(false); } };
+  const goTo = (room: Interaction['rooms'][number]) => {
+    const to = loaded && arrive(loaded.grid, loaded.info, room); if (!to) return;
+    Object.assign(walker.current, {p: to.p, yaw: to.yaw, pitch: to.pitch, tour: null});
+  };
+  const sun = sunAt(hour, SEASONS[season].decl), risen = sun.altitude > skylineAt(space.skyline, sun.azimuth), notes = soundOn ? sound.current?.notes ?? [] : [];
+  return <div className="space-y-3">
+    <div ref={stage} tabIndex={0} role="application" aria-label={space.name + ', 3D walk. W A S D to walk, arrow keys to turn, Shift to go faster, drag to look.'} data-testid="masterwork-stage" className="relative h-[62vh] min-h-[360px] touch-none overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#10211e] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]"
+      onKeyDown={(e) => { const k = KEY[e.code]; if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); walker.current.keys.add(k); } }} onKeyUp={(e) => { const k = KEY[e.code]; if (k) walker.current.keys.delete(k); }} onBlur={() => walker.current.keys.clear()}
+      onPointerDown={(e) => { stage.current?.focus({preventScroll: true}); if (xr || drag.current || (e.target as Element).closest('button')) return; drag.current = {id: e.pointerId, x: e.clientX, y: e.clientY}; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { const d = drag.current, w = walker.current; if (!d || d.id !== e.pointerId) return; w.tour = null; w.yaw += (e.clientX - d.x) * .0042; w.pitch = Math.max(-1.35, Math.min(1.45, w.pitch + (e.clientY - d.y) * .0042)); d.x = e.clientX; d.y = e.clientY; }}
+      onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+      <Canvas shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}>
+        <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20}/>
+        <Suspense fallback={null}><Building slug={space.slug} onReady={ready}/></Suspense>
+        {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour}/>}
+      </Canvas>
+      {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
+      <div className="pointer-events-none absolute left-3 top-3 max-w-[78%] rounded-xl bg-black/55 px-3 py-2 text-sm text-[#f3ead6]" role="status" data-testid="masterwork-room"><b>{hud.station?.title ?? hud.room}</b>{(hud.station?.text || hud.note) && <span className="mt-0.5 block text-xs text-[#d9d2bf]">{hud.station?.text ?? hud.note}</span>}</div>
+      <p className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-[11px] text-[#eacc88]">Concept · not permitted · not built</p>
+      <Joystick walker={walker} stage={stage}/>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={btn} disabled={!loaded || !!xr} aria-pressed={hud.tour} data-testid="masterwork-tour" onClick={() => { walker.current.tour = walker.current.tour === null ? 0 : null; }}>{hud.tour ? 'Stop the tour' : 'Guided tour'}</button>
+      <button type="button" className={btn} disabled={!loaded} aria-pressed={soundOn} data-testid="masterwork-sound" onClick={toggleSound}>{soundOn ? 'Sound off' : 'Sound on'}</button>
+      <button type="button" className={btn} disabled={!loaded || !!xr} onClick={() => loaded && ready(loaded.info, loaded.grid, loaded.scene)}>Back to the start</button>
+    </div>
+    {notes.length > 0 && <div role="group" aria-label="Play a tube" className="flex flex-wrap gap-2">{notes.map((n, i) => <button key={i} type="button" className={btn} onClick={() => sound.current?.strike(i)}>{n.hz} Hz</button>)}</div>}
+    {loaded && <div role="group" aria-label="Places inside" className="flex flex-wrap gap-2">{loaded.info.rooms.map((r) => <button key={r.name} type="button" disabled={!!xr} className={btn} onClick={() => goTo(r)}>{r.name}</button>)}</div>}
+    <div className="grid gap-3 rounded-2xl border border-[#d8b36a]/30 p-3 sm:grid-cols-[1fr_auto]">
+      <label className="block text-sm">Sun at {clock(hour)} solar time{risen ? '' : ' · below the skyline'}<input type="range" min={5} max={19} step={.25} value={hour} aria-label="Hour, solar time" className="mt-2 block h-11 w-full accent-[#d8b36a]" onChange={(e) => setHour(Number(e.target.value))}/></label>
+      <div role="group" aria-label="Season" className="flex items-end gap-2">{(Object.keys(SEASONS) as Season[]).map((s) => <button key={s} type="button" className={btn} aria-pressed={season === s} onClick={() => setSeason(s)}>{SEASONS[s].label}</button>)}</div>
+    </div>
+    <div className="rounded-2xl border border-[#d8b36a]/30 p-3"><WorldXR renderer={loaded ? renderer : null} onMode={setXR} modes={['immersive-vr']}/><details className="mt-2 text-sm"><summary className="min-h-11 cursor-pointer py-2">VR comfort</summary><XRComfortControls comfort={comfort} onChange={setComfort}/></details></div>
+  </div>;
+}

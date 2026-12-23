@@ -74,6 +74,14 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// L66-04 masterworks: ten concept spaces from the public black-mountain-spatial repository, pinned by commit and hash.
+{
+  const t = Date.now(); process.stdout.write('Masterworks … ');
+  const {importMasterworks} = await import('./import-masterworks.mjs');
+  await importMasterworks({out: join(out, 'worlds/masterworks')});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 const stock = JSON.parse(readFileSync(join(app, 'src/avatar-pack/data/stock-human-avatars.v1.json'), 'utf8'));
 mkdirSync(cache, {recursive: true});
 for (const a of stock.assets) {
