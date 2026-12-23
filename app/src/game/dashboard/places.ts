@@ -51,12 +51,15 @@ export const MORE:Group[]=[
 export const groupOf=(id:string)=>[...GROUPS,...MORE].find(g=>g.pages.includes(id));
 
 const ON_PLAYGROUND:Place={id:'playground',path:'',label:'On Playground',Icon:Info,size:'side'};
+/** Opened by link only until a new building has been approved; then it belongs in `extra` and the Worlds group. */
+const CREATIONS:Place={id:'creations',path:'/worlds/creations',label:'New buildings',Icon:DraftingCompass,size:'wide',ownWorld:true};
 /** Home is null. An address this site does not have opens the panel that points to Playground. */
 export function placeFor(pathname:string):Place|null{
  const path=pathname.replace(/\/+$/,'')||'/';
  if(path==='/'||path==='/portal')return null;
  if(path==='/world-builder')return place('builder');
  if(path.startsWith('/worlds/residences/'))return place('residences');
+ if(path===CREATIONS.path)return CREATIONS;
  const found=PLACES.find(p=>p.path===path);
  if(found)return found;
  return path.startsWith('/portal/')?null:ON_PLAYGROUND;
