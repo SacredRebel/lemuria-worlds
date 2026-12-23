@@ -1,5 +1,5 @@
 // World life around Lemuria Village: a few villagers (the four humans, moved by the motion kit's idle / walk / talk /
-// wave clips) and a few farm animals (Quaternius, CC0) walking navmesh paths from three-pathfinding. The navmesh is
+// wave clips) and a few farm animals (Microsoft Rocketbox, MIT) walking navmesh paths from three-pathfinding. The navmesh is
 // cut from the real ground (terrain.ts heights) minus every building footprint, house collider and tree trunk, so
 // nobody walks through a wall, and every body is set on ground.height each frame, so nobody floats or sinks.
 // Nothing loads until the player comes near the village; only bodies within NEAR metres are updated or drawn.
@@ -24,11 +24,11 @@ import {quality} from './quality';
 const ZONE='village',CENTRE={x:10,z:-15},HALF=100,CELL=2.5,WAKE=170,NEAR=80;
 type HumanId='aarav'|'ananya'|'feminine'|'masculine';
 const HUMAN_SEX:Record<HumanId,'masculine'|'feminine'>={aarav:'masculine',ananya:'feminine',feminine:'feminine',masculine:'masculine'};
-/** Animals: target height in metres (bind pose), walking pace in m/s, and the walk clip's own pace (so hooves keep step). */
-const SPECIES={shibainu:{h:.62,speed:1.4,pace:1.4},cow:{h:1.45,speed:.85,pace:.95},horse:{h:1.75,speed:1.2,pace:1.3},alpaca:{h:1.75,speed:1,pace:1.1},donkey:{h:1.3,speed:.95,pace:1}} as const;
+/** Animals: height in metres to the top of the ears or horns, and walking speed in m/s. Each file says its clip's own pace. */
+const SPECIES={dog:{h:.85,speed:.85},cow:{h:1.48,speed:.7},horse:{h:2.02,speed:1.1},goat:{h:.92,speed:.65},donkey:{h:1.46,speed:.7}} as const;
 type Species=keyof typeof SPECIES;
-const CAST={high:{humans:['feminine','masculine','aarav','ananya','feminine','masculine'] as HumanId[],animals:['shibainu','cow','horse','alpaca','donkey','cow'] as Species[]},
- low:{humans:['feminine','masculine','feminine'] as HumanId[],animals:['shibainu','cow','horse'] as Species[]}};
+const CAST={high:{humans:['feminine','masculine','aarav','ananya','feminine','masculine'] as HumanId[],animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},
+ low:{humans:['feminine','masculine','feminine'] as HumanId[],animals:['dog','cow','horse'] as Species[]}};
 const WALK_PACE=KIT_PACE.walk!;// the kit's walk clip, m/s
 
 type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
@@ -40,7 +40,8 @@ declare global{interface Window{__life?:{state:()=>string;screen:(i:number)=>Vec
 const randomNear=(pf:Pathfinding,group:number,near:Vector3,range:number)=>pf.getRandomNode(ZONE,group,near,range) as unknown as Vector3;
 const rand=(a:number,b:number)=>a+Math.random()*(b-a);
 const turn=(from:number,to:number,k:number)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k;
-function play(a:Agent,name:keyof Agent['acts']){const next=a.acts[name]??a.acts.idle;if(!next||next===a.now)return;next.reset().setEffectiveWeight(1).fadeIn(.35).play();a.now?.fadeOut(.35);a.now=next}
+function play(a:Agent,name:keyof Agent['acts']){const next=a.acts[name]??a.acts.idle;if(!next||next===a.now)return;const t=a.kind==='animal'&&(next===a.acts.eat||a.now===a.acts.eat)?.9:.35;// a head goes down to graze slowly
+ next.reset().setEffectiveWeight(1).fadeIn(t).play();a.now?.fadeOut(t);a.now=next}
 const clipName=(a:Agent)=>a.now?.getClip().name??'';
 /** Body radius for keeping apart: a person, else the animal's size. */
 const radius=(a:Agent)=>a.kind==='human'?.4:Math.max(.35,(a.root.userData.h as number??1)*.45);
@@ -116,10 +117,10 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
    const kinds=new Map<Species,Promise<GLTF>>();for(const s of cast.animals)if(!kinds.has(s))kinds.set(s,new GLTFLoader().loadAsync('/assets/life/'+s+'.glb'));
    for(const[i,s]of cast.animals.entries()){
     const gltf=await kinds.get(s)!;if(!live)return;if(!owned.includes(gltf))owned.push(gltf);
-    const sp=SPECIES[s],{root,inner}=fitted(gltf.scene,sp.h*rand(.92,1.06),shadow);root.userData.h=sp.h;const mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
-    const acts={idle:clip('Idle'),idle2:clip('Idle_2'),walk:clip('Walk'),eat:clip('Eating')};if(acts.walk)acts.walk.timeScale=sp.speed/sp.pace;
+    const sp=SPECIES[s],h=sp.h*rand(.93,1.05),{root,inner}=fitted(gltf.scene,h,shadow);root.userData.h=h;const mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
+    const acts={idle:clip('Idle'),idle2:clip('Idle_2'),walk:clip('Walk'),eat:clip('Eating')};const own=gltf.asset.extras as{pace:number;height:number};if(acts.walk)acts.walk.timeScale=sp.speed/(own.pace*root.userData.h/own.height);// hooves keep step with the ground
     // the dog keeps to the village square; the grazing animals to the open ground round the garden
-    add('animal',root,mixer,acts,sp.speed,s==='shibainu'?CENTRE:{x:garden.x+(i%2?18:-14),z:garden.z+(i%3)*6},s==='shibainu'?35:22);
+    add('animal',root,mixer,acts,sp.speed,s==='dog'?CENTRE:{x:garden.x+(i%2?18:-14),z:garden.z+(i%3)*6},s==='dog'?35:22);
    }
    L.state='villagers';
    const clips=new Map<HumanId,Promise<{gltf:GLTF;clips:Partial<Record<string,AnimationClip>>}>>();

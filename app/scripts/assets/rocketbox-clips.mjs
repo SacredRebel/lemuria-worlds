@@ -33,14 +33,14 @@ export function rBone(name) {
 }
 
 let loader;
-async function parse(bytes) {
+export async function parse(bytes) {
   // three's loader asks the browser for textures; a clip has none and the body's are not wanted, so a stand-in picture does.
   globalThis.self ??= globalThis; globalThis.window ??= globalThis;
   globalThis.document ??= {createElementNS: () => ({addEventListener() {}, removeEventListener() {}, set src(_) {}})};
   loader ??= new (await import('three/examples/jsm/loaders/FBXLoader.js')).FBXLoader();
   return loader.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
 }
-async function pinned(cache, path, want) {
+export async function pinned(cache, path, want) {
   const dir = join(cache, 'rocketbox'); mkdirSync(dir, {recursive: true});
   const file = join(dir, path.replaceAll('/', '__')); let b = existsSync(file) ? readFileSync(file) : null;
   if (!b || (want && sha(b) !== want)) {
