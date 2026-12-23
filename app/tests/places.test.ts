@@ -1,6 +1,6 @@
 import {readFileSync,existsSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {KINDS,REGISTERED,estateItems,spaceItems} from '../src/game/dashboard/Places';
+import {KINDS,REGISTERED,estateItems,spaceItems} from '../src/game/dashboard/PlacesPanel';
 import {REGISTER} from '../src/worlds/library/library';
 
 const exported=(p:string)=>new URL('../../assets/export/worlds/'+p,import.meta.url);
@@ -19,7 +19,7 @@ describe('Places, the one collection',()=>{
  it('is the first page of Map > Places, and every collection page stays one tap away',()=>{
   const portal=readFileSync(new URL('../src/game/WorldPortal.tsx',import.meta.url),'utf8');
   expect(portal).toMatch(/at\.id==='buildings'\?<Places\/>/);
-  const src=readFileSync(new URL('../src/game/dashboard/Places.tsx',import.meta.url),'utf8');
+  const src=readFileSync(new URL('../src/game/dashboard/PlacesPanel.tsx',import.meta.url),'utf8');
   expect(src).toContain('to={k.page}');
  });
  it.skipIf(!existsSync(exported('estates/manifest.json')))('reads the estates and the Masterworks from their own manifests',()=>{
@@ -29,7 +29,7 @@ describe('Places, the one collection',()=>{
   expect(spaces.length).toBe(10);for(const s of spaces){expect(s.walk).toMatch(/^\/worlds\/masterworks\?space=/);expect(s.picture).toMatch(/-section\.svg$/)}
  });
  it('keeps the proposal note, and claims nothing is approved',()=>{
-  const src=readFileSync(new URL('../src/game/dashboard/Places.tsx',import.meta.url),'utf8');
+  const src=readFileSync(new URL('../src/game/dashboard/PlacesPanel.tsx',import.meta.url),'utf8');
   expect(src).toMatch(/Not surveyed, engineered, permitted, approved or built/);
  });
 });

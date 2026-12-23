@@ -24,7 +24,7 @@ import {holdWorld,isHeldWorld,WorldRest,type Held,type HeldWorld} from './world-
 import {handToOuterGame} from './outer-game';
 import {useShellGamepad} from './useShellGamepad';
 import './game-screen.css';
-const Places=lazy(()=>import('./dashboard/Places').then(m=>({default:m.Places})));
+const Places=lazy(()=>import('./dashboard/PlacesPanel').then(m=>({default:m.Places})));
 
 const loadWorld=()=>import('../worlds/future-earth/GlobalWorldWalk');
 const GlobalWorldWalk=lazy(()=>loadWorld().then(m=>({default:m.GlobalWorldWalk})));
