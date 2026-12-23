@@ -9,6 +9,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Check:** the lake step of `living-earth-check.mjs` waits 0.4 s more before it reads the speed, because a sprint takes about 0.2 s to slow; the limit (2.6 m/s) is the same.
 - **Two tabs:** on GitHub the two-tab part of the same check runs last and alone; it timed out on `main` a4840e1 and three other commits while sharing the runner. Deadlines and assertions are the same. The timeout could not be repeated on this PC, so GitHub's run has to confirm it.
 - **Address:** the production check tests https://worlds.lemuria.life; the map check accepts that and the old address, which the map still links to.
+- **Later small fixes from `worlds/L65-XR-immersive` (c0e9a8a, 647d17d, 4fc2964):** the guided house walk keeps walking pace on a slow device; a VR pull right after a slow frame counts. **Not taken:** a056db9's VR check is written for that branch's own Living Earth VR and does not fit the VR here (only its typed motion-kit test is in); aee9cbc's crash fix was already here in another form, so only its new check step (Detail change, then another world) is in, and it passes.
 - **Parity ledger** written again: 67 designs.
 - **Frame time, this PC (Intel graphics), at the village start:** Low 5.1 to 5.6 ms uncapped, about the same draw calls and triangles as step A; 17.6 ms with the normal cap while villagers and animals walk. On High 29 ms, step A 17 to 24. Not measured on a phone.
 
