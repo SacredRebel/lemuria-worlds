@@ -20,10 +20,10 @@ const SITES = {
   commit: '4283461db099a7ace19300eca9fb00615d792999', path: 'twin/data/placements.json',
   sha256: 'a7fed803c7d2b7a89468b1ee4fe9949470caf447c430d0f436c9889da2049133',
 };
-/** Where the map shows the twelve civic, farm and lake concepts (L66-05): candidate sites from the same land checks. */
+/** Where the map shows the twelve civic, farm and lake concepts (L66-05) and the nine sacred residences (L70): candidate sites from the same land checks. */
 const CIVIC_SITES = {
-  commit: '858c05a22694858b3a645d68590c4718d8f54109', path: 'twin/data/placements.json',
-  sha256: '1ef6ed0511702a23c8b4757d4677560936972d32302f0e8230b7f29e84aa501a',
+  commit: 'c0a643c77a8bb830064fde6c6485c642b82c715d', path: 'twin/data/placements.json',
+  sha256: '81a5f63f15348d65225f84a15589425b5a48d6aed0c97ddaac389d82eaa527b5',
 };
 /** The recorded pond: its outline (wetland inventory) and the level of its surface (2018 lidar). */
 const WATERS = {
@@ -38,7 +38,7 @@ const WALK_IN = [['b029', 'village-01-farm-stand'], ['b105', 'village-02-visitor
 /** Proposed areas to walk to. G (a ceremonial proposal) is left out: this game does not depict or stage ceremony. */
 const AREAS = 'ABCDEFHIJKLMNOPQR'.split('');
 /** Short names for the parts of the land, by territory letter. G is absent: nothing is ever placed there. */
-const DISTRICTS = {A: 'Founders Estates', B: 'Earth Village', C: 'Resort & Wellness', D: 'Healing Campus', E: 'Retreat Center', F: 'Majestic Studios', H: 'Regenerative Farm', I: 'Farm Community', J: 'Partner Campuses', K: 'Energy Hub', L: 'Lemuria Village', N: 'Ranch', O: 'Lakeside', P: 'Healing Gardens', Q: 'Research', R: 'Conservation'};
+const DISTRICTS = {M: 'Chalets & Ridge Retreat', A: 'Founders Estates', B: 'Earth Village', C: 'Resort & Wellness', D: 'Healing Campus', E: 'Retreat Center', F: 'Majestic Studios', H: 'Regenerative Farm', I: 'Farm Community', J: 'Partner Campuses', K: 'Energy Hub', L: 'Lemuria Village', N: 'Ranch', O: 'Lakeside', P: 'Healing Gardens', Q: 'Research', R: 'Conservation'};
 const VILLAGE_NAMES = {'village-01-farm-stand': 'Farm Stand', 'village-02-visitor-centre': 'Visitor Centre', 'village-03-shop-row': 'Shop Row'};
 /** Drawings whose own size matches no box, and the twin type that shows the same use. Within SPARE metres of the box is accepted. */
 const SAME_USE = {'drawn-h-market-barn-barn': 'barn', 'drawn-h-greenhouses-gh1': 'greenhouse', 'drawn-h-greenhouses-gh2': 'greenhouse', 'drawn-h-greenhouses-gh3': 'greenhouse', 'drawn-i-farmworker-homes-home1': 'farmworker', 'drawn-i-farmworker-homes-home3': 'farmworker'};

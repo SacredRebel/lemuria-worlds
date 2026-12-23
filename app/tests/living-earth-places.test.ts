@@ -26,13 +26,13 @@ describe.runIf(made)('places on the open land',()=>{
   expect(w.buildings.slice(10).every(b=>b.basis==='concept')).toBe(true);
   expect(new Set(w.buildings.map(b=>b.id)).size).toBe(w.buildings.length);
   const count=(f:string)=>w.buildings.filter(b=>b.folder===f).length;
-  expect(FOLDERS.map(count)).toEqual([10,10,13,21,w.buildings.some(b=>b.id==='b057')?1:0]);
+  expect(FOLDERS.map(count)).toEqual([10,10,22,21,w.buildings.some(b=>b.id==='b057')?1:0]);
   for(const b of w.buildings){expect(b.name.length).toBeGreaterThan(3);expect(b.district.length).toBeGreaterThan(3)}
   expect(w.notPlaced!.every(q=>q.model&&q.why)).toBe(true);
   expect(count('drawn')+w.notPlaced!.length).toBe(30);
  });
  it('never uses territory G, and says nothing of parcels or positions on Earth',()=>{
-  const parts=['Founders Estates','Earth Village','Resort & Wellness','Healing Campus','Retreat Center','Majestic Studios','Regenerative Farm','Farm Community','Energy Hub','Lemuria Village','Ranch','Lakeside','Healing Gardens','Research','Partner Campuses','Conservation'];
+  const parts=['Founders Estates','Earth Village','Resort & Wellness','Healing Campus','Retreat Center','Majestic Studios','Regenerative Farm','Farm Community','Energy Hub','Lemuria Village','Ranch','Lakeside','Healing Gardens','Research','Partner Campuses','Conservation','Chalets & Ridge Retreat'];
   for(const b of w.buildings)expect(parts).toContain(b.district);
   expect(w.buildings.some(b=>/temple|buffalo|sacred site/i.test(b.name+b.district+b.model))).toBe(false);
   expect(raw).not.toMatch(/apn|parcel|address|"lat|"lng|longitude|latitude|epsg|well(?!ness)/i);
