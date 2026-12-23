@@ -23,7 +23,8 @@ const code=await build({stdin:{contents:"export {placeHouse} from './src/worlds/
 const walks=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].text).toString('base64'));
 const route=(id,from,to)=>{const b=building(id),g=readFileSync(join(dist,'worlds',b.folder,b.model+'.glb')),h=walks.placeHouse(b,walks.readInteraction(JSON.parse(g.toString('utf8',20,20+g.readUInt32LE(12)))));const legs=walks.planRoute(h.world,from,to);assert.ok(legs,'no route in '+id);return legs.flatMap(l=>l.points)};
 const follow=async(p,id,from,to)=>{const all=route(id,from,to);for(const[i,q]of all.entries())if(i===all.length-1||Math.hypot(q.x-(all[i-1]??from.p).x,q.z-(all[i-1]??from.p).z)>.3)await walk(p,at(id,q.x,q.z),i===all.length-1?.6:.45)};
-const st=p=>p.evaluate(()=>window.__livingEarth);
+/** A new Detail setting restarts the scene; for a moment there is no telemetry. Wait for it, never read a gap as a position. */
+const st=async p=>(await p.waitForFunction(()=>window.__livingEarth,null,{timeout:60000,polling:60})).jsonValue();
 // Shared runners draw a few frames a second; waits stretch there and nothing else changes.
 const slow=process.env.CI?3:1,desk=process.env.CI?{width:1024,height:600}:{width:1280,height:720};
 const until=(p,f,arg,ms=20000)=>p.waitForFunction(f,arg,{timeout:ms*slow,polling:60});

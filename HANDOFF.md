@@ -2,6 +2,11 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
+
+- **"Cannot read properties of undefined (reading 'x')" is a fault in the check, not in the game.** A new Detail setting restarts the scene, and for a moment `window.__livingEarth` does not exist. The check read its position in that moment. Reproduced on the live site: six Detail changes, one such gap, no page error, the player never moved. The check now waits for the scene.
+- The register (`assets/structures.v1.json`) described older files for the Thermal Bath House and the Movement Hall. It now describes the files that are live; this made `checks (land)` red.
+
 ## 2026-12-23 — `worlds/civic-thirteen`: Mark's civic, farm and lake buildings come to life (Paul's Claude)
 
 - The map asked for 13 models from L66-05 that were never built here. Twelve now are: headquarters, learning commons, gathering hall, makers' barn, library rotunda, kitchen and food hall, seed vault, two greenhouses, field station, soil lab, pond bird hide. Sources copied unchanged from black-mountain-spatial `docs/master-plan/l66-05/worlds-source`.
