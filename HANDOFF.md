@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-22: W1 stage 1, one menu and one look (Lane 4)
+
+- **Where things are:** `app/src/game/dashboard/places.ts` (menus, tabs, addresses), `app/src/theme/tokens.css` + `kit.css` + `kit.tsx` (the look), `docs/W1-CONTENT-TABLE.md` (what moved where).
+- **Worlds stay mounted under a menu.** `WorldPortal` draws Living Earth and Skysea itself (their routes in `App.tsx` are empty) and keeps the last one asleep under any menu and under Home. A world reads `useContext(WorldRest)` (`game/world-rest.ts`): true means stop drawing, stop listening, be quiet.
+- **For the Living Earth owner:** four small changes in `LivingEarth.tsx`: the canvas and its volume follow `WorldRest`, the keyboard effect leaves while resting, Home's Enter (`state.enter`) skips the start card on a later visit. `--glass` went from 85 % to 90 % so text keeps its backing. A new world needs `WorldRest` too, plus an entry in `HELD_WORLDS`.
+- **For the Skysea owner:** `game.ts` has `rest(on)`: the loop stops and goes on from the same moment.
+- `setLocalWorldInputPaused(on, who)` counts who asked, so closing one panel never wakes a world another still covers.
+
 ## 2026-12-22 — Step B on `worlds/integrate-L66`: `main` a4840e1 + the four original estates + the resort + the living-nature extras (Lane 4 → Mark, architect)
 
 - **Merged:** `worlds/L66-original-estates` e99c0aa, `worlds/L66-resort` 6d53471, and from `worlds/L65-XR-immersive` only what living-vr does not have: buildings always arrive, real oaks round buildings, the Rocketbox/Quaternius body moves (no Ready Player Me clips), the textured Rocketbox animals, and e9795c0 (signs let a drag through, slow walking indoors). Its own lake, VR and checks are left out. The alpaca is not in that animal set, so it leaves the village; a goat and a shepherd dog join.

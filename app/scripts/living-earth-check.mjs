@@ -77,7 +77,11 @@ const parts={
    await travel(p,'Garden');await until(p,()=>window.__life?.state()==='ready',null,120000);const was=await st(p),grazing=errors.length;
    for(const d of['light','auto']){await p.getByRole('button',{name:'Settings',exact:true}).click();await p.getByRole('dialog',{name:'Settings'}).getByLabel('Detail').selectOption(d);await p.keyboard.press('Escape');
     await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.frames>2,null,60000);const s=await st(p);assert.ok(Math.hypot(s.x-was.x,s.z-was.z)<3,'the player was moved');await until(p,()=>window.__life?.state()==='ready',null,120000)}
-   await p.getByRole('link',{name:'Skysea',exact:true}).click();await p.waitForURL(/skysea/);await until(p,()=>!window.__life);await p.waitForTimeout(500);assert.equal(errors.length,grazing,errors.at(-1))});
+   // A menu over the land: the same walk goes on after Esc. Then the other world, from Map > Worlds.
+   const here=await st(p),life=await p.evaluateHandle(()=>window.__life),bar=p.getByRole('navigation',{name:'Dashboard'});
+   await bar.getByRole('link',{name:'Community',exact:true}).click();await p.getByRole('heading',{name:'Community',exact:true}).waitFor();await p.waitForTimeout(1200);await p.keyboard.press('Escape');await p.waitForURL(/living-earth/);await p.waitForTimeout(400);
+   const back=await st(p);assert.ok(Math.hypot(back.x-here.x,back.z-here.z)<.1&&Math.abs(back.yaw-here.yaw)<.01,'the menu moved the player');assert.ok(await p.evaluate(l=>window.__life===l,life),'the world was started again');
+   await bar.getByRole('link',{name:'Map',exact:true}).click();await p.getByRole('navigation',{name:'Map pages'}).getByRole('link',{name:'Worlds',exact:true}).click();await p.getByRole('link',{name:/^Skysea/}).click();await p.waitForURL(/skysea/);await until(p,()=>!window.__life);await p.waitForTimeout(500);assert.equal(errors.length,grazing,errors.at(-1))});
   await c.close();
  },
  async garden(browser,step,errors){

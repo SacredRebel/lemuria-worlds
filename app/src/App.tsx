@@ -31,8 +31,6 @@ const AvatarStudio = lazy(() => import('./avatar-pack/AvatarStudio'));
 const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const FoundersCollection = lazy(() => import('./worlds/residences/FoundersCollection'));
 const ResidencePathLink = lazy(() => import('./worlds/residences/FoundersCollection').then((m) => ({default: m.ResidencePathLink})));
-const LivingEarth = lazy(() => import('./worlds/living-earth/LivingEarth'));
-const Skysea = lazy(() => import('./worlds/skysea/Skysea'));
 const SacredCollection = lazy(() => import('./worlds/sacred/SacredCollection'));
 const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
 const Library = lazy(() => import('./worlds/library/Library.tsx'));
@@ -87,8 +85,9 @@ export function AppRoutes() {
     <Route path="/worlds/resort" element={<Resort/>}/>
     <Route path="/worlds/estates" element={<FoundingEstates/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
-    <Route path="/worlds/living-earth" element={<LivingEarth/>}/>
-    <Route path="/worlds/skysea" element={<Skysea/>}/>
+    {/* The two worlds are drawn by the game screen too: they stay in place under a menu. */}
+    <Route path="/worlds/living-earth" element={null}/>
+    <Route path="/worlds/skysea" element={null}/>
     <Route path="/worlds/sacred" element={<SacredCollection/>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>

@@ -1,6 +1,6 @@
 // The Black Mountain map, live, inside the game screen. The world sleeps while it is open (WorldPortal).
 import {useState} from 'react';
-import {ArrowLeft,ExternalLink} from 'lucide-react';
+import {ExternalLink} from 'lucide-react';
 import {Link,useLocation} from 'react-router-dom';
 import {useChosenCharacter} from '../../avatar-pack/chosen-character';
 import {characterEntryHash} from '../../plugs/character-entry';
@@ -19,7 +19,7 @@ export function MapPanel(){
  // Settled when the panel opens, so a late account answer never reloads a map someone is already flying over.
  const [src]=useState(()=>mapAddress(search,card?characterEntryHash(card):''));
  return <div className="game-map">
-  <p className="game-map-note"><Link to="/portal?depth=world"><ArrowLeft size={16}/>Back to the game</Link><span>Black Mountain Ranch. Proposal, not surveyed, acquired or entitled. The buildings are concepts.</span><a href={src} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Open in a new tab</a></p>
+  <p className="game-map-note"><span>Black Mountain Ranch. Proposal, not surveyed, acquired or entitled. The buildings are concepts.</span><Link to="/portal/land">About the land</Link><Link to="/worlds/black-mountain">Phases and buildings</Link><a href={src} target="_blank" rel="noopener noreferrer">New tab<ExternalLink size={16} aria-label="opens outside the game"/></a></p>
   {outerGame()?null:<iframe title="Black Mountain map" src={src} allow="fullscreen; gamepad; xr-spatial-tracking" referrerPolicy="strict-origin-when-cross-origin" onLoad={()=>setLoaded(true)}/>}
   {!loaded&&<p className="game-map-wait" role="status">Opening the map… If it stays empty, open it in a new tab.</p>}
  </div>;

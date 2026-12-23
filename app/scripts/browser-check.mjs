@@ -378,8 +378,10 @@ try {
       await portalPage.getByRole('button',{name:'Show interface',exact:true}).click();
       assert.equal(await stage.getAttribute('data-hud'),'full');
       await portalPage.getByRole('button',{name:'Exit world',exact:true}).click();
-      await portalPage.getByRole('heading',{name:'Choose your Higher Self'}).waitFor();
-      await portalPage.getByRole('button',{name:'Resume Game',exact:true}).click({timeout:60000});
+      // Out of the world is Home; Enter goes back in where this player was, with the same character and no form page.
+      await portalPage.waitForURL(u=>u.pathname==='/');
+      await portalPage.getByText(/^Continue in /).waitFor();
+      await portalPage.getByRole('button',{name:'Enter',exact:true}).click({timeout:60000});
       await observeAvatar(portalPage,'lemurian-linen-feminine.glb');
       assert.equal(await stage.getAttribute('data-hud'),'full');
       (results.portalHud??=[]).push({tag,dimensions,frameIntervalMedianMs:frameMs[Math.floor(frameMs.length/2)],frameIntervalP95Ms:frameMs[Math.floor(frameMs.length*.95)],softwareRendering:true,waterActivityProgressed:true});

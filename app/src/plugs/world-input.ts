@@ -25,19 +25,20 @@ export function inputSequence(){
  };
 }
 // paused = the parent's request (remote) or an in-game panel's (local); either one stops walking.
-let remote=false,local=false,paused=false,revision=0;
+let remote=false,paused=false,revision=0;
+const local=new Set<string>();
 const listeners=new Set<()=>void>();
 const controllers=new Set<{clear:()=>void;canAck:()=>boolean}>();
 export const isWorldInputPaused=()=>paused;
 export const worldInputRevision=()=>revision;
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn)}};
 function apply(){
- const next=remote||local;if(next===paused)return;
+ const next=remote||local.size>0;if(next===paused)return;
  paused=next;revision++;
  flushSync(()=>{for(const c of controllers)c.clear();for(const notify of listeners)notify()});
 }
-/** An in-game panel (e.g. the Playground panel) pauses walking while it is open. */
-export function setLocalWorldInputPaused(on:boolean){if(local!==on){local=on;apply()}}
+/** An in-game panel or menu pauses walking while it is open. Each names itself, so closing one never wakes a world another still covers. */
+export function setLocalWorldInputPaused(on:boolean,who='panel'){if(on)local.add(who);else local.delete(who);apply()}
 export function useWorldInput(clear:()=>void,canAck:()=>boolean){
  const latest=useRef({clear,canAck});latest.current={clear,canAck};
  useLayoutEffect(()=>{const c={clear:()=>latest.current.clear(),canAck:()=>latest.current.canAck()};controllers.add(c);return()=>{controllers.delete(c)}},[]);

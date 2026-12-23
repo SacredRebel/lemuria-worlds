@@ -38,10 +38,12 @@ export function writeStart(storage:Pick<Storage,'setItem'>,scope:string,id:Desti
  if(!isDestination(id))return null;const rec={destination:id,at:now.toISOString()};try{storage.setItem(startKey(scope),JSON.stringify(rec));return rec}catch{return null}
 }
 
-/** The dashboard button that opens the arrival screen: it says what the main button there will say. */
-export function startLabel(scope:string,storage?:Pick<Storage,'getItem'>){
- if(!startGameEnabled())return 'Enter Lemuria';
- try{const s=storage??localStorage;return readStart(s,scope)||s.getItem(campaignKey(scope))!==null?'Resume Game':'Start Game'}catch{return 'Start Game'}
+/** What Enter does: go on where this player last was, or start on the land. The map is ours, so it opens in the game. */
+export function enterPlan(storage:Pick<Storage,'getItem'>,scope:string){
+ let last:StartRecord|null=null,journey=false;
+ try{last=readStart(storage,scope);journey=storage.getItem(campaignKey(scope))!==null}catch{/* storage blocked: a new game */}
+ const id=last?.destination??(journey?'sanctuary':'living-earth'),d=destination(id);
+ return{id,title:d.title,href:id==='black-mountain'?'/portal/map':d.href,returning:Boolean(last)||journey,at:last?.at??null};
 }
 
 /** A plain-language "how long ago", for save status. Never a precise clock time of another person. */

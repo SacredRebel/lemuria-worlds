@@ -1,12 +1,12 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {GROUPS,MORE,PLACES,placeFor} from '../src/game/dashboard/places';
+import {BAR,CARDS,MENUS,PLACES,menuOf,placeFor,tabOf} from '../src/game/dashboard/places';
 import {mapAddress} from '../src/game/dashboard/MapPanel';
 import {characterEntryCard,characterEntryHash,type CharacterCard} from '../src/plugs/character-entry';
 
 describe('one game screen',()=>{
- it('keeps every page reachable from the bar or More, exactly once',()=>{
-  const listed=[...GROUPS,...MORE].flatMap(g=>g.pages);
+ it('keeps every page reachable from the bar or the badge, exactly once',()=>{
+  const listed=MENUS.flatMap(m=>m.tabs.flatMap(t=>t.pages));
   expect([...listed].sort()).toEqual(PLACES.map(p=>p.id).sort());
   expect(new Set(PLACES.map(p=>p.path)).size).toBe(PLACES.length);
  });
@@ -16,6 +16,25 @@ describe('one game screen',()=>{
   expect(placeFor('/world-builder')?.id).toBe('builder');
   expect(placeFor('/worlds/residences/r01')?.id).toBe('residences');
   expect(placeFor('/missions/abc')?.id).toBe('playground');
+ });
+ it('has the six agreed bar items, Home first, and Land, Worlds and Buildings on the map',()=>{
+  expect(BAR.map(m=>m.label)).toEqual(['Map','Missions','Community','Learn','Build']);
+  expect(BAR[0].tabs.map(t=>t.label)).toEqual(['Land','Worlds','Buildings']);
+ });
+ it('lands every address in the agreed menu and tab',()=>{
+  const at=(path:string)=>{const id=placeFor(path)!.id;return menuOf(id)!.label+' > '+tabOf(id)!.label};
+  const agreed:Record<string,string[]>={
+   'Map > Land':['/portal/map','/portal/land','/worlds/black-mountain'],
+   'Map > Worlds':['/worlds','/worlds/living-earth','/worlds/skysea','/sanctuary','/worlds/future-earth','/portal/worlds','/portal/world'],
+   'Map > Buildings':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
+   'Missions > Missions':['/portal/missions'],'Learn > Academy':['/portal/academy'],'Learn > Activities':['/activities'],'Build > World Builder':['/builder','/world-builder'],
+   'You > You':['/avatar','/portal/wallet','/portal/settings','/account','/portal/about','/portal/ar-vr','/portal/you'],
+  };
+  for(const [where,paths] of Object.entries(agreed))for(const p of paths)expect(at(p),p).toBe(where);
+ });
+ it('describes every card on Worlds and Buildings, and claims nothing is approved',()=>{
+  for(const t of BAR[0].tabs.slice(1))for(const id of t.pages.slice(1))expect(CARDS[id]?.text.length,id).toBeGreaterThan(20);
+  expect(JSON.stringify(CARDS)).not.toMatch(/permitted|owned/i);
  });
  it('hands the map only its own checked parameters and a card it can read back',()=>{
   expect(mapAddress('?building=b-12&scenario=phase2&enter=1&next=//evil')).toBe('https://black-mountain-spatial.vercel.app/twin/?building=b-12&scenario=phase2&enter=1');

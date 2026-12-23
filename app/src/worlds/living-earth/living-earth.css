@@ -1,5 +1,5 @@
 /* Living Earth: the interface sits at the edges so the land keeps the middle of the screen. */
-.earth{--glass:#0e2623d9;--line:#e9d9ad4d;--gold:#ffdd8f;position:absolute;inset:0;overflow:hidden;color:#f7f2e4;background:#b9cdd0;font-size:14px;line-height:1.4}
+.earth{--glass:#0e2623e6;--line:#e9d9ad4d;--gold:#ffdd8f;position:absolute;inset:0;overflow:hidden;color:#f7f2e4;background:#b9cdd0;font-size:14px;line-height:1.4}
 .earth[data-large]{font-size:17px}.earth[data-contrast]{--glass:#04100ff7;--line:#ffffffb3}
 .earth-view{position:absolute;isolation:isolate;z-index:0;inset:0;touch-action:none;outline:none;cursor:grab}.earth-view:active{cursor:grabbing}
 .earth button,.earth select,.earth input:not([type=checkbox],[type=range],[type=file]){min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;background:#ffffff14;font:inherit}

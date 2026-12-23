@@ -1,6 +1,6 @@
 // The React door to Skysea. The game itself is plain three.js in game.ts, shared with the single-file build.
 // Players come here from the dashboard, through a tide door in Living Earth (?call=…), or to a friend who is already here.
-import {useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {SKYSEA} from '../../multiplayer/live/places';
@@ -9,6 +9,7 @@ import {tabsCompany} from './company';
 import {fromDoor,type Through} from './tide-doors';
 import {startSkysea,type Skysea as Game} from './game';
 import {liveCompany} from './live-company';
+import {WorldRest} from '../../game/world-rest';
 import './skysea.css';
 export default function Skysea(){
  const host=useRef<HTMLDivElement>(null),go=useNavigate(),[asked]=useSearchParams(),{state}=useLocation(),[failed,setFailed]=useState(''),[game,setGame]=useState<Game|null>(null);
@@ -25,5 +26,6 @@ export default function Skysea(){
  // In a shared world, everyone there who comes through is seen here. Outside one, tabs of this browser may share.
  useEffect(()=>{if(!game||!live||!inside)return;game.setCompany(liveCompany(live,{yaw:()=>game.S.yaw,pull:at=>game.arrive(at.x,at.z)}));return()=>game.setCompany(null)},[game,live,inside]);
  useEffect(()=>{if(!game||!live||!arrival)return;const a=live.takeArrival(SKYSEA);if(!a)return;const way=Math.random()*Math.PI*2;game.arrive(a.x+Math.sin(way)*2.4,a.z+Math.cos(way)*2.4)},[game,live,arrival]);
+ const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">Skysea could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/></>;
 }

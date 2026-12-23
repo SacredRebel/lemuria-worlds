@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {DESTINATIONS,ago,bearing,cardinal,decodeStart,firstSteps,isDestination,readStart,resumeLine,startGameEnabled,startKey,startLabel,suggestedDestination,toMap,writeStart} from '../src/game/start-game';
+import {DESTINATIONS,ago,bearing,cardinal,decodeStart,enterPlan,firstSteps,isDestination,readStart,resumeLine,startGameEnabled,startKey,suggestedDestination,toMap,writeStart} from '../src/game/start-game';
 import {campaignKey,decodeCampaign} from '../src/game/sanctuary-campaign';
 
 const store=()=>{const m=new Map<string,string>();return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v)},m}};
@@ -62,8 +62,13 @@ describe('L61-07 start game',()=>{
  });
 });
 
-it('labels the dashboard button per account',()=>{
+it('sends Enter where each account left off, and a new player to the land',()=>{
  const m=new Map<string,string>([['lemuria:start:v1:a','{"destination":"village","at":"2026-12-21T05:16:04.237Z"}'],[campaignKey('b'),'{}']]);
  const storage={getItem:(k:string)=>m.get(k)??null};
- expect(['a','b','guest'].map(s=>startLabel(s,storage))).toEqual(['Resume Game','Resume Game','Start Game']);
+ const plan=(s:string)=>{const p=enterPlan(storage,s);return[p.id,p.href,p.returning]};
+ expect(plan('a')).toEqual(['village',DESTINATIONS.find(d=>d.id==='village')!.href,true]);
+ expect(plan('b')).toEqual(['sanctuary',DESTINATIONS.find(d=>d.id==='sanctuary')!.href,true]);
+ expect(plan('guest')).toEqual(['living-earth','/worlds/living-earth',false]);
+ expect(enterPlan({getItem:k=>k==='lemuria:start:v1:m'?'{"destination":"black-mountain","at":"2026-12-21T05:16:04.237Z"}':null},'m').href).toBe('/portal/map');
+ expect(enterPlan({getItem(){throw new Error('blocked')}},'x').returning).toBe(false);
 });
