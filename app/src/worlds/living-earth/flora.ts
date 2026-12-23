@@ -72,6 +72,12 @@ const SWAY=`#ifdef USE_INSTANCING
  float bend=max(0.,position.y-.2)*uWind*gust;transformed.x+=bend*(.045*sin(uTime*1.25+seat.x*.23)+.03);transformed.z+=bend*.03*sin(uTime*1.05+seat.y*.19);
  transformed+=leaf*uWind*.014*vec3(sin(uTime*4.1+position.y*31.+seat.x),sin(uTime*3.7+position.x*37.),sin(uTime*4.6+position.z*33.));
 #endif`;
+/** Where shadows are drawn, a crown would shade itself black: leaves pass daylight on to each other, and the sky reaches
+ * in from above. Only with shadows on; without them nothing is dark to begin with. */
+const scatter=(k:string)=>`#ifdef USE_SHADOWMAP
+ {float up=.62+.38*(inverseTransformDirection(normal,viewMatrix).y);totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.34,.36,.4),uLit*vec3(.62,.68,.42)+vec3(.05,.08,.1),vLeaf)*${k}*up*uDay*(1.-uCloud*.3)*(1.-uRain*.55);}
+#endif
+`;
 /** One material per plant kind. `kind` decides what the season does to it: sycamores turn and drop, brush dries a little, oaks stay. */
 export function plantMaterial(air:Air,map:DataTexture,kind:FloraKind){
  if(kind==='rock')return new MeshLambertMaterial({vertexColors:true});
@@ -89,7 +95,7 @@ export function plantMaterial(air:Air,map:DataTexture,kind:FloraKind){
  if(vLeaf<.5)diffuseColor.rgb=bark(vColor.rgb,vAt,${kind==='sycamore'?'1.':'0.'})*(1.-.25*uWet);else diffuseColor.rgb*=1.75;diffuseColor.rgb*=open;`:''))
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
    // Sunlight comes through leaves when they stand between the eye and the sun.
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(tree?'{vec3 s=normalize((viewMatrix*vec4(uSun,0.)).xyz);float through=max(dot(-normalize(vViewPosition),s),0.);totalEmissiveRadiance+=vLeaf*diffuseColor.rgb*vec3(1.2,1.3,.5)*uLit*through*through*.55*uDay*smoothstep(-.02,.08,uSun.y)*(1.-uCloud*.4)*(1.-uRain);}':''));};
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+scatter(tree?'2.3':'1.')+(tree?'{vec3 s=normalize((viewMatrix*vec4(uSun,0.)).xyz);float through=max(dot(-normalize(vViewPosition),s),0.);totalEmissiveRadiance+=vLeaf*diffuseColor.rgb*vec3(1.2,1.3,.5)*uLit*through*through*.55*uDay*smoothstep(-.02,.08,uSun.y)*(1.-uCloud*.4)*(1.-uRain);}':''));};
  m.customProgramCacheKey=()=>'earth-plant-'+kind;return m;
 }
 
