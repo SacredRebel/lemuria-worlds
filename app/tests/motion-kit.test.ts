@@ -2,6 +2,8 @@ import {describe, expect, it} from 'vitest';
 import manifest from '../src/avatar-pack/data/motion-kit.v1.json';
 import {CHILD, KIT_LOCO, KIT_PACE, closeLoop, kitBoneName, kitMoves, locoWeights} from '../src/avatar-pack/motion-kit';
 
+type Clip = {sha256: string; size: number};
+type Move = {rig: string; masculine: Clip; feminine: Clip};
 describe('motion kit', () => {
   it('maps shared body bones and drops face bones', () => {
     expect(kitBoneName('LeftHandIndex2')).toBe('LeftHandIndex2');
@@ -18,12 +20,12 @@ describe('motion kit', () => {
   it('has a pinned, hashed manifest for all 23 moves', () => {
     expect(manifest.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(kitMoves).toHaveLength(23);
-    for (const m of Object.values(manifest.moves) as any[]) for (const s of ['masculine', 'feminine']) {
-      expect(m[s].sha256).toMatch(/^[0-9a-f]{64}$/); expect(m[s].size).toBeGreaterThan(1000);
+    for (const m of Object.values(manifest.moves) as Move[]) for (const s of ['masculine', 'feminine']) {
+      expect(m[s as 'masculine'].sha256).toMatch(/^[0-9a-f]{64}$/); expect(m[s as 'masculine'].size).toBeGreaterThan(1000);
     }
     expect(manifest.quaternius.commit).toMatch(/^[0-9a-f]{40}$/);
-    for (const m of kitMoves) expect(['rocketbox', 'quaternius']).toContain((manifest.moves[m] as any).rig);
-    for (const m of ['punch', 'block', 'jumpLand', 'hit', 'hitHead', 'crouchIdle', 'crouchWalk', 'jumpStart', 'jumpAir', 'swim', 'swimIdle']) expect((manifest.moves[m] as any).rig).toBe('quaternius');
+    for (const m of kitMoves) expect(['rocketbox', 'quaternius']).toContain((manifest.moves[m] as Move).rig);
+    for (const m of ['punch', 'block', 'jumpLand', 'hit', 'hitHead', 'crouchIdle', 'crouchWalk', 'jumpStart', 'jumpAir', 'swim', 'swimIdle']) expect((manifest.moves[m] as Move).rig).toBe('quaternius');
     // Only sources that may be used on any body and passed on: Ready Player Me's library allows neither.
     expect(manifest.license).toMatch(/^MIT/); expect(manifest.quaternius.license).toMatch(/^CC0/); expect(JSON.stringify(manifest)).not.toMatch(/readyplayer|mixamo/i);
     for (const m of ['walk', 'jog', 'run'] as const) for (const s of ['masculine', 'feminine'] as const) expect(Math.abs(manifest.moves[m][s].pace / KIT_PACE[m]! - 1)).toBeLessThan(.06);

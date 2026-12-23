@@ -391,9 +391,27 @@ await scenario('living earth: enter VR, look, turn, teleport, walk, use, leave a
   assert.ok(Math.hypot(f.x - u.x, f.z - u.z) < .2);
   await page.waitForFunction(() => window.__livingEarth.shown !== 'first' || window.__livingEarth.view === 'first', null, {timeout: 10000 * slow});
   await page.screenshot({path: join(out, 'xr-living-earth-after.png')});
-  if (!await page.getByRole('button', {name: 'VR preview', exact: true}).isVisible()) await page.getByRole('button', {name: 'Enter in VR'}).click();
+  // The second visit starts at the garden's bench, with smooth movement chosen.
+  if (await page.getByRole('dialog').isVisible()) { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({state: 'hidden'}); }
+  await page.keyboard.press('KeyM'); await page.getByRole('dialog', {name: 'Map'}).getByRole('button', {name: 'Go to Garden'}).first().click();
+  await page.getByRole('dialog').waitFor({state: 'hidden'}); await page.waitForFunction(() => window.__livingEarth.arrived && document.querySelector('[data-testid=earth-use]')?.dataset.kind === 'station', null, {timeout: 30000 * slow});
+  const smoothly = page.getByRole('checkbox', {name: /Smooth thumbstick movement/}); if (!await smoothly.isVisible()) await page.getByRole('button', {name: 'Enter in VR'}).click();
+  await smoothly.check(); const day = await page.evaluate(() => Number(/Garden day (\d+)/.exec(document.body.innerText)[1]));
   await enter(page, 'VR preview'); await page.waitForFunction(() => window.__earthVR?.head, null, {timeout: 30000 * slow});
   const l = await log(page); assert.equal(l.sessions, 2); assert.equal(l.ended, 1);
+  // What can be used is used with the A button, and by pointing at the card and pressing select.
+  const said = (text) => page.waitForFunction((q) => document.querySelector('[data-testid=earth-toast]')?.textContent?.includes(q), text, {timeout: 15000 * slow});
+  await pad([0, 0, 0, 0]); await frames(page, 6); await pad([0, 0, 0, 0], [0, 0, 0, 0, 1, 0]); await said(`Day ${day + 1}.`); await pad([0, 0, 0, 0]); await frames(page, 4);
+  const onto = await page.evaluate(() => { const {rig: r, card: k} = window.__earthVR, x = k.x - r.x, z = k.z - r.z, c = Math.cos(-r.yaw), n = Math.sin(-r.yaw); return {x: x * c + z * n - .2, y: k.y - r.y - 1.2, z: -x * n + z * c + .1}; });
+  await page.evaluate((dir) => window.__xr.updateInput(1, {dir}), onto); await page.waitForFunction(() => window.__earthVR.onCard, null, {timeout: 10000 * slow});
+  const stood = await earth(page); await page.screenshot({path: join(out, 'xr-living-earth-card.png')}); await page.evaluate(() => window.__xr.select(1)); await said(`Day ${day + 2}.`);
+  s = await earth(page); assert.ok(Math.hypot(s.x - stood.x, s.z - stood.z) < .1, 'using the card is not a teleport');
+  // The left stick now walks, the way the head looks.
+  await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, 0, -1]})); await page.waitForFunction((q) => Math.hypot(window.__livingEarth.x - q.x, window.__livingEarth.z - q.z) > .6, s, {timeout: 20000 * slow});
+  await page.evaluate(() => window.__xr.updateInput(0, {axes: [0, 0, 0, 0]})); await frames(page, 6); u = await earth(page);
+  const ahead = (-(u.x - s.x) * Math.sin(s.yaw) - (u.z - s.z) * Math.cos(s.yaw)) / Math.hypot(u.x - s.x, u.z - s.z);
+  assert.ok(ahead > .9, 'pushing forward walks forward: ' + ahead); await frames(page, 6); const rest = await earth(page);
+  assert.ok(Math.hypot(rest.x - u.x, rest.z - u.z) < .25, 'letting go stops');
   await page.evaluate(() => window.__xr.end()); await page.waitForFunction(() => !window.__earthVR);
 }, {route: '/worlds/living-earth', width: 1024, height: 600});
 
