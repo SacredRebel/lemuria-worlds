@@ -44,12 +44,16 @@ export function doorDistance(d: DoorLike, p: {x: number; z: number}) {
   const along = Math.max(-half, Math.min(half, dx * tx + dz * tz));
   return Math.hypot(dx - along * tx, dz - along * tz);
 }
-/** Advances one door by dt seconds for a traveller at p on `level`. Doors on another floor close.
+/** Someone who can open a door: the player, or another traveller in the same place. */
+export type Passer = {level: number; x: number; z: number};
+/** Advances one door by dt seconds for a traveller at p on `level`. Doors on another floor close. `others` open doors
+ * too, by the same rule, so everyone who sees the same people sees the same doors open.
  * `open` is 0 closed … 1 fully open; a door that does not move is always fully open. */
-export function stepDoor(d: DoorLike, s: DoorState, p: {x: number; z: number}, level: number, dt: number): DoorState {
+export function stepDoor(d: DoorLike, s: DoorState, p: {x: number; z: number}, level: number, dt: number, others: readonly Passer[] = []): DoorState {
   if (!doorMoves(d)) return {open: 1, wantOpen: true};
   const t = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 1) : 0;
-  const dist = level === d.level ? doorDistance(d, p) : Infinity;
+  const reach = (q: {x: number; z: number}, on: number) => on === d.level ? doorDistance(d, q) : Infinity;
+  const dist = Math.min(reach(p, level), ...others.map((q) => reach(q, q.level)));
   const wantOpen = dist <= DOOR.openAt || (s.wantOpen && dist <= DOOR.closeAt);
   const delta = t / DOOR.seconds;
   return {open: wantOpen ? Math.min(1, s.open + delta) : Math.max(0, s.open - delta), wantOpen};
@@ -58,14 +62,23 @@ export function stepDoor(d: DoorLike, s: DoorState, p: {x: number; z: number}, l
 export const doorAngle = (s: DoorState, max = Math.PI * 0.55) => max * (0.5 - 0.5 * Math.cos(Math.PI * s.open));
 /** Advances every door of a place at once (by name). With `instant` (reduced motion) a leaf snaps open or shut
  * instead of swinging; the open/close rule is the same. Unknown names in `states` are dropped. */
-export function stepDoors(doors: readonly DoorLike[], states: Readonly<Record<string, DoorState>>, p: {x: number; z: number}, level: number, dt: number, instant = false): Record<string, DoorState> {
+export function stepDoors(doors: readonly DoorLike[], states: Readonly<Record<string, DoorState>>, p: {x: number; z: number}, level: number, dt: number, instant = false, others: readonly Passer[] = []): Record<string, DoorState> {
   const out: Record<string, DoorState> = {};
   doors.forEach((d, i) => {
-    const key = d.name ?? 'door-' + i, s = stepDoor(d, states[key] ?? closedDoor(), p, level, instant ? DOOR.seconds : dt);
+    const key = d.name ?? 'door-' + i, s = stepDoor(d, states[key] ?? closedDoor(), p, level, instant ? DOOR.seconds : dt, others);
     out[key] = instant ? {open: s.wantOpen ? 1 : 0, wantOpen: s.wantOpen} : s;
   });
   return out;
 }
+
+/** Who a door swings away from: the nearest person on its floor. */
+export function nearestPasser(d: DoorLike, people: readonly Passer[]): Passer | null {
+  let best: Passer | null = null, least = Infinity;
+  for (const q of people) { const far = q.level === d.level ? doorDistance(d, q) : Infinity; if (far < least) { least = far; best = q; } }
+  return best;
+}
+/** The floor a height belongs to. */
+export const floorAt = (levels: readonly {y: number}[], y: number) => levels.reduce((best, l, i) => (Math.abs(l.y - y) < Math.abs(levels[best].y - y) ? i : best), 0);
 
 // ---- Entrances, exits and doorway names -------------------------------------------------------------------
 /** What lies on each side of a doorway, read from the place's own rooms half a metre either side of the opening.

@@ -37,6 +37,8 @@ export class Live{
  changed(){this.version++;for(const f of this.listeners)f()}
  get snap():Snapshot{return this.client.snap}get inside(){return this.snap.phase==='live'||this.snap.phase==='reconnecting'}
  me():Pose{return this.client.pose()}
+ /** The other people in a place, where they are drawn on this screen. Doors open for them there. */
+ bodies(place:string):{x:number;y:number;z:number}[]{return this.inside?this.snap.peers.flatMap(p=>{const at=p.place===place?this.client.tracks.get(p.id)?.seen:null;return at&&at.place===place?[at]:[]}):[]}
  enterScene(s:Scene){this.scene=s;this.client.leapt();return()=>{if(this.scene===s){this.scene=null;this.client.leapt()}}}
  leapt(){this.client.leapt()}
  say(text:string){const id=++this.noteId;this.notes=[...this.notes.slice(-2),{id,text}];this.changed();window.setTimeout(()=>{this.notes=this.notes.filter(n=>n.id!==id);this.changed()},7000)}

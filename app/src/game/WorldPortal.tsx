@@ -20,7 +20,7 @@ import {BAR,CARDS,YOU,menuOf,place,placeFor,tabOf,type Place} from './dashboard/
 import {Shelf} from './dashboard/Shelf';
 import {Badge,You} from './dashboard/You';
 import {enterPlan} from './start-game';
-import {holdWorld,isHeldWorld,WorldRest,type Held,type HeldWorld} from './world-rest';
+import {holdWorld,isHeldWorld,walksItself,WorldRest,type Held,type HeldWorld} from './world-rest';
 import {handToOuterGame} from './outer-game';
 import {useShellGamepad} from './useShellGamepad';
 import './game-screen.css';
@@ -93,7 +93,7 @@ export default function WorldPortal(){
  const [heldNow,setHeld]=useState<Held|null>(null),held=playing?null:holdWorld(heldNow,at?.id,location);
  if(held!==heldNow)setHeld(held);
  const inWorld=isHeldWorld(at?.id),menu=!!at&&!inWorld;
- useEffect(()=>{if(!held||held.here)return;setLocalWorldInputPaused(true,'menu');return()=>setLocalWorldInputPaused(false,'menu')},[held]);
+ useEffect(()=>{if(!held||held.here||walksItself(pathname))return;setLocalWorldInputPaused(true,'menu');return()=>setLocalWorldInputPaused(false,'menu')},[held,pathname]);
  const panel=useRef<HTMLElement>(null),from=useRef<[number,number]|null>(null);
  // Signing in or out starts a fresh visit, as reloading the portal always did.
  const visitor=useRef(uid);

@@ -5,6 +5,7 @@ import {useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
 import {BufferGeometry,Mesh,Texture,type Group,type Material} from 'three';
 import {PlaceDoors} from '../../game/PlaceDoors';
+import {floorAt} from '../../game/place-interactions';
 import {AskAgain} from '../../shared/spatial/AskAgain';
 import {readInteraction} from '../residences/residence-walk';
 import {modelUrl,toLocal,type Placed} from './terrain';
@@ -55,15 +56,16 @@ function Far({at,full,where,low}:{at:Placed;full:{current:boolean};where:()=>P;l
  useFrame(()=>{const p=where();o.visible=!full.current||Math.hypot(p.x-at.x,p.z-at.z)>=REACH.swap});
  return<primitive object={o} dispose={null}/>;
 }
-function Near({at,full,where,walker,onReady,onGone,shadow}:{at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
+function Near({at,full,where,walker,others,onReady,onGone,shadow}:{at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;others?:Shared['others'];onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
  const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near'),doors=useRef<Group>(null);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix));shut.delete(at.id);full.current=true;return()=>{full.current=false;shut.set(at.id,at);onGone?.(at.id)}},[ix,at,onReady,onGone,full]);
  useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
  useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);o.visible=d<REACH.swap;if(doors.current)doors.current.visible=d<45});
  const traveller=()=>{const w=walker();if(w.inside?.house===at.id)return{level:w.inside.walk.level,...w.inside.walk.loco.position};return{level:0,...toLocal(w.body,at)}};
- return<><primitive object={o} dispose={null}/>{ix&&<group ref={doors}><PlaceDoors ix={ix} traveller={traveller}/></group>}</>;
+ const company=()=>ix&&others?others().filter(q=>Math.hypot(q.x-at.x,q.z-at.z)<at.w+at.d).map(q=>({level:floorAt(ix.levels,q.y-at.pad),...toLocal(q,at)})):[];
+ return<><primitive object={o} dispose={null}/>{ix&&<group ref={doors}><PlaceDoors ix={ix} traveller={traveller} others={company}/></group>}</>;
 }
-type Shared={where:()=>P;walker:()=>Walker;/** Its doors and floors can be used from now on. */onReady:(h:House)=>void;/** It was let go; it can no longer be entered. */onGone?:(id:string)=>void;onFail:()=>void;shadow:boolean};
+type Shared={where:()=>P;walker:()=>Walker;/** Other people on the land, who open doors too. */others?:()=>readonly {x:number;y:number;z:number}[];/** Its doors and floors can be used from now on. */onReady:(h:House)=>void;/** It was let go; it can no longer be entered. */onGone?:(id:string)=>void;onFail:()=>void;shadow:boolean};
 function Building({at,near,...p}:Shared&{at:Placed;near:boolean}){
  const full=useRef(false),[failed,setFailed]=useState(false),[,again]=useReducer((n:number)=>n+1,0),waiting=<AskAgain ask={again}/>;
  // A model that will not load leaves open ground, not a picture of a house with nothing behind it.
@@ -72,7 +74,7 @@ function Building({at,near,...p}:Shared&{at:Placed;near:boolean}){
  return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}>
   <Quiet onFail={()=>undefined}><Suspense fallback={waiting}><Far at={at} full={full} where={p.where} low={!p.shadow}/></Suspense></Quiet>
   {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
-  {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={waiting}><Near at={at} full={full} where={p.where} walker={p.walker} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow}/></Suspense></Quiet>}
+  {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={waiting}><Near at={at} full={full} where={p.where} walker={p.walker} others={p.others} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow}/></Suspense></Quiet>}
  </group>;
 }
 export function Village({buildings,...p}:Shared&{buildings:readonly Placed[]}){

@@ -11,6 +11,7 @@ import {housePlace} from '../../multiplayer/live/places';
 import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
+import {floorAt} from '../../game/place-interactions';
 import {chooseView, drawn, GHOST_OPACITY, occluder, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
 import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, standBeside, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type WalkState} from './residence-walk';
 
@@ -241,6 +242,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
   const commit = useMemo(() => (s: WalkState) => setShown(s), []);
   const arrive = useMemo(() => () => { setGuiding(null); setNote(''); }, []);
   const traveller = useMemo(() => () => ({level: state.current.level, x: state.current.loco.position.x, z: state.current.loco.position.z}), []);
+  const others = useMemo(() => () => live && ix ? live.bodies(housePlace(id)).map((q) => ({level: floorAt(ix.levels, q.y), x: q.x, z: q.z})) : [], [live, ix, id]);
   const url = root + id + '.glb';
 
   return <div className="relative h-full w-full">
@@ -256,7 +258,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
             <mesh position={[ix.markers.entry[0], Math.max(0.3, ix.markers.entry[1]) + 0.03, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], heightAt(ix, 0, {x: ix.markers.exit[0], z: ix.markers.exit[2]}) + 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
             {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
-            <PlaceDoors ix={ix} traveller={traveller}/>
+            <PlaceDoors ix={ix} traveller={traveller} others={others}/>
             {together ? <Character appearance={value} motion={body} act={acting} animated/> : <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>}
             {together && <><Ears yaw={ears} target={target}/><RemotePlayers live={live!} place={housePlace(id)} hide={(h) => !!view.section && h > view.section.y - 0.3}/></>}
           </>}

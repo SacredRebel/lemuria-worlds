@@ -30,8 +30,10 @@ export async function browserFor(tag,hz,{errors,viewport={width:760,height:440},
 }
 export async function player(tag,hz,options={}){const who=await account(tag);return{who,...await browserFor(tag,hz,{...options,session:who.session})}}
 export const until=(p,f,arg,ms=25000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
-export const land=async(p,name=/^(Start|Continue) Game$/)=>{await p.getByRole('button',{name}).first().click({timeout:60000});await until(p,()=>window.__livingEarth?.arrived,null,60000)};
-export const st=p=>p.evaluate(()=>window.__livingEarth);
+// The simple walker stands in while the full one loads, and window.__livingEarth is gone for a moment as they change over.
+// A check that reads it then fails with "reading 'x'", so arriving means the full walker is there, and st waits for the hook.
+export const land=async(p,name=/^(Start|Continue) Game$/)=>{await p.getByRole('button',{name}).first().click({timeout:60000});await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,60000)};
+export const st=async p=>(await p.waitForFunction(()=>window.__livingEarth)).jsonValue();
 /** Loudest frequency arriving from one person, straight off the wire, and how loudly it is played. */
 export const hearing=(p,name)=>p.evaluate(n=>{const l=window.__live,q=l.snap.peers.find(x=>x.name===n),k=q&&l.voice.links.get(q.id);if(!k?.meter)return null;const a=k.meter,b=new Float32Array(a.frequencyBinCount),t=new Float32Array(a.fftSize);a.getFloatFrequencyData(b);a.getFloatTimeDomainData(t);let i=0;b.forEach((v,j)=>{if(v>b[i])i=j});return{hz:i*a.context.sampleRate/a.fftSize,level:Math.sqrt(t.reduce((s,v)=>s+v*v,0)/t.length),played:l.voice.loudnessOf(q.id)}},name);
 export const mics=p=>p.evaluate(()=>window.__mics.filter(t=>t.readyState==='live').length);
