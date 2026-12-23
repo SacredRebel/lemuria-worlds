@@ -9,6 +9,7 @@ import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
 import {extname, join, normalize, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {startSanctuary} from './start-sanctuary.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url)), dist = join(app, 'dist-account'), out = join(app, 'test-results/browser'); mkdirSync(out, {recursive: true});
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml'}, port = 4183, base = 'http://localhost:' + port;
@@ -62,7 +63,7 @@ try {
   await step('computer: signed in, new game, account checked', async () => { pc = await device('computer', A, {width: 1280, height: 800}); await pc.state('idle'); });
   await step('computer: play, and the journey reaches the account', async () => {
     await pc.page.getByText('Having trouble? Use a simple character').click(); await pc.page.getByRole('button', {name: 'Use lightweight character'}).click();
-    await pc.page.getByRole('region', {name: 'Start Game'}).getByRole('button', {name: 'Start Game', exact: true}).click(); await pc.page.locator('[aria-label="Portal position"]').first().waitFor({state: 'attached', timeout: 60000});
+    await startSanctuary(pc.page.getByRole('region', {name: 'Start Game'})); await pc.page.locator('[aria-label="Portal position"]').first().waitFor({state: 'attached', timeout: 60000});
     for (let i = 0; i < 8 && !(await pc.journey(A))?.moved; i++) { await pc.page.keyboard.press('ArrowUp'); await pc.page.waitForTimeout(400); }
     assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');
     for (let i = 0; i < 60 && !rows[A]?.save.progress.journey.moved; i++) await pc.page.waitForTimeout(500);

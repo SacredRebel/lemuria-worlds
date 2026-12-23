@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {startSanctuary} from './start-sanctuary.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
@@ -280,7 +281,7 @@ try {
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
         assert.notEqual(new URL(page.url()).origin,new URL(frame.url()).origin);
         await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
-        await frame.getByRole('button',{name:'Start Game',exact:true}).click({timeout:60000});
+        await startSanctuary(frame);
         const pilot=body+'-pilot.glb';
         await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilot,{timeout:210000});
         await observeClip(frame,pilot,'Idle');
@@ -335,7 +336,7 @@ try {
     if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
       portalPage = await open(context, '/portal?depth=portal', tag + ' flagship HUD', portalErrors);
       await portalPage.getByText('Having trouble? Use a simple character').click();await portalPage.getByRole('textbox', {name:'Starter character name'}).fill('Synthetic explorer');
-      await portalPage.getByRole('button', {name:'Start Game', exact:true}).click({timeout:60000});
+      await startSanctuary(portalPage);
       const canvas = await observeAvatar(portalPage, 'lemurian-linen-feminine.glb');
       const mountedCanvas = await canvas.elementHandle();
       const stage = portalPage.locator('.immersive-world');
@@ -438,7 +439,7 @@ try {
       }
       // After the World Builder panel the world is still running behind Home, whose main action is then 'Return to the world'.
       const resumeGame = page.getByRole('button', {name: 'Resume Game', exact: true}).or(page.getByRole('link', {name: 'Return to the world', exact: true}));
-      await (resume ? resumeGame : page.getByRole('button', {name: 'Start Game', exact: true})).first().click({timeout: 60000});
+      if (resume) await resumeGame.first().click({timeout: 60000}); else await startSanctuary(page);
       await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await quest().waitFor({timeout: 30000});
     }
@@ -603,7 +604,7 @@ try {
     try {
       m = await open(mobile, '/portal?depth=portal', 'mobile-390 journey', mobileErrors);
       await m.getByText('Having trouble? Use a simple character').click();await m.getByRole('textbox', {name: 'Starter character name'}).fill('Journey tester');
-      await m.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
+      await startSanctuary(m);
       await observeAvatar(m, 'lemurian-linen-feminine.glb');
       const card = m.getByRole('region', {name: 'Current journey objective'});
       await card.waitFor();

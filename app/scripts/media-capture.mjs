@@ -12,6 +12,7 @@ import {copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {startSanctuary} from './start-sanctuary.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/media');
@@ -136,7 +137,7 @@ try {
     const page = await fresh.newPage();
     await page.goto(base + '/portal', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByRole('textbox', {name: 'Starter character name'}).fill('Synthetic explorer');
-    await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
+    await startSanctuary(page);
     await page.waitForFunction(() => !!document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar, null, {timeout: 60000});
     await page.waitForTimeout(1500);
     await still(page, 'desktop-portal-full-hud', {route: '/portal', viewport: '1440x810', shows: 'World Portal, full HUD'});

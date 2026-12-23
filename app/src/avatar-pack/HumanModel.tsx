@@ -26,7 +26,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
   controlledInput?:boolean;
   onRenderedPosition?:(p:Position)=>void;
   motion?:BodyMotion;
-  /** Drives the motion-kit clips (Ready Player Me mocap) instead of the model's own; loaded on first use. */
+  /** Drives the motion-kit clips  instead of the model's own; loaded on first use. */
   kit?:KitDrive;
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
