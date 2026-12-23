@@ -89,7 +89,7 @@ async function waitActive(page) {
 }
 async function exitXR(page, ms = 10000) {
   await page.getByRole('button', {name: 'Exit immersive mode'}).click();
-  await page.waitForSelector('[data-xr-state="idle"]', {timeout: ms});
+  await page.waitForSelector('[data-xr-state="idle"]', {timeout: ms, state: 'attached'});// Living Earth puts its panel away once the session is over
 }
 const statusText = (page) => trackingStatus(page).textContent();
 // The status must change within the longer of `timeout` and 6 XR frames: under software rendering a mocked
