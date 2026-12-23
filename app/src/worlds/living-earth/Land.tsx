@@ -11,6 +11,7 @@ import {padWeight,wantedTiles,loadTile,type Ground} from './terrain';
 import {groundSurface} from './render/ground';
 import {useLibrary} from './render/library';
 import {hidden} from './render/occlusion';
+import {off} from './render/parts';
 import {flowerPatch,hash,patch,plantsIn,type Channels,type Plant} from './scatter';
 
 type RGB=[number,number,number];
@@ -90,7 +91,7 @@ function Plants({plants,origin,parts,material,shadow}:{plants:Plant[];origin:{x:
   const own=plants.filter(p=>p.kind===kind&&Math.floor(p.tone*997)%parts[kind].length===which);if(!own.length)return[];
   const mesh=new InstancedMesh(shape,material[kind],own.length),m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),tree=kind==='oak'||kind==='sycamore';
   own.forEach((p,i)=>{e.set(0,p.yaw,0);q.setFromEuler(e);const tall=.86+p.tone*.3;m.compose(v.set(p.x-origin.x,p.y-(tree?.1:.06),p.z-origin.z),q,s.set(p.size,p.size*tall,p.size));mesh.setMatrixAt(i,m);const t=.8+p.tone*.38;mesh.setColorAt(i,c.setRGB(t*(.94+p.tone*.14),t,t*.95))});
-  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=shadow&&kind!=='rock';mesh.receiveShadow=true;return[mesh];
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=shadow&&kind!=='rock'&&!off('cast-plants');mesh.receiveShadow=true;return[mesh];
  })),[plants,origin,parts,material,shadow]);
  useEffect(()=>()=>meshes.forEach(m=>m.dispose()),[meshes]);
  return<group position={[origin.x,0,origin.z]}>{meshes.map((m,i)=><primitive key={i} object={m}/>)}</group>;
@@ -101,7 +102,7 @@ function Woods({ground,channels,where,near,tiles,air,detail,real}:{real:boolean;
  const map=useMemo(crownTexture,[]),material=useMemo(()=>crownMaterial(air,map),[air,map]);
  const mesh=useMemo(()=>{
   const g=new InstancedBufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0]),3));g.setAttribute('normal',new BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));g.setIndex([0,1,2,0,2,3]);
-  g.setAttribute('seat',new InstancedBufferAttribute(new Float32Array(detail.woods*3),3));g.setAttribute('tree',new InstancedBufferAttribute(new Float32Array(detail.woods*4),4));g.instanceCount=0;const m=new Mesh(g,material);m.frustumCulled=false;if(real){m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=crownShade(air,map)}return m;
+  g.setAttribute('seat',new InstancedBufferAttribute(new Float32Array(detail.woods*3),3));g.setAttribute('tree',new InstancedBufferAttribute(new Float32Array(detail.woods*4),4));g.instanceCount=0;const m=new Mesh(g,material);m.frustumCulled=false;if(real){m.castShadow=!off('cast-woods');m.receiveShadow=true;m.customDepthMaterial=crownShade(air,map)}return m;
  },[material,detail,real,air,map]);
  useEffect(()=>()=>{mesh.geometry.dispose();mesh.customDepthMaterial?.dispose();material.dispose();map.dispose()},[mesh,material,map]);
  const known=useRef(new Map<string,Plant[]>()),last=useRef(''),clock=useRef(0);useEffect(()=>{const k=known.current;return()=>k.clear()},[ground,detail]);
@@ -129,7 +130,7 @@ export const RICH:Detail={near:620,plants:190,density:1,grass:8500,flowers:1500,
 
 /** `maps`: pixels a side of the material library; 0 keeps the plain painted ground of Low. */
 export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=0}:{maps?:number;ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;air:Air}){
- const lib=useLibrary(maps),material=useMemo(()=>lib?groundSurface(air,lib,NOISE,grassText(.62)):groundMaterial(air),[air,lib]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
+ const lib=useLibrary(off('land')?0:maps),material=useMemo(()=>lib?groundSurface(air,lib,NOISE,grassText(.62)):groundMaterial(air),[air,lib]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
  const spray=useMemo(sprayTexture,[]),leaves=useMemo(()=>({oak:leafTexture('oak'),sycamore:leafTexture('sycamore')}),[]),parts=useMemo(()=>flora(detail.shadows),[detail]),leaf=useMemo(()=>Object.fromEntries(KINDS.map(k=>[k,plantMaterial(air,k==='oak'||k==='sycamore'?leaves[k]:spray,k)])) as Record<FloraKind,MeshLambertMaterial>,[air,spray,leaves]);
  useEffect(()=>()=>material.dispose(),[material]);useEffect(()=>()=>{spray.dispose();leaves.oak.dispose();leaves.sycamore.dispose();strip.dispose();Object.values(leaf).forEach(m=>m.dispose())},[spray,leaves,strip,leaf]);useEffect(()=>()=>Object.values(parts).flat().forEach(g=>g.dispose()),[parts]);
  const full=useRef<ReadonlySet<string>>(new Set());
@@ -165,14 +166,14 @@ export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=
  const away=(t:Tile)=>Math.hypot(Math.max(t.origin.x-spot.x,0,spot.x-t.origin.x-s),Math.max(t.origin.z-spot.z,0,spot.z-t.origin.z-s));
  full.current=new Set(tiles.filter(t=>away(t)<detail.plants).map(t=>t.key));
  return<group>
-  {far.map(t=><mesh key={t.key} geometry={t.geometry} material={material} position={[t.x,0,t.z]} visible={!shown.has(t.key)} castShadow={maps>0} receiveShadow={maps>0}/>)}
+  {far.map(t=><mesh key={t.key} geometry={t.geometry} material={material} position={[t.x,0,t.z]} visible={!shown.has(t.key)} castShadow={maps>0&&!off('cast-land')} receiveShadow={maps>0}/>)}
   {tiles.map(t=><group key={t.key} ref={o=>{if(o)groups.current.set(t.key,o);else groups.current.delete(t.key)}}>
-   <mesh geometry={t.ground} material={material} position={[t.origin.x,0,t.origin.z]} receiveShadow={detail.shadows} castShadow={maps>0}/>
+   <mesh geometry={t.ground} material={material} position={[t.origin.x,0,t.origin.z]} receiveShadow={detail.shadows} castShadow={maps>0&&!off('cast-land')}/>
    {t.channel&&<mesh geometry={t.channel} material={strip} position={[t.origin.x,0,t.origin.z]}/>}
-   {full.current.has(t.key)&&<Plants plants={t.plants} origin={t.origin} parts={parts} material={leaf} shadow={detail.shadows}/>}
+   {full.current.has(t.key)&&!off('plants')&&<Plants plants={t.plants} origin={t.origin} parts={parts} material={leaf} shadow={detail.shadows}/>}
   </group>)}
-  <Woods ground={ground} channels={channels} where={where} near={full} tiles={kept} air={air} detail={detail} real={maps>0}/>
-  <Grass ground={ground} channels={channels} where={where} cell={detail.tuft??.56} count={detail.grass} flowers={detail.flowers} air={air} real={maps>0}/>
+  {!off('woods')&&<Woods ground={ground} channels={channels} where={where} near={full} tiles={kept} air={air} detail={detail} real={maps>0}/>}
+  {!off('grass')&&<Grass ground={ground} channels={channels} where={where} cell={detail.tuft??.56} count={detail.grass} flowers={detail.flowers} air={air} real={maps>0}/>}
  </group>;
 }
 

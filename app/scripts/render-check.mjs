@@ -1,6 +1,7 @@
 // Fixed cameras for comparing rendering work in Living Earth: the same places, hours and lenses every time, with numbers.
 //   node scripts/render-check.mjs --out <dir> [--dist <dir>] [--detail light,rich,ultra] [--shots terrain,water] [--size 1280x720] [--still] [--flight]
 // --still draws native pixels in overlapping tiles at --size (7680x4320 for 8K) and writes a PNG with a .json beside it.
+// --off land,near,... switches parts of the picture off (src/worlds/living-earth/render/parts.ts) to see what each one costs.
 // --flight times every frame of one 1.6 km camera flight: long ones are the stalls of land and buildings arriving.
 // Times come from whatever draws here. Without a graphics card that is a software renderer: compare them, do not quote them.
 import {createServer} from 'node:http';import {existsSync,readFileSync,statSync,mkdirSync,writeFileSync} from 'node:fs';import {extname,join,normalize,resolve,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';import {createHash} from 'node:crypto';
@@ -33,8 +34,11 @@ async function fit(p){await p.setViewportSize(FULL);await p.waitForTimeout(400);
 async function open(detail){
  const ctx=await browser.newContext({viewport:SMALL});
  await ctx.addInitScript(([k,d])=>{const s=localStorage.getItem(k);if(s){const v=JSON.parse(s);v.comfort.detail=d==='cinematic'?'ultra':d;localStorage.setItem(k,JSON.stringify(v))}},[KEY,detail]);
+ // Draws and triangles by the size of the picture they go into, counted at the graphics interface so older builds can be compared too.
+ await ctx.addInitScript(()=>{const G=WebGL2RenderingContext.prototype;let size='';window.__draws={};const v=G.viewport;G.viewport=function(x,y,w,h){size=w+'x'+h;return v.apply(this,arguments)};
+  for(const[k,at,inst]of[['drawElements',1,0],['drawArrays',2,0],['drawElementsInstanced',1,4],['drawArraysInstanced',2,3]]){const was=G[k];G[k]=function(...a){const d=window.__draws[size]??=[0,0];d[0]++;if(a[0]===4)d[1]+=a[at]/3*(inst?a[inst]:1);return was.apply(this,a)}}});
  const p=await ctx.newPage(),bad=[],t0=Date.now();p.on('pageerror',e=>bad.push('page: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(m.text().slice(0,300))});
- const start=async()=>{await p.goto(base+'/worlds/living-earth?film=1'+(detail==='cinematic'?'&profile=cinematic':''));await p.getByRole('button',{name:/^(Start|Continue) Game$/}).click({timeout:90000});await p.waitForFunction(()=>window.__livingEarthFilm,null,{timeout:90000})};
+ const start=async()=>{await p.goto(base+'/worlds/living-earth?film=1'+(detail==='cinematic'?'&profile=cinematic':'')+(arg('off')?'&off='+arg('off'):''));await p.getByRole('button',{name:/^(Start|Continue) Game$/}).click({timeout:90000});await p.waitForFunction(()=>window.__livingEarthFilm,null,{timeout:90000})};
  await start();await p.evaluate(()=>window.__livingEarthFilm.step(.35,6));
  // The first visit makes the save; the second one opens it with the detail asked for.
  await p.waitForFunction(k=>localStorage.getItem(k),KEY,{timeout:20000}).catch(()=>{});await start();
@@ -63,7 +67,11 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
   if(!got.error&&!still){await fit(p);Object.assign(got,await p.evaluate(async()=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);
    const times=[];let url='';for(let i=0;i<4;i++){const a=performance.now();url=await f.frame(0);times.push(performance.now()-a)}
-   times.sort((a,b)=>a-b);return{url,ms:Math.round(times[1]),info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
+   // Twelve ordinary frames, each waited for to the last pixel: what the game itself draws, shadow turns included, without writing a picture.
+   const gl=[...document.querySelectorAll('canvas')].map(c=>c.getContext('webgl2')).find(g=>g&&g.canvas.width>=300),px=new Uint8Array(4),each=[];window.__draws={};
+   for(let i=0;i<12;i++){const a=performance.now();await f.step(1/60);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);each.push(performance.now()-a)}
+   const passes=Object.fromEntries(Object.entries(window.__draws).map(([k,v])=>[k,[+(v[0]/12).toFixed(1),Math.round(v[1]/12)]]));
+   times.sort((a,b)=>a-b);return{url,ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
   }).catch(e=>({error:e.message})))}
   if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H),info:f.info?.()};
@@ -74,7 +82,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
   if(got.error){console.log(detail,name,'FAILED',got.error);rows.push({detail,name,error:got.error});continue}
   const file=join(out,`${name}-${detail}.png`);
   if(got.url)writeFileSync(file,Buffer.from(got.url.split(',')[1],'base64'));
-  const row={detail,name,size:[W,H],frameMs:got.ms,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
+  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
  }
  rows.push({detail,loadMs:load,errors:[...new Set(bad)]});if(bad.length)console.log(detail,'errors',[...new Set(bad)].slice(0,5));await ctx.close();
 }));
