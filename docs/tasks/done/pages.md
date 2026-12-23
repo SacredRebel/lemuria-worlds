@@ -25,3 +25,4 @@ Counted on `main` 605902b, 23 December 2026: **41 places** (Home and 40 panels),
 | main 605902b | 41 |
 | W1 | 41 (no page added; the Playground drawer is now Not found) |
 | W2 | 41. The menu shows one collection, Places, instead of eight building pages. The bare collection addresses still open their own lists until the browser checks move with them |
+| W3 | 41. The field journal sits on You; no page added |
