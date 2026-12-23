@@ -11,6 +11,8 @@ P
 }
 off(){ run base --detail rich --shots terrain,architecture; for o in "$@"; do run "off-$o" --detail rich --shots terrain,architecture --off "$o"; done; }
 case $1 in
+1) run old --dist ../before/app/dist --detail rich --shots terrain,vista,water,architecture,estate;;
+2) run new --detail rich --shots terrain,vista,water,architecture,estate; pics new;;
 a) for s in terrain vista water architecture estate; do run old --dist ../before/app/dist --detail rich --shots $s; run new --detail rich --shots $s; done; pics old new;;
 b) for s in interior character night dusk; do run old --dist ../before/app/dist --detail rich --shots $s; run new --detail rich --shots $s; done; pics old new;;
 c) run oldlow --dist ../before/app/dist --detail light; run newlow --detail light; pics oldlow newlow;;

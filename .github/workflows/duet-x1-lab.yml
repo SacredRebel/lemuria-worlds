@@ -6,9 +6,24 @@ on:
 permissions:
   contents: read
 jobs:
+  types:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - run: npm ci --prefix app
+      - run: npm run typecheck 2>&1 | grep -v '^$' | cut -c1-400
+        working-directory: app
+      - run: npx eslint src/worlds/living-earth scripts/render-check.mjs 2>&1 | tail -60 | cut -c1-300
+        working-directory: app
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      sets: ${{ steps.sets.outputs.sets }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -20,9 +35,18 @@ jobs:
         with: {python-version: '3.12'}
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - run: npm ci --prefix app && npm ci --prefix before/app
+      - id: sets
+        run: echo "sets=$(cat .github/lab-sets.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            assets/export
+            app/.cache
+          key: assets-${{ hashFiles('app/scripts/assets/**', 'app/src/worlds/living-earth/bake.ts', 'app/src/worlds/living-earth/render/*.mjs') }}-${{ github.sha }}
+          restore-keys: assets-
       - run: npm run assets
         working-directory: app
-      - run: npm run typecheck || true
+      - run: npm install --no-save --package-lock=false vitest@2.1.9 && npm test 2>&1 | grep -E 'FAIL|Tests|Test Files|Error:|✗|×' | cut -c1-300 | head -60 || true
         working-directory: app
       - run: npx vite build && node scripts/compress-models.mjs
         working-directory: app
@@ -42,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: ["a","b","c","d","e","f","g","h"]
+        set: ${{ fromJSON(needs.build.outputs.sets) }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

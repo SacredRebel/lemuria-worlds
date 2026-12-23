@@ -1,15 +1,16 @@
 // Draws the streamed ground, its drainage lines and illustrative planting. Data and rules live in terrain.ts and scatter.ts;
 // plant shapes in flora.ts; season, wind and wetness arrive as uniforms from air.ts.
 import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
-import {useFrame} from '@react-three/fiber';
-import {BufferAttribute,BufferGeometry,type Camera,Color,DoubleSide,Euler,type Group,InstancedBufferAttribute,InstancedBufferGeometry,InstancedMesh,Matrix4,Mesh,MeshLambertMaterial,Quaternion,Vector3} from 'three';
+import {useFrame,useThree} from '@react-three/fiber';
+import {BufferAttribute,BufferGeometry,type Camera,Color,DoubleSide,Euler,Group,InstancedBufferAttribute,InstancedBufferGeometry,InstancedMesh,type Material,Matrix4,Mesh,MeshBasicMaterial,MeshLambertMaterial,type OrthographicCamera,Quaternion,Vector3} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
-import {crownMaterial,crownShade,crownTexture,flora,leafTexture,plantMaterial,sprayTexture,type FloraKind} from './flora';
+import {crownMaterial,crownShade,crownTexture,floraSteps,leafTexture,plantMaterial,sprayTexture,type FloraKind} from './flora';
 import {depthAt,toShore} from './water';
 import {padWeight,wantedTiles,loadTile,type Ground} from './terrain';
 import {groundSurface} from './render/ground';
 import {useLibrary} from './render/library';
+import {type Into,pick,planes,stock} from './render/groves';
 import {hidden} from './render/occlusion';
 import {off} from './render/parts';
 import {flowerPatch,hash,patch,plantsIn,type Channels,type Plant} from './scatter';
@@ -85,16 +86,47 @@ function ribbons(g:Ground,c:Channels,key:string){
 }
 
 const KINDS=['oak','sycamore','shrub','sage','rock'] as const;
-type Parts=ReturnType<typeof flora>;
-function Plants({plants,origin,parts,material,shadow}:{plants:Plant[];origin:{x:number;z:number};parts:Parts;material:Record<FloraKind,MeshLambertMaterial>;shadow:boolean}){
- const meshes=useMemo(()=>KINDS.flatMap(kind=>parts[kind].flatMap((shape,which)=>{
-  const own=plants.filter(p=>p.kind===kind&&Math.floor(p.tone*997)%parts[kind].length===which);if(!own.length)return[];
-  const mesh=new InstancedMesh(shape,material[kind],own.length),m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),tree=kind==='oak'||kind==='sycamore';
-  own.forEach((p,i)=>{e.set(0,p.yaw,0);q.setFromEuler(e);const tall=.86+p.tone*.3;m.compose(v.set(p.x-origin.x,p.y-(tree?.1:.06),p.z-origin.z),q,s.set(p.size,p.size*tall,p.size));mesh.setMatrixAt(i,m);const t=.8+p.tone*.38;mesh.setColorAt(i,c.setRGB(t*(.94+p.tone*.14),t,t*.95))});
-  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=shadow&&kind!=='rock'&&!off('cast-plants');mesh.receiveShadow=true;return[mesh];
- })),[plants,origin,parts,material,shadow]);
- useEffect(()=>()=>meshes.forEach(m=>m.dispose()),[meshes]);
- return<group position={[origin.x,0,origin.z]}>{meshes.map((m,i)=><primitive key={i} object={m}/>)}</group>;
+type Parts=ReturnType<typeof floraSteps>;
+/** Shadow pictures by half width: the nearest one, the middle one, and the one that holds the whole valley. */
+const NEAR_HALF=60,MID_HALF=500;
+/** The trees and brush of the detailed tiles. Each picture takes only the plants it can see, close ones with all their leaves
+ * and far ones with fewer (render/groves.ts). In the shadow pictures trees are always drawn plainly: nobody can tell from a shadow. */
+function Plants({tiles,hidden,parts,material,shadow,steps}:{tiles:readonly Tile[];hidden:MutableRefObject<ReadonlySet<string>>;parts:Parts;material:Record<FloraKind,MeshLambertMaterial>;shadow:boolean;steps:readonly number[]}){
+ const own=useMemo(()=>{
+  const root=new Group();root.name='plants';root.matrixAutoUpdate=false;
+  const make=(shape:BufferGeometry,m:Material,n:number,colour:boolean)=>{const q=new InstancedMesh(shape,m,Math.max(1,n));if(colour)q.instanceColor=new InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3),3);q.count=0;q.visible=false;q.frustumCulled=false;q.matrixAutoUpdate=false;root.add(q);return q};
+  const into=(q:InstancedMesh):Into=>({at:q.instanceMatrix.array as Float32Array,tone:q.instanceColor?q.instanceColor.array as Float32Array:null,n:0});
+  const cloth={oak:new MeshBasicMaterial({map:material.oak.map,alphaTest:.42,side:DoubleSide}),sycamore:new MeshBasicMaterial({map:material.sycamore.map,alphaTest:.42,side:DoubleSide}),blob:new MeshBasicMaterial()};
+  const lots=KINDS.flatMap(kind=>parts[kind][0].map((_,which)=>{
+   const from=stock(tiles,p=>p.kind===kind&&Math.floor(p.tone*997)%parts[kind][0].length===which),levels=parts[kind].map(l=>make(l[which],material[kind],from.n,true));if(!from.n)return null;
+   // Trees throw their shadows from plain copies; low brush only right beside the player.
+   const tree=kind==='oak'||kind==='sycamore',casts=shadow&&kind!=='rock'&&!off('cast-plants'),shade=casts?make(tree?parts.shade[kind][which]:parts[kind][1][0],tree?cloth[kind]:material[kind],from.n,false):null,blob=casts&&tree?make(parts.blob,cloth.blob,from.n,false):null;
+   for(const q of levels)q.receiveShadow=true;
+   return{from,tree,levels,out:levels.map(into),shade,shadeOut:shade&&[into(shade),{at:new Float32Array(from.n*16),tone:null,n:0}],blob,few:0,all:0};
+  })).filter((l):l is NonNullable<typeof l>=>l!==null);
+  for(const l of lots){if(!l.shade)continue;const s=l.shade;s.castShadow=true;
+   // Only in shadow pictures, and in the nearest one only what stands near. The count is put back at once.
+   s.onBeforeRender=()=>{s.count=0};s.onAfterRender=()=>{s.count=l.all};s.onBeforeShadow=((_r:unknown,_o:unknown,_c:unknown,eye:OrthographicCamera)=>{s.count=eye.right<NEAR_HALF?l.few:eye.right<MID_HALF&&l.tree?l.all:0}) as never;s.onAfterShadow=()=>{s.count=l.all};
+   if(l.blob){const b=l.blob;b.castShadow=true;b.instanceMatrix=new InstancedBufferAttribute(l.from.at,16);b.count=l.from.n;b.visible=true;b.onBeforeRender=()=>{b.count=0};b.onAfterRender=()=>{b.count=l.from.n};b.onBeforeShadow=((_r:unknown,_o:unknown,_c:unknown,eye:OrthographicCamera)=>{b.count=eye.right<MID_HALF?0:l.from.n}) as never;b.onAfterShadow=()=>{b.count=l.from.n}}}
+  root.traverse(o=>{o.raycast=()=>undefined});
+  return{root,lots,cloth};
+ },[tiles,parts,material,shadow]);
+ useEffect(()=>()=>{own.root.children.forEach(o=>(o as InstancedMesh).dispose());Object.values(own.cloth).forEach(m=>m.dispose())},[own]);
+ const scene=useThree(s=>s.scene);
+ useEffect(()=>{
+  const k=new Matrix4(),eye=new Vector3(),view=new Float32Array(24),was=new Float32Array(16),shown=new Uint8Array(tiles.length),last=new Vector3(1e9,0,0);let sign='';
+  // Just before anything is drawn, so a fast turn never shows a gap. Runs for the screen and for the pond's mirror alike.
+  const look=(_r:unknown,_s:unknown,camera:Camera)=>{
+   camera.updateMatrixWorld();k.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);let bits='';tiles.forEach((t,i)=>{shown[i]=hidden.current.has(t.key)?0:1;bits+=shown[i]});
+   let same=bits===sign;if(same)for(let i=0;i<16;i++)if(Math.abs(k.elements[i]-was[i])>1e-5){same=false;break}if(same)return;sign=bits;was.set(k.elements);eye.setFromMatrixPosition(camera.matrixWorld);planes(k.elements,view);
+   for(const l of own.lots){pick(l.from,eye,view,shown,l.levels.length>2?steps:l.levels.length>1?[steps[0],1e4]:[1e4],l.out);l.levels.forEach((q,i)=>{const n=l.out[i].n;q.count=n;q.visible=n>0;if(n){q.instanceMatrix.clearUpdateRanges();q.instanceMatrix.addUpdateRange(0,n*16);q.instanceMatrix.needsUpdate=true;q.instanceColor!.clearUpdateRanges();q.instanceColor!.addUpdateRange(0,n*3);q.instanceColor!.needsUpdate=true}})}
+   if(!shadow||last.distanceToSquared(eye)<16)return;last.copy(eye);
+   // Near ones first, so the nearest shadow picture can stop there. The middle picture reaches 230 m ahead of the camera.
+   for(const l of own.lots){if(!l.shade||!l.shadeOut)continue;pick(l.from,eye,null,null,l.tree?[64,235]:[64,64.01],l.shadeOut as Into[]);const[a,b]=l.shadeOut,all=a.n+(l.tree?b.n:0);if(l.tree)a.at.set(b.at.subarray(0,b.n*16),a.n*16);l.few=a.n;l.all=all;l.shade.count=all;l.shade.visible=all>0;l.shade.instanceMatrix.needsUpdate=true}
+  };
+  const before=scene.onBeforeRender;scene.onBeforeRender=look as never;return()=>{if(scene.onBeforeRender===(look as never))scene.onBeforeRender=before};
+ },[own,scene,tiles,hidden,shadow,steps]);
+ return<primitive object={own.root}/>;
 }
 
 /** Every tree that is too far for its leaves, out to `reach`, in one draw of camera-facing crowns. Tiles beyond the detailed land are planted from the overview, one a frame. */
@@ -125,14 +157,14 @@ function Woods({ground,channels,where,near,tiles,air,detail,real}:{real:boolean;
 const topOf=(g:BufferGeometry)=>{if(g.userData.top===undefined){g.computeBoundingBox();g.userData.top=g.boundingBox!.max.y-g.boundingSphere!.center.y}return g.userData.top as number};
 type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:Plant[];origin:{x:number;z:number}};
 /** `near`: detailed ground; `plants`: full plants; `reach` and `woods`: how far and how many distant crowns. */
-export type Detail={near:number;plants:number;density:number;grass:number;/** Metres between tufts. */tuft?:number;flowers:number;reach:number;woods:number;shadows:boolean};
-export const RICH:Detail={near:620,plants:190,density:1,grass:8500,flowers:1500,reach:2300,woods:14000,shadows:true},ULTRA:Detail={near:620,plants:230,density:1,grass:26000,flowers:2600,tuft:.34,reach:3000,woods:18000,shadows:true},LIGHT:Detail={near:230,plants:70,density:.55,grass:1700,flowers:320,reach:900,woods:2600,shadows:false};
+export type Detail={near:number;plants:number;density:number;grass:number;/** Metres between tufts. */tuft?:number;flowers:number;reach:number;woods:number;shadows:boolean;/** Metres at which a tree first loses leaves, and loses most of them. */fine:readonly number[]};
+export const RICH:Detail={near:620,plants:190,density:1,grass:8500,flowers:1500,reach:2300,woods:14000,shadows:true,fine:[50,110,1e4]},ULTRA:Detail={near:620,plants:230,density:1,grass:26000,flowers:2600,tuft:.34,reach:3000,woods:18000,shadows:true,fine:[95,190,1e4]},LIGHT:Detail={near:230,plants:70,density:.55,grass:1700,flowers:320,reach:900,woods:2600,shadows:false,fine:[42,1e4]};
 
 /** `maps`: pixels a side of the material library; 0 keeps the plain painted ground of Low. */
 export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=0}:{maps?:number;ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;air:Air}){
  const lib=useLibrary(off('land')?0:maps),material=useMemo(()=>lib?groundSurface(air,lib,NOISE,grassText(.62)):groundMaterial(air),[air,lib]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
- const spray=useMemo(sprayTexture,[]),leaves=useMemo(()=>({oak:leafTexture('oak'),sycamore:leafTexture('sycamore')}),[]),parts=useMemo(()=>flora(detail.shadows),[detail]),leaf=useMemo(()=>Object.fromEntries(KINDS.map(k=>[k,plantMaterial(air,k==='oak'||k==='sycamore'?leaves[k]:spray,k)])) as Record<FloraKind,MeshLambertMaterial>,[air,spray,leaves]);
- useEffect(()=>()=>material.dispose(),[material]);useEffect(()=>()=>{spray.dispose();leaves.oak.dispose();leaves.sycamore.dispose();strip.dispose();Object.values(leaf).forEach(m=>m.dispose())},[spray,leaves,strip,leaf]);useEffect(()=>()=>Object.values(parts).flat().forEach(g=>g.dispose()),[parts]);
+ const spray=useMemo(sprayTexture,[]),leaves=useMemo(()=>({oak:leafTexture('oak'),sycamore:leafTexture('sycamore')}),[]),parts=useMemo(()=>floraSteps(detail.shadows),[detail]),leaf=useMemo(()=>Object.fromEntries(KINDS.map(k=>[k,plantMaterial(air,k==='oak'||k==='sycamore'?leaves[k]:spray,k)])) as Record<FloraKind,MeshLambertMaterial>,[air,spray,leaves]);
+ useEffect(()=>()=>material.dispose(),[material]);useEffect(()=>()=>{spray.dispose();leaves.oak.dispose();leaves.sycamore.dispose();strip.dispose();Object.values(leaf).forEach(m=>m.dispose())},[spray,leaves,strip,leaf]);useEffect(()=>()=>{const{shade,blob,...rest}=parts;[...Object.values(rest).flat(2),...shade.oak,...shade.sycamore,blob].forEach(g=>g.dispose())},[parts]);
  const full=useRef<ReadonlySet<string>>(new Set());
  const[tiles,setTiles]=useState<Tile[]>([]),kept=useRef(new Map<string,Tile>()),busy=useRef(new Set<string>()),clock=useRef(1),fails=useRef(0),waitUntil=useRef(0),live=useRef(true),[spot,setSpot]=useState({x:0,z:0});
  const far=useMemo(()=>{const{world:w}=ground,s=w.tile.cells*w.grid.cell,out:{key:string;geometry:BufferGeometry;x:number;z:number}[]=[];
@@ -158,20 +190,22 @@ export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=
   if(Math.hypot(p.x-spot.x,p.z-spot.z)>40)setSpot({x:p.x,z:p.z});
  });
  // One tile a frame is asked whether a hill hides it. Near sunrise and sunset hidden trees may still cast shadows into view, so then all are drawn.
- const groups=useRef(new Map<string,Group>()),turn=useRef(0);
+ const groups=useRef(new Map<string,Group>()),turn=useRef(0),behind=useRef<ReadonlySet<string>>(new Set());
  useFrame(({camera})=>{const all=[...groups.current],one=all[turn.current++%(all.length||1)];if(!one)return;const t=kept.current.get(one[0]);if(!t)return;const size=ground.world.tile.cells*ground.world.grid.cell;
-  one[1].visible=(air.sun.y>-.05&&air.sun.y<.3)||!hidden(camera.position,{x:t.origin.x,z:t.origin.z,size,top:t.ground.boundingSphere!.center.y+Math.min(t.ground.boundingSphere!.radius,topOf(t.ground))},(x,z)=>ground.far(x,z))});
+  one[1].visible=(air.sun.y>-.05&&air.sun.y<.3)||!hidden(camera.position,{x:t.origin.x,z:t.origin.z,size,top:t.ground.boundingSphere!.center.y+Math.min(t.ground.boundingSphere!.radius,topOf(t.ground))},(x,z)=>ground.far(x,z));
+  if(one[1].visible===behind.current.has(one[0])){const next=new Set(behind.current);if(one[1].visible)next.delete(one[0]);else next.add(one[0]);behind.current=next}});
  const publish=()=>{const all=[...kept.current.values()];setTiles(all);onTiles(new Map(all.map(t=>[t.key,t.plants])))};
  const shown=new Set(tiles.map(t=>t.key)),s=ground.world.tile.cells*ground.world.grid.cell;
  const away=(t:Tile)=>Math.hypot(Math.max(t.origin.x-spot.x,0,spot.x-t.origin.x-s),Math.max(t.origin.z-spot.z,0,spot.z-t.origin.z-s));
  full.current=new Set(tiles.filter(t=>away(t)<detail.plants).map(t=>t.key));
+ const within=[...full.current].join(),planted=useMemo(()=>tiles.filter(t=>full.current.has(t.key)),[tiles,within]);// eslint-disable-line react-hooks/exhaustive-deps -- `within` names what `full` holds
  return<group>
   {far.map(t=><mesh key={t.key} geometry={t.geometry} material={material} position={[t.x,0,t.z]} visible={!shown.has(t.key)} castShadow={maps>0&&!off('cast-land')} receiveShadow={maps>0}/>)}
   {tiles.map(t=><group key={t.key} ref={o=>{if(o)groups.current.set(t.key,o);else groups.current.delete(t.key)}}>
    <mesh geometry={t.ground} material={material} position={[t.origin.x,0,t.origin.z]} receiveShadow={detail.shadows} castShadow={maps>0&&!off('cast-land')}/>
    {t.channel&&<mesh geometry={t.channel} material={strip} position={[t.origin.x,0,t.origin.z]}/>}
-   {full.current.has(t.key)&&!off('plants')&&<Plants plants={t.plants} origin={t.origin} parts={parts} material={leaf} shadow={detail.shadows}/>}
   </group>)}
+  {!off('plants')&&<Plants tiles={planted} hidden={behind} parts={parts} material={leaf} shadow={detail.shadows} steps={detail.fine}/>}
   {!off('woods')&&<Woods ground={ground} channels={channels} where={where} near={full} tiles={kept} air={air} detail={detail} real={maps>0}/>}
   {!off('grass')&&<Grass ground={ground} channels={channels} where={where} cell={detail.tuft??.56} count={detail.grass} flowers={detail.flowers} air={air} real={maps>0}/>}
  </group>;
