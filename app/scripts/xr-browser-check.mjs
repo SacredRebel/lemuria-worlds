@@ -87,9 +87,9 @@ async function waitActive(page) {
   await page.waitForSelector('[data-xr-state="active"]', {timeout: 15000});
   await page.waitForFunction(() => window.__xr.log.frames > 10, null, {timeout: 15000});
 }
-async function exitXR(page) {
+async function exitXR(page, ms = 10000) {
   await page.getByRole('button', {name: 'Exit immersive mode'}).click();
-  await page.waitForSelector('[data-xr-state="idle"]', {timeout: 10000});
+  await page.waitForSelector('[data-xr-state="idle"]', {timeout: ms});
 }
 const statusText = (page) => trackingStatus(page).textContent();
 // The status must change within the longer of `timeout` and 6 XR frames: under software rendering a mocked
@@ -389,13 +389,13 @@ await scenario('Living Earth: enter VR where you stand, teleport, turn, step, us
   // Lost tracking pauses the walk and brings the player back to the same spot.
   await page.evaluate(() => window.__xr.setTracking('lost')); await drawn(); await page.evaluate(() => { window.__xr.setHead({x: 2.6, z: -2.2}); window.__xr.setTracking('tracked'); }); await until(() => window.__earthVR.tracked); await drawn();
   assert.ok(far(d, await st()) < .05, 'tracking loss never moves the player');
-  await exitXR(page);
+  await exitXR(page, 90000);// the whole land goes back to the screen's walker in one frame, which takes a while without a graphics card
   await until(() => window.__earthVR === undefined && window.__livingEarth?.arrived); await drawn(6);
   const e = await st(); assert.ok(far(e, d) < .6, 'back on the screen where VR ended: ' + far(e, d).toFixed(2) + ' m');
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).where); assert.ok(far(kept, d) < .6, 'the place is saved');
   await page.keyboard.down('KeyS'); await until((m) => window.__livingEarth.moved > m + .5, e.moved); await page.keyboard.up('KeyS');
   // A second session starts clean, with nothing left over from the first one's floor.
-  await start(); const f = await st(), g = await vr(); assert.ok(Math.hypot(g.camera.x - f.x, g.camera.z - f.z) < .3 && Math.abs(g.camera.y - f.y - 1.6) < .2, 'the second visit draws from the player: ' + JSON.stringify({g, f})); await exitXR(page);
+  await start(); const f = await st(), g = await vr(); assert.ok(Math.hypot(g.camera.x - f.x, g.camera.z - f.z) < .3 && Math.abs(g.camera.y - f.y - 1.6) < .2, 'the second visit draws from the player: ' + JSON.stringify({g, f})); await exitXR(page, 90000);
   const l = await log(page); assert.equal(l.sessions, 2); assert.equal(l.ended, 2);
   assert.deepEqual(l.requests[0].init, {requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'], domOverlay: false});
 }, {route: '/worlds/living-earth', width: 1024, height: 600});
