@@ -72,6 +72,11 @@ const parts={
   await step('walk through the Farm Stand door; room and mission recorded',async()=>{await walk(p,at('b029',2.6,11),1);await walk(p,at('b029',2.6,3.4),.5);await walk(p,at('b029',1.6,.4),.5);const s=await until(p,()=>window.__livingEarth.room);assert.ok(s);const w=await st(p);assert.equal(w.interior,true);assert.equal(w.shown,'first');await p.waitForTimeout(400);assert.ok((await saved(p)).progress['three-doors'].stand.length===1);assert.match(await p.getByTestId('earth-step').textContent(),/Visitor Centre/);await shot(p,'desktop-farm-stand')});
   await step('walls hold: pushing at the back wall stays inside',async()=>{await p.keyboard.down('KeyW');await p.waitForTimeout(900);await p.keyboard.up('KeyW');const s=await st(p);assert.ok(s.room);await walk(p,at('b029',2,.6),.6);await walk(p,at('b029',2,4),.8)});
   await step('climb the Shop Row stairs to the studios',async()=>{await travel(p,'Lemuria Village');await walk(p,at('b115',0,11),1.2);await walk(p,at('b115',0,3),.45);await shot(p,'desktop-shop-row');await follow(p,'b115',{level:0,p:{x:0,z:3}},{level:1,p:{x:0,z:1}});const s=await st(p);assert.equal(s.level,1);assert.ok(s.y>building('b115').pad+3.5,'height '+s.y);await p.waitForTimeout(300);assert.equal((await saved(p)).progress['upper-studios'].climb.length,1);await shot(p,'desktop-upstairs')});
+  await step('a new Detail setting and a visit to another world keep the game going, people and animals included',async()=>{
+   await travel(p,'Garden');await until(p,()=>window.__life?.state()==='ready',null,120000);const was=await st(p),grazing=errors.length;
+   for(const d of['light','auto']){await p.getByRole('button',{name:'Settings',exact:true}).click();await p.getByRole('dialog',{name:'Settings'}).getByLabel('Detail').selectOption(d);await p.keyboard.press('Escape');
+    await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.frames>2,null,60000);const s=await st(p);assert.ok(Math.hypot(s.x-was.x,s.z-was.z)<3,'the player was moved');await until(p,()=>window.__life?.state()==='ready',null,120000)}
+   await p.getByRole('link',{name:'Skysea',exact:true}).click();await p.waitForURL(/skysea/);await until(p,()=>!window.__life);await p.waitForTimeout(500);assert.equal(errors.length,grazing,errors.at(-1))});
   await c.close();
  },
  async garden(browser,step,errors){

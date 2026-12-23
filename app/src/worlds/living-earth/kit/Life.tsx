@@ -105,10 +105,11 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
    nav.current={pf,group,pois};L.tris=geo.index!.count/3;L.groups=zone.groups.length;L.pois=pois.length;geo.dispose();
    console.info(`Life: navmesh ${L.tris} triangles, ${L.groups} groups, ${pois.length} places, ${Math.round(performance.now()-t0)} ms`);
   };
+  const skeletons=new Set<Skeleton>();
   const add=(kind:Agent['kind'],root:Group,mixer:AnimationMixer,acts:Agent['acts'],speed:number,home:{x:number;z:number},range:number)=>{
    const n=nav.current!,p=randomNear(n.pf,n.group,tmp.current.a.set(home.x,ground.height(home.x,home.z),home.z),range);
    const a:Agent={kind,root,mixer,acts,now:null,x:p.x,z:p.z,yaw:rand(-3,3),face:0,speed,path:[],at:0,state:'pause',wait:rand(.5,4),home,range,near:false,waved:-99};
-   play(a,'idle');mixer.update(rand(0,3));holder.current?.add(root);L.agents.push(a);
+   play(a,'idle');mixer.update(rand(0,3));holder.current?.add(root);L.agents.push(a);root.traverse(o=>{if(o instanceof SkinnedMesh)skeletons.add(o.skeleton)});
   };
   const populate=async()=>{
    const cast=CAST[quality()],garden=ground.world.grounds.garden;
@@ -144,8 +145,8 @@ export default function Life({ground,houses,solids,sim,shadow=false}:{ground:Gro
   };
   wait();
   return()=>{live=false;window.clearTimeout(timer);delete window.__life;
-   const skeletons=new Set<Skeleton>();
-   for(const a of L.agents){a.mixer.stopAllAction();a.mixer.uncacheRoot(a.root.children[0]);a.root.traverse(o=>{if(o instanceof SkinnedMesh)skeletons.add(o.skeleton)});a.root.removeFromParent()}
+   // The scene has taken the bodies apart by now (a new Detail setting, another world), so nothing is looked up through them.
+   for(const a of L.agents){a.mixer.stopAllAction();a.mixer.uncacheRoot(a.mixer.getRoot());a.root.removeFromParent()}
    skeletons.forEach(s=>s.dispose());L.agents.length=0;
    for(const g of owned)g.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of[o.material].flat())m.dispose()}});
   };
