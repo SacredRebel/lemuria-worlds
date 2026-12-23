@@ -5,7 +5,7 @@
 export type V=readonly[number,number,number];
 export const AIR={ground:6360,top:6460,rayleigh:[5.802e-3,13.558e-3,33.1e-3] as V,rayleighH:8,mie:3.996e-3,mieTake:4.44e-3,mieH:1.2,ozone:[.65e-3,1.881e-3,.085e-3] as V,g:.8,
  /** Sunlight above the air, in the picture's own units (about 3 reaches the ground at noon). */sun:3.7,
- /** Share of light that scatters again and arrives from everywhere: most for blue, which is what keeps a clear horizon pale. */again:[.9,1.05,1.3] as V};
+ /** Share of light that scatters again and arrives from everywhere: most for blue, which is what keeps a clear horizon pale. */again:[.93,1.17,1.62] as V};
 const SUN_STEPS=8,VIEW_STEPS=24;
 type Dir={x:number;y:number;z:number};
 /** Way to the top of the air from height h (km), and whether the ground is in between. */

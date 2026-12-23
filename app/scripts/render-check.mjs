@@ -27,6 +27,8 @@ const rev=execFileSync('git',['rev-parse','HEAD'],{cwd:app}).toString().trim(),d
 // A still is drawn in tiles of about a quarter of its width, each a little wider than the part that is kept.
 const still=Boolean(arg('still')),SMALL={width:320,height:180},FULL=still?{width:Math.min(W,2144),height:Math.min(H,1206)}:{width:W,height:H};
 const renderer=async()=>{const p=await browser.newPage(),v=await p.evaluate(()=>{const g=document.createElement('canvas').getContext('webgl2'),d=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(d.UNMASKED_RENDERER_WEBGL)});await p.close();return v};
+/** Menus may keep part of the page: the page grows until the picture itself has the size asked for. */
+async function fit(p){await p.setViewportSize(FULL);await p.waitForTimeout(400);const c=await p.evaluate(()=>{const e=document.querySelector('.earth-view canvas')??document.querySelector('canvas');return[e.clientWidth,e.clientHeight]});if(c[0]!==FULL.width||c[1]!==FULL.height){await p.setViewportSize({width:FULL.width*2-c[0],height:FULL.height*2-c[1]});await p.waitForTimeout(400)}}
 async function open(detail){
  const ctx=await browser.newContext({viewport:SMALL});
  await ctx.addInitScript(([k,d])=>{const s=localStorage.getItem(k);if(s){const v=JSON.parse(s);v.comfort.detail=d==='cinematic'?'ultra':d;localStorage.setItem(k,JSON.stringify(v))}},[KEY,detail]);
@@ -50,12 +52,12 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const key=()=>({eye:at(s.eye),look:at(s.look),fov:s.fov,hour:s.hour}),show=()=>{if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'check',keys:[{at:0,...key()},{at:1,...key()}]})))throw Error('The shot was refused');f.seek(0)};
    show();const t=performance.now();await f.settle(reach);show();return{settleS:Math.round((performance.now()-t)/1000)};
   },{s,reach:detail==='light'||detail==='mobile'?200:600}).catch(e=>({error:e.message}));
-  if(!got.error&&!still){await p.setViewportSize(FULL);Object.assign(got,await p.evaluate(async()=>{
+  if(!got.error&&!still){await fit(p);Object.assign(got,await p.evaluate(async()=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);
    const times=[];let url='';for(let i=0;i<4;i++){const a=performance.now();url=await f.frame(0);times.push(performance.now()-a)}
    times.sort((a,b)=>a-b);return{url,ms:Math.round(times[1]),info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
   }).catch(e=>({error:e.message})))}
-  if(!got.error&&still){await p.setViewportSize(FULL);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
+  if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H),info:f.info?.()};
   },{W,H}).catch(e=>({error:e.message})));
    if(!got.error){const png=Buffer.from(got.url.split(',')[1],'base64'),file=`${name}-${detail}-${W}x${H}`,size=[png.readUInt32BE(16),png.readUInt32BE(20)];writeFileSync(join(out,file+'.png'),png);
