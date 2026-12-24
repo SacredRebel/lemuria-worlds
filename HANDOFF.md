@@ -10,8 +10,9 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Plants.** Mixed meadow (seven kinds, green and dry, flowers) that bends in wind and under feet. The gallery's ball trees are replaced by the land's own trees.
 - **People.** Full-size (2048 px) skin and cloth on High and Ultra. Feet are held where they come down: on the movement course they slide 0.1 cm a metre at most, from 20 to 31 cm. Villagers go where they face, look ahead and walk round each other.
 - **Light.** High now mirrors the real land in the pond (every second frame) and has contact shadows.
-- **Play.** Footsteps by surface, a controller look curve, a rumble on landing. The mission is the story from L70-06.
+- **Play.** Footsteps by surface, a controller look curve, a rumble on landing. The mission is the story from L70-06. Fixed in it: a field note on a middling slope (7 to 19 degrees) did not count, which stopped the eighth quest; now every note counts. A script has played all twelve quests to the ending (24 minutes of game time, resumed from saves after quests 3 and 7); no person has yet.
 - **Not done, not tested.** WebGPU is not used: the picture is WebGL2 only. No real graphics card, phone, headset or physical controller was tried, so 60 and 30 frames a second are not confirmed. The pond view on High draws up to 12.6 million triangles on frames with the mirror (8.0 before): measure there first. Low (phones) draws 754,000 triangles in the test meadow, 623,000 before. Seen from a height, far meadows are smoother than before.
+- **A check that does not pass here.** `living-earth-check.mjs garden` stops before the harvest: at about 5 frames a second its player halts 2 m short of the bench. It also fails on the starting version. Run it on a machine with a graphics card.
 - **Buildings are still proposals** and labelled so. Nothing here shows the Temple of the White Buffalo.
 
 ## 2026-12-24 — `worlds/L70-04-real-look` (living nature + rendering engine joined, no PR opened): a more realistic land (Mark's Claude → Paul)

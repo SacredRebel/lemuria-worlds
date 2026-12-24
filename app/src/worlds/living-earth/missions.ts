@@ -7,7 +7,7 @@ export type Theme='Architecture'|'Ecology'|'Education'|'Creativity'|'Community';
 export type Doing=
  |{kind:'enter';place:string;model:string;folder?:string}|{kind:'room';place:string;room:string;folder?:string}|{kind:'upstairs';place:string}
  |{kind:'garden';act:'plant'|'water'|'compost'|'mulch'|'harvest';bed:number;species:SpeciesId|null}
- |{kind:'area';id:string}|{kind:'note';topic:'channel'|'gentle'|'steep'|'soil'}|{kind:'answer';id:string}
+ |{kind:'area';id:string}|{kind:'note';topic:'channel'|'gentle'|'middling'|'steep'|'soil'}|{kind:'answer';id:string}
  |{kind:'place';piece:string}|{kind:'style';what:'ground'|'accent'|'name'}|{kind:'photo';spot:string}
  |{kind:'share'}|{kind:'greet'}|{kind:'rest'}|{kind:'work';id:WorkId;stage:number}|{kind:'choice';about:string}
  |{kind:'seen';species:string}|{kind:'hour';part:'dawn'|'dusk'|'night'}|{kind:'film'}|{kind:'raise'}|{kind:'balance'};
