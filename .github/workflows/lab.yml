@@ -6,6 +6,8 @@ jobs:
   draw:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    strategy: {fail-fast: false, matrix: {run: ['node scripts/start-game-check.mjs','npm run check:xr','npm run build -- --outDir dist-phone && node scripts/phone-input-check.mjs']}}
+    env: {VITE_PLAYGROUND_ORIGIN: "${{ contains(matrix.run,'phone') && 'https://playground.example' || '' }}"}
     defaults: {run: {working-directory: app}}
     steps:
       - uses: actions/checkout@v4
@@ -20,4 +22,4 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/lab-lake.mjs
+      - run: ${{ matrix.run }}
