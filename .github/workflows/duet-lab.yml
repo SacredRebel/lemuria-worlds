@@ -59,7 +59,7 @@ jobs:
           git -C /tmp/spatial log -1 --format='MAP %h %s'
           npm install --no-save --package-lock=false --prefix /tmp/twin-three three@0.170.0
       - if: contains(matrix.run, 'account-save') || contains(matrix.run, 'phone-input')
-        run: python3 -m pip install --break-system-packages --disable-pip-version-check numpy==2.2.6
+        run: sudo python3 -m pip install --break-system-packages --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - if: contains(matrix.run, 'account-save')
         working-directory: app
         env: {VITE_APP_ENV: development, VITE_PLAYGROUND_SUPABASE_URL: 'http://localhost:54321', VITE_PLAYGROUND_SUPABASE_ANON_KEY: sb_publishable_localtest}
