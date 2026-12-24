@@ -1,7 +1,6 @@
 // The walk-in buildings of Living Earth. They stand kilometres apart, so each one comes and goes with the player:
 // the light model from far off, the full one with its doors and floors close by, and nothing at all beyond that.
 import {sizedPictures} from '../../game/pictures';
-import {off} from './render/parts';
 import {Component,Suspense,useEffect,useMemo,useReducer,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -55,7 +54,7 @@ export type Finish={maps:number;rooms:boolean;sun:Sun};
 export function useFinish(o:Group,url:string,f:Finish|null,near:boolean,/** Its moving door leaves. */doors?:RefObject<Group>){
  const lib=useLibrary(f?.maps??0),rooms=useRooms(url,Boolean(f?.rooms)&&near);
  // In its own space: the copy may not be in the scene yet, and geometry is measured from the building's middle.
- useEffect(()=>{if(!f)return;const undo=finishBuilding(o,lib,rooms,f.sun,undefined,near&&!off('first'));if(!near)o.traverse(m=>{if(m instanceof Mesh)m.castShadow=m.receiveShadow=(m.material as Material).name!=='glass'});return undo},[o,lib,rooms,f,near]);
+ useEffect(()=>{if(!f)return;const undo=finishBuilding(o,lib,rooms,f.sun);if(!near)o.traverse(m=>{if(m instanceof Mesh)m.castShadow=m.receiveShadow=(m.material as Material).name!=='glass'});return undo},[o,lib,rooms,f,near]);
  useEffect(()=>f&&doors?.current?finishBuilding(doors.current,lib,rooms,f.sun,'timber_light'):undefined,[doors,lib,rooms,f]);
 }
 /** A building's own copy of a loaded model, as it stands on the land. */
@@ -72,7 +71,7 @@ function Far({at,full,where,low,finish}:{at:Placed;full:{current:boolean};where:
 function Near({at,full,where,walker,others,onReady,onGone,shadow,finish}:{finish:Finish|null;at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;others?:Shared['others'];onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
  const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near'),doors=useRef<Group>(null);useFinish(o,modelUrl(at),finish,true,doors);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix));shut.delete(at.id);full.current=true;return()=>{full.current=false;shut.set(at.id,at);onGone?.(at.id)}},[ix,at,onReady,onGone,full]);
- useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh&&m.name!=='first'){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
+ useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
  useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);o.visible=d<REACH.swap;if(doors.current)doors.current.visible=d<45});
  const traveller=()=>{const w=walker();if(w.inside?.house===at.id)return{level:w.inside.walk.level,...w.inside.walk.loco.position};return{level:0,...toLocal(w.body,at)}};
  const company=()=>ix&&others?others().filter(q=>Math.hypot(q.x-at.x,q.z-at.z)<at.w+at.d).map(q=>({level:floorAt(ix.levels,q.y-at.pad),...toLocal(q,at)})):[];

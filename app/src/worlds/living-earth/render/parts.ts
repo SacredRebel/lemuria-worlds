@@ -4,7 +4,7 @@ import {filmingAllowed} from './allowed';
 /** `land`: material maps on the ground. `walls`: maps on buildings. `rooms`: stored room light. `cast-land`, `cast-woods`, `cast-plants`: who throws shadows.
  * `near`, `mid`, `far`: that shadow picture is not redrawn. `soft`: one shadow tap. `ao`, `haze`, `bloom`, `smaa`, `finish`: finishing. `clouds`, `mirror`: skies and pond.
  * `grass`, `plants`, `woods`, `houses`, `life`, `land-draw`: things. */
-export const PARTS=['land','walls','rooms','cast-land','cast-woods','cast-plants','near','mid','far','soft','ao','haze','bloom','smaa','finish','clouds','mirror','grass','plants','brush','floor','woods','houses','life','order','first'] as const;
+export const PARTS=['land','walls','rooms','cast-land','cast-woods','cast-plants','near','mid','far','soft','ao','haze','bloom','smaa','finish','clouds','mirror','grass','plants','brush','floor','woods','houses','life','order'] as const;
 export type Part=typeof PARTS[number];
 let list:ReadonlySet<string>|null=null;
 export const off=(p:Part)=>(list??=typeof window!=='undefined'&&filmingAllowed(window.location)?new Set((new URLSearchParams(window.location.search).get('off')??'').split(',').filter(Boolean)):new Set<string>()).has(p);
