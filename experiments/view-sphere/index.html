@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>One building, three ways (experiment)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#1c221d;color:#eee;font:15px/1.5 system-ui}canvas{display:block}#t{position:fixed;left:12px;top:10px;background:#0009;padding:8px 12px;border-radius:8px;white-space:pre}button{font:inherit;margin:4px 4px 0 0;padding:6px 10px}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<canvas id="c"></canvas><div id="t">loading</div>
+<script type="module">
+import {THREE,plain,load,bake,bleed,viewSphere,quads,splats,splatMesh} from './lab.mjs';
+const q=new URLSearchParams(location.search), num=(k,d)=>Number(q.get(k)??d), W=num('w',1280), H=num('h',720), say=s=>{ document.getElementById('t').textContent=s; };
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true}); renderer.setPixelRatio(1); renderer.setSize(W,H); renderer.outputColorSpace=THREE.LinearSRGBColorSpace; renderer.setClearColor('#8d9a78'); const gl=renderer.getContext();
+const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(55,W/H,1,5000), px=new Uint8Array(4);
+const [full,far]=await Promise.all([load('/model/full.glb'),load('/model/far.glb')]); say('photographing it from all sides'); const B={}, C={};
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#8d9a78'})); ground.position.y=-.02; scene.add(ground);
+/** `at`: where each copy stands. */
+function show(kind, at, opt={}){ const root=new THREE.Group(); let sort=()=>0;
+  if (kind==='full'||kind==='A'){ const m=plain(), g=kind==='full'?full:far; for (const p of at){ const o=new THREE.Mesh(g,m); o.position.set(...p); root.add(o); } }
+  if (kind==='B'){ const k=(opt.n||12)+'x'+(opt.px||128); B[k]??=(()=>{ const b=bake(renderer,full,opt.n||12,opt.px||128); b.clean=bleed(b.colour,b.size,b.px); return b; })(); const b=B[k]; const g=quads(at.map(p=>[p[0]+b.c.x,p[1]+b.c.y,p[2]+b.c.z])), o=new THREE.Mesh(g,opt.material||(b.material??=viewSphere(b,b.clean,b.shape))); o.frustumCulled=false; root.add(o); }
+  if (kind==='C'){ const n=opt.count||20000; B.c??=bake(renderer,full,12,128); C[n]??=splats(full,B.c,n); const s=C[n], c=B.c.c, list=at.map(p=>{ const o=splatMesh(s); o.position.set(p[0]+c.x,p[1]+c.y,p[2]+c.z); root.add(o); return o; }); sort=()=>{ root.updateMatrixWorld(true); list.sort((a,b)=>b.position.distanceTo(camera.position)-a.position.distanceTo(camera.position)).forEach((o,i)=>{ o.renderOrder=i; }); return list.reduce((t,o)=>t+o.userData.sort(camera),0); }; }
+  scene.add(root); return {root,sort,done(){ scene.remove(root); root.traverse(o=>{ if (o.isInstancedMesh||o.geometry&&kind==='C'){ o.geometry.dispose(); o.material.dispose(); } }); }}; }
+/** Metres away, round the house, and how high the eye is. */
+function look(dist, turn, up=.32, height=3){ const h=Math.sin(up)*dist, r=Math.cos(up)*dist; camera.position.set(Math.sin(turn)*r,height+h,Math.cos(turn)*r); camera.lookAt(0,height,0); camera.updateMatrixWorld(true); }
+const draw=()=>{ renderer.render(scene,camera); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); }, pixels=()=>{ const a=new Uint8Array(W*H*4); gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,a); return a; }, median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+/** The square around the house at this distance, in pixels. */
+const frameAt=dist=>{ const r=Math.min(H/2-1,Math.ceil(13/dist*H/(2*Math.tan(55*Math.PI/360)))); return [W/2-r,H/2-r,r*2,r*2].map(Math.floor); };
+function near(a,b,[x0,y0,w,h]){ let e=0; for (let y=y0;y<y0+h;y++) for (let x=x0;x<x0+w;x++) for (let c=0;c<3;c++){ const i=(y*W+x)*4+c, d=a[i]-b[i]; e+=d*d; } return 10*Math.log10(255*255/Math.max(e/(w*h*3),1e-9)); }
+const TURNS=[.21,1.03,1.87,2.71,3.33,4.4,5.02,5.9];
+window.lab={THREE,B,C,show,look,draw,renderer,scene,camera,full,far,bleed,viewSphere,
+  bake(n,p){ const b=bake(renderer,full,n,p); b.clean=bleed(b.colour,b.size,b.px); B[n+'x'+p]=b; return {size:b.size,R:b.R}; },
+  /** How close each version comes to the full model, dB, the mean over eight directions and two heights nobody photographed. */
+  closeness(kind,dist,opt){ const out=[]; for (const up of [.09,.45]) for (const t of TURNS){ look(dist,t,up); const f=show('full',[[0,0,0]]); draw(); const a=pixels(); f.done(); const s=show(kind,[[0,0,0]],opt); s.sort(); draw(); const b=pixels(); s.done(); out.push(near(a,b,frameAt(dist))); } return +(out.reduce((x,y)=>x+y,0)/out.length).toFixed(2); },
+  /** Milliseconds a frame with `n` houses, the nearest at `dist`. */
+  cost(kind,dist,n,opt,rounds=9){ const side=Math.ceil(Math.sqrt(n)), at=Array.from({length:n},(_,i)=>[(i%side-(side-1)/2)*34,0,-(i/side|0)*34]); look(dist,.35,.2); const s=show(kind,at,opt); draw(); draw(); const ms=[], so=[]; for (let k=0;k<rounds;k++){ look(dist,.35+k*.03,.2); const t0=performance.now(); so.push(s.sort()); draw(); ms.push(performance.now()-t0); } s.done(); const e=show('none',[]); const base=[]; for (let k=0;k<rounds;k++){ look(dist,.35+k*.03,.2); const t0=performance.now(); draw(); base.push(performance.now()-t0); } e.done(); return {ms:+median(ms).toFixed(1),empty:+median(base).toFixed(1),sort:+median(so).toFixed(1)}; },
+  shot(kind,dist,turn=.6,up=.2,opt){ look(dist,turn,up); const s=show(kind,[[0,0,0]],opt); s.sort(); draw(); s.done(); const c=document.createElement('canvas'), r=frameAt(dist), z=dist>100?Math.floor(440/r[2]):1; c.width=440; c.height=440; const x=c.getContext('2d'); x.imageSmoothingEnabled=dist<100; x.drawImage(renderer.domElement,r[0],r[1],r[2],r[3],0,0,440,440); void z; return c.toDataURL('image/png').split(',')[1]; },
+  /** The stored pictures as image files. */
+  async file(which,key,type,quality){ const b=B[key], a=b[which==='colour'?'clean':'shape'], c=document.createElement('canvas'); c.width=c.height=b.size; const x=c.getContext('2d'), d=x.createImageData(b.size,b.size); for (let i=0;i<a.length;i+=4){ d.data[i]=a[i]; d.data[i+1]=a[i+1]; d.data[i+2]=a[i+2]; d.data[i+3]=255; } if (which==='alpha') for (let i=0;i<a.length;i+=4){ d.data[i]=b.colour[i+3]; d.data[i+1]=b.shape[i+3]; d.data[i+2]=0; } x.putImageData(d,0,0); const o=await new Promise(r=>c.toBlob(r,type,quality)); const u=new Uint8Array(await o.arrayBuffer()); let s=''; for (let i=0;i<u.length;i+=8192) s+=String.fromCharCode(...u.subarray(i,i+8192)); return btoa(s); },
+  /** The same pictures after they were stored and read again: `files` {colour, shape, alpha} as data addresses. */
+  async stored(key,files){ const b=B[key], read=async src=>{ const im=new Image(); im.src=src; await im.decode(); const c=document.createElement('canvas'); c.width=c.height=b.size; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,b.size,b.size); return x.getImageData(0,0,b.size,b.size).data; }; const col=await read(files.colour), sh=await read(files.shape), al=await read(files.alpha), c=new Uint8Array(b.clean.length), s=new Uint8Array(c.length); for (let i=0;i<c.length;i+=4){ for (let k=0;k<3;k++){ c[i+k]=col[i+k]; s[i+k]=sh[i+k]; } c[i+3]=al[i]; s[i+3]=al[i+1]; } return {material:viewSphere(b,c,s)}; }};
+say('ready'); window.ready=true;
+// For a person: the three side by side, turning.
+if (!q.has('quiet')){ const at={A:-26,B:0,C:26}, sets=Object.entries(at).map(([k,x])=>show(k,[[x,0,0]])); let dist=60, kinds=['A today','B view sphere','C splats']; const bar=document.createElement('div'); bar.style.cssText='position:fixed;left:12px;bottom:12px'; for (const d of [50,150,400]){ const b=document.createElement('button'); b.textContent=d+' m'; b.onclick=()=>{ dist=d; }; bar.append(b); } document.body.append(bar); let last=performance.now(), avg=16; (function turn(now=performance.now()){ avg=avg*.95+(now-last)*.05; last=now; look(dist+12,now/9000,.22); for (const s of sets) s.sort(); renderer.render(scene,camera); say(kinds.join('     ')+'\n'+avg.toFixed(1)+' ms a frame, all three together'); requestAnimationFrame(turn); })(); }
+</script>
