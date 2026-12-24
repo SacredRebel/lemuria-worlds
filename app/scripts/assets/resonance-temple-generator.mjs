@@ -15,34 +15,38 @@ export const SLUG = 'temple-of-resonance', PAD = 104, FLOOR = .02, DEEP = -6;
 export const PITS = [[-56, 30, -32, 54], [-47, 54, -41, 84]];
 /** Mark's palette, by the names the surface library reads (src/worlds/living-earth/render/library.ts). */
 const MADE = {
-  sand: ['limestone', '#cbb089', .86], ivory: ['travertine', '#e6d8bf', .62], dark: ['fieldstone', '#a08a6c', .9], bronze: ['bronze', '#a9793a', .38, .85], wood: ['timber', '#7a4e31', .7],
+  sand: ['limestone', '#cbb089', .86], ivory: ['travertine', '#e6d8bf', .62], dark: ['fieldstone', '#a08a6c', .9], bronze: ['bronze', '#b98848', .42, .4], wood: ['timber', '#7a4e31', .7],
   water: ['water', '#3f8791', .08, .1], grass: ['grass', '#75894f', 1], leaf: ['leaf', '#4f6a3b', .95], leaf2: ['sage', '#839452', .95], earth: ['path', '#b89a77', .95], glow: ['glow', '#ffc98a', .6], cloth: ['sand_wool', '#b7a184', 1], night: ['fieldstone', '#444b70', .8],
   // Floors
-  honed: ['honed_sandstone', '#dccbad', .5], slate: ['compacted_limestone', '#77766f', .7], clay: ['rammed_earth', '#b98a62', .8], boards: ['oak_floor', '#a9794c', .55], gravel: ['gravel', '#c2b59a', .95], inlay: ['bronze', '#a9793a', .38, .85],
+  honed: ['honed_sandstone', '#dccbad', .5], slate: ['compacted_limestone', '#77766f', .7], clay: ['rammed_earth', '#b98a62', .8], boards: ['oak_floor', '#a9794c', .55], gravel: ['gravel', '#c2b59a', .95], inlay: ['bronze', '#b98848', .42, .4],
 };
 const V = (x, y, z) => new T.Vector3(x, y, z), TAU = Math.PI * 2;
 
-/** What each room stands on: rings from the middle out as [reach (share of the radius), paint(sector, 0..1 along the ring's angle)]. 72 sectors. */
+/**
+ * What each room stands on: rings from the middle out as [reach (share of the radius), paint(sector)], 72 sectors to a ring.
+ * A ring can also be cut along a line instead of along tiles: [reach, {f, inside, outside, steps, sectors}] lays `inside` where f(reach, angle) > 0
+ * and cuts the stone exactly where f is 0, so a star has straight edges and a wave has round ones.
+ */
 const FLOORS = {
   // An eight-pointed star of honed stone in a field of travertine, bound with bronze.
-  grand: [[.2, () => 'honed'], [.212, () => 'inlay'], ...star(.212, .7, 14, 8, 'honed', 'sand'), [.712, () => 'inlay'], [.86, (s) => (s % 3 ? 'ivory' : 'sand')], [1, () => 'dark']],
+  grand: [[.2, () => 'honed'], [.212, () => 'inlay'], star(.212, .7, 8, 'honed', 'sand'), [.712, () => 'inlay'], [.86, (s) => (s % 3 ? 'ivory' : 'sand')], [1, () => 'dark']],
   earth: [[.3, () => 'clay'], [.36, () => 'gravel'], [.7, () => 'clay'], [.74, () => 'dark'], [1, (s) => (s % 6 ? 'clay' : 'dark')]],
   // Rings that widen, as from one drop.
   water: [[.06, () => 'inlay'], [.14, () => 'slate'], [.24, () => 'honed'], [.36, () => 'slate'], [.5, () => 'honed'], [.66, () => 'slate'], [.84, () => 'honed'], [1, () => 'slate']],
-  solar: [[.16, () => 'inlay'], ...star(.16, .82, 12, 12, 'honed', 'clay'), [.86, () => 'inlay'], [1, () => 'sand']],
+  solar: [[.16, () => 'inlay'], star(.16, .82, 12, 'honed', 'clay'), [.86, () => 'inlay'], [1, () => 'sand']],
   air: [[.18, () => 'honed'], [.2, () => 'inlay'], [.52, () => 'boards'], [.54, () => 'inlay'], [1, () => 'boards']],
   // A still wave: stone changes where the standing pattern of a plate crosses zero.
-  resonance: Array.from({length: 22}, (_, i) => [(i + 1) / 22, (s) => (Math.sin((i + .5) / 22 * 13) * Math.cos((s + .5) / 72 * TAU * 6) + .35 * Math.cos((i + .5) / 22 * 9) > 0 ? 'honed' : 'slate')]),
+  resonance: [[.05, () => 'inlay'], [.97, {f: (u, a) => Math.sin(u * 13) * Math.cos(a * 6) + .35 * Math.cos(u * 9), inside: 'honed', outside: 'slate', steps: 30, sectors: 144}], [1, () => 'inlay']],
   celestial: [[.1, () => 'inlay'], [.78, () => 'slate'], [.8, () => 'inlay'], [1, (s) => (s % 6 ? 'slate' : 'honed')]],
   silence: [[.34, () => 'cloth'], [.36, () => 'inlay'], [1, () => 'honed']],
   underground: [[.22, () => 'gravel'], [.26, () => 'dark'], [.62, (s) => ((s >> 1) % 2 ? 'dark' : 'sand')], [.66, () => 'inlay'], [1, () => 'dark']],
   observatory: [[.12, () => 'inlay'], [.8, (s) => (Math.floor(s / 6) % 2 ? 'slate' : 'honed')], [.83, () => 'inlay'], [1, () => 'slate']],
   garden: [[.12, () => 'dark'], [1, () => 'gravel']],
-  arrival: [[.2, () => 'inlay'], ...star(.2, .8, 8, 8, 'honed', 'sand'), [1, () => 'ivory']],
+  arrival: [[.2, () => 'inlay'], star(.2, .8, 8, 'honed', 'sand'), [1, () => 'ivory']],
 };
-/** Points of a star between two reaches: a sector belongs to a point while it is nearer to its axis than the point is wide there. */
-function star(from, to, steps, points, inside, outside) {
-  return Array.from({length: steps}, (_, i) => { const a = from + (to - from) * (i + 1) / steps, wide = 1 - (i + .5) / steps; return [a, (s) => { const k = ((s + .5) / 72 * points) % 1; return Math.abs(k - .5) * 2 < wide ? inside : outside; }]; });
+/** A star between two reaches: each point starts as wide as its share of the ring and closes to a tip. */
+function star(from, to, points, inside, outside) {
+  return [to, {f: (u, a) => { const k = (a / TAU * points) % 1; return 1 - (u - from) / (to - from) - Math.abs(k - .5) * 2; }, inside, outside, steps: 8, sectors: points * 12}];
 }
 
 export function buildTemple() {
@@ -52,6 +56,8 @@ export function buildTemple() {
   for (const s of c.shapes) {
     if (s.mat === 'grass' || s.mat === 'earth') continue; // the ground is laid below, cut to the rooms
     let g; turn.setFromEuler(new T.Euler(...(s.rot ?? [0, 0, 0]))); let pos = V(...s.p);
+    // The lines Mark draws in a floor lie flush in the stone, not on it.
+    if (s.kind === 'box' && s.size[1] < .036 && s.size[2] < .07) { const y = s.p[1] < -1 ? DEEP : 0; if (pos.y - y < .04) pos.y = y + FLOOR + .003 - s.size[1] / 2; }
     if (s.kind === 'box') g = new T.BoxGeometry(...s.size);
     else if (s.kind === 'cyl') { const [rt, rb, h, n] = s.size; g = rb < .06 ? new T.CylinderGeometry(rt, rb, h, 5, 1, true) : new T.CylinderGeometry(rt, rb, h, n); }
     else if (s.kind === 'sphere') { g = new T.SphereGeometry(1, 12, 8); g.scale(...s.size); }
@@ -63,9 +69,16 @@ export function buildTemple() {
   }
   // Floors: thin polar tiles, a finger above Mark's disc and under his bronze lines.
   const tile = (mat, x, y, z, r0, r1, a0, a1) => { const P = (r, a) => [x + r * Math.cos(a), y, z + r * Math.sin(a)], to = out(mat), q = r0 > .001 ? [P(r0, a0), P(r1, a1), P(r1, a0), P(r0, a0), P(r0, a1), P(r1, a1)] : [[x, y, z], P(r1, a1), P(r1, a0)]; to.p.push(new Float32Array(q.flat())); to.n.push(new Float32Array(q.length * 3).map((_, i) => (i % 3 === 1 ? 1 : 0))); };
+  /** A ring cut along f = 0: every small triangle goes to one stone, or is parted between the two. */
+  const cut = ({f, inside, outside, steps, sectors}, room, R, from, to) => {
+    const at = (i, j) => { const u = from + (to - from) * i / steps, a = j / sectors * TAU; return {x: room.x + u * R * Math.cos(a), z: room.z + u * R * Math.sin(a), f: f(u, a) || 1e-9}; }, mid = (p, q) => { const t = p.f / (p.f - q.f); return {x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t}; };
+    const lay = (mat, ...l) => { const to = out(mat); to.p.push(new Float32Array(l.flatMap((q) => [q.x, room.y + FLOOR, q.z]))); to.n.push(new Float32Array(l.length * 3).map((_, i) => (i % 3 === 1 ? 1 : 0))); };
+    const tri = (a, b, c) => { const up = [a, b, c].filter((q) => q.f > 0).length; if (up === 3 || !up) return lay(up ? inside : outside, a, b, c); const lone = up === 1; while ((a.f > 0) !== lone) [a, b, c] = [b, c, a]; const p = mid(a, b), q = mid(a, c), one = lone ? inside : outside, two = lone ? outside : inside; lay(one, a, p, q); lay(two, p, b, c, p, c, q); };
+    for (let i = 0; i < steps; i++) for (let j = 0; j < sectors; j++) { const a = at(i, j), b = at(i + 1, j + 1), c = at(i + 1, j), d = at(i, j + 1); tri(a, b, c); tri(a, d, b); }
+  };
   const wide = {grand: 14.6, earth: 6.7, water: 6.7, solar: 6.7, air: 8, resonance: 8.7, celestial: 7.7, silence: 5.7, underground: 8.7, observatory: 6, garden: 9.6, arrival: 5.4};
   const floors = [];
-  for (const r of c.rooms) { const rings = FLOORS[r.id]; if (!rings) continue; const R = wide[r.id]; floors.push({...r, R}); let from = 0; for (const [reach, paint] of rings) { for (let s = 0; s < 72; s++) tile(paint(s), r.x, r.y + FLOOR, r.z, from * R, reach * R, s / 72 * TAU, (s + 1) / 72 * TAU); from = reach; } }
+  for (const r of c.rooms) { const rings = FLOORS[r.id]; if (!rings) continue; const R = wide[r.id]; floors.push({...r, R}); let from = 0; for (const [reach, paint] of rings) { if (paint.f) cut(paint, r, R, from, reach); else for (let s = 0; s < 72; s++) tile(paint(s), r.x, r.y + FLOOR, r.z, from * R, reach * R, s / 72 * TAU, (s + 1) / 72 * TAU); from = reach; } }
   // Ground: one lawn with the rooms, the court and the ramp left out; the court's own floor is trodden gravel.
   const lawn = new T.Shape().absarc(0, 0, PAD - .4, 0, TAU), hole = (pts) => lawn.holes.push(new T.Path(pts.map(([x, z]) => new T.Vector2(x, -z))));
   hole([[-56, 30], [-32, 30], [-32, 54], [-41, 54], [-41, 84], [-47, 84], [-47, 54], [-56, 54]]);
@@ -132,11 +145,14 @@ export function writeGlb({campus, parts, walk}) {
 
 const INK = {sand: '#cbb089', ivory: '#eadfca', dark: '#a08a6c', bronze: '#a9793a', wood: '#7a4e31', water: '#5d9aa3', leaf: '#5c7746', leaf2: '#839452', glow: '#ffc98a', cloth: '#b7a184', night: '#444b70', honed: '#dccbad', slate: '#8b8a82', clay: '#b98a62', boards: '#a9794c', gravel: '#c9bda4', inlay: '#a9793a'};
 const r2 = (v) => Math.round(v * 100) / 100;
+/** A ring that is cut along a line, as tiles small enough for the plan. */
+const plain = ([reach, paint], i, all) => { if (!paint.f) return [[reach, paint]]; const from = i ? all[i - 1][0] : 0, n = 12; return Array.from({length: n}, (_, k) => [from + (reach - from) * (k + 1) / n, (s) => (paint.f(from + (reach - from) * (k + .5) / n, (s + .5) / 72 * TAU) > 0 ? paint.inside : paint.outside)]); };
+
 /** The plan from above: floors as laid, walls cut at chest height, roofs left out. */
 export function plan({campus, floors, shapes}) {
   let s = ''; const P = (r, a, o) => r2(o.x + r * Math.cos(a)) + ' ' + r2(o.z + r * Math.sin(a));
   s += `<circle r="${PAD}" fill="#e4e6d2"/><path d="M-56 30H-32V54H-41V84H-47V54H-56Z" fill="#d8c8a8"/>`;
-  for (const f of floors) { let from = 0; for (const [reach, paint] of FLOORS[f.id]) { for (let i = 0; i < 72;) { let j = i + 1; while (j < 72 && paint(j) === paint(i)) j++; const a = i / 72 * TAU, b = j / 72 * TAU, r0 = from * f.R, R = reach * f.R; s += j - i === 72 ? `<circle cx="${f.x}" cy="${f.z}" r="${r2((r0 + R) / 2)}" fill="none" stroke="${INK[paint(i)]}" stroke-width="${r2(R - r0)}"/>` : `<path d="M${P(r0, a, f)}L${P(R, a, f)}A${r2(R)} ${r2(R)} 0 ${b - a > Math.PI ? 1 : 0} 1 ${P(R, b, f)}L${P(r0, b, f)}A${r2(r0)} ${r2(r0)} 0 ${b - a > Math.PI ? 1 : 0} 0 ${P(r0, a, f)}" fill="${INK[paint(i)]}"/>`; i = j; } from = reach; } }
+  for (const f of floors) { let from = 0; for (const [reach, paint] of FLOORS[f.id].flatMap(plain)) { for (let i = 0; i < 72;) { let j = i + 1; while (j < 72 && paint(j) === paint(i)) j++; const a = i / 72 * TAU, b = j / 72 * TAU, r0 = from * f.R, R = reach * f.R; s += j - i === 72 ? `<circle cx="${f.x}" cy="${f.z}" r="${r2((r0 + R) / 2)}" fill="none" stroke="${INK[paint(i)]}" stroke-width="${r2(R - r0)}"/>` : `<path d="M${P(r0, a, f)}L${P(R, a, f)}A${r2(R)} ${r2(R)} 0 ${b - a > Math.PI ? 1 : 0} 1 ${P(R, b, f)}L${P(r0, b, f)}A${r2(r0)} ${r2(r0)} 0 ${b - a > Math.PI ? 1 : 0} 0 ${P(r0, a, f)}" fill="${INK[paint(i)]}"/>`; i = j; } from = reach; } }
   for (const b of campus.solid) { const y = Math.abs(b.x + 44) < 13 && b.z > 29 && b.z < 55 ? DEEP : 0; if (b.min > y + 1.3 || b.max < y + .3) continue; s += `<rect x="${r2(-b.w / 2)}" y="${r2(-b.d / 2)}" width="${r2(b.w)}" height="${r2(b.d)}" transform="translate(${r2(b.x)} ${r2(b.z)}) rotate(${r2(-b.yaw * 180 / Math.PI)})" fill="#4a3f33"/>`; }
   for (const {s: q} of shapes) if (q.kind === 'sphere') s += `<circle cx="${r2(q.p[0])}" cy="${r2(q.p[2])}" r="${r2(q.size[0])}" fill="#8fa06a" opacity=".6"/>`;
   for (const r of campus.rooms) s += `<text x="${r.x}" y="${r2(r.z + Math.max(r.r, 5) + 4.4)}" font-size="3" text-anchor="middle" fill="#3b332a" font-family="Georgia,serif">${r.name}</text>`;
