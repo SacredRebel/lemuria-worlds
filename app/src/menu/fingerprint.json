@@ -1,0 +1,10 @@
+{
+ "files": [
+  "icons.mjs",
+  "geometry.mjs",
+  "keys.mjs",
+  "menu.mjs",
+  "menu.css"
+ ],
+ "sha256": "b7fee3a8a48248f27c4e57d85c5b2ddde1f8c76ea0fb447422b93360c90baaad"
+}

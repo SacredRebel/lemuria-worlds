@@ -75,6 +75,18 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   writeFileSync(file, bytes);
 }
 
+// The pictures of the game menu: the same files the map shows, from its public repository, pinned by commit and hash (menu.json).
+{
+  const menu = JSON.parse(readFileSync(new URL('menu.json', import.meta.url), 'utf8')), dir = join(out, 'menu'), from = `https://raw.githubusercontent.com/${menu.repository}/${menu.commit}/${menu.folder}/`;
+  mkdirSync(dir, {recursive: true});
+  await Promise.all(Object.entries(menu.files).map(async ([name, hash]) => {
+    const file = join(dir, name); if (existsSync(file) && sha(readFileSync(file)) === hash) return;
+    const res = await fetch(from + name); if (!res.ok) throw Error('Download failed: ' + from + name);
+    const bytes = Buffer.from(await res.arrayBuffer()); if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name);
+    writeFileSync(file, bytes);
+  }));
+}
+
 // Living Earth ground from the pinned Black Mountain geographic pack (heights, streams and where named places sit).
 {
   const t = Date.now(); process.stdout.write('Living Earth ground … ');

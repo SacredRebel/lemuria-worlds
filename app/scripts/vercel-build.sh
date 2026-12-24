@@ -30,4 +30,6 @@ test -s ../assets/export/worlds/masterworks/temple-of-sound.glb
 test -s ../assets/export/worlds/masterworks/temple-of-resonance.glb
 test -s ../assets/export/surfaces/relief-1024.ktx2
 test -s ../assets/export/worlds/estates/estate-oak-sanctuary.light
+# The game menu's pictures come from the map's repository at a pinned commit.
+test -s ../assets/export/menu/start.webp
 npm run build

@@ -27,9 +27,9 @@ import './game-screen.css';
 const Places=lazy(()=>import('./dashboard/PlacesPanel').then(m=>({default:m.Places})));
 
 const loadWorld=()=>import('../worlds/future-earth/GlobalWorldWalk');
-const GlobalWorldWalk=lazy(()=>loadWorld().then(m=>({default:m.GlobalWorldWalk})));
+export const GlobalWorldWalk=lazy(()=>loadWorld().then(m=>({default:m.GlobalWorldWalk})));
 const HomeWorld=lazy(()=>import('./HomeWorld'));
-const SCENES:Record<HeldWorld,ComponentType>={'living-earth':lazy(()=>import('../worlds/living-earth/LivingEarth')),skysea:lazy(()=>import('../worlds/skysea/Skysea'))};
+export const SCENES:Record<HeldWorld,ComponentType>={'living-earth':lazy(()=>import('../worlds/living-earth/LivingEarth')),skysea:lazy(()=>import('../worlds/skysea/Skysea'))};
 
 const calm=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,select,textarea,[contenteditable]');

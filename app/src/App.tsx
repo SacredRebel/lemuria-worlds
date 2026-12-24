@@ -1,5 +1,5 @@
 // Lemuria Worlds — the Lemuria community's 3D worlds, opened from Playground's community card.
-import {lazy} from 'react';
+import {lazy, Suspense} from 'react';
 import {BrowserRouter, Link, Navigate, Route, Routes, useLocation} from 'react-router-dom';
 import {Compass} from 'lucide-react';
 import {Toaster} from './shared/ui/toaster';
@@ -17,11 +17,13 @@ import {PageHeader} from './theme/PageHeader';
 import {Away} from './theme/kit';
 import {FORWARD} from './game/dashboard/places';
 import WorldPortal from './game/WorldPortal';
+import {NEW_MENU} from './game/new-menu/flag';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
 import {PlaygroundPanel} from './game/PlaygroundPanel';
 import {LiveProvider} from './multiplayer/live/LiveProvider';
 import {useExplorationMark} from './game/journey-marks';
+const GameShell = lazy(() => import('./game/new-menu/GameShell'));
 // Panels load the first time they are opened.
 const SanctuaryJourney = lazy(() => import('./worlds/sanctuary/SanctuaryJourney'));
 const SevenWorlds = lazy(() => import('./worlds/seven-worlds/SevenWorlds').then((m) => ({default: m.SevenWorlds})));
@@ -77,7 +79,7 @@ export function AppRoutes() {
     <Route path="/sign-in" element={<SignIn/>}/>
     <Route path="/auth/callback" element={<AuthCallback/>}/>
     {/* The game screen draws Home and the portal pages itself; the routes below open as panels in it. */}
-    <Route element={<WorldPortal/>}>
+    <Route element={NEW_MENU ? <Suspense fallback={null}><GameShell/></Suspense> : <WorldPortal/>}>
     <Route path="/" element={null}/>
     <Route path="/portal/*" element={null}/>
     <Route path="/sanctuary" element={<SanctuaryJourney/>}/>

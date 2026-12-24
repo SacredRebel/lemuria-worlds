@@ -19,7 +19,7 @@ export const KINDS:{id:Kind;label:string;page:string}[]=[
  {id:'drawn',label:'From drawings',page:'/worlds/drawn'},
 ];
 /** One line each family keeps for the note it used to print on its own page. Shown once, behind the chip. */
-const STANDING='Concept designs for the Black Mountain Ranch proposal. Not surveyed, engineered, permitted, approved or built, and not entitled. Places on the land are our own candidates, awaiting approval.';
+export const STANDING='Concept designs for the Black Mountain Ranch proposal. Not surveyed, engineered, permitted, approved or built, and not entitled. Places on the land are our own candidates, awaiting approval.';
 
 const firstSentence=(t?:string|null)=>(t??'').split(/(?<=\.)\s/)[0];
 /** The five families of the register, as they are bundled with the game. */
@@ -34,7 +34,7 @@ export function spaceItems(m:SpacesManifest):PlaceItem[]{
 }
 
 /** The estates and the Masterworks load their own lists; the rest is already here. */
-function useAll(){
+export function useAll(){
  const [extra,setExtra]=useState<{estates?:PlaceItem[];spaces?:PlaceItem[]}>({});
  useEffect(()=>{let live=true;
   const get=(url:string)=>fetch(url).then(r=>r.ok?r.json():Promise.reject(r.status));
@@ -48,7 +48,7 @@ function useAll(){
 const FEW=12;
 const round=(n:number)=>Math.round(n*10)/10;
 /** A picture of the building's own size: its footprint and height, drawn to scale against a 2 m person. */
-function Massing({item}:{item:PlaceItem}){
+export function Massing({item}:{item:PlaceItem}){
  if(item.picture)return <img className="pl-pic" src={item.picture} alt="" loading="lazy"/>;
  const [w=10,d=10,h=4]=item.size,k=Math.min(110/(w+d*.6),70/(h+d*.35)),W=w*k,D=d*.6*k,H=h*k,x=20,y=100;
  return <svg className="pl-pic" viewBox="0 0 160 120" aria-hidden="true" data-kind={item.kind}>

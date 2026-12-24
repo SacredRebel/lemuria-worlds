@@ -1,0 +1,55 @@
+/* The new menu's screen (?menu=new): the world fills it, the menu lies over it. The menu's own look is in src/menu/menu.css;
+   here is only what stands behind it and the game's own pages inside its reading panel. */
+.nm-screen { position: fixed; inset: 0; overflow: hidden; background: #0a201c; color: #f8f2e2; }
+.nm-menu { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.nm-menu > div { position: absolute; inset: 0; }
+.nm-scene { position: absolute; inset: 0; transition: filter .3s ease; }
+.nm-scene[hidden] { display: none; }
+.nm-scene[data-rest] { filter: blur(9px) brightness(.62) saturate(1.05); transform: scale(1.03); pointer-events: none; }
+.nm-screen[data-part='map'] .nm-scene[data-rest] { filter: blur(3px) brightness(.7); }
+.nm-page { overflow: auto; padding: 84px 0 120px; background: #0b2a25; }
+.nm-page > main { background: transparent; }
+.nm-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 600 15px/1.4 'Manrope Variable', Manrope, sans-serif; color: #ecd08f; }
+.nm-hero { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.nm-hero canvas { display: block; }
+@media (prefers-reduced-motion: reduce) { .nm-scene { transition: none; } }
+/* the game's own pages in the reading panel */
+.nm-read { font: 500 15px/1.55 'Manrope Variable', Manrope, sans-serif; color: #f1e9d5; }
+.nm-read :is(h1, h2, h3, h4) { margin: 14px 0 6px; font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; line-height: 1.2; color: #f8f2e2; }
+.nm-read :is(h1, h2) { font-size: 20px; }
+.nm-read :is(h3, h4) { font-size: 16px; }
+.nm-read p { margin: 0 0 10px; }
+.nm-read .small { font-size: 13px; color: #cfd8c8; }
+.nm-read ul.plain { margin: 0; padding: 0; list-style: none; }
+.nm-read ul.plain li { padding: 7px 0 7px 22px; border-bottom: 1px solid rgba(236, 208, 143, .16); position: relative; }
+.nm-read ul.plain li:before { content: ''; position: absolute; left: 4px; top: 14px; width: 7px; height: 7px; border: 1px solid #ecd08f; transform: rotate(45deg); }
+.nm-read ul.plain li[data-done]:before { background: #ecd08f; }
+.nm-read .links { display: grid; gap: 8px; justify-items: start; }
+.nm-read .place-facts svg, .nm-read .place-facts img { display: block; width: 100%; max-height: 190px; object-fit: contain; }
+.nm-read :is(a, button):focus-visible { outline: 2px solid #3fd0c0; outline-offset: 2px; }
+
+/* ---- Living Earth under the new menu: its own bar, card, tips and button step aside, what belongs to the hand stays ---- */
+.menu-new .earth { --glass: rgba(9, 34, 30, .86); --line: rgba(236, 208, 143, .34); --gold: #ecd08f; font-family: 'Manrope Variable', Manrope, sans-serif; }
+.menu-new .earth :is(h2, h3) { font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; }
+.menu-new .nm-world .earth :is(.earth-quest, .earth-guide, .earth-side, .earth-next, .earth-use, .earth-compass, .earth-arriving, .earth-touch [aria-label='Actions']) { display: none; }
+.menu-new .nm-world .earth-status { display: none; }
+.menu-new .nm-world .earth-status:has([data-saved='no']) { display: block; margin-top: 58px; text-align: center; }
+.menu-new .nm-world .earth-status > span:first-child { display: none; }
+.menu-new .earth button, .menu-new .earth select, .menu-new .earth input:not([type=checkbox], [type=range], [type=file]) { min-height: 44px; border-radius: 2px; background: rgba(9, 34, 30, .72); }
+.menu-new .earth .earth-main, .menu-new .earth button[aria-pressed=true] { background: linear-gradient(100deg, #d9bd7a, #f0dca6); color: #112b27; border-color: #ecd08f; font-weight: 700; }
+.menu-new .nm-world .earth-bottom { bottom: 116px; width: min(680px, calc(100% - 520px)); }
+.menu-new .earth-place { border-radius: 2px; border: 1px solid var(--line); }
+.menu-new .earth-tools { border-radius: 2px; border: 1px solid var(--line); }
+.menu-new .earth-toast { top: 168px; border-radius: 2px; }
+.menu-new .nm-world .earth-shade { z-index: 70; align-items: flex-end; justify-content: center; padding: 0 16px 34px; background: linear-gradient(0deg, rgba(6, 24, 22, .8), transparent 62%); }
+.menu-new .nm-world .earth-shade .earth-sheet { width: min(680px, 100%); height: auto; max-height: min(66vh, 620px); border: 1px solid #ecd08f; border-radius: 0; background: rgba(9, 34, 30, .95); box-shadow: 0 18px 60px rgba(0, 0, 0, .45); }
+.menu-new .earth-start { border-radius: 0; border-color: #ecd08f; background: rgba(9, 34, 30, .93); }
+.menu-new .earth-dances button { border-radius: 2px; }
+.nm-screen:has(.nm-world:not([data-rest]) :is(.earth-shade, .earth-start)) .nm-menu { visibility: hidden; }
+.nm-read .earth.earth-in { position: static; width: auto; height: auto; overflow: visible; background: none; border: 0; display: block; }
+@media (max-width: 900px) { .menu-new .nm-world .earth-bottom { width: calc(100% - 24px); bottom: 262px; } }
+@media (max-width: 760px) {
+  .menu-new .nm-world .earth-touch { bottom: 172px; }
+  .menu-new .nm-world .earth-shade { padding: 0; }
+  .menu-new .nm-world .earth-shade .earth-sheet { width: 100%; max-height: 72vh; border-width: 1px 0 0; }
+}

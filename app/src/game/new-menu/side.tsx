@@ -1,0 +1,41 @@
+// What a world hands to the one game menu while the player is in it: what stays on the screen, the camera views, the
+// movements, and its own pages as rows of the menu's parts. A world that hands over nothing still has the whole menu.
+import {createContext,useContext,useEffect,useRef,type MutableRefObject,type ReactNode} from 'react';
+
+/** Where a row stands: the part and its second row. */
+export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
+export type Act={name:string;icon?:string;gold?:boolean;run?:()=>void;href?:string;target?:string};
+export type Step=string|{name:string;done?:boolean;now?:boolean};
+/** One entry of a list. `slot` is a piece of the game's own page, shown in the menu's reading panel. */
+export type Row={id:string;icon?:string;face?:string;name:string;line?:string;group?:string;later?:boolean;slot?:ReactNode;text?:string;source?:string;nums?:[string,string][];acts?:Act[];tale?:{role?:string;steps?:Step[];finds?:{name?:string;got?:boolean}[];learn?:string;hint?:string;wheel?:Wheel;medal?:{icon:string;of:number;got:number};figure?:string};main?:Act;run?:()=>void};
+export type Wheel={label:string;notes:{name:string;icon:string;on?:boolean;next?:boolean}[]};
+export type Option={type:'pick'|'range'|'text'|'do'|'key';id?:string;icon:string;name:string;line?:string;value?:unknown;options?:{id:string;name:string}[];set?:(v:never)=>void;run?:()=>void;href?:string;target?:string;redraw?:boolean};
+export type Options={rows:Option[];hint?:string;reset?:()=>void};
+export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[]};
+export type View={icon:string;name:string};
+export type Move={id:string;icon:string;name:string};
+export type Side={
+ /** The world's name, for the arrival and the way back. */
+ name:string;hud?:()=>Hud;views?:View[];view?:()=>number;setView?:(i:number)=>void;ownCamera?:()=>boolean;escape?:()=>boolean;
+ moves?:Move[];move?:(id:string)=>void;thumbs?:{id:string;icon:string;name:string}[];thumb?:(id:string,down:boolean)=>void;
+ /** The small round map: draws itself on a square canvas, about three times a second. */
+ mini?:(canvas:HTMLCanvasElement)=>void;
+ rows?:Partial<Record<Spot,Row[]>>;options?:Partial<Record<Spot,Options>>;
+ /** The land itself as the picture behind the map. */
+ mapSlot?:ReactNode};
+export type Desk={side:MutableRefObject<Side|null>;changed:()=>void;/** The menu itself, once it stands. */menu:MutableRefObject<Menu|null>};
+export type Menu={show:(part:string,tab?:string,id?:string)=>void;draw:()=>void;tick:(now?:number)=>void;say:(t:string,ms?:number)=>void;arrive:(name:string,line?:string)=>void;busy:(t:string,share?:number)=>void;portal:(o:{name:string;picture?:string|null;line?:string;wait?:number;until?:()=>Promise<unknown>|void})=>Promise<void>;won:(o:{name:string;text:string;notes?:number;now?:number;icon?:string;button?:string;then?:()=>void})=>Promise<void>;talk:(o:{name:string;role?:string;face?:string;text:string;answers?:{icon?:string;name:string;line?:string;run:()=>void}[];close?:()=>void})=>void;comfort:(o:{calm?:boolean;strong?:boolean;text?:number})=>void;closeOver:()=>void;hud:()=>void;readonly part:string;readonly tab:string|undefined;readonly chosen:string|undefined;readonly open:boolean;begun:boolean;readonly over:boolean;root:HTMLElement;stop:()=>void};
+export const DeskContext=createContext<Desk|null>(null);
+/** False for a world that only rests behind another page: it keeps its place and hands nothing over. */
+export const HereContext=createContext(true);
+/** Null while the old interface is shown: a world then keeps its own panels. */
+export const useDesk=()=>useContext(DeskContext);
+/** The world a player is in hands itself over; `here` is false while it only rests behind another page. */
+export function useWorldSide(side:Side){
+ const desk=useDesk(),here=useContext(HereContext),mine=useRef(side);mine.current=side;
+ useEffect(()=>{if(!desk||!here)return;const s:Side=new Proxy({} as Side,{get:(_,k)=>mine.current[k as keyof Side]});desk.side.current=s;desk.changed();return()=>{if(desk.side.current===s){desk.side.current=null;desk.changed()}}},[desk,here]);
+ // What the lists show can change while the menu is open: a step done, a place found.
+ const mark=desk&&here&&desk.menu.current?.open?JSON.stringify([side.rows,side.options],(k,v)=>k==='slot'||typeof v==='function'?undefined:typeof v==='object'&&v&&'$$typeof' in v?undefined:v):'';
+ useEffect(()=>{if(desk&&here)desk.changed()},[mark]);// eslint-disable-line react-hooks/exhaustive-deps -- only the words matter
+ return desk;
+}
