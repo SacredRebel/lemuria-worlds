@@ -75,20 +75,21 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
    c.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms);
     s.vertexShader='attribute vec2 flatUv;attribute vec3 spot;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=normal;');
     let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+'Surf bs;\n':'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce;\n':'')+s.fragmentShader;
-    if(use){const[layer,scale,colour,dim=1,depth=1]=use;
+    // Joints and grain are followed as far as they are wider than a pixel; past that a wall is read once, not twice.
+    if(use){const[layer,scale,colour,dim=1,depth=1]=use,reach=(lib?.size??0)>512?170:60;
      f=f.replace('#include <color_fragment>',`#include <color_fragment>
- {vec2 q=vFlat/${(METRES[layer]*scale).toFixed(4)};bs=surf(q,${LAYERS.indexOf(layer)}.,dFdx(q),dFdy(q));${depth<1?`bs.bend.xy*=${depth.toFixed(2)};bs.open=mix(1.,bs.open,${depth.toFixed(2)});`:''}diffuseColor.rgb*=mix(vec3(1.),bs.tint,${colour.toFixed(2)})*${dim.toFixed(2)};}`)
+ {vec2 q=vFlat/${(METRES[layer]*scale).toFixed(4)};bs=surf(q,${LAYERS.indexOf(layer)}.,dFdx(q),dFdy(q),1.-smoothstep(${(reach*.55).toFixed(1)},${reach.toFixed(1)},length(vViewPosition)));${depth<1?`bs.bend.xy*=${depth.toFixed(2)};bs.open=mix(1.,bs.open,${depth.toFixed(2)});`:''}diffuseColor.rgb*=mix(vec3(1.),bs.tint,${colour.toFixed(2)})*${dim.toFixed(2)};}`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+bs.rough*.9,.06,1.);')
       // The frame of the surface comes from how it was laid flat, so relief works on walls, slopes and beams alike.
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- {vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vFlat),t2=dFdy(vFlat);vec3 a=cross(p2,normal),b=cross(normal,p1),T=a*t1.x+b*t2.x,B=a*t1.y+b*t2.y;float k=max(dot(T,T),dot(B,B));if(k>1e-12){k=inversesqrt(k);normal=normalize(T*k*bs.bend.x+B*k*bs.bend.y+normal*bs.bend.z);}}`)
+ if(bs.bend.z<.99999){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vFlat),t2=dFdy(vFlat);vec3 a=cross(p2,normal),b=cross(normal,p1),T=a*t1.x+b*t2.x,B=a*t1.y+b*t2.y;float k=max(dot(T,T),dot(B,B));if(k>1e-12){k=inversesqrt(k);normal=normalize(T*k*bs.bend.x+B*k*bs.bend.y+normal*bs.bend.z);}}`)
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=bs.open;reflectedLight.indirectSpecular*=bs.open;reflectedLight.directDiffuse*=mix(1.,bs.open,.45);')}
     if(rooms)f=f.replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
  {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);roomBounce=texture(uRoomBounce,rp).rgb;
  vec3 lean=(roomSky.yzw*2.-1.);float seen=clamp((roomSky.x+dot(lean,rn))/(.55+.5*rn.y),0.,1.);vec3 inside=irradiance*seen+roomBounce*uBounce;irradiance=mix(irradiance,inside,in3);
  vec3 wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float open=clamp(roomSky.x*1.7,0.,1.);radiance=mix(radiance,radiance*open*open+roomBounce*uBounce*.3183,in3);}`);
     s.fragmentShader=f};
-   c.customProgramCacheKey=()=>'earth-building-'+(use?use.join():'-')+(rooms?'-rooms':'')}
+   c.customProgramCacheKey=()=>'earth-building-'+(use?use.join():'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
   m.material=to;free.push(()=>{m.material=src});
  });
  return()=>free.reverse().forEach(f=>f());
