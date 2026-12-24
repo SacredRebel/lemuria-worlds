@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/L70-07-live`: playing together, L70-07 (Mark's Claude)
+
+- **A bug on `main` this fixes:** a walkable page (a house, the Sanctuary) opened over the land could not be walked. The menu pause froze the page as well as the land, so Enter said "Walking to inside the front door…" for ever. `walksItself` in `app/src/game/world-rest.ts` keeps input for those pages.
+- **Doors are shared.** A door opens and shuts for anyone near it, on every screen. No migration and no new message.
+- **Slow connections:** others stop and jump less, and are drawn a little further behind. How: `docs/design/live.md`, Smooth movement.
+- **Still closed.** `community/live-acceptance.json` stays `accepted: false`. Two people have not played it yet.
+- **Needed from Playground's owner before that session:** `20261222030000_lemuria_live.sql` is on playground-app `main` but not on the hosted project (read 23 December). The order of steps is in `docs/design/live.md`.
+
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 
 - **"Cannot read properties of undefined (reading 'x')" is a fault in the check, not in the game.** A new Detail setting restarts the scene, and for a moment `window.__livingEarth` does not exist. The check read its position in that moment. Reproduced on the live site: six Detail changes, one such gap, no page error, the player never moved. The check now waits for the scene.
