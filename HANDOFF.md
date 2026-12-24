@@ -2,6 +2,18 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/L73-console-look` (no PR opened): a more lifelike Living Earth, and the story joined to it (Mark's Claude → Mark, Paul)
+
+- **What it holds.** `L70-02-render-engine`, `L70-04-real-look`, `L70-05-human-characters` and `L70-06-story`, joined, plus the work below. Review this one instead of those four. `L70-07-live` and `L70-08-spatial` are not in it and will conflict in `LivingEarth.tsx`, `Buildings.tsx`, `LiveProvider.tsx` and `RemotePlayers.tsx`.
+- **Faults fixed, each with a test.** Other players can no longer be drawn enormous (`posed-box.ts`). Film time can no longer run backwards (`film-hook.ts`); the canvas's own stopwatch was a second cause.
+- **Materials.** Scanned plaster, wood, stone, cloth and metal on buildings, with dirt, rain marks and edge wear; glass that mirrors the sky.
+- **Plants.** Mixed meadow (seven kinds, green and dry, flowers) that bends in wind and under feet. The gallery's ball trees are replaced by the land's own trees.
+- **People.** Full-size (2048 px) skin and cloth on High and Ultra. Feet are held where they come down: on the movement course they slide 0.1 cm a metre at most, from 20 to 31 cm. Villagers go where they face, look ahead and walk round each other.
+- **Light.** High now mirrors the real land in the pond (every second frame) and has contact shadows.
+- **Play.** Footsteps by surface, a controller look curve, a rumble on landing. The mission is the story from L70-06.
+- **Not done, not tested.** WebGPU is not used: the picture is WebGL2 only. No real graphics card, phone, headset or physical controller was tried, so 60 and 30 frames a second are not confirmed. The pond view on High draws up to 12.6 million triangles on frames with the mirror (8.0 before): measure there first. Seen from a height, far meadows are smoother than before.
+- **Buildings are still proposals** and labelled so. Nothing here shows the Temple of the White Buffalo.
+
 ## 2026-12-24 — `worlds/L70-04-real-look` (living nature + rendering engine joined, no PR opened): a more realistic land (Mark's Claude → Paul)
 
 - **Paul: this branch replaces the hand-merge we warned about.** It holds all of `worlds/L70-04-living-nature` and `worlds/L70-02-render-engine`, already joined. Review and merge this one instead of the two.

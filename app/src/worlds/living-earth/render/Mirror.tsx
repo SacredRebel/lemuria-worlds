@@ -1,15 +1,17 @@
 // The land mirrored in still water, for High and Ultra: the scene drawn once more from under the surface into a picture the water
 // reads. Only while water is near, and never what lies below it.
-import {useEffect,useMemo} from 'react';
+import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {HalfFloatType,LinearFilter,Matrix4,PerspectiveCamera,Plane,Vector3,Vector4,WebGLRenderTarget,type IUniform,type Object3D} from 'three';
 
 export type Glass={picture:IUniform;at:IUniform<Matrix4>;on:IUniform<number>};
 export const newGlass=():Glass=>({picture:{value:null},at:{value:new Matrix4()},on:{value:0}});
 export function Mirror({glass,level,x,z,reach,scale}:{glass:Glass;level:number;x:number;z:number;reach:number;scale:number}){
- const gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),own=useMemo(()=>({to:new WebGLRenderTarget(4,4,{type:HalfFloatType,minFilter:LinearFilter,magFilter:LinearFilter}),eye:new PerspectiveCamera(),p:new Vector3(),d:new Vector3(),up:new Vector3(),plane:new Plane(),clip:new Vector4(),q:new Vector4(),size:new Vector3()}),[]);
+ const gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),turn=useRef(false),own=useMemo(()=>({to:new WebGLRenderTarget(4,4,{type:HalfFloatType,minFilter:LinearFilter,magFilter:LinearFilter}),eye:new PerspectiveCamera(),p:new Vector3(),d:new Vector3(),up:new Vector3(),plane:new Plane(),clip:new Vector4(),q:new Vector4(),size:new Vector3()}),[]);
  useEffect(()=>()=>{own.to.dispose();glass.on.value=0;glass.picture.value=null},[own,glass]);
  useFrame(({camera:c,size,viewport})=>{
+  // On High every second frame: the picture is laid on the water from where it was taken, so it stays in place between.
+  if(scale<.5&&glass.on.value>0&&(turn.current=!turn.current))return;
   const cam=c as PerspectiveCamera,away=Math.hypot(cam.position.x-x,cam.position.z-z),high=cam.position.y-level;glass.on.value=0;
   if(high<.05||away>reach+220)return;glass.on.value=1-Math.min(1,Math.max(0,(away-reach-120)/100));
   const w=Math.max(4,Math.round(size.width*viewport.dpr*scale)),h=Math.max(4,Math.round(size.height*viewport.dpr*scale));if(own.to.width!==w||own.to.height!==h)own.to.setSize(w,h);
