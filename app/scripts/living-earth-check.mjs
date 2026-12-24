@@ -110,7 +110,7 @@ const parts={
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'garden');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('garden: compost, mulch, water, plant, rest, harvest, share',async()=>{
    await travel(p,'Garden');await offered(p,'station');await press(p,'KeyE');await toast(p,'Day 2');
-   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true}).click();await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
+   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){await card(p);await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true}).click();await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
    const seed=v=>p.getByLabel('Seed').selectOption(v);
    await seed('clover');await bed(1,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Clover planted']]);
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);
@@ -181,7 +181,8 @@ const parts={
   await step('a shared bed tended in one tab grows in the other',async()=>{await travel(b,'Garden');await walk(b,[G.x-1,G.z+6.2],1);await walk(b,[G.x+1,G.z-7.6],.5);await offered(b,'shared');await press(b,'KeyE');await b.waitForTimeout(500);await shot(b,'together-garden');await a.bringToFront();await land(a);await until(a,()=>window.__livingEarth.shared.some(Boolean),null,8000)});
   await step('both tabs stand under one sky',async()=>{
    // Only the tab in front draws, so each is asked as soon as it has drawn again, and the time between the two questions is taken off (a day of the sun lasts SUN seconds).
-   const ask=async p=>{await p.bringToFront();const old=await p.evaluate(()=>window.__earthNature().hour);await until(p,h=>window.__earthNature().hour!==h,old);return p.evaluate(()=>({hour:window.__earthNature().hour,at:Date.now()/1000}))};
+   // The sky glides to the shared hour, so an answer counts once it moves no faster than the sun does.
+   const ask=async p=>{await p.bringToFront();const hour=()=>p.evaluate(()=>window.__earthNature().hour);let last=await hour();for(let i=0;i<60;i++){await p.waitForTimeout(1500);const h=await hour(),d=((h-last)%24+36)%24-12;if(h!==last&&Math.abs(d)<.07)return{hour:h,at:Date.now()/1000};last=h}throw Error('the sky never came to rest')};
    const x=await ask(a),y=await ask(b),passed=(y.at-x.at)/SUN*24;assert.ok(Math.abs(((x.hour+passed-y.hour)%24+36)%24-12)<.5,`hours ${x.hour} and ${y.hour}, ${passed.toFixed(2)} hours apart`)});
   await c.close();
  },
