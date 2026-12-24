@@ -1,12 +1,12 @@
 name: lab
 on: {push: {branches: ['duet/G5-lab']}}
-concurrency: {group: g5-lab, cancel-in-progress: true}
+concurrency: {group: g5-lab-2, cancel-in-progress: true}
 permissions: {contents: read}
 jobs:
   draw:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    strategy: {fail-fast: false, matrix: {run: ['node scripts/start-game-check.mjs','npm run check:xr','npm run build -- --outDir dist-phone && node scripts/phone-input-check.mjs']}}
+    strategy: {fail-fast: false, matrix: {run: ['node scripts/lab-village.mjs']}}
     env: {VITE_PLAYGROUND_ORIGIN: "${{ contains(matrix.run,'phone') && 'https://playground.example' || '' }}"}
     defaults: {run: {working-directory: app}}
     steps:
