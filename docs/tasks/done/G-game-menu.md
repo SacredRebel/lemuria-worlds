@@ -31,3 +31,16 @@ Old addresses open the right part of the menu (`OPENS` in `GameShell.tsx`). `?me
 - Controller: Start opens the menu, View the circle, X is the hand in Living Earth, RB everywhere else.
 - Talks and lessons of Mark's story keep their words and their sheet over the land, in the menu's look.
 - AR and VR keep a small sheet of their own, because the headset draws into it.
+
+## How fast it draws
+
+Measured on the same machine in the same visit, old pages against the new menu (test machine without a graphics card, so only the comparison counts, not the numbers themselves).
+
+| | Old page | New menu | The same with the menu taken off |
+|---|---|---|---|
+| A house, computer | 7.2 pictures a second (870 × 610 points) | 4.1 (1440 × 900) | 4.1 |
+| A house at about the old size | | 7.4 (1152 × 612) | |
+| A house, phone | 13.5 | 11.2 | 11.2 |
+| Living Earth, computer | 3.2 | 3.8 | 5.0 |
+
+In a house the menu itself costs nothing that shows; in the Living Earth the numbers swing too much from one look to the next to tell. The houses, the masterworks and the sanctuary were slower only because they now fill the whole screen. So they do what the Living Earth already did (`shared/spatial/screen-pixels.tsx`): a computer that keeps up draws every pixel; one that falls behind draws fewer, in small steps, down to 0.6 a side, which is below the old window's size. The ring of the small map now turns as one finished picture.
