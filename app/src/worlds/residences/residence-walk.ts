@@ -6,6 +6,7 @@
 // down (with hysteresis), so there is never a teleport. Pure functions: no React, no three.js.
 // The data comes from each residence GLB's `interaction` node (scripts/assets/residence-family-generator.mjs).
 import {canWalk, PLAYER_RADIUS, type Collider, type Point, type SanctuaryManifest} from '../sanctuary/sanctuary';
+import {guideMesh, meshRoute, meshWalk, stepMesh, type MeshWalk} from './mesh-walk';
 import {clearLine, planPath, restingLocomotion, stepLocomotion, type Locomotion, type MoveInput} from '../sanctuary/sanctuary-locomotion';
 
 export type Vec3 = [number, number, number];
@@ -20,11 +21,13 @@ export type ResidenceInteraction = {
   doors: ResidenceDoor[]; colliders: Box[]; obstacles: Box[]; levels: ResidenceLevel[];
   stairs: ResidenceStair[]; rooms: ResidenceRoom[]; raised: (Rect & {y: number})[]; site: Rect;
   /** Walls at every angle: the body is round (sanctuary.ts). */ round?: boolean;
+  /** The house walks on its own mesh, a hidden node of this name in the model (mesh-walk.ts). */ walk?: string;
+  /** Door leaves in the model: a node on its hinge, and how far it swings when somebody comes; 0 stands open as drawn. */ leaves?: {node: string; swing: number}[];
 };
 /** `floors` are walked; `routeFloors` are the same floors with every collider 3 cm larger, so planned
  * routes never graze what the body actually touches (grid points can otherwise sit exactly tangent). */
-export type ResidenceWorld = {ix: ResidenceInteraction; floors: SanctuaryManifest[]; routeFloors: SanctuaryManifest[]};
-export type WalkState = {level: number; loco: Locomotion};
+export type ResidenceWorld = {ix: ResidenceInteraction; floors: SanctuaryManifest[]; routeFloors: SanctuaryManifest[]; /** A house with a walk mesh of its own: its feet follow that instead of the floors (mesh-walk.ts). */ mesh?: MeshWalk};
+export type WalkState = {level: number; loco: Locomotion; /** Height of the feet, kept where a walk mesh gives it. */ y?: number};
 export type Place = {level: number; p: Point};
 
 /** The body: it steps over 0.25 m, stands 1.9 m tall and needs 2.0 m of headroom on a stair. */
@@ -91,7 +94,8 @@ function inflate(m: SanctuaryManifest): SanctuaryManifest {
   return {...m, bounds: {minX: b.minX + MARGIN, maxX: b.maxX - MARGIN, minZ: b.minZ + MARGIN, maxZ: b.maxZ - MARGIN},
     colliders: m.colliders.map((c) => c.kind === 'box' ? {...c, w: c.w + 2 * MARGIN, d: c.d + 2 * MARGIN} : {...c, r: c.r + MARGIN})};
 }
-export function residenceWorld(ix: ResidenceInteraction): ResidenceWorld {
+export function residenceWorld(ix: ResidenceInteraction, /** Corners of the walk mesh, nine numbers a triangle. */ mesh?: Float32Array | null): ResidenceWorld {
+  if (ix.walk && mesh) { const m = meshWalk(ix, mesh); return {ix, floors: ix.levels.map(() => m.free), routeFloors: ix.levels.map(() => m.free), mesh: m}; }
   const floors = ix.levels.map((l) => floorManifest(ix, l.index));
   return {ix, floors, routeFloors: floors.map(inflate)};
 }
@@ -128,6 +132,7 @@ export const restingWalk = (place: Place): WalkState => ({level: place.level, lo
 
 /** Advances by dt seconds, in short slices so a floor change is never skipped by a slow frame. */
 export function stepResidence(w: ResidenceWorld, s: WalkState, input: MoveInput, dt: number): WalkState {
+  if (w.mesh) return stepMesh(w.mesh, s, input, dt);
   let left = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 2.5) : 0, state = s;
   if (left === 0) return {level: s.level, loco: stepLocomotion(w.floors[s.level], s.loco, input, 0)};
   while (left > 1e-9) {
@@ -148,7 +153,8 @@ const plan = (m: SanctuaryManifest, a: Point, b: Point) => { const usual = planP
 /** Routes keep a few centimetres more from walls than the body must, so a body that coasts to a stop against a sofa can
  * rest where no route may begin. Then the way starts with a step back to the nearest clear spot in a straight line.
  * Routes that can begin where the walker stands are unchanged. `least`: how far the step must be, for a walker who is stuck. */
-export function planRoute(w: ResidenceWorld, from: Place, to: Place, least = 0): Leg[] | null {
+export function planRoute(w: ResidenceWorld, from: Place & {y?: number}, to: Place, least = 0): Leg[] | null {
+  if (w.mesh) return meshRoute(w.mesh, {...restingWalk(from), y: from.y}, to);
   const direct = least ? null : routeFrom(w, from, to); if (direct) return direct;
   const tried: Point[] = []; // spots already refused: another one right beside them is in the same pocket
   for (let r = Math.max(0.05, least); r <= 1.2 && tried.length < 8; r += 0.05) for (let k = 0; k < 16 && tried.length < 8; k++) {
@@ -241,6 +247,7 @@ export function steerRoute(w: ResidenceWorld, state: WalkState, legs: Leg[]): {i
  * replans from where it stands (`goal`), so a graze never strands it. */
 export type Guide = {legs: Leg[]; goal: Place; stall: number; last: Point};
 export function stepGuided(w: ResidenceWorld, state: WalkState, guide: Guide, run: boolean, dt: number): {state: WalkState; guide: Guide} {
+  if (w.mesh) return guideMesh(w.mesh, state, guide, run, dt);
   let left = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 2.5) : 0, s = state, g = guide;
   while (left > 1e-9 && g.legs.length) {
     const t = Math.min(left, 1 / 30), r = steerRoute(w, s, g.legs);
@@ -255,7 +262,7 @@ export function stepGuided(w: ResidenceWorld, state: WalkState, guide: Guide, ru
   return {state: s, guide: g};
 }
 export const startGuide = (w: ResidenceWorld, state: WalkState, goal: Place): Guide | null => {
-  const legs = planRoute(w, {level: state.level, p: state.loco.position}, goal);
+  const legs = planRoute(w, {level: state.level, p: state.loco.position, y: state.y}, goal);
   return legs ? {legs, goal, stall: 0, last: state.loco.position} : null;
 };
 
@@ -269,7 +276,7 @@ export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: 
     const r = stepGuided(w, state, guide, !!opts.run, dt);
     state = r.state; guide = r.guide;
     const p = state.loco.position;
-    trace.push({level: state.level, x: p.x, y: heightAt(w.ix, state.level, p), z: p.z});
+    trace.push({level: state.level, x: p.x, y: state.y ?? heightAt(w.ix, state.level, p), z: p.z});
   }
   const p = state.loco.position;
   return {state, trace, planned: true, arrived: state.level === to.level && Math.hypot(p.x - to.p.x, p.z - to.p.z) < 0.6};

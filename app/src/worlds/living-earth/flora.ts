@@ -4,6 +4,7 @@
 import {BufferAttribute,BufferGeometry,Color,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RGBAFormat,SRGBColorSpace,Vector3,MeshDepthMaterial,RGBADepthPacking} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
+import {thinned} from './render/groves';
 import {hash} from './scatter';
 import {BARK,growTree,leafPixels,LEAVES,type Kind} from './tree';
 
@@ -53,18 +54,27 @@ function cards(lobes:number[][],count:number,size:number,low:string,high:string,
  const g=new BufferGeometry();for(const[name,v,k]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],['leaf',leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));return g;
 }
 /** The shaded inside of a crown, so gaps between leaves look into leaves and not at sky. */
-const core=(o:number[],low:string,high:string,k=.74)=>{const g=new IcosahedronGeometry(o[3]*k,1);g.scale(1,o[4],1);g.translate(o[0],o[1],o[2]);return part(g,low,high)};
+const core=(o:number[],low:string,high:string,k=.74,fine=1)=>{const g=new IcosahedronGeometry(o[3]*k,fine);g.scale(1,o[4],1);g.translate(o[0],o[1],o[2]);return part(g,low,high)};
 export type FloraKind='oak'|'sycamore'|'shrub'|'sage'|'rock';
+/** The same plants for further off: a third of the shapes to draw, the same outline. Trees keep their own limbs, so nothing changes shape on the way. */
+export type Steps={/** Nearest first; each is a list of individuals, in the same order. */oak:BufferGeometry[][];sycamore:BufferGeometry[][];shrub:BufferGeometry[][];sage:BufferGeometry[][];rock:BufferGeometry[][];/** What stands in for a tree in the shadow pictures: middle distance, and the whole valley. */shade:{oak:BufferGeometry[];sycamore:BufferGeometry[]};blob:BufferGeometry};
 /** How many different individuals of each tree there are; every place always gets the same one. */
 export const TREES=4;
+const JOIN=(l:BufferGeometry[])=>{const g=mergeGeometries(l.map(q=>{for(const k of Object.keys(q.attributes))if(!['position','normal','uv','color','leaf'].includes(k))q.deleteAttribute(k);return q}))!;g.computeBoundingSphere();return g};
+const B=[[0,.36,0,.36,.8],[.33,.27,.14,.27,.8],[-.29,.26,-.17,.27,.8]],G=[[0,.24,0,.34,.62],[.28,.18,.12,.24,.6],[-.24,.18,.12,.24,.6]];
+const grown=(kind:Kind,many:number,rich:boolean)=>Array.from({length:many},(_,i)=>{const t=growTree(kind,i+1,rich),g=new BufferGeometry();for(const[name,v,k]of[['position',t.position,3],['normal',t.normal,3],['uv',t.uv,2],['color',t.color,3],['leaf',t.leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));g.computeBoundingSphere();return g});
 export function flora(rich:boolean):Record<FloraKind,BufferGeometry[]>{
- const m=(l:BufferGeometry[])=>{const g=mergeGeometries(l.map(q=>{for(const k of Object.keys(q.attributes))if(!['position','normal','uv','color','leaf'].includes(k))q.deleteAttribute(k);return q}))!;g.computeBoundingSphere();return g},n=(v:number)=>Math.round(v*(rich?1:.6)),big=rich?1:1.28;
- const B=[[0,.36,0,.36,.8],[.33,.27,.14,.27,.8],[-.29,.26,-.17,.27,.8]],G=[[0,.24,0,.34,.62],[.28,.18,.12,.24,.6],[-.24,.18,.12,.24,.6]];
- const grown=(kind:Kind)=>Array.from({length:rich?TREES:2},(_,i)=>{const t=growTree(kind,i+1,rich),g=new BufferGeometry();for(const[name,v,k]of[['position',t.position,3],['normal',t.normal,3],['uv',t.uv,2],['color',t.color,3],['leaf',t.leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));g.computeBoundingSphere();return g});
- const shrub=m([...B.map(o=>core(o,'#232d1b','#46552f',.8)),cards(B,n(54),.17*big,'#46552d','#8d9a58',3)]);
- const sage=m([...G.map(o=>core(o,'#3d4636','#74806a',.82)),cards(G,n(40),.14*big,'#6b7660','#b3bda0',4)]);
+ const n=(v:number)=>Math.round(v*(rich?1:.6)),big=rich?1:1.28;
+ const shrub=JOIN([...B.map(o=>core(o,'#232d1b','#46552f',.8)),cards(B,n(54),.17*big,'#46552d','#8d9a58',3)]);
+ const sage=JOIN([...G.map(o=>core(o,'#3d4636','#74806a',.82)),cards(G,n(40),.14*big,'#6b7660','#b3bda0',4)]);
  const stone=new DodecahedronGeometry(.8,1);{const p=stone.getAttribute('position');for(let i=0;i<p.count;i++){const k=.84+.3*hash(Math.round(p.getX(i)*30),Math.round(p.getY(i)*30)*7+Math.round(p.getZ(i)*30),9);p.setXYZ(i,p.getX(i)*k*1.2,p.getY(i)*k*.72,p.getZ(i)*k)}stone.computeVertexNormals()}
- return{oak:grown('oak'),sycamore:grown('sycamore'),shrub:[shrub],sage:[sage],rock:[m([part(stone,'#716b5e','#b3ab98')])]};
+ return{oak:grown('oak',rich?TREES:2,rich),sycamore:grown('sycamore',rich?TREES:2,rich),shrub:[shrub],sage:[sage],rock:[JOIN([part(stone,'#716b5e','#b3ab98')])]};
+}
+export function floraSteps(rich:boolean):Steps{
+ const near=flora(rich),many=rich?TREES:2,tree=(k:Kind)=>{const plain=rich?grown(k,many,false):near[k],far=plain.map(g=>thinned(g,3,1.62,.022));return rich?[near[k],plain,far]:[near[k],far]},oak=tree('oak'),sycamore=tree('sycamore');
+ const shrub=JOIN([...B.map(o=>core(o,'#232d1b','#46552f',.86,0)),cards(B,20,.25,'#46552d','#8d9a58',3)]),sage=JOIN([...G.map(o=>core(o,'#3d4636','#74806a',.88,0)),cards(G,16,.2,'#6b7660','#b3bda0',4)]);
+ const blob=new IcosahedronGeometry(.55,0);blob.scale(1,.72,1);blob.translate(0,.68,0);
+ return{oak,sycamore,shrub:[near.shrub,[shrub]],sage:[near.sage,[sage]],rock:[near.rock],shade:{oak:oak[oak.length-1].map(g=>thinned(g,1,1,.03)),sycamore:sycamore[sycamore.length-1].map(g=>thinned(g,1,1,.03))},blob};
 }
 
 const SWAY=`#ifdef USE_INSTANCING
