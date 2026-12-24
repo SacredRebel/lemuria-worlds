@@ -41,5 +41,5 @@ describe('drawing less',()=>{
 });
 describe('profiles',()=>{
  it('keep phones and headsets on the plain picture and only cinematic beyond ultra',()=>{for(const id of['mobile','xr'] as const){const p=PROFILES[id];expect(p.physical||p.maps||p.shadows.length||p.mirror||p.clouds).toBeFalsy()}for(const id of['desktop','ultra','cinematic'] as const)expect(PROFILES[id].shadows).toHaveLength(3);expect(PROFILES.xr.floor).toBe(1);expect(PROFILES.ultra.dpr).toBeGreaterThan(PROFILES.desktop.dpr)});
- it('shares one sun between three shadow pictures only where there are exactly three',()=>{installCascades(8);const once=ShaderChunk.lights_fragment_begin;installCascades(14);expect(ShaderChunk.lights_fragment_begin).toBe(once);expect(once).toContain('NUM_DIR_LIGHT_SHADOWS == 3');expect(once).toContain('#pragma unroll_loop_start');expect(ShaderChunk.shadowmap_pars_fragment).toContain('i < 8;')});
+ it('shares one sun between three shadow pictures only where there are exactly three',()=>{installCascades(8);const once=ShaderChunk.lights_fragment_begin;installCascades(14);expect(ShaderChunk.lights_fragment_begin).toBe(once);expect(once).toContain('NUM_DIR_LIGHT_SHADOWS == 3');expect(once).toContain('#pragma unroll_loop_start');expect(ShaderChunk.shadowmap_pars_fragment).toContain('turn, 1., 8 ), ka')});
 });
