@@ -2,7 +2,7 @@
 // plant shapes in flora.ts; season, wind and wetness arrive as uniforms from air.ts.
 import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {BufferAttribute,BufferGeometry,type Camera,Color,DoubleSide,Euler,type Group,InstancedMesh,Matrix4,type MeshDepthMaterial,type WebGLRenderTarget,type Texture,MeshLambertMaterial,Quaternion,Vector3} from 'three';
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,Euler,type Group,InstancedMesh,Matrix4,type MeshDepthMaterial,type WebGLRenderTarget,type Texture,MeshLambertMaterial,Quaternion,Vector3} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
 import {CROWNS,crownMaterial,crownShade,crownTexture,flora,leafTexture,plantMaterial,sprayTexture,type FloraKind} from './flora';
@@ -13,7 +13,8 @@ import {crowns} from './nature/crowns';
 import {Floor} from './nature/LandFloor';
 import {FLOOR_MOST,FLOOR_REACH} from './nature/floor';
 import {createGovernor} from './nature/budget';
-import {onBed} from './nature/plots';
+import {Meadow,type MeadowDetail} from './nature/Meadow';
+import {replanted} from './nature/replant';
 import {isTree,PLANTS,SPECIES_OF,TREE_KINDS} from './nature/species';
 import {groundSurface} from './render/ground';
 import {stoneSurface,useLibrary} from './render/library';
@@ -45,6 +46,8 @@ vec3 season(float damp){float g=clamp(uGreen*1.1+(damp-.45)*.42*(.35+uGreen),0.,
 // Real grass is duller than paint: it reflects about a tenth of the light and is never pure green.
 vec3 grassAt(float damp){vec3 c=season(damp);float l=dot(c,vec3(.25,.6,.15));return mix(vec3(l)*vec3(1.04,1.,.8),c,.78)*${lit.toFixed(2)};}
 `;
+/** Kept as two texts, so the meadow is not rebuilt when the land is drawn again. */
+const SEASON={real:grassText(.62),plain:grassText(.9)};
 const season=(air:Air)=>({uGreen:air.green,uBloom:air.bloom,uWet:air.wet});
 /** Adds close-up grain to the ground, so it stays crisp underfoot without any texture file. */
 function groundMaterial(air:Air){
@@ -114,12 +117,20 @@ function Woods({ground,channels,where,near,tiles,material,shade,detail}:{shade:M
   // Far away one tree stands for its neighbours, so the count stays small and the line of the woods stays whole.
   if(todo)known.current.set(todo,plantsIn(ground,channels,todo,detail.density*.62).filter(q=>isTree(q.kind)));
   clock.current+=dt;if(clock.current<.4)return;clock.current=0;
-  const sign=keys.length+'|'+[...near.current].join()+'|'+known.current.size+'|'+tiles.current.size+'|'+keys[0];if(sign===last.current)return;last.current=sign;
+  const sign=keys.length+'|'+[...near.current].join()+'|'+known.current.size+'|'+tiles.current.size+'|'+keys[0]+'|'+replanted.version+[...replanted.sets.values()].map(v=>Math.hypot(v.x-p.x,v.z-p.z)>detail.plants*.45+45?'f':'n').join('');if(sign===last.current)return;last.current=sign;
   if(known.current.size>260){const keep=new Set(keys);for(const k of known.current.keys())if(!keep.has(k))known.current.delete(k)}
   wood.begin();for(const k of keys){if(near.current.has(k))continue;const far=tiles.current.has(k)?1:1.22;for(const q of tiles.current.get(k)?.plants??known.current.get(k)??[])if(isTree(q.kind)&&!wood.add(q,far))break}
+  for(const v of replanted.sets.values())if(Math.hypot(v.x-p.x,v.z-p.z)>detail.plants*.45+45)for(const q of v.plants)if(isTree(q.kind)&&!wood.add(q,1))break;
   wood.end();
  });
  return<primitive object={wood.mesh}/>;
+}
+
+/** The living plants that stand in for the simple ones of a model (nature/replant.ts), whole when near. */
+function Replanted({where,parts,material,shadow,reach}:{where:()=>{x:number;z:number};parts:Parts;material:Record<FloraKind,MeshLambertMaterial>;shadow:boolean;reach:number}){
+ const[near,setNear]=useState<{id:string;plants:Plant[];origin:{x:number;z:number}}[]>([]),sign=useRef(''),wait=useRef(0);
+ useFrame((_,dt)=>{wait.current-=dt;if(wait.current>0)return;wait.current=.3;const p=where(),l=[...replanted.sets].filter(([,v])=>v.plants.length&&Math.hypot(v.x-p.x,v.z-p.z)<=reach+45),s=replanted.version+l.map(([id])=>id).join();if(s===sign.current)return;sign.current=s;setNear(was=>l.map(([id,v])=>was.find(w=>w.plants===v.plants)??{id,plants:v.plants,origin:{x:v.x,z:v.z}}))});
+ return<>{near.map(n=><Plants key={n.id} plants={n.plants} origin={n.origin} parts={parts} material={material} shadow={shadow}/>)}</>;
 }
 
 /** How much of nature's budget is in use. Off while a film is shot, so every frame of it is the same picture. */
@@ -151,8 +162,8 @@ function Brush({budget,ground,channels,where,material,parts,leaf,detail}:{budget
 const topOf=(g:BufferGeometry)=>{if(g.userData.top===undefined){g.computeBoundingBox();g.userData.top=g.boundingBox!.max.y-g.boundingSphere!.center.y}return g.userData.top as number};
 type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:Plant[];origin:{x:number;z:number}};
 /** `near`: detailed ground; `plants`: full plants; `reach` and `woods`: how far and how many distant crowns. */
-export type Detail={near:number;plants:number;density:number;grass:number;/** Metres between tufts. */tuft?:number;flowers:number;reach:number;woods:number;/** Brush: whole plants of one kind and shape, out to `bushReach`; then outlines, out to `brush`. */bushes:number;bushReach:number;brush:number;outlines:number;shadows:boolean};
-export const RICH:Detail={near:620,plants:190,density:1,grass:8500,flowers:1500,reach:2300,woods:14000,bushes:420,bushReach:52,brush:900,outlines:20000,shadows:true},ULTRA:Detail={near:620,plants:230,density:1,grass:26000,flowers:2600,tuft:.34,reach:3000,woods:18000,bushes:900,bushReach:80,brush:1200,outlines:30000,shadows:true},LIGHT:Detail={near:230,plants:70,density:.55,grass:1700,flowers:320,reach:900,woods:2600,bushes:60,bushReach:24,brush:380,outlines:3600,shadows:false};
+export type Detail={near:number;plants:number;density:number;meadow:MeadowDetail;reach:number;woods:number;/** Brush: whole plants of one kind and shape, out to `bushReach`; then outlines, out to `brush`. */bushes:number;bushReach:number;brush:number;outlines:number;shadows:boolean};
+export const RICH:Detail={near:620,plants:190,density:1,meadow:{reach:17,far:62,flowers:26,thin:1,fine:true},reach:2300,woods:14000,bushes:420,bushReach:52,brush:900,outlines:20000,shadows:true},ULTRA:Detail={near:620,plants:230,density:1,meadow:{reach:27,far:95,flowers:40,thin:.92,fine:true},reach:3000,woods:18000,bushes:900,bushReach:80,brush:1200,outlines:30000,shadows:true},LIGHT:Detail={near:230,plants:70,density:.55,meadow:{reach:12,far:34,flowers:16,thin:1,fine:false},reach:900,woods:2600,bushes:60,bushReach:24,brush:380,outlines:3600,shadows:false};
 
 /** `maps`: pixels a side of the material library; 0 keeps the plain painted ground of Low. */
 export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=0}:{maps?:number;ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;air:Air}){
@@ -207,51 +218,8 @@ export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=
   </group>)}
   <Woods ground={ground} channels={channels} where={where} near={full} tiles={kept} material={outline} shade={shade} detail={detail}/>
   <Brush budget={budget} ground={ground} channels={channels} where={where} material={outline} parts={parts} leaf={leaf} detail={detail}/>
+  <Replanted where={where} parts={parts} material={leaf} shadow={detail.shadows} reach={detail.plants*.45}/>
   <Floor ground={ground} channels={channels} where={where} plants={around} air={air} lib={lib} most={FLOOR_MOST[size]} reach={FLOOR_REACH[size]}/>
-  <Grass ground={ground} channels={channels} where={where} cell={detail.tuft??(cards?.42:.56)} count={cards&&!detail.tuft?detail.grass*1.5:detail.grass} card={cards?.grass??null} flowers={detail.flowers} air={air} real={maps>0}/>
+  <Meadow ground={ground} channels={channels} where={where} detail={detail.meadow} air={air} season={SEASON[maps>0?'real':'plain']} lit={maps>0?.62:.9} budget={budget}/>
  </group>;
-}
-
-const BLADE=(()=>{const g=new BufferGeometry(),p:number[]=[],c:number[]=[];for(let i=0;i<9;i++){const a=i*2.4,o=.05+.02*i,x=Math.cos(a)*o,z=Math.sin(a)*o,w=.013,h=.15+.17*hash(i,3),lx=Math.cos(a)*.1,lz=Math.sin(a)*.1;p.push(x-w*Math.sin(a),0,z+w*Math.cos(a),x+w*Math.sin(a),0,z-w*Math.cos(a),x+lx,h,z+lz);c.push(.82,.82,.8,.82,.82,.8,1.5,1.45,1.3)}g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new BufferAttribute(new Float32Array(c),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
-/** Three upright cards that cross, for a picture of real blades. */
-const TUFT=(()=>{const g=new BufferGeometry(),p:number[]=[],u:number[]=[];for(let i=0;i<3;i++){const a=i*1.047+.3,c=Math.cos(a)*.34,s=Math.sin(a)*.34,o=(i-1)*.07,x=-Math.sin(a)*o,z=Math.cos(a)*o,q=[[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]];for(const[k,h]of q){p.push(x+c*k,h*.4-.012,z+s*k);u.push(k*.5+.5,h)}}g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('uv',new BufferAttribute(new Float32Array(u),2));g.setAttribute('color',new BufferAttribute(new Float32Array(p.length).fill(1),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
-/** Five small heads on stems. Alpha-free: a head is two crossed triangles pairs, which reads as petals at this size. */
-const BLOSSOM=(()=>{const g=new BufferGeometry(),p:number[]=[],c:number[]=[];for(let i=0;i<5;i++){const a=i*2.4,o=.05+.06*i,x=Math.cos(a)*o,z=Math.sin(a)*o,h=.2+.12*hash(i,5),r=.034;p.push(x-.004,0,z,x+.004,0,z,x,h,z);c.push(-1,-1,-1,-1,-1,-1,-1,-1,-1);
- for(const t of[0,1.05,2.1]){const u=Math.cos(t)*r,v=Math.sin(t)*r;p.push(x-u,h+.012,z-v,x+u*.3,h-.012,z+v*.3-.01,x+u,h+.02,z+v);c.push(1,1,1,.7,.7,.7,1.15,1.15,1.15)}}
- g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new BufferAttribute(new Float32Array(c),3));const n=new Float32Array(p.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new BufferAttribute(n,3));return g})();
-/** Tufts read their colour from the same season function as the ground; in each instance colour, red is tone and green is dampness. */
-function tuftMaterial(air:Air,flowers:boolean,real:boolean,card:Texture|null=null){
- const m=new MeshLambertMaterial({vertexColors:true,side:DoubleSide,...(card?{map:card,alphaTest:.38}:{})});
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,season(air),{uTime:air.time,uWind:air.wind});
-  s.vertexShader='uniform float uTime,uWind;varying vec3 vInst;\n'+grassText(real?.62:.9)+s.vertexShader.replace('#include <color_vertex>',flowers?'vColor=color.r<0.?grassAt(.8):instanceColor*color;':'vColor=grassAt(instanceColor.g)*instanceColor.r*color;').replace('#include <begin_vertex>',`#include <begin_vertex>
-vec2 seat=instanceMatrix[3].xz;float gust=.5+.5*sin(uTime*.7+seat.x*.09+seat.y*.06);
-`+(flowers?'float t=fract(seat.x*7.31+seat.y*3.17);transformed*=smoothstep(t*.9,t*.9+.12,uBloom);\n':'')+`float bend=position.y*uWind*(.35+gust);transformed.x+=bend*(.35+.35*sin(uTime*2.6+seat.x*1.7));transformed.z+=bend*.22*sin(uTime*2.1+seat.y*1.9);`);
-  s.fragmentShader='uniform float uWet;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.-.2*uWet;'+(card?'diffuseColor.rgb*=2.9;':'')).replace('#include <map_fragment>','#include <map_fragment>\n'+(card?'{vec2 px=vMapUv*vec2(textureSize(map,0));diffuseColor.a*=1.+max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))))*.3;}':'')).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
- m.customProgramCacheKey=()=>'earth-tuft-'+flowers+real+Boolean(card);return m;
-}
-const POPPY=[new Color('#ff8a1c'),new Color('#ffa52e'),new Color('#f7d23c')],LUPINE=[new Color('#6a5ec8'),new Color('#8a78d8'),new Color('#d98fbc')];
-/** Where grass is worth growing: around the player, or before the lens when that is elsewhere (a film shot, the flyover). */
-const ahead=(where:()=>{x:number;z:number},c:Camera)=>{const p=where();if(Math.hypot(p.x-c.position.x,p.z-c.position.z)<9)return p;const d=c.getWorldDirection(new Vector3());d.y=0;d.normalize();return{x:c.position.x+d.x*14,z:c.position.z+d.z*14}};
-/** Grass and wildflowers close to the player, always the same ones in the same places. */
-/** Taller tufts farther out carry the meadow on past the fine grass, so the ground never looks mown. */
-const FAR_CELL=1.15;
-function Grass({ground,channels,where,cell,count,flowers,air,real,card}:{/** Scanned blades; null draws plain ones. */card:Texture|null;cell:number;ground:Ground;channels:Channels;where:()=>{x:number;z:number};count:number;flowers:number;air:Air;real:boolean}){
- const[blades,heads,tall]=useMemo(()=>([[card?TUFT:BLADE,count,false],[BLOSSOM,flowers,true],[TUFT,card?Math.round(count*.75):0,false]] as const).map(([g,n,f])=>{const m=new InstancedMesh(g,tuftMaterial(air,f,real,f?null:card),n);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.setColorAt(0,new Color());return m}),[air,count,flowers,real,card]);
- const at=useRef({x:1e9,z:1e9,n:0});useEffect(()=>{at.current.n=-1;return()=>{for(const m of[blades,heads,tall]){m.dispose();(m.material as MeshLambertMaterial).dispose()}}},[blades,heads,tall]);
- useFrame(({camera})=>{
-  heads.visible=air.bloom.value>.01;
-  const p=ahead(where,camera);if((Math.hypot(p.x-at.current.x,p.z-at.current.z)<4&&at.current.n===ground.loaded)||!ground.ready(p.x,p.z))return;at.current={x:p.x,z:p.z,n:ground.loaded};
-  const m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),open=(x:number,z:number)=>!ground.pads.some(o=>!o.green&&padWeight(o,x,z)>.35)&&!onBed(ground.world,x,z)&&channels.near(x,z)>=1.6&&toShore(ground,x,z,2)>=1.4;
-  const fill=(mesh:InstancedMesh,cell:number,most:number,want:(i:number,j:number,x:number,z:number)=>number,paint:(i:number,j:number,x:number,z:number)=>void,inner=0)=>{
-   const r=Math.sqrt(most*cell*cell/Math.PI)*1.12,a=Math.round(p.x/cell),b=Math.round(p.z/cell),k=Math.ceil(r/cell);let n=0;
-   for(let i=a-k;i<=a+k;i++)for(let j=b-k;j<=b+k;j++){if(n>=most)break;const x=(i+hash(i,j,1))*cell,z=(j+hash(i,j,2))*cell,d=Math.hypot(x-p.x,z-p.z);if(d>r)continue;const size=want(i,j,x,z);if(!size||!open(x,z))continue;
-    // Tufts shrink into the ground toward the rim, so there is no edge to see.
-    const k2=size*Math.min(1,(r-d)/(r*.45)+.08)*(inner&&d<inner?Math.max(.02,(d/inner-.55)/.45):1);e.set(0,hash(i,j,5)*6.28,0);q.setFromEuler(e);m.compose(v.set(x,ground.height(x,z)-.02,z),q,s.set(k2*1.15,k2,k2*1.15));mesh.setMatrixAt(n,m);paint(i,j,x,z);mesh.setColorAt(n,c);n++}
-   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true};
-  const tone=(i:number,j:number,x:number,z:number)=>c.setRGB(.84+hash(i,j,6)*.32,Math.min(1,Math.max(card?-1:0,patch(x,z,120,1)*1.5-.35-(card?.55*hash(i,j,7)**3+.2*patch(x,z,5,9):0))),0);
-  if(card)fill(tall,FAR_CELL,tall.instanceMatrix.count,(i,j,x,z)=>hash(i,j,23)>.5+patch(x,z,18,8)*.6?0:1.5+hash(i,j,24)*1.5,tone,Math.sqrt(count*cell*cell/Math.PI)*.9);
-  fill(blades,cell,count,(i,j,x,z)=>hash(i,j,3)>(card?.62:.42)+patch(x,z,18,8)*.6?0:.75+hash(i,j,4)*.95,(i,j,x,z)=>c.setRGB(.84+hash(i,j,6)*.32,Math.min(1,Math.max(0,patch(x,z,120,1)*1.5-.35)),0));
-  fill(heads,.5,flowers,(i,j,x,z)=>hash(i,j,13)>Math.abs(flowerPatch(x,z))*.85+.012?0:.8+hash(i,j,14)*.6,(i,j,x,z)=>{const f=flowerPatch(x,z),l=f===0?(hash(i,j,16)>.5?POPPY:LUPINE):f>0?POPPY:LUPINE;c.copy(l[hash(i,j,15)<.72?0:hash(i,j,17)<.6?1:2])});
- });
- return<><primitive object={blades}/><primitive object={heads}/>{card&&<primitive object={tall}/>}</>;
 }
