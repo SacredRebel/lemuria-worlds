@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {BAR,CARDS,MENUS,PLACES,menuOf,placeFor,tabOf} from '../src/game/dashboard/places';
+import {BAR,CARDS,FORWARD,MENUS,PLACES,menuOf,placeFor,tabOf} from '../src/game/dashboard/places';
 import {mapAddress} from '../src/game/dashboard/MapPanel';
 import {characterEntryCard,characterEntryHash,type CharacterCard} from '../src/plugs/character-entry';
 
@@ -17,16 +17,16 @@ describe('one game screen',()=>{
   expect(placeFor('/worlds/residences/r01')?.id).toBe('residences');
   expect(placeFor('/missions/abc')?.id).toBe('playground');
  });
- it('has the six agreed bar items, Home first, and Land, Worlds and Buildings on the map',()=>{
+ it('has the six agreed bar items, Home first, and Land, Worlds and Places on the map',()=>{
   expect(BAR.map(m=>m.label)).toEqual(['Map','Missions','Community','Learn','Build']);
-  expect(BAR[0].tabs.map(t=>t.label)).toEqual(['Land','Worlds','Buildings']);
+  expect(BAR[0].tabs.map(t=>t.label)).toEqual(['Land','Worlds','Places']);
  });
  it('lands every address in the agreed menu and tab',()=>{
   const at=(path:string)=>{const id=placeFor(path)!.id;return menuOf(id)!.label+' > '+tabOf(id)!.label};
   const agreed:Record<string,string[]>={
    'Map > Land':['/portal/map','/portal/land','/worlds/black-mountain'],
    'Map > Worlds':['/worlds','/worlds/living-earth','/worlds/skysea','/sanctuary','/worlds/future-earth','/portal/worlds','/portal/world'],
-   'Map > Buildings':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
+   'Map > Places':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
    'Missions > Missions':['/portal/missions'],'Learn > Academy':['/portal/academy'],'Learn > Activities':['/activities'],'Build > Builder':['/builder','/world-builder'],
    'You > You':['/avatar','/portal/wallet','/portal/settings','/account','/portal/about','/portal/ar-vr','/portal/you'],
   };
@@ -41,6 +41,28 @@ describe('one game screen',()=>{
   expect(mapAddress('?building=%22%3E&enter=yes')).toBe('https://black-mountain-spatial.vercel.app/twin/');
   const card:CharacterCard={v:1,body:'ananya',colors:{skin:'#a1b2c3',hair:'#000000',outfit:'#ffffff',eyes:null},outfit:'linen-1',items:['hat']};
   expect(characterEntryCard(characterEntryHash(card))).toEqual(card);
+ });
+});
+
+describe('no dead ends',()=>{
+ it('opens Playground\'s own addresses in the panel that holds the same thing here',()=>{
+  expect(placeFor('/missions')?.id).toBe('missions');
+  expect(placeFor('/my-missions')?.id).toBe('missions');
+  expect(placeFor('/today')?.id).toBe('missions');
+  expect(placeFor('/progress')?.id).toBe('journey');
+  expect(placeFor('/wallet')?.id).toBe('wallet');
+  expect(placeFor('/settings/')?.id).toBe('settings');
+  expect(placeFor('/dashboard')).toBeNull();
+  for(const to of Object.values(FORWARD))expect(to==='/'||PLACES.some(p=>p.path===to.split('#')[0]),to).toBe(true);
+ });
+ it('keeps every row of You inside the game, but the way back to Playground',()=>{
+  const you=readFileSync(new URL('../src/game/dashboard/You.tsx',import.meta.url),'utf8');
+  expect(you).not.toMatch(/<Row href=/);
+ });
+ it('names a page it does not have "Not found", not Playground',()=>{
+  expect(placeFor('/no-such-place')?.label).toBe('Not found');
+  const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+  expect(app).not.toMatch(/This page is on Playground/);
  });
 });
 
