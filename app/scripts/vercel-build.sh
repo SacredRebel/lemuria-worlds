@@ -15,21 +15,6 @@ else
   uv pip install --quiet --python "$venv/bin/python" numpy==2.2.6 pillow==11.3.0
 fi
 PYTHON="$venv/bin/python" npm run assets
-test -s ../assets/export/assets/avatars/lemurian-linen-feminine.glb
-test -s ../assets/export/assets/avatars/lemurian-linen-masculine.glb
-# The game kits (brief 161): mocap clips, animals and sounds are built from pinned, hash-checked CC0/free sources by
-# build-all.mjs above and are not in git. Without them the walker, villagers and sound 404 in production, so fail instead.
-test -s ../assets/export/assets/motion/masculine-kick.glb
-test -s ../assets/export/assets/motion/feminine-block.glb
-test -s ../assets/export/assets/life/cow.glb
-test -s ../assets/export/assets/sound/steps-grass.ogg
-# The Black Mountain map loads this estate from production (L65): without it the twin gets a 404 with no CORS header.
-test -s ../assets/export/worlds/estates/estate-oak-sanctuary-lod1.glb
-# The masterworks page needs its models; they are fetched at a pinned commit, not committed here.
-test -s ../assets/export/worlds/masterworks/temple-of-sound.glb
-test -s ../assets/export/worlds/masterworks/temple-of-resonance.glb
-test -s ../assets/export/surfaces/relief-1024.ktx2
-test -s ../assets/export/worlds/estates/estate-oak-sanctuary.light
-# The game menu's pictures come from the map's repository at a pinned commit.
-test -s ../assets/export/menu/start.webp
+# Stop here, with its name, when a file that production needs is missing. The tests on GitHub run the same list.
+sh scripts/built-files.sh
 npm run build
