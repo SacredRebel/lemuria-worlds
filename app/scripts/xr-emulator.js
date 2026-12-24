@@ -2,12 +2,14 @@
 // loads; it replaces navigator.xr so the real WorldXR, three.js WebXRManager and SanctuaryXRStage
 // run end to end in desktop Chromium. It is a test double: it proves the app's session lifecycle,
 // permission handling, input mapping and reference-space maths, never real headset or phone tracking.
+// Opt-in, off by default: `stereo` gives two eyes IPD metres apart, `rates` a list of display rates, and an input may be a
+// tracked hand (`hand: true`) or an eye-and-pinch pointer (`targetRayMode: 'transient-pointer'`) held with pinch()/release.
 // Control and observation live on window.__xr.
 (() => {
   const DEG = 180 / Math.PI;
   const state = {
-    config: {vr: true, ar: true, deny: false, hold: false, endDuringSetup: false, domOverlay: true, denyName: 'NotAllowedError'},
-    log: {requests: [], sessions: 0, ended: 0, offsets: [], hitSourcesCreated: 0, hitSourcesCancelled: 0, getUserMedia: 0, geolocation: 0, frames: 0, activeMax: 0, referenceSpaceSets: 0},
+    config: {vr: true, ar: true, deny: false, hold: false, endDuringSetup: false, domOverlay: true, denyName: 'NotAllowedError', stereo: false, rates: null},
+    log: {requests: [], sessions: 0, ended: 0, offsets: [], hitSourcesCreated: 0, hitSourcesCancelled: 0, getUserMedia: 0, geolocation: 0, frames: 0, activeMax: 0, referenceSpaceSets: 0, rateRequests: [], foveation: []},
     head: {x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0},
     tracking: 'tracked', // 'tracked' | 'lost' | 'emulated'
     inputs: [],
@@ -16,6 +18,7 @@
     held: null,
   };
   let active = 0;
+  const IPD = .064; // metres, a common adult average
 
   const quatFromMatrix = (m) => {
     const a = m.toFloat32Array(); // column-major
@@ -64,13 +67,20 @@
   class WebGLLayer {
     constructor(session, gl, init = {}) {
       this.framebuffer = null; this.framebufferWidth = gl.drawingBufferWidth; this.framebufferHeight = gl.drawingBufferHeight;
-      this.ignoreDepthValues = false; this.antialias = Boolean(init.antialias); this.fixedFoveation = 0; this._scale = init.framebufferScaleFactor ?? 1;
+      this.ignoreDepthValues = false; this.antialias = Boolean(init.antialias); this._foveation = 0; this._scale = init.framebufferScaleFactor ?? 1;
       state.log.framebufferScale = this._scale;
     }
-    getViewport() { return {x: 0, y: 0, width: this.framebufferWidth, height: this.framebufferHeight}; }
+    get fixedFoveation() { return this._foveation; }
+    set fixedFoveation(v) { this._foveation = v; state.log.foveation.push(v); }
+    getViewport(view) { const w = this.framebufferWidth, h = this.framebufferHeight; return !state.config.stereo ? {x: 0, y: 0, width: w, height: h} : {x: view.eye === 'right' ? Math.floor(w / 2) : 0, y: 0, width: Math.floor(w / 2), height: h}; }
   }
 
   const projection = (aspect) => { const f = 1 / Math.tan(Math.PI / 4), near = .1, far = 1000; return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]); };
+
+  // An open right hand, wrist first, in metres: x across the palm towards the thumb, -z along the fingers.
+  const NAMES = ['wrist', ...['metacarpal', 'phalanx-proximal', 'phalanx-distal', 'tip'].map((n) => 'thumb-' + n), ...['index', 'middle', 'ring', 'pinky'].flatMap((f) => ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((n) => f + '-finger-' + n))];
+  const jointAt = (i, left) => { const s = left ? 1 : -1; if (i === 0) return [0, 0, 0]; if (i < 5) return [s * (.02 + i * .013), -.01, -.02 - i * .022]; const f = Math.floor((i - 5) / 5), k = (i - 5) % 5; return [s * (.026 - f * .018), 0, -[.03, .085, .125, .15, .17][k] * [1, 1.05, 1, .85][f]]; };
+  const makeHand = (d) => { const left = d.handedness === 'left'; const joints = NAMES.map((name, i) => { const [x, y, z] = jointAt(i, left); const sp = new Space(() => rayMatrix(d.origin, d.dir).translate(x, y, z)); sp.jointName = name; return [name, sp]; }); return new Map(joints); };
 
   class Session extends EventTarget {
     constructor(mode, init) {
@@ -82,6 +92,7 @@
       this.visibilityState = 'visible'; this.inputSources = []; this._ended = false; this._raf = 0; this._callbacks = new Map();
       this._base = new ReferenceSpace(() => new DOMMatrix());
       this._viewer = new ReferenceSpace(headMatrix);
+      if (state.config.rates) { this.supportedFrameRates = new Float32Array(state.config.rates); this.frameRate = state.config.rates[0]; this.updateTargetFrameRate = async (hz) => { state.log.rateRequests.push(hz); if (![...this.supportedFrameRates].includes(hz)) throw new DOMException('rate not supported', 'TypeError'); this.frameRate = hz; }; }
     }
     updateRenderState(s) {
       Object.assign(this.renderState, s);
@@ -114,6 +125,10 @@
           if (state.tracking === 'lost') return null;
           const m = poseIn(headMatrix(), ref);
           const canvas = document.querySelector('canvas'); const aspect = canvas ? canvas.width / Math.max(1, canvas.height) : 1;
+          if (state.config.stereo) {
+            const eye = (name, x) => ({eye: name, projectionMatrix: projection(aspect / 2), transform: rigidFromMatrix(poseIn(headMatrix().translate(x, 0, 0), ref)), recommendedViewportScale: null, requestViewportScale() {}});
+            return {transform: rigidFromMatrix(m), emulatedPosition: state.tracking === 'emulated', views: [eye('left', -IPD / 2), eye('right', IPD / 2)]};
+          }
           return {transform: rigidFromMatrix(m), emulatedPosition: state.tracking === 'emulated', views: [{eye: 'none', projectionMatrix: projection(aspect), transform: rigidFromMatrix(m), recommendedViewportScale: null, requestViewportScale() {}}]};
         },
         getPose(space, ref) { if (!space || !space._world) return null; if (state.tracking === 'lost' && space === session._viewer) return null; return {transform: rigidFromMatrix(poseIn(space._world(), ref)), emulatedPosition: false}; },
@@ -122,7 +137,7 @@
           const world = DOMMatrix.fromFloat32Array(new Float32Array(state.hit));
           return [{getPose(ref) { const m = poseIn(world, ref); return {transform: {matrix: m.toFloat32Array(), position: {x: m.m41, y: m.m42, z: m.m43, w: 1}, orientation: quatFromMatrix(m)}, emulatedPosition: false}; }}];
         },
-        getJointPose() { return null; },
+        getJointPose(joint, ref) { return joint?._world ? {transform: rigidFromMatrix(poseIn(joint._world(), ref)), radius: joint.jointName.endsWith('tip') ? .006 : .009, emulatedPosition: false} : null; },
       };
     }
     async end() {
@@ -135,9 +150,10 @@
     }
     _setInputs(list) {
       const removed = this.inputSources; const added = list.map((d) => {
-        const src = {handedness: d.handedness ?? 'none', targetRayMode: d.targetRayMode ?? 'tracked-pointer', profiles: [], hand: undefined, gripSpace: undefined,
+        const src = {handedness: d.handedness ?? 'none', targetRayMode: d.targetRayMode ?? 'tracked-pointer', profiles: [], hand: undefined, gripSpace: d.grip ? new Space(() => rayMatrix(d.origin, d.dir)) : undefined,
           targetRaySpace: new Space(() => rayMatrix(d.origin ?? {x: 0, y: 1.2, z: 0}, d.dir ?? {x: 0, y: -.5, z: -1})),
           gamepad: d.axes ? {axes: d.axes, buttons: (d.buttons ?? [false, false, false, false]).map((pressed) => ({pressed, touched: pressed, value: pressed ? 1 : 0})), mapping: 'xr-standard', connected: true} : null};
+        d.origin ??= {x: 0, y: 1.2, z: 0}; d.dir ??= {x: 0, y: -.5, z: -1}; if (d.hand) src.hand = makeHand(d);
         src._def = d; return src;
       });
       this.inputSources = added;
@@ -189,6 +205,8 @@
     setInputs(list) { state.session?._setInputs(list); },
     updateInput(i, patch) { state.session?._updateInput(i, patch); },
     select(i = 0) { const s = state.session; if (!s) throw Error('no session'); const src = s.inputSources[i]; const e = new Event('select'); e.inputSource = src; e.frame = s._frame(); s.dispatchEvent(e); },
+    /** One phase of a pinch or trigger: 'selectstart', 'select' or 'selectend'. */
+    fire(type, i = 0) { const s = state.session; if (!s) throw Error('no session'); const e = new Event(type); e.inputSource = s.inputSources[i]; e.frame = s._frame(); s.dispatchEvent(e); },
     visibility(v) { const s = state.session; if (s) { s.visibilityState = v; s.dispatchEvent(new Event('visibilitychange')); } },
     resetSpace() { state.session?._base.dispatchEvent(new Event('reset')); },
     release() { const h = state.held; state.held = null; h?.resolve(); },

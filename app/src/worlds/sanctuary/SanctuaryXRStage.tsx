@@ -6,6 +6,8 @@ import {canWalk,walk,type Point,type SanctuaryManifest} from './sanctuary';
 import {freshHit,stickVector,raySelection,type SpatialTarget} from '../../shared/spatial-controls';
 import {surfaceLock,type SurfaceLock,pinchTwist,stageOffset,TABLETOP_SCALE,teleportDestination,teleportOffset,trackedWalk,type ScreenPoint} from './sanctuary-xr';
 import {composeYaw,controllerIntent,DEFAULT_COMFORT,easeVignette,IDENTITY_YAW,smoothTurn,snapTurn,toYawRigid,turnAroundHead,vignetteTarget,type ComfortSettings,type PadInput,type SnapState,type YawRigid} from '../../shared/spatial/xr-comfort';
+import {points,Pulls,stickless} from '../../shared/spatial/xr-input';
+import {XRHands} from '../../shared/spatial/XRHands';
 import {ComfortVignette} from '../../shared/spatial/ComfortVignette';
 
 type Gesture={scale:number;yaw:number};
@@ -27,7 +29,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
  const settings=useRef({comfort:settingsComfort,targets,onInteract,onTeleport,onTrackingStatus,onGesture});settings.current={comfort:settingsComfort,targets,onInteract,onTeleport,onTrackingStatus,onGesture};
  const base=useRef<XRReferenceSpace|null>(null),baseSession=useRef<XRSession|null>(null),turn=useRef<YawRigid>(IDENTITY_YAW);
  const snap=useRef<SnapState>({armed:true}),recenter=useRef({recenter:false}),vignette=useRef(0),emulated=useRef(false);
- const gesturePair=useRef<[ScreenPoint,ScreenPoint]|null>(null),gestureAt=useRef(-Infinity);
+ const gesturePair=useRef<[ScreenPoint,ScreenPoint]|null>(null),gestureAt=useRef(-Infinity),pulls=useRef(new Pulls<XRInputSource>());
 
  const holdUntil=useRef(0);
  /** Routine per-frame status; a recent one-off message (teleport, portal, re-centre) stays visible for 1.5 s. */
@@ -73,7 +75,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
    void (async()=>{try{const viewer=await session.requestReferenceSpace('viewer');if(disposed)return;const next=await session.requestHitTestSource?.({space:viewer});if(next){if(disposed)next.cancel();else source.current=next}else if(!disposed)status('Surface detection unavailable. Use desktop or Apple Quick Look.')}catch{if(!disposed)status('Surface detection unavailable. Use desktop or Apple Quick Look.')}})();
   }
   const select=(event:XRInputSourceEvent)=>{
-   const space=gl.xr.getReferenceSpace();if(!space||!root.current||session.visibilityState!=='visible')return;
+   const space=gl.xr.getReferenceSpace();if(!space||!root.current||session.visibilityState!=='visible'||pulls.current.turned(event.inputSource))return;
    if(ar){
     // A finger lifted at the end of a pinch/twist is not a placement.
     if(performance.now()-gestureAt.current<400)return;
@@ -89,8 +91,11 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
    }
   };
   session.addEventListener('select',select);
+  // Hands and eye-and-pinch have no thumbstick: a pinch pulled sideways turns instead. Measured in the unturned base space.
+  const held=pulls.current,pinch=(e:XRInputSourceEvent)=>{if(ar||!baseSpace||!stickless(e.inputSource))return;const p=e.frame.getPose(e.inputSource.gripSpace??e.inputSource.targetRaySpace,baseSpace),v=e.frame.getViewerPose(baseSpace);if(!p||!v)return;const o=v.transform.orientation,f=new Vector3(0,0,-1).applyQuaternion(new Quaternion(o.x,o.y,o.z,o.w));held.start(e.inputSource,p.transform.position,Math.atan2(-f.x,-f.z))},letGo=(e:XRInputSourceEvent)=>held.end(e.inputSource);
+  session.addEventListener('selectstart',pinch);session.addEventListener('selectend',letGo);
   return()=>{
-   disposed=true;session.removeEventListener('select',select);baseSpace?.removeEventListener('reset',reset);source.current?.cancel();source.current=null;hit.current=null;head.current=null;fresh.current=0;lock.current=null;gesturePair.current=null;
+   disposed=true;session.removeEventListener('select',select);session.removeEventListener('selectstart',pinch);session.removeEventListener('selectend',letGo);held.clear();baseSpace?.removeEventListener('reset',reset);source.current?.cancel();source.current=null;hit.current=null;head.current=null;fresh.current=0;lock.current=null;gesturePair.current=null;
    // Leave the session's reference space as found, so another stage in this session starts clean.
    if(baseSpace&&gl.xr.getSession()===session)gl.xr.setReferenceSpace(baseSpace);
   };
@@ -151,6 +156,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
    if(intent.recenter){turn.current=IDENTITY_YAW;applySpace();needsRebase.current=true;announce('Re-centred on your last safe point.');}
    else if(c.turn==='snap'){const r=snapTurn(intent.turnX,snap.current,c.snapDegrees);snap.current=r.state;if(r.turn&&rotate(r.turn)&&c.vignette)vignette.current=Math.max(vignette.current,.6)}
    else if(c.turn==='smooth'){const d=smoothTurn(intent.turnX,dt);if(d&&rotate(d))turnedRate=Math.abs(d)/Math.max(dt,1e-3)}
+   if(c.turn!=='off'&&base.current)for(const i of inputs){if(!stickless(i))continue;const p=xrFrame.getPose(i.gripSpace??i.targetRaySpace,base.current),t=p?pulls.current.move(i,p.transform.position,c.snapDegrees):0;if(t&&rotate(t)&&c.vignette)vignette.current=Math.max(vignette.current,.6)}
    if(c.smoothMove&&!emulated.current&&(intent.move[0]||intent.move[1])){
     const o=view.transform.orientation;const forward=new Vector3(0,0,-1).applyQuaternion(new Quaternion(o.x,o.y,o.z,o.w));
     const step=stickVector(intent.move,dt,forward);const p={x:h.x-offset.current.x,z:h.z-offset.current.z};
@@ -160,8 +166,8 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
   vignette.current=easeVignette(vignette.current,vignetteTarget(c.vignette,moved,turnedRate),dt);
   // Controller rays, so selection and teleport always show what they point at.
   let shown=0;
-  for(const input of inputs){if(shown>=rays.length)break;if(input.targetRayMode!=='tracked-pointer')continue;const pose=xrFrame.getPose(input.targetRaySpace,space);const ray=rays[shown].current;if(!pose||!ray)continue;ray.matrix.fromArray(pose.transform.matrix);ray.matrixWorldNeedsUpdate=true;ray.visible=true;shown++}
-  const input=inputs.find(i=>i.targetRayMode==='tracked-pointer'||i.targetRayMode==='gaze');if(!input)return;
+  for(const input of inputs){if(shown>=rays.length)break;if(!points(input))continue;const pose=xrFrame.getPose(input.targetRaySpace,space);const ray=rays[shown].current;if(!pose||!ray)continue;ray.matrix.fromArray(pose.transform.matrix);ray.matrixWorldNeedsUpdate=true;ray.visible=true;shown++}
+  const input=inputs.find(i=>points(i)||i.targetRayMode==='gaze');if(!input)return;
   const p=target(xrFrame,input,space);if(!p)return;
   marker.current.matrix.makeTranslation(p.x+offset.current.x,.03,p.z+offset.current.z);marker.current.matrixWorldNeedsUpdate=true;marker.current.visible=true;
  });
@@ -172,6 +178,7 @@ export function SanctuaryXRStage({mode,manifest,onTeleport,children,arScale=TABL
   </group>
   <group ref={marker} matrixAutoUpdate={false} visible={false}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={ar?[.08,.105,32]:[.24,.35,32]}/><meshBasicMaterial color="#b6f4d1" side={DoubleSide}/></mesh></group>
   {!ar&&rays.map((r,i)=><group key={i} ref={r} matrixAutoUpdate={false} visible={false}><mesh position={[0,0,-1.5]}><boxGeometry args={[.004,.004,3]}/><meshBasicMaterial color="#e6f7ee" transparent opacity={.55}/></mesh></group>)}
+  {!ar&&<XRHands/>}
   {!ar&&<ComfortVignette strength={vignette}/>}
  </>;
 }

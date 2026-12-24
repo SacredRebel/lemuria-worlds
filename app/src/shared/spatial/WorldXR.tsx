@@ -2,11 +2,41 @@ import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {WebGLRenderer} from 'three';
 import {Button} from '../ui/button';
 import {describeXRError,overlayStatus,permissionNotice,sessionInit,stillCurrent,type WorldXRMode} from './xr-session';
-import {xrRenderSettings,type Quality} from './xr-performance';
+import {chooseFrameRate,FrameLog,lowerFrameRate,newPace,pace,xrRenderSettings,type Quality} from './xr-performance';
+import {inputWords} from './xr-input';
+import {isNative,makeReport,reportLines,reportText,type XRReport} from './xr-report';
 import {detectPlatform,planSpatialAccess,recommended} from './xr-fallback';
 export type {WorldXRMode} from './xr-session';
 
+type Paced=XRSession&{frameRate?:number;supportedFrameRates?:ArrayLike<number>;updateTargetFrameRate?:(rate:number)=>Promise<void>};
 const label=(mode:WorldXRMode,placement:boolean,arLabel:string)=>mode==='immersive-vr'?'VR preview':placement?arLabel:'AR tabletop preview';
+
+/**
+ * Watches the frames of a running session, asks for a refresh rate the device lists, eases or restores foveation, and
+ * returns the closing report. Everything here is optional in WebXR: a device without it runs at its own settings.
+ */
+function measure(s:XRSession,mode:WorldXRMode,r:WebGLRenderer,quality:Quality,scale:number):()=>XRReport|null{
+ const p=s as Paced,log=new FrameLog(),kinds=new Set<string>();let state=newPace(quality),eyes:XRReport['eyes']=[],over=false,asked=0,lastFoveation:number|null=null,lastRate:number|null=null;
+ const rate=()=>typeof p.frameRate==='number'&&p.frameRate>0?p.frameRate:null;
+ const ask=(hz:number|null)=>{if(hz===null||typeof p.updateTargetFrameRate!=='function')return;asked=performance.now();try{void p.updateTargetFrameRate(hz).catch(()=>{})}catch{/* the device keeps its own rate */}};
+ ask(chooseFrameRate(p.supportedFrameRates,quality,rate()));
+ const tick=(at:number,frame:XRFrame)=>{
+  if(over)return;s.requestAnimationFrame(tick);
+  if(s.visibilityState!=='visible'){log.pause();return}
+  log.add(at,rate()??60);lastRate=rate();
+  if(log.frames%30===1){
+   for(const i of Array.from(frame.session.inputSources))kinds.add(i.targetRayMode==='transient-pointer'?'eyes and pinch':i.hand?'hands':i.targetRayMode==='screen'?'touch':i.gamepad?'controller':i.targetRayMode);
+   eyes=r.xr.getCamera().cameras.map(c=>{const v=(c as unknown as {viewport?:{z:number;w:number}}).viewport;return{width:Math.round(v?.z??0),height:Math.round(v?.w??0)}}).filter(e=>e.width>0);
+   lastFoveation=r.xr.getFoveation()??null;
+  }
+  // A change of rate takes a moment and is not guaranteed; frames around it say nothing about the scene.
+  if(at-asked<2000)return;const missed=log.lately();if(missed===null)return;
+  const next=pace(state,missed);if(next.pace.foveation!==state.foveation)r.xr.setFoveation(next.pace.foveation);state=next.pace;
+  if(next.lowerRate&&lastRate)ask(lowerFrameRate(p.supportedFrameRates,lastRate));
+ };
+ s.requestAnimationFrame(tick);
+ return()=>{over=true;return log.frames?makeReport(log,{mode,native:isNative(navigator.xr?.requestSession),refresh:lastRate,rates:Array.from(p.supportedFrameRates??[]),foveation:lastFoveation,scale,eyes,inputs:[...kinds],passthrough:mode==='immersive-ar'?String((s as XRSession&{environmentBlendMode?:string}).environmentBlendMode??'not reported'):null}):null};
+}
 
 /**
  * The one WebXR session manager for every world. It requests a session only after the person
@@ -14,11 +44,11 @@ const label=(mode:WorldXRMode,placement:boolean,arLabel:string)=>mode==='immersi
  * entry, and discards any session that is ended, replaced or orphaned while it is being set up.
  */
 export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','immersive-ar'],overlay=null,arLabel='Place sanctuary in AR',onPendingChange,quality='balanced'}:{renderer:WebGLRenderer|null;onMode:(mode:WorldXRMode|null)=>void;placement?:boolean;modes?:WorldXRMode[];overlay?:HTMLElement|null;arLabel?:string;onPendingChange?:(pending:boolean)=>void;quality?:Quality}){
- const [inputStatus,setInputStatus]=useState('No immersive input detected');
+ const [inputStatus,setInputStatus]=useState(inputWords([]));
  const [supported,setSupported]=useState<WorldXRMode[]>([]),[checked,setChecked]=useState(false);
  const [active,setActive]=useState<XRSession|null>(null),[activeMode,setActiveMode]=useState<WorldXRMode|null>(null);
  const [error,setError]=useState(''),[pending,setPending]=useState(false),[confirm,setConfirm]=useState<WorldXRMode|null>(null);
- const [overlayNote,setOverlayNote]=useState(''),[notice,setNotice]=useState('');
+ const [overlayNote,setOverlayNote]=useState(''),[notice,setNotice]=useState(''),[report,setReport]=useState<XRReport|null>(null),[copied,setCopied]=useState(false);
  const sessionRef=useRef<XRSession|null>(null),owner=useRef<WebGLRenderer|null>(null),latest=useRef(renderer);latest.current=renderer;
  const generation=useRef(0),busy=useRef(false),mounted=useRef(false),root=useRef<HTMLDivElement>(null);
  const callbacks=useRef({onMode,onPendingChange});callbacks.current={onMode,onPendingChange};
@@ -54,7 +84,7 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
   setConfirm(null);
   const r=renderer;
   if(!r||!navigator.xr||busy.current||sessionRef.current||!modes.includes(mode))return;
-  const gen=++generation.current;busy.current=true;owner.current=r;setPending(true);callbacks.current.onPendingChange?.(true);setError('');setNotice('');setOverlayNote('');
+  const gen=++generation.current;busy.current=true;owner.current=r;setPending(true);callbacks.current.onPendingChange?.(true);setError('');setNotice('');setOverlayNote('');setReport(null);setCopied(false);
   let session:XRSession|null=null;let ended=false,started=false;
   const current=()=>stillCurrent({mounted:mounted.current,generation:generation.current,owner:owner.current,renderer:latest.current,ended},gen);
   try{
@@ -62,9 +92,10 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
    if(mode==='immersive-ar'&&overlay)Object.assign(init,{domOverlay:{root:overlay}});
    session=await navigator.xr.requestSession(mode,init);
    const s=session;
-   const inputs=()=>{if(!mounted.current||sessionRef.current!==s)return;const list=Array.from(s.inputSources);setInputStatus(list.some(i=>i.hand)?'Hand input detected · select/pinch experimental':list.some(i=>i.gamepad)?'Controller detected':list.length?'Pointer input detected':'No immersive input detected')};
+   const inputs=()=>{if(!mounted.current||sessionRef.current!==s)return;const list=Array.from(s.inputSources);setInputStatus(inputWords(list))};
+   let measured:(()=>XRReport|null)|null=null;
    s.addEventListener('end',()=>{
-    ended=true;s.removeEventListener('inputsourceschange',inputs);
+    ended=true;const done=measured?.()??null;measured=null;if(mounted.current&&started&&done)setReport(done);s.removeEventListener('inputsourceschange',inputs);
     if(sessionRef.current!==s)return;
     sessionRef.current=null;const o=owner.current;owner.current=null;if(o)o.xr.enabled=false;
     // A session that ends before it was shown is reported by the setup path, not as a normal exit.
@@ -84,7 +115,7 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
     if(mounted.current&&gen===generation.current)setError(describeXRError({name:'AbortError'}).message);
     return;
    }
-   started=true;inputs();setActive(s);setActiveMode(mode);
+   started=true;measured=measure(s,mode,r,quality,settings.framebufferScale);inputs();setActive(s);setActiveMode(mode);
    setOverlayNote(overlayStatus(mode,Boolean(overlay),(s as XRSession&{domOverlayState?:{type?:string}|null}).domOverlayState?.type));
    callbacks.current.onMode(mode);
   }catch(e){
@@ -121,6 +152,7 @@ export function WorldXR({renderer,onMode,placement=false,modes=['immersive-vr','
   {active&&<p role="status" className="text-xs">{inputStatus}</p>}
   {activeMode&&overlayNote&&<p role="status" aria-label="AR overlay status" className="text-xs">{overlayNote}</p>}
   {notice&&!active&&<p role="status" aria-label="Immersive session notice" className="text-xs">{notice}</p>}
+  {report&&!active&&<details className="text-xs" data-testid="xr-report"><summary className="min-h-11 cursor-pointer py-3">What this session measured</summary><dl aria-label="XR device report" className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">{reportLines(report).map(([k,v])=><div key={k} className="contents"><dt className="font-medium">{k}</dt><dd>{v}</dd></div>)}</dl><p className="py-2">Kept on this device only. Nothing was sent.</p><Button variant="outline" onClick={()=>void navigator.clipboard?.writeText(reportText(report,navigator.userAgent)).then(()=>setCopied(true),()=>setCopied(false))}>{copied?'Copied':'Copy the report'}</Button></details>}
   {error&&<p role="alert" className="text-sm">{error}</p>}
   {checked&&access&&best&&!active&&<details className="text-xs"><summary className="cursor-pointer">Ways to explore on this device · suggested: {best.label}</summary><ul aria-label="Spatial access options" className="mt-1 space-y-1">{access.map(o=><li key={o.id}><span className="font-medium">{o.label}</span>: {o.available?'available':'not available'}. {o.detail}</li>)}</ul></details>}
  </div>;
