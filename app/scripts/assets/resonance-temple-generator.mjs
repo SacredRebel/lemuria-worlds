@@ -59,6 +59,7 @@ export function buildTemple() {
     // The lines Mark draws in a floor lie flush in the stone, not on it.
     if (s.kind === 'box' && s.size[1] < .036 && s.size[2] < .07) { const y = s.p[1] < -1 ? DEEP : 0; if (pos.y - y < .04) pos.y = y + FLOOR + .003 - s.size[1] / 2; }
     if (s.kind === 'box') g = new T.BoxGeometry(...s.size);
+    else if (s.kind === 'cyl' && s.size[0] === s.size[1] && s.size[0] > 5 && s.mat === 'ivory') g = new T.CylinderGeometry(s.size[0], s.size[1], s.size[2], 64, 1, true).toNonIndexed(); // a room's slab: only its rim, the floor lies on top
     else if (s.kind === 'cyl') { const [rt, rb, h, n] = s.size; g = rb < .06 ? new T.CylinderGeometry(rt, rb, h, 5, 1, true) : new T.CylinderGeometry(rt, rb, h, n); }
     else if (s.kind === 'sphere') { g = new T.SphereGeometry(1, 12, 8); g.scale(...s.size); }
     else if (s.kind === 'rod') { const a = V(...s.p), b = V(...s.b), d = b.clone().sub(a); g = new T.CylinderGeometry(s.size[0], s.size[0], d.length(), 6, 1, true); turn.setFromUnitVectors(up, d.normalize()); pos = a.add(b).multiplyScalar(.5); }
@@ -78,7 +79,9 @@ export function buildTemple() {
   };
   const wide = {grand: 14.6, earth: 6.7, water: 6.7, solar: 6.7, air: 8, resonance: 8.7, celestial: 7.7, silence: 5.7, underground: 8.7, observatory: 6, garden: 9.6, arrival: 5.4};
   const floors = [];
-  for (const r of c.rooms) { const rings = FLOORS[r.id]; if (!rings) continue; const R = wide[r.id]; floors.push({...r, R}); let from = 0; for (const [reach, paint] of rings) { if (paint.f) cut(paint, r, R, from, reach); else for (let s = 0; s < 72; s++) tile(paint(s), r.x, r.y + FLOOR, r.z, from * R, reach * R, s / 72 * TAU, (s + 1) / 72 * TAU); from = reach; } }
+  /** The innermost disc has no corner in its middle: somebody standing exactly there would have it at no distance at all, which some graphics drivers draw wrongly. */
+  const disc = (mat, r, R) => { const P = (k) => [r.x + R * Math.cos(k / 72 * TAU), r.y + FLOOR, r.z + R * Math.sin(k / 72 * TAU)], to = out(mat), q = []; for (let a = 0, b = 71; b - a > 1;) { q.push(P(a), P(b), P(a + 1)); a++; if (b - a > 1) { q.push(P(a), P(b), P(b - 1)); b--; } } to.p.push(new Float32Array(q.flat())); to.n.push(new Float32Array(q.length * 3).map((_, i) => (i % 3 === 1 ? 1 : 0))); };
+  for (const r of c.rooms) { const rings = FLOORS[r.id]; if (!rings) continue; const R = wide[r.id]; floors.push({...r, R}); const slab = c.shapes.find((q) => q.kind === 'cyl' && q.mat === 'ivory' && q.size[2] === .15 && q.p[0] === r.x && q.p[2] === r.z)?.size[0] ?? 0; if (slab > R + .01) for (let s = 0; s < 72; s++) tile('ivory', r.x, r.y + .014, r.z, R - .02, slab, s / 72 * TAU, (s + 1) / 72 * TAU); /* the step round the room */ let from = 0; for (const [reach, paint] of rings) { if (paint.f) cut(paint, r, R, from, reach); else if (!from) disc(paint(0), r, reach * R); else for (let s = 0; s < 72; s++) tile(paint(s), r.x, r.y + FLOOR, r.z, from * R, reach * R, s / 72 * TAU, (s + 1) / 72 * TAU); from = reach; } }
   // Ground: one lawn with the rooms, the court and the ramp left out; the court's own floor is trodden gravel.
   const lawn = new T.Shape().absarc(0, 0, PAD - .4, 0, TAU), hole = (pts) => lawn.holes.push(new T.Path(pts.map(([x, z]) => new T.Vector2(x, -z))));
   hole([[-56, 30], [-32, 30], [-32, 54], [-41, 54], [-41, 84], [-47, 84], [-47, 54], [-56, 54]]);
