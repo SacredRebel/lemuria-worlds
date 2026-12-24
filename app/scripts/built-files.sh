@@ -1,0 +1,26 @@
+#!/bin/sh
+# Files that production needs and that the build makes or fetches (run from app/ after npm run assets, by vercel-build.sh and by
+# every test run on GitHub). Without them a page would get the HTML shell in place of a model, so the build says which one is missing.
+set -u
+missing=0
+need() { test -s "../assets/export/$1" || { echo "MISSING ../assets/export/$1"; missing=1; }; }
+need assets/avatars/lemurian-linen-feminine.glb
+need assets/avatars/lemurian-linen-masculine.glb
+# The game kits (brief 161): mocap clips, animals and sounds are built from pinned, hash-checked CC0/free sources by
+# build-all.mjs above and are not in git. Without them the walker, villagers and sound 404 in production, so fail instead.
+need assets/motion/masculine-kick.glb
+need assets/motion/feminine-block.glb
+need assets/life/cow.glb
+need assets/sound/steps-grass.ogg
+# The Black Mountain map loads this estate from production (L65): without it the twin gets a 404 with no CORS header.
+need worlds/estates/estate-oak-sanctuary-lod1.glb
+# The masterworks page needs its models; they are fetched at a pinned commit, not committed here.
+need worlds/masterworks/temple-of-sound.glb
+need worlds/masterworks/temple-of-resonance.glb
+need surfaces/relief-1024.ktx2
+# The game menu's pictures come from the map's repository at a pinned commit.
+need menu/start.webp
+# Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
+need worlds/residences/residence-01-oak-court.light
+need worlds/resort/resort-retreat-lodge.light
+test "$missing" = 0 && echo 'Every file that production needs is there'

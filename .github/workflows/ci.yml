@@ -55,6 +55,8 @@ jobs:
       - run: npm ci
       - name: Build every model from source (worlds, Sanctuary, kit, landmarks, linen avatars)
         run: npm run assets
+      - name: Every file that production needs is there (the same list the live build checks)
+        run: sh scripts/built-files.sh
       # Same temporary pinned tools as the source platform gate (not in package.json yet).
       - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
       - if: matrix.part == 'land'
