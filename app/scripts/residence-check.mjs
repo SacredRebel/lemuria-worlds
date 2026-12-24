@@ -84,7 +84,7 @@ async function pixels(page) {
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
 // Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63.
-const MAX_DOMINANT = 0.72, MIN_COLOURS = 8;
+const MAX_DOMINANT = 0.72, MIN_COLOURS = 8, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS;
 async function fps(page, ms = 2500) {
   return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
 }
@@ -120,12 +120,15 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
       const s = await waitFor(page, ([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], 120);
       // Every room: the view settles with the traveller in frame and in clear sight, then it is captured and
       // checked pixel by pixel (V32: the review found rooms filled by a roof, a berm, a crown or the loft).
-      const view = await settle(page), px = shots ? await pixels(page) : null, roomFps = await fps(page, 1200);
+      let view = await settle(page), px = shots ? await pixels(page) : null;
+      // The camera chooses its place ten times a second; on a slow computer the first picture can still be the way there. Look once more before calling it plain.
+      if (px && plain(px)) { await page.waitForTimeout(2000); view = await settle(page); px = await pixels(page); }
+      const roomFps = await fps(page, 1200);
       steps.push({step: name, ...s, view, pixels: px, fps: roomFps});
       const where = `${tag} ${id} ${name}`;
       if (!view?.settled) errors.push(`${where}: the view did not settle (${JSON.stringify(view)})`);
       else if (!view.visible || !view.inFrame) errors.push(`${where}: the traveller is not in view (${JSON.stringify(view)})`);
-      if (px && (px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
+      if (px && plain(px)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
       if (shots) await page.screenshot({path: join(out, `${tag}-${kind.shot}-${id}-${slug(name)}.png`)});
       // L59-B: every room shows its design idea, named for that room, and a way out is offered.
       const idea = IDEAS.has(uses.get(name)), insight = idea ? await page.getByTestId('room-insight').innerText().catch(() => '') : '';   // no idea is written yet for a workshop, a seed vault and their like

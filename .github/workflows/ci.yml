@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [land, drawn, homes 1 of 4, homes 2 of 4, homes 3 of 4, homes 4 of 4, masterworks, journeys, browser]
+        part: [land, drawn, estates, homes 1 of 4, homes 2 of 4, homes 3 of 4, homes 4 of 4, masterworks, journeys, browser]
     runs-on: ubuntu-24.04
     # Browser acceptance alone takes 19-24 min on the CPU runner (it waits on rendered frames), which left XR
     # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate. V32: the
@@ -78,7 +78,11 @@ jobs:
       # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
       - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
         if: matrix.part == 'drawn'
-        run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --estates && node scripts/drawn-check.mjs --resort
+        run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --resort
+      # The founding estates and Oak Sanctuary are the longest walk of all (50 min): a part of their own.
+      - name: Founding estates acceptance (every room, desktop + 390 px)
+        if: matrix.part == 'estates'
+        run: node scripts/drawn-check.mjs --estates
       # L66-04: ten masterworks opened, walked, toured, heard and lit; VR on the scripted runtime.
       - name: Masterworks acceptance (desktop + 390 px)
         if: matrix.part == 'masterworks'
