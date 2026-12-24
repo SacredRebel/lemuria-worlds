@@ -187,6 +187,8 @@ type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:P
 export type Detail={near:number;plants:number;density:number;grass:number;/** Metres between tufts. */tuft?:number;flowers:number;reach:number;woods:number;/** Brush: whole plants of one kind and shape, out to `bushReach`; then outlines, out to `brush`. */bushes:number;bushReach:number;brush:number;outlines:number;shadows:boolean;/** Metres at which a tree first loses leaves, and loses most of them. */fine:readonly number[]};
 export const RICH:Detail={near:620,plants:190,density:1,grass:8500,flowers:1500,reach:2300,woods:14000,bushes:420,bushReach:52,brush:900,outlines:20000,shadows:true,fine:[50,110,1e4]},ULTRA:Detail={near:620,plants:230,density:1,grass:26000,flowers:2600,tuft:.34,reach:3000,woods:18000,bushes:520,bushReach:70,brush:1100,outlines:26000,shadows:true,fine:[95,190,1e4]},LIGHT:Detail={near:230,plants:70,density:.55,grass:1700,flowers:320,reach:900,woods:2600,bushes:60,bushReach:24,brush:380,outlines:3600,shadows:false,fine:[42,1e4]};
 
+/** The ground is the largest and dearest surface, so it is painted after the houses and trees that stand before it. */
+const LAST=1;
 /** `maps`: pixels a side of the material library; 0 keeps the plain painted ground of Low. */
 export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=0}:{maps?:number;ground:Ground;channels:Channels;where:()=>{x:number;z:number};detail:Detail;onTiles:(plants:ReadonlyMap<string,Plant[]>)=>void;onError:(failed:boolean)=>void;air:Air}){
  const budget=useBudget(air),lib=useLibrary(off('land')?0:maps),material=useMemo(()=>lib?groundSurface(air,lib,NOISE,grassText(.62)):groundMaterial(air),[air,lib]),strip=useMemo(()=>new MeshLambertMaterial({vertexColors:true,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),[]);
@@ -232,10 +234,10 @@ export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=
  full.current=new Set(tiles.filter(t=>away(t)<detail.plants*lod).map(t=>t.key));
  const within=[...full.current].join(),planted=useMemo(()=>tiles.filter(t=>full.current.has(t.key)),[tiles,within]);// eslint-disable-line react-hooks/exhaustive-deps -- `within` names what `full` holds
  return<group>
-  {far.map(t=><mesh key={t.key} geometry={t.geometry} material={material} position={[t.x,0,t.z]} visible={!shown.has(t.key)} castShadow={maps>0&&!off('cast-land')} receiveShadow={maps>0}/>)}
+  {far.map(t=><mesh key={t.key} renderOrder={LAST} geometry={t.geometry} material={material} position={[t.x,0,t.z]} visible={!shown.has(t.key)} castShadow={maps>0&&!off('cast-land')} receiveShadow={maps>0}/>)}
   {tiles.map(t=><group key={t.key} ref={o=>{if(o)groups.current.set(t.key,o);else groups.current.delete(t.key)}}>
-   <mesh geometry={t.ground} material={material} position={[t.origin.x,0,t.origin.z]} receiveShadow={detail.shadows} castShadow={maps>0&&!off('cast-land')}/>
-   {t.channel&&<mesh geometry={t.channel} material={strip} position={[t.origin.x,0,t.origin.z]}/>}
+   <mesh renderOrder={LAST} geometry={t.ground} material={material} position={[t.origin.x,0,t.origin.z]} receiveShadow={detail.shadows} castShadow={maps>0&&!off('cast-land')}/>
+   {t.channel&&<mesh renderOrder={LAST} geometry={t.channel} material={strip} position={[t.origin.x,0,t.origin.z]}/>}
   </group>)}
   {!off('plants')&&<Plants tiles={planted} hidden={behind} parts={parts} material={leaf} shadow={detail.shadows} steps={detail.fine}/>}
   {!off('woods')&&<Woods ground={ground} channels={channels} where={where} near={full} tiles={kept} material={outline} detail={detail} shade={outlineShade}/>}
