@@ -54,7 +54,7 @@ async function lake(fps){
   await p.goto('http://localhost:'+server.address().port+'/worlds/living-earth',{waitUntil:'domcontentloaded'});// the game begins by itself
   await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,{timeout:120000});
   await noPrologue(p);
-  await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to The Lake'}).first().click();await ui.walking(p);await p.waitForFunction(([x,z])=>{const s=window.__livingEarth;return s.arrived&&Math.hypot(s.x-x,s.z-z)<6&&window.__earthWater?.drawn},[bank.x,bank.z],{timeout:300000});
+  await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to The Lake'}).first().click();await ui.walking(p);await p.waitForFunction(([x,z])=>{const s=window.__livingEarth;return s.arrived&&Math.hypot(s.x-x,s.z-z)<6&&window.__earthWater?.drawn},[bank.x,bank.z],{timeout:300000}).catch(async e=>{const s=await p.evaluate(()=>{const s=window.__livingEarth;return{x:s.x,z:s.z,arrived:s.arrived,frames:s.frames,water:window.__earthWater??null}});throw Error('the bank of the lake is not reached: '+JSON.stringify(s)+' '+e.message)});
   const run=s=>p.evaluate(({n})=>new Promise(done=>{const seen=[];let k=0;const f=()=>{const s=window.__livingEarth,w=window.__earthWater;seen.push({y:s.y,speed:s.speed,carried:s.carried,depth:w.depth,wading:w.wading});if(++k>=n)done(seen);else requestAnimationFrame(f)};requestAnimationFrame(f)}),{n:Math.ceil(s*fps)});
   let l=await run(3);say(l.at(-1).carried===false,'the physics walker has the player on the bank',l.at(-1).wading);
   await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');l=await run(22);
@@ -66,4 +66,5 @@ async function lake(fps){
  }catch(e){failed=1;out.push('FAIL '+fps+' fps, lake: '+String(e.message).split('\n')[0])}finally{await browser.close()}
  console.log(out.join('\n'));
 }
-await Promise.all([...rates.map(at),...(rates.includes(60)?[lake(60)]:[])]);server.close();process.exit(failed);
+// the lake by itself: beside two other games on one small machine, its water once took longer than five minutes to be drawn
+await Promise.all(rates.map(at));if(rates.includes(60))await lake(60);server.close();process.exit(failed);
