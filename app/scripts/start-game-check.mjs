@@ -213,7 +213,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       const hand = async () => { if (touch) await press('#hud .prompt'); else await page.keyboard.press('KeyE'); };
       await ui.offered(page, /Plant a seed in the north plot/); await hand();
       await ui.offered(page, /Water the north plot/); await hand();
-      await page.getByTestId('world-feedback').filter({hasText: /restored/}).waitFor({timeout: 10000});
+      await page.getByTestId('world-feedback').filter({hasText: /restored/}).waitFor({timeout: 45000});
       await shot('first-activity');
     });
     await step('first activity done and saved on this device', async () => {

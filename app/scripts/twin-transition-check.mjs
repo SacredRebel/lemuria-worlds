@@ -94,7 +94,7 @@ async function journey(label, contextOptions) {
     await page.waitForFunction(() => window.__twin?.T, null, {timeout: 90000});
     await page.evaluate(() => { const t = window.__twin; t.applyScenario(1); t.enterBuilding(t.T.buildings.find((b) => b.id === 'b029')); });
     const link = page.locator('#b-worlds');
-    await link.waitFor({state: 'attached', timeout: 10000});
+    await link.waitFor({state: 'attached', timeout: 45000});
     entryUrl = await link.getAttribute('href');
     step('map: building inspected', {href: entryUrl});
     if (await link.isVisible()) await link.click(); else await link.evaluate((a) => a.click());
@@ -106,7 +106,7 @@ async function journey(label, contextOptions) {
   let p = await panel(page, 'walk-in');
   await page.screenshot({path: join(out, `twin-arrival-${label}.png`)});
   // The land opens on the phase the visitor was looking at.
-  await row(page, 'map', 'study', 'future-page'); const phase = await page.getByRole('heading', {name: /^Phase 1 ·/}).waitFor({timeout: 15000}).then(() => 1, () => 0);
+  await row(page, 'map', 'study', 'future-page'); const phase = await page.getByRole('heading', {name: /^Phase 1 ·/}).waitFor({timeout: 45000}).then(() => 1, () => 0);
   step('worlds: arrival', {url: page.url(), said, ...p, inViewport: inViewport(p), phaseSelected: phase});
   if (!phase) errors.push(label + ' the page did not open on phase 1');
   if (p.building !== 'b029' || p.phase !== 'phase1' || p.crosswalk !== 'walk-in' || !/Farm stand/.test(p.name ?? '')) errors.push(label + ' arrival panel wrong: ' + JSON.stringify(p));

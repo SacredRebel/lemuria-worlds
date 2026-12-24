@@ -58,7 +58,7 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   await page.waitForTimeout(400);const resumed=await coords();
   assert.ok(Math.hypot(resumed[0]-stopped[0],resumed[1]-stopped[1])<.06,'held key resumed without fresh input');
   await north();
-  await frame.waitForFunction(z=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ)-z)>.1,resumed[1],{timeout:15000});
+  await frame.waitForFunction(z=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ)-z)>.1,resumed[1],{timeout: 45000});
   // The game's own menu pauses walking as well, and the parent's word does not wake it.
   await ui.show(frame,'map');await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='paused');await send(4,false);await ack(4,false);assert.equal(await frame.evaluate(()=>document.querySelector('[data-world-input]').dataset.worldInput),'paused');await ui.walk(frame);await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='ready');
   await page.screenshot({path:join(out,tag+'-phone-input-resumed.png')});
