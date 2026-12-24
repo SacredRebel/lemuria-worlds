@@ -14,7 +14,7 @@
 .earth-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.earth-row i{display:inline-block;width:14px;height:14px;margin-right:6px;border-radius:50%;vertical-align:-2px}
 
 .earth-start{position:absolute;z-index:6;left:clamp(12px,5vw,72px);top:50%;display:grid;gap:12px;width:min(430px,calc(100% - 24px));max-height:calc(100% - 24px);padding:22px;overflow:auto;transform:translateY(-50%);border:1px solid var(--line);border-radius:18px;background:var(--glass)}
-.earth-start>h2{font-size:2.1em}.earth-start fieldset div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.earth-start>h2{font-size:2.1em}
 
 .earth-top{position:absolute;z-index:3;top:10px;left:50%;width:min(480px,calc(100% - 24px));transform:translateX(-50%);pointer-events:none;text-shadow:0 1px 3px #000c}
 
@@ -72,7 +72,6 @@ div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)
 @media (max-width:640px){.earth-tide{left:12px;right:66px;bottom:80px;width:auto;transform:none;font-size:14px}.earth:has(.earth-touch) .earth-tide{bottom:210px}.earth:has(.earth-tide) .earth-toast{top:172px;left:12px;right:66px;max-width:none;transform:none}}
 @media (max-height:560px){.earth:has(.earth-tide) .earth-toast{display:none}}
 /* Phone polish, first five minutes (brief 160 round 4): every tip 12px or more on a backdrop, links big enough to tap, and the side menu stops above the touch actions (it scrolls on short phones). */
-.earth-start a{display:inline-flex;align-items:center;min-height:44px}
 @media (max-width:640px){
 
 

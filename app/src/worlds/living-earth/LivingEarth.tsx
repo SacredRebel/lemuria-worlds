@@ -4,11 +4,8 @@
 import {Component,lazy,memo,Suspense,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {Vector3,type WebGLRenderer} from 'three';
-import {Link,useLocation,useSearchParams} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {Redo2,Undo2,Hand,X} from 'lucide-react';
-import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
-import {noteBody,useChosenCharacter} from '../../avatar-pack/chosen-character';
-import {lemurianLooks} from '../../avatar-pack/wardrobe';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
 import {recordVisit,roomInsight,updatePlaceProgress} from '../../game/place-interactions';
@@ -367,10 +364,10 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const travelNow=useRef(travel);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);
- // Home's Enter goes on where this player was, without the start card in between. A first visit, or a save that needs a
- // word first, still gets the card; a player Playground sent with a chosen character does not choose again.
- const entering=(useLocation().state as {enter?:unknown}|null)?.enter;
- useEffect(()=>{if(playing||!entering||opened.damaged||opened.recovered||opened.newer||(onAccount&&!account.known&&!opened.earth))return;if(opened.earth||brought||entering==='chosen')beginNow.current(false)},[entering,playing,opened,onAccount,account.known,brought]);
+ // The game goes on where this player was, or begins at the village: no card in between. Only a save that needs a word first
+ // (damaged, restored, from a newer version) and an account that has not answered yet are asked about.
+ const asks=opened.damaged||opened.recovered||opened.newer||(onAccount&&!account.known&&!opened.earth);
+ useEffect(()=>{if(!playing&&!asks)beginNow.current(false)},[playing,asks]);
  // Out of a tide door: back on the land in front of it, without the start card in between.
  useEffect(()=>{if(!tides.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack();if(!b)return;travelNow.current(b.x,b.z,'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,playing,onAccount,account.known,opened.earth,say]);
  const togetherNow=useRef(together);togetherNow.current=together;
@@ -396,7 +393,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const hud=()=>desk?.menu.current?.show('hud'),go2=(x:number,z:number,name:string,to?:{x:number;z:number})=>{travel(x,z,name,to);hud()};
  useWorldSide(earthSide({playing,arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,move,keys,comfort,change,tale,earth,hud,travel,
   lead:lead?{icon:'journey',name:lead.title,line:[leadStep?.text+(leadStep&&leadStep.need>1?' · '+taleCount(earth.tale,tale.world,lead,leadStep)+' of '+leadStep.need:''),goal&&distance(where,goal)].filter(Boolean).join(' · ')}:mission?{icon:'leaf',name:mission.title,line:[step?.text,goal&&distance(where,goal)].filter(Boolean).join(' · ')}:null,
-  goal:meet??goal??null,shoot:()=>void shot.current?.().catch(()=>say('This browser could not save the picture.')),film:()=>{setDirecting(true);goView('free')},together:live?()=>{hud();live.show()}:undefined,close:()=>{if(!sheet)return false;setSheet(null);return true},openVr:()=>{hud();setSheet('vr')},mini:c=>drawMini(c,ground,where,report.yaw,goal??null),
+  goal:meet??goal??null,shoot:()=>void shot.current?.().catch(()=>say('This browser could not save the picture.')),film:()=>{setDirecting(true);goView('free')},together:live?()=>{hud();live.show()}:undefined,close:()=>{if(!sheet)return false;setSheet(null);return true},over:()=>{if(window.confirm('Start over? This replaces your garden, sanctuary and '+(onAccount?'unfinished steps. Finished quests and missions stay on your account.':'quests here.'))){hud();begin(true)}},openVr:()=>{hud();setSheet('vr')},mini:c=>drawMini(c,ground,where,report.yaw,goal??null),
   sheets:{map:<div className="earth earth-sheet earth-in"><MapSheet tale={tale} ground={ground} earth={earth} at={where} yaw={report.yaw} goal={goal} travel={go2} fly={()=>{goView('flyover');hud()}}/></div>,pack:<div className="earth earth-sheet earth-in"><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></div>,gathered:<div className="earth earth-sheet earth-in"><TalePack game={tale}/></div>,
    community:<div className="earth earth-sheet earth-in"><Community civic={earth.civic} garden={earth.garden} choose={(k:ChoiceId,v)=>{change(e=>({...e,civic:choose(e.civic,k,v as Choices[typeof k])}));did({kind:'choice',about:k})}} go={id=>{const q=world.civic?.find(c=>c.id===id);if(q){const at=toWorld({x:0,z:q.r+1.5},q);go2(at.x,at.z,WORKS.find(w=>w.id===id)!.name,q)}}}/></div>,
    lab:<div className="earth earth-sheet earth-in"><FieldLab site={report.house||!report.arrived?null:siteOf(ground,channels,where.x,where.z)} grows={[...new Set((plants.current.get(ground.key(where.x,where.z))??[]).filter(q=>q.kind!=='rock'&&Math.hypot(q.x-where.x,q.z-where.z)<45).map(q=>SPECIES_OF[q.kind].name.toLowerCase()))]} patches={farmNow} tank={earth.farm.tank} baskets={earth.farm.baskets} settled={earth.farm.settled} shared={shared!==null} go={id=>{const q=farmSite(world,id);if(q)go2(q.x,q.z+q.r+1,PLOT_NAMES[id],q)}}/></div>,
@@ -420,7 +417,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <Scene tale={{state:earth.tale,evening:tale.sheet?.kind==='evening'||(linesDone(earth.tale,'story')===11&&tale.next?.id==='evening'),talking:tale.sheet?.kind==='talk'||tale.sheet?.kind==='gift'?tale.sheet.who:null,wants:tale.wants}} key={immersive&&q==='high'?'headset':comfort.detail+(tooSlow?'-low':'')} profile={profile} xr={xr==='immersive-vr'?{comfort:xrComfort,words}:null} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow&&!resting?comfort.volume:0} joint={shared!==null||Boolean(live?.inside)} farm={farmNow} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>
   </div>
-  {!playing&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} onBegin={begin}/>}
+  {!playing&&asks&&<StartCard kept={onAccount?accountSaveLine(account.state):null} earth={earth} opened={opened} scope={scope} signedIn={signedIn} brought={brought} onBegin={begin}/>}
   {playing&&<>
    {report.arrived&&landLate&&<p className="sr-only" role="status">Some of the land ahead has not loaded yet. Trying again.</p>}
    {missing&&<p className="sr-only" role="status">A building did not load. The land is still open to explore.</p>}
@@ -521,19 +518,15 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
 }
 
 function StartCard({kept,earth,opened,scope,signedIn,brought,onBegin}:{brought:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
- const {model,loading,error,loadLook,importStock}=useHumanAvatar(),{card}=useChosenCharacter(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,/* Starting now would replace a place the account may hold, so it is never the plain start button. */{waiting,blind}=useStartGuard(returning),tq=earth.tale.follow==='genesis'?null:leading(earth.tale),m=tq?null:current(earth.progress,earth.followed),s=tq?taleNext(earth.tale,{learned:earth.learned,areas:earth.areas,seen:earth.seen,day:earth.garden.day,hour:hourOf(earth.seconds),garden:earth.garden},tq):nextStep(earth.progress,m);
- const bodies=[{id:'aarav',label:'Aarav',pick:()=>{noteBody('aarav');return importStock('aarav')},on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>{noteBody('ananya');return importStock('ananya')},on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
+ const returning=Boolean(opened.earth)||brought,/* Starting now would replace a place the account may hold, so it is never the plain start button. */{waiting,blind}=useStartGuard(returning),tq=earth.tale.follow==='genesis'?null:leading(earth.tale),m=tq?null:current(earth.progress,earth.followed),s=tq?taleNext(earth.tale,{learned:earth.learned,areas:earth.areas,seen:earth.seen,day:earth.garden.day,hour:hourOf(earth.seconds),garden:earth.garden},tq):nextStep(earth.progress,m);
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
-  <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, meet its eight neighbours, mend a quiet spring, grow a garden and design a place of your own.</p>
-  <p className="earth-note">{STATUS}. The ground follows public elevation data; buildings, plants and places are concepts.</p>
-  <fieldset disabled={loading}><legend>Who will you walk as?</legend><div>{bodies.map(b=><button key={b.id} type="button" aria-pressed={b.on} onClick={()=>void b.pick()}>{b.label}</button>)}</div><p role="status">{loading?'Your character is arriving…':error?'That character did not load. The simple figure stands in.':model?'Ready.':'The simple figure is ready.'} <Link to="/avatar">Change hair, colours and more</Link></p></fieldset>
-  <button type="button" className="earth-main" disabled={waiting} onClick={()=>{if(!card?.body)noteBody(model?.stockId);onBegin(false)}}>{returning?'Continue Game':blind?'Start at the village anyway':'Start Game'}</button>
-  <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?(tq??m)!.title+' · next: '+s.text.charAt(0).toLowerCase()+s.text.slice(1):'All '+MISSIONS.length+' missions complete')+' · '+questsDone(earth.tale)+' of '+QUESTS.length+' quests'+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village with The Listening Land, a story in twelve quests. About an hour, at your own pace.'}</p>
-  {(waiting||blind)&&<p role="status">{blind?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
+  <h2 id="earth-title">Living Earth</h2>
   {opened.damaged&&<p role="status">The save on this device was damaged and had no earlier copy, so this is a fresh start.</p>}
   {opened.recovered&&<p role="status">Your last save was damaged, so the one before it was restored.</p>}
-  {returning&&(sure?<p className="earth-row"><span>Start over? This replaces your garden, sanctuary and {kept?'unfinished steps. Finished quests and missions stay on your account':'quests here'}.</span><button type="button" onClick={()=>onBegin(true)}>Yes, start over</button><button type="button" onClick={()=>setSure(false)}>Keep my game</button></p>:<button type="button" className="earth-link" onClick={()=>setSure(true)}>New game</button>)}
-  <p className="earth-dim">{signedIn?'Signed in with Playground. '+(kept?kept+': finished quests and missions, community buildings and where you stood. Your pack, keepsakes, garden and sanctuary design stay on this device; a backup file can move them.':'This game saves on this device only.'):'Playing as a guest. Saves on this device only.'} No purchase, token or wallet is needed or used.</p>
+  {(waiting||blind)&&<p role="status">{blind?'Your account has not answered. If you start now, this device begins at the village and that becomes your saved place.':'Checking your account for where you left off…'}</p>}
+  <button type="button" className="earth-main" disabled={waiting} onClick={()=>onBegin(false)}>{returning?'Continue Game':blind?'Start at the village anyway':'Start Game'}</button>
+  <p data-testid="earth-resume">{opened.newer?'This device holds a save from a newer version. You can play, but nothing will be saved over it.':returning?(s?(tq??m)!.title+' · next: '+s.text.charAt(0).toLowerCase()+s.text.slice(1):'All '+MISSIONS.length+' missions complete')+' · '+questsDone(earth.tale)+' of '+QUESTS.length+' quests'+(earth.at?' · saved '+ago(earth.at):''):'Begins at the village with The Listening Land, a story in twelve quests.'}</p>
+  <p className="earth-dim">{signedIn?'Signed in with Playground. '+(kept?kept+': finished quests and missions, community buildings and where you stood. Your pack, keepsakes, garden and sanctuary design stay on this device; a backup file can move them.':'This game saves on this device only.'):'Playing as a guest. Saves on this device only.'} {STATUS}.</p>
  </section>;
 }
 

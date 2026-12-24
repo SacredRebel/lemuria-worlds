@@ -20,7 +20,7 @@ export type EarthParts={
  playing:boolean;arriving:string|null;view:View;yaw:number;at:At;target:Target|null;use:()=>void;goView:(v:View)=>void;act:(a:Action)=>void;move:(m:KitMove)=>void;shoot:()=>void;
  lead:{icon:string;name:string;line:string}|null;goal:(At&{label:string})|null;keys:Keys;comfort:Comfort;change:(f:(e:Earth)=>Earth)=>void;tale:TaleGame;earth:Earth;hud:()=>void;
  travel:(x:number,z:number,name:string,to?:At)=>void;film:()=>void;close:()=>boolean;together?:()=>void;mini:(c:HTMLCanvasElement)=>void;
- sheets:Record<'map'|'pack'|'gathered'|'community'|'lab'|'guide'|'journal'|'together'|'settings'|'vr',ReactNode>;openVr:()=>void};
+ sheets:Record<'map'|'pack'|'gathered'|'community'|'lab'|'guide'|'journal'|'together'|'settings'|'vr',ReactNode>;openVr:()=>void;over:()=>void};
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void,line?:string):Option=>({type:'pick',icon,name,line,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
 
 export function earthSide(p:EarthParts):Side{
@@ -48,7 +48,7 @@ export function earthSide(p:EarthParts):Side{
    'journey/found':foundRows(tale.tale,line),
    'journey/done':[...doneRows(tale.tale,tale.world),row('genesis','leaf','Field journal of Living Earth','Practice, wildlife, notes and tides',sheets.journal)],
    'character/pack':[row('gathered','leaf','Gathered and made','What you carry, tools and recipes',sheets.gathered),row('pieces','home','Garden and sanctuary','Seeds, pieces, name and colours',sheets.pack)],
-   'settings/account':[row('save','lock','Your Living Earth save','Backup, checkpoints, every key',sheets.settings,{group:'Living Earth'})],
+   'settings/account':[row('save','lock','Your Living Earth save','Backup, checkpoints, every key',sheets.settings,{group:'Living Earth'}),{id:'over',icon:'leaf',name:'Start over',line:'A new game in Living Earth',group:'Living Earth',text:'Your garden, your sanctuary and unfinished steps begin again. You are asked once more before anything goes.',acts:[{icon:'leaf',name:'Start over',run:p.over}]}],
   }},
   get options():Side['options']{return{
    'settings/graphics':{hint:'Automatic lowers the picture when this device falls behind.',rows:[{type:'pick',icon:'gem',name:'Quality',value:comfort.detail,options:[{id:'auto',name:'Automatic'},{id:'light',name:'Low'},{id:'rich',name:'High'},{id:'ultra',name:'Ultra'}],set:((v:Comfort['detail'])=>set({detail:v})) as never}]},
