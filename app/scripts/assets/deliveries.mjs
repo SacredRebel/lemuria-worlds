@@ -3,6 +3,7 @@
 // Everything around it stays: id, page, card, rooms and spot. Sizes, the light copy and the lists are made here, never typed.
 //   node scripts/assets/swap.mjs <file.glb> ...   adds an entry (see that file)
 //   npm run assets                                 puts every delivery in place (DELIVERY_DIR=<folder> reads the files from there)
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {basename, join} from 'node:path';
@@ -73,7 +74,7 @@ export function withPlan(bytes, from) {
 async function bring(entry, file, hash, cache) {
   const local = process.env.DELIVERY_DIR && join(process.env.DELIVERY_DIR, basename(file)), kept = join(cache, hash + '.glb'); let bytes;
   if (local && existsSync(local)) bytes = readFileSync(local); else if (existsSync(kept)) bytes = readFileSync(kept);
-  else { const r = await fetch(`https://raw.githubusercontent.com/${entry.repository}/${entry.commit}/${file.split('/').map(encodeURIComponent).join('/')}`); if (!r.ok) throw Error(`Delivery not found (${r.status}): ${file}`); bytes = Buffer.from(await r.arrayBuffer()); }
+  else { const r = await download(`https://raw.githubusercontent.com/${entry.repository}/${entry.commit}/${file.split('/').map(encodeURIComponent).join('/')}`); if (!r.ok) throw Error(`Delivery not found (${r.status}): ${file}`); bytes = Buffer.from(await r.arrayBuffer()); }
   if (sha(bytes) !== hash) throw Error('The delivered file is not the one in the list: ' + file); mkdirSync(cache, {recursive: true}); writeFileSync(kept, bytes); return bytes;
 }
 /** The house itself inside a model that also has a garden: it grew as the whole did. */

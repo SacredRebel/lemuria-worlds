@@ -2,6 +2,7 @@
 // Fetched at a pinned commit; every file must match the hash in the pinned manifest, and the manifest the hash below.
 //   node scripts/assets/import-masterworks.mjs
 // To move the pin: change `commit` and `manifest` in masterworks.json (sha256sum of manifest-l66-04.json).
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -13,7 +14,7 @@ export async function importMasterworks({out = join(here, '../../../assets/expor
   mkdirSync(out, {recursive: true});
   const get = async (file, hash, to) => {
     const at = join(out, to); if (existsSync(at)) { const b = readFileSync(at); if (sha(b) === hash) return b; }
-    const res = await fetch(base + file); if (!res.ok) throw Error(`Download failed (${res.status}): ${base + file}`);
+    const res = await download(base + file); if (!res.ok) throw Error(`Download failed (${res.status}): ${base + file}`);
     const b = Buffer.from(await res.arrayBuffer()); if (sha(b) !== hash) throw Error('Pinned source hash mismatch for ' + file); writeFileSync(at, b); return b;
   };
   const m = JSON.parse((await get('manifest-l66-04.json', pin.manifest, 'manifest.json')).toString());

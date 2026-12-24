@@ -8,6 +8,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A newer commit on a duet/ branch ends the round of the older one. Every other branch, main above all, keeps each round.
+concurrency:
+  group: ci-${{ startsWith(github.ref, 'refs/heads/duet/') && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # L64: one job after another took 82 min, and 110 on a slow runner, where the time limit cut the last checks off.
   # The same checks run in parts side by side; the ci job below is green only when all are. Dec 2026: the homes and the
