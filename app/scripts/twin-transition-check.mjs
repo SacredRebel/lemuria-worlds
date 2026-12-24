@@ -65,7 +65,7 @@ function watch(page, label, errors) {
   });
 }
 const panel = (page) => page.getByTestId('twin-arrival').evaluate((el) => ({building: el.dataset.building, phase: el.dataset.phase, crosswalk: el.dataset.crosswalk,
-  name: el.querySelector('[data-testid=twin-building-name]')?.textContent, back: el.querySelector('[data-testid=twin-return]')?.getAttribute('href'),
+  name: el.querySelector('[data-testid=twin-building-name]')?.textContent, back: el.querySelector('[data-testid=twin-return]')?.getAttribute('href')?.split('#')[0], // the character card follows the #
   chapter: el.querySelector('[data-testid=twin-lesson-chapter]')?.textContent ?? null, box: (({left, right, top, bottom}) => ({left, right, top, bottom}))(el.getBoundingClientRect()), vw: innerWidth}));
 const inViewport = (p) => p.box.left >= 0 && p.box.right <= p.vw + 0.5;
 

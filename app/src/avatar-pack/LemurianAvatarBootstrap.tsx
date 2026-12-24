@@ -6,7 +6,7 @@ import {useIdentity} from '../plugs/identity';
 import {characterEntryCard, parseCharacterCard} from '../plugs/character-entry';
 import {playground} from '../plugs/playground-auth';
 import {useCharacterRevision} from '../game/PlaygroundPanel';
-import {setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
+import {linenOf, setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
 import {dyeFor} from './dye';
 
 /**
@@ -45,7 +45,8 @@ export function LemurianAvatarBootstrap() {
     return () => { live = false; };
   }, [uid, revision]);
 
-  const want = card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : readBody() ?? 'aarav');
+  const linen = linenOf(card);
+  const want = linen ? 'look:' + linen : card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : readBody() ?? 'aarav');
   useEffect(() => {
     if (identityLoading || loading) return;
     const key = want + '|' + (uid ?? '');

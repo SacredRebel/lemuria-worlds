@@ -2,7 +2,8 @@
 import {useState} from 'react';
 import {ExternalLink} from 'lucide-react';
 import {Link,useLocation} from 'react-router-dom';
-import {useChosenCharacter} from '../../avatar-pack/chosen-character';
+import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
+import {cardForMap,useChosenCharacter} from '../../avatar-pack/chosen-character';
 import {characterEntryHash} from '../../plugs/character-entry';
 import {outerGame} from '../outer-game';
 import {bmrMapUrl} from './HomeCards';
@@ -15,9 +16,9 @@ export function mapAddress(search:string,hash=''){
 }
 
 export function MapPanel(){
- const {search}=useLocation(),{card}=useChosenCharacter(),[loaded,setLoaded]=useState(false);
+ const {search}=useLocation(),{card}=useChosenCharacter(),{model}=useHumanAvatar(),[loaded,setLoaded]=useState(false);
  // Settled when the panel opens, so a late account answer never reloads a map someone is already flying over.
- const [src]=useState(()=>mapAddress(search,card?characterEntryHash(card):''));
+ const [src]=useState(()=>mapAddress(search,characterEntryHash(cardForMap(card,model))));
  return <div className="game-map">
   <p className="game-map-note"><span>Black Mountain Ranch. Proposal, not surveyed, acquired or entitled. The buildings are concepts.</span><Link to="/portal/land">About the land</Link><Link to="/worlds/black-mountain">Phases and buildings</Link><a href={src} target="_blank" rel="noopener noreferrer">New tab<ExternalLink size={16} aria-label="opens outside the game"/></a></p>
   {outerGame()?null:<iframe title="Black Mountain map" src={src} allow="fullscreen; gamepad; xr-spatial-tracking" referrerPolicy="strict-origin-when-cross-origin" onLoad={()=>setLoaded(true)}/>}
