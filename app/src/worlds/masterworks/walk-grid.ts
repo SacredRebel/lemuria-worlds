@@ -59,6 +59,20 @@ export class WalkGrid {
     }
     return [x, y, z];
   }
+  /** A walk from `from` that ends within `near` of `to`, as points 0.3 m apart, or null. Breadth first, so it is the shortest on the lattice. */
+  route(from: P3, to: readonly [number, number, number], near = .4, step = .3): P3[] | null {
+    type Node = {i: number; k: number; p: P3; via: number}; const seen = new Set(['0,0']), q: Node[] = [{i: 0, k: 0, p: from, via: -1}];
+    for (let h = 0; h < q.length; h++) {
+      const {i, k, p} = q[h];
+      if (Math.hypot(p[0] - to[0], p[2] - to[2]) <= near && Math.abs(p[1] - to[1]) < 2.6) { const path: P3[] = []; for (let n = h; n >= 0; n = q[n].via) path.push(q[n].p); return path.reverse(); }
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const id = (i + a) + ',' + (k + b); if (seen.has(id)) continue; const x = from[0] + (i + a) * step, z = from[2] + (k + b) * step;
+        const mid = this.stand(from[0] + (i + a / 2) * step, from[2] + (k + b / 2) * step, p[1]); if (mid === null) continue;
+        const f = this.stand(x, z, mid); if (f === null) continue; seen.add(id); q.push({i: i + a, k: k + b, p: [x, f, z], via: h});
+      }
+    }
+    return null;
+  }
   /** Everywhere a walker can get to from `from`, on a 0.3 m lattice: "i,k" -> feet height. For tests and for safe arrivals. */
   reachable(from: P3, step = .3): Map<string, number> {
     const seen = new Map<string, number>([['0,0', from[1]]]), q: [number, number, number][] = [[0, 0, from[1]]];

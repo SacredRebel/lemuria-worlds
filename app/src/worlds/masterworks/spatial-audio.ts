@@ -39,6 +39,10 @@ export class SpaceSound {
   /** A struck free bar: its partials stand at 1, 2.756 and 5.404 times the note, the high ones dying first. */
   private bar(hz: number, gain: number, to: AudioNode) { [[1, 1, 7], [2.756, .45, 3.2], [5.404, .18, 1.2]].forEach(([r, a, s]) => this.tone(to, hz * r, s, gain * a)); }
   strike(i: number) { const t = this.tubes[i]; if (t) this.bar(t.hz, .45, t.to); }
+  /** A single bell from a spot in the space, through the same panner and echo as everything else. */
+  bell(at: readonly [number, number, number], hz = 262) { const p = new PannerNode(this.ctx, {panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 2, positionX: at[0], positionY: at[1], positionZ: at[2]}); p.connect(this.out); p.connect(this.echo); this.bar(hz, .3, p); window.setTimeout(() => p.disconnect(), 9000); }
+  /** 0 to 1, eased so a change never clicks. */
+  set level(v: number) { this.out.gain.setTargetAtTime(Math.max(0, Math.min(1, v)), this.ctx.currentTime, .08); }
   get notes() { return this.tubes.map(({name, hz}) => ({name, hz})); }
   /** Moves the ears. `inside` fades the echo in under a roof. */
   hear(x: number, y: number, z: number, f: readonly number[], u: readonly number[], inside: boolean) {

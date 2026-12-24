@@ -6,7 +6,7 @@ export const DISTRICTS=[{id:'village',name:'Lemuria Village',x:0,z:0,r:95},{id:'
 const words=(s:string)=>s.split('-').map(w=>w.length<2?w.toUpperCase():w[0].toUpperCase()+w.slice(1)).join(' ');
 /** 'house:residence-01-oak-court' is Oak Court. */
 export function placeName(place:string,at?:{x:number;z:number}){
- if(place.startsWith('house:'))return words(place.slice(6).replace(/^residence-\d+-/,'').replace(/^l63-[a-z]{2}-\d{2}-/,'').replace(/^drawn-/,''));
+ if(place.startsWith('house:'))return words(place.slice(6).replace(/^residence-\d+-/,'').replace(/^l63-[a-z]{2}-\d{2}-/,'').replace(/^(drawn|masterwork)-/,''));
  if(place===SKYSEA)return'Skysea';if(place!==EARTH)return'In the menus';if(!at)return'Black Mountain';
  const d=DISTRICTS.filter(q=>Math.hypot(q.x-at.x,q.z-at.z)<q.r).sort((a,b)=>a.r-b.r)[0];return d?d.name:'Black Mountain';
 }
@@ -15,6 +15,7 @@ export function placeRoute(place:string):string|null{
  if(place===EARTH)return'/worlds/living-earth';if(place===SKYSEA)return'/worlds/skysea';if(!place.startsWith('house:'))return null;const id=place.slice(6);
  if(/^residence-\d+-[a-z0-9-]+$/.test(id))return'/worlds/residences?residence='+id.replace(/^residence-\d+-/,'');
  if(/^l63-[a-z]{2}-\d{2}-[a-z0-9-]+$/.test(id))return'/worlds/sacred?building='+id.replace(/^l63-[a-z]{2}-\d{2}-/,'');
+ if(/^masterwork-[a-z0-9-]+$/.test(id))return'/worlds/masterworks?space='+id.slice(11);
  return/^drawn-[a-z0-9-]+$/.test(id)?'/worlds/drawn?building='+id.replace(/^drawn-/,''):null;
 }
 export type Relation='here'|'near'|'district'|'building'|'menu';

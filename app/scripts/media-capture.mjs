@@ -5,11 +5,13 @@
 // Output: JPEG stills and MP4 films, printed base64-encoded between markers (as contact-sheet.mjs does) so
 // reviewers who cannot download Actions artifacts can recover them, plus a manifest line with provenance.
 // Run only where screenshot publication is approved (same CI gate as the artifact).
-// Usage (after `npm run assets && npm run build`): node scripts/media-capture.mjs
+// Usage (after `npm run assets && npm run build`): node scripts/media-capture.mjs [step ...]
+//   A step is the start of a label, such as `portal`, `phone`, `masterwork` or 'film film-sanctuary'. None means all.
+// A failed step never stops or slows the others, and the exit code says whether anything is missing.
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync} from 'node:fs';
-import {extname, join, normalize} from 'node:path';
+import {extname, join, normalize, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 
@@ -21,7 +23,7 @@ const port = 4176, base = 'http://localhost:' + port;
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   let file = normalize(join(dist, decodeURIComponent(url.pathname)));
-  if (!file.startsWith(dist + '/') || !existsSync(file) || statSync(file).isDirectory()) {
+  if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) {
     if (extname(url.pathname)) { res.writeHead(404); res.end('Missing asset'); return; }
     file = join(dist, 'index.html');
   }
@@ -34,8 +36,8 @@ const worlds = JSON.parse(readFileSync(join(app, 'src/worlds/seven-worlds/data/s
 const houses = JSON.parse(readFileSync(join(app, '../assets/export/worlds/residences/manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0);
 const short = (id) => id.replace(/^residence-/, '').replace(/^\d+-/, '');
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const manifest = [], failures = [];
-const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const manifest = [], failures = [], only = process.argv.slice(2);
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 
 /** One still: what it shows, where it came from, and how it was made. */
 async function still(target, name, meta) {
@@ -44,7 +46,11 @@ async function still(target, name, meta) {
   manifest.push({file: name + '.jpg', kind: 'gameplay-capture', ...meta, commit, run});
 }
 async function attempt(label, fn) {
+  if (only.length && !only.some((o) => label.startsWith(o))) return;
+  const kept = new Set(browser.contexts());
   try { await fn(); } catch (e) { failures.push(label + ': ' + (e instanceof Error ? e.message : String(e)).split('\n')[0]); }
+  // A window left open by a failed step keeps drawing its 3D view on the CPU, and every later step then times out too.
+  for (const c of browser.contexts()) if (!kept.has(c)) await c.close().catch(() => {});
 }
 async function avatarCanvas(page) {
   const canvas = page.locator('canvas').first();
@@ -134,8 +140,12 @@ try {
     // A fresh browser profile: after the visits above the arrival offers to resume the journey instead.
     const fresh = await browser.newContext({viewport: {width: 1440, height: 810}, deviceScaleFactor: 1});
     const page = await fresh.newPage();
-    await page.goto(base + '/portal', {waitUntil: 'networkidle', timeout: 60000});
+    // The hub at /portal opens the world itself; the Sanctuary with its HUD is one step further in.
+    await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle', timeout: 60000});
+    await page.getByText('Having trouble? Use a simple character').click();
     await page.getByRole('textbox', {name: 'Starter character name'}).fill('Synthetic explorer');
+    await page.getByText('Choose another place').click();
+    await page.getByRole('radio', {name: /Central Lemurian Sanctuary/}).check();
     await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 60000});
     await page.waitForFunction(() => !!document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar, null, {timeout: 60000});
     await page.waitForTimeout(1500);
@@ -145,6 +155,16 @@ try {
     await page.waitForTimeout(1200);
     await still(page, 'desktop-portal-cinematic', {route: '/portal', viewport: '1440x810', shows: 'World Portal, cinematic mode (no HUD)'});
     await fresh.close();
+  });
+  // Masterworks (L72-07): the sanctuary activities on the one existing view.
+  const masterwork = async (p, slug) => { await p.goto(base + '/worlds/masterworks?space=' + slug, {waitUntil: 'networkidle', timeout: 60000}); await p.waitForFunction((s) => window.__lemuriaMasterwork?.slug === s && window.__lemuriaMasterwork.ready, slug, {timeout: 90000}); await p.waitForTimeout(1200); };
+  for (const [slug, room] of [['temple-of-sound', 'Hall of listening'], ['water-garden', 'Water pavilion'], ['botanical-labyrinth', 'Living arbour']]) await attempt('masterwork ' + slug, async () => {
+    await masterwork(page, slug);
+    await page.getByRole('group', {name: 'Places inside'}).getByRole('button', {name: room}).click();
+    await page.waitForFunction((r) => window.__lemuriaMasterwork.room === r, room, {timeout: 30000});
+    await page.getByTestId('masterwork-breathe').click();
+    await page.waitForFunction(() => window.__lemuriaMasterwork.breath > .7, null, {timeout: 30000});
+    await still(page.getByTestId('masterwork-stage'), 'desktop-masterwork-' + slug + '-breathing', {route: '/worlds/masterworks?space=' + slug, viewport: '1440x810', shows: room + ' (concept, not built), with the optional breathing rhythm'});
   });
   await desk.close();
 
@@ -171,6 +191,10 @@ try {
     await mob.getByRole('button', {name: 'Open 3D viewer'}).click();
     await mob.getByLabel('World render status').filter({hasText: 'World geometry loaded · ' + w.title}).waitFor({timeout: 60000});
     await still(await avatarCanvas(mob), 'phone-world-' + w.id, {route: '/worlds?world=' + w.id, viewport: '390x844@2x', shows: w.title + ' on a phone'});
+  });
+  await attempt('phone masterwork', async () => {
+    await masterwork(mob, 'water-garden');
+    await still(mob, 'phone-masterwork-water-garden', {route: '/worlds/masterworks?space=water-garden', viewport: '390x844@2x', shows: 'Water Garden (concept, not built) on a phone, with the walk pad'});
   });
   await phone.close();
 
@@ -209,6 +233,13 @@ try {
     await walkToRoom(p, 'Upper study', true); await p.waitForTimeout(1500);
     await walkToRoom(p, 'Study', false); await p.waitForTimeout(1200);
   });
+  await film('film-masterwork-guided-walk', 'Meditation Pavilions (concept): the guide walks to the next place not found yet', async (p) => {
+    await masterwork(p, 'meditation-pavilions');
+    await p.getByTestId('masterwork-guide').click();
+    await p.waitForFunction(() => window.__lemuriaMasterwork.guide, null, {timeout: 20000});
+    await p.waitForFunction(() => window.__lemuriaMasterwork.guide === null, null, {timeout: 90000});
+    await p.waitForTimeout(1000);
+  });
   await film('film-sanctuary-guided-walk', 'Lemurian Sanctuary: the village guide walks the traveller along the paths', async (p) => {
     await p.goto(base + '/sanctuary', {waitUntil: 'networkidle', timeout: 60000});
     await avatarCanvas(p);
@@ -231,3 +262,5 @@ try {
   server.close();
 }
 console.log(JSON.stringify({captured: manifest.length, failures}, null, 2));
+for (const f of failures) console.log('::error title=Media capture::' + f);
+process.exitCode = failures.length || !manifest.length ? 1 : 0;

@@ -1,9 +1,10 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
+// The optional activities (sanctuary.ts, SanctuaryPanel.tsx) act on this one walker in this one canvas.
 import {Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject} from 'react';
 import {Canvas, useFrame, useThree} from '@react-three/fiber';
 import {PerspectiveCamera, useGLTF} from '@react-three/drei';
-import {BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, Mesh, MeshStandardMaterial, PMREMGenerator, Quaternion, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector3, type PerspectiveCamera as Cam, type WebGLRenderer} from 'three';
+import {BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, Quaternion, Raycaster, Scene, ShaderMaterial, SphereGeometry, Vector3, type PerspectiveCamera as Cam, type WebGLRenderer} from 'three';
 import {WorldXR, type WorldXRMode} from '../../shared/spatial/WorldXR';
 import {ComfortVignette} from '../../shared/spatial/ComfortVignette';
 import {XRComfortControls, useComfortSettings} from '../../shared/spatial/XRComfortControls';
@@ -12,10 +13,19 @@ import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
 import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
 import {SpaceSound} from './spatial-audio';
+import {breathAt, breathStart, clumps, isPlant, nearestPlant, NOTICE, PLANTS, type Clump, type Pace, type PlantId} from './sanctuary';
+import {BreathLine, btn, SanctuaryPanel, type BreathRun} from './SanctuaryPanel';
+import type {Keeper} from './useKept';
+import {useLive, useLiveState} from '../../multiplayer/live/LiveProvider';
+import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
+import {housePlace} from '../../multiplayer/live/places';
 
-type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string};
-type Hud = {room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
-declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number} } }
+type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
+type Guide = {to: string; path: P3[]; at: number; look: P3; end: number};
+type Hud = {plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
+declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number; guide: string | null; plant: string | null; sit: boolean; breath: number | null; canvases: number} } }
+/** Eyes of someone seated on the ground cushions and low benches the models carry. */
+const SIT_EYE = 1.12;
 
 const SKY_V = 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
 const SKY_F = 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);float h=max(n.y,0.0),s=clamp(sun.y*3.0+.25,0.0,1.0);vec3 top=mix(vec3(.012,.02,.05),vec3(.12,.27,.55),s),low=mix(vec3(.05,.05,.08),vec3(.62,.72,.80),s);float g=max(dot(n,sun),0.0),dusk=smoothstep(.45,.0,abs(sun.y))*s;low=mix(low,vec3(.95,.55,.28),dusk*pow(g,3.0)*.8);vec3 c=mix(low,top,pow(h,.45));c+=vec3(1.0,.85,.6)*(pow(g,900.0)*18.0+pow(g,24.0)*.25)*step(-.02,sun.y);if(n.y<0.0)c=mix(low*.6,vec3(.16,.14,.09)*(s*.8+.1),min(1.0,-n.y*6.0));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
@@ -44,30 +54,38 @@ function Site({hour, season, skyline, pad}: {hour: number; season: Season; skyli
     <hemisphereLight args={['#dfe9f2', '#a5865c', .42 + .5 * Math.max(0, Math.min(1, sun.altitude / 30))]}/></>;
 }
 
-function Building({slug, onReady}: {slug: string; onReady: (info: Interaction, walk: WalkGrid, scene: Group) => void}) {
+function Building({slug, onReady}: {slug: string; onReady: (info: Interaction, walk: WalkGrid, scene: Group, plants: Clump[]) => void}) {
   const gltf = useGLTF(modelUrl(slug)) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
   useEffect(() => {
     const info = gltf.parser.json.nodes[0].extras?.interaction; if (!info) throw Error('This model carries no walk data.');
-    let walk: Float32Array | null = null; const v = new Vector3();
+    let walk: Float32Array | null = null; const v = new Vector3(), plants: Clump[] = [];
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return; const m = o.material as MeshStandardMaterial;
       if (o.name === 'collider') { const p = o.geometry.getAttribute('position'), ix = o.geometry.getIndex()!; walk = new Float32Array(ix.count * 3); for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(o.matrixWorld); walk.set([v.x, v.y, v.z], i * 3); } o.visible = false; return; }
       const clear = m.name === 'glass' || m.name === 'water'; o.castShadow = !clear && m.name !== 'glow'; o.receiveShadow = true;
       if (m.name === 'glow') m.emissiveIntensity = 3;
+      if (isPlant(m.name)) { const p = o.geometry.getAttribute('position'); plants.push(...clumps(m.name, (function* () { for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); yield [v.x, v.y, v.z] as P3; } })())); }
     });
     if (!walk) throw Error('This model carries no walk mesh.');
-    onReady(info, new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3)), gltf.scene);
+    onReady(info, new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3)), gltf.scene, plants);
   }, [gltf, onReady]);
   return <primitive object={gltf.scene}/>;
 }
 
-function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHud, echo, hour}: {slug: string; walker: MutableRefObject<Walker>; info: Interaction; grid: WalkGrid; building: Group; xr: boolean; comfort: ComfortSettings; sound: MutableRefObject<SpaceSound | null>; onHud: (h: Hud) => void; echo: boolean; hour: number}) {
+/** The rhythm as a soft light ahead of where the traveller began, seen in VR too. With reduced motion it only brightens. */
+function Orb({run, calm}: {run: BreathRun; calm: boolean}) {
+  const ref = useRef<Mesh>(null);
+  useFrame(() => { const o = ref.current; if (!o) return; const {fill} = breathAt((Date.now() - run.start) / 1000, run.pace); o.scale.setScalar(calm ? .3 : .2 + fill * .22); (o.material as MeshBasicMaterial).opacity = .25 + fill * .45; });
+  return <mesh ref={ref} position={run.at} renderOrder={5}><sphereGeometry args={[1, 32, 20]}/><meshBasicMaterial color="#ffe3ac" transparent opacity={.3} depthWrite={false}/></mesh>;
+}
+
+function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHud, echo, hour, plants, noticed, breath}: {plants: Clump[]; noticed: readonly PlantId[]; breath: BreathRun | null; slug: string; walker: MutableRefObject<Walker>; info: Interaction; grid: WalkGrid; building: Group; xr: boolean; comfort: ComfortSettings; sound: MutableRefObject<SpaceSound | null>; onHud: (h: Hud) => void; echo: boolean; hour: number}) {
   const rig = useRef<Group>(null), cam = useRef<Cam>(null), spot = useRef<Mesh>(null), ray = useRef<Mesh>(null), {gl} = useThree();
   const mem = useRef({hud: '', roof: false, at: 0, snap: {armed: true} as SnapState, dim: 0, cast: new Raycaster(), aim: null as P3 | null}), dim = useRef(0);
   const live = useRef({comfort, sound}); live.current = {comfort, sound};
   // Entering or leaving VR keeps the traveller where they stand.
-  useEffect(() => { const c = cam.current, r = rig.current; if (!c || !r) return; const w = walker.current; w.tour = null; r.rotation.set(0, xr ? w.yaw : 0, 0); if (!xr) { c.position.set(0, EYE, 0); c.fov = 62; c.updateProjectionMatrix(); } else c.rotation.set(0, 0, 0); }, [xr, walker]);
+  useEffect(() => { const c = cam.current, r = rig.current; if (!c || !r) return; const w = walker.current; w.tour = null; w.guide = null; w.sit = false; r.rotation.set(0, xr ? w.yaw : 0, 0); if (!xr) { c.position.set(0, EYE, 0); c.fov = 62; c.updateProjectionMatrix(); } else c.rotation.set(0, 0, 0); }, [xr, walker]);
   const aimFrom = useCallback((frame: XRFrame, src: XRInputSource): {from: Vector3; dir: Vector3; hit: P3 | null} | null => {
     const space = gl.xr.getReferenceSpace(), pose = space && frame.getPose(src.targetRaySpace, space), r = rig.current; if (!pose || !r) return null;
     const o = pose.transform.orientation, t = pose.transform.position, from = r.localToWorld(new Vector3(t.x, t.y, t.z)), dir = new Vector3(0, 0, -1).applyQuaternion(new Quaternion(o.x, o.y, o.z, o.w)).applyQuaternion(r.quaternion);
@@ -81,7 +99,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHu
     s.addEventListener('select', go); return () => s.removeEventListener('select', go);
   }, [xr, gl, aimFrom, walker]);
   useFrame(({clock: ck}, dt0, frame) => {
-    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const dt = Math.min(dt0, .05), K = w.keys; let look: Vector3;
+    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const dt = Math.min(dt0, .05), K = w.keys, was = w.p; let look: Vector3;
     if (xr && frame) {
       const f = frame as XRFrame, set = live.current.comfort, src = Array.from(f.session.inputSources), pads = src.filter((i) => i.gamepad).map((i) => ({handedness: i.handedness, axes: i.gamepad!.axes, buttons: i.gamepad!.buttons})) as PadInput[], head = new Vector3(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion);
       const stick = (h: string) => { const a = pads.find((q) => q.handedness === h)?.axes ?? []; return a.length >= 4 ? [a[2], a[3]] : [a[0] ?? 0, a[1] ?? 0]; }, [tx] = stick('right'), [mx, mz] = stick('left'); let turn = 0, speed = 0;
@@ -100,20 +118,28 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHu
     } else {
       if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
       const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt;
-      if (w.tour !== null && (fx || sx)) w.tour = null;
+      if (fx || sx) { w.tour = null; w.guide = null; w.sit = false; }
       if (w.tour !== null) {
         w.tour = Math.min(1, w.tour + dt / (info.tour.length * 7)); const [p, l] = tourAt(info.tour, w.tour); r.position.set(p[0], 0, p[2]); r.rotation.y = 0; c.position.set(0, p[1], 0); c.lookAt(l[0], l[1], l[2]);
         look = new Vector3(l[0] - p[0], l[1] - p[1], l[2] - p[2]).normalize(); w.yaw = Math.atan2(-look.x, -look.z); w.pitch = Math.asin(look.y); const y = grid.floor(p[0], p[2], p[1] - .7); w.p = [p[0], Number.isFinite(y) ? y : 0, p[2]]; if (w.tour >= 1) w.tour = null;
       } else {
+        const g = w.guide; if (g) {
+          // Walked, not flown: the same walk mesh, at an easy pace, turning toward where the path goes and then toward the thing itself.
+          const last = g.path.length - 1; g.at = Math.min(last, g.at + dt * 1.7 / .3); const i = Math.floor(g.at), a = g.path[i], b = g.path[Math.min(last, i + 1)], f = g.at - i, to = g.at > last - 6 ? g.look : g.path[Math.min(last, i + 6)];
+          w.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; const d = Math.hypot(to[0] - w.p[0], to[2] - w.p[2]), q = Math.min(1, dt * 2.5);
+          if (d > .2) { const turn = Math.atan2(w.p[0] - to[0], w.p[2] - to[2]) - w.yaw; w.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * q; w.pitch += ((to === g.look ? Math.max(-.6, Math.min(.35, Math.atan2(to[1] - w.p[1] - EYE, d))) : 0) - w.pitch) * q; }
+          if (g.at >= last && (g.end += dt) > 1.4) w.guide = null;
+        }
         const n = Math.hypot(fx, sx); if (n > .05) { const v = (K.has('run') ? 4.4 : 2.1) * dt * Math.min(1, n) / n, s = Math.sin(w.yaw), k = Math.cos(w.yaw); w.p = grid.walk(w.p, (-s * fx + k * sx) * v, (-k * fx - s * sx) * v); }
-        const eye = w.p[1] + EYE; r.rotation.y = 0; r.position.set(w.p[0], 0, w.p[2]); c.position.set(0, c.position.y + (eye - c.position.y) * Math.min(1, dt * 10), 0); c.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); look = new Vector3(0, 0, -1).applyEuler(c.rotation);
+        const eye = w.p[1] + (w.sit ? SIT_EYE : EYE); r.rotation.y = 0; r.position.set(w.p[0], 0, w.p[2]); c.position.set(0, c.position.y + (eye - c.position.y) * Math.min(1, dt * 10), 0); c.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); look = new Vector3(0, 0, -1).applyEuler(c.rotation);
       }
     }
+    w.speed += (Math.hypot(w.p[0] - was[0], w.p[2] - was[2]) / Math.max(dt, .001) - w.speed) * .3;
     const t = ck.elapsedTime, eye = c.getWorldPosition(new Vector3());
     if (t - m.at > .4) {
       m.at = t; if (echo) { m.cast.set(eye, new Vector3(0, 1, 0)); m.roof = m.cast.intersectObject(building, true).some((h) => h.object.visible); }
-      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, id = [room?.name, st?.title, w.tour !== null].join('|'); if (id !== m.hud) { m.hud = id; onHud({room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st}); }
-      window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles};
+      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, id = [room?.name, st?.title, w.tour !== null, plant, w.sit, w.guide?.to].join('|'); if (id !== m.hud) { m.hud = id; onHud({room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}); }
+      window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles, guide: w.guide?.to ?? null, plant, sit: w.sit, breath: breath ? breathAt((Date.now() - breath.start) / 1000, breath.pace).fill : null, canvases: document.querySelectorAll('canvas').length};
     }
     sound.current?.hear(eye.x, eye.y, eye.z, look.toArray(), [0, 1, 0], m.roof);
   });
@@ -123,7 +149,6 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHu
 }
 
 const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
-const btn = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0] aria-pressed:bg-[#d8b36a] aria-pressed:text-[#0b2a25]';
 
 function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: RefObject<HTMLDivElement>}) {
   const [k, setK] = useState<[number, number]>([0, 0]), id = useRef<number | null>(null);
@@ -133,19 +158,67 @@ function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: Ref
     <span aria-hidden className="absolute left-1/2 top-1/2 h-11 w-11 rounded-full bg-[#ffd98a]/80" style={{transform: `translate(calc(-50% + ${k[0] * 34}px), calc(-50% + ${k[1] * 34}px))`}}/></div>;
 }
 
-export default function MasterworkView({space}: {space: Space}) {
-  const [loaded, setLoaded] = useState<{info: Interaction; grid: WalkGrid; scene: Group} | null>(null), [hour, setHour] = useState(space.slug === 'mountain-observation' ? 16 : 10), [season, setSeason] = useState<Season>('equinox'), [soundOn, setSoundOn] = useState(false);
-  const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>({room: 'Outside', note: '', tour: false, station: null});
-  const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), drag = useRef<{id: number; x: number; y: number} | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: ''});
-  const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group) => { const [x, y, z] = info.spawn, f = grid.floor(x, z, y + .5); Object.assign(walker.current, {p: [x, f, z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null}); setLoaded({info, grid, scene}); }, []);
+const AT = 'lemuria:masterwork-at', QUIET = 'lemuria:quiet:v1', calmNow = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Where this tab last stood in a space: leaving for the map, a panel or a reload and coming back does not start the walk again. */
+function stoodAt(slug: string): {p: P3; yaw: number} | null {
+  try { const v = JSON.parse(sessionStorage.getItem(AT) ?? 'null') as {slug?: unknown; p?: unknown; yaw?: unknown} | null; if (v?.slug === slug && Array.isArray(v.p) && v.p.length === 3 && [...v.p, v.yaw].every(Number.isFinite)) return {p: v.p as P3, yaw: v.yaw as number}; } catch { /* storage off or unreadable: start at the entrance */ } return null;
+}
+type Loaded = {info: Interaction; grid: WalkGrid; scene: Group; plants: Clump[]};
+
+export default function MasterworkView({space, keeper}: {space: Space; keeper: Keeper}) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [hour, setHour] = useState(space.slug === 'mountain-observation' ? 16 : 10), [season, setSeason] = useState<Season>('equinox'), [soundOn, setSoundOn] = useState(false), [volume, setVolume] = useState(.8);
+  const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>({room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null});
+  const [quiet, setQuiet] = useState(() => { try { return localStorage.getItem(QUIET) === '1'; } catch { return false; } }), [breath, setBreath] = useState<BreathRun | null>(null), [calm] = useState(calmNow);
+  const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), drag = useRef<{id: number; x: number; y: number} | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: '', sit: false, speed: 0, guide: null});
+  const begin = useCallback((info: Interaction, grid: WalkGrid) => { const [x, y, z] = info.spawn; Object.assign(walker.current, {p: [x, grid.floor(x, z, y + .5), z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null, guide: null, sit: false}); }, []);
+  const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group, plants: Clump[]) => {
+    begin(info, grid); const was = stoodAt(space.slug), y = was && grid.stand(was.p[0], was.p[2], was.p[1]); if (was && y !== null) Object.assign(walker.current, {p: [was.p[0], y, was.p[2]], yaw: was.yaw});
+    setLoaded({info, grid, scene, plants});
+  }, [begin, space.slug]);
   const stop = useCallback(() => { sound.current?.close(); sound.current = null; setSoundOn(false); }, []);
   useEffect(() => () => { sound.current?.close(); sound.current = null; delete window.__lemuriaMasterwork; }, []);
   useEffect(() => { const w = walker.current, clear = () => w.keys.clear(); window.addEventListener('blur', clear); return () => window.removeEventListener('blur', clear); }, []);
-  const toggleSound = () => { if (sound.current) return stop(); if (!loaded) return; try { sound.current = new SpaceSound(loaded.info.audio, space.acoustics?.rt60_500hz_s_occupied ?? null); void sound.current.ctx.resume(); setSoundOn(true); } catch { setSoundOn(false); } };
+  useEffect(() => { if (!loaded) return; const w = walker.current, put = () => { try { sessionStorage.setItem(AT, JSON.stringify({slug: space.slug, p: w.p, yaw: w.yaw})); } catch { /* storage off */ } }; window.addEventListener('pagehide', put); return () => { window.removeEventListener('pagehide', put); put(); }; }, [loaded, space.slug]);
+  const toggleSound = () => { if (sound.current) return stop(); if (!loaded || quiet) return; try { const s = sound.current = new SpaceSound(loaded.info.audio, space.acoustics?.rt60_500hz_s_occupied ?? null); s.level = volume; void s.ctx.resume(); setSoundOn(true); } catch { setSoundOn(false); } };
+  const toggleQuiet = () => { const on = !quiet; setQuiet(on); if (on) stop(); try { localStorage.setItem(QUIET, on ? '1' : '0'); } catch { /* lasts for this visit */ } };
   const goTo = (room: Interaction['rooms'][number]) => {
     const to = loaded && arrive(loaded.grid, loaded.info, room); if (!to) return;
-    Object.assign(walker.current, {p: to.p, yaw: to.yaw, pitch: to.pitch, tour: null});
+    Object.assign(walker.current, {p: to.p, yaw: to.yaw, pitch: to.pitch, tour: null, guide: null, sit: false});
   };
+
+  // ---- Finding things ----
+  const {kept, mark} = keeper, plantsHere = useMemo(() => (loaded ? (Object.keys(PLANTS) as PlantId[]).filter((p) => loaded.plants.some((c) => c.id === p)) : []), [loaded]);
+  useEffect(() => { if (loaded && loaded.info.rooms.some((r) => r.name === hud.room)) mark(space.slug, {room: hud.room}); }, [loaded, hud.room, space.slug, mark]);
+  /** Walks to the nearest thing not found yet, and says what happened. With reduced motion it arrives without the walk. */
+  const guideMe = (): string => {
+    if (!loaded) return ''; const w = walker.current, {grid, info} = loaded, off = (p: readonly number[]) => Math.hypot(p[0] - w.p[0], p[2] - w.p[2]);
+    const rooms = info.rooms.filter((r) => !kept.found[space.slug]?.includes(r.name)).flatMap((r) => { const to = arrive(grid, info, r); return to ? [{name: r.name, to: to.p, near: .4, look: [to.p[0] - Math.sin(to.yaw) * 4, to.p[1] + EYE + Math.tan(to.pitch) * 4, to.p[2] - Math.cos(to.yaw) * 4] as P3}] : []; });
+    const beds = plantsHere.filter((p) => !kept.plants.includes(p)).flatMap((p) => { const c = nearestPlant(loaded.plants.filter((q) => q.id === p), w.p, Infinity); return c ? [{name: PLANTS[p].name, to: c.at, near: NOTICE - .3, look: c.at}] : []; });
+    for (const g of [...rooms, ...beds].sort((a, b) => off(a.to) - off(b.to))) {
+      const raw = grid.route(w.p, g.to, g.near); if (!raw) continue;
+      const path = raw.map((p, i): P3 => { const a = raw[i - 2], b = raw[i + 2]; if (!a || !b) return p; const x = (a[0] + p[0] + b[0]) / 3, z = (a[2] + p[2] + b[2]) / 3, y = grid.stand(x, z, p[1]); return y === null ? p : [x, y, z]; });
+      stage.current?.focus({preventScroll: true});
+      if (path.length < 3) return g.name + ' is right here. Look closer at it below.';
+      const end = path[path.length - 1]; if (calm) { Object.assign(w, {p: end, yaw: Math.atan2(end[0] - g.look[0], end[2] - g.look[2]), pitch: 0, tour: null, sit: false, guide: null}); return 'You are at ' + g.name + '.'; }
+      Object.assign(w, {tour: null, sit: false, guide: {to: g.name, path, at: 0, look: g.look, end: 0}}); return '';
+    }
+    return 'No clear path from here. Try one of the place buttons.';
+  };
+
+  // ---- Breathing and sitting ----
+  const {live, why} = useLive(); useLiveState(live); const together = Boolean(live?.inside), place = housePlace('masterwork-' + space.slug);
+  const sitDown = (on: boolean) => { const w = walker.current; w.tour = null; w.guide = null; w.sit = on; };
+  const bell = useCallback((at: P3) => sound.current?.bell(at), []);
+  const breathe = (pace: Pace, shared: boolean) => { const w = walker.current, at: P3 = [w.p[0] - Math.sin(w.yaw) * 2.4, w.p[1] + 1.15, w.p[2] - Math.cos(w.yaw) * 2.4]; w.tour = null; w.guide = null; setBreath({start: breathStart(Date.now(), shared), pace, together: shared, at}); bell(at); };
+  const endBreath = useCallback(() => { if (breath) bell(breath.at); setBreath(null); }, [bell, breath]);
+
+  // ---- Others, through the existing live session only. Closed gate: `why` says so, and nobody is made up. ----
+  useEffect(() => {
+    if (!live || !loaded) return; const w = walker.current, {grid, info} = loaded, near = (a: {x: number; y?: number; z: number}) => { const p = grid.route(w.p, [a.x, a.y ?? w.p[1], a.z], 1.2)?.at(-1); if (p) Object.assign(w, {p, tour: null, guide: null, sit: false}); };
+    if (live.arrival?.place === place) { const a = live.takeArrival(place); if (a) near(a); }
+    return live.enterScene({pose: () => ({place, x: w.p[0], y: w.p[1], z: w.p[2], yaw: w.yaw + Math.PI, speed: Math.min(20, w.speed), act: w.speed > 3.2 ? 'run' : w.speed > .15 ? 'walk' : w.sit ? 'sit' : 'idle'}), yaw: () => w.yaw, room: (q) => roomAt(info.rooms, q.x, q.z)?.name ?? null, pull: near});
+  }, [live, loaded, place]);
+  const peers = together ? live!.snap.peers.filter((p) => p.place === place) : [];
   const sun = sunAt(hour, SEASONS[season].decl), risen = sun.altitude > skylineAt(space.skyline, sun.azimuth), notes = soundOn ? sound.current?.notes ?? [] : [];
   return <div className="space-y-3">
     <div ref={stage} tabIndex={0} role="application" aria-label={space.name + ', 3D walk. W A S D to walk, arrow keys to turn, Shift to go faster, drag to look.'} data-testid="masterwork-stage" className="relative h-[62vh] min-h-[360px] touch-none overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#10211e] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]"
@@ -156,20 +229,28 @@ export default function MasterworkView({space}: {space: Space}) {
       <Canvas shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}>
         <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20}/>
         <Suspense fallback={null}><Building slug={space.slug} onReady={ready}/></Suspense>
-        {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour}/>}
+        {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour} plants={loaded.plants} noticed={kept.plants} breath={breath}/>}
+        {breath && <Orb run={breath} calm={calm}/>}
+        {together && !quiet && <RemotePlayers live={live!} place={place}/>}
       </Canvas>
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
-      <div className="pointer-events-none absolute left-3 top-3 max-w-[78%] rounded-xl bg-black/55 px-3 py-2 text-sm text-[#f3ead6]" role="status" data-testid="masterwork-room"><b>{hud.station?.title ?? hud.room}</b>{(hud.station?.text || hud.note) && <span className="mt-0.5 block text-xs text-[#d9d2bf]">{hud.station?.text ?? hud.note}</span>}</div>
+      {breath && <BreathLine run={breath} onDone={endBreath}/>}
+      {!quiet && <div className="pointer-events-none absolute left-3 top-3 max-w-[78%] rounded-xl bg-black/55 px-3 py-2 text-sm text-[#f3ead6]" role="status" data-testid="masterwork-room"><b>{hud.station?.title ?? hud.room}</b>{(hud.station?.text || hud.note) && <span className="mt-0.5 block text-xs text-[#d9d2bf]">{hud.station?.text ?? hud.note}</span>}</div>}
       <p className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-[11px] text-[#eacc88]">Concept · not permitted · not built</p>
       <Joystick walker={walker} stage={stage}/>
     </div>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={btn} disabled={!loaded || !!xr} aria-pressed={hud.tour} data-testid="masterwork-tour" onClick={() => { walker.current.tour = walker.current.tour === null ? 0 : null; }}>{hud.tour ? 'Stop the tour' : 'Guided tour'}</button>
-      <button type="button" className={btn} disabled={!loaded} aria-pressed={soundOn} data-testid="masterwork-sound" onClick={toggleSound}>{soundOn ? 'Sound off' : 'Sound on'}</button>
-      <button type="button" className={btn} disabled={!loaded || !!xr} onClick={() => loaded && ready(loaded.info, loaded.grid, loaded.scene)}>Back to the start</button>
+      <button type="button" className={btn} disabled={!loaded || !!xr} aria-pressed={hud.tour} data-testid="masterwork-tour" onClick={() => { const w = walker.current; w.guide = null; w.sit = false; w.tour = w.tour === null ? 0 : null; }}>{hud.tour ? 'Stop the tour' : 'Guided tour'}</button>
+      <button type="button" className={btn} disabled={!loaded || quiet} aria-pressed={soundOn} data-testid="masterwork-sound" onClick={toggleSound}>{soundOn ? 'Sound off' : 'Sound on'}</button>
+      <button type="button" className={btn} disabled={!loaded || !!xr} onClick={() => loaded && begin(loaded.info, loaded.grid)}>Back to the start</button>
+      <button type="button" className={btn} aria-pressed={quiet} data-testid="masterwork-quiet" onClick={toggleQuiet}>Quiet mode</button>
+      {soundOn && <label className="flex min-h-11 items-center gap-2 text-sm">Volume<input type="range" min={0} max={1} step={.05} value={volume} aria-label="Sound volume" className="h-11 w-28 accent-[#d8b36a]" onChange={(e) => { const v = Number(e.target.value); setVolume(v); if (sound.current) sound.current.level = v; }}/></label>}
     </div>
+    {quiet && <p role="status" className="text-xs text-[#b7c9c3]">Quiet: no sound, no notes over the view and no other travellers drawn. Turn it off to bring them back.</p>}
     {notes.length > 0 && <div role="group" aria-label="Play a tube" className="flex flex-wrap gap-2">{notes.map((n, i) => <button key={i} type="button" className={btn} onClick={() => sound.current?.strike(i)}>{n.hz} Hz</button>)}</div>}
     {loaded && <div role="group" aria-label="Places inside" className="flex flex-wrap gap-2">{loaded.info.rooms.map((r) => <button key={r.name} type="button" disabled={!!xr} className={btn} onClick={() => goTo(r)}>{r.name}</button>)}</div>}
+    <SanctuaryPanel space={space} keeper={keeper} plantsHere={plantsHere} plant={hud.plant} guide={hud.guide} sitting={hud.sit} breath={breath} busy={!loaded || !!xr} company={{inside: together, why, here: peers.length, sitting: peers.filter((p) => p.act === 'sit').length}}
+      onGuide={guideMe} onStopGuide={() => { walker.current.guide = null; }} onNotice={(p) => mark(space.slug, {plant: p})} onSit={() => sitDown(!walker.current.sit)} onBreathe={breathe} onStopBreath={endBreath} onWave={() => live?.gesture('wave')}/>
     <div className="grid gap-3 rounded-2xl border border-[#d8b36a]/30 p-3 sm:grid-cols-[1fr_auto]">
       <label className="block text-sm">Sun at {clock(hour)} solar time{risen ? '' : ' · below the skyline'}<input type="range" min={5} max={19} step={.25} value={hour} aria-label="Hour, solar time" className="mt-2 block h-11 w-full accent-[#d8b36a]" onChange={(e) => setHour(Number(e.target.value))}/></label>
       <div role="group" aria-label="Season" className="flex items-end gap-2">{(Object.keys(SEASONS) as Season[]).map((s) => <button key={s} type="button" className={btn} aria-pressed={season === s} onClick={() => setSeason(s)}>{SEASONS[s].label}</button>)}</div>
