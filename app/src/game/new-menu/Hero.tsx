@@ -41,10 +41,12 @@ function Geometry({flower,still}:{flower:boolean;still:boolean}){
  return <>{([[halo,pictures.halo],[rim,pictures.rim]]as const).map(([ref,map],i)=><mesh key={i} ref={ref} position={[0,1,-.75]} renderOrder={-1}><planeGeometry args={[2.62,2.62]}/><meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} opacity={0}/></mesh>)}
   <mesh ref={seal} rotation={[-Math.PI/2,0,0]} position={[0,.008,0]}><planeGeometry args={[1.5,1.5]}/><meshBasicMaterial map={pictures.seal} transparent depthWrite={false} toneMapped={false} opacity={0}/></mesh></>;
 }
+/** Nothing in this picture can be pressed. Listening for it would also fail when the menu is closed before the picture is ready. */
+const untouched=()=>({enabled:false,priority:0});
 export default function Hero({turn,clip,low,flower=true}:{turn:MutableRefObject<number>;clip:PilotClip;low:boolean;flower?:boolean}){
  const {value}=useHigherSelf(),[still]=useState(calm);
  return <div className="nm-hero" aria-hidden="true"><WorldCanvasBoundary>
-  <Canvas dpr={[1,1.5]} gl={{powerPreference:'low-power',alpha:true}} camera={{fov:36,position:[0,1.12,3.75]}}>
+  <Canvas dpr={[1,1.5]} events={untouched} gl={{powerPreference:'low-power',alpha:true}} camera={{fov:36,position:[0,1.12,3.75]}}>
    <hemisphereLight args={['#fff1d2','#3c5a4c',1.7]}/><directionalLight position={[2.6,4,3.2]} intensity={2.6} color="#ffe2b0"/><directionalLight position={[-3,2.4,-2.5]} intensity={1.5} color="#8fd8cc"/>
    <Suspense fallback={null}><Stand turn={turn} low={low}><Character appearance={value} position={{x:0,z:0}} animated={!still} worldAction={clip}/></Stand></Suspense>
    <Geometry flower={flower} still={still}/>
