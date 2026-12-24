@@ -1,6 +1,12 @@
 /** A pinned source file from the web, asked for again when the other side is busy: a build must not end because one of some hundred downloads was turned away once. */
 const pause = (ms) => new Promise((r) => setTimeout(r, ms)), WAITS = [1000, 3000, 8000, 20000, 40000];
+// No more than six at a time, whoever asks: thirty at once is what gets a build turned away.
+let free = 6; const line = [];
+const enter = () => free > 0 ? void free-- : new Promise((r) => line.push(r)), leave = () => { const next = line.shift(); if (next) next(); else free++; };
 export async function download(url, ask = fetch, waits = WAITS) {
+  await enter(); try { return await patient(url, ask, waits); } finally { leave(); }
+}
+async function patient(url, ask, waits) {
   for (let i = 0; ; i++) {
     let status = 0, headers = null, body = null, why = '';
     try { const res = await ask(url); status = res.status; headers = res.headers; if (res.ok) body = await res.arrayBuffer(); } catch (e) { status = 0; why = String(e?.cause?.code ?? e?.message ?? e); }
