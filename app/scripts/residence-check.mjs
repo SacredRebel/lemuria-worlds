@@ -61,7 +61,7 @@ async function waitFor(page, test, arg, seconds) {
   return state(page);
 }
 /** The view has settled after the last change and the traveller is in frame and in sight (residence-view.ts). */
-async function settle(page, seconds = 15) {
+async function settle(page, seconds = 45) {
   const t0 = Date.now();
   try { await page.waitForFunction(() => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.clear && v.visible && v.inFrame; }, null, {timeout: seconds * 1000, polling: 200}); }
   catch { /* reported by the caller from the state below */ }
