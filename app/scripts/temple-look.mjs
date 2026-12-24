@@ -1,0 +1,11 @@
+// Lab only: pictures from set places in the Temple of Resonance.
+import {createServer} from 'node:http';import {existsSync,mkdirSync,readFileSync,statSync} from 'node:fs';import {extname,join,normalize,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {chromium} from 'playwright';
+const app=fileURLToPath(new URL('..',import.meta.url)),dist=join(app,'dist'),out=join(app,'test-results/temple');mkdirSync(out,{recursive:true});
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const s=createServer((q,r)=>{const p=new URL(q.url,'http://x').pathname;let f=normalize(join(dist,decodeURIComponent(p)));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(p)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))}).listen(4191);
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:1280,height:900}})).newPage();p.on('pageerror',e=>console.log('ERROR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice(0,200))});
+await p.goto('http://localhost:4191/worlds/masterworks?space=temple-of-resonance');await p.waitForFunction(()=>window.__lemuriaMasterwork?.ready,null,{timeout:120000});await p.waitForTimeout(8000);
+const stage=p.getByTestId('masterwork-stage'),rooms=p.getByRole('group',{name:'Places inside'}).getByRole('button'),n=await rooms.count(),from=Number(process.argv[2]??0),to=Number(process.argv[3]??n);
+if(!from){await stage.screenshot({path:join(out,'00-gate.png')});await p.screenshot({path:join(out,'00-page.png'),fullPage:true})}
+for(let i=from;i<Math.min(to,n);i++){const name=await rooms.nth(i).innerText();await rooms.nth(i).click();await p.waitForTimeout(3500);await stage.screenshot({path:join(out,String(i+1).padStart(2,'0')+'-'+name.toLowerCase().replace(/ /g,'-')+'.png')});console.log(name,JSON.stringify(await p.evaluate(()=>window.__lemuriaMasterwork)))}
+await b.close();s.close();
