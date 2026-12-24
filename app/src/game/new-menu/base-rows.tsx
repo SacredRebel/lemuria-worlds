@@ -10,7 +10,7 @@ import {readEarth} from '../../worlds/living-earth/save';
 import {CHAPTERS,MISSIONS,current,missionDone,stepDone} from '../../worlds/living-earth/missions';
 import {DESTINATIONS,KEEPS,PEOPLE,TONES,person,type PersonId,type Tone} from '../../worlds/living-earth/tale/places';
 import {LINE_INFO,QUESTS,isOpen,leading,met} from '../../worlds/living-earth/tale/quests';
-import {TONE_AT,finished,freshTale,type Quest,type Tale,type World} from '../../worlds/living-earth/tale/tale';
+import {CHOICES,TONE_AT,finished,freshTale,trust,type Quest,type Tale,type World} from '../../worlds/living-earth/tale/tale';
 import {DEEDS,deedDone,rank} from '../../worlds/living-earth/tale/deeds';
 import {LESSONS} from '../../worlds/living-earth/tale/lessons';
 import {worldOf} from '../../worlds/living-earth/tale/useTale';
@@ -50,7 +50,7 @@ export function storyRows(t:Tale,w:World|null,go:{follow?:(q:Quest)=>void;play:(
 }
 export function peopleRows(t:Tale,go:{meet:(id:PersonId)=>void}):Row[]{
  return PEOPLE.map(p=>{const tone=TONES.find(o=>o.id===p.tone),q=QUESTS.find(x=>x.by===p.id&&x.line==='story'),known=t.met.includes(p.id);
-  return{id:p.id,face:face(p.id),name:p.name,line:p.role,group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:PIC+'person-'+p.body+'.webp'},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
+  return{id:p.id,face:face(p.id),name:p.name,line:p.role+(known?' · '+(trust(t,p.id)>=6?'Old friend':trust(t,p.id)>=2?'Friend':'Neighbour'):''),group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:PIC+'person-'+p.body+'.webp'},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
 }
 export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
  return DESTINATIONS.map(d=>{const all=d.keeps.map(k=>KEEPS.find(q=>q.id===k)!),got=all.filter(k=>t.found.includes(k.id));
@@ -58,8 +58,10 @@ export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
 }
 export function doneRows(t:Tale,w:World|null):Row[]{
  const r=rank(t),deeds=w?DEEDS.filter(d=>deedDone(d,t,w)):[],quests=QUESTS.filter(q=>QUESTS.filter(x=>x.line===q.line).indexOf(q)<finished(t,q.line));
+ const chose=Object.entries(CHOICES).flatMap(([k,all])=>{const o=all.find(x=>x.id===t.choice[k as keyof typeof CHOICES]);return o?[o.label]:[]});
  return[{id:'rank',icon:'gem',name:r.name,line:r.next?r.next.more+' more to '+r.next.name:'All quests done',text:quests.length+' of '+QUESTS.length+' quests, '+deeds.length+' of '+DEEDS.length+' deeds.',tale:{steps:w?DEEDS.map(d=>{const[a,b]=d.at(t,w);return{name:d.name+(b>1?' · '+Math.min(a,b)+' of '+b:''),done:a>=b}}):undefined,wheel:undefined,medal:{icon:'gem',of:12,got:Math.round(quests.length/QUESTS.length*12)}}},
   {id:'journal',icon:'book',name:'Field journal',line:'What you found in every world',slot:<Journal/>},{id:'progress',icon:'line',name:'Verified progress',line:'From Playground',slot:pageOf('journey')},
+  ...(chose.length?[{id:'chose',icon:'talk',name:'What you chose',line:chose.length+(chose.length===1?' choice':' choices')+' the story remembers',text:'What you said when it mattered. The people here remember it.',tale:{steps:chose.map(name=>({name,done:true}))}}]:[]),
   ...quests.reverse().map(q=>({id:'did-'+q.id,icon:'check',name:q.title,line:'With '+person(q.by).name,group:'Learned',text:q.why,tale:{learn:q.learned,wheel:q.line==='story'?wheelOf(t,q):undefined}}))];
 }
 /** The practice missions of Living Earth by chapter, then what Playground holds. */

@@ -1,23 +1,15 @@
-/* What the portal pages are made of. The screen around them is game-screen.css. */
+/* What the pages of the game are made of. The screen around them is new-menu/new-menu.css. */
 .dash-card,.dash-twin{--muted:176 30% 18%;--background:176 40% 10%;--foreground:40 35% 94%;--card:176 40% 13%;--card-foreground:40 35% 94%;--muted-foreground:160 12% 74%;--border:170 20% 30%;--input:170 20% 30%;--accent:170 30% 22%;--accent-foreground:40 35% 94%;color:#f4efe2}
 .dash-card{padding:14px;display:grid;gap:8px;align-content:start;min-width:0;overflow-wrap:anywhere}
 .dash-card h2{margin:0;font-size:16px;font-weight:600}
 .dash-link{justify-self:start;text-decoration:underline;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
 .dash-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .dash-list small{display:block;font-size:14px;opacity:.75}
-.dash-note,.dash-planned{font-size:14px;opacity:.85}
+.dash-planned{font-size:14px;opacity:.85}
 .dash-planned strong{margin-right:6px;padding:1px 6px;border:1px solid currentColor;border-radius:99px;text-transform:uppercase;font-size:12px}
-.dash-seven{display:grid;gap:8px;min-width:0}.dash-seven>p{margin:0;font-size:14px;color:var(--lm-soft)}
+
 .dash-twin{min-width:0}
 
-/* One line per page saying what it is for. */
-.dash-about{grid-column:1/-1;margin:0;max-width:70ch;font-size:14px;line-height:1.5;text-shadow:0 1px 3px #000a}
-/* Quiet world: the old controls are folded until "World controls" asks for them. */
-.game-screen[data-quiet] .dash-world :is(.world-hud-header,.world-hud-nav,.world-hud-session,.world-hud-mode,.world-hud-portrait,.world-hud-map,.world-hud-destinations){display:none}
-/* The journey objective is the game's guidance: it stays in the quiet view, moved up where the header was. */
-.game-screen[data-quiet] .dash-world .world-hud-quest{top:12px}
-.game-screen[data-quiet] .dash-world .world-hud-movement{bottom:12px}
-@media(pointer:fine){.game-screen[data-quiet] .dash-world .world-hud-movement{display:none}}
 
 /* Missions: today's step first, then the world's chapters, real missions and yours. */
 .ms{display:grid;gap:var(--lm-4);min-width:0}
@@ -55,41 +47,12 @@
 
 /* Places: one collection of every building. Search and the proposal chip, one row of filters, picture cards. */
 .pl{display:grid;gap:var(--lm-3);min-width:0}
-.pl-bar{display:flex;align-items:center;gap:var(--lm-2)}
-.pl-search{flex:1;display:flex;align-items:center;gap:var(--lm-2);min-height:var(--lm-tap);padding:0 var(--lm-3);border:1px solid var(--lm-line);border-radius:var(--lm-round);background:var(--lm-solid)}
-.pl-search svg{flex:none;width:18px;height:18px;color:var(--lm-soft)}
-.pl-search input{flex:1;min-width:0;border:0;background:none;color:var(--lm-ink);font-size:var(--lm-t3);outline:none}
-.pl-note{gap:var(--lm-1);min-height:var(--lm-tap);background:none;cursor:pointer}.pl-note svg{width:15px;height:15px}
-.pl-standing{margin:0;font-size:var(--lm-t2);color:var(--lm-soft);max-width:70ch}
-.pl-kinds button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:var(--lm-tap);padding:0 14px;border-radius:var(--lm-round);font-size:var(--lm-t2);color:var(--lm-soft);transition:background var(--lm-fast),color var(--lm-fast)}
-.pl-kinds button small{font-size:var(--lm-t1);opacity:.75}
-.pl-kinds button[aria-current]{background:var(--lm-gold-soft);color:var(--lm-on-gold);font-weight:600}
-.pl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:var(--lm-3);margin:0;padding:0;list-style:none}
-@media(max-width:520px){.pl-cards{grid-template-columns:1fr 1fr}}
-.pl-card{display:grid;align-content:start;gap:var(--lm-1);width:100%;height:100%;padding:0 0 var(--lm-3);overflow:hidden;border:1px solid var(--lm-line);border-radius:var(--lm-r2);background:var(--lm-raise);text-align:left;color:var(--lm-ink);transition:transform var(--lm-fast) var(--lm-ease),border-color var(--lm-fast)}
-.pl-card[aria-pressed=true]{border-color:var(--lm-gold)}
-.pl-card strong{padding:0 var(--lm-3);font-family:var(--lm-serif);font-size:var(--lm-t3);font-weight:600;line-height:1.25}
-.pl-card span{padding:0 var(--lm-3);font-size:var(--lm-t1);line-height:1.4;color:var(--lm-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
 .pl-pic{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;background:linear-gradient(#1f4c45,#123a34)}
 img.pl-pic{background:#fbf8f1}
 .pl-pic .pl-floor{fill:#0003}.pl-pic .pl-front{fill:#d9c9a4}.pl-pic .pl-side{fill:#b3a27c}.pl-pic .pl-roof{fill:#efe3c3}.pl-pic .pl-person{fill:var(--lm-gold)}
 .pl-pic[data-kind=village] .pl-front{fill:#c8b08a}.pl-pic[data-kind=resort] .pl-front{fill:#cfd8c8}.pl-pic[data-kind=sacred] .pl-front{fill:#e2cf9c}.pl-pic[data-kind=drawn] .pl-front{fill:#c9c3b6}.pl-pic[data-kind=estates] .pl-front{fill:#d6c39b}
-.pl-more{justify-self:center}
-.pl-quiet{margin:0;font-size:var(--lm-t2);color:var(--lm-soft)}
-.pl-detail{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:var(--lm-3) var(--lm-4);align-items:start;padding:var(--lm-4);border:1px solid var(--lm-gold);border-radius:var(--lm-r2);background:var(--lm-raise)}
-@media(max-width:620px){.pl-detail{grid-template-columns:1fr}}
-.pl-detail .pl-pic{border-radius:var(--lm-r1)}
-.pl-detail .lm-chip{margin-bottom:var(--lm-1)}
-.pl-close{position:absolute;top:var(--lm-2);right:var(--lm-2)}
-.pl-line{margin:var(--lm-1) 0 0;font-size:var(--lm-t2);color:var(--lm-soft)}
-.pl-go{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--lm-2)}.pl-go svg{width:16px;height:16px}
-.pl-facts{grid-column:1/-1;font-size:var(--lm-t2)}
-.pl-facts summary{min-height:var(--lm-tap);display:flex;align-items:center;cursor:pointer;color:var(--lm-gold)}
-.pl-facts dl{display:grid;gap:var(--lm-2);margin:0 0 var(--lm-2)}.pl-facts dt{color:var(--lm-soft);font-size:var(--lm-t1)}.pl-facts dd{margin:0}
-@media(prefers-reduced-motion:no-preference){.pl-detail{animation:ms-in var(--lm-slow) var(--lm-ease)}}
-@media(hover:hover) and (pointer:fine){.pl-card:hover{border-color:var(--lm-gold);transform:translateY(-2px)}.pl-kinds button:not([aria-current]):hover{background:#ffffff1a;color:var(--lm-ink)}}
-:is(.pl-card,.pl-kinds button):active{transform:scale(.98)}
-@media(prefers-reduced-motion:reduce){:is(.pl-card,.pl-kinds button){transition:none;transform:none!important}}
+
 
 /* Regenerate: a path of three stops. */
 .rg-head h1{margin:0}

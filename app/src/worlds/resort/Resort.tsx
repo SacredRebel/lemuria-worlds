@@ -27,7 +27,7 @@ export default function Resort() {
   const items = useMemo(() => data?.assets.filter((a) => a.lod === 0) ?? null, [data]);
   const chosen = useMemo(() => { const s = items && resolveResort(asked, items.map((r) => r.id)); return s ? items!.find((r) => resortShort(r.id) === s) ?? null : null; }, [items, asked]);
   const groups = useMemo(() => [...new Set((items ?? []).map((r) => r.group))], [items]);
-  const go = (s: string | null) => { const next = new URLSearchParams(params); if (s) next.set('building', s); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
+  const go = (s: string | null) => { const next = new URLSearchParams(params); if (s) next.set('building', s); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.nm-page')?.scrollTo({top: 0}); };
   const step = chosen ? JOURNEY.findIndex((j) => j.building === resortShort(chosen.id)) : -1, next = step >= 0 ? JOURNEY[step + 1] : undefined;
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">

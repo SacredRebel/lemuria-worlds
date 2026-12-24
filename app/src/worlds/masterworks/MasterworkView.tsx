@@ -176,7 +176,7 @@ export default function MasterworkView({space, about, onReturn}: {space: Space; 
     </div>
     <div className="rounded-2xl border border-[#d8b36a]/30 p-3"><WorldXR renderer={loaded ? renderer : null} onMode={setXR} modes={['immersive-vr']}/><details className="mt-2 text-sm"><summary className="min-h-11 cursor-pointer py-2">VR comfort</summary><XRComfortControls comfort={comfort} onChange={setComfort}/></details></div>
   </>;
-  // The one game menu (?menu=new): the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
+  // The one game menu: the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
   const tour = () => { walker.current.tour = walker.current.tour === null ? 0 : null; }, again = () => { if (loaded) ready(loaded.info, loaded.grid, loaded.scene); };
   useWorldSide({name: space.name,
     hud: () => ({goal: !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},

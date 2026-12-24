@@ -1,4 +1,4 @@
-// The one game screen with the new menu (?menu=new). The address says where the player is: a world, a page with its own 3D,
+// The one game screen with the game menu. The address says where the player is: a world, a page with its own 3D,
 // or the start. The menu lies over it and changes no address; an old address of a menu page opens the right part of it.
 // The menu itself is shared with the map (src/menu, plain modules); this file is its adapter for Lemuria Worlds.
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
@@ -23,6 +23,8 @@ import {portalDestinations} from '../portal-destinations';
 import {enterPlan} from '../start-game';
 import {GlobalWorldWalk,SCENES} from '../scenes';
 import {holdWorld,WorldRest,type Held} from '../world-rest';
+import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
+import {LivePanel} from '../../multiplayer/live/LivePanel';
 import {accountRows,doneRows,foundRows,learnRows,missionRows,peopleRows,PIC,placeRow,storyRows,studyRows,togetherRows,useLooks,useStory} from './base-rows';
 import {DeskContext,HereContext,type Act,type Desk,type Menu,type Option,type Row,type Side,type Spot} from './side';
 import '@fontsource-variable/manrope';
@@ -78,7 +80,9 @@ export default function GameShell(){
 
  // ---- what the lists hold ------------------------------------------------------------------------------------------------
  const side=useRef<Side|null>(null),menu=useRef<Menu|null>(null),[round,setRound]=useState(0),[ready,setReady]=useState(false);
- const {tale,world}=useStory(),looks=useLooks(),{card}=useChosenCharacter(),{model}=useHumanAvatar(),all=useAll(),visit=useMapVisit();
+ const {tale,world}=useStory(),looks=useLooks(),{card}=useChosenCharacter(),{model}=useHumanAvatar(),all=useAll(),visit=useMapVisit(),{live:others,why}=useLive();useLiveState(others);
+ // Playing together is a page of Neighbours; the live session asks for it by name.
+ useEffect(()=>{if(!others)return;others.present=()=>menu.current?.show('journey','people','live');return()=>{others.present=()=>{}}},[others]);
  const [broken,setBroken]=useState(false),[find,setFind]=useState({q:'',kind:'',most:24}),[comfort,setComfort]=useState(readComfort),[clip,setClip]=useState<PilotClip>('Idle'),[doing,setDoing]=useState<string|null>(null),turn=useRef(0);
  const go=useCallback((to:string,name:string,picture?:string,state?:unknown)=>{const m=menu.current;if(!m)return navigate(to,{state});const was=side.current;
   void m.portal({name,picture:picture?PIC+picture+'.webp':null,line:picture?'The portal opens':'One moment',wait:picture?1500:300,until:async()=>{navigate(to,{state});m.begun=true;m.show('hud');
@@ -97,7 +101,7 @@ export default function GameShell(){
    case'map/study':return[...(visit?[{id:'from-map',icon:'map',name:visit.name,line:'From the Black Mountain map',slot:visit.body,acts:[{icon:'map',gold:true,name:'Back to the map',run:()=>{window.location.href=visit.href}}]}]:[]),...own,...studyRows(openPage)];
    case'map/travel':return[...own,...(visit?[{id:'back-to-map',icon:'map',name:'Back to the map',line:visit.name,text:'The Black Mountain map opens at this building.',acts:[{icon:'map',gold:true,name:'Go back',run:()=>{window.location.href=visit.href}}],main:{name:'Go back',run:()=>{window.location.href=visit.href}}}]:[])];
    case'journey/story':return own.length?own:storyRows(tale,world,{play:earth});
-   case'journey/people':return[...(own.length?own:peopleRows(tale,{meet:earth})),...togetherRows()];
+   case'journey/people':return[...(own.length?own:peopleRows(tale,{meet:earth})),{id:'live',icon:'people',name:others?.inside?others.snap.shared?.title??'Your shared world':'Play together online',line:others?.inside?(others.snap.peers.length+1)+' here now':others?'Friends, invitations and shared worlds':'Not open yet',group:'Here now',slot:others?<LivePanel live={others}/>:<p>{why}</p>},...togetherRows()];
    case'journey/found':return own.length?own:foundRows(tale,earth);
    case'journey/done':return own.length?own:doneRows(tale,world);
    case'journey/missions':return[...own,...(practice?missionRows(practice.progress as never,null,earth):missionRows({} as never,null,earth).slice(0,2))];

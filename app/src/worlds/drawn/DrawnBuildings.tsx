@@ -25,7 +25,7 @@ export default function DrawnBuildings() {
   const items = useMemo(() => data?.assets.filter((a) => a.lod === 0) ?? null, [data]);
   const chosen = useMemo(() => { const short = items && resolveDrawn(asked, items.map((r) => r.id)); return short ? items!.find((r) => drawnShort(r.id) === short) ?? null : null; }, [items, asked]);
   const areas = useMemo(() => [...new Set((items ?? []).map((r) => areaOf(r.id)))].sort(), [items]);
-  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', drawnShort(r.id)); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', drawnShort(r.id)); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.nm-page')?.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {!chosen && <Intro where="Black Mountain Ranch proposal" note="Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.">These buildings come straight from the project's architectural drawings: every wall, door, window, roof and piece of furniture is where the drawings put it. Choose one and walk in.</Intro>}

@@ -17,26 +17,18 @@
 .earth-start>h2{font-size:2.1em}.earth-start fieldset div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 
 .earth-top{position:absolute;z-index:3;top:10px;left:50%;width:min(480px,calc(100% - 24px));transform:translateX(-50%);pointer-events:none;text-shadow:0 1px 3px #000c}
-.earth-compass{position:relative;height:30px;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--glass);text-shadow:none}
-.earth-compass::after{content:'';position:absolute;top:0;left:50%;width:2px;height:6px;margin-left:-1px;background:#fff}
-.earth-compass span{position:absolute;top:5px;transform:translateX(-50%);opacity:.72;font-size:12px}.earth-compass span[data-main]{opacity:1;font-size:14px;font-weight:700}
-.earth-compass i{position:absolute;bottom:0;width:12px;height:12px;background:var(--gold);transform:translateX(-50%);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.earth-status{display:flex;justify-content:space-between;gap:12px;margin-top:4px;font-size:12px}
-.earth-quest{position:absolute;z-index:3;top:12px;left:12px;width:250px;padding:10px 14px;border-left:3px solid var(--gold);border-radius:4px 12px 12px 4px;background:var(--glass);pointer-events:none}
-.earth-quest h2{font-size:1.15em}.earth-quest p:first-child{color:var(--gold);font-size:.88em}
-.earth-guide{position:absolute;z-index:3;left:12px;bottom:14px;width:280px;padding:8px 14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--glass)}
-.earth-guide p:first-child{display:flex;align-items:center;gap:6px;font-size:.88em}.earth-guide i{color:#a8e3d8;font-style:normal}.earth-guide button{display:grid;place-items:center;min-width:32px;min-height:32px;margin:-4px -8px -2px auto;padding:0;border:0;background:none}
-.earth-side{position:absolute;z-index:3;top:12px;right:12px;display:grid;gap:6px}.earth-side button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--glass)}
+
+.earth-status{font-size:13px}
+
 .earth-bottom{position:absolute;z-index:4;left:50%;bottom:14px;display:grid;gap:8px;justify-items:center;width:min(620px,calc(100% - 620px));min-width:320px;transform:translateX(-50%);pointer-events:none}.earth-bottom>*{pointer-events:auto}
 .earth-place{padding:3px 12px;border-radius:999px;background:var(--glass);text-align:center;font-size:.95em}
-.earth .earth-use{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 18px 6px 8px;border-color:var(--gold);border-radius:14px;background:var(--glass);text-align:left}.earth .earth-use:not(:has(kbd)){padding-left:18px}
-.earth-use kbd{display:grid;place-items:center;min-width:36px;height:36px;padding:0 6px;border-radius:9px;color:#17302b;background:var(--gold);font:700 15px system-ui}.earth-use small,.earth-list small,.earth-choices small{display:block;opacity:.85}.earth-use[data-ok=false] kbd{background:#e79a86}
+.earth-list small,.earth-choices small{display:block;opacity:.85}
 .earth-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border-radius:14px;background:var(--glass)}.earth-tools button,.earth-tools select{min-height:36px;padding:4px 10px}
 .earth-toast{position:absolute;z-index:5;top:82px;left:50%;max-width:min(460px,calc(100% - 32px));padding:10px 18px;transform:translateX(-50%);border:1px solid var(--line);border-radius:12px;background:var(--glass);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}.earth-toast[data-on]{opacity:1}
-.earth-arriving{position:absolute;z-index:5;top:45%;left:50%;padding:10px 20px;transform:translateX(-50%);border-radius:12px;background:var(--glass)}
-.earth-touch{position:absolute;z-index:4;inset:auto 14px 16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.earth-touch>*{pointer-events:auto}.earth-touch [aria-label=Actions]{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.earth-touch button{display:grid;place-items:center;width:66px;height:52px;padding:0;background:var(--glass);font-size:13px;touch-action:manipulation}
+
+.earth-touch{position:absolute;z-index:4;inset:auto 14px 16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.earth-touch>*{pointer-events:auto}.earth-touch button{display:grid;place-items:center;width:66px;height:52px;padding:0;background:var(--glass);font-size:13px;touch-action:manipulation}
 .earth[data-cinema]::before,.earth[data-cinema]::after{content:'';position:absolute;z-index:2;inset:0 0 auto;height:9%;background:#050b0a;pointer-events:none}.earth[data-cinema]::after{inset:auto 0 0}
-.earth[data-cinema] .earth-top,.earth[data-view=free] .earth-compass{display:none}
+.earth[data-cinema] .earth-top{display:none}
 
 .earth-shade{position:absolute;z-index:10;inset:0;display:flex;justify-content:flex-end;background:#0005}
 .earth-vr-live{position:absolute;z-index:9;left:50%;bottom:16px;width:min(420px,calc(100% - 32px));padding:10px 16px;transform:translateX(-50%);border:1px solid var(--gold);border-radius:14px;background:var(--glass)}.earth-vr[hidden]{display:none}.earth-vr label input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}.earth-vr select{color:#153b35}
@@ -52,24 +44,17 @@
 /* The library wraps each floating sign in two boxes of its own; they must let a drag through to the view as the sign does. */
 div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)){pointer-events:none}
 
-@media (max-width:900px){.earth-bottom{width:calc(100% - 24px)}.earth-guide{top:150px;bottom:auto;width:250px}}
-@media (min-width:641px) and (max-width:1060px){.earth-top{left:274px;width:calc(100% - 350px);transform:none}.earth-status{flex-direction:column;gap:0}}
+@media (max-width:900px){.earth-bottom{width:calc(100% - 24px)}}
+@media (min-width:641px) and (max-width:1060px){.earth-top{left:274px;width:calc(100% - 350px);transform:none}}
 @media (max-width:640px){
  .earth-start{inset:auto 0 0;width:100%;max-height:88%;padding:16px;transform:none;border-radius:18px 18px 0 0}.earth-start>h2{font-size:1.6em}
- .earth-top{left:12px;width:calc(100% - 78px);transform:none}.earth-status{flex-direction:column;gap:0;font-size:12px}
- .earth-quest{top:80px;width:190px;padding:7px 10px;font-size:13px}.earth-guide{top:auto;bottom:206px;left:12px;width:min(270px,calc(100% - 80px));font-size:13px}
- .earth-side{gap:4px}.earth-side button{width:42px;height:42px}.earth-bottom{bottom:142px;min-width:0}.earth:not(:has(.earth-touch)) .earth-bottom{bottom:12px}
- .earth:has(.earth-tools) .earth-guide{display:none}.earth-tools{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none}.earth-tools>*{flex:none}.earth-toast{top:272px}
+ .earth-top{left:12px;width:calc(100% - 78px);transform:none}
+.earth-bottom{bottom:142px;min-width:0}.earth:not(:has(.earth-touch)) .earth-bottom{bottom:12px}
+.earth-tools{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none}.earth-tools>*{flex:none}.earth-toast{top:272px}
 }
-@media (max-height:520px){.earth-guide{display:none}.earth-side{grid-template-columns:repeat(2,44px)}.earth-start{max-height:100%}}
+@media (max-height:520px){.earth-start{max-height:100%}}
 @media (prefers-reduced-motion:reduce){.earth-toast{transition:none}}
-/* The dance wheel (kit walker): four dances round the middle of the view. */
-.earth-dances{position:absolute;z-index:6;left:50%;top:50%;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;background:var(--glass);backdrop-filter:blur(10px)}
-.earth-dances button{position:absolute;left:50%;top:50%;width:96px;height:48px;margin:-24px 0 0 -48px;display:flex;gap:6px;align-items:center;justify-content:center;border-radius:24px;transform:rotate(calc(var(--i) * 360deg / var(--n) - 90deg)) translateX(82px) rotate(calc(var(--i) * -360deg / var(--n) + 90deg))}
-.earth-dances kbd{font-size:12px;opacity:.75}
-.earth-dances .earth-dances-close{width:40px;height:40px;margin:-20px 0 0 -20px;transform:none;border-radius:50%}
-@media (prefers-reduced-motion:no-preference){.earth-dances{animation:earth-dances-in .16s ease-out}}
-@keyframes earth-dances-in{from{opacity:0;scale:.92}}
+
 
 /* Community dashboard: one hue for every amount, words for every state. */
 .earth-store{padding:6px 0;border-bottom:1px solid #ffffff1f}.earth-store summary{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:4px 0;cursor:pointer;list-style:none}.earth-store summary::-webkit-details-marker{display:none}.earth-store summary i,.earth-store summary small{grid-column:1/-1}.earth-store li{display:flex;justify-content:space-between}
@@ -79,31 +64,27 @@ div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)
 .earth-table{max-height:260px;overflow:auto}.earth-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.earth-table :is(th,td){padding:3px 6px;text-align:right}.earth-sheet fieldset legend{margin:8px 0 4px}
 .earth-skills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.earth-skills li{padding:6px 10px;border-radius:10px;background:#ffffff14;font-size:.92em}.earth-skills small{display:block;opacity:.8}
 .earth button:disabled{opacity:.5}
-@media (max-height:680px) and (min-width:761px){.earth-side{grid-template-columns:repeat(2,44px)}}
+
 @media (max-height:680px) and (min-width:761px) and (max-width:1060px){.earth-top{width:calc(100% - 394px)}}
 @media (max-width:640px){.earth[data-view=free] .earth-bottom{right:66px;left:12px;width:auto;transform:none}}
 /* A tide door asks: what it is, why, and in or not now. */
 .earth-tide{position:absolute;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);width:min(400px,calc(100% - 24px));padding:12px 16px 14px;border:1px solid #7fe3e6;border-radius:16px;background:var(--glass)}.earth-tide h2{font-size:1.3em}.earth-tide p{margin:4px 0}.earth-tide .earth-main{width:auto;flex:1;min-height:46px}
-@media (max-width:640px){.earth-tide{left:12px;right:66px;bottom:80px;width:auto;transform:none;font-size:14px}.earth:has(.earth-touch) .earth-tide{bottom:210px}.earth:has(.earth-tide) .earth-guide{display:none}.earth:has(.earth-tide) .earth-toast{top:172px;left:12px;right:66px;max-width:none;transform:none}}
+@media (max-width:640px){.earth-tide{left:12px;right:66px;bottom:80px;width:auto;transform:none;font-size:14px}.earth:has(.earth-touch) .earth-tide{bottom:210px}.earth:has(.earth-tide) .earth-toast{top:172px;left:12px;right:66px;max-width:none;transform:none}}
 @media (max-height:560px){.earth:has(.earth-tide) .earth-toast{display:none}}
 /* Phone polish, first five minutes (brief 160 round 4): every tip 12px or more on a backdrop, links big enough to tap, and the side menu stops above the touch actions (it scrolls on short phones). */
 .earth-start a{display:inline-flex;align-items:center;min-height:44px}
 @media (max-width:640px){
- .earth-status{font-size:12px}.earth-status>span{width:fit-content;padding:1px 7px;border-radius:7px;background:#0e2623c7}
- .earth-quest{top:116px;width:min(214px,calc(100% - 80px));font-size:14px}.earth-guide{font-size:14px}
- .earth-toast{left:12px;right:66px;max-width:none;transform:none}.earth:has(.earth-toast[data-on]) .earth-guide{opacity:0;pointer-events:none}
- .earth:has(.earth-touch) .earth-side{gap:3px;max-height:calc(100% - 214px);overflow-y:auto;scrollbar-width:thin}.earth:has(.earth-touch) .earth-side button{width:40px;height:40px}
+
+
+ .earth-toast{left:12px;right:66px;max-width:none;transform:none}
+
 }
-/* The first minute (brief 160 next round): what comes after a finished mission, and where to drag to look around on touch. */
-.earth-next{position:absolute;z-index:6;top:82px;left:50%;display:grid;gap:4px;width:min(420px,calc(100% - 32px));padding:12px 16px;transform:translateX(-50%);border:1px solid var(--gold);border-radius:14px;background:var(--glass)}
-/* The card lies over the view, so a drag that starts on it still turns the camera; only its buttons take the pointer. */
-.earth-next{pointer-events:none}.earth-next button{pointer-events:auto}
-.earth-next>p:first-child{color:var(--gold);font-size:.9em}.earth-next .earth-row{margin:6px 0 0}.earth:has(.earth-next) .earth-toast{display:none}
+
 .earth-lookhint{position:absolute;z-index:3;right:66px;top:max(38%,306px);display:grid;justify-items:center;gap:4px;padding:10px 14px;border-radius:14px;color:#f7f2e4;background:#0e2623b3;font-size:13px;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.earth-lookhint svg{animation:earth-swipe 1.6s ease-in-out infinite}}
 @keyframes earth-swipe{0%,100%{transform:translateX(14px)}50%{transform:translateX(-14px)}}
-@media (max-width:640px){.earth-next{top:226px;left:12px;right:66px;width:auto;transform:none;font-size:14px}.earth:has(.earth-next) .earth-guide{opacity:0;pointer-events:none}}
-.earth:has(.earth-toast[data-on]) .earth-lookhint,.earth:has(.earth-next) .earth-lookhint{display:none}
+
+.earth:has(.earth-toast[data-on]) .earth-lookhint{display:none}
 /* The field lab (nature/FieldLab.tsx) */
 .earth-lab h3{margin:14px 0 6px}.earth-form{display:grid;gap:8px;margin:8px 0}.earth-form label:not(.earth-check){display:grid;grid-template-columns:8.5em 1fr;align-items:center;gap:4px 10px}.earth-lab .earth-form label:has(small){grid-template-columns:8.5em 1fr 6.5em}.earth-form input[type=range]{min-width:0;width:100%}.earth-lab .earth-chart figcaption li{margin:0;list-style:none}.earth-form select{min-width:0;width:100%}
 .earth-chart{margin:16px 0}.earth-chart figcaption ul{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0;padding:0;list-style:none;font-size:.88em}.earth-chart figcaption i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}.earth-chart svg{display:block;width:100%;height:auto}.earth-chart text{fill:#d6e3dc;font:10.5px system-ui}.earth-read{min-height:1.5em;margin:2px 0;font-size:.88em;opacity:.9}

@@ -1,34 +1,23 @@
-/* The Sanctuary fills its panel: the walk behind, hands at the bottom, its sheets on the right (at the bottom on a phone). */
+/* The Sanctuary fills the screen; the game's menu lies over it. Only the thumbs' sticks and the AR and VR sheet are its own. */
 .sanctuary-world{position:absolute;inset:0;overflow:hidden;background:#b5c9c2;color:#f4efe2}
 .sanctuary-view{position:absolute;inset:0;overflow:hidden}
-.sanctuary-controls,.sanctuary-tabs,.sanctuary-sheets{position:absolute;background:#0f2f2bee;border:1px solid #d5c38c55;box-shadow:0 10px 34px #0006}
-.sanctuary-controls{left:12px;bottom:12px;max-width:min(660px,calc(100% - 24px));padding:10px 12px;border-radius:18px;display:grid;gap:8px;font-size:14px}
-.sanctuary-you{max-width:200px}
-.sanctuary-you p{font-size:14px;line-height:1.35}
-.sanctuary-you p:first-child{font-size:14px}
-.sanctuary-tabs{top:10px;left:12px;display:flex;gap:4px;max-width:calc(100% - 24px);padding:4px;border-radius:999px;overflow-x:auto;scrollbar-width:none}
-.sanctuary-tabs button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;font-size:13px}
-.sanctuary-tabs button:hover{background:#ffffff1c}
-.sanctuary-tabs button[aria-expanded=true]{background:#f5e7bc;color:#142b28}
-.sanctuary-sheets{top:10px;right:12px;bottom:12px;width:min(400px,calc(100% - 24px));padding:14px;border-radius:18px;overflow:auto;overscroll-behavior:contain;animation:sanctuary-sheet .24s cubic-bezier(.2,.8,.3,1) both}
-.sanctuary-sheets[hidden],.sanctuary-sheets>[hidden]{display:none}
+.sanctuary-sticks{z-index:1}
+.sanctuary-pad{position:absolute;left:14px;bottom:178px;z-index:1;display:grid;grid-template-columns:repeat(3,48px);gap:4px}
+.sanctuary-pad button{width:48px;height:48px;border:1px solid rgba(236,208,143,.4);background:rgba(9,34,30,.72);color:#f8f2e2;font-size:19px}
+.sanctuary-pad button:first-child{grid-column:2}
+.sanctuary-pad button:nth-child(2){grid-area:2/1}
+.sanctuary-pad button:nth-child(3){grid-area:2/2}
+.sanctuary-pad button:nth-child(4){grid-area:2/3}
+.sanctuary-sheets{position:absolute;top:10px;right:12px;bottom:12px;z-index:70;width:min(400px,calc(100% - 24px));padding:14px;border:1px solid #ecd08f;background:rgba(9,34,30,.95);box-shadow:0 18px 60px rgba(0,0,0,.45);overflow:auto;overscroll-behavior:contain;animation:sanctuary-sheet .24s cubic-bezier(.2,.8,.3,1) both}
+.sanctuary-sheets[hidden]{display:none}
 .sanctuary-sheets>div{display:grid;gap:12px}
-.sanctuary-close{position:sticky;top:-6px;z-index:1;display:block;width:40px;height:40px;margin:-6px -6px -34px auto;border-radius:12px;background:#0f2f2b;font-size:22px}
+.sanctuary-close{position:sticky;top:-6px;z-index:1;display:block;width:44px;height:44px;margin:-6px -6px -34px auto;background:#09221e;font-size:22px}
 @keyframes sanctuary-sheet{from{opacity:0;transform:translateX(28px)}}
 @media(max-width:899px){
- .sanctuary-tabs{left:6px;max-width:calc(100% - 12px)}
- .sanctuary-controls{left:6px;right:6px;bottom:6px;max-width:none;padding:8px}
- .sanctuary-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
- .sanctuary-actions>*{flex:none}
- .sanctuary-you p:not(:first-child):not([data-testid]){display:none}
- .sanctuary-walk{gap:6px}
- .sanctuary-you{max-width:90px}
- .sanctuary-sheets{top:auto;left:6px;right:6px;bottom:6px;width:auto;height:min(68%,560px);z-index:2}
+ .sanctuary-sheets{top:auto;left:0;right:0;bottom:0;width:auto;height:min(72%,600px);border-width:1px 0 0}
  @keyframes sanctuary-sheet{from{opacity:0;transform:translateY(36px)}}
 }
 @media(prefers-reduced-motion:reduce){.sanctuary-sheets{animation:none}}
-/* Explore controls: the sticks own the bottom, so the buttons move up under the tabs. */
-.sanctuary-sticks{z-index:1}
-.sanctuary-controls[data-explore]{top:66px;bottom:auto;max-width:min(760px,calc(100% - 24px))}
-.sanctuary-controls[data-explore] :is(.touch-none,.sanctuary-you p:not([data-testid])){display:none}
-@media(max-width:899px){.sanctuary-controls[data-explore]{top:60px}}
+@media(pointer:fine){.sanctuary-sticks,.sanctuary-pad{display:none}}
+@media(max-width:760px){.sanctuary-sticks{bottom:178px}}
+.nm-screen:has(.nm-scene:not([data-rest]) .sanctuary-sheets:not([hidden])) .nm-menu{visibility:hidden}

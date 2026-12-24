@@ -1,12 +1,7 @@
-// L61-07 Start Game: destination choice, first-journey steps, compass bearing and save status.
+// Where a game starts and where it goes on, the compass bearing and how long ago a game was saved.
 // Built on the existing campaign save and existing routes; no new engine, loader or registry.
 // Everything here is practice on this device. Verified contribution happens only on Playground.
-import {gardenResources} from './garden-challenge';
-import {campaignKey,campaignActivities,type Campaign} from './sanctuary-campaign';
-import {nextPracticeGoal,type JourneyContext} from './game-start';
-
-/** Feature flag. On unless the build sets VITE_START_GAME=off, so it can be withdrawn without a code change. */
-export function startGameEnabled(flag:string|undefined=import.meta.env.VITE_START_GAME){return flag!=='off'}
+import {campaignKey} from './sanctuary-campaign';
 
 export type DestinationId='sanctuary'|'living-earth'|'village'|'residences'|'black-mountain'|'future-earth'|'seven-worlds';
 export type Destination={id:DestinationId;title:string;summary:string;firstActivity:string;status:string;href:string;minutes:number};
@@ -22,9 +17,6 @@ export const DESTINATIONS:readonly Destination[]=[
 ];
 export const isDestination=(v:unknown):v is DestinationId=>DESTINATIONS.some(d=>d.id===v);
 export const destination=(id:DestinationId)=>DESTINATIONS.find(d=>d.id===id)!;
-/** First-time players start in Living Earth, the one game (brief 160); returning players go back to where they last went. */
-export function suggestedDestination(last:StartRecord|null):DestinationId{return last?.destination??'living-earth'}
-
 /** The device record of the last start: which destination and when. Strictly validated on read. */
 export type StartRecord={destination:DestinationId;at:string};
 export const startKey=(scope:string)=>'lemuria:start:v1:'+scope;
@@ -49,32 +41,9 @@ export function enterPlan(storage:Pick<Storage,'getItem'>,scope:string){
 /** A plain-language "how long ago", for save status. Never a precise clock time of another person. */
 export function ago(iso:string,now=Date.now()){const s=Math.max(0,Math.round((now-Date.parse(iso))/1000));if(!Number.isFinite(s))return 'earlier';if(s<45)return 'just now';const m=Math.round(s/60);if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';const d=Math.round(h/24);return d+(d===1?' day ago':' days ago')}
 
-/** The resume line: where the player was and what is next. */
-export function resumeLine(c:Campaign,last:StartRecord|null,ctx?:JourneyContext){
- const g=nextPracticeGoal(c,ctx);const where=last?destination(last.destination).title:'the Sanctuary';
- return g.kind==='complete'?'Journey complete · return to '+where:'Chapter '+g.chapter+' · '+g.chapterTitle+' · next: '+g.title;
-}
-
-export type FirstStep={id:'account'|'self'|'destination'|'move'|'explore'|'activity'|'saved';title:string;done:boolean};
-/** The first-time journey of P0, each step read from state that already exists. */
-export function firstSteps(s:{signedIn:boolean;hasSelf:boolean;started:boolean;campaign:Campaign;saved:boolean}):FirstStep[]{
- const j=s.campaign.journey;const anyActivity=campaignActivities.some(a=>s.campaign.activities[a.id]?.complete)||gardenResources(s.campaign.garden).restored>0;
- return[
-  {id:'account',title:s.signedIn?'Signed in with Playground':'Playing as a guest on this device',done:true},
-  {id:'self',title:'Choose your Higher Self',done:s.hasSelf},
-  {id:'destination',title:'Choose a destination and start',done:s.started},
-  {id:'move',title:'Learn to move and look around',done:j.moved&&j.camera},
-  {id:'explore',title:'Explore: find a gate or interact',done:j.interacted||j.gates.length>0},
-  {id:'activity',title:'Complete a first activity',done:anyActivity},
-  {id:'saved',title:'Progress saved on this device',done:s.saved&&anyActivity},
- ];
-}
-
 /** Bearing from one point to another in degrees, 0 = north (−z), clockwise. Null when standing on it. */
 export function bearing(from:{x:number;z:number},to:{x:number;z:number}):number|null{
  const dx=to.x-from.x,dz=to.z-from.z;if(![dx,dz].every(Number.isFinite)||Math.hypot(dx,dz)<1e-6)return null;
  return (Math.atan2(dx,-dz)*180/Math.PI+360)%360;
 }
 export function cardinal(deg:number){return ['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(deg/45)%8]}
-/** Map coordinates for the Sanctuary walk bounds (x −8…8, z −7…7) in a 0…100 box, inset 8 % so edge markers stay whole. */
-export function toMap(p:{x:number;z:number}){const f=(v:number,lo:number,span:number)=>8+84*Math.max(0,Math.min(1,(v-lo)/span));return{left:f(p.x,-8,16),top:f(p.z,-7,14)}}

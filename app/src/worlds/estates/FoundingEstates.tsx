@@ -25,7 +25,7 @@ export default function FoundingEstates() {
   const [params, setParams] = useSearchParams(), asked = params.get('estate');
   const items = useMemo(() => data?.assets.filter((a) => a.lod === 0).sort((a, b) => b.area - a.area) ?? null, [data]);
   const chosen = useMemo(() => { const short = items && resolveEstate(asked, items.map((r) => r.id)); return short ? items!.find((r) => estateShort(r.id) === short) ?? null : null; }, [items, asked]);
-  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('estate', estateShort(r.id)); else next.delete('estate'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('estate', estateShort(r.id)); else next.delete('estate'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.nm-page')?.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {!chosen && <Intro where="Black Mountain Ranch proposal" note="Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.">The large homes designed for the founders, built from their own drawings. Go in by the front door and walk the rooms, upstairs too where a home has two levels. Oak Sanctuary, the largest, has the R10 look its founder chose. In Forest Sanctuary two lofts stay closed until their stairs are redesigned.</Intro>}
