@@ -68,15 +68,15 @@ describe('people',()=>{
 
 describe('mending, making and learning',()=>{
  it('mends a place in three stages with borrowed tools and gathered things',()=>{
-  let t=freshTale();expect(mend(t,'yard',1).text).toMatch(/Idris/);t={...t,met:['idris']};let r=mend(t,'yard',1);expect(r.ok).toBe(true);r=mend(r.tale,'yard',1);expect(r.text).toMatch(/lever/);
-  t={...r.tale,met:['idris','kofi']};expect(mend(t,'yard',1).text).toMatch(/needs 2 fallen branches/);r=mend({...t,pack:{...t.pack,wood:2}},'yard',1);expect(r.tale.pack.wood).toBe(0);r=mend({...r.tale,pack:{...r.tale.pack,seed:2}},'yard',1);expect(r.tale.sites.yard).toBe(3);expect(mend(r.tale,'yard',1).ok).toBe(false);
+  let t=freshTale();expect(mend(t,'yard').text).toMatch(/Idris/);t={...t,met:['idris']};let r=mend(t,'yard');expect(r.ok).toBe(true);r=mend(r.tale,'yard');expect(r.text).toMatch(/lever/);
+  t={...r.tale,met:['idris','kofi']};expect(mend(t,'yard').text).toMatch(/needs 2 fallen branches/);r=mend({...t,pack:{...t.pack,wood:2}},'yard',1);expect(r.tale.pack.wood).toBe(0);r=mend({...r.tale,pack:{...r.tale.pack,seed:2}},'yard',1);expect(r.tale.sites.yard).toBe(3);expect(mend(r.tale,'yard').ok).toBe(false);
  });
  it('a gathering spot rests until tomorrow, and the pack has a limit',()=>{
   let r=take(freshTale(),TAKES[0].id,1);expect(r.tale.pack.stone).toBe(3);expect(take(r.tale,TAKES[0].id,1).ok).toBe(false);r=take(r.tale,TAKES[0].id,2);expect(r.tale.pack.stone).toBe(6);expect(take({...r.tale,pack:{...r.tale.pack,stone:12}},TAKES[1].id,2).ok).toBe(false);
  });
  it('makes and gives things, and neighbours who know the player come to help',()=>{
   let t:Tale={...freshTale(),pack:{...freshTale().pack,herb:4}};expect(canMake(t,'basket')).toBe(false);t=make(make(t,'tea').tale,'tea').tale;expect(callParty(t,'court',3).ok).toBe(false);
-  t=give(t,'sol','tea').tale;t=give(t,'wren','tea').tale;expect(helpers(t)).toEqual(['wren','sol']);t=callParty(t,'court',3).tale;expect(mend(t,'court',4).ok).toBe(false);const r=mend(t,'court',3);expect(r.ok).toBe(true);expect(r.tale.parties).toBe(1);expect(r.tale.party).toBeNull();
+  t=give(t,'sol','tea').tale;t=give(t,'wren','tea').tale;expect(helpers(t)).toEqual(['wren','sol']);t=callParty(t,'court',3).tale;expect(mend(t,'yard').ok).toBe(false);/* they wait at the place asked for, however many garden days it takes to walk there */const r=mend(readTale(JSON.parse(JSON.stringify(t)),QUESTS,false),'court');expect(r.ok).toBe(true);expect(r.tale.parties).toBe(1);expect(r.tale.party).toBeNull();
  });
  it('every site can be supplied and every lesson has a way through',()=>{
   for(const i of ITEMS)expect(TAKES.filter(k=>k.item===i.id).length,i.id).toBeGreaterThan(3);

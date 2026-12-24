@@ -52,13 +52,14 @@ export const verbOf=(k:SiteKind,n:number)=>VERB[k][Math.min(2,n)];
 /** What each stage asks for and who lends it. Meeting a person is enough to borrow their tool. */
 export const TOOLS=[{id:'gloves',name:'Gloves and trowel',from:'idris'},{id:'lever',name:'Stone lever',from:'kofi'}] as const;
 export const hasTool=(t:Tale,id:typeof TOOLS[number]['id'])=>t.met.includes(TOOLS.find(q=>q.id===id)!.from);
-export const partyHere=(t:Tale,s:SiteId,day:number)=>Boolean(t.party&&t.party.day===day&&t.party.site===s);
+/** The neighbours wait at the place until the work is done: a garden day is little more than a minute, and nothing here hurries anyone. */
+export const partyHere=(t:Tale,s:SiteId)=>t.party?.site===s;
 const listed=(n:Partial<Record<Item,number>>)=>Object.entries(n).map(([k,v])=>{const i=ITEMS.find(q=>q.id===k)!;return v+' '+(v===1?i.name.toLowerCase():i.many)}).join(' and ');
 export const costLine=(k:SiteKind,n:number)=>listed(COSTS[k][Math.min(2,n)]);
 export type Done={tale:Tale;ok:boolean;text:string;event?:TaleEvent};
-export function mend(t:Tale,id:SiteId,day:number):Done{
+export function mend(t:Tale,id:SiteId):Done{
  const s=SITES.find(q=>q.id===id)!,n=siteStage(t,id),no=(text:string):Done=>({tale:t,ok:false,text});if(n>=3)return no(s.done);
- const help=partyHere(t,id,day);
+ const help=partyHere(t,id);
  if(!help){
   if(!hasTool(t,'gloves'))return no(s.was+' You would need gloves and a trowel. Idris, by the garden, lends theirs.');
   if(n===1&&!hasTool(t,'lever'))return no('These stones need a lever. Kofi at the Makers’ Barn has one.');
@@ -72,7 +73,7 @@ export const helpers=(t:Tale)=>PEOPLE.filter(p=>trust(t,p.id)>0).sort((a,b)=>tru
 export function callParty(t:Tale,s:SiteId,day:number):Done{
  if(helpers(t).length<2)return{tale:t,ok:false,text:'A mending day needs at least two neighbours who know you. Bring someone something first.'};
  if(siteStage(t,s)>=3)return{tale:t,ok:false,text:'That place is already mended.'};
- return{tale:{...t,party:{day,site:s}},ok:true,text:'The neighbours are on their way to '+SITES.find(q=>q.id===s)!.name.toLowerCase()+'. They bring the tools and the materials. They stay until tomorrow.'};
+ return{tale:{...t,party:{day,site:s}},ok:true,text:'The neighbours are on their way to '+SITES.find(q=>q.id===s)!.name.toLowerCase()+'. They bring the tools and the materials. They will wait for you.'};
 }
 
 // ---- Gathering, making, giving ----

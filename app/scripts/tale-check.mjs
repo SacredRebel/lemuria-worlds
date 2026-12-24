@@ -94,7 +94,7 @@ class Player{
  /** Does the next step of a quest, whatever it is. */
  async step(q,s){
   const id=s.id,{e,t,w}=await this.world(),left=s.need-T.countOf(t,w,q,s);
-  if(id==='walk'){await this.goto([12.6,-18.6],1);return}if(s.talk)return this.talk(s.talk.who);
+  if(id==='walk'){const n=await this.st();await this.goto(Math.hypot(n.x-12.6,n.z+18.6)<3?[16.5,-24]:[12.6,-18.6],1);return}if(s.talk)return this.talk(s.talk.who);
   if(id==='listen'){await this.goto([T.SITES[0].x+2.4,T.SITES[0].z+1.2],1.1);return this.use('Listen')}
   if(id==='song'){await this.goto([T.SITES[0].x+2.4,T.SITES[0].z+1.2],1.1);await this.use('Put the seven notes');const d=this.sheet('tale-song'),names=['Hand','Water','Breath','Shelter','Mind','Table','Soil'];for(const n of names)await d.getByRole('group',{name:'Notes'}).getByRole('button',{name:new RegExp('^'+n)}).click();await this.shot('song');return d.getByRole('button',{name:'Give it to the spring'}).click()}
   if(id.startsWith('mend-'))return this.mend(id.slice(5));if(id.startsWith('learn-'))return this.lesson(id.slice(6));
