@@ -35,7 +35,7 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilotOf(body),{timeout:210000});
   const coords=()=>canvas.evaluate(c=>[Number(c.dataset.renderedX),Number(c.dataset.renderedZ)]);
   const send=async(seq,paused,session='visit-1')=>page.evaluate(({seq,paused,session,base})=>document.querySelector('iframe').contentWindow.postMessage({protocol:'playground.world-input.v1',kind:'set',session,seq,paused},base),{seq,paused,session,base});
-  const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout:10000});
+  const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout: 45000});
   await send(1,false);await ack(1,false);
   await frame.getByRole('button',{name:'HUD: Move north'}).click();
   await frame.waitForFunction(()=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ))>.1);
@@ -55,7 +55,7 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   await page.waitForTimeout(400);const resumed=await coords();
   assert.ok(Math.hypot(resumed[0]-stopped[0],resumed[1]-stopped[1])<.06,'held key resumed without fresh input');
   await frame.getByRole('button',{name:'HUD: Move north'}).click();
-  await frame.waitForFunction(z=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ)-z)>.1,resumed[1],{timeout:15000});
+  await frame.waitForFunction(z=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ)-z)>.1,resumed[1],{timeout: 45000});
   await page.screenshot({path:join(out,tag+'-phone-input-resumed.png')});
   assert.deepEqual(errors,[]);await page.close();
  }

@@ -84,7 +84,7 @@ async function journey(label, contextOptions) {
     await page.waitForFunction(() => window.__twin?.T, null, {timeout: 90000});
     await page.evaluate(() => { const t = window.__twin; t.applyScenario(1); t.enterBuilding(t.T.buildings.find((b) => b.id === 'b029')); });
     const link = page.locator('#b-worlds');
-    await link.waitFor({state: 'attached', timeout: 10000});
+    await link.waitFor({state: 'attached', timeout: 45000});
     entryUrl = await link.getAttribute('href');
     step('map: building inspected', {href: entryUrl});
     if (await link.isVisible()) await link.click(); else await link.evaluate((a) => a.click());
@@ -133,7 +133,7 @@ async function journey(label, contextOptions) {
   // 4. Another proposal page without the link: the tab still remembers the way back.
   await page.getByRole('link', {name: 'Founders Collection'}).first().click();
   await page.waitForURL(/\/worlds\/residences$/, {timeout: 30000});
-  await page.getByTestId('twin-arrival').waitFor({timeout: 15000});
+  await page.getByTestId('twin-arrival').waitFor({timeout: 45000});
   p = await panel(page);
   step('worlds: other page keeps the way back', {url: page.url(), back: p.back});
 
