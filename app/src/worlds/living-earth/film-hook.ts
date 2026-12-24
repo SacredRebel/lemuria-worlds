@@ -10,7 +10,8 @@ import {finishing} from './render/finishing';
 import {decodeShot,sample} from './director';
 import {wantedTiles,type Ground} from './terrain';
 
-export const filmingAllowed=(l:Pick<Location,'hostname'|'search'>)=>(l.hostname==='localhost'||l.hostname==='127.0.0.1')&&new URLSearchParams(l.search).get('film')==='1';
+import {filmingAllowed} from './render/allowed';
+export {filmingAllowed};
 export type FilmHook={
  /** Time moves only with `step`, `settle` and `frame`: the free-running clock is stopped as soon as the game opens. */
  step:(dt:number,n?:number)=>Promise<void>;

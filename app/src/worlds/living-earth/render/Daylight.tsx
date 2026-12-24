@@ -10,6 +10,7 @@ import {AIR,daylight,exposureFor,skyLight,SKY_GLSL,SKY_MAP,sunThrough,type Dayli
 import {installCascades} from './cascades';
 import {finishing} from './finishing';
 import type {Profile} from './profiles';
+import {off} from './parts';
 
 /** What the finishing pass and the water read. Written here once a frame. */
 export type Sun={sky:IUniform;sun:IUniform<Vector3>;light:IUniform<Color>;haze:IUniform<number>;exposure:IUniform<number>;/** Sun and sky on level ground, for light that bounces indoors. */bounce:IUniform<Color>;/** 0 when no sun reaches the ground. */direct:IUniform<number>};
@@ -94,7 +95,7 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
   // Only a jump (first frame, sleep till morning, a cut in a film) draws them whole.
   const set=()=>{const u=own.cloudMat.uniforms;u.uSun.value.copy(air.sun.y>-.06?air.sun:air.moon);/* Two kilometres up the sun stays white longer. */if(air.sun.y>-.06)u.uLit.value.fromArray(sunThrough(2,Math.max(air.sun.y,-.02)).map((v,_,a)=>(v*.62+(a[0]*.45+a[1]*.4+a[2]*.15)*.38)*AIR.sun*Math.min(l.gain,7)));else u.uLit.value.set(.12,.14,.19);u.uSoft.value.fromArray(d.sky);u.uTime.value=air.time.value;u.uCover.value=w.cloud;u.uRain.value=w.rain;l.seen.copy(air.sun);l.seenCloud=w.cloud+w.rain},show=()=>{const u=own.uniforms;u.uClouds.value=own.clouds[0].texture;u.uNext.value=own.clouds[1].texture};
   if(l.seen.angleTo(air.sun)>.06||Math.abs(l.seenCloud-w.cloud-w.rain)>.2){set();draw(own.cloudMat,own.clouds[0]);draw(own.cloudMat,own.clouds[1]);l.strip=0;own.uniforms.uBlend.value=0;show()}
-  else{if(l.strip===0)set();if(l.strip<STRIPS)draw(own.cloudMat,own.clouds[2],l.strip/STRIPS,1/STRIPS);l.strip++;const u=own.uniforms.uBlend;u.value=Math.min(1,u.value+Math.min(dt,.1)/4);
+  else{if(l.strip===0)set();if(l.strip<STRIPS&&!off('clouds'))draw(own.cloudMat,own.clouds[2],l.strip/STRIPS,1/STRIPS);l.strip++;const u=own.uniforms.uBlend;u.value=Math.min(1,u.value+Math.min(dt,.1)/4);
    if(l.strip>=STRIPS&&u.value>=1){own.clouds.push(own.clouds.shift()!);l.strip=0;u.value=0;show()}}
   if(l.env.angleTo(air.sun)>.03||Math.abs(l.gain/l.envGain-1)>.12||Math.abs(l.envCloud-w.cloud-w.rain*2)>.08){l.env.copy(air.sun);l.envGain=l.gain;l.envCloud=w.cloud+w.rain*2;const auto=gl.shadowMap.autoUpdate;gl.shadowMap.autoUpdate=false;const e=own.pmrem.fromScene(own.around,0,.1,100);gl.shadowMap.autoUpdate=auto;scene.environment=e.texture;own.env?.dispose();own.env=e}
   own.dome.position.copy(camera.position);
@@ -104,7 +105,7 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
   t.z.set(dir.x,Math.max(.035,dir.y),dir.z).normalize();t.x.crossVectors(Math.abs(t.z.y)>.99?t.side:t.up,t.z).normalize();t.y.crossVectors(t.z,t.x);camera.getWorldDirection(t.f);t.f.y*=.3;
   profile.shadows.forEach(([half,size,every],i)=>{const lamp=lamps.current[i];if(!lamp)return;
    if(i===0){if(bySun)lamp.color.setRGB(d.sun[0],d.sun[1],d.sun[2]);else lamp.color.setRGB(.7,.78,.95);lamp.intensity=bySun?1:.42*Math.min(1,(-.045-air.sun.y)/.12)*Math.min(1,Math.max(0,air.moon.y/.12))*(1-w.cloud*.5)*(1-w.rain*.7)}
-   const sh=lamp.shadow,due=l.frame%every===i%every||moved||sh.map===null||gl.shadowMap.needsUpdate;sh.autoUpdate=false;if(!due)return;
+   const sh=lamp.shadow,due=l.frame%every===i%every||moved||sh.map===null||gl.shadowMap.needsUpdate;sh.autoUpdate=false;if(!due||(sh.map!==null&&off((['near','mid','far'] as const)[i])))return;
    // Near pictures sit ahead of the camera, held to whole texels so edges do not crawl; the player stays inside the first.
    const c=t.c.copy(camera.position).addScaledVector(t.f,half*(i===0?.62:.7));if(i===0&&Math.hypot(p.x-c.x,p.z-c.z)<half*1.6)c.lerp(t.side.set(p.x,p.y+1,p.z),.3);t.side.set(1,0,0);
    const texel=half*2/size,a=Math.round(c.dot(t.x)/texel)*texel,b=Math.round(c.dot(t.y)/texel)*texel,e=c.dot(t.z),deep=i===0?140:i===1?600:5000;
