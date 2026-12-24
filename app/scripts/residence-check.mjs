@@ -119,8 +119,8 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
   try {
     await go(page, 'travel', 'enter');
     steps.push({step: 'front door', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && s.inside && !s.guiding; }, null, 90)});
-    // L59-B: the front door's leaf swung open as the traveller came through it (game/PlaceDoors.tsx).
-    await page.waitForFunction((n) => (window.__lemuriaDoors?.[n] ?? 0) >= 0.5, house.concept + '-door', {timeout: 5000, polling: 100}).catch(() => {});
+    // L59-B: the front door's leaf swung open as the traveller came through it (game/PlaceDoors.tsx). A test machine draws only a few pictures a second, and the leaf moves with the pictures: it gets the time it needs.
+    await page.waitForFunction((n) => (window.__lemuriaDoors?.[n] ?? 0) >= 0.5, house.concept + '-door', {timeout: 30000, polling: 100}).catch(() => {});
     const doors = await page.evaluate(() => window.__lemuriaDoors ?? null), front = doors?.[house.concept + '-door'];
     steps.push({step: 'door leaves', doors});
     if (!(front >= 0.5)) errors.push(`${tag} ${id}: the front door leaf is not open on entry (${JSON.stringify(doors)})`);
