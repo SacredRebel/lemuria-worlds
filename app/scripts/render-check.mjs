@@ -63,7 +63,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const spot=s.player??[s.eye[0]+3,s.eye[2]+3,0];f.shot(null);f.place(spot[0],spot[1],spot[2]);await f.settle(100);
    const key=()=>({eye:at(s.eye),look:at(s.look),fov:s.fov,hour:s.hour}),show=()=>{if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'check',keys:[{at:0,...key()},{at:1,...key()}]})))throw Error('The shot was refused');f.seek(0)};
    show();const t=performance.now();await f.settle(reach);show();return{settleS:Math.round((performance.now()-t)/1000)};
-  },{s,reach:detail==='light'||detail==='mobile'?200:600}).catch(e=>({error:e.message}));
+  },{s,reach:Number(arg('reach',detail==='light'||detail==='mobile'?'200':'600'))}).catch(e=>({error:e.message}));
   if(!got.error&&!still){await fit(p);Object.assign(got,await p.evaluate(async()=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);
    const times=[];let url='';for(let i=0;i<4;i++){const a=performance.now();url=await f.frame(0);times.push(performance.now()-a)}

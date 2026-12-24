@@ -13,10 +13,10 @@ P
 # new:<detail>:<places>   only the new one
 # off:<places>:<part> <part> ...   the new one with parts switched off, one by one (joined by + for several)
 # walk:<which>  one of the walking checks
-IFS=: read -r kind a b <<<"$1"
+IFS=: read -r kind a b c <<<"$1"; S="${c:+--size $c --reach 220}"
 grep -m1 'model name' /proc/cpuinfo
 case $kind in
-both) run old --dist ../before/app/dist --detail "$a" --shots "$b"; run new --detail "$a" --shots "$b"; pics old new;;
+both) run old --dist ../before/app/dist --detail "$a" --shots "$b" $S; run new --detail "$a" --shots "$b" $S; pics old new;;
 new) run new --detail "$a" --shots "$b"; pics new;;
 off) run base --detail rich --shots "$a"; for o in $b; do run "off-$o" --detail rich --shots "$a" --off "${o//+/,}"; done;;
 flight) run oldf --dist ../before/app/dist --detail rich --flight; run newf --detail rich --flight;;
