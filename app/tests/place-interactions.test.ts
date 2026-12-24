@@ -5,7 +5,7 @@ import {CONCEPTS, writeGlb} from '../scripts/assets/residence-family-generator.m
 import {parseGlb} from '../scripts/assets/glb-audit.mjs';
 import {readInteraction, residenceWorld, restingWalk, roomAt, walkRoute, type ResidenceInteraction, type ResidenceRoom, type WalkState} from '../src/worlds/residences/residence-walk';
 import {
-  DOOR, closedDoor, decodePlaceProgress, doorAngle, doorDistance, doorMoves, encodePlaceProgress, interiorRooms, isInterior, nextTourStop,
+  DOOR, closedDoor, decodePlaceProgress, doorAngle, doorDistance, doorMoves, floorAt, nearestPasser, stepDoors, encodePlaceProgress, interiorRooms, isInterior, nextTourStop,
   placeKinds, placeProgressKey, placeSummary, placeVerbs, readPlaceProgress, recordVisit, stepDoor, updatePlaceProgress, validPlaceId, wayfindingLine,
   type DoorLike, type PlaceProgress,
 } from '../src/game/place-interactions';
@@ -55,6 +55,27 @@ describe('doors', () => {
     expect(stepDoor(door, s, {x: 0, z: 9}, 0, NaN).open).toBeCloseTo(0.5);
     expect(stepDoor({...door, leaf: 'none'}, closedDoor(), {x: 0, z: 99}, 0, 0).open).toBe(1);
   });
+});
+
+describe('doors shared by several people', () => {
+  const far = {x: 0, z: 20}, run = (others: {level: number; x: number; z: number}[], s = closedDoor()) => { for (let i = 0; i < 30; i++) s = stepDoor(door, s, far, 0, 1 / 30, others); return s; };
+  it('opens for someone else while the player is far away, and closes when they have gone', () => {
+    const open = run([{level: 0, x: 0, z: 1}]);
+    expect(open.open).toBe(1);
+    expect(run([{level: 0, x: 0, z: 9}], open).open).toBe(0);
+    expect(run([], open).open).toBe(0);
+  });
+  it('stays shut for someone on another floor', () => expect(run([{level: 1, x: 0, z: 0}]).open).toBe(0));
+  it('two screens agree: whoever is "me", the same people give the same door', () => {
+    const a = {level: 0, x: 0, z: 1.5}, b = {level: 0, x: 0, z: 12}, step = (me: typeof a, other: typeof a) => stepDoors([door], {}, me, me.level, 0.2, false, [other]);
+    expect(step(a, b)).toEqual(step(b, a));
+  });
+  it('swings away from the nearest person on the door\'s own floor', () => {
+    const near = {level: 0, x: 0, z: -1};
+    expect(nearestPasser(door, [{level: 0, x: 0, z: 5}, near, {level: 1, x: 0, z: 0}])).toBe(near);
+    expect(nearestPasser(door, [{level: 1, x: 0, z: 0}])).toBeNull();
+  });
+  it('finds the floor from a height', () => { const levels = [{y: 0}, {y: 3.2}]; expect([0.2, 1.5, 1.7, 3.3].map((y) => floorAt(levels, y))).toEqual([0, 0, 1, 1]); });
 });
 
 describe('room discovery', () => {

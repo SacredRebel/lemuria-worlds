@@ -5,6 +5,7 @@ import {playground,plugConfig} from '../../plugs/playground-auth';
 import {beforeSignOut,useIdentity} from '../../plugs/identity';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {Live} from './live';import {liveGate} from './live-gate';import {isLook} from './look';import {LiveHud} from './LiveHud';
+declare global{interface Window{__livePeers?:()=>{id:string;name:string;x:number;z:number;place:string;act:string;state:string}[]}}
 const Context=createContext<{live:Live|null;why:string}>({live:null,why:''});
 const env=import.meta.env as Record<string,string|undefined>;
 export function LiveProvider({children}:{children:ReactNode}){
@@ -21,6 +22,8 @@ export function LiveProvider({children}:{children:ReactNode}){
   let mine=true;setLive(l);void l.refresh().then(()=>{if(mine)return l.resume()});const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);
   return()=>{mine=false;off();window.clearInterval(t);setLive(null);l.dispose()};
  },[gate.open,uid,loading]);
+ // Where everyone is drawn, for the browser checks. It belongs to the session: a world can come and go while another stays.
+ useEffect(()=>{if(!live)return;window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
  useEffect(()=>{if(live)live.go=r=>navigate(r)},[live,navigate]);
  useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:'default'}},[live,model]);
  const value=useMemo(()=>({live,why:gate.why}),[live,gate.why]);

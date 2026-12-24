@@ -43,10 +43,8 @@ function Remote({peer,live,rich,rank,ground,hide}:{peer:Peer;live:Live;rich:bool
  return<group ref={all}>{lod==='full'&&gltf?<Safe><LookBody gltf={gltf} motion={motion} act={act}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}
   <group ref={tag}>{named&&live.choices.names&&!hide?.(peer.y)&&<Html center zIndexRange={[4,0]}><div className="live-tag" data-speaking={speaking||undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
 }
-declare global{interface Window{__livePeers?:()=>{id:string;name:string;x:number;z:number;place:string;act:string;state:string}[]}}
 /** `place` is the world being drawn; only travellers in that same place appear. */
 export function RemotePlayers({live,place,rich=true,ground,hide}:{live:Live;place:string;rich?:boolean;ground?:(x:number,z:number)=>number;hide?:(y:number)=>boolean}){
  useLiveState(live);const me=live.me(),here=live.snap.peers.filter(p=>p.place===place).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z));
- useEffect(()=>{window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
  return<Suspense fallback={null}>{here.map((p,i)=><Remote key={p.id} peer={p} live={live} rich={rich} rank={i} ground={ground} hide={hide}/>)}</Suspense>;
 }

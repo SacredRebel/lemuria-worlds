@@ -8,15 +8,16 @@ import {useEffect, useMemo, useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import type {Group} from 'three';
 import type {ResidenceInteraction} from '../worlds/residences/residence-walk';
-import {closedDoor, doorAngle, doorMoves, stepDoors, type DoorState} from './place-interactions';
+import {closedDoor, doorAngle, doorMoves, nearestPasser, stepDoors, type DoorState, type Passer} from './place-interactions';
 
 declare global { interface Window { __lemuriaDoors?: Record<string, number> } }
 
-export type Traveller = () => {level: number; x: number; z: number};
-const NONE: readonly string[] = [];
+export type Traveller = () => Passer;
+const NONE: readonly string[] = [], NOBODY: readonly Passer[] = [];
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
-export function PlaceDoors({ix, traveller, skip = NONE}: {ix: Pick<ResidenceInteraction, 'doors' | 'levels'>; traveller: Traveller; skip?: readonly string[]}) {
+/** `others` are the people sharing this place, where they are drawn: a door opens for them as it does for the player. */
+export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<ResidenceInteraction, 'doors' | 'levels'>; traveller: Traveller; others?: () => readonly Passer[]; skip?: readonly string[]}) {
   const skipKey = skip.join('\n');
   const doors = useMemo(() => ix.doors.filter((d) => doorMoves(d) && !skipKey.split('\n').includes(d.name)), [ix, skipKey]);
   const states = useRef<Record<string, DoorState>>({}), sides = useRef<Record<string, number>>({}), leaves = useRef<(Group | null)[]>([]);
@@ -29,11 +30,11 @@ export function PlaceDoors({ix, traveller, skip = NONE}: {ix: Pick<ResidenceInte
     return () => { mq?.removeEventListener('change', change); delete window.__lemuriaDoors; };
   }, [doors]);
   useFrame((_, dt) => {
-    const t = traveller(), next = stepDoors(doors, states.current, t, t.level, Math.min(dt, 0.25), instant.current);
+    const t = traveller(), more = others?.() ?? NOBODY, next = stepDoors(doors, states.current, t, t.level, Math.min(dt, 0.25), instant.current, more);
     doors.forEach((d, i) => {
       const s = next[d.name], g = leaves.current[i];
-      // Swing away from the side the traveller approaches from; keep that side until the leaf is shut again.
-      if (s.open > 0 && states.current[d.name]?.open === 0) sides.current[d.name] = Math.sign((t.x - d.position[0]) * d.normal[0] + (t.z - d.position[2]) * d.normal[1]) || 1;
+      // Swing away from the side whoever opened it approaches from; keep that side until the leaf is shut again.
+      if (s.open > 0 && states.current[d.name]?.open === 0) { const q = more.length ? nearestPasser(d, [t, ...more]) ?? t : t; sides.current[d.name] = Math.sign((q.x - d.position[0]) * d.normal[0] + (q.z - d.position[2]) * d.normal[1]) || 1; }
       if (g) g.rotation.y = Math.atan2(-d.normal[0], -d.normal[1]) - (sides.current[d.name] ?? 1) * doorAngle(s);
     });
     states.current = next;

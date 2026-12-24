@@ -9,6 +9,9 @@ export const WorldRest=createContext(false);
 export const HELD_WORLDS=['living-earth','skysea'] as const;
 export type HeldWorld=typeof HELD_WORLDS[number];
 export const isHeldWorld=(id:string|undefined):id is HeldWorld=>HELD_WORLDS.includes(id as HeldWorld);
+/** A page with its own place to walk in. The world under it sleeps by itself (WorldRest); pausing input as well would stop
+ * the player walking here too. */
+export const walksItself=(pathname:string)=>/^\/(sanctuary|build-future-earth|worlds)(\/|$)/.test(pathname);
 /** `visit` changes when the world must start again; `here` is whether the player is in it now. */
 export type Held={id:HeldWorld;location:Location;visit:string;here:boolean};
 

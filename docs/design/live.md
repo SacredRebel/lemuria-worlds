@@ -6,8 +6,9 @@ How shared worlds work, what protects people, and how to switch them on, run a s
 ## How it works
 - **One engine.** `app/src/multiplayer/live/` sits above the routes, so a walk from the open land into a house keeps the world, the conversation and the call. It is part of Living Earth and the walkable houses, not a separate page. The older same-browser session stays for two tabs without an account.
 - **The server decides.** Everything goes through one Playground function, `lemuria_live_v1` ([contract](https://github.com/SacredRebel/playground-app/blob/platform/l64-live-rooms/docs/schemas/lemuria-live.v1.md)). Each browser sends its position and gets back who is near. The pace follows need: 5 a second beside others, 2 when they are far, 1 when alone, one every 3 s in a hidden tab. No Realtime channel and no new server.
-- **Smooth movement.** Others are drawn slightly in the past, between known positions. While two people talk, positions also travel directly between their browsers; they are believed only while they agree with the server.
+- **Smooth movement.** Others are drawn slightly in the past, between known positions: about 0.4 s on a good connection, further back when news arrives late (up to 1.4 s of smoothing, on top of the connection's own delay), so they keep walking instead of stopping and jumping. The pace counts from when the last update was sent, so a slow connection does not also wait. While two people talk, positions also travel directly between their browsers; they are believed only while they agree with the server.
 - **Who sees whom.** Quick updates carry travellers within 250 m, and a full list follows every two seconds. The nearest four within 26 m get the full human model; the rest are simple figures up to 260 m.
+- **Doors.** A door opens for anyone near it, not only for the player on this screen, on the land and in every walkable house. Nothing extra is sent: each screen works it out from where people are drawn. There are no locks or doors that stay open.
 - **Places.** `earth` is the open land; `house:<id>` is the inside of one building. A meeting point can be set in either. Everyone chooses for themselves whether to go there.
 - **Building and activities.** A shared world has its own ground and beds. A player's own sanctuary, garden and saved place are never touched; missions finished along the way count as usual. Five practice activities finish once per world and give one keepsake per account. They are simulations: no XP, token, land access or physical result.
 
@@ -33,7 +34,6 @@ How shared worlds work, what protects people, and how to switch them on, run a s
 
 ## Known limits
 - The open land inside a shared world does not yet carry Genesis' commons frame; that still works between two tabs.
-- Doors are not shared between players. Everyone opens their own.
 - Events and screenings are not a feature of their own; a guided world with a note and a meeting point serves small groups.
 - Shared building has take-back and history on the server, but no redo and no screen showing the history.
 - A server cannot tell a real walk from a program that walks. Movement checks stop jumps, not careful cheating.
@@ -82,5 +82,6 @@ Write down for the record: both devices, browsers and networks, whether each hea
 | `scripts/live/more-check.mjs` | 390 px touch, relay only, guided tour, all five activities, second device |
 | `scripts/live/skysea-live-check.mjs` | Two people go through a tide door, answer one Skysea call together, and come back |
 | `scripts/live/load-check.mjs` | 2 to 50 simulated players |
+| `scripts/live/network-check.mjs` | The game's connection code between two accounts, on five simulated networks from this machine to a poor mobile link |
 
 A test tone proves that sound travels. It does not replace two people hearing each other.

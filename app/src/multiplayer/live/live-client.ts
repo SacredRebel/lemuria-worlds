@@ -11,6 +11,8 @@ export const MENU:Pose={place:'menu',x:0,y:0,z:0,yaw:0,speed:0,act:'idle'};
 const near=(a:Pose,b:Pose,r:number)=>a.place===b.place&&Math.hypot(a.x-b.x,a.z-b.z)<r;
 /** Milliseconds until the next update. Quick beside others or while a call is being set up, slow when alone. */
 export function pace(o:{hidden:boolean;setup:boolean;me:Pose;peers:readonly Peer[]}){if(o.setup)return 160;if(o.hidden)return 3000;if(o.peers.some(p=>near(p,o.me,90)))return 200;return o.peers.length?500:1000}
+/** The pace counts from when the last update was sent, so a slow connection does not also wait. One at a time still holds. */
+export const rest=(pace:number,took:number)=>Math.max(30,pace-Math.max(0,took));
 /** What went wrong, sorted by what to do about it. */
 export function verdict(message:string):'wait'|'rejoin'|'end'|'network'{
  if(/Slow down/.test(message))return'wait';if(/Join a world first/.test(message))return'rejoin';
@@ -63,12 +65,12 @@ export class LiveClient{
    this.failures++;if(this.snap.phase!=='reconnecting')this.put({phase:'reconnecting'});
    if(v==='rejoin'&&this.snap.world&&this.failures<6)try{const r=readEntered(await this.ask('enter',{world:this.snap.world,rejoin:true}));if(stale())return;if(r){this.busy=false;this.began(r,true);return}}catch(x){if(!stale()&&verdict(x instanceof Error?x.message:'')==='end'){this.over('This world was closed, or you are playing on another device.');return}}
   }finally{if(turn===this.turn)this.busy=false}
-  if(!stale())this.run(this.failures?Math.min(4000,400*2**Math.min(4,this.failures)):this.again?90:pace({hidden:this.hidden(),setup:this.setup||this.snap.call?.state==='ringing',me:p,peers:this.snap.peers}));
+  if(!stale())this.run(this.failures?Math.min(4000,400*2**Math.min(4,this.failures)):this.again?90:rest(pace({hidden:this.hidden(),setup:this.setup||this.snap.call?.state==='ringing',me:p,peers:this.snap.peers}),this.clock()-began));
  }
  private took(s:Synced,trip:number,sent:Pose,travel:boolean,callNews=true){
   this.cursor=Math.max(this.cursor,s.cursor);const local=this.clock(),o=local-trip/2-s.now;this.offset=this.offset===null||Math.abs(o-this.offset)>2000?o:this.offset+(o-this.offset)*.1;
   const seen=new Set(s.peers.map(p=>p.id)),peers=s.full?s.peers:[...s.peers,...this.snap.peers.filter(p=>!seen.has(p.id))];
-  for(const p of s.peers){let t=this.tracks.get(p.id);if(!t)this.tracks.set(p.id,t=new Track());t.add(p,p.at+this.offset)}
+  for(const p of s.peers){let t=this.tracks.get(p.id);if(!t)this.tracks.set(p.id,t=new Track());t.add(p,p.at+this.offset,false,local)}
   if(s.full)for(const id of this.tracks.keys())if(!seen.has(id))this.tracks.delete(id);
   // A call this traveller ended stays ended here, whatever an older answer says; the server is told again until it agrees.
   let call=callNews?s.call:this.snap.call;if(call&&call.id===this.dead&&call.state!=='ended'){call=null;void this.quick('hangup',{call:this.dead}).catch(()=>{/* asked again with the next update */})}

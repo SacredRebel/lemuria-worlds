@@ -3,7 +3,7 @@ import {planRoute,readInteraction,residenceWorld,standBeside,type Place} from '.
 import {describe,expect,it,vi} from 'vitest';
 import {cleanCode,readEntered,readPeer,readShared,readSync,showCode,type Peer} from '../src/multiplayer/live/protocol';
 import {Track} from '../src/multiplayer/live/smoothing';
-import {LiveClient,MENU,pace,verdict} from '../src/multiplayer/live/live-client';
+import {LiveClient,MENU,pace,rest,verdict} from '../src/multiplayer/live/live-client';
 import {loudness,micReason,mixFor,partners,side} from '../src/multiplayer/live/voice-rules';
 import {LIVE_CHECKS,liveAccepted,liveGate} from '../src/multiplayer/live/live-gate';
 import {ACTIVITIES,MEETING,placeName,placeRoute,progress,stepHere,TOUR,whereabouts} from '../src/multiplayer/live/places';
@@ -31,6 +31,8 @@ describe('remote movement',()=>{
  const pose=(x:number,speed=4)=>({place:'earth',x,y:0,z:0,yaw:0,speed,act:'run' as const});
  it('glides between arrivals and ends exactly where the traveller stopped',()=>{const t=new Track();for(let n=0;n<=10;n++)t.add(pose(n*.8,n===10?0:4),n*200);let last=t.at(384)!.x;for(let now=400;now<4000;now+=16){const p=t.at(now)!;expect(p.x-last).toBeLessThan(.2);expect(p.x).toBeGreaterThanOrEqual(last-1e-6);last=p.x}expect(last).toBeCloseTo(8,2)});
  it('never blinks across after a gap, but does for real travel',()=>{const t=new Track();t.add(pose(0),0);t.add(pose(1),250);for(let n=300;n<1500;n+=16)t.at(n);t.add(pose(7),1500);let prev=t.at(1500)!.x,most=0;for(let n=1516;n<4000;n+=16){const x=t.at(n)!.x;most=Math.max(most,x-prev);prev=x}expect(most).toBeLessThan(.2);expect(prev).toBeCloseTo(7,1);t.add(pose(500),4000);expect(t.at(4016)!.x).toBe(500)});
+ it('keeps a walker moving when the news is late: 260 ms each way, both sides asking twice a second',()=>{const t=new Track();let still=0,frames=0,last=0;const news:{t:number;now:number}[]=[];for(let n=0;n<60;n++)news.push({t:n*520,now:n*520+260+(n%3)*170});
+  for(let now=0;now<30000;now+=16){while(news.length&&news[0].now<=now){const k=news.shift()!;t.add(pose(k.t/1000*3,3),k.t,false,k.now)}const p=t.at(now);if(p&&now>5000){frames++;if(p.x-last<.005)still++}if(p)last=p.x}expect(still/frames).toBeLessThan(.02)});
  it('prefers positions straight from the traveller while they are fresh',()=>{const t=new Track();t.add(pose(1),1000,true);t.add(pose(5),1200);t.add(pose(1.1),1300,true);expect(t.at(3000)!.x).toBeLessThan(1.6)});
 });
 describe('who hears whom',()=>{
@@ -47,7 +49,7 @@ describe('connection',()=>{
  it('enters, updates, keeps one copy of each message and reports who left',async()=>{let peers=[peer(2)];const r=rig(a=>a==='enter'?entered:sync({peers,events:[{n:1,kind:'chat',from:id(2),name:'P2',at:5,body:{text:'hi',scope:'world'}}],cursor:1}));await r.c.enter({code:'X'});await r.step();await r.step();expect(r.c.snap.chat).toHaveLength(1);expect(r.c.snap.peers).toHaveLength(1);peers=[];await r.step();expect(r.c.snap.peers).toHaveLength(0);expect(r.c.tracks.size).toBe(0)});
  it('backs off when the network drops, rejoins the same world, and never leaves by itself',async()=>{let down=true;const r=rig(a=>a==='enter'?entered:down?Error('Failed to fetch'):sync());await r.c.enter({code:'X'});await r.step();expect(r.c.snap.phase).toBe('reconnecting');const first=r.wait();await r.step();expect(r.wait()).toBeGreaterThan(first);for(let i=0;i<9;i++)await r.step();expect(r.wait()).toBeLessThanOrEqual(4000);expect(r.c.snap.world).toBe(id(9));down=false;await r.step();expect(r.c.snap.phase).toBe('live')});
  it('re-enters when the server forgot us and stops when another device took over',async()=>{let say:unknown=Error('Join a world first');const r=rig(a=>a==='enter'?entered:say);await r.c.enter({code:'X'});await r.step();expect(r.c.snap.phase).toBe('live');expect(r.asked.filter(a=>a==='enter')).toHaveLength(2);say=Error('Moved to another device');await r.step();expect(r.c.snap.phase).toBe('off');expect(r.c.snap.ended).toMatch(/another device/)});
- it('keeps the pace to what is needed',()=>{const o={hidden:false,setup:false,me:{...MENU,place:'earth'}};expect(pace({...o,peers:[]})).toBe(1000);expect(pace({...o,peers:[peer(2)]})).toBe(200);expect(pace({...o,peers:[peer(2,{x:500})]})).toBe(500);expect(pace({...o,hidden:true,peers:[peer(2)]})).toBe(3000);expect(verdict('Slow down')).toBe('wait');expect(verdict('boom')).toBe('network')});
+ it('keeps the pace to what is needed',()=>{const o={hidden:false,setup:false,me:{...MENU,place:'earth'}};expect(pace({...o,peers:[]})).toBe(1000);expect(pace({...o,peers:[peer(2)]})).toBe(200);expect(pace({...o,peers:[peer(2,{x:500})]})).toBe(500);expect(pace({...o,hidden:true,peers:[peer(2)]})).toBe(3000);expect([rest(200,20),rest(200,150),rest(200,900),rest(200,-5)]).toEqual([180,50,30,200]);expect(verdict('Slow down')).toBe('wait');expect(verdict('boom')).toBe('network')});
  it('standing up: travel and walking end a gesture',async()=>{const r=rig(()=>entered),here={place:'earth',x:0,y:0,z:0,yaw:0,speed:0,act:'idle' as const};r.c.source=()=>here;r.c.gesture('sit',1e6);expect(r.c.pose().act).toBe('sit');r.c.leapt();expect(r.c.pose().act).toBe('idle');r.c.gesture('sit',1e6);here.speed=2;expect(r.c.pose().act).toBe('idle');here.speed=0;expect(r.c.pose().act).toBe('idle')});
 });
 describe('places on the land',()=>{
