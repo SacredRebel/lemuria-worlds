@@ -36,6 +36,8 @@ const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enab
 const results = [], only = process.argv.slice(2).map((w) => w.toLowerCase());
 const ignorable = (t) => /GPU stall due to ReadPixels|Failed to load resource.*favicon/i.test(t);
 
+/** A first game opens on the story's prologue, a sheet over everything; these scenarios are about the headset. */
+const noPrologue = async (page) => { const intro = page.getByTestId('tale-intro'); if (!await intro.waitFor({timeout: 5000}).then(() => true, () => false)) return; await page.getByRole('button', {name: 'Skip the prologue'}).click(); await intro.waitFor({state: 'detached', timeout: 30000}); };
 async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary'} = {}) {
   if (only.length && !only.some((w) => name.toLowerCase().includes(w))) return;
   const context = await browser.newContext({viewport: {width, height}, ...(process.env.XR_CHECK_VIDEO ? {recordVideo: {dir: process.env.XR_CHECK_VIDEO, size: {width, height}}} : {})});
@@ -359,6 +361,7 @@ await scenario('Living Earth: enter VR where you stand, teleport, turn, step, us
   };
   await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 120000});
   await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 3);
+  await noPrologue(page);
   // The closed panel must not count as an open dialog: the keys still work before VR is ever used.
   await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await xrButton(page, 'VR preview').click(); await page.keyboard.press('Escape');
   await page.keyboard.down('KeyS'); await until(() => window.__livingEarth.speed > 1); await page.keyboard.up('KeyS'); await until(() => window.__livingEarth.speed < .1);
@@ -500,7 +503,7 @@ await scenario('Sanctuary with hands and with eye-and-pinch: turn, teleport, no 
 await scenario('Living Earth: pointing at a building shows what it is, and a hand can turn', async (page) => {
   const until = (f, arg) => page.waitForFunction(f, arg, {timeout: 120000, polling: 100}), vr = () => page.evaluate(() => window.__earthVR);
   const drawn = async (n = 3) => { const f = await page.evaluate(() => window.__livingEarth.frames); await until((k) => window.__livingEarth?.frames >= k, f + n); };
-  const start = page.getByRole('button', {name: 'Start Game', exact: true}); await start.click({timeout: 120000}); await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 1);
+  const start = page.getByRole('button', {name: 'Start Game', exact: true}); await start.click({timeout: 120000}); await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 1); await noPrologue(page);
   await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await enter(page, 'VR preview'); await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived);
   await page.evaluate(() => window.__xr.setInputs([{handedness: 'right', hand: true, origin: {x: .15, y: 1.4, z: -.3}, dir: {x: 0, y: .02, z: -1}}]));
   let looking = null; for (let deg = 0; deg < 360 && !looking; deg += 12) { const r = deg * Math.PI / 180; await page.evaluate((d) => window.__xr.updateInput(0, {dir: d}), {x: Math.sin(r), y: .12, z: -Math.cos(r)}); await drawn(2); looking = (await vr()).looking; }
