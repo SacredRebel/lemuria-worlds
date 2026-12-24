@@ -1,6 +1,7 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
+import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
 import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
@@ -152,6 +153,7 @@ export default function MasterworkView({space, about, onReturn}: {space: Space; 
   const resting = useContext(WorldRest);
   const [loaded, setLoaded] = useState<{info: Interaction; grid: WalkGrid; scene: Group} | null>(null), [hour, setHour] = useState(space.slug === 'mountain-observation' ? 16 : 10), [season, setSeason] = useState<Season>('equinox'), [soundOn, setSoundOn] = useState(false);
   const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>({room: 'Outside', note: '', tour: false, station: null});
+  const pixels = useScreenPixels();
   const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), drag = useRef<{id: number; x: number; y: number} | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: ''});
   const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group) => { const [x, y, z] = info.spawn, f = grid.floor(x, z, y + .5); Object.assign(walker.current, {p: [x, f, z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null}); setLoaded({info, grid, scene}); }, []);
   const stop = useCallback(() => { sound.current?.close(); sound.current = null; setSoundOn(false); }, []);
@@ -197,7 +199,7 @@ export default function MasterworkView({space, about, onReturn}: {space: Space; 
       onPointerDown={(e) => { stage.current?.focus({preventScroll: true}); if (xr || drag.current || (e.target as Element).closest('button')) return; drag.current = {id: e.pointerId, x: e.clientX, y: e.clientY}; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const d = drag.current, w = walker.current; if (!d || d.id !== e.pointerId) return; w.tour = null; w.yaw += (e.clientX - d.x) * .0042; w.pitch = Math.max(-1.35, Math.min(1.45, w.pitch + (e.clientY - d.y) * .0042)); d.x = e.clientX; d.y = e.clientY; }}
       onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-      <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>
+      <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={xr ? [1, 1.5] : pixels.dpr} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>{!xr && pixels.steady}
         <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20} walker={walker}/>
         <Suspense fallback={null}><Building slug={space.slug} surfaces={space.placed === false} onReady={ready}/></Suspense>
         {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour}/>}
