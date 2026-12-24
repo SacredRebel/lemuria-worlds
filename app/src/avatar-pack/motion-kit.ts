@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import manifest from './data/motion-kit.v1.json';
+import {personOf} from './people';
 
 /** Microsoft Rocketbox mocap (MIT, made for these bodies) plus Quaternius (CC0) clips Rocketbox lacks (punch, hit, crouch, jump,
  *  landing, swimming), loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
 export type KitMove = keyof typeof manifest.moves;
 export const kitMoves = Object.keys(manifest.moves) as KitMove[];
+/** Conversation, work, sitting and in-between moves: loaded when a body first needs them, not with the walk and the run. */
+export const KIT_LATER = new Set<KitMove>(['listen', 'nod', 'laugh', 'shrug', 'think', 'talkWarm', 'talkLively', 'clap', 'cheer', 'lookAround', 'drink', 'work', 'sitDown', 'standUp', 'sitLook']);
+export const kitCore = kitMoves.filter((m) => !KIT_LATER.has(m));
 
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
 const SIDES = ['Left', 'Right'];
@@ -109,7 +113,7 @@ export function retargetKitClip(skin: THREE.SkinnedMesh, src: THREE.Object3D, cl
 }
 
 /** Moves that repeat; their last frame is eased onto their first so the loop has no seam (captured loops never quite meet). */
-export const KIT_LOOPS = new Set<KitMove>(['idle', 'walk', 'jog', 'run', 'crouchIdle', 'crouchWalk', 'sit', 'talk', 'swim', 'swimIdle', 'dance1', 'dance2', 'dance3', 'dance4'] as KitMove[]);
+export const KIT_LOOPS = new Set<KitMove>(['idle', 'walk', 'jog', 'run', 'crouchIdle', 'crouchWalk', 'sit', 'talk', 'swim', 'swimIdle', 'dance1', 'dance2', 'dance3', 'dance4', 'stroll', 'listen', 'think', 'talkWarm', 'talkLively', 'lookAround', 'drink', 'work', 'sitLook'] as KitMove[]);
 /** Eases the last `frac` of a flat key array (`stride` numbers per key) onto its first key; rotations are nlerped on the short arc. */
 export function closeLoop(vals: number[], stride: number, quat: boolean, frac = 0.25): number[] {
   const n = vals.length / stride, m = Math.max(2, Math.ceil(n * frac)), out = vals.slice();
@@ -126,8 +130,8 @@ export function closeLoop(vals: number[], stride: number, quat: boolean, frac = 
   return out;
 }
 
-/** Loads (once per file) and retargets the requested moves onto `target`; default is every move. */
-export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'feminine', moves: KitMove[] = kitMoves, restFrom?: THREE.Object3D): Promise<Partial<Record<KitMove, THREE.AnimationClip>>> {
+/** Loads (once per file) and retargets the requested moves onto `target`; default is `kitCore`. */
+export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'feminine', moves: KitMove[] = kitCore, restFrom?: THREE.Object3D): Promise<Partial<Record<KitMove, THREE.AnimationClip>>> {
   const skin = skinnedMeshOf(target);
   if (!skin) throw Error('Motion kit: the target has no skinned mesh');
   const rests = await loadRest(), out: Partial<Record<KitMove, THREE.AnimationClip>> = {};
@@ -143,10 +147,12 @@ export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'f
  *  kick, wave, a dance), retriggered whenever `actId` changes. */
 export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number}};
 /** Natural ground speed of each travelling clip in m/s (measured from the captures: manifest `pace`), so the feet keep pace when the body moves faster or slower. */
-export const KIT_PACE: Partial<Record<KitMove, number>> = {walk: 1.35, jog: 3.1, run: 5.6, crouchWalk: 1.2};
+export const KIT_PACE: Partial<Record<KitMove, number>> = {stroll: .81, walk: 1.35, jog: 3.1, run: 5.6, crouchWalk: 1.2};
 /** Speed-blended ground and crouch moves: [clip, natural pace in m/s], slowest first. The blend tree weights the two nearest by speed. */
+/** The pace this body's own clip was captured at: the two casts do not walk alike. */
+export const paceOf = (m: KitMove, sex: 'masculine' | 'feminine'): number | undefined => KIT_PACE[m] && ((manifest.moves as unknown as Record<string, Record<string, {pace?: number}>>)[m]?.[sex]?.pace ?? KIT_PACE[m]);
 export const KIT_LOCO: Record<'ground' | 'crouch', [KitMove, number][]> = {
-  ground: [['idle', 0], ['walk', KIT_PACE.walk!], ['jog', KIT_PACE.jog!], ['run', KIT_PACE.run!]] as [KitMove, number][],
+  ground: [['idle', 0], ['stroll', KIT_PACE.stroll!], ['walk', KIT_PACE.walk!], ['jog', KIT_PACE.jog!], ['run', KIT_PACE.run!]] as [KitMove, number][],
   crouch: [['crouchIdle', 0], ['crouchWalk', KIT_PACE.crouchWalk!]] as [KitMove, number][],
 };
 /** 1D blend tree: weight of each clip at `speed` (linear between the two neighbouring paces, summing to 1). */
@@ -159,6 +165,14 @@ export function locoWeights(points: [string, number][], speed: number): Record<s
   out[points[i][0]] = 1 - t; out[points[i + 1][0]] = t;
   return out;
 }
-/** Which of the four humans' rig family a loaded model belongs to. */
+/** Strides a second for a blend of walks, so the feet cover exactly the ground the body does: speed over the blended length of one full stride.
+ *  Standing still counts as a stride of nothing, which is why a slow blend must step at its own rate and not at the walk's. */
+export function cadence(mix: readonly {weight: number; pace: number; seconds: number}[], speed: number, size = 1): number {
+  let all = 0, stride = 0, beat = 0, moving = 0;
+  for (const m of mix) { all += m.weight; if (m.pace) { stride += m.weight * m.pace * m.seconds; beat += m.weight / m.seconds; moving += m.weight; } }
+  if (stride < 1e-5 || moving < 1e-5) return 0;
+  const natural = beat / moving; return Math.max(natural * .5, Math.min(natural * 1.7, speed / (stride / all * size)));
+}
+/** Whose captures suit a loaded body. */
 export const kitSexOf = (m: {name: string; stockId?: string; lookId?: string}) =>
-  /ananya|feminine/i.test(`${m.stockId ?? ''} ${m.lookId ?? ''} ${m.name}`) ? 'feminine' as const : 'masculine' as const;
+  personOf(m.stockId)?.sex ?? (/ananya|feminine/i.test(`${m.stockId ?? ''} ${m.lookId ?? ''} ${m.name}`) ? 'feminine' as const : 'masculine' as const);

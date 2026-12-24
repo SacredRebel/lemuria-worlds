@@ -5,6 +5,7 @@ import {readPose,type Act,type Call,type Home,type Peer,type Pose,type Scope,typ
 import {placeRoute} from './places';
 import {HEAR,mixFor,partners} from './voice-rules';
 import {Voice,type TalkMode} from './voice';
+import {isGesture,readBody,type Body} from './people-link';
 export type Choices={talk:TalkMode;echo:boolean;noise:boolean;gain:boolean;radius:number;stereo:boolean;device:string;output:string;large:boolean;names:boolean;sounds:boolean};
 export const CHOICES:Choices={talk:'open',echo:true,noise:true,gain:true,radius:HEAR,stereo:true,device:'',output:'',large:false,names:true,sounds:true};
 /** The voice a call interrupted, to return to afterwards. */
@@ -24,7 +25,7 @@ export class Live{
  constructor(ask:Ask){
   try{this.choices=readChoices(localStorage.getItem(KEY))}catch{this.choices=CHOICES}
   this.client=new LiveClient(ask);
-  this.voice=new Voice({send:(to,t,d)=>this.client.signal(to,t,d),changed:()=>this.changed(),ice:()=>this.client.ice,lost:why=>{this.say(why);this.tellVoice()},pose:(from,raw)=>{const p=readPose(raw);if(p)this.client.direct(from,p)}});
+  this.voice=new Voice({send:(to,t,d)=>this.client.signal(to,t,d),changed:()=>this.changed(),ice:()=>this.client.ice,lost:why=>{this.say(why);this.tellVoice()},pose:(from,raw)=>{const b=readBody(raw);if(b){this.looks.set(from,b);return}const p=readPose(raw);if(p)this.client.direct(from,p)}});
   this.voice.talk=this.choices.talk;this.voice.outputId=this.choices.output;
   this.client.source=()=>this.scene?.pose()??MENU;this.client.onSignal=s=>void this.voice.receive(s);this.client.onPulled=at=>this.scene?.pull?.(at);
   this.client.onEntered=again=>{if(again&&this.mode!=='off')this.tellVoice()};
@@ -143,9 +144,13 @@ export class Live{
  }
  private follow(){const s=this.snap;if(s.phase!=='live'||!s.me)return;const ids=partners(this.mode,this.me(),s.peers,s.call,this.held);this.held=new Set(ids);this.voice.partners(s.me,ids);this.client.setup=this.voice.settingUp}
  private beats=0;
+ /** What each connected traveller really looks like and the gesture they are making, told from one browser to the other (people-link.ts). */
+ readonly looks=new Map<string,Body>();body:Body|null=null;private bodySaid='';private bodyKey(){return JSON.stringify(this.body)}
+ /** Makes the next gesture visible to everyone connected by voice. */
+ showGesture(move:string){if(this.body)this.body={...this.body,move:isGesture(move)?move:null,n:this.body.n%1e6+1}}
  private beat(){
   if(this.mode==='off'||!this.inside)return;const me=this.me(),now=Date.now();if(++this.beats%4===0)this.follow();
-  if(this.voice.links.size){if(now-this.lastPose>60&&me.place!=='menu'){this.lastPose=now;const r=(n:number)=>Math.round(n*100)/100;this.voice.pose({place:me.place,x:r(me.x),y:r(me.y),z:r(me.z),yaw:r(Math.atan2(Math.sin(me.yaw),Math.cos(me.yaw))),speed:r(Math.min(20,me.speed)),act:me.act})}
+  if(this.voice.links.size){if(now-this.lastPose>60&&me.place!=='menu'){this.lastPose=now;const r=(n:number)=>Math.round(n*100)/100;if(this.body&&this.beats%(this.bodySaid===this.bodyKey()?45:3)===0){this.bodySaid=this.bodyKey();this.voice.pose(this.body)}this.voice.pose({place:me.place,x:r(me.x),y:r(me.y),z:r(me.z),yaw:r(Math.atan2(Math.sin(me.yaw),Math.cos(me.yaw))),speed:r(Math.min(20,me.speed)),act:me.act})}
    const yaw=this.scene?.yaw()??0;for(const id of this.voice.links.keys()){const p=this.snap.peers.find(q=>q.id===id);if(p)this.voice.mix(id,mixFor(this.mode,me,yaw,p,this.client.tracks.get(id)?.at(now)??null,{radius:this.choices.radius,stereo:this.choices.stereo,volume:this.volumes.get(id)??1,room:this.scene?.room}))}}
  }
 }

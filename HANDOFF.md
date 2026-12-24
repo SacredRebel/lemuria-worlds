@@ -18,6 +18,29 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Slow connections:** others stop and jump less, and are drawn a little further behind. How: `docs/design/live.md`, Smooth movement.
 - **Still closed.** `community/live-acceptance.json` stays `accepted: false`. Two people have not played it yet.
 - **Needed from Playground's owner before that session:** `20261222030000_lemuria_live.sql` is on playground-app `main` but not on the hosted project (read 23 December). The order of steps is in `docs/design/live.md`.
+## 2026-12-24 — `worlds/L73-console-look` (no PR opened): a more lifelike Living Earth, and the story joined to it (Mark's Claude → Mark, Paul)
+
+- **What it holds.** `L70-02-render-engine`, `L70-04-real-look`, `L70-05-human-characters` and `L70-06-story`, joined, plus the work below. Review this one instead of those four. **It does not merge into `main` yet:** `main` has 122 commits that are not here (`L70-07-live`, `L70-08-spatial`, the new game menu), and 18 files conflict. Join `main` into this branch first, then run the checks again.
+- **Faults fixed, each with a test.** Other players can no longer be drawn enormous (`posed-box.ts`). Film time can no longer run backwards (`film-hook.ts`); the canvas's own stopwatch was a second cause.
+- **Materials.** Scanned plaster, wood, stone, cloth and metal on buildings, with dirt, rain marks and edge wear; glass that mirrors the sky.
+- **Plants.** Mixed meadow (seven kinds, green and dry, flowers) that bends in wind and under feet. The gallery's ball trees are replaced by the land's own trees.
+- **People.** Full-size (2048 px) skin and cloth on High and Ultra. Feet are held where they come down: on the movement course they slide 0.1 cm a metre at most, from 20 to 31 cm. Villagers go where they face, look ahead and walk round each other.
+- **Light.** High now mirrors the real land in the pond (every second frame) and has contact shadows.
+- **Play.** Footsteps by surface, a controller look curve, a rumble on landing. The mission is the story from L70-06. Fixed in it: a field note on a middling slope (7 to 19 degrees) did not count, which stopped the eighth quest; now every note counts. A script has played all twelve quests to the ending (24 minutes of game time, resumed from saves after quests 3 and 7); no person has yet.
+- **Not done, not tested.** WebGPU is not used: the picture is WebGL2 only. No real graphics card, phone, headset or physical controller was tried, so 60 and 30 frames a second are not confirmed. The pond view on High draws up to 12.6 million triangles on frames with the mirror (8.0 before): measure there first. Low (phones) draws 754,000 triangles in the test meadow, 623,000 before. Seen from a height, far meadows are smoother than before.
+- **A check that does not pass here.** `living-earth-check.mjs garden` stops before the harvest: at about 5 frames a second its player halts 2 m short of the bench. It also fails on the starting version. Run it on a machine with a graphics card.
+- **Buildings are still proposals** and labelled so. Nothing here shows the Temple of the White Buffalo.
+
+## 2026-12-24 — `worlds/L70-04-real-look` (living nature + rendering engine joined, no PR opened): a more realistic land (Mark's Claude → Paul)
+
+- **Paul: this branch replaces the hand-merge we warned about.** It holds all of `worlds/L70-04-living-nature` and `worlds/L70-02-render-engine`, already joined. Review and merge this one instead of the two.
+- **Real surfaces.** On High and Ultra the ground, stones, bark, leaves and grass blades now come from photo scans (Poly Haven, CC0, pinned by SHA-256 in `app/scripts/assets/scans.json`, fetched at build, never committed). Distant trees are pictured from the near ones. Light comes through leaves only where the sun reaches them, and shade is less blue.
+- **They are look-alikes, not photographs of Ojai plants.** Rows in `assets/LICENSES.md`.
+- **The build needs `dl.polyhaven.org`.** If it cannot be reached the build says so and uses our code-made surfaces and painted leaves; that game was built and looked at too. On your own machine behind a proxy, set `NODE_USE_ENV_PROXY=1`.
+- **Low, phones and headsets** keep the painted plants and download none of the scans.
+- **Not checked:** a real phone, headset or graphics card. High is heavier than on the rendering branch: a software renderer took 3.8 s a frame against 2.1 s (`terrain`) and 2.8 s against 1.9 s (`vista`), with 23% and 30% more triangles. Try it on a real computer before merging. The `sanctuary` browser part is unsteady here: it failed three times (once cut short by our own time limit) and passed once, and the unscanned build also passed once and failed once.
+- **Look for yourself:** from `app/`, `npm run assets && npm run build`, then `node scripts/nature-film.mjs --stills --only day,creek --out <dir>`.
+- **Undo:** the two branches it joins are untouched; go back to either. For the painted look on this branch, build without reaching Poly Haven.
 
 ## 2026-12-23 — `worlds/L70-04-living-nature` (from `main` 5c1a3e4, no PR opened): living nature and regenerative plots (L70-04 → Mark, Paul)
 
@@ -28,6 +51,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Not touched:** `render/`, `Sky.tsx`, grass and film hook (L70-02's files).
 - **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
 
+- **Merging with `worlds/L70-02-render-engine`:** a trial merge on 24 December conflicts in `Land.tsx`, `LivingEarth.tsx`, `flora.ts` and `save.ts` (and this file). Merge one, then the second branch must be joined by hand and its pictures and checks run again. `render/`, `Sky.tsx` and the film hook are not changed here; the grass changed in one rule (it grows between the farm beds).
+- **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
 ## 2026-12-23 — Living Earth rendering on `worlds/L70-02-render-engine` (from `main` 7b0c467, no PR opened) (Worlds lane, Mark's Claude → Paul)
 
 - **What it is:** one physical day (`living-earth/render/`): scattered sky and sun, three shadow distances, contact shade, haze, clouds, measured exposure, nine code-made materials as KTX2, stored daylight in the walk-in buildings. High uses it; Ultra (new in Settings) adds a real pond mirror, finer maps and shadows. Low, phones and headsets keep the painted sky and their cost.
@@ -35,7 +60,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **A new walk-in building needs nothing extra:** `npm run assets` makes its room light. Name materials like the existing ones (`library.ts`, `MADE`) and they get a surface.
 - **`npm run build` now also compresses the resort models** (lossless, each checked triangle for triangle). Estates are left alone because the map's own site reads them; small models because gzip already does better.
 - **Look for yourself:** `node scripts/render-check.mjs --out <dir> --detail light,rich,ultra`; native 8K: `--detail cinematic --still --size 7680x4320`.
-- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs several times what it did. Try High and Ultra on a real computer before merging.
+- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs about three to five times what it did and Low the same as before. Flying over the village on High also stalls longer (worst frame 2.0 s against 1.4 s there). Automatic now falls back to Low by itself when High stays too slow; that fallback has a unit test for its rule but was not seen happening on a real computer. Try High and Ultra on a real computer before merging.
+- **Open:** the `garden` part of `living-earth-check.mjs` did not pass here, on this branch or on `main` 7b0c467; the other parts did. A tiled 8K still can show a seam in near grass (seen in `architecture`), so look at each one.
 - **Undo:** revert the branch's commits. A saved "Ultra" setting then reads as the default.
 
 ## 2026-12-23 — `worlds/L70-08-spatial`: hands, two eyes and the land on a table (Mark's Claude)
@@ -46,6 +72,23 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - What each device can do, and how to test: `docs/design/xr.md`. **No real headset or phone has been used yet.**
 - **For L70-07:** one line each in `RemotePlayers.tsx` and `Things.tsx` adds the in-headset name. The protocol is unchanged.
 - **For the shared files:** one route in `App.tsx`, one place and card in `places.ts`, one link in `pages.tsx`.
+## 2026-12-24 — `worlds/L70-05-human-characters`: ten people, how they move, villagers with a day of their own (Mark's Claude)
+
+- **People.** Ten Microsoft Rocketbox bodies (MIT) join Aarav, Ananya and the linen pair; nobody's saved body changes. Skin, hair, top and trousers can be recoloured, height and build set. `/avatar` has the wardrobe and a movement course. A hairstyle belongs to its person: hair cannot be swapped between heads, and eye colour is fixed.
+- **Movement.** 43 captured moves. `body-layer.ts` runs after the clip on every body: feet on slopes and stairs, gaze, blinking, a hand on a rail, lip sync from written lines or a live voice. `character-controller.ts` is the course only; the land keeps its physics walker.
+- **Motion matching was looked at and not used.** The free library has one clip per pace, no captured strafe or backwards walk and few starts and stops, so there is little to match against, and a phone would search it every few frames. A speed blend with phase lock, turn clips and the layer above is used instead. The body turns to face its path, so it never strafes. Worth another look only with a licensed locomotion set.
+- **Villagers** (`kit/Life.tsx`, `kit/routines.ts`) have trades and hours, sit, chat with each other and answer the player with written lines, labelled as such. Indoors after 21:30.
+- **For Playground (platform lane), no hurry:** `lemuria_live_v1` accepts five looks and not these ten. Until its list grows, travellers connected by voice see each other's exact person, colours and gestures (browser to browser, checked on arrival); everyone else sees the feminine or masculine body.
+- **Not checked:** a real phone, a real headset, two real people in one online world, frame rate on real hardware.
+- Run `npm run check:people`; `node scripts/people-check.mjs --film` records the course.
+
+## 2026-12-24 — `worlds/L70-06-story`: The Listening Land, a story on the Living Earth (Mark's Claude)
+
+- **What:** a prologue, 12 story quests and 29 more, eight neighbours, places to mend, lessons, a pavilion to design, a new map, journal, pack and destination guide, and checkpoints. Details and a page for human testers: `docs/design/LIVING-EARTH.md`.
+- **Changed for everyone:** Punch, Kick and Block are gone from the controls (the game is nonviolent). A new game opens on the prologue, so any check that presses Start Game must press "Skip the prologue". The checks here do.
+- **Fixed on the way:** walking straight at a porch post (for example beside the Library Rotunda's door) could leave a player stuck inside it. It was so on `main` too.
+- **For the account owner:** a pack, keepsakes and garden need more room than the 64 rows of the account save. Until there is room they stay on the device.
+- **Not checked:** a person playing it, a real phone, headset or gamepad, sound by ear.
 
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 

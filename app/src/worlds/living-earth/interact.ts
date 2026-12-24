@@ -69,7 +69,8 @@ export function whereIs(where:string|null,world:EarthWorld,at:P,areas:readonly s
  return near?{x:near.x,z:near.z,label:near.name}:null;
 }
 /** What a field note can record here. */
-export function noteTopics(steepness:number,channel:number):('gentle'|'steep'|'channel')[]{
- return[...(channel<9?['channel'] as const:[]),...(steepness<.12?['gentle'] as const:steepness>.35?['steep'] as const:[])];
+/** What a field note is about. Never empty: a note on a middling slope counts as a note too. */
+export function noteTopics(steepness:number,channel:number):('gentle'|'middling'|'steep'|'channel')[]{
+ return[...(channel<9?['channel'] as const:[]),...(steepness<.12?['gentle'] as const:steepness>.35?['steep'] as const:['middling'] as const)];
 }
 export const degrees=(rise:number)=>Math.round(Math.atan(rise)*180/Math.PI);

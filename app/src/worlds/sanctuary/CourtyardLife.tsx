@@ -7,6 +7,7 @@ import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {downloadStockAvatar} from '../../avatar-pack/stock-avatars';
 import {dyeFor,naturalColors} from '../../avatar-pack/dye';
+import {posedBox} from '../../avatar-pack/posed-box';
 import {strideSpeed} from '../../avatar-pack/stride';
 import type {Collider,Point} from './sanctuary';
 import {advance,restingMotion,solidColliders,type Motion} from './courtyard-motion';
@@ -31,8 +32,7 @@ function Person({figure,gltf,player,solid}:{figure:Figure;gltf:GLTF;player:Mutab
  const [walker]=useState(()=>{const m=restingMotion(figure.route[0]);m.yaw=figure.yaw;return m});
  const plan=useRef({at:0,step:1,wait:4});
  const made=useMemo(()=>{
-  const object=clone(gltf.scene);object.updateMatrixWorld(true);// skinned bounds need current bones
-  const box=new THREE.Box3().setFromObject(object),k=figure.height/box.getSize(new THREE.Vector3()).y,own:THREE.Material[]=[];
+  const object=clone(gltf.scene),box=posedBox(object),k=figure.height/box.getSize(new THREE.Vector3()).y,own:THREE.Material[]=[];
   object.scale.multiplyScalar(k);object.position.y-=box.min.y*k;
   object.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const copy=(m:THREE.Material)=>{const c=m.clone();own.push(c);return c};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);o.castShadow=true;o.frustumCulled=false});
   const mixer=new THREE.AnimationMixer(object),find=(name:string)=>{const c=gltf.animations.find(a=>a.name.toLowerCase()===name);return c?mixer.clipAction(c):null};

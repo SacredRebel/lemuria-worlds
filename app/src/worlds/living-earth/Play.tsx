@@ -11,7 +11,7 @@ import {relative} from '../sanctuary/explore';
 import {isInterior} from '../../game/place-interactions';
 import {advanceFilm,sample,type Film} from './director';
 import {useFilmHook} from './film-hook';
-import {readPad,RIM,type Action} from './input';
+import {padLook,readPad,RIM,type Action} from './input';
 import {pose,type Gait,type Land,type Move,type Solid} from './movement';
 import type {Ground} from './terrain';
 import {depthAt,footing,footingSlope,overWater,wading} from './water';
@@ -34,7 +34,7 @@ const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
 export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
- const motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0),ahead=useRef(new Vector3());
+ const rim=useRef(0),motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0),ahead=useRef(new Vector3());
  const camera=useThree(s=>s.camera);useFilmHook(sim,ground,()=>houses.current.length);
  useEffect(()=>()=>{delete window.__livingEarth},[]);
  useFrame((_,raw)=>{
@@ -49,7 +49,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
    if(!mx&&!mz){mx=s.stick.x;mz=s.stick.z;if(Math.hypot(mx,mz)>=RIM)sprint=true}
    if(!mx&&!mz&&pad){mx=pad.move.x;mz=pad.move.z}
    sprint=sprint||(t.hold?k.has('sprint'):s.sprintOn)||Boolean(pad?.sprint);walk=k.has('walk')||Boolean(pad?.walk);
-   let lx=s.look.x,ly=s.look.y;if(pad){lx+=pad.look.x*2.6*dt;ly+=pad.look.z*2*dt}
+   let lx=s.look.x,ly=s.look.y;if(pad){const l=padLook(pad.look,dt,rim.current);rim.current=l.rim;lx+=l.x;ly+=l.y}else rim.current=0;
    if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
   }
   s.look.x=s.look.y=0;

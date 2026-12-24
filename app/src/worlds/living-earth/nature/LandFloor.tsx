@@ -4,6 +4,7 @@ import {useFrame} from '@react-three/fiber';
 import {BufferAttribute,BufferGeometry,Color,CylinderGeometry,DodecahedronGeometry,DoubleSide,InstancedMesh,Matrix4,MeshLambertMaterial,Quaternion,Vector3} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from '../air';
+import {stoneSurface,type Library} from '../render/library';
 import {hash,type Channels,type Plant} from '../scatter';
 import {padWeight,type Ground} from '../terrain';
 import {FLOOR,floorIn,type FloorKind} from './floor';
@@ -17,10 +18,10 @@ const wood=(l:number,r0:number,r1:number,at:[number,number,number],turn:number,l
 const SHAPE:Record<FloorKind,()=>BufferGeometry>={litter,
  twig:()=>mergeGeometries([wood(1,.016,.008,[0,.018,0],0,0),wood(.42,.009,.004,[.22,.045,.1],-.7,.14),wood(.34,.008,.004,[-.12,.04,-.1],.8,.12)])!,
  log:()=>mergeGeometries([wood(1.5,.12,.085,[0,.08,0],0,.02),wood(.6,.05,.03,[.4,.17,.18],-.8,.35),wood(.45,.04,.02,[-.3,.15,-.16],.9,.3)])!,
- stone:()=>{const g=new DodecahedronGeometry(1,0).toNonIndexed(),p=g.getAttribute('position');for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*1.2,p.getY(i)*.62+.2,p.getZ(i)*.9);g.computeVertexNormals();g.deleteAttribute('uv');return g}};
+ stone:()=>{const g=new DodecahedronGeometry(1,0).toNonIndexed(),p=g.getAttribute('position');for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*1.2,p.getY(i)*.62+.2,p.getZ(i)*.9);g.computeVertexNormals();g.deleteAttribute('uv');g.setAttribute('color',new BufferAttribute(new Float32Array(p.count*3).fill(1),3));return g}};
 const HUE:Record<FloorKind,string>={litter:'#ffffff',twig:'#6b5642',log:'#75604b',stone:'#a39b88'};
-export function Floor({ground,channels,where,plants,air,most,reach}:{ground:Ground;channels:Channels;where:()=>{x:number;z:number};plants:()=>readonly Plant[];air:Air;most:Record<FloorKind,number>;reach:number}){
- const set=useMemo(()=>FLOOR.map(kind=>{const m=new InstancedMesh(SHAPE[kind](),new MeshLambertMaterial({vertexColors:kind==='litter',side:kind==='litter'?DoubleSide:undefined}),most[kind]);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.setColorAt(0,new Color());return{kind,m}}),[most]);
+export function Floor({ground,channels,where,plants,air,lib,most,reach}:{lib:Library|null;ground:Ground;channels:Channels;where:()=>{x:number;z:number};plants:()=>readonly Plant[];air:Air;most:Record<FloorKind,number>;reach:number}){
+ const set=useMemo(()=>FLOOR.map(kind=>{const m=new InstancedMesh(SHAPE[kind](),kind==='stone'&&lib?stoneSurface(lib,.9):new MeshLambertMaterial({vertexColors:kind==='litter',side:kind==='litter'?DoubleSide:undefined}),most[kind]);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.setColorAt(0,new Color());return{kind,m}}),[most,lib]);
  const last=useRef({x:1e9,z:1e9,n:-1});useEffect(()=>{last.current.n=-1;return()=>{for(const{m}of set){m.geometry.dispose();(m.material as MeshLambertMaterial).dispose();m.dispose()}}},[set]);
  useFrame(()=>{
   for(const{m}of set)(m.material as MeshLambertMaterial).color.setScalar(1-.3*air.wet.value);
