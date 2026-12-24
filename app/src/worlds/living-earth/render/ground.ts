@@ -2,7 +2,7 @@
 // stones stand out of soil and grass thins between them. Far away only its average colour is left, so nothing shimmers.
 import {MeshStandardMaterial} from 'three';
 import type {Air} from '../air';
-import {LAYERS,LIBRARY_GLSL,METRES,type Library} from './library';
+import {LAYERS,LIBRARY_GLSL,METRES,matte,type Library} from './library';
 export function groundSurface(air:Air,lib:Library,noise:string,grass:string){
  const fine=lib.size>512,m=new MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),n=(k:typeof LAYERS[number])=>LAYERS.indexOf(k)+'.';
  m.onBeforeCompile=s=>{
@@ -16,7 +16,7 @@ void lay(inout float best,inout vec4 w,int i,float share,float high){w[i]=share<
 `+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
  {float away=length(vWorld-cameraPosition);wetHere=max(uWet,smoothstep(1.3,1.6,vCover.y)*.85);vec2 p=mod(vWorld.xz,2048.);float broad=gn(p*.045),mid=gn(p*.35),join=gn(p*.21+3.),near=1.-smoothstep(45.,150.,away);
- vec3 grass=grassAt(vCover.y+(broad-.5)*.9);float f=abs(vCover.z)*uBloom*smoothstep(.35,.75,gn(p*.9)*.6+mid*.4+.1);grass=mix(grass,vCover.z>0.?vec3(.52,.2,.03):vec3(.15,.12,.3),clamp(f*.5,0.,.5));
+ vec3 grass=grassAt(vCover.y+(broad-.5)*.9);float f=abs(vCover.z)*uBloom;if(f>.004)f*=smoothstep(.35,.75,gn(p*.9)*.6+mid*.4+.1);grass=mix(grass,vCover.z>0.?vec3(.52,.2,.03):vec3(.15,.12,.3),clamp(f*.5,0.,.5));
  // Thin, dry and bare places, a few metres wide, that no elevation grid can hold.
  float bare=smoothstep(.62,.86,gn(p*.17+9.)*.65+gn(p*.8)*.35)*(1.-clamp(vCover.y,0.,1.)*.75),rock=clamp(vHard.x*1.25+smoothstep(.2,.42,1.-vUpN.y)*.7,0.,1.),grit=clamp(vHard.y*(1.25+.5*(mid-.5)),0.,1.);
  float g=clamp(vCover.x*(1.-bare*.7),0.,1.)*(1.-rock*.85)*(1.-grit*.8),soil=max(0.,1.-g-rock-grit);
@@ -29,6 +29,7 @@ void lay(inout float best,inout vec4 w,int i,float share,float high){w[i]=share<
  diffuseColor.rgb*=(.78+.26*mid+.2*broad)*(1.-.38*wetHere);}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gs.rough*.5-wetHere*(.35+.3*vHard.y),.18,1.);')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 wn=normalize(vUpN);normal=normalize((viewMatrix*vec4(normalize(wn*gs.bend.z+vec3(1.,0.,0.)*gs.bend.x+vec3(0.,0.,1.)*gs.bend.y),0.)).xyz);}')
-   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gs.open;reflectedLight.indirectSpecular*=gs.open*.6;reflectedLight.directDiffuse*=mix(1.,gs.open,.5);')};
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gs.open;reflectedLight.indirectSpecular*=gs.open*.6;reflectedLight.directDiffuse*=mix(1.,gs.open,.5);');
+  if(!fine)s.fragmentShader=matte(s.fragmentShader)};
  m.customProgramCacheKey=()=>'earth-ground-real'+(fine?'-fine':'');return m;
 }
