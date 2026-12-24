@@ -30,7 +30,14 @@ const rev=execFileSync('git',['rev-parse','HEAD'],{cwd:app}).toString().trim(),d
 const still=Boolean(arg('still')),SMALL={width:320,height:180},FULL=still?{width:Math.min(W,2144),height:Math.min(H,1206)}:{width:W,height:H};
 const renderer=async()=>{const p=await browser.newPage(),v=await p.evaluate(()=>{const g=document.createElement('canvas').getContext('webgl2'),d=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(d.UNMASKED_RENDERER_WEBGL)});await p.close();return v};
 /** Menus may keep part of the page: the page grows until the picture itself has the size asked for. */
-async function fit(p){await p.setViewportSize(FULL);await p.waitForTimeout(400);const c=await p.evaluate(()=>{const e=document.querySelector('.earth-view canvas')??document.querySelector('canvas');return[e.clientWidth,e.clientHeight]});if(c[0]!==FULL.width||c[1]!==FULL.height){await p.setViewportSize({width:FULL.width*2-c[0],height:FULL.height*2-c[1]});await p.waitForTimeout(400)}}
+async function fit(p){
+ const box=()=>p.evaluate(()=>{const e=document.querySelector('.earth-view canvas')??document.querySelector('canvas');return[e.clientWidth,e.clientHeight]});
+ // A slow computer takes seconds to lay the page out again. Measured too early, the picture still has its small size, the page was grown by
+ // the difference and one version was drawn at 2240 x 1260 while the other had 1280 x 720. So: wait until the size has changed and stays.
+ const settled=async from=>{let last=from;for(let i=0;i<120;i++){await p.waitForTimeout(250);const c=await box();if(String(c)!==String(from)&&String(c)===String(last))return c;last=c}return last};
+ const small=await box();await p.setViewportSize(FULL);let c=await settled(small);
+ if(c[0]!==FULL.width||c[1]!==FULL.height){await p.setViewportSize({width:FULL.width*2-c[0],height:FULL.height*2-c[1]});c=await settled(c)}
+ if(c[0]!==FULL.width||c[1]!==FULL.height)throw Error(`The picture is ${c.join(' x ')} and not ${FULL.width} x ${FULL.height}`)}
 async function open(detail){
  const ctx=await browser.newContext({viewport:SMALL});
  await ctx.addInitScript(([k,d])=>{const s=localStorage.getItem(k);if(s){const v=JSON.parse(s);v.comfort.detail=d==='cinematic'?'ultra':d;localStorage.setItem(k,JSON.stringify(v))}},[KEY,detail]);
