@@ -9,7 +9,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **A new walk-in building needs nothing extra:** `npm run assets` makes its room light. Name materials like the existing ones (`library.ts`, `MADE`) and they get a surface.
 - **`npm run build` now also compresses the resort models** (lossless, each checked triangle for triangle). Estates are left alone because the map's own site reads them; small models because gzip already does better.
 - **Look for yourself:** `node scripts/render-check.mjs --out <dir> --detail light,rich,ultra`; native 8K: `--detail cinematic --still --size 7680x4320`.
-- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs several times what it did. Try High and Ultra on a real computer before merging.
+- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs about three to five times what it did and Low the same as before. Flying over the village on High also stalls longer (worst frame 2.0 s against 1.4 s there). Automatic now falls back to Low by itself when High stays too slow; that fallback has a unit test for its rule but was not seen happening on a real computer. Try High and Ultra on a real computer before merging.
+- **Open:** the `garden` part of `living-earth-check.mjs` did not pass here, on this branch or on `main` 7b0c467; the other parts did. A tiled 8K still can show a seam in near grass (seen in `architecture`), so look at each one.
 - **Undo:** revert the branch's commits. A saved "Ultra" setting then reads as the default.
 
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
