@@ -199,8 +199,8 @@ export default function GameShell(){
  useEffect(()=>{const m=menu.current;if(m?.open&&m.part==='character'&&m.tab==='look')m.draw()},[looks.busy,looks.now]);
  useEffect(()=>{const m=menu.current;if(m?.open&&m.part==='map'&&m.tab==='places')m.draw()},[all.loading]);
  // Playground hands over /portal#character=…: that player has chosen and came to play, so they go straight in.
- const [handed]=useState(()=>pathname==='/portal'&&hash.startsWith('#character=')),moved=useRef(false);
- useEffect(()=>{if(!handed||moved.current||loading||hash||pathname!=='/portal'||depth)return;moved.current=true;const plan=enterPlan(localStorage,scope);navigate(plan.href,{replace:true,state:{enter:'chosen'}})});
+ const handed=pathname==='/portal'&&!depth&&!hash&&(location.state as {handed?:boolean}|null)?.handed===true;
+ useEffect(()=>{if(!handed||loading)return;const plan=enterPlan(localStorage,scope);navigate(plan.href,{replace:true,state:{enter:'chosen'}})});
 
  // Where this player last was, for the first sign and for the account. Living Earth writes its own when a game begins.
  useEffect(()=>{if(loading||!here||!scene)return;const last=scene==='sanctuary'||scene==='courtyard'?'sanctuary':scene==='gallery'?'seven-worlds':scene==='future-earth'?'future-earth':null;if(last)writeStart(localStorage,scope,last)},[scene,here,loading,scope]);
