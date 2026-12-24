@@ -1,5 +1,6 @@
 // The living courtyard behind Home. It shares the game's scenery but keeps no journey, reads no keys and joins no room,
 // so looking at Home never counts as having played.
+import {SteadyClock} from '../shared/spatial/SteadyClock';
 import {Suspense,useRef,useState} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {Character} from '../avatar-pack/Character';
@@ -36,7 +37,7 @@ export default function HomeWorld({asleep}:{asleep:boolean}){
  const detail:Detail=(['full','phone','saver'] as const)[Math.min(2,lighter+(small?1:0))];
  const [resting]=useState(()=>restingMotion({x:0,z:0})),motion=useRef(resting);
  return <div className="home-world" data-ready={ready} aria-hidden="true"><WorldCanvasBoundary>
-  <Canvas shadows frameloop={asleep&&ready?'never':'always'} dpr={detail==='saver'?1:[1,1.25]} gl={{powerPreference:'low-power'}} camera={{fov:46,position:[3.4,2.5,6.3]}}>
+  <Canvas shadows frameloop={asleep&&ready?'never':'always'} dpr={detail==='saver'?1:[1,1.25]} gl={{powerPreference:'low-power'}} camera={{fov:46,position:[3.4,2.5,6.3]}}><SteadyClock/>
    <CourtyardNature detail={detail} calm={calm} player={motion}/>
    <Shadowed><SanctuaryCourtyard natural reducedMotion={calm}/><SanctuaryAssetScene natural/><CourtyardGates places={portalDestinations} calm={calm}/>
     <Suspense fallback={null}><Character controlledInput appearance={value} position={{x:0,z:0}} animated/></Suspense></Shadowed>
