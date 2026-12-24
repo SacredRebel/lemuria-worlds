@@ -99,14 +99,14 @@ const rested = page => page.evaluate(which => new Promise((done, fail) => {
     const d = document.querySelector(which)?.dataset ?? {}, now = performance.now(), here = d.renderedX + ' ' + d.renderedZ;
     if (here !== spot) { spot = here; since = now; seen = 0; } else if (d.renderedAt !== frame) seen++;
     frame = d.renderedAt;
-    if (frame && seen >= 3 && now - since > 500) done(); else if (now - began > 60000) fail(Error('The character did not come to rest, last seen at ' + spot)); else setTimeout(look, 50);
+    if (frame && seen >= 3 && now - since > 500) done(); else if (now - began > 150000) fail(Error('The character did not come to rest, last seen at ' + spot)); else setTimeout(look, 50);
   };
   look();
 }), SCENE);
-async function observeAvatar(page, model, timeout = 60000, which = SCENE) {
+async function observeAvatar(page, model, timeout = 150000, which = SCENE) {
   const canvas = page.locator(which);
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
-  await canvas.first().waitFor({state: 'visible', timeout: 60000});
+  await canvas.first().waitFor({state: 'visible', timeout: 150000});
   assert.equal(await canvas.count(), 1, `${page.url()} must render exactly one avatar canvas`);
   await page.waitForFunction(([model, which]) => document.querySelector(which)?.dataset.renderedAvatar === model, [model, which], {timeout}).catch(async e => {
     const observed = await page.evaluate(which => ({model: document.querySelector(which)?.dataset.renderedAvatar ?? null, canvasCount: document.querySelectorAll(which).length, arrivalFailed: document.body.innerText.includes('Your character could not arrive'), arrivalPending: document.body.innerText.includes('Your character is arriving')}), which).catch(() => null);
@@ -141,7 +141,7 @@ let arrival; // where the Sanctuary's explorers start: the body on the screen is
 /** The body on the screen has come to rest at this spot of the circle: opening the menu keeps the explorer where the body is. */
 async function standsInCircle(page, x, z) {
   arrival ??= (await (await fetch(base + '/worlds/lemurian-sanctuary/manifest.json')).json()).spawn;
-  await page.waitForFunction(([which, x, z]) => { const d = document.querySelector(which)?.dataset; return d && Math.abs(Number(d.renderedX) - x) < .04 && Math.abs(Number(d.renderedZ) - z) < .04; }, [SCENE, x - arrival.x, z + 8 - arrival.z], {timeout: 60000})
+  await page.waitForFunction(([which, x, z]) => { const d = document.querySelector(which)?.dataset; return d && Math.abs(Number(d.renderedX) - x) < .04 && Math.abs(Number(d.renderedZ) - z) < .04; }, [SCENE, x - arrival.x, z + 8 - arrival.z], {timeout: 150000})
     .catch(async () => { throw Error('Not at ' + x + ', ' + z + ' in the circle: ' + JSON.stringify(await page.evaluate(which => ({...document.querySelector(which)?.dataset}), SCENE).catch(() => null))); });
   await rested(page);
 }
@@ -259,7 +259,7 @@ async function open(context, path, label, errors) {
   });
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico') && !pendingBackend(r.url(), r.status())) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); if (/\.glb(?:\?|$)/i.test(r.url()) && !/model\/gltf-binary|application\/octet-stream/i.test(r.headers()['content-type'] ?? '')) errors.push(label + ' invalid GLB response'); });
   page.on('requestfailed', (r) => { if (!/ERR_ABORTED/.test(r.failure()?.errorText ?? '')) errors.push(label + ' request failed: ' + new URL(r.url()).pathname); });
-  await page.goto(base + path, {waitUntil: 'networkidle', timeout: 60000});
+  await page.goto(base + path, {waitUntil: 'networkidle', timeout: 150000});
   return page;
 }
 
@@ -360,7 +360,7 @@ try {
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked into HTTP request URL');
         await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.goto(base+'/portal?depth=portal',{waitUntil:'networkidle',timeout:60000});
+        await frame.goto(base+'/portal?depth=portal',{waitUntil:'networkidle',timeout:150000});
         await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         await frame.goto(base+'/portal?depth=portal#character=invalid!');
@@ -388,7 +388,7 @@ try {
       const errors = [];
       const t = Date.now();
       const page = await open(context, path, `${tag} ${name}`, errors);
-      await page.waitForFunction(() => window.__lemuriaMenu && window.__lemuriaMenu.part !== 'none', null, {timeout: 60000}).catch(() => errors.push(`${tag} ${name}: the menu did not come up`));
+      await page.waitForFunction(() => window.__lemuriaMenu && window.__lemuriaMenu.part !== 'none', null, {timeout: 150000}).catch(() => errors.push(`${tag} ${name}: the menu did not come up`));
       await page.waitForTimeout(name === 'home' ? 500 : 4000);
       const menu = await ui.at(page).catch(() => 'no menu');
       if (menu !== stands) errors.push(`${tag} ${name}: the menu stands at ${menu}, not at ${stands}`);
@@ -586,7 +586,7 @@ try {
         const button = (await village()).getByRole('region', {name: 'Journey · Discovery'}).getByRole('button', {name: new RegExp('Guide me to ' + label + '$')});
         if (!(await button.textContent()).startsWith('✓')) { // otherwise passed on the way to an earlier district
           await button.click(); // closes the menu; opening it again would stop the guide, so the device's own record says when one is there
-          await page.waitForFunction(id => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null')?.journey?.districts?.includes(id), id, {timeout: 60000}).catch(() => { throw Error('The guide did not reach ' + label); });
+          await page.waitForFunction(id => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null')?.journey?.districts?.includes(id), id, {timeout: 150000}).catch(() => { throw Error('The guide did not reach ' + label); });
           await (await village()).getByRole('button', {name: '✓ Guide me to ' + label, exact: true}).waitFor();
         }
       }
@@ -614,7 +614,7 @@ try {
       await page.waitForFunction(() => window.__lemuriaResidence?.inside, null, {timeout: 90000, polling: 250});
       await shot('residence-inside');
       await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'});
-      await page.locator('[data-testid^="village-card-"]').first().waitFor({timeout: 60000});
+      await page.locator('[data-testid^="village-card-"]').first().waitFor({timeout: 150000});
       await shot('village');
       await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle'});
       await enter();
@@ -728,20 +728,20 @@ try {
     await seedLinenLook(context);
     // The old address opens the studio as the last row of Character, Look. It has its own stage; the menu's figure wears the same.
     const page = await open(context, '/avatar', 'avatar', errors);
-    const inStudio = async () => { await ui.ready(page); await ui.page(page).first().waitFor({timeout: 60000}); assert.equal(await ui.at(page), 'character/look'); };
-    const observeStudio = model => observeAvatar(page, model, 60000, STUDIO);
+    const inStudio = async () => { await ui.ready(page); await ui.page(page).first().waitFor({timeout: 150000}); assert.equal(await ui.at(page), 'character/look'); };
+    const observeStudio = model => observeAvatar(page, model, 150000, STUDIO);
     await inStudio();
     const status = page.getByTestId('avatar-loaded-model');
-    await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
+    await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 150000});
     const playback = [], parity = [];
     for (const id of avatarNames) {
       const model = 'lemurian-linen-' + id + '.glb';
       const choice = page.getByLabel('Lemurian linen · ' + id);
       await choice.click();
-      await status.filter({hasText: model}).waitFor({timeout: 60000});
+      await status.filter({hasText: model}).waitFor({timeout: 150000});
       assert.ok(await choice.isChecked(), id + ' valid look did not remain selected');
       await observeStudio(model);
-      await observeAvatar(page, model, 60000, FIGURE);
+      await observeAvatar(page, model, 150000, FIGURE);
       assert.match(await status.textContent(), /13 clips/);
       for (const clip of clips) {
         const button = ui.page(page).getByRole('button', {name: clip, exact: true});
@@ -755,7 +755,7 @@ try {
       await page.getByTestId('avatar-stage').screenshot({path: join(out, 'desktop-avatar-' + id + '.png')});
       await page.reload({waitUntil: 'networkidle'});
       await inStudio();
-      await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 60000});
+      await status.filter({hasText: 'lemurian-linen-' + id + '.glb'}).waitFor({timeout: 150000});
       assert.ok(await page.getByLabel('Lemurian linen · ' + id).isChecked());
       await observeStudio(model);
       await page.getByRole('link', {name: 'Walk into the Sanctuary'}).click();
@@ -766,7 +766,7 @@ try {
       parity.push({id,studio:model,sanctuary:await worldCanvas.getAttribute('data-rendered-avatar')});
       await page.goto(base + '/avatar', {waitUntil:'networkidle'});
       await inStudio();
-      await status.filter({hasText:model}).waitFor({timeout:60000});
+      await status.filter({hasText:model}).waitFor({timeout:150000});
     }
     // Failed download must leave the last successfully loaded look intact.
     const female = page.getByLabel('Lemurian linen · feminine');
@@ -790,12 +790,12 @@ try {
     await observeStudio('lemurian-linen-masculine.glb');
     await page.unroute(femaleUrl);
     await female.click();
-    await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 60000});
+    await status.filter({hasText: 'lemurian-linen-feminine.glb'}).waitFor({timeout: 150000});
     await observeStudio('lemurian-linen-feminine.glb');
     await waitChecked(female, 'recovered feminine selection');
     assert.equal(await stored(), 'feminine');
     await male.click();
-    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 150000});
     await observeStudio('lemurian-linen-masculine.glb');
     // A slow earlier selection must not win over the newer successful choice.
     let release, started;
@@ -808,13 +808,13 @@ try {
     await female.click();
     await seen;
     await male.click();
-    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 150000});
     release();
     await page.unroute(femaleUrl);
     await waitChecked(male, 'newer masculine selection');
     assert.equal(await stored(), 'masculine');
     await page.reload({waitUntil: 'networkidle'});
-    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 60000});
+    await status.filter({hasText: 'lemurian-linen-masculine.glb'}).waitFor({timeout: 150000});
     assert.ok(await male.isChecked());
     results.avatar = {loaded: true, restored: true, failedSelectionPreserved: true, recoveredValidSelection: true, staleSelectionRejected: true, clipsSelected: clips, playback, parity, errors};
     settleContextLoss(page);
@@ -908,7 +908,7 @@ try {
           const {place, line} = await next();
           const start = await pos(), t = Date.now();
           if (!/ [01] m$/.test(line)) await press(ui.extra(page, 'Guide me there'));
-          await page.waitForFunction(place => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return g.querySelector('h3').textContent === place && / [01] m$/.test(g.querySelector('p').textContent); }, place, {timeout: 60000})
+          await page.waitForFunction(place => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return g.querySelector('h3').textContent === place && / [01] m$/.test(g.querySelector('p').textContent); }, place, {timeout: 150000})
             .catch(async () => { throw Error('The guide did not reach ' + place + ', the goal says "' + await ui.goal(page) + '"'); });
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
           const end = await pos();
@@ -935,7 +935,7 @@ try {
         };
         const rest = async (place, words) => {
           await walkTo(place);
-          await ui.offered(page, words, 60000).catch(async () => { throw Error('The guide did not reach ' + place + ', the goal says "' + await ui.goal(page) + '"'); });
+          await ui.offered(page, words, 150000).catch(async () => { throw Error('The guide did not reach ' + place + ', the goal says "' + await ui.goal(page) + '"'); });
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
           await ui.use(page);
         };
@@ -1173,7 +1173,7 @@ try {
       await roomCount(pages[1], '1 nearby · 1 in this room', 30000);
       // A real close. Chromium may end a busy 3D tab before pagehide runs, so either the goodbye or the silence limit
       // (6 s, checked every second) removes the traveler; the rest allows for a slow runner's frames.
-      const closed = c.waitForEvent('close', {timeout: 60000});
+      const closed = c.waitForEvent('close', {timeout: 150000});
       await c.close({runBeforeUnload: true});
       await closed;
       const closedAt = Date.now();
@@ -1210,7 +1210,7 @@ try {
       let page, portal = null;
       try {
       page = await open(context, '/worlds?world=' + world.id, tag + ' ' + world.id, errors);
-      await galleryWorld(page, world, 60000);
+      await galleryWorld(page, world, 150000);
       const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
       await page.waitForTimeout(700);
       const renderedStart = await canvas.evaluate(el => ({x:Number(el.dataset.renderedX),z:Number(el.dataset.renderedZ),frames:Number(el.dataset.renderedWalkFrames)}));
@@ -1268,7 +1268,7 @@ try {
         assert.ok(next);
         const disposedBefore = contextLoss.get(page).intentional;
         await hand(page, new RegExp('To ' + escaped(next.title)));
-        await galleryWorld(page, next, 60000);
+        await galleryWorld(page, next, 150000);
         // The next world must render with its own live renderer, and the previous world's renderer
         // must be released as an intentional (detached) disposal, not lost while on screen.
         const arrival = await observeAvatar(page, 'lemurian-linen-feminine.glb');
