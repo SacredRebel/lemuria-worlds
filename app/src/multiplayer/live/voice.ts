@@ -10,7 +10,7 @@ export type VoiceStats={id:string;state:LinkState;roundTrip:number|null;lost:num
 type Link={id:string;gen:string;pc:RTCPeerConnection;caller:boolean;sender:RTCRtpSender|null;out:RTCIceCandidateInit[];flush:number|null;waiting:RTCIceCandidateInit[];remote:boolean;state:LinkState;born:number;lostAt:number;tries:number;chan:RTCDataChannel|null;
  el?:HTMLAudioElement;src?:MediaStreamAudioSourceNode;tone?:BiquadFilterNode;gain?:GainNode;pan?:StereoPannerNode;meter?:AnalyserNode};
 const LONG=12000,GIVE_UP=4;
-const loud=(a:AnalyserNode,buf:Float32Array<ArrayBuffer>)=>{a.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)};
+const loud=(a:AnalyserNode,buf:Float32Array)=>{a.getFloatTimeDomainData(buf as Parameters<AnalyserNode['getFloatTimeDomainData']>[0]);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)};
 export class Voice{
  links=new Map<string,Link>();muted=false;talk:TalkMode='open';held=false;level=0;only:string|null=null;speaking=new Set<string>();problem='';outputId='';
  private ctx:AudioContext|null=null;private raw:MediaStream|null=null;private track:MediaStreamTrack|null=null;private ear:MediaStreamTrack|null=null;private meter:AnalyserNode|null=null;private master:GainNode|null=null;private loop:{src:MediaStreamAudioSourceNode;gain:GainNode}|null=null;

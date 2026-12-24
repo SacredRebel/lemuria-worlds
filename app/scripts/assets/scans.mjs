@@ -1,7 +1,7 @@
-// Real ground, bark, leaves and grass: photographs scanned by Poly Haven and given to the public domain (CC0). Nothing is
+// Real ground, bark, leaves, grass and building materials: photographs scanned by Poly Haven and given to the public domain (CC0). Nothing is
 // kept in the repository: each file is fetched once from the pinned list in scans.json, checked against its sha256, and
 // kept in app/.cache. Without them (no network) the library falls back to surfaces made from code.
-//   node scripts/assets/scans.mjs --pin     writes scans.json again from what Poly Haven serves today
+//   node scripts/assets/scans.mjs --pin     adds what is missing to scans.json; what is pinned stays pinned
 import {createHash} from 'node:crypto';import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';import {dirname,join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 import sharp from 'sharp';
 const list=fileURLToPath(new URL('./scans.json',import.meta.url)),cache=fileURLToPath(new URL('../../.cache/asset-sources/polyhaven/',import.meta.url)),sha=b=>createHash('sha256').update(b).digest('hex');
@@ -9,14 +9,18 @@ const list=fileURLToPath(new URL('./scans.json',import.meta.url)),cache=fileURLT
 export const GROUND={
  grass:{scan:'withered_grass',flat:.8,colour:.9},soil:{scan:'brown_mud_dry',flat:.7,colour:.8},rock:{scan:'rock_boulder_dry',flat:.55,colour:.8},gravel:{scan:'sandy_gravel_02',flat:.7,colour:.8},
  litter:{scan:'forest_leaves_03',flat:.6,colour:1},'bark-oak':{scan:'bark_brown_02',flat:.5,colour:.8},'bark-pale':{scan:'japanese_sycamore',flat:.35,colour:1},
+ // Buildings keep the colour their design gives them, so little of the photograph's own colour is let through.
+ plaster:{scan:'white_plaster_02',flat:.75,colour:.5},masonry:{scan:'white_sandstone_blocks_02',flat:.5,colour:.7},ashlar:{scan:'sandstone_blocks_08',flat:.4,colour:.8},
+ timber:{scan:'oak_veneer_01',flat:.5,colour:.7},boards:{scan:'weathered_planks',flat:.5,colour:.35},cloth:{scan:'rough_linen',flat:.8,colour:0},metal:{scan:'box_profile_metal_sheet',flat:.6,colour:0},
 };
 /** Leaf and blade pictures: colour and cut-out. */
 export const PLANTS={oval:['tree_small_02','leaves_diff','leaves_alpha'],long:['island_tree_01','leaves_diff','leaves_alpha'],leather:['searsia_lucida','Diffuse','Alpha'],broad:['shrub_01','Diffuse','Alpha'],needle:['wild_rooibos_bush','Diffuse','Alpha'],blade:['grass_medium_02','Diffuse','Alpha'],tuft:['grass_bermuda_01','Diffuse','Alpha']};
 const maps=['Diffuse','nor_gl','arm','Displacement'];
 const get=async u=>{for(let i=0;;i++)try{const r=await fetch(u,{headers:{'User-Agent':'asset-fetch'},signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error(r.status+' for '+u);return Buffer.from(await r.arrayBuffer())}catch(e){if(i>2)throw e;await new Promise(k=>setTimeout(k,1000*2**i))}};
-async function pin(){const out={};const want=[...Object.values(GROUND).flatMap(g=>maps.flatMap(m=>[[g.scan,m,'1k'],[g.scan,m,'2k']])),...Object.values(PLANTS).flatMap(([s,...m])=>m.map(k=>[s,k,'1k']))],index={};
- for(const[s]of want)index[s]??=JSON.parse(await get('https://api.polyhaven.com/files/'+s));
- for(const[s,m,k]of want){const f=index[s][m]?.[k],u=(/alpha/i.test(m)?f?.png:f?.jpg)??f?.jpg??f?.png;if(!u){console.error('missing',s,m,k);continue}const b=await get(u.url);out[`${s}/${m}/${k}`]={url:u.url,bytes:b.length,sha256:sha(b)}}
+async function pin(){const old=existsSync(list)?JSON.parse(readFileSync(list,'utf8')).files:{},out={},index={},want=[...Object.values(GROUND).flatMap(g=>maps.flatMap(m=>[[g.scan,m,'1k'],[g.scan,m,'2k']])),...Object.values(PLANTS).flatMap(([s,...m])=>m.map(k=>[s,k,'1k']))],jobs=want.filter(w=>!old[w.join('/')]);
+ for(const s of new Set(jobs.map(w=>w[0])))index[s]=JSON.parse(await get('https://api.polyhaven.com/files/'+s));
+ await Promise.all(Array.from({length:6},async()=>{for(let w;(w=jobs.shift());){const[s,m,k]=w,f=index[s][m]?.[k],u=(/alpha/i.test(m)?f?.png:f?.jpg)??f?.jpg??f?.png;if(!u){console.error('missing',s,m,k);continue}const b=await get(u.url);old[w.join('/')]={url:u.url,bytes:b.length,sha256:sha(b)}}}));
+ for(const w of want)if(old[w.join('/')])out[w.join('/')]=old[w.join('/')];
  writeFileSync(list,JSON.stringify({licence:'CC0 1.0, Poly Haven, https://polyhaven.com/license',files:out},null,1)+'\n')}
 const pinned=()=>JSON.parse(readFileSync(list,'utf8')).files;
 async function file(key){const p=pinned()[key];if(!p)throw Error('Not pinned: '+key);const at=join(cache,key+p.url.slice(p.url.lastIndexOf('.')));if(existsSync(at)){const b=readFileSync(at);if(sha(b)===p.sha256)return b}

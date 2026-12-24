@@ -1,5 +1,5 @@
-// The material library of the land and its buildings: tiling surfaces made here from shape. The land's own (ground,
-// litter, bark) are replaced by scanned photographs when scans.mjs can fetch them.
+// The material library of the land and its buildings: tiling surfaces made here from shape. All of them are replaced by
+// scanned photographs when scans.mjs can fetch them; these stand in without a network.
 // Each one is built as a height field (stones, blades, grain, weave); colour, normal, roughness and occlusion all come
 // from that same height, so they agree. Deterministic, original to this repository, any power-of-two size up to 8192.
 // Two pictures per surface:   colour: rgb = colour around a middle of 0.5 (the material's own colour multiplies it), a = height
@@ -7,9 +7,11 @@
 /** Order matters: the shaders pick a layer by its place in this list. `metres` is how wide one tile is on the land. */
 export const SURFACES=[
  {id:'grass',metres:1.6,relief:.05},{id:'soil',metres:1.8,relief:.035},{id:'rock',metres:3,relief:.16},{id:'gravel',metres:1.1,relief:.022},
- {id:'plaster',metres:2,relief:.006},{id:'masonry',metres:2.4,relief:.03},{id:'timber',metres:1.2,relief:.004},{id:'cloth',metres:.35,relief:.0016},{id:'metal',metres:1.8,relief:.004},
+ {id:'plaster',metres:1.5,relief:.006},{id:'masonry',metres:2,relief:.03},{id:'timber',metres:1.83,relief:.004},{id:'cloth',metres:.27,relief:.0016},{id:'metal',metres:2,relief:.004},
  // Leaf litter and bark come from photographs (scans.mjs); without them a made surface stands in.
  {id:'litter',metres:1.5,relief:.03,like:'soil'},{id:'bark-oak',metres:1,relief:.03,like:'timber'},{id:'bark-pale',metres:1.2,relief:.01,like:'plaster'},
+ // Sawn stone in courses, and boards with gaps between them.
+ {id:'ashlar',metres:3,relief:.012,like:'masonry'},{id:'boards',metres:2,relief:.012,like:'timber'},
 ];
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 const hash=(x,y,s)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1274126177);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>16,2246822519);return((h^h>>>13)>>>0)/4294967296};

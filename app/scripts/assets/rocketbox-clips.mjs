@@ -49,9 +49,12 @@ export async function pinned(cache, path, want) {
   const dir = join(cache, 'rocketbox'); mkdirSync(dir, {recursive: true});
   const file = join(dir, path.replaceAll('/', '__')); let b = existsSync(file) ? readFileSync(file) : null;
   if (!b || (want && sha(b) !== want)) {
-    const res = await fetch(`https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/${RCOMMIT}/Assets/${path}`);
-    if (!res.ok) throw Error('Download failed: ' + path);
-    b = Buffer.from(await res.arrayBuffer());
+    // Some 200 files come from here: one dropped connection must not end a whole build.
+    for (let tries = 0; ; tries++) try {
+      const res = await fetch(`https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/${RCOMMIT}/Assets/${path}`);
+      if (!res.ok) throw Error('Download failed (' + res.status + '): ' + path);
+      b = Buffer.from(await res.arrayBuffer()); break;
+    } catch (e) { if (tries > 3) throw e; await new Promise(k => setTimeout(k, 800 * 2 ** tries)); }
     if (want && sha(b) !== want) throw Error('Pinned source hash mismatch for ' + path);
     writeFileSync(file, b);
   }
