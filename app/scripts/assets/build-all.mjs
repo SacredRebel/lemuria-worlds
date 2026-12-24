@@ -82,7 +82,7 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   mkdirSync(dir, {recursive: true});
   await Promise.all(Object.entries(menu.files).map(async ([name, hash]) => {
     const file = join(dir, name); if (existsSync(file) && sha(readFileSync(file)) === hash) return;
-    const res = await fetch(from + name); if (!res.ok) throw Error('Download failed: ' + from + name);
+    const res = await download(from + name); if (!res.ok) throw Error('Download failed: ' + from + name);
     const bytes = Buffer.from(await res.arrayBuffer()); if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name);
     writeFileSync(file, bytes);
   }));
