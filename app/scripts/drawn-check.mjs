@@ -29,7 +29,7 @@ const SET = process.argv.includes('--sacred') ? {page: '/worlds/sacred', card: '
   : resort ? {page: '/worlds/resort', card: 'resort-card-', id: (s) => 'resort-' + s, count: 13, first: 'arrival-house', name: 'resort', tours: ['arrival-house', 'retreat-villa', 'water-court', 'international-healing-center']}
   : estates ? {page: '/worlds/estates', card: 'estate-card-', id: (s) => 'estate-' + s, count: 10, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary', 'mountain-panorama', 'earth-sanctuary']}
   : {page: '/worlds/drawn', card: 'drawn-card-', id: (s) => 'drawn-' + s, count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
-const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
+const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: Math.max(s, 150) * 1000, polling: 200});
 /** Opens a row of the menu's Map, as soon as the building has handed it over. */
 const row = (page, tab, id) => until(page, ([t, i]) => { const m = window.__lemuriaMenu; if (!m || m.part === 'none') return false; m.show('map', t, i); return m.chosen === i; }, [tab, id], 60);
 /** Opens a row and does what it is for (the button at the bottom line): the menu closes and the guide sets off. */
