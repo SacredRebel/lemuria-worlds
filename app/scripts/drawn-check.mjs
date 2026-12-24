@@ -4,7 +4,8 @@
 // Every building's walk is proved without a browser in tests/drawn-buildings.test.ts.
 // With --estates the same visit is paid to the founding estates (tests/founding-estates.test.ts) and Oak Sanctuary (tests/oak-sanctuary.test.ts).
 // With --resort it is paid to the Lemuria World Resort (tests/resort.test.ts), the two-storey lodge's stairs included.
-// Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [--estates | --resort] [short id ...]
+// With --sacred it is paid to the Sacred Collection: the nine homes of L70 (tests/sacred-collection.test.ts), every room, the tower's stairs included.
+// Usage (after `npm run assets && npm run build`): node scripts/drawn-check.mjs [--estates | --resort | --sacred] [short id ...]
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize, sep} from 'node:path';
@@ -19,12 +20,14 @@ const server = createServer((req, res) => {
   if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file));
 }).listen(port);
-const asked = process.argv.slice(2).filter((a) => !['--estates', '--resort'].includes(a)), estates = process.argv.includes('--estates'), errors = [], tours = [];
+const asked = process.argv.slice(2).filter((a) => !['--estates', '--resort', '--sacred'].includes(a)), estates = process.argv.includes('--estates'), errors = [], tours = [];
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const resort = process.argv.includes('--resort');
-const SET = resort ? {page: '/worlds/resort', card: 'resort-card-', id: 'resort-', count: 13, first: 'arrival-house', name: 'resort', tours: ['arrival-house', 'retreat-villa', 'water-court', 'international-healing-center']}
-  : estates ? {page: '/worlds/estates', card: 'estate-card-', id: 'estate-', count: 10, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary', 'mountain-panorama', 'earth-sanctuary']}
-  : {page: '/worlds/drawn', card: 'drawn-card-', id: 'drawn-', count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
+const NINE = {'pentagram-court-house': 'l63-sg-02-', 'honeycomb-court-house': 'l63-sg-03-', 'golden-spiral-house': 'l63-sg-04-', 'sun-wheel-house': 'l63-sg-06-', 'ad-quadratum-house': 'l63-sg-07-', 'sunflower-pavilions': 'l63-sg-08-', 'ring-house': 'l63-sg-09-', 'pentagonal-tower-house': 'l63-sg-10-', 'isometric-hex-house': 'l63-sg-11-'};
+const SET = process.argv.includes('--sacred') ? {page: '/worlds/sacred', card: 'sacred-card-', id: (s) => (NINE[s] ?? '') + s, count: 22, first: 'pentagram-court-house', name: 'sacred', tours: Object.keys(NINE)}
+  : resort ? {page: '/worlds/resort', card: 'resort-card-', id: (s) => 'resort-' + s, count: 13, first: 'arrival-house', name: 'resort', tours: ['arrival-house', 'retreat-villa', 'water-court', 'international-healing-center']}
+  : estates ? {page: '/worlds/estates', card: 'estate-card-', id: (s) => 'estate-' + s, count: 10, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary', 'mountain-panorama', 'earth-sanctuary']}
+  : {page: '/worlds/drawn', card: 'drawn-card-', id: (s) => 'drawn-' + s, count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
 const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
 
 async function visit(short, w, h, tag) {
@@ -39,7 +42,7 @@ async function visit(short, w, h, tag) {
     if (over > 0) errors.push(where + ': the page scrolls sideways by ' + over + ' px');
     if (short === SET.first) await page.screenshot({path: join(out, tag + `-${SET.name}-collection.png`)});
     await page.getByTestId(SET.card + short).click();
-    await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, SET.id + short, 60);
+    await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, SET.id(short), 60);
     const shot = async (n) => { await until(page, () => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.visible && v.inFrame; }, null, 45).catch(() => errors.push(`${where} ${n}: the traveller is not in clear view`)); await page.screenshot({path: join(out, `${tag}-drawn-${short}-${n}.png`)}); };
     await shot('approach');
     await page.keyboard.down('Shift');
