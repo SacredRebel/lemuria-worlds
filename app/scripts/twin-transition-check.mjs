@@ -144,7 +144,7 @@ async function journey(label, contextOptions) {
     const arrived = await page.waitForFunction(() => window.__twinArrival ?? null, null, {timeout: 90000}).then((h) => h.jsonValue());
     step('map: back at the building', {url: page.url(), ...arrived});
     if (arrived.building !== 'b029' || arrived.scenario !== 'phase1') errors.push(label + ' map did not restore building and phase');
-    await page.screenshot({path: join(out, `twin-back-${label}.png`)});
+    await page.screenshot({path: join(out, `twin-back-${label}.png`), timeout: 120000}); // the whole map again, drawn in software here
   } else step('map: return address', {url: page.url()});
 
   run.errors = errors; results.runs.push(run); results.errors.push(...errors);
@@ -162,7 +162,7 @@ async function single(label, query, expect, contextOptions) {
   const p = await panel(page), links = await page.getByTestId('twin-arrival').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   const ok = expect(p, links);
   if (!ok) errors.push(label + ' unexpected: ' + JSON.stringify({p, links}));
-  await page.screenshot({path: join(out, `twin-${label}.png`)});
+  await page.screenshot({path: join(out, `twin-${label}.png`), timeout: 120000});
   results.cases.push({label, query, ...p, links, ok, errors});
   results.errors.push(...errors);
   await context.close();
