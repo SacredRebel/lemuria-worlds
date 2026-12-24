@@ -1,12 +1,12 @@
 // ported from playground-app src/character; Playground is the owner; keep in step.
 // Source: src/character/dye.ts + masks/dye.json at a269c1f. Adapted for Worlds: the four mask pictures are not
-// committed here (binary guard); they are fetched from Playground's pinned commit and their SHA-256 is checked,
-// like the stock bodies. Colours come from the Playground card. Same three 0.176 shader chunks as Playground.
+// committed here (binary guard); the build fetches them from Playground's pinned commit (scripts/assets/build-all.mjs) and
+// serves them itself, so a visitor does not depend on GitHub. Their SHA-256 is checked, like the stock bodies. Colours come from the Playground card. Same three 0.176 shader chunks as Playground.
 import {Color,DataTexture,Mesh,NoColorSpace,TextureLoader,Vector3,type Material,type Object3D,type Texture} from 'three';
 import meta from './data/dye.json';
 import type {CardColors} from '../plugs/character-entry';
 
-const MASKS='https://raw.githubusercontent.com/SacredRebel/playground-app/a269c1f2eba7dddee81b5bb27b1f59382cf965eb/src/character/masks/';
+const HERE='/assets/avatars/masks/',MASKS='https://raw.githubusercontent.com/SacredRebel/playground-app/a269c1f2eba7dddee81b5bb27b1f59382cf965eb/src/character/masks/';
 const maskSha:Record<string,string>={
  'aarav-head':'57d7d9c50032e9f85f16a1537fd1b599fa912788d08f4acbc4fb940565399ca5',
  'aarav-body':'01bc8675656ae9c4c7542c770d8f3389b10d2d4b5ff8c7f017ffb206c12cd221',
@@ -29,11 +29,15 @@ export function dyeChannels(part:Part,c:CardColors|null):[string|null,string|nul
 }
 
 async function loadMask(name:string):Promise<Texture>{
- const r=await fetch(MASKS+name+'.png',{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
- if(!r.ok)throw Error('Dye mask unavailable');
- const bytes=await r.arrayBuffer();
- const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');
- if(sha!==maskSha[name])throw Error('Dye mask SHA256 mismatch');
+ const from=async(folder:string)=>{
+  const r=await fetch(folder+name+'.png',{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(!r.ok)throw Error('Dye mask unavailable');
+  const bytes=await r.arrayBuffer();
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(sha!==maskSha[name])throw Error('Dye mask SHA256 mismatch');
+  return bytes;
+ };
+ const bytes=await from(HERE).catch(()=>from(MASKS));
  const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
  try{return await new TextureLoader().loadAsync(url)}finally{URL.revokeObjectURL(url)}
 }

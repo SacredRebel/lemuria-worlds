@@ -12,6 +12,8 @@ need assets/motion/masculine-kick.glb
 need assets/motion/feminine-block.glb
 need assets/life/cow.glb
 need assets/sound/steps-grass.ogg
+# The colours of the two stock people: served from here, so that a visitor does not depend on GitHub.
+need assets/avatars/masks/aarav-body.png
 # The Black Mountain map loads this estate from production (L65): without it the twin gets a 404 with no CORS header.
 need worlds/estates/estate-oak-sanctuary-lod1.glb
 # The masterworks page needs its models; they are fetched at a pinned commit, not committed here.

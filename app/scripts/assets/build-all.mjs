@@ -114,6 +114,17 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// The colour masks of the two stock people (Playground's), at the commit and with the hashes that src/avatar-pack/dye.ts names.
+{
+  const dye = readFileSync(join(app, 'src/avatar-pack/dye.ts'), 'utf8'), from = /MASKS='([^']+)'/.exec(dye)[1], dir = join(out, 'assets/avatars/masks'); mkdirSync(dir, {recursive: true});
+  const masks = [...dye.matchAll(/'((?:aarav|ananya)-(?:head|body))':'([0-9a-f]{64})'/g)]; if (masks.length !== 4) throw Error('The colour masks were not found in dye.ts');
+  for (const [, name, hash] of masks) {
+    const file = join(dir, name + '.png'); if (existsSync(file) && sha(readFileSync(file)) === hash) continue;
+    const res = await download(from + name + '.png'); if (!res.ok) throw Error('Download failed: ' + from + name + '.png');
+    const bytes = Buffer.from(await res.arrayBuffer()); if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name); writeFileSync(file, bytes);
+  }
+}
+
 const stock = JSON.parse(readFileSync(join(app, 'src/avatar-pack/data/stock-human-avatars.v1.json'), 'utf8'));
 mkdirSync(cache, {recursive: true});
 for (const a of stock.assets) {
