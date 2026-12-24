@@ -5,8 +5,9 @@ import {canRaise,PARTS} from './coop';
 import {canPlace,cellOf,itemAt,piece,SIDE,span,type Item,type PieceId,type Plot} from './plot';
 import type {Area,EarthWorld} from './terrain';
 import {toWorld} from './terrain';
+import type {TaleTarget} from './tale/reach';
 import type {Channels} from './scatter';
-export type Target=
+export type Target=TaleTarget
  |{kind:'bed';bed:number;tool:Tool;label:string;detail:string}|{kind:'station';id:StationId;label:string;detail:string}
  |{kind:'place';item:Item;ok:boolean;label:string;detail:string}|{kind:'remove';index:number;label:string;detail:string}
  |{kind:'work';id:WorkId;label:string;detail:string}|{kind:'raise';ok:boolean;label:string;detail:string}
