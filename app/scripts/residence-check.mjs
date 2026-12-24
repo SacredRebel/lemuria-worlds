@@ -42,7 +42,8 @@ function roomUses(house) {
 }
 let counted = 0, wanted = 0;
 /** Whether this part walks the next tour. */
-const mine = () => { const yes = counted++ % PARTS === PART - 1; if (yes) wanted++; return yes; }, first = PART === 1;
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+const mine = (house) => { const yes = ONLY ? house.id.includes(ONLY) : counted++ % PARTS === PART - 1; if (yes) wanted++; return yes; }, first = PART === 1;
 const results = {base, collection: [], journey: null, tours: [], keyboard: null, touch: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 
@@ -167,7 +168,7 @@ try {
     // 390 px: the four rooms the visual review flagged (Oak Court, Hillside Terraces, Earth-Sheltered, Timber Loft).
     const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court|hillside-terraces|earth-berm|timber-loft/.test(x.id));
     for (const house of list) {
-      if (!mine()) continue;
+      if (!mine(house)) continue;
       try { results.tours.push({tag, ...await tour(page, house, tag, errors)}); }
       catch (e) { errors.push(`${tag} ${short(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'}); }
     }
@@ -238,7 +239,7 @@ try {
     if (cards !== village.length) errors.push(`${tag}: ${cards} village cards, expected ${village.length}`);
     if (overflow > 2) errors.push(`${tag} village: page overflows by ${overflow}px`);
     for (const house of tag === 'desktop' ? village : village.filter((x) => /shop-row/.test(x.id))) {
-      if (!mine()) continue;
+      if (!mine(house)) continue;
       try { results.village.tours.push({tag, ...await tour(page, house, tag, errors, {kind: VILLAGE})}); }
       catch (e) { errors.push(`${tag} village ${villageShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'}); }
     }
@@ -268,7 +269,7 @@ try {
     if (cards !== sacred.length) errors.push(`${tag}: ${cards} sacred cards, expected ${sacred.length}`);
     if (overflow > 2) errors.push(`${tag} sacred: page overflows by ${overflow}px`);
     for (const house of sacred) {
-      if (!mine()) continue;
+      if (!mine(house)) continue;
       try { results.sacred.tours.push({tag, ...await tour(page, house, tag, errors, {kind: SACRED})}); }
       catch (e) { errors.push(`${tag} sacred ${sacredShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle'}); }
     }
