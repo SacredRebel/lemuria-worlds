@@ -2,12 +2,10 @@
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
 import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {Intro,Nearby} from '../Collection';
-import {PageHeader} from '../../theme/PageHeader';
-import {playgroundOrigin} from '../../plugs/playground-auth';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
 import type {ResidenceInteraction, ResidenceRoom} from './residence-walk';
 import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
@@ -92,8 +90,6 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   const btn = 'min-h-11 rounded-xl border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
   // On a phone the viewer opens below the collection header, with its walk pad off the bottom of the screen:
   // bring the whole 3D view (and the pad on it) into view when a residence opens.
-  const viewer = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = viewer.current; if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({block: 'end'}); }, [r.concept]);
   const about = <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
       <div><p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{cfg.label} · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Arrive">
@@ -132,9 +128,9 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       <p className="text-xs leading-relaxed text-[#b7c9c3]">{CONCEPT_NOTE}</p>
       <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
     </aside>;
-  // The one game menu (?menu=new): the house fills the screen; its rooms, its notes and the way back are rows of the menu.
+  // The house fills the screen; its rooms, its notes and the way back are rows of the menu.
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
-  const newMenu = useWorldSide({name: r.name,
+  useWorldSide({name: r.name,
     hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
       act: status.inside && !place.next && out ? {icon: 'out', name: 'Nearest way out', run: () => send('room', doorwayGoal(out))} : place.next && !status.guiding ? {icon: 'foot', name: (status.inside ? 'Next room: ' : 'Go in: ') + place.next.name, run: () => send('room', place.next!)} : null,
       extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : []}),
@@ -147,19 +143,8 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       'map/study': [{id: 'about-building', icon: 'study', name: 'About ' + r.name, line: 'Rooms, ways in and out, materials', slot: about}],
       'journey/found': [{id: 'rooms-found', icon: 'home', name: r.name, line: place.summary.found + ' of ' + place.summary.total + ' rooms found', text: place.line, tale: {finds: rooms.map((room) => ({name: room.name, got: place.seen(room)}))}}]},
     options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk'], ['Shift', 'Run']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
-  useEffect(() => { if (newMenu) document.querySelector('.nm-page')?.scrollTo(0, 0); }, [newMenu]);
-  if (newMenu) return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
-  return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-    <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
-      <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/>
-      <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
-        <p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
-        <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
-        {status.guiding && <p className="text-xs text-[#eacc88]">Walking to {status.guiding}…</p>}
-      </div>
-    </div>
-    {about}
-  </section>;
+  useEffect(() => { document.querySelector('.nm-page')?.scrollTo(0, 0); }, []);
+  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
 }
 
 export default function FoundersCollection() {
@@ -172,7 +157,7 @@ export default function FoundersCollection() {
   // Normalise accepted aliases (full id, number, case) to the canonical link without adding a history entry.
   useEffect(() => { if (resolved && asked !== resolved) { const next = new URLSearchParams(params); next.set('residence', resolved); setParams(next, {replace: true}); } }, [resolved, asked, params, setParams]);
   const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('residence', short(r.id)); else next.delete('residence'); setParams(next); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
-  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
+  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {!chosen && <Intro where="Black Mountain Ranch proposal" note={CONCEPT_NOTE}>Ten residence concepts in rammed earth, limestone, timber and living roofs. Choose one, walk up the path, go inside and explore every room.</Intro>}
       {failed && <div role="alert" data-testid="residence-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The collection did not load. Check your connection and try again.</span>

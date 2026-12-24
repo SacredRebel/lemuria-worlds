@@ -12,15 +12,10 @@ import {AccountSaveProvider} from './plugs/account-save';
 import {HumanAvatarProvider} from './avatar-pack/HumanAvatarContext';
 import {LemurianAvatarBootstrap} from './avatar-pack/LemurianAvatarBootstrap';
 import {CharacterArrival} from './avatar-pack/CharacterArrival';
-import {TwinArrival} from './game/TwinArrival';
-import {PageHeader} from './theme/PageHeader';
 import {Away} from './theme/kit';
 import {FORWARD} from './game/dashboard/places';
-import WorldPortal from './game/WorldPortal';
-import {NEW_MENU} from './game/new-menu/flag';
 import {AccountPage, AuthCallback, SignIn} from './pages/SignIn';
 import {playgroundHome} from './plugs/missions';
-import {PlaygroundPanel} from './game/PlaygroundPanel';
 import {LiveProvider} from './multiplayer/live/LiveProvider';
 import {useExplorationMark} from './game/journey-marks';
 const GameShell = lazy(() => import('./game/new-menu/GameShell'));
@@ -46,7 +41,7 @@ const Resort = lazy(() => import('./worlds/resort/Resort'));
 const FoundingEstates = lazy(() => import('./worlds/estates/FoundingEstates'));
 
 function Gallery() {
-  return <main className="min-h-screen bg-background"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
+  return <main className="min-h-screen bg-background"><div className="mx-auto max-w-7xl px-4 pb-24 pt-24"><SevenWorlds/></div></main>;
 }
 
 /** An address this site does not have: a friendly way home, and Playground's page of the same name one tap away. */
@@ -78,8 +73,8 @@ export function AppRoutes() {
   return <Routes>
     <Route path="/sign-in" element={<SignIn/>}/>
     <Route path="/auth/callback" element={<AuthCallback/>}/>
-    {/* The game screen draws Home and the portal pages itself; the routes below open as panels in it. */}
-    <Route element={NEW_MENU ? <Suspense fallback={null}><GameShell/></Suspense> : <WorldPortal/>}>
+    {/* The game screen draws the start and the portal pages itself; the routes below open in it, under the one menu. */}
+    <Route element={<Suspense fallback={null}><GameShell/></Suspense>}>
     <Route path="/" element={null}/>
     <Route path="/portal/*" element={null}/>
     <Route path="/sanctuary" element={<SanctuaryJourney/>}/>
@@ -126,7 +121,7 @@ export function AppRoutes() {
 export default function App() {
   return <ThemeProvider><SettingsProvider><AvatarProvider><IdentityProvider><AccountSaveProvider><HumanAvatarProvider>
     <TooltipProvider><Toaster/>
-      <BrowserRouter><LiveProvider><LemurianAvatarBootstrap/><AppRoutes/><PlaygroundPanel/><CharacterArrival/><TwinArrival/></LiveProvider></BrowserRouter>
+      <BrowserRouter><LiveProvider><LemurianAvatarBootstrap/><AppRoutes/><CharacterArrival/></LiveProvider></BrowserRouter>
     </TooltipProvider>
   </HumanAvatarProvider></AccountSaveProvider></IdentityProvider></AvatarProvider></SettingsProvider></ThemeProvider>;
 }

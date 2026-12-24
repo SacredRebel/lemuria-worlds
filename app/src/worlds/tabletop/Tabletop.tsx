@@ -6,7 +6,6 @@ import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Link,useSearchParams} from 'react-router-dom';
 import type {WebGLRenderer} from 'three';
-import {PageHeader} from '../../theme/PageHeader';
 import {WorldXR,type WorldXRMode} from '../../shared/spatial/WorldXR';
 import {useComfortSettings} from '../../shared/spatial/XRComfortControls';
 import type {BoardWords} from '../../shared/spatial/xr-board';
@@ -25,7 +24,7 @@ class Boundary extends Component<{children:ReactNode},{bad:boolean}>{state={bad:
 export default function Tabletop(){
  const [ground,setGround]=useState<Ground|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
  useEffect(()=>{const c=new AbortController();setFailed(false);loadGround(c.signal).then(setGround,()=>{if(!c.signal.aborted)setFailed(true)});return()=>c.abort()},[attempt]);
- return<main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
+ return<main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
   <header className="mb-5 max-w-3xl space-y-2"><p className="text-sm text-[#eacc88]">Black Mountain Ranch proposal · concept</p><h1 className="font-serif text-3xl md:text-5xl">The land on a table</h1>
    <p className="text-sm leading-relaxed text-[#e4dccb] md:text-base">Every building placed so far on the shape of the land itself, at a true scale. Choose a district, pick up a building, or put the whole model on your own table.</p></header>
   {failed?<div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4 text-sm"><span>The land did not load. Check your connection and try again.</span><button type="button" className={btn} onClick={()=>setAttempt(n=>n+1)}>Try again</button></div>

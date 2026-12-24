@@ -2,7 +2,7 @@ import {normalizeStyle,readStyle,styleKey} from './avatar-style';
 import {useEffect,useState} from 'react';
 import {useIdentity} from '../plugs/identity';
 import {backend} from '../shared/client';
-import {useCharacterRevision} from '../game/PlaygroundPanel';
+import {useCharacterRevision} from '../plugs/playground-links';
 import {defaultSelf,readPreview,STORAGE,validateSelf,type HigherSelf} from './higher-self';
 export function useHigherSelf(){
  const {session}=useIdentity();const uid=session?.user.id;const saved=useCharacterRevision();const [value,setValue]=useState<HigherSelf>(()=>backend?defaultSelf:readPreview());const [loading,setLoading]=useState(Boolean(backend&&uid));const [error,setError]=useState('');

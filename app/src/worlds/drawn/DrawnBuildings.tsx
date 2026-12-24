@@ -2,9 +2,8 @@
 // Same card, explorer, walk and room discovery as the Founders Collection and the village.
 // Data: /worlds/drawn/manifest.json (scripts/assets/drawn-building-generator.mjs) and each GLB's interaction node.
 import {useEffect, useMemo, useState} from 'react';
-import {Link, useSearchParams} from 'react-router-dom';
+import { useSearchParams} from 'react-router-dom';
 import {Intro,Nearby} from '../Collection';
-import {PageHeader} from '../../theme/PageHeader';
 import {Card, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
 import {AREAS, areaOf, drawnShort, resolveDrawn} from './drawn-links';
 
@@ -27,7 +26,7 @@ export default function DrawnBuildings() {
   const chosen = useMemo(() => { const short = items && resolveDrawn(asked, items.map((r) => r.id)); return short ? items!.find((r) => drawnShort(r.id) === short) ?? null : null; }, [items, asked]);
   const areas = useMemo(() => [...new Set((items ?? []).map((r) => areaOf(r.id)))].sort(), [items]);
   const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', drawnShort(r.id)); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
-  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
+  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {!chosen && <Intro where="Black Mountain Ranch proposal" note="Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.">These buildings come straight from the project's architectural drawings: every wall, door, window, roof and piece of furniture is where the drawings put it. Choose one and walk in.</Intro>}
       {failed && <div role="alert" data-testid="drawn-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The buildings did not load. Check your connection and try again.</span>

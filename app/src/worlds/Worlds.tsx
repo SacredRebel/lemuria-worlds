@@ -1,11 +1,8 @@
 import {FutureEarthExplorer} from './future-earth/FutureEarthExplorer';
-import {useDesk} from '../game/new-menu/side';
-import {SectionNav} from '../theme/SectionNav';
 import {useExplorationMark} from '../game/journey-marks';
 import {useNavigate,Link,useLocation} from 'react-router-dom';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { UniversalHeader } from '../theme/UniversalHeader';
 import {Away} from '../theme/kit';
 import {playgroundHome} from '../plugs/missions';
 import { Button } from '../shared/ui/button';
@@ -16,7 +13,6 @@ import { Search, ExternalLink } from 'lucide-react';
 export default function Worlds() {
   const navigate=useNavigate();const location=useLocation();
   useExplorationMark({kind:'black-mountain'},location.pathname==='/worlds/black-mountain');
-  const newMenu=!!useDesk();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
@@ -114,14 +110,12 @@ export default function Worlds() {
     }
   };
 
-  if(newMenu&&location.pathname!=="/worlds")return <main className="whole-screen"><FutureEarthExplorer/></main>;
-  if(location.pathname!=="/worlds")return <main className="min-h-screen bg-background"><UniversalHeader/><div className="mx-auto max-w-6xl px-4 pt-24 pb-28"><FutureEarthExplorer/></div></main>;
+  if(location.pathname!=="/worlds")return <main className="whole-screen"><FutureEarthExplorer/></main>;
   return (
     <div className="min-h-screen bg-background">
-      <UniversalHeader />
       
       <div className="pt-20 p-6">
-        <div className="max-w-7xl mx-auto"><div className="mb-5"><SectionNav kind="worlds"/></div>
+        <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

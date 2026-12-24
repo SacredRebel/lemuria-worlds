@@ -5,7 +5,7 @@ import {hasSavedLook, readBody, readLook} from './wardrobe';
 import {useIdentity} from '../plugs/identity';
 import {characterEntryCard, parseCharacterCard} from '../plugs/character-entry';
 import {playground} from '../plugs/playground-auth';
-import {useCharacterRevision} from '../game/PlaygroundPanel';
+import {useCharacterRevision} from '../plugs/playground-links';
 import {linenOf, setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
 import {dyeFor} from './dye';
 

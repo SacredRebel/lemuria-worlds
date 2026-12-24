@@ -24,7 +24,6 @@ import {inGatheringRoom,toGatheringRoom,fromGatheringRoom} from './sanctuary-gat
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import './sanctuary-world.css';
 import {useSanctuaryManifest} from './useSanctuaryManifest';
-import {PageHeader} from '../../theme/PageHeader';
 import {Button} from '../../shared/ui/button';
 import {Character} from '../../avatar-pack/Character';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
@@ -246,4 +245,4 @@ function Journey({m}:{m:SanctuaryManifest}){
  {!xr&&<SanctuaryQuickLook scale={arScale} yaw={yaw}/>}<p className="text-xs text-muted-foreground">Stay stationary in a safe, permitted space away from roads and bystanders. Never use while driving. AR: point at a level surface, then tap or select to place or reposition the miniature. VR: point a controller at the ground and select to teleport. Stay seated or within your safe boundary. No camera recording, location request or shared AR anchor. Online presence is disabled during immersive XR.</p></div>
  <div id="sheet-links" hidden={sheet!=='links'}>{!menu&&sheets.links}</div></aside></main>
 }
-export default function SanctuaryJourney(){const {manifest,error,retry}=useSanctuaryManifest();const {session}=useIdentity();return manifest?<Journey key={session?.user.id??'guest'} m={manifest}/>:<main><PageHeader/><section className="pt-24 px-4 space-y-3"><p role={error?'alert':'status'}>{error?'Sanctuary unavailable.':'Loading sanctuary…'}</p>{error&&<Button variant="outline" onClick={retry}>Retry loading Sanctuary</Button>}<Link className="block underline" to="/worlds">See all worlds</Link></section></main>}
+export default function SanctuaryJourney(){const {manifest,error,retry}=useSanctuaryManifest();const {session}=useIdentity();return manifest?<Journey key={session?.user.id??'guest'} m={manifest}/>:<main><section className="pt-24 px-4 space-y-3"><p role={error?'alert':'status'}>{error?'Sanctuary unavailable.':'Loading sanctuary…'}</p>{error&&<Button variant="outline" onClick={retry}>Retry loading Sanctuary</Button>}<Link className="block underline" to="/worlds">See all worlds</Link></section></main>}

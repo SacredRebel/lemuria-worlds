@@ -16,7 +16,7 @@ import {LESSONS} from '../../worlds/living-earth/tale/lessons';
 import {worldOf} from '../../worlds/living-earth/tale/useTale';
 import {PAGES} from '../dashboard/pages';
 import {KINDS,Massing,STANDING,type PlaceItem} from '../dashboard/PlacesPanel';
-import {AccountLinks,PanelButton} from '../PlaygroundPanel';
+import {AccountLinks,PlaygroundLink} from '../../plugs/playground-links';
 import {playgroundHome} from '../../plugs/missions';
 import type {Row,Spot,Wheel} from './side';
 
@@ -88,6 +88,6 @@ export function useLooks(){
  const rows:Row[]=[...(now==='own'?[{id:'own',icon:'character',name:model!.name.replace(/\.glb$/i,''),line:'Your own model, only on this device'}]:[]),...LOOKS.map(([id,name,line])=>({id,name,line:loading&&id===now?'Getting dressed':line,...(id==='figure'?{icon:'character'}:{face:PIC+'face-'+id+'.webp'})})),{id:'studio',icon:'gem',name:'Your character studio',line:'Colours, your own model, your name',slot:<AvatarStudio/>}];
  return{rows,now,wear,busy:loading};
 }
-export const accountRows=(role:string|null,signedIn:boolean):Row[]=>[{id:'account',icon:'character',name:signedIn?'Your account':'Sign in',line:signedIn?'Saves, sign out':'Worlds also works without',slot:<AccountPage/>},{id:'playground',icon:'link',name:'Playground',line:'Profile, wallet and missions live there',slot:<div className="links"><AccountLinks/><PanelButton kind="wallet" className="dash-link">Your Playground wallet</PanelButton><a className="dash-link" href={playgroundHome} target="_blank" rel="noopener noreferrer">Open Playground</a><p className="small">Nothing about money happens inside the game.</p></div>},{id:'onboarding',icon:'foot',name:'Your first steps',line:'Five steps',slot:pageOf('onboarding')},
+export const accountRows=(role:string|null,signedIn:boolean):Row[]=>[{id:'account',icon:'character',name:signedIn?'Your account':'Sign in',line:signedIn?'Saves, sign out':'Worlds also works without',slot:<AccountPage/>},{id:'playground',icon:'link',name:'Playground',line:'Profile, wallet and missions live there',slot:<div className="links"><AccountLinks/><PlaygroundLink page="wallet" className="dash-link">Your Playground wallet</PlaygroundLink><a className="dash-link" href={playgroundHome} target="_blank" rel="noopener noreferrer">Open Playground</a><p className="small">Nothing about money happens inside the game.</p></div>},{id:'onboarding',icon:'foot',name:'Your first steps',line:'Five steps',slot:pageOf('onboarding')},
  ...(role&&/steward|admin|reviewer/i.test(role)?[{id:'steward',icon:'check',name:'Steward',line:'Review and care',slot:pageOf('steward')}]:[])];
 export type Rows=Partial<Record<Spot,Row[]>>;

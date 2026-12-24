@@ -1,11 +1,10 @@
 // Connected Lemuria community: everything shown as real here comes from Playground through the plugs.
 // Empty states are honest: no invented members, missions, progress, travelers, chat or events.
 import {Link} from 'react-router-dom';
-import {AccountLinks} from '../game/PlaygroundPanel';
+import {AccountLinks} from '../plugs/playground-links';
 import {CalendarDays, Compass, IdCard, ShieldCheck, Sparkles, Users} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {Row} from '../theme/kit';
-import {PageHeader} from '../theme/PageHeader';
 import {Button} from '../shared/ui/button';
 import {useIdentity} from '../plugs/identity';
 import {useCommunity} from '../plugs/useCommunity';
@@ -31,7 +30,7 @@ export default function CommunityPage() {
   const {model} = useHumanAvatar();
   const look = lemurianLooks.find(l => l.id === model?.lookId);
   const signedIn = Boolean(session);
-  return <main className="min-h-screen bg-background"><PageHeader/>
+  return <main className="min-h-screen bg-background">
     <div className="mx-auto max-w-3xl space-y-4 px-4 pb-24 pt-24">
       <header className="space-y-1">
         <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Lemuria Life · {lemuriaCard.status === 'concept' ? 'concept community' : lemuriaCard.status}</p>

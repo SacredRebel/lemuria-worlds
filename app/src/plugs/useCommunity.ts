@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {playground} from './playground-auth';
 import {useIdentity} from './identity';
-import {useCharacterRevision} from '../game/PlaygroundPanel';
+import {useCharacterRevision} from './playground-links';
 import {emptyCommunity, loadCommunity, setMembership, type CommunityClient, type CommunityState} from './community';
 
 const client = playground as unknown as CommunityClient | null;

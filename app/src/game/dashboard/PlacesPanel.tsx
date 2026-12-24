@@ -1,13 +1,9 @@
-// Places: every building of Lemuria in one collection, under Map > Places. The collection pages are its filters, and
-// each building opens in place with Walk in and On the land; the pages stay as the walk-in views, one tap away. Data: the register (assets/structures.v1.json) for the
+// Every building of Lemuria in one collection, the rows of Map, Places. Data: the register (assets/structures.v1.json) for the
 // five families it holds, and the estates' and Masterworks' own manifests for theirs. Nothing is invented or placed here.
-import {useEffect,useMemo,useState} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
-import {Footprints,Info,MapPin,Search,X} from 'lucide-react';
+import {useEffect,useState} from 'react';
 import {FAMILIES as REGISTER_FAMILIES,REGISTER,landPath,walkPath} from '../../worlds/library/library';
 import {estatePath} from '../../worlds/estates/estate-links';
 import {ROOT as MASTERWORKS,type Manifest as SpacesManifest} from '../../worlds/masterworks/spaces';
-import {CARDS} from './places';
 
 export type Kind='residences'|'estates'|'village'|'resort'|'drawn'|'sacred'|'masterworks';
 export type PlaceItem={id:string;name:string;kind:Kind;line:string;size:number[];levels:number;rooms:string[];materials:string[];walk:string;land:string|null;picture?:string};
@@ -44,9 +40,6 @@ export function useAll(){
  return {items:[...REGISTERED,...(extra.estates??[]),...(extra.spaces??[])],loading:!extra.estates||!extra.spaces};
 }
 
-/** Shown before "Show all" when no filter or search narrows the list. */
-const FEW=12;
-const round=(n:number)=>Math.round(n*10)/10;
 /** A picture of the building's own size: its footprint and height, drawn to scale against a 2 m person. */
 export function Massing({item}:{item:PlaceItem}){
  if(item.picture)return <img className="pl-pic" src={item.picture} alt="" loading="lazy"/>;
@@ -60,51 +53,4 @@ export function Massing({item}:{item:PlaceItem}){
  </svg>;
 }
 
-function Detail({item,close}:{item:PlaceItem;close:()=>void}){
- const facts:[string,string][]=[
-  ...(item.size.length>=2?[['Size',item.size.map(round).join(' × ')+' m']] as [string,string][]:[]),
-  ['Levels',String(item.levels)],
-  ...(item.rooms.length?[['Rooms',item.rooms.join(', ')]] as [string,string][]:[]),
-  ...(item.materials.length?[['Materials',item.materials.join(', ')]] as [string,string][]:[]),
- ];
- return <section className="pl-detail" aria-label={item.name} data-place-id={item.id}>
-  <button type="button" className="game-icon pl-close" aria-label="Close" onClick={close}><X size={20}/></button>
-  <Massing item={item}/>
-  <div><em className="lm-chip not-italic">{KINDS.find(k=>k.id===item.kind)!.label}</em><p className="lm-title">{item.name}</p><p className="pl-line">{item.line}</p></div>
-  <div className="pl-go"><Link className="lm-button" data-main="" to={item.walk}><Footprints aria-hidden="true"/>Walk in</Link>
-   {item.land&&<Link className="lm-button" to={item.land}><MapPin aria-hidden="true"/>On the land</Link>}</div>
-  <details className="pl-facts"><summary>Facts</summary><dl>{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-   {REGISTER.models.some(m=>m.id===item.id)&&<Link className="dash-link" to={'/worlds/library?building='+encodeURIComponent(item.id)}>Model, source and licence</Link>}</details>
- </section>;
-}
 
-/** The collection. `kind` sets the filter it opens on; `?kind=`, `?q=` and `?place=` keep the choice in the address. */
-export function Places({kind:start}:{kind?:Kind}){
- const {items,loading}=useAll(),[params,setParams]=useSearchParams();
- const asked=params.get('kind'),kind=asked==='all'?null:(KINDS.some(k=>k.id===asked)?asked as Kind:start)??null,q=(params.get('q')??'').slice(0,60),open=params.get('place');
- const [note,setNote]=useState(false),[all,setAll]=useState(false);
- const set=(k:string,v:string|null)=>{const n=new URLSearchParams(params);if(v)n.set(k,v);else n.delete(k);setParams(n,{replace:k!=='place'});
-  if(k==='place'&&v)document.querySelector('.game-panel-body')?.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
- const words=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
- const shown=useMemo(()=>items.filter(i=>(!kind||i.kind===kind)&&words.every(w=>(i.name+' '+i.line).toLowerCase().includes(w))),[items,kind,q]);// eslint-disable-line react-hooks/exhaustive-deps -- words come from q
- const chosen=open?items.find(i=>i.id===open)??null:null;
- const count=(k:Kind)=>items.filter(i=>i.kind===k).length;
- return <div className="pl">
-  {chosen&&<Detail key={chosen.id} item={chosen} close={()=>set('place',null)}/>}
-  <div className="pl-bar">
-   <label className="pl-search"><Search aria-hidden="true"/><input type="search" aria-label="Search places" placeholder="Search" value={q} onChange={e=>set('q',e.target.value||null)}/></label>
-   <button type="button" className="lm-chip pl-note" aria-expanded={note} onClick={()=>setNote(o=>!o)}><Info aria-hidden="true"/>Proposal</button>
-  </div>
-  {note&&<p className="pl-standing" role="note">{STANDING}</p>}
-  <nav className="lm-tabs pl-kinds" aria-label="Filter places">
-   <button type="button" aria-current={!kind||undefined} onClick={()=>set('kind',start?'all':null)}>All <small>{items.length}</small></button>
-   {KINDS.map(k=><button key={k.id} type="button" aria-current={kind===k.id||undefined} onClick={()=>set('kind',kind===k.id?(start?'all':null):k.id)}>{k.label} <small>{count(k.id)||''}</small></button>)}
-  </nav>
-  {kind&&CARDS[kind]&&<p className="pl-quiet">{CARDS[kind].text} <em className="lm-chip not-italic">{CARDS[kind].chip}</em></p>}
-  {loading&&<p role="status" className="pl-quiet">Loading the estates and Masterworks…</p>}
-  {!shown.length&&!loading?<p role="status" className="pl-quiet">Nothing matches. <button type="button" className="dash-link" onClick={()=>{const n=new URLSearchParams(params);n.delete('q');n.delete('kind');setParams(n,{replace:true})}}>Show every place</button></p>
-   :<><ul className="pl-cards" aria-label="Places">{(all||kind||words.length?shown:shown.slice(0,FEW)).map(i=><li key={i.kind+':'+i.id}><button type="button" className="pl-card" aria-pressed={open===i.id} data-place-id={i.id} onClick={()=>set('place',i.id)}><Massing item={i}/><strong>{i.name}</strong><span>{i.line}</span></button></li>)}</ul>
-   {!all&&!kind&&!words.length&&shown.length>FEW&&<button type="button" className="lm-button pl-more" onClick={()=>setAll(true)}>Show all {shown.length}</button>}</>}
-  <nav aria-label="Nearby" className="lm-near"><h2>Also</h2><div>{KINDS.filter(k=>!kind||k.id===kind).map(k=><Link key={k.id} to={k.page}>{k.label} page</Link>)}<Link to="/worlds/library?view=register">Full register</Link><Link to="/worlds/library?view=network">Communities</Link></div></nav>
- </div>;
-}
