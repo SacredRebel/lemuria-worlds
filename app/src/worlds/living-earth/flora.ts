@@ -22,7 +22,7 @@ function pixels(dabs:Dab[]){
  return d;
 }
 function paint(d:Uint8Array,w=SIZE,h=SIZE){
- const m=new DataTexture(d,w,h,RGBAFormat);m.colorSpace=SRGBColorSpace;m.generateMipmaps=true;m.minFilter=LinearMipmapLinearFilter;m.magFilter=LinearFilter;m.anisotropy=4;m.needsUpdate=true;return m;
+ const m=new DataTexture(d as BufferSource,w,h,RGBAFormat);m.colorSpace=SRGBColorSpace;m.generateMipmaps=true;m.minFilter=LinearMipmapLinearFilter;m.magFilter=LinearFilter;m.anisotropy=4;m.needsUpdate=true;return m;
 }
 /** A spray of leaves, dense in the middle, for the cards of nearby plants. */
 export function sprayTexture(fine=false){

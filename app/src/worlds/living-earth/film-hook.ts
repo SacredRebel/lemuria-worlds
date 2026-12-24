@@ -1,7 +1,7 @@
 // Lets a local script film the real game one exact frame at a time. It exists only on localhost with ?film=1 in the
 // address, so no published copy of the game carries it.
 import {useLayoutEffect} from 'react';
-import {useThree} from '@react-three/fiber';
+import {useThree,type RootState} from '@react-three/fiber';
 import type {MutableRefObject} from 'react';
 import type {Sim} from './Play';
 import type {Action} from './input';
@@ -31,10 +31,13 @@ export type FilmHook={
 declare global{interface Window{__livingEarthFilm?:FilmHook}}
 const turn=()=>new Promise<void>(r=>setTimeout(r,0));
 
-export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>number){
- const get=useThree(s=>s.get),set=useThree(s=>s.set);
- useLayoutEffect(()=>{
-  if(!filmingAllowed(window.location))return;let clock=0;
+type Store=Pick<RootState,'get'|'set'>;
+/** Opens the hook for one canvas; the answer shuts it again. */
+export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<Sim>,ground:Ground,houses:()=>number){
+  if(!filmingAllowed(window.location))return;
+  // The effect can run again on the same canvas, whose own clock has moved on. Starting from 0 made the next step negative
+  // and left the body stuck in its landing pose, so time carries on from where the canvas is.
+  let clock=get().clock.elapsedTime;
   // The canvas component puts its own loop back whenever the page draws; the empty setter keeps it stopped.
   get().setFrameloop('never');set({setFrameloop:()=>{}});
   const step=async(dt:number,n=1)=>{for(let i=0;i<n;i++){clock+=dt;get().advance(clock,true);await turn();await turn()}};
@@ -71,5 +74,9 @@ export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>n
    frame:async(dt,type='image/png',quality)=>{clock+=dt;draw();const url=get().gl.domElement.toDataURL(type,quality);await turn();await turn();return url},
   };
   return()=>{gl0.info.autoReset=true;delete window.__livingEarthFilm};
- },[get,set,sim,ground]);// eslint-disable-line react-hooks/exhaustive-deps -- `houses` reads a ref
+}
+
+export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>number){
+ const get=useThree(s=>s.get),set=useThree(s=>s.set);
+ useLayoutEffect(()=>openFilm(get,set,sim,ground,houses),[get,set,sim,ground]);// eslint-disable-line react-hooks/exhaustive-deps -- `houses` reads a ref
 }

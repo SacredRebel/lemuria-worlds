@@ -3,7 +3,7 @@
 import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
-import {AnimationMixer,Box3,LoopOnce,LoopRepeat,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Group} from 'three';
+import {AnimationMixer,LoopOnce,LoopRepeat,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Group} from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {ProceduralCharacter,type BodyMotion} from '../../avatar-pack/Character';
@@ -11,6 +11,7 @@ import {defaultSelf} from '../../avatar-pack/higher-self';
 import {fetchLook} from '../../avatar-pack/wardrobe';
 import {downloadStockAvatar} from '../../avatar-pack/stock-avatars';
 import {standIn} from './people-link';import {PersonBody,detailAt,type Detail} from '../../avatar-pack/person-body';import type {PersonLook} from '../../avatar-pack/people';import type {KitMove} from '../../avatar-pack/motion-kit';import {mouthFromVoice} from '../../avatar-pack/lip-sync';
+import {posedBox} from '../../avatar-pack/posed-box';
 import {useLiveState} from './LiveProvider';
 import type {Live} from './live';import type {Act,Look,Peer} from './protocol';import {paletteOf} from './look';
 export const FULL=26,SIMPLE=260,NAMES=55,FULL_MOST=4;
@@ -20,7 +21,7 @@ const CLIP:Partial<Record<Act,string>>={sit:'Sit',wave:'Wave',heart:'HeartGreeti
 class Safe extends Component<{children:ReactNode},{bad:boolean}>{state={bad:false};static getDerivedStateFromError(){return{bad:true}}render(){return this.state.bad?null:this.props.children}}
 
 function LookBody({gltf,motion,act}:{gltf:GLTF;motion:BodyMotion;act:{readonly current:Act}}){
- const root=useRef<Group>(null),made=useMemo(()=>{const o=clone(gltf.scene) as Group,b=new Box3().setFromObject(o),s=1.8/b.getSize(new Vector3()).y,c=b.getCenter(new Vector3());o.scale.multiplyScalar(s);o.position.sub(new Vector3(c.x,b.min.y,c.z).multiplyScalar(s));const mixer=new AnimationMixer(o);return{o,mixer,clips:new Map(gltf.animations.map(a=>[a.name,mixer.clipAction(a)]))}},[gltf]);
+ const root=useRef<Group>(null),made=useMemo(()=>{const o=clone(gltf.scene) as Group,b=posedBox(o),s=1.8/b.getSize(new Vector3()).y,c=b.getCenter(new Vector3());o.scale.multiplyScalar(s);o.position.sub(new Vector3(c.x,b.min.y,c.z).multiplyScalar(s));const mixer=new AnimationMixer(o);return{o,mixer,clips:new Map(gltf.animations.map(a=>[a.name,mixer.clipAction(a)]))}},[gltf]);
  const on=useRef<AnimationAction|null>(null);
  useEffect(()=>()=>{made.mixer.stopAllAction();made.mixer.uncacheRoot(made.o);made.o.traverse(n=>{if(n instanceof SkinnedMesh)n.skeleton.dispose()});on.current=null},[made]);
  useFrame((_,dt)=>{const m=motion.current,g=root.current;if(!g)return;g.position.set(m.x,m.y,m.z);g.rotation.y=m.yaw;const name=m.speed>.15?(m.speed>3.1?'Run':'Walk'):CLIP[act.current]??'Idle',next=made.clips.get(name)??made.clips.get('Idle')??null;

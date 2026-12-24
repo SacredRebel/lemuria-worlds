@@ -1,8 +1,9 @@
 import {isWorldInputPaused} from '../plugs/world-input';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AnimationMixer, Bone, Box3, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
+import { AnimationMixer, Bone, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Quaternion, SkinnedMesh, Vector3, type Skeleton, type AnimationAction } from 'three';
 import {expressionOffset} from './stock-preset.mjs';
+import {posedBox} from './posed-box';
 import {bodyStep} from './body-step';
 import {strideSpeed} from './stride';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -46,7 +47,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
   const prepared = useMemo(() => {
     if (!model) return null;
     const object = clone(model.gltf.scene);
-    const box = new Box3().setFromObject(object);
+    const box = posedBox(object);
     const scale = 1.8 / box.getSize(new Vector3()).y;
     const center = box.getCenter(new Vector3());
     object.scale.multiplyScalar(scale);

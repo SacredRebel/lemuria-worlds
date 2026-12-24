@@ -6,7 +6,7 @@
 import {useEffect,useRef,useState,type MutableRefObject} from 'react';
 import {Html} from '@react-three/drei';
 import {useFrame,useThree} from '@react-three/fiber';
-import {AnimationMixer,Box3,Frustum,Group,Matrix4,Sphere,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Object3D,type Skeleton} from 'three';
+import {AnimationMixer,Frustum,Group,Matrix4,Sphere,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Object3D,type Skeleton} from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {Pathfinding} from 'three-pathfinding';
@@ -14,6 +14,7 @@ import {people,personOf,tones,type PersonLook} from '../../../avatar-pack/people
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
 import {mouthAt,speak,type Said} from '../../../avatar-pack/lip-sync';
 import type {KitMove} from '../../../avatar-pack/motion-kit';
+import {posedBox} from '../../../avatar-pack/posed-box';
 import {readBody} from '../../../avatar-pack/wardrobe';
 import {isWorldInputPaused} from '../../../plugs/world-input';
 import {TRADES,lineFor,taskAt,type Task,type Topic,type Trade} from './routines';
@@ -63,8 +64,7 @@ export function steer(dx:number,dz:number,push:{x:number;z:number}){
 
 /** The body at its rest pose, feet at the group's origin, `height` metres tall (as HumanModel prepares the player). */
 function fitted(scene:Object3D,height:number,shadow:boolean){
- const inner=clone(scene);inner.updateMatrixWorld(true);// bones first, or a skinned mesh's box is measured on unposed bones
- const box=new Box3().setFromObject(inner),size=box.getSize(new Vector3()),s=height/size.y,c=box.getCenter(new Vector3());
+ const inner=clone(scene),box=posedBox(inner),size=box.getSize(new Vector3()),s=height/size.y,c=box.getCenter(new Vector3());
  inner.scale.multiplyScalar(s);inner.position.set(-c.x*s,-box.min.y*s,-c.z*s);
  inner.traverse(o=>{if(o instanceof Mesh)o.castShadow=shadow});
  const root=new Group();root.add(inner);root.visible=false;return{root,inner};
