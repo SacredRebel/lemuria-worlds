@@ -85,7 +85,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       assert.equal(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest')), null, 'nothing is started by looking');
       const line = await inMenu(page, (root) => { const c = root.querySelector('#chip'); return {text: c.textContent, shown: c.getClientRects().length > 0}; });
       assert.match(line.text, /Vision picture\./); assert.match(line.text, /Concept worlds and proposals\. Not built, not entitled\./);
-      if (touch) { if (!line.shown) note('the line "Concept worlds and proposals. Not built, not entitled." is not shown at this width'); } else assert.ok(line.shown, 'the line about concepts and proposals is hidden');
+      assert.ok(line.shown, 'the line about concepts and proposals is hidden');
       assert.ok(await sideways(page) <= 1, 'horizontal overflow ' + await sideways(page));
       await shot('new-player');
       await page.setViewportSize({width: 330, height: 740}); await page.waitForTimeout(400);
@@ -99,7 +99,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
         await opens(part); assert.ok((await ui.rows(page)).length > 0, part + ' is empty'); assert.ok(await sideways(page) <= 1, part + ' scrolls sideways');
         if (!touch) { await page.keyboard.press('Escape'); await opens('circle'); continue; }
         const back = await inMenu(page, (root) => [...root.querySelectorAll('[data-back],[data-go="circle"],[data-go="hud"]')].some((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'));
-        if (!back && part === 'map') note('an open part of the menu shows no button that leads back to the start or to the land');
+        assert.ok(back, part + ': no button leads back to the start or to the land');
         await ui.show(page, 'circle');
       }
       // What the map says about the land: a proposal.
@@ -224,7 +224,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
     await step('after a reload the courtyard goes on from there', async () => {
       await page.goto(base + '/', {waitUntil: 'domcontentloaded'}); await opens('circle', 60000);
       const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue');
-      if (!/Sanctuary/.test(first.text)) note('the player was last in the Sanctuary, but the start offers "' + first.text + '"');
+      assert.match(first.text, /Sanctuary/, 'the start leads back to where the player was');
       await page.goto(base + '/portal?depth=world', {waitUntil: 'domcontentloaded'});
       await page.locator('.world-hud-canvas canvas').waitFor({timeout: 120000}); await land(page); await goal(page, /\S/);
       assert.doesNotMatch(await ui.goal(page), /Take your first steps|Try the camera|Interact with the world/);

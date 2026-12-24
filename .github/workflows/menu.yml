@@ -1,8 +1,8 @@
-# The new game menu (?menu=new), page by page, at a computer's and a phone's size. Runs beside ci.yml.
+# The new game menu, page by page, at a computer's and a phone's size. Runs beside ci.yml.
 name: menu
 on:
   push:
-    branches: ['duet/G-game-menu', 'duet/G-land']
+    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over']
 permissions:
   contents: read
 concurrency:

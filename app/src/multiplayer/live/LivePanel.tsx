@@ -1,4 +1,5 @@
 // Everything about playing together, one page of Journey, Neighbours: people, chat, voice, things to do, and the world itself.
+import {goLand} from '../../game/new-menu/side';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Armchair,Hand,HeartHandshake,Mic,MicOff,Music,Phone} from 'lucide-react';
 import type {Live,Tab} from './live';import {useLiveState} from './LiveProvider';import {voiceLine} from './LiveHud';
@@ -54,7 +55,7 @@ function People({live}:{live:Live}){
 function Person({live,p}:{live:Live;p:Peer}){
  const [why,setWhy]=useState(''),[ask,setAsk]=useState<'block'|'report'|'remove'|null>(null),inCall=live.snap.call&&live.snap.call.state!=='ended';
  return<div className="live-person-more"><div className="live-row">
-   {placeRoute(p.place)&&<button type="button" onClick={()=>live.travelTo(p)}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy><button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
+   {placeRoute(p.place)&&<button type="button" onClick={goLand(()=>live.travelTo(p))}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy><button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
    {!p.friend&&<Busy live={live} what="friend" on={async()=>{await live.client.befriend(p.id);live.say('You are friends once you have both added each other.');await live.refresh()}}>Add friend</Busy>}</div>
   {live.voice.links.has(p.id)&&<label>{p.name}’s volume<input type="range" min={0} max={1.5} step={.05} value={live.volumes.get(p.id)??1} onChange={e=>live.volume(p.id,Number(e.target.value))}/></label>}
   <div className="live-row"><button type="button" className="live-text" onClick={()=>setAsk('block')}>Block</button><button type="button" className="live-text" onClick={()=>setAsk('report')}>Report</button>{live.snap.shared?.host&&<button type="button" className="live-text" onClick={()=>setAsk('remove')}>Remove from this world</button>}</div>

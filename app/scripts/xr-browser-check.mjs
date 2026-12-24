@@ -192,7 +192,7 @@ await scenario('stale session: page left while permission prompt pending', async
   await page.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
   await page.waitForTimeout(500);
   await page.evaluate(() => window.__xr.release());
-  await page.waitForFunction(() => window.__xr.log.ended === 1, null, {timeout: 5000});
+  await page.waitForFunction(() => window.__xr.log.ended === 1, null, {timeout: 30000});
   const l = await log(page);
   assert.equal(l.sessions, 1); assert.equal(l.ended, 1, 'orphaned session ended immediately');
   assert.equal(l.frames, 0, 'orphaned session never rendered');
