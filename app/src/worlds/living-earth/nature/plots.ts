@@ -138,6 +138,10 @@ export function patchAt(sites:readonly FarmSite[]|undefined,at:{x:number;z:numbe
  SPOTS[s.id].forEach((p,i)=>{const v=s.id==='field'?Math.hypot(Math.max(0,Math.abs(x-p.x)-9),z-p.z):Math.hypot(x-p.x,z-p.z);if(v<d){d=v;best=i}});
  return d<(s.id==='orchard'?3:s.id==='restore'?3.4:s.id==='field'?1.6:2.6)?PLOTS.indexOf(s.id)*EACH+best:null;
 }
+/** Half the size of a bed, along and across, in metres. */
+const BED:Record<PlotId,readonly[number,number]>={orchard:[2.2,2.2],field:[9.9,1],forest:[2,2],herbs:[1.8,1.8],restore:[0,0]};
+/** Whether a place is on dug ground, where no wild grass stands. */
+export const onBed=(w:Pick<EarthWorld,'farm'>,x:number,z:number)=>(w.farm??[]).some(s=>Math.abs(x-s.x)<s.r+2&&Math.abs(z-s.z)<s.r+2&&SPOTS[s.id].some(o=>{const a=Math.abs(x-s.x-o.x),b=Math.abs(z-s.z-o.z),[p,q]=BED[s.id];return s.id==='field'?a<p&&b<q:Math.hypot(a,b)<p}));
 export const farmSite=(w:Pick<EarthWorld,'farm'>,id:PlotId)=>w.farm?.find(q=>q.id===id);
 
 // ---- Saving and sharing: small whole numbers, checked on the way in. ----

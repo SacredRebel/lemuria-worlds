@@ -13,6 +13,7 @@ import {crowns} from './nature/crowns';
 import {Floor} from './nature/LandFloor';
 import {FLOOR_MOST,FLOOR_REACH} from './nature/floor';
 import {createGovernor} from './nature/budget';
+import {onBed} from './nature/plots';
 import {isTree,PLANTS,SPECIES_OF,TREE_KINDS} from './nature/species';
 
 type RGB=[number,number,number];
@@ -27,7 +28,7 @@ function tint(g:Ground,c:Channels,x:number,z:number,steep:number,detail:boolean)
  // Under the plants: shade and dry twigs below brush, leaf litter below oaks, pale dust between sagebrush.
  const k=countryAt(siteOf(g,c,x,z),x,z);over(BRUSH,Math.min(.9,k.chaparral*(detail?.85:1)+k.scrub*(detail?.4:.6)));over(DUST,k.scrub*.45+k.rock*.3);over(LITTER,(k.oak*.5+k.riparian*.4)*(.6+.4*patch(x,z,14,31)));
  over(EARTH,Math.min(.8,Math.max(0,patch(x,z,46,2)-.62)*1.6)*(1-.8*k.chaparral));over(STONE,Math.min(1,Math.max(0,steep-.72)*2.2));
- if(detail){damp=Math.min(1.6,damp+Math.max(0,1-c.near(x,z)/24)*1.1);let w=0;for(const p of g.pads)w=Math.max(w,padWeight(p,x,z));over(PATH,w*.38);
+ if(detail){damp=Math.min(1.6,damp+Math.max(0,1-c.near(x,z)/24)*1.1);let w=0;for(const p of g.pads)if(!p.green)w=Math.max(w,padWeight(p,x,z));over(PATH,w*.38);
   // Beside the pond the ground is bare wet silt, then a green rim that never dries.
   const s=toShore(g,x,z,16);if(s<16){damp=Math.min(1.6,damp+(1-s/16)*1.2);over(SILT,depthAt(g,x,z)>0?1:Math.max(0,1-s/3.2)*.9)}}
  return[r,q,b,grass,damp,flowerPatch(x,z)*Math.max(0,1-steep*1.6)];
@@ -218,7 +219,7 @@ function Grass({ground,channels,where,count,flowers,air}:{ground:Ground;channels
  useFrame(()=>{
   heads.visible=air.bloom.value>.01;
   const p=where();if((Math.hypot(p.x-at.current.x,p.z-at.current.z)<4&&at.current.n===ground.loaded)||!ground.ready(p.x,p.z))return;at.current={x:p.x,z:p.z,n:ground.loaded};
-  const m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),open=(x:number,z:number)=>!ground.pads.some(o=>padWeight(o,x,z)>.35)&&channels.near(x,z)>=1.6&&toShore(ground,x,z,2)>=1.4;
+  const m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vector3(),c=new Color(),open=(x:number,z:number)=>!ground.pads.some(o=>!o.green&&padWeight(o,x,z)>.35)&&!onBed(ground.world,x,z)&&channels.near(x,z)>=1.6&&toShore(ground,x,z,2)>=1.4;
   const fill=(mesh:InstancedMesh,cell:number,most:number,want:(i:number,j:number,x:number,z:number)=>number,paint:(i:number,j:number,x:number,z:number)=>void)=>{
    const r=Math.sqrt(most*cell*cell/Math.PI)*1.12,a=Math.round(p.x/cell),b=Math.round(p.z/cell),k=Math.ceil(r/cell);let n=0;
    for(let i=a-k;i<=a+k;i++)for(let j=b-k;j<=b+k;j++){if(n>=most)break;const x=(i+hash(i,j,1))*cell,z=(j+hash(i,j,2))*cell,d=Math.hypot(x-p.x,z-p.z);if(d>r)continue;const size=want(i,j,x,z);if(!size||!open(x,z))continue;
