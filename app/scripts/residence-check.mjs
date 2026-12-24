@@ -1,7 +1,7 @@
 // Founders Collection browser acceptance: the built app, the generated residence GLBs, the R3F renderer and
 // the real walking loop in Chromium. Desktop: every one of the ten residences is chosen from the collection,
-// entered through its front door and toured room by room (stairs included) by the in-page guide, then left
-// and the collection returned to. 390 px: the collection, Oak Court's tour, and the touch pad.
+// entered through its front door and toured room by room (stairs included) by the guide, all from the rows of the
+// game menu (Map: Places, Travel, Study), then left and the collection returned to. 390 px: the collection, Oak Court's tour, and the touch pad.
 // Usage (after `npm run assets && npm run build`): node scripts/residence-check.mjs [--part=2/4]
 // All tours together take longer than one CI job may run, so CI walks them in four parts side by side; without --part all of them run.
 import {createServer} from 'node:http';
@@ -9,6 +9,7 @@ import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import * as ui from './menu-kit.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
@@ -69,10 +70,10 @@ async function settle(page, seconds = 15) {
   const view = (await state(page))?.view ?? null;
   return view && {...view, settleMs: Date.now() - t0};
 }
-/** Pixel check of the 3D view: the share of the most common colour (3 bits per channel) and how many colours hold
+/** Pixel check of the 3D view, without the menu's buttons over it: the share of the most common colour (3 bits per channel) and how many colours hold
  * at least 0.5% of it. A view filled by one surface (a roof, a berm, a crown) scores dominant > 0.6 with few colours. */
 async function pixels(page) {
-  const png = await page.getByTestId('residence-canvas').screenshot();
+  const png = await page.getByTestId('residence-canvas').screenshot({style: '.nm-menu{display:none!important}'});
   return page.evaluate(async (b64) => {
     const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
     const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
@@ -82,6 +83,17 @@ async function pixels(page) {
     return {dominant: +(top / n).toFixed(3), colours: used, width: img.width, height: img.height};
   }, png.toString('base64'));
 }
+/** Opens a row of the menu, as soon as the building has handed it over; the menu lies over the house and the house waits. */
+const row = (page, part, tab, id) => page.waitForFunction(([p, t, i]) => { const m = window.__lemuriaMenu; if (!m || m.part === 'none') return false; m.show(p, t, i); return m.chosen === i; }, [part, tab, id], {timeout: 60000, polling: 300});
+/** Opens a row and does what it is for (the button at the bottom line): the menu closes and the guide sets off. */
+async function go(page, tab, id) {
+  await row(page, 'map', tab, id); await page.evaluate(() => window.__lemuriaMenu.root.querySelector('#foot [data-enter]').click()); await ui.walking(page);
+  if (id !== 'back') await page.waitForFunction(() => window.__lemuriaResidence?.guiding, null, {timeout: 3000, polling: 50}).catch(() => {});   // already on the spot, or there sooner than we look
+}
+/** The page about the building: its progress, the idea of the room one stands in, the ways out. */
+const about = async (page) => { await row(page, 'map', 'study', 'about-building'); await page.getByTestId('place-progress').waitFor({timeout: 30000}); };
+/** Sideways, in the page itself too: it scrolls inside the game screen. */
+const sideways = (page) => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.nm-page')].map((e) => e.scrollWidth - e.clientWidth)));
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
 // Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63.
 const MAX_DOMINANT = 0.72, MIN_COLOURS = 8;
@@ -105,18 +117,18 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
   const frames = await fps(page);
   await page.keyboard.down('Shift');
   try {
-    await page.getByRole('button', {name: 'Enter', exact: true}).click();
+    await go(page, 'travel', 'enter');
     steps.push({step: 'front door', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && s.inside && !s.guiding; }, null, 90)});
     // L59-B: the front door's leaf swung open as the traveller came through it (game/PlaceDoors.tsx).
     await page.waitForFunction((n) => (window.__lemuriaDoors?.[n] ?? 0) >= 0.5, house.concept + '-door', {timeout: 5000, polling: 100}).catch(() => {});
     const doors = await page.evaluate(() => window.__lemuriaDoors ?? null), front = doors?.[house.concept + '-door'];
     steps.push({step: 'door leaves', doors});
     if (!(front >= 0.5)) errors.push(`${tag} ${id}: the front door leaf is not open on entry (${JSON.stringify(doors)})`);
-    const rooms = await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts();
+    await row(page, 'map', 'places', 'room-0'); const rooms = (await ui.rows(page)).filter((x) => x.id.startsWith('room-'));
     const uses = roomUses(house); if (!uses.size) errors.push(`${tag} ${id}: the model names no rooms`);
-    for (const [index, label] of rooms.entries()) {
-      const name = label.split('\n')[0].trim(), upper = /Upper level/.test(label);
-      await page.getByRole('group', {name: 'Rooms'}).getByRole('button').nth(index).click();   // by place in the list: a house can have two rooms of one name
+    for (const {id: at, name, text} of rooms) {
+      const upper = /Upper level/.test(text);
+      await go(page, 'places', at);   // by place in the list: a house can have two rooms of one name
       const s = await waitFor(page, ([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], 120);
       // Every room: the view settles with the traveller in frame and in clear sight, then it is captured and
       // checked pixel by pixel (V32: the review found rooms filled by a roof, a berm, a crown or the loft).
@@ -128,14 +140,15 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
       if (px && (px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
       if (shots) await page.screenshot({path: join(out, `${tag}-${kind.shot}-${id}-${slug(name)}.png`)});
       // L59-B: every room shows its design idea, named for that room, and a way out is offered.
+      await about(page);
       const idea = IDEAS.has(uses.get(name)), insight = idea ? await page.getByTestId('room-insight').innerText().catch(() => '') : '';   // no idea is written yet for a workshop, a seed vault and their like
       if (idea && !insight.toLowerCase().includes(name.toLowerCase())) errors.push(`${where}: no design idea shown for this room (${JSON.stringify(insight.slice(0, 80))})`);
       if (s.inside && !(await page.getByTestId('place-way-out').count())) errors.push(`${where}: no way out offered`);
     }
-    await page.getByRole('button', {name: 'Step outside'}).click();
+    await go(page, 'travel', 'exit');
     steps.push({step: 'exit', ...await waitFor(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding && s.level === 0; }, null, 120)});
   } finally { await page.keyboard.up('Shift'); }
-  await page.getByTestId('residence-return').click();
+  await go(page, 'travel', 'back');
   await page.getByTestId(kind.collection).waitFor({timeout: 15000});
   return {id, ms: Date.now() - t0, fps: frames, steps};
 }
@@ -145,7 +158,7 @@ try {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1, hasTouch: tag !== 'desktop'});
     const errors = [], page = await open(context, tag, errors);
     const cards = await page.locator('[data-testid^="residence-card-"]').count();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const overflow = await sideways(page);
     await page.screenshot({path: join(out, `${tag}-residences-collection.png`), fullPage: tag !== 'desktop'});
     results.collection.push({tag, cards, overflow});
     if (cards !== 10) errors.push(`${tag}: ${cards} residence cards, expected 10`);
@@ -156,7 +169,7 @@ try {
         const journey = await page.getByTestId('residence-journey').getByRole('link').allInnerTexts();
         await page.getByTestId('residence-journey').getByRole('link', {name: 'Black Mountain twin'}).click();
         await page.waitForURL('**/worlds/black-mountain', {timeout: 30000});
-        await page.getByTestId('journey-founders').click();
+        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click();   // the proposal's own page is a row of the map
         await page.getByTestId('residence-collection').waitFor({timeout: 30000});
         results.journey = {links: journey, roundTrip: 'collection → Black Mountain twin → collection'};
       } catch (e) {
@@ -177,7 +190,7 @@ try {
     await page.waitForTimeout(500);
     const before = await state(page);
     if (tag === 'desktop') {
-      await page.locator('canvas').first().click({position: {x: 20, y: 20}});
+      await page.getByTestId('residence-canvas').click({position: {x: 20, y: 20}});
       await page.keyboard.down('ArrowUp'); await page.waitForTimeout(2500); await page.keyboard.up('ArrowUp');
       const after = await state(page);
       results.keyboard = {before, after, moved: +(before.z - after.z).toFixed(2)};
@@ -232,7 +245,7 @@ try {
     const errors = [], page = await open(context, tag + ' village', errors);
     await page.goto(base + '/worlds/village', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByTestId('village-collection').waitFor({timeout: 30000});
-    const cards = await page.locator('[data-testid^="village-card-"]').count(), overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const cards = await page.locator('[data-testid^="village-card-"]').count(), overflow = await sideways(page);
     await page.screenshot({path: join(out, `${tag}-territory-l-collection.png`), fullPage: tag !== 'desktop'});
     results.village.collection.push({tag, cards, overflow});
     if (cards !== village.length) errors.push(`${tag}: ${cards} village cards, expected ${village.length}`);
@@ -262,7 +275,7 @@ try {
     const errors = [], page = await open(context, tag + ' sacred', errors);
     await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle', timeout: 60000});
     await page.getByTestId('sacred-collection').waitFor({timeout: 30000});
-    const cards = await page.locator('[data-testid^="sacred-card-"]').count(), overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const cards = await page.locator('[data-testid^="sacred-card-"]').count(), overflow = await sideways(page);
     await page.screenshot({path: join(out, `${tag}-sacred-collection.png`), fullPage: tag !== 'desktop'});
     results.sacred.collection.push({tag, cards, overflow});
     if (cards !== sacred.length) errors.push(`${tag}: ${cards} sacred cards, expected ${sacred.length}`);

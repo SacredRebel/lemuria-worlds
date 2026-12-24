@@ -1,6 +1,6 @@
 // Drawn buildings browser acceptance: the built app, the GLBs compiled from the L59 drawings and the real walking
 // loop. Four buildings on desktop (public hall, home, wellness, studio) and one at 390 px with touch: choose it, go in
-// by the drawn front door, let the guide walk to every room, step outside and return.
+// by the drawn front door, let the guide walk to every room, step outside and return, all from the rows of the game menu.
 // Every building's walk is proved without a browser in tests/drawn-buildings.test.ts.
 // With --estates the same visit is paid to the founding estates (tests/founding-estates.test.ts) and Oak Sanctuary (tests/oak-sanctuary.test.ts).
 // With --resort it is paid to the Lemuria World Resort (tests/resort.test.ts), the two-storey lodge's stairs included.
@@ -11,6 +11,7 @@ import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node
 import {extname, join, normalize, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import * as ui from './menu-kit.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url)), dist = join(app, 'dist'), out = join(app, 'test-results/browser'), port = 4181, base = 'http://localhost:' + port;
 mkdirSync(out, {recursive: true});
@@ -29,6 +30,13 @@ const SET = process.argv.includes('--sacred') ? {page: '/worlds/sacred', card: '
   : estates ? {page: '/worlds/estates', card: 'estate-card-', id: (s) => 'estate-' + s, count: 10, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary', 'mountain-panorama', 'earth-sanctuary']}
   : {page: '/worlds/drawn', card: 'drawn-card-', id: (s) => 'drawn-' + s, count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
 const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
+/** Opens a row of the menu's Map, as soon as the building has handed it over. */
+const row = (page, tab, id) => until(page, ([t, i]) => { const m = window.__lemuriaMenu; if (!m || m.part === 'none') return false; m.show('map', t, i); return m.chosen === i; }, [tab, id], 60);
+/** Opens a row and does what it is for (the button at the bottom line): the menu closes and the guide sets off. */
+async function go(page, tab, id) {
+  await row(page, tab, id); await page.evaluate(() => window.__lemuriaMenu.root.querySelector('#foot [data-enter]').click()); await ui.walking(page);
+  if (id !== 'back') await page.waitForFunction(() => window.__lemuriaResidence?.guiding, null, {timeout: 3000, polling: 50}).catch(() => {});   // already on the spot, or there sooner than we look
+}
 
 async function visit(short, w, h, tag) {
   const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: tag !== 'desktop'}), page = await context.newPage(), where = tag + ' ' + short, t0 = Date.now(), rooms = [];
@@ -37,7 +45,7 @@ async function visit(short, w, h, tag) {
   try {
     await page.goto(base + SET.page, {waitUntil: 'domcontentloaded'});
     await page.getByTestId(SET.card + short).waitFor({timeout: 30000});
-    const cards = await page.locator(`[data-testid^="${SET.card}"]`).count(), over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const cards = await page.locator(`[data-testid^="${SET.card}"]`).count(), over = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.nm-page')].map((e) => e.scrollWidth - e.clientWidth)));
     if (cards !== SET.count) errors.push(where + ': ' + cards + ' cards, expected ' + SET.count);
     if (over > 0) errors.push(where + ': the page scrolls sideways by ' + over + ' px');
     if (short === SET.first) await page.screenshot({path: join(out, tag + `-${SET.name}-collection.png`)});
@@ -46,19 +54,19 @@ async function visit(short, w, h, tag) {
     const shot = async (n) => { await until(page, () => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.visible && v.inFrame; }, null, 45).catch(() => errors.push(`${where} ${n}: the traveller is not in clear view`)); await page.screenshot({path: join(out, `${tag}-drawn-${short}-${n}.png`)}); };
     await shot('approach');
     await page.keyboard.down('Shift');
-    await page.getByRole('button', {name: 'Enter', exact: true}).click();
+    await go(page, 'travel', 'enter');
     await until(page, () => { const s = window.__lemuriaResidence; return s?.inside && !s.guiding; }, null, 60);
-    const names = (await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts()).map((t) => t.split('\n')[0].trim());
+    await row(page, 'places', 'room-0'); const names = (await ui.rows(page)).filter((x) => x.id.startsWith('room-')).map((x) => x.name);
     for (const [i, name] of names.entries()) {
-      await page.getByRole('group', {name: 'Rooms'}).getByRole('button').nth(i).click();
+      await go(page, 'places', 'room-' + i);
       await until(page, (n) => { const s = window.__lemuriaResidence; return s?.room === n && !s.guiding; }, name, 60).then(() => rooms.push(name), () => errors.push(`${where}: did not reach ${name}`));
       await shot(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''));
     }
-    const line = await page.getByTestId('place-progress').innerText();
-    await page.getByRole('button', {name: 'Step outside'}).click();
+    await row(page, 'study', 'about-building'); const line = await page.getByTestId('place-progress').innerText();
+    await go(page, 'travel', 'exit');
     await until(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding; }, null, 60);
     await page.keyboard.up('Shift');
-    await page.getByTestId('residence-return').click();
+    await go(page, 'travel', 'back');
     await page.getByTestId(SET.card + short).waitFor({timeout: 15000});
     tours.push({where, rooms, of: names.length, progress: line, ms: Date.now() - t0});
   } catch (e) { errors.push(where + ': ' + String(e.message).split('\n')[0]); }

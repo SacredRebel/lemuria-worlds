@@ -1,4 +1,5 @@
-// Skysea browser check: plays the whole game from Start to the ending, then checks phones and the save.
+// Skysea browser check: plays the whole game from the first step to the ending, then checks phones and the save.
+// The single file has no menu and no buttons: it starts at once and is played with its keys, or with the touch stick.
 // The player only turns, walks, rides and presses keys; it is never moved to a place, so every find is truly reachable.
 // Usage: npm run build:skysea && npm run check:skysea   (screenshots: test-results/skysea)
 import assert from 'node:assert/strict';
@@ -10,11 +11,12 @@ const app=fileURLToPath(new URL('..',import.meta.url)),out=app+'test-results/sky
 const page0=pathToFileURL(app+'dist-skysea/skysea.html').href;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const errors=[];
-const open=async(o,manual=true)=>{const c=await browser.newContext({deviceScaleFactor:1,...o}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))});await p.goto(page0+(manual?'?manual':''));await p.waitForFunction(()=>document.getElementById('skysea').skysea,null,{timeout:45000});return p};
+/** The game begins by itself. */
+const started=p=>p.waitForFunction(()=>document.getElementById('skysea').skysea?.S.mode==='foot',null,{timeout:45000,polling:100});
+const open=async(o,manual=true)=>{const c=await browser.newContext({deviceScaleFactor:1,...o}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))});await p.goto(page0+(manual?'?manual':''));await started(p);return p};
 
 const playthrough=async()=>{
  const p=await open({viewport:{width:1280,height:800}});
- await p.getByRole('button',{name:'Start',exact:true}).click();
  const log=await p.evaluate(async()=>{
   const g=document.getElementById('skysea').skysea,{S,me,stag,world,save}=g,log=[],DT=1/30;
   const PL={spire:[0,-150],gate:[132,172]};
@@ -28,7 +30,7 @@ const playthrough=async()=>{
    while(!ok()&&t<most){turn(x,z);if(side>0){S.yaw+=way*1.3;side-=DT}await tick();t+=DT;if(Math.round(t/DT)%20===0){if(side<=0&&Math.hypot(me.x-lx,me.z-lz)<.5){side=.9;way=-way}lx=me.x;lz=me.z}}
    key('keyup','KeyW');key('keyup','ShiftLeft');await tick(12);if(!ok())throw Error(`${step}: could not reach ${x.toFixed(1)},${z.toFixed(1)}: at ${me.x.toFixed(1)},${me.y.toFixed(1)},${me.z.toFixed(1)} ${S.mode}`);return t};
   const use=async()=>{tap('KeyE');await tick(2)};
-  const find=async id=>{const n=save.found.length;await use();if(save.found.length!==n+1||save.found.at(-1)!==id)throw Error(`${id}: me ${me.x.toFixed(1)},${me.y.toFixed(1)},${me.z.toFixed(1)} mark ${JSON.stringify(mark(id))} stag ${stag.pos.x.toFixed(1)},${stag.pos.z.toFixed(1)} ${S.mode} path ${JSON.stringify(world.shellPath.map(p=>p.map(Math.round)))}; found ${save.found.join()} with button "${document.querySelector('.sky-use').textContent}"`);log.push(`${id} at ${Math.round(S.time)} s`)};
+  const find=async id=>{const n=save.found.length;await use();if(save.found.length!==n+1||save.found.at(-1)!==id)throw Error(`${id}: me ${me.x.toFixed(1)},${me.y.toFixed(1)},${me.z.toFixed(1)} mark ${JSON.stringify(mark(id))} stag ${stag.pos.x.toFixed(1)},${stag.pos.z.toFixed(1)} ${S.mode} path ${JSON.stringify(world.shellPath.map(p=>p.map(Math.round)))}; found ${save.found.join()} with "${g.desk.offer()}" on offer`);log.push(`${id} at ${Math.round(S.time)} s`)};
   const ride=async()=>{if(S.mode==='ride')return;tap('KeyQ');let t=0;while(Math.hypot(stag.pos.x-me.x,stag.pos.z-me.z)>3&&t++<600)await tick();if(Math.hypot(stag.pos.x-me.x,stag.pos.z-me.z)>3)await go(stag.pos.x,stag.pos.z,2.6,{run:false,most:25});turn(stag.pos.x,stag.pos.z);for(let i=0;i<3&&S.mode!=='ride';i++)await use();if(S.mode!=='ride')throw Error('the stag did not come: '+Math.hypot(stag.pos.x-me.x,stag.pos.z-me.z).toFixed(1))};
   const off=async()=>{await tick(60);for(let i=0;i<2&&S.mode==='ride';i++)await use();if(S.mode!=='foot')throw Error('still riding')};
   const mark=id=>world.marks.find(m=>m.id===id);
@@ -56,22 +58,25 @@ const playthrough=async()=>{
   return log;
  });
  for(const l of log)console.log('  '+l);
- assert.equal(await p.locator('.sky-count').getAttribute('aria-label'),'12 of 12 found');
- await p.reload();await p.waitForFunction(()=>document.getElementById('skysea').skysea);assert.equal(await p.evaluate(()=>document.getElementById('skysea').skysea.save.found.length),12);await p.getByRole('button',{name:'Ride on'}).click();
- await p.keyboard.press('p');await p.getByRole('dialog').waitFor();assert.equal(await p.locator('.sky-menu ol li').count(),12);await p.screenshot({path:out+'menu-desktop.png'});await p.keyboard.press('Escape');assert.equal(await p.locator('.sky-menu').count(),0);
- console.log('  saved, reloaded, menu opens and closes');await p.context().close();
+ const kept=()=>p.evaluate(()=>{const g=document.getElementById('skysea').skysea;return{found:g.save.found.length,listed:g.desk.finds().filter(f=>f.got).length,ended:g.save.ended}}),all={found:12,listed:12,ended:true};assert.deepEqual(await kept(),all);
+ await p.reload();await started(p);assert.deepEqual(await kept(),all,'after a reload');await p.screenshot({path:out+'found-desktop.png'});
+ console.log('  saved and reloaded: 12 of 12, and the game goes on by itself');await p.context().close();
 };
 
 /** Real clock and real fingers, at phone size. */
 const phone=async(tag,viewport)=>{
  const p=await open({viewport,hasTouch:true,isMobile:true},false),state=()=>p.evaluate(()=>{const g=document.getElementById('skysea').skysea;return{x:g.me.x,z:g.me.z,yaw:g.S.yaw,mode:g.S.mode,frames:g.renderer.info.render.frame,tris:g.renderer.info.render.triangles,calls:g.renderer.info.render.calls}});
- await p.screenshot({path:`${out}${tag}-title.png`});const fits=async w=>{const bad=await p.evaluate(()=>[...document.querySelectorAll('#skysea button,#skysea h1,#skysea p,#skysea input')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.visibility!=='hidden'&&(r.left<-1||r.right>innerWidth+1||(!e.closest('.sky-menu')&&(r.top<-1||r.bottom>innerHeight+1)))}).map(e=>e.className+e.textContent.slice(0,20)));assert.deepEqual(bad,[],tag+' '+w+' off screen')};
- await fits('title');await p.getByRole('button',{name:'Start',exact:true}).tap();await p.waitForTimeout(500);const a=await state(),cdp=await p.context().newCDPSession(p),{width:w,height:h}=viewport,x=w*.2,y=h*.6;
+ const fits=async w=>{const bad=await p.evaluate(()=>[...document.querySelectorAll('#skysea button,#skysea h1,#skysea p,#skysea input')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.visibility!=='hidden'&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)}).map(e=>e.className+e.textContent.slice(0,20)));assert.deepEqual(bad,[],tag+' '+w+' off screen')};
+ await p.waitForTimeout(500);await fits('start');const a=await state(),cdp=await p.context().newCDPSession(p),{width:w,height:h}=viewport,x=w*.2,y=h*.6;
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-50,id:1}]});await p.waitForTimeout(3500);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-50,id:1},{x:w*.6,y:h*.4,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-50,id:1},{x:w*.8,y:h*.4,id:2}]});await p.waitForTimeout(400);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  const b=await state();assert.ok(Math.hypot(b.x-a.x,b.z-a.z)>.5,`${tag} did not walk`);assert.ok(Math.abs(b.yaw-a.yaw)>.1,`${tag} did not turn`);await fits('walking');await p.screenshot({path:`${out}${tag}-walk.png`});
- await p.locator('[data-do=menu]').tap();await p.getByRole('dialog').waitFor();await fits('menu');await p.screenshot({path:`${out}${tag}-menu.png`});await p.getByRole('button',{name:'Go on'}).tap();assert.equal(await p.locator('.sky-menu').count(),0);
- console.log(`  ${tag}: walk, look, menu; ${b.calls} draw calls, ${b.tris} triangles`);await p.context().close();
+ // The other things a hand does have no buttons here: in the app they are the menu's, and every one of them ends in act().
+ const until=(f)=>p.waitForFunction(f,null,{timeout:20000,polling:30});await p.evaluate(()=>{window.sky=document.getElementById('skysea').skysea});
+ await until(()=>sky.me.grounded);await p.evaluate(()=>sky.act('jump'));await until(()=>!sky.me.grounded);await until(()=>sky.me.grounded);
+ const did=await p.evaluate(()=>{const{S,me,stag,input}=sky,twice=(name,now)=>{const a=now();sky.act(name);const b=now();sky.act(name);return[a,b,now()]},rest=twice('rest',()=>S.rest),run=twice('run',()=>input.run),view=twice('view',()=>S.first);sky.act('call');return{rest,run,view,called:S.calling>0||Math.hypot(stag.pos.x-me.x,stag.pos.z-me.z)<4}});
+ assert.deepEqual(did,{rest:[false,true,false],run:[false,true,false],view:[false,true,false],called:true},tag);
+ console.log(`  ${tag}: walk, look, leap, rest, run, view, call; ${b.calls} draw calls, ${b.tris} triangles`);await p.context().close();
 };
 const jobs={play:playthrough,portrait:()=>phone('phone-390',{width:390,height:844}),landscape:()=>phone('phone-landscape',{width:844,height:390})},want=process.argv.slice(2);
 let failed=0;for(const [k,f] of Object.entries(jobs))if(!want.length||want.includes(k)){const t=Date.now();try{await f();console.log(`PASS ${k} (${((Date.now()-t)/1000).toFixed(0)} s)`)}catch(e){failed++;console.log(`FAIL ${k}: ${e.message}`)}}

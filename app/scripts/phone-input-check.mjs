@@ -5,6 +5,7 @@ import {resolve,join,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import * as ui from './menu-kit.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url)),dist=resolve(root,'dist-phone'),out=join(root,'test-results/browser');
 mkdirSync(out,{recursive:true});
 const base='http://localhost:4181',host='https://playground.example';
@@ -18,31 +19,33 @@ try{
 const stock=JSON.parse(readFileSync(join(root,'src/avatar-pack/data/stock-human-avatars.v1.json'),'utf8')).assets;
 const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body+' stock body is registered');return asset.name.replace(/\.glb$/i,'-pilot.glb')};
  for(const [width,height,tag,body] of [[1366,900,'desktop','aarav'],[390,844,'mobile-390','ananya']]){
-  const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // The step buttons stand there for fingers only; a computer walks with its keys.
+  const phone=width<500,device={viewport:{width,height},...(phone?{hasTouch:true,isMobile:true,deviceScaleFactor:1}:{})},page=await browser.newPage(device);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const card={v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
   const fragment=Buffer.from(JSON.stringify(card)).toString('base64url');
-  const html=target=>'<html><body style="margin:0"><iframe title="Worlds" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe><script>window.acks=[];addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&e.origin==="'+base+'")acks.push(e.data)})</script></body></html>';
+  const html=target=>'<html><head><meta name="viewport" content="width=device-width"></head><body style="margin:0"><iframe title="Worlds" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe><script>window.acks=[];addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&e.origin==="'+base+'")acks.push(e.data)})</script></body></html>';
   const embedded=async(page,address)=>{await page.route(host+'/**',r=>r.fulfill({contentType:'text/html',body:html(address)}));await page.goto(host);const f=await (await page.getByTitle('Worlds').elementHandle()).contentFrame();assert.ok(f);return f};
-  // Play in Playground: the character is chosen, so it lands on the land itself, with no form page and no start card.
-  {const own=await browser.newPage({viewport:{width,height}}),played=await embedded(own,base+'/portal#character='+fragment);own.on('pageerror',e=>errors.push(e.message));await played.waitForURL(u=>u.pathname==='/worlds/living-earth'&&!u.hash,{timeout:60000});
-   await played.waitForFunction(()=>window.__livingEarth?.arrived,null,{timeout:210000});assert.equal(await played.getByRole('button',{name:'Start Game',exact:true}).count(),0);await own.close()}
-  // The start page is still there for another place or a simple character.
+  // Play in Playground: the character is chosen, so it lands on the land itself, with no form page and no card.
+  {const own=await browser.newPage(device),played=await embedded(own,base+'/portal#character='+fragment);own.on('pageerror',e=>errors.push(e.message));await played.waitForURL(u=>u.pathname==='/worlds/living-earth'&&!u.hash,{timeout:60000});
+   await played.waitForFunction(()=>window.__livingEarth?.arrived&&document.querySelector('main.earth[data-playing]'),null,{timeout:210000});assert.equal(await played.locator('.earth-start').count(),0);await own.close()}
+  // The Sanctuary's courtyard opens at once too, with the same character and the menu closed.
   const frame=await embedded(page,base+'/portal?depth=portal#character='+fragment);
-  await frame.getByText('Having trouble? Use a simple character').click();await frame.getByRole('textbox',{name:'Starter character name'}).fill('Synthetic explorer');
-  await frame.getByText('Choose another place').click();await frame.getByRole('radio',{name:/Central Lemurian Sanctuary/}).check();// the default is Living Earth
-  await frame.getByRole('button',{name:'Start Game',exact:true}).click();
+  await ui.ready(frame);await ui.walking(frame);
   const canvas=frame.locator('.world-hud-canvas canvas');
   await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilotOf(body),{timeout:210000});
+  /** One step north, the way this device walks: a tap on the button, or a quick press of W. */
+  const pad=frame.locator('button[aria-label="HUD: Move north"]'),north=()=>phone?pad.click():frame.evaluate(()=>{for(const t of['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(t,{key:'w',code:'KeyW',bubbles:true}))});
+  assert.equal(await pad.isVisible(),phone,'the step buttons are for touch');
   const coords=()=>canvas.evaluate(c=>[Number(c.dataset.renderedX),Number(c.dataset.renderedZ)]);
   const send=async(seq,paused,session='visit-1')=>page.evaluate(({seq,paused,session,base})=>document.querySelector('iframe').contentWindow.postMessage({protocol:'playground.world-input.v1',kind:'set',session,seq,paused},base),{seq,paused,session,base});
   const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout:10000});
   await send(1,false);await ack(1,false);
-  await frame.getByRole('button',{name:'HUD: Move north'}).click();
+  await north();
   await frame.waitForFunction(()=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ))>.1);
   await send(2,true);await ack(2,true);
   const stopped=await coords();assert.ok(stopped.every(Number.isFinite));
   await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='paused');
-  assert.equal(await frame.getByRole('button',{name:'HUD: Move north'}).isDisabled(),true);
+  assert.equal(await pad.isDisabled(),true);
   await frame.evaluate(()=>{document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'w',bubbles:true}));document.querySelector('button[aria-label="HUD: Move north"]').click()});
   await send(1,false);
   // Forged message from the child itself, not the approved parent.
@@ -54,8 +57,10 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   await frame.evaluate(()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'w',repeat:true,bubbles:true})));
   await page.waitForTimeout(400);const resumed=await coords();
   assert.ok(Math.hypot(resumed[0]-stopped[0],resumed[1]-stopped[1])<.06,'held key resumed without fresh input');
-  await frame.getByRole('button',{name:'HUD: Move north'}).click();
+  await north();
   await frame.waitForFunction(z=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ)-z)>.1,resumed[1],{timeout:15000});
+  // The game's own menu pauses walking as well, and the parent's word does not wake it.
+  await ui.show(frame,'map');await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='paused');await send(4,false);await ack(4,false);assert.equal(await frame.evaluate(()=>document.querySelector('[data-world-input]').dataset.worldInput),'paused');await ui.walk(frame);await frame.waitForFunction(()=>document.querySelector('[data-world-input]')?.dataset.worldInput==='ready');
   await page.screenshot({path:join(out,tag+'-phone-input-resumed.png')});
   assert.deepEqual(errors,[]);await page.close();
  }

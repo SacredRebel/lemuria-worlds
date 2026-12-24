@@ -45,7 +45,10 @@ async function open(detail){
  await ctx.addInitScript(()=>{const G=WebGL2RenderingContext.prototype;let size='';window.__draws={};const v=G.viewport;G.viewport=function(x,y,w,h){size=w+'x'+h;return v.apply(this,arguments)};
   for(const[k,at,inst]of[['drawElements',1,0],['drawArrays',2,0],['drawElementsInstanced',1,4],['drawArraysInstanced',2,3]]){const was=G[k];G[k]=function(...a){const d=window.__draws[size]??=[0,0];d[0]++;if(a[0]===4)d[1]+=a[at]/3*(inst?a[inst]:1);return was.apply(this,a)}}});
  const p=await ctx.newPage(),bad=[],t0=Date.now();p.on('pageerror',e=>bad.push('page: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(m.text().slice(0,300))});
- const start=async()=>{await p.goto(base+'/worlds/living-earth?film=1'+(detail==='cinematic'?'&profile=cinematic':'')+(arg('off')?'&off='+arg('off'):''));await p.getByRole('button',{name:/^(Start|Continue) Game$/}).click({timeout:90000});await p.waitForFunction(()=>window.__livingEarthFilm,null,{timeout:90000})};
+ const start=async()=>{await p.goto(base+'/worlds/living-earth?film=1'+(detail==='cinematic'?'&profile=cinematic':'')+(arg('off')?'&off='+arg('off'):''));
+  // The game begins at once. A build from before that has a start card with one button: it is pressed there, so old builds can still be compared.
+  const card=await p.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>/^(Start|Continue) Game$/.test(b.textContent.trim()))?'card':document.querySelector('.earth[data-playing]')&&'playing',null,{timeout:90000}).then(h=>h.jsonValue());
+  if(card==='card')await p.getByRole('button',{name:/^(Start|Continue) Game$/}).click({timeout:90000});await p.waitForFunction(()=>window.__livingEarthFilm,null,{timeout:90000})};
  await start();await p.evaluate(()=>window.__livingEarthFilm.step(.35,6));
  // The first visit makes the save; the second one opens it with the detail asked for.
  await p.waitForFunction(k=>localStorage.getItem(k),KEY,{timeout:20000}).catch(()=>{});await start();
@@ -53,7 +56,7 @@ async function open(detail){
 }
 await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
  const{ctx,p,bad,load}=await open(detail);
- await p.addStyleTag({content:'.earth-view~*,.earth-hud{visibility:hidden}'});
+ await p.addStyleTag({content:'.earth-view~*,.earth-hud{visibility:hidden}.nm-menu{display:none}'});
  if(arg('flight')){// 1.6 km over the land in 240 frames at a small size, so what is timed is mostly arriving land, not drawn pixels.
   const row=await p.evaluate(async()=>{const f=window.__livingEarthFilm,k=(x,z,lx,lz)=>({eye:{x,y:f.height(x,z)+14,z},look:{x:lx,y:f.height(lx,lz)+4,z:lz},fov:55,hour:10});
    f.place(-700,900,0);await f.settle(100);if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'flight',keys:[{at:0,...k(-700,900,-500,750)},{at:12,...k(600,-60,800,-210)}]})))throw Error('The flight was refused');
