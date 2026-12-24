@@ -1,1 +1,1 @@
-["both:rich:interior,architecture","both:rich:terrain,character","both:rich:estate,vista,water","both:rich:night,dusk","both:light:terrain,architecture,estate,interior,character","off:interior:order+first first land houses"]
+["off:terrain:land soft ao+haze+bloom+smaa+finish plants","off:terrain:woods houses grass near+mid+far","off:estate:land walls soft ao+haze+bloom+smaa+finish","off:estate:houses plants+woods+grass near+mid+far clouds"]
