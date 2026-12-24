@@ -8,6 +8,7 @@ import type {Ground} from '../terrain';
 import type {Sim} from '../Play';
 import type {Sun} from '../render/Daylight';
 import type {Profile} from '../render/profiles';
+import {off} from '../render/parts';
 
 const Finish=lazy(()=>import('../render/Finish'));
 
@@ -27,6 +28,6 @@ export function Look({sim,ground,profile,sun}:{sim:MutableRefObject<Sim>;ground:
  return<>
   {/* With real sun shadows and occlusion the disc only has to settle the feet. */}
   <Blob sim={sim} ground={ground} strength={profile.physical?.45:.6}/>
-  {profile.physical&&<Suspense fallback={null}><Finish sun={sun} profile={profile}/></Suspense>}
+  {profile.physical&&!off('finish')&&<Suspense fallback={null}><Finish sun={sun} profile={profile}/></Suspense>}
  </>;
 }
