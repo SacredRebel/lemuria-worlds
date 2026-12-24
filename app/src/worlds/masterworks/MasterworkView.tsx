@@ -5,6 +5,7 @@ import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
+import {turn, useMouseLook} from '../../game/mouse-look';
 import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
 import {Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject} from 'react';
 import {Canvas, useFrame, useThree} from '@react-three/fiber';
@@ -164,7 +165,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHu
     <mesh ref={ray} visible={false}><boxGeometry args={[.006, .006, 1.2]}/><meshBasicMaterial color="#ffd98a"/></mesh><ComfortVignette strength={dim}/></>;
 }
 
-const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
+const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', Comma: 'tl', Period: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
 
 function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: RefObject<HTMLDivElement>}) {
   const [k, setK] = useState<[number, number]>([0, 0]), id = useRef<number | null>(null);
@@ -187,12 +188,15 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>({room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null});
   const [quiet, setQuiet] = useState(() => { try { return localStorage.getItem(QUIET) === '1'; } catch { return false; } }), [breath, setBreath] = useState<BreathRun | null>(null), [calm] = useState(calmNow);
   const pixels = useScreenPixels();
-  const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), drag = useRef<{id: number; x: number; y: number} | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: '', sit: false, speed: 0, guide: null});
+  const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: '', sit: false, speed: 0, guide: null});
   const begin = useCallback((info: Interaction, grid: WalkGrid) => { const [x, y, z] = info.spawn; Object.assign(walker.current, {p: [x, grid.floor(x, z, y + .5), z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null, guide: null, sit: false}); }, []);
   const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group, plants: Clump[]) => {
     begin(info, grid); const was = stoodAt(space.slug), y = was && grid.stand(was.p[0], was.p[2], was.p[1]); if (was && y !== null) Object.assign(walker.current, {p: [was.p[0], y, was.p[2]], yaw: was.yaw});
     setLoaded({info, grid, scene, plants});
   }, [begin, space.slug]);
+  useMouseLook(stage, (dx, dy) => { if (xr || resting) return false; if (dx || dy) { Object.assign(walker.current, {tour: null, guide: null}); turn(walker.current, dx, dy); } return true; });
+  // A key held while a menu opens is let go there: nobody walks on by themselves afterwards.
+  useEffect(() => { if (resting) walker.current.keys.clear(); }, [resting]);
   const stop = useCallback(() => { sound.current?.close(); sound.current = null; setSoundOn(false); }, []);
   useEffect(() => () => { sound.current?.close(); sound.current = null; delete window.__lemuriaMasterwork; }, []);
   useEffect(() => { const w = walker.current, clear = () => w.keys.clear(); window.addEventListener('blur', clear); return () => window.removeEventListener('blur', clear); }, []);
@@ -270,14 +274,12 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
       'map/study': [...(about ? [{id: 'about-space', icon: 'book', name: 'About ' + space.name, line: 'Idea, numbers, drawings', slot: about}] : []), {id: 'explore', icon: 'leaf', name: 'Explore, breathe, reflect', line: 'All of it optional', slot: activities}, {id: 'tools', icon: 'study', name: 'Sun, sound and headset', line: space.name, slot: tools}]},
     options: {'settings/graphics': {rows: [{type: 'range', icon: 'sun', name: 'Hour of the day', line: 'From 5 in the morning to 7 in the evening', value: Math.round((hour - 5) / 14 * 100), set: ((v: number) => setHour(5 + Math.round(v / 100 * 56) / 4)) as never}, {type: 'pick', icon: 'leaf', name: 'Season', value: season, options: (Object.keys(SEASONS) as Season[]).map((id) => ({id, name: SEASONS[id].label})), set: ((v: Season) => setSeason(v)) as never}]},
       'settings/sound': {rows: [{type: 'pick', icon: 'sound', name: 'Sound of the room', value: soundOn ? 'on' : 'off', options: [{id: 'off', name: 'Off'}, {id: 'on', name: 'On'}], set: (() => toggleSound()) as never}]},
-      'settings/controls': {hint: 'These keys belong to the Masterworks.', rows: ([['W A S D', 'Walk'], ['Arrows', 'Turn'], ['Shift', 'Go faster'], ['Mouse', 'Drag to look']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
+      'settings/controls': {hint: 'These keys belong to the Masterworks.', rows: ([['W A S D', 'Walk'], ['Arrows', 'Turn'], ['Shift', 'Go faster'], ['Mouse', 'Look: drag, or click once and move. Esc frees the mouse']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
   useEffect(() => { if (loaded && !resting) stage.current?.focus({preventScroll: true}); }, [loaded, resting]);
   const view = <>
     <div ref={stage} tabIndex={0} role="application" aria-label={space.name + ', 3D walk. W A S D to walk, arrow keys to turn, Shift to go faster, drag to look.'} data-testid="masterwork-stage" className="whole-view touch-none overflow-hidden bg-[#10211e] outline-none"
       onKeyDown={(e) => { const k = KEY[e.code]; if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); walker.current.keys.add(k); } }} onKeyUp={(e) => { const k = KEY[e.code]; if (k) walker.current.keys.delete(k); }} onBlur={() => walker.current.keys.clear()}
-      onPointerDown={(e) => { stage.current?.focus({preventScroll: true}); if (xr || drag.current || (e.target as Element).closest('button')) return; drag.current = {id: e.pointerId, x: e.clientX, y: e.clientY}; e.currentTarget.setPointerCapture(e.pointerId); }}
-      onPointerMove={(e) => { const d = drag.current, w = walker.current; if (!d || d.id !== e.pointerId) return; w.tour = null; w.yaw += (e.clientX - d.x) * .0042; w.pitch = Math.max(-1.35, Math.min(1.45, w.pitch + (e.clientY - d.y) * .0042)); d.x = e.clientX; d.y = e.clientY; }}
-      onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+      onPointerDown={() => stage.current?.focus({preventScroll: true})}>
       <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={xr ? [1, 1.5] : pixels.dpr} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>{!xr && pixels.steady}
         <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20} walker={walker}/>
         <Suspense fallback={null}><Building slug={space.slug} surfaces={space.placed === false} onReady={ready}/></Suspense>

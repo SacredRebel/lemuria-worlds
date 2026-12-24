@@ -6,7 +6,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link, Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {Intro,Nearby} from '../Collection';
-import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
+import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus, type Eyes} from './ResidenceExplorer';
 import type {ResidenceInteraction, ResidenceRoom} from './residence-walk';
 import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
 import {usePlaceDiscovery} from '../../game/usePlaceDiscovery';
@@ -131,7 +131,8 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   // The house fills the screen; its rooms, its notes and the way back are rows of the menu.
   const navigate = useNavigate(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => navigate('/sanctuary?resume=village');
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
-  useWorldSide({name: r.name,
+  const [eyes, setEyes] = useState<Eyes>('own');
+  useWorldSide({name: r.name, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),
     hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
       act: status.inside && !place.next && out ? {icon: 'out', name: 'Nearest way out', run: () => send('room', doorwayGoal(out))} : place.next && !status.guiding ? {icon: 'foot', name: (status.inside ? 'Next room: ' : 'Go in: ') + place.next.name, run: () => send('room', place.next!)} : null,
       extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : []}),
@@ -144,9 +145,9 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         {id: 'back', icon: 'map', name: cfg.returnLabel, line: cfg.label, text: 'Leaves this building and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}],
       'map/study': [{id: 'about-building', icon: 'study', name: 'About ' + r.name, line: 'Rooms, ways in and out, materials', slot: about}],
       'journey/found': [{id: 'rooms-found', icon: 'home', name: r.name, line: place.summary.found + ' of ' + place.summary.total + ' rooms found', text: place.line, tale: {finds: rooms.map((room) => ({name: room.name, got: place.seen(room)}))}}]},
-    options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk'], ['Shift', 'Run']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
+    options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk where you look'], ['Shift', 'Run'], ['Mouse', 'Look: drag, or click once and move. Esc frees the mouse'], ['C', 'Your own eyes, or from above'], [', .', 'Turn without a mouse']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
   useEffect(() => { document.querySelector('.nm-page')?.scrollTo(0, 0); }, []);
-  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
+  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} eyes={eyes} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
 }
 
 export default function FoundersCollection() {
