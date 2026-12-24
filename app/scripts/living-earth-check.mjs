@@ -54,7 +54,7 @@ const playing=(p,ms=45000)=>until(p,()=>Boolean(window.__lemuriaMenu&&document.q
 const skip=async p=>{const b=p.getByTestId('tale-intro');if(!await b.count())return false;await p.getByRole('button',{name:'Skip the prologue'}).click();await b.waitFor({state:'detached'});return true};
 async function open(context,errors,tag){
  await context.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));const p=await context.newPage();p.setDefaultTimeout(30000*slow);
- p.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,240))});return p;
+ p.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));p.on('console',m=>{const from=m.location()?.url??'';/* a busy server somewhere else is not a fault of the game, which goes on without it */if(/^https?:/.test(from)&&!from.startsWith(base)&&/status of (429|5\d\d)/.test(m.text()))return console.log('note: '+m.text().slice(0,90)+' from '+from.slice(0,160));if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,240)+' '+from.slice(0,160))});return p;
 }
 /** This check plays the Genesis missions, so it puts the story's prologue away and follows them; scripts/tale-check.mjs plays the story. */
 const genesis=async p=>{if(!await skip(p))return;const m=(await ui.open(p,'journey','done','genesis')).locator('[data-mission=three-doors]');await m.locator('summary').click();await m.getByRole('button',{name:'Follow this mission'}).click();await land(p);await until(p,()=>/Three open doors/.test(window.__lemuriaMenu.root.querySelector('.goal').textContent))};
