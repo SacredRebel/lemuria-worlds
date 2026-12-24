@@ -58,6 +58,16 @@ jobs:
           git clone -q --depth 1 --branch duet/release https://github.com/SacredRebel/black-mountain-spatial.git /tmp/spatial || git clone -q --depth 1 https://github.com/SacredRebel/black-mountain-spatial.git /tmp/spatial
           git -C /tmp/spatial log -1 --format='MAP %h %s'
           npm install --no-save --package-lock=false --prefix /tmp/twin-three three@0.170.0
+      - if: contains(matrix.run, 'account-save') || contains(matrix.run, 'phone-input')
+        run: python3 -m pip install --break-system-packages --disable-pip-version-check numpy==2.2.6
+      - if: contains(matrix.run, 'account-save')
+        working-directory: app
+        env: {VITE_APP_ENV: development, VITE_PLAYGROUND_SUPABASE_URL: 'http://localhost:54321', VITE_PLAYGROUND_SUPABASE_ANON_KEY: sb_publishable_localtest}
+        run: npm run assets && npx vite build --outDir dist-account
+      - if: contains(matrix.run, 'phone-input')
+        working-directory: app
+        env: {VITE_PLAYGROUND_ORIGIN: 'https://playground.example'}
+        run: npm run assets && npx vite build --outDir dist-phone
       - working-directory: app
         env: {RUN: '${{ matrix.run }}', TWIN_DIR: '/tmp/spatial', THREE_DIR: '/tmp/twin-three/node_modules/three', CI: '1'}
         run: |
