@@ -5,7 +5,7 @@ import {bake} from '../scripts/assets/build-room-light.mjs';
 import {daylight,exposureFor,skyLight,sunThrough} from '../src/worlds/living-earth/render/atmosphere';
 import {nextScale,struggles} from '../src/worlds/living-earth/render/Adaptive';
 import {installCascades} from '../src/worlds/living-earth/render/cascades';
-import {LAYERS,layFlat,METRES} from '../src/worlds/living-earth/render/library';
+import {LAYERS,layFlat,matte,METRES} from '../src/worlds/living-earth/render/library';
 import {hidden} from '../src/worlds/living-earth/render/occlusion';
 import {PROFILES} from '../src/worlds/living-earth/render/profiles';
 import {readRooms} from '../src/worlds/living-earth/render/rooms';
@@ -23,6 +23,7 @@ describe('the material library',()=>{
    // The step across the tile's edge is never larger than the steps inside it (joints between stones are steps too).
    for(const down of[false,true]){const step=(i:number)=>{let t=0;for(let j=0;j<n;j++)t+=Math.abs(down?px(j,i,3)-px(j,i-1,3):px(i,j,3)-px(i-1,j,3));return t};expect(step(0)).toBeLessThanOrEqual(Math.max(...Array.from({length:n-1},(_,i)=>step(i+1)))*1.02)}
    for(let i=0;i<n*n;i+=97){const x=c[i*4]/127.5-1,y=c[i*4+1]/127.5-1;expect(x*x+y*y).toBeLessThanOrEqual(1.02)}}});
+ it('reads the reflected sky only where a surface is smooth enough to show it',()=>{const f=matte('a\n#include <lights_fragment_maps>\nb');expect(f).toContain('if ( material.roughness < .62 ) { radiance += getIBLRadiance');expect(f).toContain('radiance += irradiance');expect(f).not.toContain('#include')});
  it('lays every face flat at its true size',()=>{const g=layFlat(new BoxGeometry(2,.2,.4),new Matrix4(),'long'),p=g.getAttribute('position'),u=g.getAttribute('flatUv');expect(p.count).toBe(36);
   for(let i=0;i<36;i+=3)for(const[a,b]of[[0,1],[1,2],[2,0]]){const d=new Vector3().fromBufferAttribute(p,i+a).distanceTo(new Vector3().fromBufferAttribute(p,i+b));expect(Math.hypot(u.getX(i+a)-u.getX(i+b),u.getY(i+a)-u.getY(i+b))).toBeCloseTo(d,4)}});
 });
