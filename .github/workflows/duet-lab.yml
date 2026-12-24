@@ -51,7 +51,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: built}
       - run: tar xf built.tar && rm built.tar && python3 -m pip install --break-system-packages --disable-pip-version-check pillow==11.3.0
-      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && ln -s "$RUNNER_TEMP/pw/node_modules" app/node_modules && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: npm ci && npm install --no-save --package-lock=false playwright@1.51.1 && npx playwright install --with-deps chromium
+        working-directory: app
       - working-directory: app
         env: {RUN: '${{ matrix.run }}'}
         run: |
