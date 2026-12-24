@@ -1,0 +1,71 @@
+# A duet lab branch: builds the app, runs the browser checks named in .github/lab-sets.json and prints times and pictures.
+# Nothing here merges, deploys or publishes.
+name: Duet lab
+on:
+  push:
+    branches: ['duet/*-lab']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      sets: ${{ steps.sets.outputs.sets }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci --prefix app
+      - id: sets
+        run: echo "sets=$(tr -d '\n' < .github/lab-sets.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            assets/export
+            app/.cache
+          key: assets-${{ github.sha }}
+          restore-keys: assets-
+      - run: npm run assets && npx vite build
+        working-directory: app
+      - run: tar cf built.tar app/dist
+      - uses: actions/upload-artifact@v4
+        with: {name: built, path: built.tar, retention-days: 2, compression-level: 1}
+  check:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(needs.build.outputs.sets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/download-artifact@v4
+        with: {name: built}
+      - run: tar xf built.tar && rm built.tar && python3 -m pip install --break-system-packages --disable-pip-version-check pillow==11.3.0
+      - run: npm ci && npm install --no-save --package-lock=false playwright@1.51.1 && npx playwright install --with-deps chromium
+        working-directory: app
+      - if: contains(matrix.run, 'twin')
+        run: |
+          git clone -q --depth 1 --branch duet/release https://github.com/SacredRebel/black-mountain-spatial.git /tmp/spatial || git clone -q --depth 1 https://github.com/SacredRebel/black-mountain-spatial.git /tmp/spatial
+          git -C /tmp/spatial log -1 --format='MAP %h %s'
+          npm install --no-save --package-lock=false --prefix /tmp/twin-three three@0.170.0
+      - working-directory: app
+        env: {RUN: '${{ matrix.run }}', TWIN_DIR: '/tmp/spatial', THREE_DIR: '/tmp/twin-three/node_modules/three', CI: '1'}
+        run: |
+          set +e; bash -c "node scripts/$RUN" 2>&1 | cut -c1-1500; code=${PIPESTATUS[0]}
+          python3 - <<'P'
+          import glob,os,io,base64
+          from PIL import Image
+          for f in sorted(glob.glob('test-results/**/*.png',recursive=True)):
+              b=io.BytesIO();i=Image.open(f).convert('RGB');i.thumbnail((1280,1000));i.save(b,'JPEG',quality=76);print('PICTURE',os.path.basename(f)[:-4]+'.jpg',base64.b64encode(b.getvalue()).decode())
+          P
+          exit $code
