@@ -4,6 +4,7 @@
 // with the colours kept on the corners; numbers are stored smaller (2.5 mm); the door leaves stay separate and swing.
 //   node scripts/assets/import-signature.mjs            (SIGNATURE_DIR=<folder> reads the files from there)
 // To go back to 1.1.0: revert the commit that added this file. founding-estate-generator.mjs still builds it.
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -79,7 +80,7 @@ export function buildSignature({model, collision, navigation, before}) {
 
 export async function importSignature({out = join(here, '../../../assets/export/worlds/estates')} = {}) {
   const pin = JSON.parse(readFileSync(join(here, 'signature.json'), 'utf8')), base = `https://raw.githubusercontent.com/${pin.repository}/${pin.commit}/${pin.folder}/`, cache = join(here, '../../.cache/signature'); mkdirSync(cache, {recursive: true});
-  const get = async ([file, hash]) => { const local = process.env.SIGNATURE_DIR ? join(process.env.SIGNATURE_DIR, file) : join(cache, file); if (existsSync(local)) { const b = readFileSync(local); if (sha(b) === hash) return b; } const res = await fetch(base + file); if (!res.ok) throw Error(`Download failed (${res.status}): ${base + file}`); const b = Buffer.from(await res.arrayBuffer()); if (sha(b) !== hash) throw Error('Pinned source hash mismatch for ' + file); writeFileSync(join(cache, file), b); return b; };
+  const get = async ([file, hash]) => { const local = process.env.SIGNATURE_DIR ? join(process.env.SIGNATURE_DIR, file) : join(cache, file); if (existsSync(local)) { const b = readFileSync(local); if (sha(b) === hash) return b; } const res = await download(base + file); if (!res.ok) throw Error(`Download failed (${res.status}): ${base + file}`); const b = Buffer.from(await res.arrayBuffer()); if (sha(b) !== hash) throw Error('Pinned source hash mismatch for ' + file); writeFileSync(join(cache, file), b); return b; };
   const file = join(out, ID + '.glb'), [model, collision, navigation] = await Promise.all([pin.model, pin.collision, pin.navigation].map(get)), before = readFileSync(file);
   if (parseGlb(before).json.asset.extras?.version === '1.2.0') return null; // already in place
   const r = buildSignature({model, collision, navigation: JSON.parse(navigation.toString()), before}); writeFileSync(file, r.bytes);

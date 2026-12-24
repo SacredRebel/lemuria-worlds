@@ -2,6 +2,7 @@
 // - Animals: Microsoft Rocketbox bodies (MIT) with movement made in rocketbox-animals.mjs, one GLB each.
 // - Sounds: Kenney's starter kits (sounds CC0, code MIT), copied as they are (small .ogg files).
 // Output: assets/export/assets/life/*.glb and assets/export/assets/sound/*.ogg (git-ignored, like the motion kit).
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -22,7 +23,7 @@ export const SOUNDS = {
 async function pinned(cache, name, url, want) {
   const file = join(cache, name);
   if (existsSync(file) && sha(readFileSync(file)) === want) return readFileSync(file);
-  const res = await fetch(url);
+  const res = await download(url);
   if (!res.ok) throw Error('Download failed: ' + url);
   const bytes = Buffer.from(await res.arrayBuffer());
   if (sha(bytes) !== want) throw Error('Pinned source hash mismatch for ' + url);

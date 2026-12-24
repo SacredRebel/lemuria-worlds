@@ -1,6 +1,7 @@
 // Microsoft Rocketbox motion capture (MIT), the clips made for the very bodies this game uses. Each move is read from its
 // pinned FBX, sampled, renamed to the bone names our humans carry, and written as a small GLB without a mesh.
 // The rest pose comes from the same library's own Male_Adult_04 and Female_Adult_07, so nothing has to be guessed.
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -44,7 +45,7 @@ export async function pinned(cache, path, want) {
   const dir = join(cache, 'rocketbox'); mkdirSync(dir, {recursive: true});
   const file = join(dir, path.replaceAll('/', '__')); let b = existsSync(file) ? readFileSync(file) : null;
   if (!b || (want && sha(b) !== want)) {
-    const res = await fetch(`https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/${RCOMMIT}/Assets/${path}`);
+    const res = await download(`https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/${RCOMMIT}/Assets/${path}`);
     if (!res.ok) throw Error('Download failed: ' + path);
     b = Buffer.from(await res.arrayBuffer());
     if (want && sha(b) !== want) throw Error('Pinned source hash mismatch for ' + path);
