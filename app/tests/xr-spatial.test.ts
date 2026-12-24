@@ -94,7 +94,7 @@ describe.skipIf(!have)('the land on a table',()=>{
    expect(groundPixels(r)).toHaveLength(n*4);}
  });
  it('picks the building a ray points at and nothing in the sky',()=>{
-  const f=all[1],list=items(ground,f,all),r=relief(ground,f);expect(list).toHaveLength(world.buildings.filter(b=>within(f,b)).length);
+  const f=all.find(q=>q.name==='Lemuria Village')!,list=items(ground,f,all),r=relief(ground,f);expect(list).toHaveLength(world.buildings.filter(b=>within(f,b)).length);
   for(const i of list){const got=pick(list,f,r.floor,p(i.x-f.x,i.pad-r.floor+500,i.z-f.z),p(0,-1));expect(got).not.toBeNull();expect(Math.hypot(got!.x-i.x,got!.z-i.z)).toBeLessThan(40)}
   expect(pick(list,f,r.floor,p(0,900),p(0,1))).toBeNull();expect(items(ground,all[0],all)).toHaveLength(all.length-1);
   const n=[...labels(list).values()];expect(new Set(n).size).toBe(n.length);expect(n).toContain('Shop Row 2');
