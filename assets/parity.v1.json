@@ -1,7 +1,7 @@
 {
  "schema": "lemuria.parity.v1",
  "meaning": {"land":"stands on the open land of Living Earth","map":"stands on the Black Mountain map as a labelled concept","light":"has a light copy for distance and phones"},
- "spatial": "c0a643c77a8bb830064fde6c6485c642b82c715d",
+ "spatial": "6c641f237bbbc892d78d87148eec7fc5604a15df",
  "totals": {"designs":88,"land":66,"map":62,"everywhere":57},
  "designs": [
   {"id":"village-01-farm-stand","family":"village","page":"/worlds/village","light":true,"land":true,"map":true},

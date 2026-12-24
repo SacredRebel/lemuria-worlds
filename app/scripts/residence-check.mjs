@@ -2,7 +2,8 @@
 // the real walking loop in Chromium. Desktop: every one of the ten residences is chosen from the collection,
 // entered through its front door and toured room by room (stairs included) by the in-page guide, then left
 // and the collection returned to. 390 px: the collection, Oak Court's tour, and the touch pad.
-// Usage (after `npm run assets && npm run build`): node scripts/residence-check.mjs
+// Usage (after `npm run assets && npm run build`): node scripts/residence-check.mjs [--part=2/4]
+// All tours together take longer than one CI job may run, so CI walks them in four parts side by side; without --part all of them run.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, normalize} from 'node:path';
@@ -28,6 +29,11 @@ const server = createServer((req, res) => {
 const manifest = JSON.parse(readFileSync(join(app, '../assets/export/worlds/residences/manifest.json'), 'utf8'));
 const houses = manifest.assets.filter((a) => a.lod === 0);
 const short = (id) => id.replace(/^residence-/, '').replace(/^\d+-/, '');
+const [PART, PARTS] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? '1/1').split('/').map(Number);
+if (!(PART >= 1 && PART <= PARTS)) throw Error('--part=1/4 to 4/4');
+let counted = 0, wanted = 0;
+/** Whether this part walks the next tour. */
+const mine = () => { const yes = counted++ % PARTS === PART - 1; if (yes) wanted++; return yes; }, first = PART === 1;
 const results = {base, collection: [], journey: null, tours: [], keyboard: null, touch: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 
@@ -151,6 +157,7 @@ try {
     // 390 px: the four rooms the visual review flagged (Oak Court, Hillside Terraces, Earth-Sheltered, Timber Loft).
     const list = tag === 'desktop' ? houses : houses.filter((x) => /oak-court|hillside-terraces|earth-berm|timber-loft/.test(x.id));
     for (const house of list) {
+      if (!mine()) continue;
       try { results.tours.push({tag, ...await tour(page, house, tag, errors)}); }
       catch (e) { errors.push(`${tag} ${short(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/residences', {waitUntil: 'networkidle'}); }
     }
@@ -178,7 +185,7 @@ try {
       if (!(before.z - after.z > 0.5)) errors.push('390 px: the touch pad did not walk the traveller forward');
       await page.screenshot({path: join(out, `${tag}-residences-long-bench-walk.png`)});
     }
-    if (tag === 'desktop') {
+    if (tag === 'desktop' && first) {
       // Cross-world deep links (playground-app #104): every canonical link opens its residence directly and survives a
       // refresh; the path, full-id and number aliases settle on the canonical URL; an unknown link shows the collection with a notice.
       // Wait for the model to be ready, not just chosen: leaving mid-load revokes its texture blobs (console noise).
@@ -221,10 +228,11 @@ try {
     if (cards !== village.length) errors.push(`${tag}: ${cards} village cards, expected ${village.length}`);
     if (overflow > 2) errors.push(`${tag} village: page overflows by ${overflow}px`);
     for (const house of tag === 'desktop' ? village : village.filter((x) => /shop-row/.test(x.id))) {
+      if (!mine()) continue;
       try { results.village.tours.push({tag, ...await tour(page, house, tag, errors, {kind: VILLAGE})}); }
       catch (e) { errors.push(`${tag} village ${villageShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/village', {waitUntil: 'networkidle'}); }
     }
-    if (tag === 'desktop') {
+    if (tag === 'desktop' && first) {
       const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);
       for (const [path, id] of [['/worlds/village?building=farm-stand', 'village-01-farm-stand'], ['/worlds/village?building=03', 'village-03-shop-row']]) {
         try { await page.goto(base + path, {waitUntil: 'domcontentloaded'}); await opened(id); await page.waitForFunction((s) => new URL(location.href).searchParams.get('building') === s, villageShort(id), {timeout: 10000}); results.village.links.push({link: path, canonical: villageShort(id)}); }
@@ -250,10 +258,11 @@ try {
     if (cards !== sacred.length) errors.push(`${tag}: ${cards} sacred cards, expected ${sacred.length}`);
     if (overflow > 2) errors.push(`${tag} sacred: page overflows by ${overflow}px`);
     for (const house of sacred) {
+      if (!mine()) continue;
       try { results.sacred.tours.push({tag, ...await tour(page, house, tag, errors, {kind: SACRED})}); }
       catch (e) { errors.push(`${tag} sacred ${sacredShort(house.id)} tour failed: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]} at ${JSON.stringify(await state(page))}`); await page.goto(base + '/worlds/sacred', {waitUntil: 'networkidle'}); }
     }
-    if (tag === 'desktop') {
+    if (tag === 'desktop' && first) {
       const opened = (id) => waitFor(page, (want) => window.__lemuriaResidence?.id === want && window.__lemuriaResidence.ready, id, 90);
       try { await page.goto(base + '/worlds/sacred?building=sg-01', {waitUntil: 'domcontentloaded'}); await opened(sacred[0].id); await page.waitForFunction((s) => new URL(location.href).searchParams.get('building') === s, sacredShort(sacred[0].id), {timeout: 10000}); results.sacred.links.push({link: 'sg-01', canonical: sacredShort(sacred[0].id)}); }
       catch { errors.push('sacred link ?building=sg-01 did not open the Octave Hearth House'); }
@@ -272,7 +281,7 @@ try {
   const brief = (t) => ({tag: t.tag, id: t.id, ms: t.ms, fps: t.fps, steps: t.steps.map((s) => `${s.step}${s.level ? ' (upper)' : ''}${s.view ? ` [cut ${s.view.cut ?? '-'} step ${s.view.step} cam ${s.view.camera} ${s.view.visible ? 'visible' : 'HIDDEN'}${s.pixels ? ` dom ${s.pixels.dominant} col ${s.pixels.colours}` : ''} ${s.view.settleMs} ms ${s.fps} fps]` : ''}`).join(' → ')});
   console.log(JSON.stringify({...results, tours: results.tours.map(brief), village: results.village && {...results.village, tours: results.village.tours.map(brief)}, sacred: results.sacred && {...results.sacred, tours: results.sacred.tours.map(brief)}}, null, 2));
 }
-const bad = results.errors.length > 0 || results.tours.filter((t) => t.tag === 'desktop').length !== 10 || !results.keyboard || !results.touch
-  || (results.village?.tours ?? []).filter((t) => t.tag === 'desktop').length !== 3
-  || (results.sacred?.tours ?? []).length !== 2;
+const walked = results.tours.length + (results.village?.tours ?? []).length + (results.sacred?.tours ?? []).length;
+console.log(`part ${PART} of ${PARTS}: ${walked} of ${wanted} tours`);
+const bad = results.errors.length > 0 || !wanted || walked !== wanted || !results.keyboard || !results.touch;
 process.exit(bad ? 1 : 0);
