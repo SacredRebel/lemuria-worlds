@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  ledger:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -18,19 +18,35 @@ jobs:
         with: {python-version: '3.12'}
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - run: npm ci --prefix app
-      - run: npm run assets
+      - run: npm run assets && npx vite build
         working-directory: app
+      - run: tar cf built.tar app/dist
+      - uses: actions/upload-artifact@v4
+        with: {name: built, path: built.tar, retention-days: 2, compression-level: 1}
+  walk:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        homes: ['pentagram-court-house honeycomb-court-house', 'golden-spiral-house sun-wheel-house', 'ad-quadratum-house sunflower-pavilions', 'ring-house', 'pentagonal-tower-house isometric-hex-house']
+    steps:
       - uses: actions/checkout@v4
-        with: {repository: SacredRebel/black-mountain-spatial, ref: c0a643c77a8bb830064fde6c6485c642b82c715d, path: spatial, persist-credentials: false}
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/download-artifact@v4
+        with: {name: built}
+      - run: tar xf built.tar && rm built.tar && python3 -m pip install --break-system-packages --disable-pip-version-check pillow==11.3.0
+      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && ln -s "$RUNNER_TEMP/pw/node_modules" app/node_modules && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - working-directory: app
         run: |
-          node scripts/structures.mjs ../spatial
-          node scripts/parity-check.mjs ../spatial/twin/data/placements.json c0a643c77a8bb830064fde6c6485c642b82c715d
-          node scripts/parity-check.mjs ../spatial/twin/data/placements.json --check
-          node scripts/assets/audit-assets.mjs 2>&1 | tail -15 || true
-          cd .. && git status --short | grep -v spatial
-          for f in $(git diff --name-only); do echo "PICTURE $(echo $f | tr / +) $(gzip -9c $f | base64 -w0)"; done
-      - run: npm install --no-save --package-lock=false vitest@2.1.9 && npm test 2>&1 | grep -E 'FAIL|Tests|Test Files|Error:|✗|×' | cut -c1-300 | head -60 || true
-        working-directory: app
-      - run: npm run typecheck 2>&1 | grep error | cut -c1-300 || true
-        working-directory: app
+          node scripts/drawn-check.mjs --sacred ${{ matrix.homes }}; code=$?
+          python3 - <<'P'
+          import glob,os,io,base64
+          from PIL import Image
+          for f in sorted(glob.glob('test-results/browser/desktop-drawn-*.png')):
+              b=io.BytesIO();i=Image.open(f).convert('RGB');i.thumbnail((960,640));i.save(b,'JPEG',quality=76);print('PICTURE',os.path.basename(f)[:-4]+'.jpg',base64.b64encode(b.getvalue()).decode())
+          P
+          exit $code
