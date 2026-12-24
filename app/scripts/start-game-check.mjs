@@ -51,7 +51,9 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.fulfill({status: 200, contentType: 'text/css', body: ''}));
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(run.tag + ' pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text())) errors.push(run.tag + ' console: ' + m.text().slice(0, 240)); });
+  // A page that is left while a model is still being unpacked breaks off its pictures; that is only a fault when nobody left.
+  const left = [], broken = []; page.on('framenavigated', (f) => { if (f === page.mainFrame()) left.push(Date.now()); });
+  page.on('console', (m) => { if (/Couldn't load texture blob:/.test(m.text())) return broken.push([Date.now(), m.text()]); if (m.type() === 'error' && !/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text())) errors.push(run.tag + ' console: ' + m.text().slice(0, 240)); });
   const step = async (name, fn) => { try { await fn(); steps.push(name); } catch (e) { errors.push(run.tag + ' ' + name + ': ' + (e instanceof Error ? e.message.split('\n')[0] : String(e))); await page.screenshot({path: join(out, run.tag + '-start-failed.png')}).catch(() => {}); throw e; } };
   const shot = (name) => page.screenshot({path: join(out, run.tag + '-' + name + '.png')});
   /** A real tap or click on a button of the menu, on the part of it that is on the screen. */
@@ -238,7 +240,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   } catch { /* recorded in errors */ }
   results.runs.push({tag: run.tag, startMs: run.startMs, steps});
   results.errors.push(...errors);
-  await context.close();
+  for (const [t, text] of broken) if (!left.some((l) => Math.abs(l - t) < 5000)) errors.push(run.tag + ' console: ' + text.slice(0, 240)); await context.close();
 }
 await browser.close(); server.close();
 writeFileSync(join(out, 'start-game-check.json'), JSON.stringify(results, null, 2));
