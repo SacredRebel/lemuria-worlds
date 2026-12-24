@@ -86,6 +86,14 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
+{
+  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
+  const {importSignature} = await import('./import-signature.mjs');
+  await importSignature();
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 const stock = JSON.parse(readFileSync(join(app, 'src/avatar-pack/data/stock-human-avatars.v1.json'), 'utf8'));
 mkdirSync(cache, {recursive: true});
 for (const a of stock.assets) {
