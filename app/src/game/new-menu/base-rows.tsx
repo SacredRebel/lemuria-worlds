@@ -7,6 +7,7 @@ import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {useChosenCharacter,cardForMap,noteBody} from '../../avatar-pack/chosen-character';
 import type {LookId} from '../../avatar-pack/wardrobe';
 import {readEarth} from '../../worlds/living-earth/save';
+import {accountSaveLine,type AccountSave} from '../../plugs/account-save';
 import {CHAPTERS,MISSIONS,current,missionDone,stepDone} from '../../worlds/living-earth/missions';
 import {DESTINATIONS,KEEPS,PEOPLE,TONES,person,type PersonId,type Tone} from '../../worlds/living-earth/tale/places';
 import {LINE_INFO,QUESTS,isOpen,leading,met} from '../../worlds/living-earth/tale/quests';
@@ -90,6 +91,6 @@ export function useLooks(){
  const rows:Row[]=[...(now==='own'?[{id:'own',icon:'character',name:model!.name.replace(/\.glb$/i,''),line:'Your own model, only on this device'}]:[]),...LOOKS.map(([id,name,line])=>({id,name,line:loading&&id===now?'Getting dressed':line,...(id==='figure'?{icon:'character'}:{face:PIC+'face-'+id+'.webp'})})),{id:'studio',icon:'gem',name:'Your character studio',line:'Colours, your own model, your name',slot:<AvatarStudio/>}];
  return{rows,now,wear,busy:loading};
 }
-export const accountRows=(role:string|null,signedIn:boolean):Row[]=>[{id:'account',icon:'character',name:signedIn?'Your account':'Sign in',line:signedIn?'Saves, sign out':'Worlds also works without',slot:<AccountPage/>},{id:'playground',icon:'link',name:'Playground',line:'Profile, wallet and missions live there',slot:<div className="links"><AccountLinks/><PlaygroundLink page="wallet" className="dash-link">Your Playground wallet</PlaygroundLink><a className="dash-link" href={playgroundHome} target="_blank" rel="noopener noreferrer">Open Playground</a><p className="small">Nothing about money happens inside the game.</p></div>},{id:'onboarding',icon:'foot',name:'Your first steps',line:'Five steps',slot:pageOf('onboarding')},
+export const accountRows=(role:string|null,signedIn:boolean,save?:AccountSave):Row[]=>[{id:'account',icon:'character',name:signedIn?'Your account':'Sign in',line:signedIn?'Saves, sign out':'Worlds also works without',slot:<>{signedIn&&save&&<p role="status" data-testid="account-save">{accountSaveLine(save.state)??'Saved on this device'}</p>}{save?.guest&&<p className="guest"><span>This device has a journey you played as a guest.</span> <button type="button" className="dash-link" onClick={save.addGuest}>Add it to my account</button></p>}<AccountPage/></>},{id:'playground',icon:'link',name:'Playground',line:'Profile, wallet and missions live there',slot:<div className="links"><AccountLinks/><PlaygroundLink page="wallet" className="dash-link">Your Playground wallet</PlaygroundLink><a className="dash-link" href={playgroundHome} target="_blank" rel="noopener noreferrer">Open Playground</a><p className="small">Nothing about money happens inside the game.</p></div>},{id:'onboarding',icon:'foot',name:'Your first steps',line:'Five steps',slot:pageOf('onboarding')},
  ...(role&&/steward|admin|reviewer/i.test(role)?[{id:'steward',icon:'check',name:'Steward',line:'Review and care',slot:pageOf('steward')}]:[])];
 export type Rows=Partial<Record<Spot,Row[]>>;

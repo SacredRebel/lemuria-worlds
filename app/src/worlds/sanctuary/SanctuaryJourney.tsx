@@ -5,7 +5,7 @@ import {aim,bend,controls,crouched,relative,restoreVisit,stick} from './explore'
 import {isWorldInputPaused,useWorldInput} from '../../plugs/world-input';
 import {VillageStewardship, plantingStage, useVillageStewardship, villageTasks} from './VillageStewardship';
 import {VillageGuide} from './VillageGuide';
-import {useContext,Component,Suspense,useCallback,useEffect,useMemo,useRef,useState,type ReactNode,type PointerEvent as ReactPointerEvent,type MouseEvent as ReactMouseEvent} from 'react';
+import {useContext,Component,Suspense,useCallback,useEffect,useMemo,useRef,useState,type ReactNode,type PointerEvent as ReactPointerEvent} from 'react';
 import {onlineRoomsAvailable} from '../../multiplayer/realtime';
 import {RemoteTraveler,RemoteFigure} from '../../multiplayer/RemoteTraveler';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
@@ -33,7 +33,7 @@ import {useVerifiedProgress} from '../../shared/hooks/useVerifiedProgress';
 import {EvolutionPanel} from '../../shared/spatial/EvolutionPanel';
 import {makeTabletopGlb} from './sanctuary-tabletop';
 import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from './sanctuary';
-import {heldSeconds,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
+import {restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
 import {nearestSeat,type SeatAction} from './sanctuary-seating';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import {WorldAtmosphere,worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
@@ -43,7 +43,7 @@ const sky=worldAtmosphere('lemurian-sanctuary','day'),narrowScreen=typeof window
 import {addOnce,campaignKey,readCampaign,updateCampaign,villageDistricts} from '../../game/sanctuary-campaign';
 import {Away} from '../../theme/kit';
 import {WorldRest} from '../../game/world-rest';
-import {useWorldSide} from '../../game/new-menu/side';
+import {goLand,useWorldSide} from '../../game/new-menu/side';
 import {sanctuarySide} from './SanctuarySide';
 import {playgroundHome} from '../../plugs/missions';
 class SceneBoundary extends Component<{children:ReactNode;onRetry:()=>void},{failed:boolean}>{
@@ -115,17 +115,18 @@ function Journey({m}:{m:SanctuaryManifest}){
   }
  }:{};
  const hop=useCallback(()=>{const now=performance.now();if(!isWorldInputPaused()&&now-c.jump>=800&&!c.crouch){setPose(null);c.jump=now}},[c]);
- const heldKeys=useRef(new Set<string>()),renderedPosition=useRef<Point|null>(null);
- const inputPaused=useWorldInput(()=>{heldKeys.current.clear();c.move=stick();c.look=stick();pad.current=null;if(isWorldInputPaused()){stopGuide();setGuideNote('');const q=renderedPosition.current;if(!xr&&!online&&q&&canWalk(m,q))setP({...q})}},()=>!xr&&!online);
+ const heldKeys=useRef(new Set<string>()),renderedPosition=useRef<Point|null>(null),
+  /** Where a jump leads, until the body is drawn there: a menu opened in between must not take it back. */jumped=useRef<Point|null>(null),jump=(to:Point)=>{jumped.current=to;setP(to)};
+ const inputPaused=useWorldInput(()=>{heldKeys.current.clear();c.move=stick();c.look=stick();if(isWorldInputPaused()){stopGuide();setGuideNote('');const q=jumped.current??renderedPosition.current;if(!xr&&!online&&q&&canWalk(m,q))setP({...q})}},()=>!xr&&!online);
  const atDistrict=districts.find(d=>Math.hypot(d.x-p.x,d.z-p.z)<2);
  useEffect(()=>{if(!atDistrict||!(villageDistricts as readonly string[]).includes(atDistrict.id)||districtsSeen.includes(atDistrict.id))return;const id=atDistrict.id as typeof villageDistricts[number];const next=addOnce(districtsSeen,id);setDistrictsSeen(next);updateCampaign(questKey,c=>({...c,journey:{...c.journey,districts:addOnce(c.journey.districts,id)}}));setGuideNote('Discovered '+atDistrict.label+' · '+next.length+'/4 districts')},[atDistrict?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  const near=nearbyPortal(m,p);const portalTargets=useMemo(()=>m.portals.map(a=>({id:'portal:'+a.id,x:a.x,z:a.z,y:.6,radius:.6})),[m]);const found=m.portals.every(portal=>visited.includes(portal.id));const [exportStatus,setExportStatus]=useState(''),[exporting,setExporting]=useState(false);
  useEffect(()=>{if(near)setVisited(v=>v.includes(near.id)?v:[...v,near.id])},[near]);
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
- // Locomotion: keyboard (Shift runs), hold-to-move touch pad, Run toggle and guided walking all feed one
+ // Locomotion: keyboard (Shift runs), the thumbs' stick, Run toggle and guided walking all feed one
  // frame-rate independent integrator. React state commits at most ~30 times a second; the avatar smooths between.
  const loco=useRef<Locomotion>(restingLocomotion(p)),committed=useRef<Point>(p),walked=useRef(new WeakSet<Point>());
- const pad=useRef<{x:number;z:number;since:number;until?:number}|null>(null),runRef=useRef(false),guide=useRef<Point[]>([]);
+ const runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
  const [pose,setPose]=useState<SeatAction|'Wave'|'HeartGreeting'|null>(null);const [shownGesture]=useState(()=>new ShownGesture<'Wave'|'HeartGreeting'>());
  // Only a position set from outside the loop (teleport, return, rest) resets the walker. On slow frames this effect
@@ -139,13 +140,11 @@ function Journey({m}:{m:SanctuaryManifest}){
    return active&&index>=0?'wasd'[index]:k;
   };
   const down=(e:KeyboardEvent)=>{if(isWorldInputPaused()||e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,button,a,[contenteditable=true]'))return;const k=keyOf(e);if(active&&k===' '){e.preventDefault();if(!e.repeat)hop();return}if(active&&(k===(c.layout==='zqsd'?'j':'q')||k==='e')){keys.add(k);return}if(k==='Shift'){keys.add(k);return}if(directions[k]){if(e.repeat&&!keys.has(k))return;e.preventDefault();keys.add(k)}};
-  const up=(e:KeyboardEvent)=>keys.delete(keyOf(e));const clear=()=>{drag.current=null;keys.clear();c.move=stick();c.look=stick();pad.current=null;last=0};
+  const up=(e:KeyboardEvent)=>keys.delete(keyOf(e));const clear=()=>{drag.current=null;keys.clear();c.move=stick();c.look=stick();last=0};
   // A hidden tab pauses requestAnimationFrame; restart the clock so returning never replays the gap as movement.
   const visibility=clear;
-  const loop=(t:number)=>{if(isWorldInputPaused()){last=0;pad.current=null;frame=requestAnimationFrame(loop);return}
-   const prev=last,dt=last?(t-last)/1000:0;last=t;
-   // The pad can be pressed and released between two slow frames: apply it for exactly the time it was held.
-   const h=pad.current,padTime=h?heldSeconds(h,prev,t):0;if(h?.until!==undefined&&t>=h.until)pad.current=null;
+  const loop=(t:number)=>{if(isWorldInputPaused()){last=0;frame=requestAnimationFrame(loop);return}
+   const dt=last?(t-last)/1000:0;last=t;
    let dx=0,dz=0;for(const k of keys){const d=directions[k];if(d){dx+=d[0];dz+=d[1]}}
    let sprint=false;
    if(active){
@@ -163,24 +162,19 @@ function Journey({m}:{m:SanctuaryManifest}){
     const v=relative(dx+c.move.x+analog.x,dz+c.move.z+analog.z,c.yaw);
     dx=v.x;dz=v.z;
    }
-   let input={x:dx+(padTime>0&&h?h.x:0),z:dz+(padTime>0&&h?h.z:0),run:sprint||keys.has('Shift')||runRef.current};
+   let input={x:dx,z:dz,run:sprint||keys.has('Shift')||runRef.current};
    if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
    else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current};if(!g.path.length)setGuiding(false)}
-   const released={...input,x:dx,z:dz};
    if(active&&c.crouch)input=crouched(input);
-   const before=loco.current;let next=padTime>0&&padTime<dt?stepLocomotion(m,stepLocomotion(m,before,input,padTime),active&&c.crouch?crouched(released):released,dt-padTime):stepLocomotion(m,before,input,dt);
+   const before=loco.current;let next=stepLocomotion(m,before,input,dt);
    if(online)next={...next,position:clampBetaGathering(next.position)};
    loco.current=next;if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
-   const previous=committed.current;if((next.position.x!==previous.x||next.position.z!==previous.z)&&(t-commit>=33||next.gait==='idle')){commit=t;committed.current=next.position;walked.current.add(next.position);setP(next.position)}
+   const previous=committed.current;if((next.position.x!==previous.x||next.position.z!==previous.z)&&(t-commit>=33||next.gait==='idle')){commit=t;jumped.current=null;committed.current=next.position;walked.current.add(next.position);setP(next.position)}
    frame=requestAnimationFrame(loop)};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',visibility);frame=requestAnimationFrame(loop);
   return()=>{clear();cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',visibility)}},[m,xr,online,active,c,hop]);
- // Hold to move; a quick tap still takes a short, deliberate step (about a quarter second of walking).
- // In a Community Circle the pad moves in L-06's shared 0.8 steps; elsewhere it is #19's hold-to-walk.
- const hold=(x:number,z:number)=>socialActive?{disabled:inputPaused,onClick:()=>step(x,z)}:({disabled:!!xr||inputPaused,onPointerDown:(e:ReactPointerEvent<HTMLButtonElement>)=>{if(!e.isPrimary||e.button!==0)return;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{/* synthetic or already released pointer */}pad.current={x,z,since:performance.now()}},
-  onPointerUp:()=>{const h=pad.current;if(h)h.until=Math.max(performance.now(),h.since+250)},
-  onPointerCancel:()=>{pad.current=null},onLostPointerCapture:()=>{if(pad.current?.until===undefined)pad.current=null},onContextMenu:(e:ReactMouseEvent)=>e.preventDefault(),
-  onClick:(e:ReactMouseEvent)=>{if(e.detail===0)step(x,z)}});
+ // In a Community Circle everyone moves in the same shared 0.8 steps.
+ const hold=(x:number,z:number)=>({disabled:inputPaused,onClick:()=>step(x,z)});
  const toggleRun=()=>{runRef.current=!runRef.current;setRunning(runRef.current)};
  // One guide for the whole village: every "Guide me" and "Walk to" walks the explorer through the same locomotion.
  const stopGuide=()=>{guide.current=[];setGuiding(false)};
@@ -203,9 +197,9 @@ function Journey({m}:{m:SanctuaryManifest}){
  const gesture=(g:'Wave'|'HeartGreeting')=>{if(socialActive)world.gesture(g);setPose(null);shownGesture.ask(g)};
  const step=(dx:number,dz:number)=>{if(!xr&&!isWorldInputPaused())setP(v=>move(v,dx*.8,dz*.8))};
  /** What moves the explorer from inside the menu: the menu closes first, then the village is awake again. */
- const outside=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:{show:(p:string)=>void}}).__lemuriaMenu?.show('hud');window.setTimeout(f,80)};
+ const outside=goLand;
  const sheets={
-  circle:<><section aria-label="Community Circle gathering" className="rounded-xl border p-4 space-y-2"><h2 className="font-semibold">Community Circle gathering</h2>{!xr&&!inside&&<Button variant="outline" onClick={outside(()=>{stopGuide();if(isWorldInputPaused())return;setP({x:0,z:8});setSelectedPeer(null)})}>Meet travelers at the Community Circle</Button>}{!session&&<Link className="underline" to="/sign-in?next=/sanctuary">Sign in with Playground</Link>}{betaAvailable&&!xr&&!socialActive&&<Button onClick={outside(()=>{if(isWorldInputPaused())return;setP({x:0,z:8});setSelectedPeer(null);setSocial(true);setOnline(true)})}>Join the online gathering</Button>}{online&&socialActive&&<div className="space-y-1"><p role="status" aria-label="Sanctuary online status">{world.status}</p>{world.connected&&<><p aria-label="Confirmed sanctuary position">{world.position.x.toFixed(2)}, {world.position.z.toFixed(2)}</p><ul aria-label="Sanctuary gathering travelers">{world.peers.filter(peer=>inBetaGathering(fromGatheringRoom(peer))&&canWalk(m,fromGatheringRoom(peer))).map(peer=><li key={peer.id}>{peer.name} · position {peer.x.toFixed(2)}, {peer.z.toFixed(2)}</li>)}</ul></>}</div>}<p className="text-sm">Walk to the circle to join a same-browser preview in two tabs. Leaving its local boundary or starting XR ends presence. No real location, face or account profile is shared. Approved members may enter the central gathering directly. Private beta is limited to the clear central 3 × 3 m gathering square. Solo exploration remains available elsewhere.</p>{inside&&!xr?<WorldSocialPanel world={{...world,onlineAvailable:betaAvailable&&world.onlineAvailable}} social={socialActive} online={online} setSocial={v=>{setSocial(v);if(!v)setOnline(false)}} setOnline={v=>{if(v&&betaAvailable&&!isWorldInputPaused()){setP({x:0,z:8});setOnline(true)}else if(!v)setOnline(false)}} position={online&&world.connected?world.position:roomPosition} portals={[]} onDiscover={()=>{}} selected={selectedPeer} onSelect={setSelectedPeer}/>:<p className="text-sm text-muted-foreground">Gathering preview available near the Community Circle.</p>}</section></>,
+  circle:<><section aria-label="Community Circle gathering" className="rounded-xl border p-4 space-y-2"><h2 className="font-semibold">Community Circle gathering</h2>{!xr&&!inside&&<Button variant="outline" onClick={outside(()=>{stopGuide();if(isWorldInputPaused())return;jump({x:0,z:8});setSelectedPeer(null)})}>Meet travelers at the Community Circle</Button>}{!session&&<Link className="underline" to="/sign-in?next=/sanctuary">Sign in with Playground</Link>}{betaAvailable&&!xr&&!socialActive&&<Button onClick={outside(()=>{if(isWorldInputPaused())return;jump({x:0,z:8});setSelectedPeer(null);setSocial(true);setOnline(true)})}>Join the online gathering</Button>}{online&&socialActive&&<div className="space-y-1"><p role="status" aria-label="Sanctuary online status">{world.status}</p>{world.connected&&<><p aria-label="Confirmed sanctuary position">{world.position.x.toFixed(2)}, {world.position.z.toFixed(2)}</p><ul aria-label="Sanctuary gathering travelers">{world.peers.filter(peer=>inBetaGathering(fromGatheringRoom(peer))&&canWalk(m,fromGatheringRoom(peer))).map(peer=><li key={peer.id}>{peer.name} · position {peer.x.toFixed(2)}, {peer.z.toFixed(2)}</li>)}</ul></>}</div>}<p className="text-sm">Walk to the circle to join a same-browser preview in two tabs. Leaving its local boundary or starting XR ends presence. No real location, face or account profile is shared. Approved members may enter the central gathering directly. Private beta is limited to the clear central 3 × 3 m gathering square. Solo exploration remains available elsewhere.</p>{inside&&!xr?<WorldSocialPanel world={{...world,onlineAvailable:betaAvailable&&world.onlineAvailable}} social={socialActive} online={online} setSocial={v=>{setSocial(v);if(!v)setOnline(false)}} setOnline={v=>{if(v&&betaAvailable&&!isWorldInputPaused()){jump({x:0,z:8});setOnline(true)}else if(!v)setOnline(false)}} position={online&&world.connected?world.position:roomPosition} portals={[]} onDiscover={()=>{}} selected={selectedPeer} onSelect={setSelectedPeer}/>:<p className="text-sm text-muted-foreground">Gathering preview available near the Community Circle.</p>}</section></>,
   journey:<>
  <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Lemuria Life · World 01 · concept preview</p><h1 className="text-3xl font-bold">Lemurian Sanctuary</h1><p>A quiet place to reconnect with land, water and one another. Original textured concept geometry, not a surveyed development. Private online gathering requires an approved account and room membership.</p>
  {!xr&&districts.length>0&&<section aria-labelledby="village-journey" className="rounded-2xl border border-emerald-700/50 bg-card p-4 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="village-journey" className="font-semibold">Journey · Discovery</h2><span className="text-sm tabular-nums" aria-label="Village districts visited">{districtsSeen.length}/4 districts</span></div><p className="text-sm text-muted-foreground">Walk the four village districts. Use WASD, the arrows, or let the guide walk you along the paths.</p><div className="flex flex-wrap gap-2">{districts.filter(d=>(villageDistricts as readonly string[]).includes(d.id)).map(d=><Button key={d.id} size="sm" variant={districtsSeen.includes(d.id)?'outline':'default'} onClick={outside(()=>guideTo(d))}>{districtsSeen.includes(d.id)?'✓ ':''}Guide me to {d.label}</Button>)}</div><p role="status" className="text-sm" aria-label="Village guide status">{guideNote}</p>{districtsSeen.length===4&&<p className="text-sm font-medium">All four districts discovered. Continue your journey at the World Portal.</p>}<Link className="inline-block rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground" to="/portal">Return to the World Portal</Link><p className="text-xs text-muted-foreground">Practice exploration saved in this browser. Concept village, not a surveyed site.</p></section>}
@@ -217,14 +211,14 @@ function Journey({m}:{m:SanctuaryManifest}){
  };
  // The one game menu: what stays on the screen, and every panel of this page as a row of the menu.
  const menu=useWorldSide(sanctuarySide({m,places,districts,seen:districtsSeen,destination,at:displayed,c,explore:active,overview,guiding,note:guideNote,running,seat,near,sheets,social:socialActive,
-  view:i=>{setOverview(i===2);if(i<2){c.first=i===1;setExplore(true)}},guideTo,stopGuide,rest:()=>{if(seat)restAt(seat)},gesture,meditate:()=>setPose('Meditation'),hop,toggleRun,crouch:()=>{c.crouch=!c.crouch},home:()=>{if(isWorldInputPaused())return;setSocial(false);setOnline(false);setP(m.spawn)},buildings:visitVillage,xr:()=>setArSheet(true),keys:()=>heldKeys.current.clear()}));
+  view:i=>{setOverview(i===2);if(i<2){c.first=i===1;setExplore(true)}},guideTo,stopGuide,rest:()=>{if(seat)restAt(seat)},gesture,meditate:()=>setPose('Meditation'),hop,toggleRun,crouch:()=>{c.crouch=!c.crouch},home:()=>{if(isWorldInputPaused())return;setSocial(false);setOnline(false);jump({...m.spawn})},buildings:visitVillage,xr:()=>setArSheet(true),keys:()=>heldKeys.current.clear()}));
  return <main data-world-input={inputPaused?'paused':'ready'} className="sanctuary-world">
  <div ref={sceneHost} tabIndex={-1} {...viewGestures} style={{touchAction:active?'none':undefined}} className="sanctuary-view"><SceneBoundary key={sceneAttempt} onRetry={retryScene}><Canvas shadows={!xr&&!narrowScreen} frameloop={xr||sceneVisible&&!resting?'always':'never'} dpr={narrowScreen?1:[1,1.5]} camera={{position:[4.5,5.8,35],fov:55,near:.2,far:180}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>setRenderer(gl)}>{xr!=='immersive-ar'&&<><color attach="background" args={[sky.horizon]}/><fog attach="fog" args={[sky.horizon,50,125]}/></>}{!xr&&<WorldAtmosphere id="lemurian-sanctuary" light="day" battery={narrowScreen}/>}<hemisphereLight args={[m.lighting.hemisphere.sky,m.lighting.hemisphere.ground,m.lighting.hemisphere.intensity]}/>{xr?<directionalLight position={m.lighting.sun.position} intensity={m.lighting.sun.intensity}/>:<SunShadow p={displayed} m={m}/>}<Suspense fallback={null}>{xr?<SanctuaryXRStage mode={xr} manifest={m} initialPosition={p} resetPlacement={placementReset} onTrackingStatus={setTrackingStatus} onTeleport={setP} comfort={comfort} arScale={arScale} yaw={yaw} ruler targets={portalTargets} onInteract={id=>{const portal=m.portals.find(a=>'portal:'+a.id===id);if(!portal)return;setVisited(v=>v.includes(portal.id)?v:[...v,portal.id]);setTrackingStatus('Portal discovered: '+portal.title+'. Exit immersive mode to open its missions.')}} onGesture={g=>{const next=applyGesture({scale:arScale,yaw},g,.008,.035);setARScale(next.scale);setYaw(Math.round(next.yaw))}}><Landscape/>{xr==='immersive-ar'&&<group position={[m.spawn.x,.07,m.spawn.z]}><Character appearance={value} position={{x:p.x-m.spawn.x,z:p.z-m.spawn.z}} animated explorer={found} evolution={progress?.verifiedXp??0}/></group>}</SanctuaryXRStage>:<><Landscape hidden={roofCut}/>
  {m.portals.map(a=><group key={a.id} position={[a.x,.12,a.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.65,.82,32]}/><meshBasicMaterial color="#d4ae66" toneMapped={false}/></mesh><mesh position={[0,.6,0]}><sphereGeometry args={[.11,10,8]}/><meshBasicMaterial color="#b2f0d0"/></mesh></group>)}
  {destination&&<group position={[destination.x,.09,destination.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.78,1,32]}/><meshBasicMaterial color="#3deaa0" toneMapped={false}/></mesh><mesh position={[0,1.45,0]}><octahedronGeometry args={[.24]}/><meshBasicMaterial color="#3deaa0" toneMapped={false}/></mesh></group>}
  {pinned&&<group position={[pinned.x,.11,pinned.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.07,1.23,32]}/><meshBasicMaterial color="#ffc96a" toneMapped={false}/></mesh><mesh position={[0,2.1,0]}><octahedronGeometry args={[.21]}/><meshBasicMaterial color="#ffc96a" toneMapped={false}/></mesh></group>}
  {orchard&&completed>=plantingStage&&<group position={[orchard.x,.1,orchard.z]} scale={completed===villageTasks.length?1.35:1}><mesh position={[0,.26,0]}><cylinderGeometry args={[.035,.05,.52,8]}/><meshStandardMaterial color="#604932"/></mesh><mesh position={[0,.57,0]}><icosahedronGeometry args={[.28,1]}/><meshStandardMaterial color="#40884a"/></mesh></group>}
- <group position={[m.spawn.x,.07,m.spawn.z]}><ExplorerBody c={active?c:null}><CastShadows><Character bend={active&&!pose?()=>bend(c,performance.now()):undefined} controlledInput onRenderedPosition={q=>{renderedPosition.current={x:q.x+m.spawn.x,z:q.z+m.spawn.z};const next=shownGesture.frame(pose,performance.now());if(next!==undefined)setPose(next)}} appearance={value} position={{x:displayed.x-m.spawn.x,z:displayed.z-m.spawn.z}} animated sprint={gait==='run'} worldAction={pose??myAction} explorer={found} evolution={progress?.verifiedXp??0}/></CastShadows></ExplorerBody></group>
+ <group position={[m.spawn.x,.07,m.spawn.z]}><ExplorerBody c={active?c:null}><CastShadows><Character bend={active&&!pose?()=>bend(c,performance.now()):undefined} controlledInput onRenderedPosition={q=>{renderedPosition.current={x:q.x+m.spawn.x,z:q.z+m.spawn.z};const j=jumped.current;if(j&&Math.hypot(j.x-q.x-m.spawn.x,j.z-q.z-m.spawn.z)<.4)jumped.current=null;const next=shownGesture.frame(pose,performance.now());if(next!==undefined)setPose(next)}} appearance={value} position={{x:displayed.x-m.spawn.x,z:displayed.z-m.spawn.z}} animated sprint={gait==='run'} worldAction={pose??myAction} explorer={found} evolution={progress?.verifiedXp??0}/></CastShadows></ExplorerBody></group>
  {socialActive&&world.peers.filter(peer=>(!online||inBetaGathering(fromGatheringRoom(peer)))&&canWalk(m,fromGatheringRoom(peer))).map(peer=><RemoteTraveler key={peer.id} target={fromGatheringRoom(peer)}><RemoteFigure peer={peer} selected={selectedPeer===peer.id} line={lastLineFrom(world.lines as readonly {from?:string;text:string;at:number}[],peer.id)}/><Html position={[0,2.2,0]} center><button type="button" aria-label={'Select '+peer.name+' in Sanctuary'} aria-pressed={selectedPeer===peer.id} onPointerDown={e=>e.stopPropagation()} onClick={()=>{setSelectedPeer(peer.id);menu?.menu.current?.show('journey','people','circle')}} className={'min-h-11 whitespace-nowrap rounded-xl border px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring '+(selectedPeer===peer.id?'border-[#e6d4a1] bg-[#e6d4a1] text-[#173b32]':'border-[#8dd8cc] bg-[#133d35] text-white')+(peer.away?' opacity-70':'')}>{peer.name}{online?'':' · local'}{peer.away?' · away':''}</button></Html></RemoteTraveler>)}
  {overview?<OrbitControls target={[0,0,0]} minDistance={22} maxDistance={95} maxPolarAngle={Math.PI*.46}/>:active?<ExploreCamera c={c} p={displayed} m={m}/>:<Follow p={displayed} m={m}/>}</>}</Suspense></Canvas></SceneBoundary>
  {active&&!inputPaused&&<div className="sanctuary-sticks absolute bottom-3 inset-x-3 flex justify-between items-end pointer-events-none [&>*]:pointer-events-auto">

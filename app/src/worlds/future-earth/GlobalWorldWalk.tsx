@@ -15,7 +15,7 @@ import {useIdentity} from '../../plugs/identity';
 import {useWorldGamepad} from '../../shared/hooks/useWorldGamepad';
 import {CAMPAIGN_CHANGED,addOnce,campaignActivities,campaignKey,courtyardGates,joinJourney,decodeCampaign,encodeCampaign,readCampaign,type JourneyLog} from '../../game/sanctuary-campaign';
 import {activityForGate,activitiesAtGate,gateForActivity,gateTitles,journeyChapters,fieldNoteTopics,JOURNEY_CHAPTERS,nextPracticeGoal,directionTo} from '../../game/game-start';
-import {useWorldSide,type Side} from '../../game/new-menu/side';
+import {goLand,useWorldSide,type Side} from '../../game/new-menu/side';
 import {JourneyPanel,FieldNotes,ProgressLedger,CommunityBoard,ContributionBoard} from '../../game/JourneyPanel';
 import {readLibrary} from '../../shared/world-library';
 import {orchardComplete} from '../sanctuary/VillageStewardship';
@@ -85,6 +85,8 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  useEffect(()=>{if(activeActivity)setDrawer('controls')},[activeActivity]);
  const heldKeys=useRef(new Set<string>()),renderedPosition=useRef<{x:number;z:number}|null>(null);
  const inputPaused=useWorldInput(()=>{heldKeys.current.clear();setSprint(false);if(isWorldInputPaused()&&!xr&&!shared&&!online&&renderedPosition.current)setPosition({...renderedPosition.current})},()=>!xr&&!shared&&!online);
+ // Back on the land an exercise that was still open is put away; what was answered is kept.
+ useEffect(()=>{if(!inputPaused)setActivityId(null)},[inputPaused]);
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  // Alone in the immersive courtyard the player walks smoothly; shared rooms and the other worlds keep whole steps.
  const smooth=sanctuary&&!shared&&!online&&!xr;
@@ -167,7 +169,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
   return()=>window.removeEventListener('keydown',onInteractKey);
  });
  /** What moves the player from inside the menu: the menu closes first, then the world is awake again. */
- const outside=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:{show:(p:string)=>void}}).__lemuriaMenu?.show('hud');window.setTimeout(f,80)};
+ const outside=goLand;
  const controlsPage=<>{activeActivity&&<ActivityPlayer key={activeActivity.id} activity={activeActivity} state={progress[activeActivity.id]??startActivity()} onChange={s=>{const was=progress[activeActivity.id]?.complete;setProgress(old=>({...old,[activeActivity.id]:s}));if(s.complete&&!was){const note=fieldNoteTopics.find(t=>t[2]===activeActivity.id);setFeedback(activeActivity.title+' complete'+(note?' · field note unlocked: '+note[1]:''))}}} onClose={()=>setActivityId(null)}/>}{sanctuary&&<JourneyPanel campaign={campaign} context={journeyContext}/>}
  <div className="flex flex-wrap items-center justify-between gap-2"><div><p role="status" aria-label="Portal position">{value.name||'Your Higher Self'} · position {Number(actual.x.toFixed(2))}, {Number(actual.z.toFixed(2))}</p><p className="text-xs text-muted-foreground">{model?'Private human 3D model active':'Stylized Lemurian preview'}{sanctuary&&<> · <Link className="underline" to="/avatar">Customize avatar</Link></>}</p></div><Button variant="ghost" onClick={outside(()=>{if(!isWorldInputPaused()){setWorldAction('Idle');setPosition({x:0,z:0})}})}>Return to center</Button></div>
  {close?<div className="flex flex-wrap gap-2"><Button onClick={()=>onDiscover(close)}>Discover {close.title}</Button>{sanctuary&&activitiesAtGate(close.id).map(a=><Button key={a.id} variant={progress[a.id]?.complete?'outline':'default'} onClick={()=>{mark('interacted');setActivityId(a.id)}}>{progress[a.id]?.complete?'Replay':'Play'} {a.title}</Button>)}</div>:<p className="text-sm text-muted-foreground">Walk near a portal with WASD, arrow keys, touch controls, or a gamepad.</p>}

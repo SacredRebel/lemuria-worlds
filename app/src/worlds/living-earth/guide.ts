@@ -42,6 +42,6 @@ export function ideas(topic:Topic,p:Progress):string[]{
  const left=MISSIONS.filter(m=>!missionDone(p,m)),pick=(themes:string[])=>left.filter(m=>themes.includes(m.theme)).map(m=>m.title+': '+m.why);
  if(topic==='create')return[...pick(['Creativity']),'Build a place for one person to read, then one for six to eat.','Use only two kinds of piece and see how far they go.'].slice(0,3);
  if(topic==='learn')return[...pick(['Education','Ecology']),'Compare a mulched bed with a bare one over three days.'].slice(0,3);
- if(topic==='start')return['Follow the gold marker on the compass to your next step.','Open the journal to choose a different mission.','Change the view to first person when you go indoors.'];
+ if(topic==='start')return['Follow the gold marker on the compass to your next step.','Open the menu, Journey, to choose a different mission.','Change the view to first person when you go indoors.'];
  return[...pick(['Architecture','Community']),'Pick a place on the map and walk there without the marker.'].slice(0,3);
 }

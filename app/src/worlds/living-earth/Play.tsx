@@ -42,7 +42,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
   // Travel waits for the ground itself, never for a guess of it.
   if(s.goto){if(ground.ready(s.goto.x,s.goto.z)){s.walker=placeWalker(land,houses.current,s.goto.x,s.goto.z,s.goto.yaw);s.goto=null;s.arrived=true;pivotY.current=null}else s.arrived=false}
   let pad:ReturnType<typeof readPad>|null=null;
-  if(!document.hidden&&document.hasFocus()){try{const p=Array.from(navigator.getGamepads?.()??[]).find(q=>q?.connected&&q.mapping==='standard');if(p){pad=readPad(p,s.padHeld);s.padHeld=pad.held;for(const a of pad.pressed)if(!paused||a==='journal'||a==='map'||a==='pack')onAction(a)}else s.padHeld=0}catch{/* gamepads blocked */}}
+  if(!document.hidden&&document.hasFocus()){try{const p=Array.from(navigator.getGamepads?.()??[]).find(q=>q?.connected&&q.mapping==='standard');if(p){pad=readPad(p,s.padHeld);s.padHeld=pad.held;for(const a of pad.pressed)if(!paused)onAction(a)}else s.padHeld=0}catch{/* gamepads blocked */}}
   let mx=0,mz=0,sprint=false,walk=false;
   if(!paused){
    const k=s.held;mx=Number(k.has('right'))-Number(k.has('left'));mz=Number(k.has('back'))-Number(k.has('forward'));

@@ -3,7 +3,7 @@
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
 import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
+import {Link, Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {Intro,Nearby} from '../Collection';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus} from './ResidenceExplorer';
@@ -93,15 +93,15 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   const about = <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
       <div><p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{cfg.label} · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Arrive">
-        <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('approach')}>Approach</button>
-        <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('enter')}>Enter</button>
-        <button type="button" className={btn + ' border-[#3fd0c0]/60'} onClick={() => send('exit')}>Step outside</button>
+        <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={goLand(() => send('approach'))}>Approach</button>
+        <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={goLand(() => send('enter'))}>Enter</button>
+        <button type="button" className={btn + ' border-[#3fd0c0]/60'} onClick={goLand(() => send('exit'))}>Step outside</button>
         {status.guiding && <button type="button" className={btn + ' border-white/30'} onClick={() => send('stop')}>Stop</button>}
       </div>
       <div><h3 className="text-[12px] uppercase tracking-widest text-[#d8b36a]">Walk to</h3>
         <p data-testid="place-progress" aria-live="polite" className="mt-1 text-xs text-[#eacc88]">{place.line}</p>
-        {place.next && <button type="button" data-testid="place-next-room" className={btn + ' mt-2 w-full border-[#eacc88]/60'} onClick={() => send('room', place.next!)}>Guided tour: next room, {place.next.name}</button>}
-        <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={() => send('room', room)}>{room.name}<span className="block text-[12px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
+        {place.next && <button type="button" data-testid="place-next-room" className={btn + ' mt-2 w-full border-[#eacc88]/60'} onClick={goLand(() => send('room', place.next!))}>Guided tour: next room, {place.next.name}</button>}
+        <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={goLand(() => send('room', room))}>{room.name}<span className="block text-[12px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
         <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.{left > 1 ? ` The guided tour has ${left} rooms left.` : ''}</p>
       </div>
       {insight && <section aria-label="About this room" aria-live="polite" data-testid="room-insight" className="rounded-xl border border-[#3fd0c0]/40 bg-[#0b2a25] p-3">
@@ -112,7 +112,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         <p className="mt-1 text-[12px] text-[#9fc9bf]">A general design idea behind this concept, not a measured result.</p>
       </section>}
       {ways.length > 0 && <div><h3 className="text-[12px] uppercase tracking-widest text-[#d8b36a]">Ways in and out</h3>
-        {out && <button type="button" data-testid="place-way-out" className={btn + ' mt-2 w-full border-[#3fd0c0]/60'} onClick={() => send('room', doorwayGoal(out))}>Nearest way out: {out.label}</button>}
+        {out && <button type="button" data-testid="place-way-out" className={btn + ' mt-2 w-full border-[#3fd0c0]/60'} onClick={goLand(() => send('room', doorwayGoal(out)))}>Nearest way out: {out.label}</button>}
         <ul className="mt-2 space-y-1 text-xs text-[#cfe9e2]" data-testid="place-doorways">{ways.map((w) => <li key={w.name} className="flex items-center justify-between gap-2"><span>{w.label}{w.level ? ' · upper level' : ''}</span><span className="shrink-0 text-[#9fc9bf]">{w.moves ? 'door' : 'open threshold'}</span></li>)}</ul>
       </div>}
       <div><h3 className="text-[12px] uppercase tracking-widest text-[#d8b36a]">Materials</h3>
@@ -129,6 +129,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
     </aside>;
   // The house fills the screen; its rooms, its notes and the way back are rows of the menu.
+  const navigate = useNavigate(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => navigate('/sanctuary?resume=village');
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
   useWorldSide({name: r.name,
     hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
@@ -139,6 +140,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       'map/travel': [{id: 'approach', icon: 'foot', name: 'To the entry', line: 'The way up to the house', text: 'The guide walks you to the entry.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => send('approach'))}], main: {name: 'Go there', run: goLand(() => send('approach'))}},
         {id: 'enter', icon: 'home', name: 'Go inside', line: 'Through the front door', text: 'The guide walks you in.', acts: [{icon: 'foot', gold: true, name: 'Go in', run: goLand(() => send('enter'))}], main: {name: 'Go in', run: goLand(() => send('enter'))}},
         {id: 'exit', icon: 'out', name: 'Step outside', line: 'Back to the gate', text: 'The guide walks you out.', acts: [{icon: 'foot', gold: true, name: 'Go out', run: goLand(() => send('exit'))}], main: {name: 'Go out', run: goLand(() => send('exit'))}},
+        ...(fromSanctuary ? [{id: 'sanctuary', icon: 'sacred', name: 'Back to the Sanctuary', line: 'To the spot where you left it', text: 'You come back to where you stood.', acts: [{icon: 'foot', gold: true, name: 'Go back', run: goLand(home)}], main: {name: 'Go back', run: goLand(home)}}] : []),
         {id: 'back', icon: 'map', name: cfg.returnLabel, line: cfg.label, text: 'Leaves this building and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}],
       'map/study': [{id: 'about-building', icon: 'study', name: 'About ' + r.name, line: 'Rooms, ways in and out, materials', slot: about}],
       'journey/found': [{id: 'rooms-found', icon: 'home', name: r.name, line: place.summary.found + ' of ' + place.summary.total + ' rooms found', text: place.line, tale: {finds: rooms.map((room) => ({name: room.name, got: place.seen(room)}))}}]},

@@ -102,7 +102,7 @@ import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
-import {useDesk,useWorldSide} from '../../game/new-menu/side';
+import {hearKey,useDesk,useWorldSide} from '../../game/new-menu/side';
 import {clearKeys,drawMini,earthSide} from './EarthSide';
 import './living-earth.css';
 
@@ -194,7 +194,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  },[scope,opened.newer]);
  useEffect(()=>{if(!playing)return;const t=window.setInterval(()=>save(),5000),hide=()=>{if(document.visibilityState==='hidden')save()};document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',save);return()=>{window.clearInterval(t);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',save);save()}},[playing,save]);
  // Anything chosen in a menu is saved as soon as the menu closes.
- useEffect(()=>{if(playing&&!sheet&&dirty.current&&sim.current.arrived)save()},[playing,sheet,save]);
+ useEffect(()=>{if(playing&&!sheet&&!resting&&dirty.current&&sim.current.arrived)save()},[playing,sheet,resting,save]);
  useEffect(()=>{if(!toast)return;const t=window.setTimeout(()=>setToast(null),5200);return()=>window.clearTimeout(t)},[toast]);
 
  // A garden day is a day for the whole community.
@@ -384,15 +384,15 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const onHouse=useCallback((h:House)=>setHouses(l=>[...l.filter(q=>q.at.id!==h.at.id),h]),[]),onTiles=useCallback((p:ReadonlyMap<string,Plant[]>)=>{plants.current=p},[]),onMissing=useCallback(()=>setMissing(true),[]);
  const onGone=useCallback((id:string)=>setHouses(l=>l.filter(q=>q.at.id!==id)),[]);
  const onFish=useCallback((id:FishId)=>{const f=FISH.find(q=>q.id===id);if(f&&inPlay.current)say(f.name+' ('+f.latin+'). '+f.note)},[say]);
- const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your journal.')}did({kind:'seen',species:id})},[change,did,say]);
+ const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your field journal.')}did({kind:'seen',species:id})},[change,did,say]);
  const onShot=useCallback(()=>{change(e=>({...e,shots:e.shots+1}));did({kind:'film'})},[change,did]);
  const words:XRWords={title:lead?.title??(mission?mission.title:'Living Earth'),step:leadStep?.text??step?.text??'The land is yours to wander.',offer:target?.label??'',said:toast?.text??''};
  const ghost=target?.kind==='place'?{item:target.item,ok:target.ok}:null,bed=target?.kind==='bed'?target.bed:null;
 
  // ---- The one game menu: this world's pages are rows of its parts ----
  const hud=()=>desk?.menu.current?.show('hud'),go2=(x:number,z:number,name:string,to?:{x:number;z:number})=>{travel(x,z,name,to);hud()};
- useWorldSide(earthSide({playing,arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,move,keys,comfort,change,tale,earth,hud,travel,
-  lead:lead?{icon:'journey',name:lead.title,line:[leadStep?.text+(leadStep&&leadStep.need>1?' · '+taleCount(earth.tale,tale.world,lead,leadStep)+' of '+leadStep.need:''),goal&&distance(where,goal)].filter(Boolean).join(' · ')}:mission?{icon:'leaf',name:mission.title,line:[step?.text,goal&&distance(where,goal)].filter(Boolean).join(' · ')}:null,
+ useWorldSide(earthSide({playing,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,move,keys,comfort,change,tale,earth,hud,travel,
+  lead:tides.goal&&!meet?{icon:'worlds',name:tides.goal.label,line:distance(where,tides.goal)}:lead?{icon:'journey',name:lead.title,line:[leadStep?.text+(leadStep&&leadStep.need>1?' · '+taleCount(earth.tale,tale.world,lead,leadStep)+' of '+leadStep.need:''),goal&&distance(where,goal)].filter(Boolean).join(' · ')}:mission?{icon:'leaf',name:mission.title,line:[step?.text,goal&&distance(where,goal)].filter(Boolean).join(' · ')}:null,
   goal:meet??goal??null,shoot:()=>void shot.current?.().catch(()=>say('This browser could not save the picture.')),film:()=>{setDirecting(true);goView('free')},together:live?()=>{hud();live.show()}:undefined,close:()=>{if(!sheet)return false;setSheet(null);return true},over:()=>{if(window.confirm('Start over? This replaces your garden, sanctuary and '+(onAccount?'unfinished steps. Finished quests and missions stay on your account.':'quests here.'))){hud();begin(true)}},openVr:()=>{hud();setSheet('vr')},mini:c=>drawMini(c,ground,where,report.yaw,goal??null),
   sheets:{map:<div className="earth earth-sheet earth-in"><MapSheet tale={tale} ground={ground} earth={earth} at={where} yaw={report.yaw} goal={goal} travel={go2} fly={()=>{goView('flyover');hud()}}/></div>,pack:<div className="earth earth-sheet earth-in"><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></div>,gathered:<div className="earth earth-sheet earth-in"><TalePack game={tale}/></div>,
    community:<div className="earth earth-sheet earth-in"><Community civic={earth.civic} garden={earth.garden} choose={(k:ChoiceId,v)=>{change(e=>({...e,civic:choose(e.civic,k,v as Choices[typeof k])}));did({kind:'choice',about:k})}} go={id=>{const q=world.civic?.find(c=>c.id===id);if(q){const at=toWorld({x:0,z:q.r+1.5},q);go2(at.x,at.z,WORKS.find(w=>w.id===id)!.name,q)}}}/></div>,
@@ -405,11 +405,11 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const spoken=comfort.guide&&playing&&report.arrived&&!cinema&&!bare&&!sheet?(lead&&tale.hint())||line.text+(lesson&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''):'',heardTip=useRef('');
  useEffect(()=>{const m=desk?.menu.current;if(!m||!spoken||spoken===heardTip.current)return;const t=window.setTimeout(()=>{heardTip.current=spoken;m.say(spoken,7000)},900);return()=>window.clearTimeout(t)},[spoken,desk]);
  // A finished quest lights its note; a place or a room says its name once.
- useEffect(()=>{const m=desk?.menu.current;if(!m||!next)return;const n=linesDone(earth.tale,'story');void m.won({name:next.done,text:[next.learned,next.note,next.title?'Next: '+next.title+'.':'The land is yours to wander.'].filter(Boolean).join(' '),notes:Math.min(7,n),now:next.story?Math.max(0,Math.min(6,n-1)):undefined,icon:'journey',button:'Walk on',then:()=>setNext(null)})},[next,desk]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each finished quest
+ useEffect(()=>{const m=desk?.menu.current;/* Somebody may still be talking: the quest's end waits for the last word. */if(!m||!next||sheet||tale.sheet)return;const n=linesDone(earth.tale,'story');void m.won({name:next.done,text:[next.learned,next.note,next.title?'Next: '+next.title+'.':'The land is yours to wander.'].filter(Boolean).join(' '),notes:Math.min(7,n),now:next.story?Math.max(0,Math.min(6,n-1)):undefined,icon:'journey',button:'Walk on',then:()=>setNext(null)})},[next,desk,sheet,Boolean(tale.sheet)]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each finished quest
  const roomNow=playing&&report.house&&report.room?report.room:'',placeNow=playing&&report.arrived&&!report.house?DESTINATIONS.find(d=>Math.hypot(d.to.x-where.x,d.to.z-where.z)<34)?.name??'':'',named=useRef('');
  useEffect(()=>{const m=desk?.menu.current,name=roomNow||placeNow;if(!m||!name||name===named.current)return;named.current=name;m.arrive(name,roomNow&&report.house?houseName(report.house):'Living Earth. Proposal')},[roomNow,placeNow,desk]);// eslint-disable-line react-hooks/exhaustive-deps -- only a new name
 
- return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
+ return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-film={directing||undefined} data-use={target?.kind} data-use-ok={target?(target.kind!=='place'||target.ok?'yes':'no'):undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
    <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={dpr} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}>
@@ -590,7 +590,7 @@ function GuideSheet({earth,line,on,toggle}:{earth:Earth;line:string;on:boolean;t
 function Settings({scope,signedIn,earth,change,view,setView,lock,load,say}:{scope:string;signedIn:boolean;earth:Earth;change:(f:(e:Earth)=>Earth)=>void;view:View;setView:(v:View)=>void;lock:()=>void;load:(e:Earth)=>void;say:(t:string)=>void}){
  const c=earth.comfort,set=(p:Partial<Comfort>)=>change(e=>({...e,comfort:{...e.comfort,...p}})),keys=keysFrom(earth.keys),[wait,setWait]=useState<Action|null>(null),[msg,setMsg]=useState(''),[points]=useState(()=>{try{return readCheckpoints(localStorage,scope)}catch{return[]}});
  const check=(k:'invert'|'reduced'|'largeText'|'contrast'|'indoorFirst'|'hold',label:string)=><label className="earth-check"><input type="checkbox" checked={c[k]} onChange={e=>set({[k]:e.target.checked})}/>{label}</label>;
- useEffect(()=>{if(!wait)return;const on=(e:KeyboardEvent)=>{e.preventDefault();e.stopPropagation();if(e.code!=='Escape'){const n=rebind(keysFrom(earth.keys),wait,e.code);if(n){change(q=>({...q,keys:n}));setMsg('')}else setMsg('That key is kept for the game screen. Choose another.')}setWait(null)};window.addEventListener('keydown',on,true);return()=>window.removeEventListener('keydown',on,true)},[wait,earth.keys,change]);
+ useEffect(()=>{if(!wait)return;const on=(e:KeyboardEvent)=>{if(e.code!=='Escape'){const n=rebind(keysFrom(earth.keys),wait,e.code);if(n){change(q=>({...q,keys:n}));setMsg('')}else setMsg('That key is kept for the game screen. Choose another.')}setWait(null)};return hearKey(on)},[wait,earth.keys,change]);
  return<><h3>View</h3><div className="earth-row" role="group" aria-label="View">{VIEWS.map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)}>{VIEW_NAMES[v]}</button>)}<button type="button" onClick={lock}>Mouse look (Escape frees the mouse)</button></div>
   <label>Look speed <input type="range" min={.3} max={2.5} step={.1} value={c.sensitivity} onChange={e=>set({sensitivity:Number(e.target.value)})}/></label>
   <label>Sound <input type="range" min={0} max={1} step={.05} value={c.volume} onChange={e=>set({volume:Number(e.target.value)})}/> <small>{c.volume?Math.round(c.volume*100)+"%":"off"}</small></label>

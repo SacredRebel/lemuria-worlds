@@ -95,3 +95,9 @@
 /* ---- the game's own pages ---- */
 .game-page { display: grid; gap: 12px; align-content: start; padding: 12px 16px 20px; }
 .nm-page .pb-24, .nm-page .pb-28, .nm-read .pb-24, .nm-read .pb-28 { padding-bottom: 1.25rem; }
+
+/* the film desk has its own buttons, and "Hide interface" hides everything: the menu's own signs step aside */
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth[data-film]) .nm-menu { visibility: hidden; }
+/* on a phone the Sanctuary has a second stick under the right thumb: the round buttons stand above it */
+.nm-screen[data-scene='sanctuary'] .nm-menu { --thumbs-lift: 84px; }
+.nm-read .guest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

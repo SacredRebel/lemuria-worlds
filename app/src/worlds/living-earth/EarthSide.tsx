@@ -17,7 +17,7 @@ type At={x:number;z:number};
 const VIEW:[View,string,string][]=[['third','character','Behind'],['far','people','Further back'],['first','eye','Your eyes'],['drone','map','From above'],['free','wing','Free fly']];
 const ACT_ICON:Record<string,string>={tide:'worlds',tale:'talk',bed:'leaf',plot:'leaf',station:'water',work:'build',place:'build',remove:'out',read:'book',photo:'picture',raise:'people',shared:'leaf',live:'people'};
 export type EarthParts={
- playing:boolean;arriving:string|null;view:View;yaw:number;at:At;target:Target|null;use:()=>void;goView:(v:View)=>void;act:(a:Action)=>void;move:(m:KitMove)=>void;shoot:()=>void;
+ playing:boolean;arriving:string|null;/** The tide door's own card stands on the screen and asks the same thing. */tide:boolean;view:View;yaw:number;at:At;target:Target|null;use:()=>void;goView:(v:View)=>void;act:(a:Action)=>void;move:(m:KitMove)=>void;shoot:()=>void;
  lead:{icon:string;name:string;line:string}|null;goal:(At&{label:string})|null;keys:Keys;comfort:Comfort;change:(f:(e:Earth)=>Earth)=>void;tale:TaleGame;earth:Earth;hud:()=>void;
  travel:(x:number,z:number,name:string,to?:At)=>void;film:()=>void;close:()=>boolean;together?:()=>void;mini:(c:HTMLCanvasElement)=>void;
  sheets:Record<'map'|'pack'|'gathered'|'community'|'lab'|'guide'|'journal'|'together'|'settings'|'vr',ReactNode>;openVr:()=>void;over:()=>void};
@@ -31,10 +31,11 @@ export function earthSide(p:EarthParts):Side{
  return{
   name:'Living Earth',
   hud:()=>{if(!p.playing)return{};const heading=((-p.yaw*180/Math.PI)%360+360)%360,to=p.goal?bearing(p.at,p.goal):null,t=p.target;let act:Act|null=null;
-   if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic')act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:p.use};
+   if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic'&&!(t.kind==='tide'&&p.tide))act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:p.use};
    return{goal:p.arriving?{icon:'journey',name:p.arriving}:p.lead,heading,marks:to===null?[]:[{icon:p.lead?.icon??'journey',at:to,goal:true}],act,
     extra:[...(p.view==='free'?[{icon:'picture',name:'Save picture',run:p.shoot},{live:true,name:'Free fly. Change the view to come down.'}]:[]),...(p.view==='cinematic'?[{icon:'foot',name:'End the film walk',run:()=>p.goView('third')}]:[])]}},
   views:VIEW.map(([,icon,name])=>({icon,name})),view:()=>VIEW.findIndex(v=>v[0]===p.view),setView:i=>p.goView(VIEW[i][0]),ownCamera:()=>p.view==='flyover'||p.view==='cinematic',
+  pad:{jump:'A',use:'X',camera:'Y',sprint:'RT'},
   moves:[{id:'wave',icon:'wave',name:'Wave'},{id:'sit',icon:'sit',name:'Sit down'},{id:'dance',icon:'dance',name:'Sway'},{id:'dance2',icon:'dance',name:'Groove'},{id:'dance3',icon:'dance',name:'Playful'},{id:'dance4',icon:'dance',name:'Bold'},{id:'talk',icon:'talk',name:'Talk'}],
   move:id=>{if(id==='wave')p.act('wave');else p.move((id==='dance'?'dance1':id) as KitMove)},
   thumbs:[{id:'jump',icon:'hill',name:'Jump'},{id:'sprint',icon:'wing',name:'Run'},{id:'crouch',icon:'down',name:'Crouch'}],thumb:(id,down)=>{if(down)p.act(id as Action)},mini:p.mini,

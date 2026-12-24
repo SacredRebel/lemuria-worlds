@@ -20,7 +20,7 @@ import {useMapVisit} from '../map-visit';
 import {KINDS,useAll} from '../dashboard/PlacesPanel';
 import {placeFor} from '../dashboard/places';
 import {portalDestinations} from '../portal-destinations';
-import {enterPlan} from '../start-game';
+import {enterPlan,writeStart} from '../start-game';
 import {GlobalWorldWalk,SCENES} from '../scenes';
 import {holdWorld,WorldRest,type Held} from '../world-rest';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
@@ -108,8 +108,9 @@ export default function GameShell(){
    case'journey/learn':return[...own,...learnRows(tale)];
    case'character/look':return[...looks.rows,...own];
    case'character/pack':return own;
-   case'settings/account':return[...accountRows(role,!!session),...own];
+   case'settings/account':return[...accountRows(role,!!session,account),...own];
    default:return own}};
+ const rowsNow=useRef(rows);rowsNow.current=rows;
  const base:Partial<Record<Spot,Option[]>>={
   'settings/controls':[...KEYS.map(([id,icon,name])=>({type:'text' as const,icon,name,value:nameOf(standard()[id])})).filter((_,i)=>i>=7||!side.current?.options?.['settings/controls'])],
   'settings/comfort':[{type:'pick',icon:'sit',name:'Less motion',line:asksCalm()?'Your device asks for it already':undefined,value:comfort.calm?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setComfort(c=>({...c,calm:v==='on'}))) as never},
@@ -124,7 +125,8 @@ export default function GameShell(){
  const latest={rows,base,looks,find,setFind,enter,openPage,go,scene,here,held,loading,account,tale,scope,navigate,comfort,clip,setClip,doing,setDoing,pathname,all};
  const live=useRef(latest);live.current=latest;
  const host=useRef<HTMLDivElement>(null);
- const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();if(m?.open&&m.part!=='settings')m.draw()},60)}}},[]);
+ const paint=useRef<(()=>void)|null>(null);
+ const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,paint,changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();if(m?.open&&m.part!=='settings')m.draw()},60)}}},[]);
  useEffect(()=>{let gone=false,frame=0,made:Menu|null=null;const div=document.createElement('div');host.current!.append(div);
   // React keeps the pieces of the game's own pages as children of the outer element; the menu shows the one that is chosen.
   const L=()=>live.current,spotOf=(p:string,t?:string)=>(p+'/'+t) as Spot;
@@ -137,7 +139,7 @@ export default function GameShell(){
     ...(p==='map'&&t==='places'?{search:{name:'Find a place',value:L().find.q,set:(q:string)=>{L().find.q=q;L().setFind(f=>({...f,q}))}},chip:L().find.kind,chips:[{id:'',icon:'worlds',name:'Everything'},...KINDS.map(k=>({id:k.id as string,icon:KIND[k.id],name:k.label}))],chipSet:(kind:string)=>{L().find.kind=kind;L().setFind(f=>({...f,kind}))},empty:'Nothing here by that name.',
      more:L().all.items.length>L().find.most&&!L().find.q?{name:'Show more',run:()=>{L().find.most+=48;L().setFind(f=>({...f,most:f.most+48}))}}:undefined}:{})}};
   const game={
-   title:'Lemuria Worlds',line:'A place to walk, learn and grow',startLine:'Vision picture.',proposal:'Concept worlds and proposals. Not built, not entitled.',keys:standard,padNames:PAD,
+   title:'Lemuria Worlds',line:'A place to walk, learn and grow',startLine:'Vision picture.',proposal:'Concept worlds and proposals. Not built, not entitled.',keys:standard,get padNames(){return{...PAD,...side.current?.pad}},
    get still(){return L().comfort.calm||asksCalm()},slow:false,get mini(){return side.current?.mini?undefined:false},
    get views(){return side.current?.views},view:()=>side.current?.view?.()??0,setView:(i:number)=>side.current?.setView?.(i),ownCamera:()=>side.current?.ownCamera?.()??false,escape:()=>side.current?.escape?.()??false,
    get thumbs(){return side.current?.thumbs},thumbsReady:(els:HTMLElement[],box?:HTMLElement)=>{for(const el of els){const id=el.dataset.thumb!;for(const n of ['pointerdown','pointerup','pointercancel','pointerleave'] as const)el.addEventListener(n,e=>{e.preventDefault();side.current?.thumb?.(id,n==='pointerdown')})}
@@ -167,7 +169,10 @@ export default function GameShell(){
   };
   let drawing:HTMLCanvasElement|null=null,drawn=0;
   void createMenu({host:div,game,style:styles}).then(m=>{if(gone){m.stop();return}made=m;menu.current=m;(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu=m;m.comfort(live.current.comfort);setReady(true);
-   const step=(t:number)=>{frame=requestAnimationFrame(step);m.tick(t);if(drawing&&m.part==='hud'&&t-drawn>330){drawn=t;side.current?.mini?.(drawing)}};frame=requestAnimationFrame(step)},
+   let held=false;const step=(t:number)=>{frame=requestAnimationFrame(step);m.tick(t);
+    // A world without its own controller hand: RB presses the hand button, as its label says.
+    if(m.part==='hud'&&!side.current?.pad&&!document.hidden){const on=[...(navigator.getGamepads?.()??[])].some(p=>p?.connected&&p.buttons[5]?.pressed);if(on&&!held&&!m.over)(m.root.querySelector('.prompt:not([hidden])') as HTMLElement|null)?.click();held=on}
+    if(drawing&&m.part==='hud'&&t-drawn>330){drawn=t;side.current?.mini?.(drawing)}};frame=requestAnimationFrame(step)},
    // Without its style sheet the menu would be unreadable: say so, with a way to try again.
    ()=>{if(!gone)setBroken(true)});
   return()=>{gone=true;cancelAnimationFrame(frame);made?.stop();menu.current=null;div.remove()}},[]);
@@ -197,7 +202,12 @@ export default function GameShell(){
  const [handed]=useState(()=>pathname==='/portal'&&hash.startsWith('#character=')),moved=useRef(false);
  useEffect(()=>{if(!handed||moved.current||loading||hash||pathname!=='/portal'||depth)return;moved.current=true;const plan=enterPlan(localStorage,scope);navigate(plan.href,{replace:true,state:{enter:'chosen'}})});
 
- const chosen=open&&now.tab&&now.id?rows((now.part+'/'+now.tab) as Spot).find(r=>r.id===now.id)?.slot:null;
+ // Where this player last was, for the first sign and for the account. Living Earth writes its own when a game begins.
+ useEffect(()=>{if(loading||!here||!scene)return;const last=scene==='sanctuary'||scene==='courtyard'?'sanctuary':scene==='gallery'?'seven-worlds':scene==='future-earth'?'future-earth':null;if(last)writeStart(localStorage,scope,last)},[scene,here,loading,scope]);
+ // The account's answer can change where the first sign leads.
+ useEffect(()=>{const m=menu.current;if(m?.part==='circle')m.draw()},[account.state,account.revision,loading,scope]);
+ const page=useCallback(()=>rowsNow.current((now.part+'/'+now.tab) as Spot).find(r=>r.id===now.id)?.slot,[now]);
+ const chosen=open&&now.tab&&now.id?page():null;
  const person=now.part==='character'||now.part==='settings'&&!chosen||now.part==='circle'&&!!scene;
  const wait=(label:string)=><p role="status" className="nm-wait">Opening {label}</p>;
  const Scene=held?SCENES[held.id]:null;
@@ -210,13 +220,14 @@ export default function GameShell(){
   {person&&<Suspense fallback={null}><Hero turn={turn} clip={clip} low={now.part==='character'}/></Suspense>}
   {broken&&<p role="alert" className="nm-wait"><span>The menu did not load. <button type="button" onClick={()=>window.location.reload()}>Try again</button></span></p>}
   <div ref={host} className="nm-menu"/>
-  <Slot host={host} ready={ready} on={open&&!!chosen}>{chosen}</Slot>
+  <Slot host={host} ready={ready} on={open&&!!chosen} page={page} paint={paint}/>
  </div></DeskContext.Provider>;
 }
 const KIND:Record<string,string>={residences:'home',estates:'hq',village:'people',resort:'water',sacred:'sacred',masterworks:'gem',drawn:'line'};
 
 /** The chosen row's own page: a light child of the menu's element, which the menu places in its reading panel. */
-function Slot({host,ready,on,children}:{host:React.RefObject<HTMLDivElement>;ready:boolean;on:boolean;children:ReactNode}){
+function Slot({host,ready,on,page,paint}:{host:React.RefObject<HTMLDivElement>;ready:boolean;on:boolean;page:()=>ReactNode;paint:React.MutableRefObject<(()=>void)|null>}){
+ const [,again]=useState(0);useEffect(()=>{if(!on)return;const f=()=>again(n=>n+1);paint.current=f;return()=>{if(paint.current===f)paint.current=null}},[on,paint]);
  const el=ready?host.current?.firstElementChild:null;if(!el||!on)return null;
- return createPortal(<div slot="chosen" className="nm-read lm-dark"><Suspense fallback={<p role="status">One moment</p>}>{children}</Suspense></div>,el);
+ return createPortal(<div slot="chosen" className="nm-read lm-dark"><Suspense fallback={<p role="status">One moment</p>}>{page()}</Suspense></div>,el);
 }

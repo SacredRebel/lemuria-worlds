@@ -24,7 +24,7 @@ import LemuriaHome from '../../pages/LemuriaHome';
 import './dashboard.css';
 
 const away=(path:string)=>playgroundHome+path;
-function Card({title,children}:{title:string;children:ReactNode}){return <section className="dash-card hub-glass" aria-label={title}><h2>{title}</h2>{children}</section>}
+function Card({title,children}:{title:string;children:ReactNode}){return <section className="dash-card" aria-label={title}><h2>{title}</h2>{children}</section>}
 function Planned({children}:{children:ReactNode}){return <p className="dash-planned"><strong>Planned</strong> {children}</p>}
 function Out({to,children}:{to:string;children:ReactNode}){return <Away className="dash-link" href={away(to)}>{children}</Away>}
 function Go({to,children}:{to:string;children:ReactNode}){return <Link className="dash-link" to={to}>{children}</Link>}

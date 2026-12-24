@@ -30,3 +30,5 @@
 .live-code{padding:4px 14px;border:1px dashed var(--gold);border-radius:2px;font:650 1.4em ui-monospace,monospace;letter-spacing:.08em}
 .live-tag{display:grid;justify-items:center;gap:1px;width:max-content;max-width:210px;padding:3px 10px;border:-1px solid transparent;border-radius:9px;color:#f7f2e4;background:#0e2623d9;text-align:center;font-size:13px;pointer-events:none}.live-tag[data-speaking]{border-color:#7fe0a4}.live-tag i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#7fe0a4}.live-tag q{max-width:200px;overflow-wrap:anywhere;quotes:none;font-size:13px}.live-tag small{font-size:12px;opacity:.85}.live-tag:not([data-state=online]){opacity:.7}
 @media (max-width:640px){.live-choices{grid-template-columns:1fr}.live-voice{max-width:60vw}}
+/* on a phone the goal stands on the left up here: the shared world starts below it */
+@media (max-width:760px){.live:not(.live-page){top:150px}}
