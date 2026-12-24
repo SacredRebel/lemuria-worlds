@@ -11,7 +11,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **People.** Full-size (2048 px) skin and cloth on High and Ultra. Feet are held where they come down: on the movement course they slide 0.1 cm a metre at most, from 20 to 31 cm. Villagers go where they face, look ahead and walk round each other.
 - **Light.** High now mirrors the real land in the pond (every second frame) and has contact shadows.
 - **Play.** Footsteps by surface, a controller look curve, a rumble on landing. The mission is the story from L70-06.
-- **Not done, not tested.** WebGPU is not used: the picture is WebGL2 only. No real graphics card, phone, headset or physical controller was tried, so 60 and 30 frames a second are not confirmed. The pond view on High draws up to 12.6 million triangles on frames with the mirror (8.0 before): measure there first. Seen from a height, far meadows are smoother than before.
+- **Not done, not tested.** WebGPU is not used: the picture is WebGL2 only. No real graphics card, phone, headset or physical controller was tried, so 60 and 30 frames a second are not confirmed. The pond view on High draws up to 12.6 million triangles on frames with the mirror (8.0 before): measure there first. Low (phones) draws 754,000 triangles in the test meadow, 623,000 before. Seen from a height, far meadows are smoother than before.
 - **Buildings are still proposals** and labelled so. Nothing here shows the Temple of the White Buffalo.
 
 ## 2026-12-24 — `worlds/L70-04-real-look` (living nature + rendering engine joined, no PR opened): a more realistic land (Mark's Claude → Paul)
