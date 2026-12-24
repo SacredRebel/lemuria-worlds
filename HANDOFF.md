@@ -9,7 +9,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **They are look-alikes, not photographs of Ojai plants.** Rows in `assets/LICENSES.md`.
 - **The build needs `dl.polyhaven.org`.** If it cannot be reached the build says so and uses our code-made surfaces and painted leaves; that game was built and looked at too. On your own machine behind a proxy, set `NODE_USE_ENV_PROXY=1`.
 - **Low, phones and headsets** keep the painted plants and download none of the scans.
-- **Not checked:** a real phone, headset or graphics card. High is heavier than before; try it on a real computer before merging.
+- **Not checked:** a real phone, headset or graphics card. High is heavier than on the rendering branch: a software renderer took 3.8 s a frame against 2.1 s (`terrain`) and 2.8 s against 1.9 s (`vista`), with 23% and 30% more triangles. Try it on a real computer before merging. The `sanctuary` browser part is unsteady here: it failed three times (once cut short by our own time limit) and passed once, and the unscanned build also passed once and failed once.
 - **Look for yourself:** from `app/`, `npm run assets && npm run build`, then `node scripts/nature-film.mjs --stills --only day,creek --out <dir>`.
 - **Undo:** the two branches it joins are untouched; go back to either. For the painted look on this branch, build without reaching Poly Haven.
 
