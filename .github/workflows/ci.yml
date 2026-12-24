@@ -4,19 +4,21 @@ on:
     branches: [main]
   push:
     # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
-    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-founding-estates', 'worlds/L65-oak-sanctuary', 'worlds/L65-XR-living-nature', 'worlds/L65-XR-living-vr', 'worlds/step-a-living-vr', 'worlds/L66-original-estates', 'worlds/L66-resort', 'worlds/integrate-L66', 'worlds/W1-one-menu', 'worlds/L66-04-sacred-masterworks']
+    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-founding-estates', 'worlds/L65-oak-sanctuary', 'worlds/L65-XR-living-nature', 'worlds/L65-XR-living-vr', 'worlds/step-a-living-vr', 'worlds/L66-original-estates', 'worlds/L66-resort', 'worlds/integrate-L66', 'worlds/W1-one-menu', 'worlds/L66-04-sacred-masterworks', 'duet/release', 'duet/G-game-menu']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   # L64: one job after another took 82 min, and 110 on a slow runner, where the time limit cut the last checks off.
-  # The same checks now run in four parts side by side; the ci job below is green only when all four are.
+  # The same checks run in parts side by side; the ci job below is green only when all are. Dec 2026: the homes and the
+  # drawn buildings had outgrown 80 min and were cut off on main, so the homes are walked in four parts and the drawn
+  # buildings and the masterworks have a part of their own. Nothing is left out.
   checks:
     name: checks (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        part: [land, homes, journeys, browser]
+        part: [land, drawn, homes 1 of 4, homes 2 of 4, homes 3 of 4, homes 4 of 4, masterworks, journeys, browser]
     runs-on: ubuntu-24.04
     # Browser acceptance alone takes 19-24 min on the CPU runner (it waits on rendered frames), which left XR
     # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate. V32: the
@@ -69,15 +71,17 @@ jobs:
         run: node scripts/walker-check.mjs 60 8
       # V29: all ten residences chosen, entered and toured room by room (stairs included) in the real renderer.
       - name: Founders Collection acceptance (ten residences entered and toured, desktop + 390 px)
-        if: matrix.part == 'homes'
-        run: npm run check:residences
+        if: startsWith(matrix.part, 'homes')
+        run: node scripts/residence-check.mjs --part=$(echo "${PART#homes }" | sed 's/ of /\//')
+        env:
+          PART: ${{ matrix.part }}
       # L63: buildings compiled from the L59 drawings; four toured on desktop, one at 390 px.
       - name: Drawn buildings acceptance (entered and toured, desktop + 390 px)
-        if: matrix.part == 'land'
+        if: matrix.part == 'drawn'
         run: node scripts/drawn-check.mjs && node scripts/drawn-check.mjs --estates && node scripts/drawn-check.mjs --resort
       # L66-04: ten masterworks opened, walked, toured, heard and lit; VR on the scripted runtime.
       - name: Masterworks acceptance (desktop + 390 px)
-        if: matrix.part == 'homes'
+        if: matrix.part == 'masterworks'
         run: node scripts/masterworks-check.mjs
       # L63: a signed-in journey reaches the account and resumes on a second device (contract stand-in; Playground tests the database).
       - name: Account saves (computer to phone, account switch, saves not installed)
