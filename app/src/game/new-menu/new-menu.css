@@ -76,7 +76,8 @@
 
 /* ---- the courtyard and the Seven Worlds ---- */
 .menu-new .immersive-world :is(.world-hud-header, .world-hud-nav, .world-hud-session, .world-hud-mode, .world-hud-portrait, .world-hud-map, .world-hud-destinations, .world-hud-quest, .world-hud-controls, .world-hud-social) { display: none; }
-.menu-new .immersive-world .world-hud-movement { bottom: 172px; border-radius: 2px; border-color: rgba(236, 208, 143, .34); background: rgba(9, 34, 30, .72); }
+.menu-new .immersive-world .world-hud-movement { left: 14px; right: auto; width: auto; bottom: 246px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.menu-new .immersive-world .world-hud-movement button { border: 1px solid rgba(236, 208, 143, .4); border-radius: 0; background: rgba(9, 34, 30, .72); }
 .menu-new .immersive-world .world-hud-movement > div + div { display: none; }
 .menu-new .immersive-world .world-hud-feedback { bottom: auto; top: 24%; border-radius: 2px; background: rgba(9, 34, 30, .86); }
 @media (pointer: fine) { .menu-new :is(.immersive-world .world-hud-movement, .gallery-pad) { display: none; } }
@@ -94,7 +95,7 @@
 /* ---- a building or a space one walks through: it fills the screen, the page around it steps back ---- */
 .whole-view { position: fixed; inset: 0; z-index: 1; background: #10211e; }
 .nm-page:has(.whole-view) { overflow: hidden; }
-.menu-new .whole-view [aria-label='Walk'] { left: 14px; right: auto; bottom: 178px; }
+.menu-new .whole-view [aria-label='Walk'] { left: 14px; right: auto; bottom: 24px; }
 .menu-new .whole-view [aria-label='Walk'] button { border-radius: 0; border: 1px solid rgba(236, 208, 143, .4); background: rgba(9, 34, 30, .72); }
 
 /* ---- pages with their own long list: the same letters, lines and corners as the menu ---- */
