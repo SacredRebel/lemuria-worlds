@@ -12,6 +12,8 @@ import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
 import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
 import {SpaceSound} from './spatial-audio';
+import {finishBuilding, useLibrary} from '../living-earth/render/library';
+import type {Sun} from '../living-earth/render/Daylight';
 
 type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string};
 type Hud = {room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
@@ -21,7 +23,7 @@ const SKY_V = 'varying vec3 d;void main(){d=normalize(position);gl_Position=proj
 const SKY_F = 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);float h=max(n.y,0.0),s=clamp(sun.y*3.0+.25,0.0,1.0);vec3 top=mix(vec3(.012,.02,.05),vec3(.12,.27,.55),s),low=mix(vec3(.05,.05,.08),vec3(.62,.72,.80),s);float g=max(dot(n,sun),0.0),dusk=smoothstep(.45,.0,abs(sun.y))*s;low=mix(low,vec3(.95,.55,.28),dusk*pow(g,3.0)*.8);vec3 c=mix(low,top,pow(h,.45));c+=vec3(1.0,.85,.6)*(pow(g,900.0)*18.0+pow(g,24.0)*.25)*step(-.02,sun.y);if(n.y<0.0)c=mix(low*.6,vec3(.16,.14,.09)*(s*.8+.1),min(1.0,-n.y*6.0));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 
 /** Sky, sunlight, reflections and the ground out to the site's own skyline (from the 10 m terrain, not a photograph). */
-function Site({hour, season, skyline, pad}: {hour: number; season: Season; skyline: number[]; pad: number}) {
+function Site({hour, season, skyline, pad, walker}: {hour: number; season: Season; skyline: number[]; pad: number; walker: MutableRefObject<Walker>}) {
   const {gl, scene} = useThree(), light = useRef<DirectionalLight>(null), sun = useMemo(() => sunAt(hour, SEASONS[season].decl), [hour, season]);
   const over = sun.altitude - skylineAt(skyline, sun.azimuth), up = Math.max(0, Math.min(1, over / 1.5));
   const sky = useMemo(() => new ShaderMaterial({side: BackSide, depthWrite: false, fog: false, uniforms: {sun: {value: new Vector3()}}, vertexShader: SKY_V, fragmentShader: SKY_F}), []);
@@ -37,14 +39,20 @@ function Site({hour, season, skyline, pad}: {hour: number; season: Season; skyli
   }, [gl, scene, sky, sun]);
   useEffect(() => { const l = light.current; if (l) { scene.add(l.target); gl.shadowMap.needsUpdate = true; } }, [scene, gl, sun]);
   useEffect(() => () => { sky.dispose(); hills.dispose(); }, [sky, hills]);
-  const S = pad * 1.15, warm = Math.max(0, 1 - sun.altitude / 25);
+  // A large place gets its shadows round the walker, as fine as in a small one.
+  const big = pad > 60, S = big ? 44 : pad * 1.15, at = useRef<[number, number]>([1e9, 1e9]);
+  useFrame(() => { const l = light.current; if (!l || !big) return; const [x, y, z] = walker.current.p; if (Math.hypot(x - at.current[0], z - at.current[1]) < 6) return; at.current = [x, z]; l.target.position.set(x, y, z); l.position.set(x + sun.dir[0] * 90, y + Math.max(.02, sun.dir[1]) * 90, z + sun.dir[2] * 90); l.target.updateMatrixWorld(); });
+  useEffect(() => { at.current = [1e9, 1e9]; }, [sun, big]);
+  const warm = Math.max(0, 1 - sun.altitude / 25);
   return <><mesh material={sky} frustumCulled={false}><sphereGeometry args={[1500, 32, 16]}/></mesh>
     <mesh geometry={hills} receiveShadow><meshStandardMaterial vertexColors roughness={1} side={DoubleSide}/></mesh>
     <directionalLight ref={light} castShadow position={[sun.dir[0] * 90, Math.max(.02, sun.dir[1]) * 90, sun.dir[2] * 90]} intensity={3.4 * up} color={new Color('#fff1dc').lerp(new Color('#ffa766'), warm)} shadow-mapSize={[2048, 2048]} shadow-bias={-.0004} shadow-normalBias={.04} shadow-camera-left={-S} shadow-camera-right={S} shadow-camera-top={S} shadow-camera-bottom={-S} shadow-camera-near={5} shadow-camera-far={190}/>
     <hemisphereLight args={['#dfe9f2', '#a5865c', .42 + .5 * Math.max(0, Math.min(1, sun.altitude / 30))]}/></>;
 }
 
-function Building({slug, onReady}: {slug: string; onReady: (info: Interaction, walk: WalkGrid, scene: Group) => void}) {
+/** Phones keep plain colours; the surface pictures are for machines with room for them. */
+const ROOMY = typeof window !== 'undefined' && !matchMedia('(pointer: coarse)').matches && !(navigator as {connection?: {saveData?: boolean}}).connection?.saveData;
+function Building({slug, surfaces, onReady}: {slug: string; /** Lay the stone, wood and earth of Living Earth on it. */ surfaces: boolean; onReady: (info: Interaction, walk: WalkGrid, scene: Group) => void}) {
   const gltf = useGLTF(modelUrl(slug)) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
   useEffect(() => {
     const info = gltf.parser.json.nodes[0].extras?.interaction; if (!info) throw Error('This model carries no walk data.');
@@ -57,8 +65,10 @@ function Building({slug, onReady}: {slug: string; onReady: (info: Interaction, w
       if (m.name === 'glow') m.emissiveIntensity = 3;
     });
     if (!walk) throw Error('This model carries no walk mesh.');
-    onReady(info, new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3)), gltf.scene);
+    onReady(info, new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3), info.pits), gltf.scene);
   }, [gltf, onReady]);
+  const lib = useLibrary(surfaces && ROOMY ? 512 : 0);
+  useEffect(() => (lib ? finishBuilding(gltf.scene, lib, null, {} as Sun) : undefined), [gltf, lib]);
   return <primitive object={gltf.scene}/>;
 }
 
@@ -115,6 +125,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, onHu
       const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, id = [room?.name, st?.title, w.tour !== null].join('|'); if (id !== m.hud) { m.hud = id; onHud({room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st}); }
       window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles};
     }
+    sound.current?.quiet(!!info.quiet?.includes(m.hud.split('|')[0]));
     sound.current?.hear(eye.x, eye.y, eye.z, look.toArray(), [0, 1, 0], m.roof);
   });
   return <><group ref={rig} position={[walker.current.p[0], 0, walker.current.p[2]]}><PerspectiveCamera ref={cam} makeDefault fov={62} near={.06} far={3000} position={[0, walker.current.p[1] + EYE, 0]}/></group>
@@ -154,13 +165,13 @@ export default function MasterworkView({space}: {space: Space}) {
       onPointerMove={(e) => { const d = drag.current, w = walker.current; if (!d || d.id !== e.pointerId) return; w.tour = null; w.yaw += (e.clientX - d.x) * .0042; w.pitch = Math.max(-1.35, Math.min(1.45, w.pitch + (e.clientY - d.y) * .0042)); d.x = e.clientX; d.y = e.clientY; }}
       onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
       <Canvas shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}>
-        <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20}/>
-        <Suspense fallback={null}><Building slug={space.slug} onReady={ready}/></Suspense>
+        <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20} walker={walker}/>
+        <Suspense fallback={null}><Building slug={space.slug} surfaces={space.placed === false} onReady={ready}/></Suspense>
         {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour}/>}
       </Canvas>
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
       <div className="pointer-events-none absolute left-3 top-3 max-w-[78%] rounded-xl bg-black/55 px-3 py-2 text-sm text-[#f3ead6]" role="status" data-testid="masterwork-room"><b>{hud.station?.title ?? hud.room}</b>{(hud.station?.text || hud.note) && <span className="mt-0.5 block text-xs text-[#d9d2bf]">{hud.station?.text ?? hud.note}</span>}</div>
-      <p className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-[11px] text-[#eacc88]">Concept · not permitted · not built</p>
+      <p className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-[11px] text-[#eacc88]">{space.placed === false ? 'Concept, not placed' : 'Concept · not permitted · not built'}</p>
       <Joystick walker={walker} stage={stage}/>
     </div>
     <div className="flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ const SLICES = [.55, 1, 1.4, 1.75];
 /** Triangles filed under 1 m squares of ground. */
 export class WalkGrid {
   private cells = new Map<number, number[]>();
-  constructor(readonly tri: Float32Array, readonly reach: number) {
+  constructor(readonly tri: Float32Array, readonly reach: number, /** Sunken courts, [x0, z0, x1, z1]: only the walk mesh carries a body there. */ private pits: readonly (readonly number[])[] = []) {
     for (let t = 0; t < tri.length; t += 9) {
       const x0 = Math.floor(Math.min(tri[t], tri[t + 3], tri[t + 6]) - RADIUS), x1 = Math.floor(Math.max(tri[t], tri[t + 3], tri[t + 6]) + RADIUS);
       const z0 = Math.floor(Math.min(tri[t + 2], tri[t + 5], tri[t + 8]) - RADIUS), z1 = Math.floor(Math.max(tri[t + 2], tri[t + 5], tri[t + 8]) + RADIUS);
@@ -15,9 +15,9 @@ export class WalkGrid {
     }
   }
   private near(x: number, z: number) { return this.cells.get(Math.floor(x) * 4096 + Math.floor(z)) ?? []; }
-  /** Highest walkable surface at (x, z) that is not above `top`; open ground is 0. */
+  /** Highest walkable surface at (x, z) that is not above `top`; open ground is 0, except over a sunken court. */
   floor(x: number, z: number, top: number): number {
-    let best = top >= 0 ? 0 : -Infinity; const T = this.tri;
+    let best = top >= 0 && !this.pits.some((q) => x > q[0] && z > q[1] && x < q[2] && z < q[3]) ? 0 : -Infinity; const T = this.tri;
     for (const t of this.near(x, z)) {
       const ax = T[t], az = T[t + 2], bx = T[t + 3] - ax, bz = T[t + 5] - az, cx = T[t + 6] - ax, cz = T[t + 8] - az, d = bx * cz - bz * cx;
       if (Math.abs(d) < 1e-9) continue;

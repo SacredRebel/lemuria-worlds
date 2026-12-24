@@ -3,7 +3,7 @@
 import type {Emitter} from './spaces';
 
 export class SpaceSound {
-  readonly ctx: AudioContext; private out: GainNode; private wet: GainNode; private echo: ConvolverNode; private timers: number[] = []; private tubes: {name: string; hz: number; to: AudioNode}[] = [];
+  readonly ctx: AudioContext; private out: GainNode; private hush = false; private wet: GainNode; private echo: ConvolverNode; private timers: number[] = []; private tubes: {name: string; hz: number; to: AudioNode}[] = [];
   constructor(emitters: readonly Emitter[], echoSeconds: number | null) {
     const c = this.ctx = new AudioContext(); this.out = c.createGain(); this.out.gain.value = .8; const lim = c.createDynamicsCompressor(); this.out.connect(lim).connect(c.destination);
     this.wet = c.createGain(); this.wet.gain.value = 0; this.echo = c.createConvolver(); const s = Math.min(6, echoSeconds ?? .3), n = Math.ceil(c.sampleRate * s), buf = c.createBuffer(2, n, c.sampleRate);
@@ -46,5 +46,7 @@ export class SpaceSound {
     if (L.positionX) { const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, .03); set(L.positionX, x); set(L.positionY, y); set(L.positionZ, z); set(L.forwardX, f[0]); set(L.forwardY, f[1]); set(L.forwardZ, f[2]); set(L.upX, u[0]); set(L.upY, u[1]); set(L.upZ, u[2]); }
     else { L.setPosition(x, y, z); L.setOrientation(f[0], f[1], f[2], u[0], u[1], u[2]); }
   }
+  /** Fades everything out in a room that is kept silent, and back in on leaving it. */
+  quiet(on: boolean) { if (on === this.hush) return; this.hush = on; this.out.gain.setTargetAtTime(on ? 0 : .8, this.ctx.currentTime, on ? .5 : .9); }
   close() { this.timers.forEach(clearTimeout); this.timers = []; void this.ctx.close().catch(() => {}); }
 }

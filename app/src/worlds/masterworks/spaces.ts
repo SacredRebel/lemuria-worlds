@@ -3,10 +3,11 @@ import {EYE, type P3, type WalkGrid} from './walk-grid';
 export type Held = {id: string; name: string; status: 'held'; why: string};
 export type Space = {id: string; slug: string; name: string; origin: string; origin_note: string; idea: string; geometry: string; arrival: string; light: string; sound: string; land: string; materials: string;
   extent_m: [number, number]; top_m: number; seats: number | null; rooms: {name: string; area_m2: number; note?: string}[]; acoustics: null | {volume_m3: number; rt60_500hz_s_empty: number; rt60_500hz_s_occupied: number; occupied_people: number; status: string};
-  site: {territory: string; slope_pct: number; archaeology_sensitive: boolean}; skyline: number[]; triangles: [number, number]};
+  /** False for a concept that has no place on the land; then `site` is null. */ placed?: boolean;
+  site: {territory: string; slope_pct: number; archaeology_sensitive: boolean} | null; skyline: number[]; triangles: [number, number]};
 export type Manifest = {schema: 'l66-04-manifest/1'; status: string; held: Held[]; spaces: Space[]};
 export type Emitter = {kind: 'tube' | 'wind' | 'birds' | 'chime' | 'voice' | 'drip' | 'bees' | 'crickets' | 'water' | 'fire'; at: P3; gain?: number; hz?: number; name?: string};
-export type Interaction = {schema: string; spawn: P3; look: P3; pad_m: number; audio: Emitter[]; stations: {title: string; text: string; at: P3}[]; tour: [P3, P3][]; rooms: {name: string; area_m2: number; at: [number, number]; note?: string}[]; hours: {h: number; at: P3}[] | null};
+export type Interaction = {schema: string; spawn: P3; look: P3; pad_m: number; /** Sunken courts, [x0, z0, x1, z1]: open ground is not at 0 there. */ pits?: [number, number, number, number][]; /** Rooms where no sound is played. */ quiet?: string[]; audio: Emitter[]; stations: {title: string; text: string; at: P3}[]; tour: [P3, P3][]; rooms: {name: string; area_m2: number; at: [number, number]; note?: string}[]; hours: {h: number; at: P3}[] | null};
 export const ROOT = '/worlds/masterworks/';
 export const modelUrl = (slug: string) => ROOT + slug + '.glb';
 /** Accepts a slug or an id (l66-mw-04, mw-04) in any case; null when unknown. */

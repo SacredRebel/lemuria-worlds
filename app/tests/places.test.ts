@@ -26,7 +26,7 @@ describe('Places, the one collection',()=>{
   const estates=estateItems(JSON.parse(readFileSync(exported('estates/manifest.json'),'utf8')));
   expect(estates.length).toBe(10);for(const e of estates)expect(e.walk).toMatch(/^\/worlds\/estates\?estate=/);
   const spaces=spaceItems(JSON.parse(readFileSync(exported('masterworks/manifest.json'),'utf8')));
-  expect(spaces.length).toBe(10);for(const s of spaces){expect(s.walk).toMatch(/^\/worlds\/masterworks\?space=/);expect(s.picture).toMatch(/-section\.svg$/)}
+  expect(spaces.length).toBe(11);for(const s of spaces){expect(s.walk).toMatch(/^\/worlds\/masterworks\?space=/);expect(s.picture).toMatch(/-section\.svg$/)}
  });
  it('keeps the proposal note, and claims nothing is approved',()=>{
   const src=readFileSync(new URL('../src/game/dashboard/PlacesPanel.tsx',import.meta.url),'utf8');

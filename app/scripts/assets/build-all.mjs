@@ -83,6 +83,9 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   const t = Date.now(); process.stdout.write('Masterworks … ');
   const {importMasterworks} = await import('./import-masterworks.mjs');
   await importMasterworks({out: join(out, 'worlds/masterworks')});
+  // The Temple of Resonance (L71-01) joins their list: a concept without a place on the land.
+  const {buildResonance} = await import('./resonance-temple-generator.mjs');
+  buildResonance({out: join(out, 'worlds/masterworks')});
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
