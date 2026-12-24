@@ -3,7 +3,7 @@
 // keeps its own palette; the library brings what a flat colour cannot: grain, relief, roughness and small shade.
 import {useEffect,useState} from 'react';
 import {useThree} from '@react-three/fiber';
-import {BufferAttribute,Matrix4,MeshStandardMaterial,RepeatWrapping,Vector3,type BufferGeometry,type IUniform,type Material,type Mesh,type Texture,type WebGLRenderer} from 'three';
+import {BufferAttribute,Matrix4,MeshStandardMaterial,RepeatWrapping,ShaderChunk,Vector3,type BufferGeometry,type IUniform,type Material,type Mesh,type Texture,type WebGLRenderer} from 'three';
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js';
 import type {Sun} from './Daylight';
 
@@ -36,6 +36,14 @@ Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy){vec4 a=textureGrad(uColour,vec3(u
 Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy,float relief){if(relief>=1.)return surf(uv,layer,dx,dy);vec4 a=textureGrad(uColour,vec3(uv,layer),dx,dy);Surf s=Surf(a.rgb*4.67,a.a,vec3(0.,0.,1.),0.,.86);
  if(relief>0.){vec4 b=textureGrad(uRelief,vec3(uv,layer),dx,dy);vec2 n=(b.xy*2.-1.)*relief;s.bend=vec3(n,sqrt(max(0.,1.-dot(n,n))));s.rough=(b.z-.5)*relief;s.open=mix(.86,b.w,relief);}return s;}
 `;
+
+/** On something as rough as soil or plaster a reflection is only the soft light all around, which the light probe has already given. So the
+ * picture of the sky, costly to look up for every pixel, is only read where a surface is smooth or wet enough to show it. */
+export function matte(fragment:string):string{
+ const all=ShaderChunk.lights_fragment_maps,read='radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );';
+ if(!all.includes(read))throw Error('three.js changed how it reads the environment');
+ return fragment.replace('#include <lights_fragment_maps>',all.replace(read,`if ( material.roughness < .62 ) { ${read} } else { radiance += irradiance * RECIPROCAL_PI; }`));
+}
 
 /** What each named building material is made of, and how strongly the library shows. */
 const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number,/** Brings a colour picked for a brighter light down to what the real thing reflects. */dim?:number,/** How deep its joints and grain look; 1 is as made. */depth?:number]>={
@@ -88,7 +96,7 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
  {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);roomBounce=texture(uRoomBounce,rp).rgb;
  vec3 lean=(roomSky.yzw*2.-1.);float seen=clamp((roomSky.x+dot(lean,rn))/(.55+.5*rn.y),0.,1.);vec3 inside=irradiance*seen+roomBounce*uBounce;irradiance=mix(irradiance,inside,in3);
  vec3 wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float open=clamp(roomSky.x*1.7,0.,1.);radiance=mix(radiance,radiance*open*open+roomBounce*uBounce*.3183,in3);}`);
-    s.fragmentShader=f};
+    s.fragmentShader=(lib?.size??0)>512?f:matte(f)};
    c.customProgramCacheKey=()=>'earth-building-'+(use?use.join():'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
   m.material=to;free.push(()=>{m.material=src});
  });
