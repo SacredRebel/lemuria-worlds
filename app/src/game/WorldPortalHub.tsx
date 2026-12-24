@@ -8,6 +8,7 @@ import {useMissions} from './dashboard/useMissions';
 import type {SanctuaryManifest,VillageDistrict} from '../worlds/sanctuary/sanctuary';
 import {useSanctuaryManifest} from '../worlds/sanctuary/useSanctuaryManifest';
 import {BlackMountainCard} from './dashboard/HomeCards';
+import {usePractice} from './dashboard/MissionsPage';
 import {Badge} from './dashboard/You';
 import {ago,enterPlan,writeStart} from './start-game';
 import {useAccountSave,useStartGuard} from '../plugs/account-save';
@@ -22,6 +23,12 @@ function VillageMapLink({manifest}:{manifest?:SanctuaryManifest}){
   {manifest?<span className="hub-map-plot" aria-hidden="true"><span className="hub-map-north">N</span>{manifest.districts?.map(d=><span key={d.id} className="hub-map-point" title={d.label} style={{left:(d.x-manifest.bounds.minX)/(manifest.bounds.maxX-manifest.bounds.minX)*100+'%',top:(d.z-manifest.bounds.minZ)/(manifest.bounds.maxZ-manifest.bounds.minZ)*100+'%'}}/>)}</span>:<Compass size={30}/>}
   <span>Village map</span>
  </Link>;
+}
+
+/** Today's one step, from this device's Living Earth practice; the old line when every practice mission is done. */
+function Focus(){
+ const {mission,step}=usePractice();
+ return <Link className="hub-focus hub-glass" to="/portal/missions"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>{mission&&step?mission.title+': '+step.text:'Explore a mission or meet travelers in the Sanctuary.'}</p></div></Link>;
 }
 
 /** Enter: straight into the world. Later visits go on where this player was; a first one meets the land's own card, where
@@ -69,7 +76,7 @@ export function WorldPortalHub({resting,ready,onSanctuary}:{/** The way back to 
     {ready?<Enter resting={resting} onSanctuary={onSanctuary}/>:<p role="status">Checking your account…</p>}
    </section>
    <aside className="hub-rail" aria-label="Missions and community">
-    <section className="hub-focus hub-glass"><Leaf size={23}/><div><h2>Today’s Focus</h2><p>Explore a mission or meet travelers in the Sanctuary.</p></div></section>
+    <Focus/>
     <div className="hub-maps"><VillageMapLink manifest={manifest}/><BlackMountainCard/></div>
     <section className="hub-paper hub-missions">
      <div className="hub-panel-title"><h2><Leaf size={18}/>Featured Missions</h2><Link to="/portal/missions">View all <ArrowRight size={13}/></Link></div>
