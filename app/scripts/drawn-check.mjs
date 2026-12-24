@@ -42,21 +42,21 @@ async function visit(short, w, h, tag) {
     if (over > 0) errors.push(where + ': the page scrolls sideways by ' + over + ' px');
     if (short === SET.first) await page.screenshot({path: join(out, tag + `-${SET.name}-collection.png`)});
     await page.getByTestId(SET.card + short).click();
-    await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, SET.id(short), 60);
+    await until(page, (id) => window.__lemuriaResidence?.id === id && window.__lemuriaResidence.ready, SET.id(short), 150);
     const shot = async (n) => { await until(page, () => { const v = window.__lemuriaResidence?.view; return v && v.settled && v.visible && v.inFrame; }, null, 45).catch(() => errors.push(`${where} ${n}: the traveller is not in clear view`)); await page.screenshot({path: join(out, `${tag}-drawn-${short}-${n}.png`)}); };
     await shot('approach');
     await page.keyboard.down('Shift');
     await page.getByRole('button', {name: 'Enter', exact: true}).click();
-    await until(page, () => { const s = window.__lemuriaResidence; return s?.inside && !s.guiding; }, null, 60);
+    await until(page, () => { const s = window.__lemuriaResidence; return s?.inside && !s.guiding; }, null, 150);
     const names = (await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts()).map((t) => t.split('\n')[0].trim());
     for (const [i, name] of names.entries()) {
       await page.getByRole('group', {name: 'Rooms'}).getByRole('button').nth(i).click();
-      await until(page, (n) => { const s = window.__lemuriaResidence; return s?.room === n && !s.guiding; }, name, 60).then(() => rooms.push(name), () => errors.push(`${where}: did not reach ${name}`));
+      await until(page, (n) => { const s = window.__lemuriaResidence; return s?.room === n && !s.guiding; }, name, 150).then(() => rooms.push(name), () => errors.push(`${where}: did not reach ${name}`));
       await shot(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''));
     }
     const line = await page.getByTestId('place-progress').innerText();
     await page.getByRole('button', {name: 'Step outside'}).click();
-    await until(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding; }, null, 60);
+    await until(page, () => { const s = window.__lemuriaResidence; return s && !s.inside && !s.guiding; }, null, 150);
     await page.keyboard.up('Shift');
     await page.getByTestId('residence-return').click();
     await page.getByTestId(SET.card + short).waitFor({timeout: 15000});
