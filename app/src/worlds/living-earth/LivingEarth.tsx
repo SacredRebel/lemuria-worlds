@@ -71,7 +71,7 @@ import {DestinationGuide,sheetTitle,TaleJournal,TalePack,TaleSheetView} from './
 import {TalePeople} from './tale/TalePeople';
 import {TaleThings} from './tale/TaleThings';
 import {taleSolids} from './tale/models';
-import {DESTINATIONS,PEOPLE,SITES} from './tale/places';
+import {COMMONS,DESTINATIONS,PEOPLE,SITES} from './tale/places';
 import {countOf as taleCount,leading,lineQuests,LINE_INFO,nextOf as taleNext,QUESTS,questsDone} from './tale/quests';
 import {finished as linesDone} from './tale/tale';
 import {usePadMenu} from './tale/pad-menu';
@@ -201,6 +201,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    setNext({done:q.title,learned:q.learned,title:n?.title??null,step:taleNext(e.tale,w,n)?.text??null,note,story:true});save();if(owner.current&&!opened.newer)try{keepCheckpoint(localStorage,scope,q.title,{...e,where:stood.current??e.where})}catch{/* storage blocked */}}});
  told2.current=tale;const taleNow=useRef(tale);taleNow.current=tale;
  useEffect(()=>{if(sheet==='tale'||!tale.sheet)return;if(tale.sheet.kind==='intro')tale.put(t=>({...t,intro:true}));tale.setSheet(null)},[sheet,tale]);
+ // The last evening: look at the circle, not at whatever was last looked at.
+ const evening=tale.sheet?.kind==='evening';useEffect(()=>{if(!evening)return;const s=sim.current,b=s.walker.body;s.yaw=Math.atan2(b.x-COMMONS.x,b.z-COMMONS.z);s.pitch=-.5;s.zoom=8;return()=>{s.pitch=-.16;s.zoom=4.6}},[evening]);
  usePadMenu(playing&&sheet!==null&&sheet!=='vr',()=>setSheet(null));
 
  // Finished missions and building stages from another device; and a journey started over elsewhere.
@@ -370,7 +372,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const words:XRWords={title:lead?.title??(mission?mission.title:'Living Earth'),step:leadStep?.text??step?.text??'The land is yours to wander.',offer:target?.label??'',said:toast?.text??''};
  const ghost=target?.kind==='place'?{item:target.item,ok:target.ok}:null,bed=target?.kind==='bed'?target.bed:null;
 
- return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined}>
+ return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-tale={sheet==='tale'?tale.sheet?.kind:undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
    <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={detail===RICH?[1,1.5]:1} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}>
