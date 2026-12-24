@@ -24,6 +24,8 @@ ${MARK}
    wide = clamp( ( z - sum / n ) * s.shadowIntensity * .0105 * s.shadowRadius, texel * 1.1, .24 * s.shadowRadius );
   }
   #endif
+  // The wider pictures ask four neighbours first. Where all four agree there is no edge to smooth, and that is nearly everywhere.
+  if ( soft <= 0. ) { float four = 0.; for ( int i = 0; i < 4; i ++ ) four += sunTap( map, c.xy + sunDisc( i, 4., turn ) * texel * 2.4, z ); if ( four < .5 || four > 3.5 ) return four * .25; }
   float lit = 0.; for ( int i = 0; i < taps; i ++ ) lit += sunSoft( map, c.xy + sunDisc( i, float( taps ), turn ) * wide, s.shadowMapSize, z );
   return lit / float( taps );
  }

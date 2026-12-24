@@ -42,7 +42,11 @@ Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy,float relief){if(relief>=1.)return
 export function matte(fragment:string):string{
  const all=ShaderChunk.lights_fragment_maps,read='radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );';
  if(!all.includes(read))throw Error('three.js changed how it reads the environment');
- return fragment.replace('#include <lights_fragment_maps>',all.replace(read,`if ( material.roughness < .62 ) { ${read} } else { radiance += irradiance * RECIPROCAL_PI; }`));
+ // The sun's own glint, likewise: on soil or plaster it is a hundredth of the light, and as long to work out as all the rest of the sun.
+ const physical=ShaderChunk.lights_physical_pars_fragment,glint='reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
+ if(!physical.includes(glint))throw Error('three.js changed how it works out a glint');
+ return fragment.replace('#include <lights_fragment_maps>',all.replace(read,`if ( material.roughness < .62 ) { ${read} } else { radiance += irradiance * RECIPROCAL_PI; }`))
+  .replace('#include <lights_physical_pars_fragment>',physical.replace(glint,`if ( material.roughness < .62 ) ${glint}`));
 }
 
 /** What each named building material is made of, and how strongly the library shows. */
