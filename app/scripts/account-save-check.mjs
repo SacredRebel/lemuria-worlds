@@ -69,7 +69,7 @@ try {
     assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');
     for (let i = 0; i < 60 && !rows[A]?.save.progress.journey.moved; i++) await pc.page.waitForTimeout(500);
     assert.equal(rows[A]?.save.progress.journey.moved, true, 'the account has the move'); assert.equal(rows[A].save.destination, 'sanctuary');
-    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 20000}); await pc.page.screenshot({timeout: 90000, path: join(out, 'account-save-computer.png')});
+    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 20000}); await pc.page.screenshot({timeout: 90000, path: join(out, 'account-save-computer.png')}); await pc.c.close();   // its world would go on drawing beside every later step
   });
   await step('phone: the same account resumes the journey', async () => {
     const phone = await device('phone', A, {width: 390, height: 844}, true); await phone.state('saved');
@@ -81,7 +81,7 @@ try {
     const before = rows[A]; rows[A] = {...before, revision: before.revision + 1, save: {...before.save, destination: 'black-mountain', world: 'living-earth', position: {x: 580, y: 0, z: -68}, orientation: {heading: 90, pitch: 0}}}; slow = 1500;
     const d = await device('living earth', A, {width: 1024, height: 600}, false, '/worlds/living-earth'), go = d.page.getByRole('button', {name: 'Continue Game', exact: true});
     await d.page.locator('.earth-start').waitFor({timeout: 60000 * patience}); await go.waitFor({timeout: 30000 * patience}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + (await d.page.locator('.earth-start').innerText().catch(() => 'nothing')).replace(/\s+/g, ' ').slice(-600)); });
-    await offeredFairly(d.page); await go.click({timeout: 30000 * patience}).catch(() => go.press('Enter', {timeout: 60000 * patience}));   // a click waits for two equal frames, which a crowded runner may not give; the key does the same thing
+    await offeredFairly(d.page); await go.click({timeout: 30000 * patience}).catch(async (e) => { if (await d.page.locator('.earth-start').count()) throw e; });   // on a crowded runner the click lands and the game starts while Playwright still waits for the page to answer: the card is gone then
     await d.page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience}); const s = await d.page.evaluate(() => window.__livingEarth);
     assert.ok(Math.hypot(s.x - 580, s.z + 68) < 6, 'stands at ' + s.x + ', ' + s.z); await d.page.keyboard.press('Escape'); await d.page.waitForTimeout(12000);
     assert.equal(new URL(d.page.url()).pathname, '/worlds/living-earth', 'Escape stays in the game'); const p = rows[A].save.position; assert.ok(p && Math.hypot(p.x - 580, p.z + 68) < 8, 'the account keeps the place: ' + JSON.stringify(p));
