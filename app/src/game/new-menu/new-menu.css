@@ -90,3 +90,24 @@
 .gallery-pad button:nth-child(4) { grid-area: 2 / 3; }
 .nm-page:has(.whole-screen) { padding: 0; overflow: hidden; }
 .whole-screen, .whole-screen > .immersive-world { position: absolute; inset: 0; height: 100%; }
+
+/* ---- a building or a space one walks through: it fills the screen, the page around it steps back ---- */
+.whole-view { position: fixed; inset: 0; z-index: 1; background: #10211e; }
+.nm-page:has(.whole-view) { overflow: hidden; }
+.menu-new .whole-view [aria-label='Walk'] { left: 14px; right: auto; bottom: 178px; }
+.menu-new .whole-view [aria-label='Walk'] button { border-radius: 0; border: 1px solid rgba(236, 208, 143, .4); background: rgba(9, 34, 30, .72); }
+
+/* ---- pages with their own long list: the same letters, lines and corners as the menu ---- */
+.nm-page { background: radial-gradient(120% 80% at 70% 0, #12403a, #0b2a25 60%); color: #f1e9d5; font-size: 15px; }
+.nm-page > main, .nm-page .min-h-screen { min-height: 0; background: transparent; }
+.nm-title { margin: 26px auto 0; padding: 0 16px; max-width: 1280px; }
+.nm-page:has(main h1, .whole-view, .whole-screen, .gallery-world) .nm-title { display: none; }
+.nm-title, .nm-page :is(h1, h2, h3) { font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; color: #f8f2e2; }
+.nm-title, .nm-page main h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.12; }
+.nm-page :is([class*='rounded-2xl'], [class*='rounded-xl'], [class*='rounded-lg'], [class*='rounded-md'], .lm-card, .lm-cards > li > *) { border-radius: 2px; }
+.nm-page :is(article, section, aside, header)[class*='border'] { border-color: rgba(236, 208, 143, .32); }
+.nm-page :is(button, select, input) { font-family: inherit; }
+.nm-page .lemuria-portal-hero { background: none; padding-inline: 0; }
+@media (max-width: 760px) { .nm-page { padding-bottom: 190px; } }
+.menu-new .game-page.lost { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; font-family: 'Manrope Variable', Manrope, sans-serif; }
+.menu-new .game-page.lost .lm-title { font: 600 34px/1.1 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }

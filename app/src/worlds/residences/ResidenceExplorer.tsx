@@ -1,7 +1,8 @@
 // One founding residence, walkable: the generated GLB on the existing R3F renderer, the traveller from the
 // shared character kit, and the Sanctuary's locomotion through residence-walk.ts (floors, stairs, rooms).
 import {sizedPictures} from '../../game/pictures';
-import {Component, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
+import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
+import {WorldRest} from '../../game/world-rest';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
 import {Mesh, Plane, Raycaster, Vector3, type Group, type Material, type Object3D} from 'three';
@@ -179,7 +180,7 @@ function Walker({world, state, input, guide, onCommit, onArrive}: {
 function Ears({yaw, target}: {yaw: MutableRefObject<number>; target: MutableRefObject<Vector3>}) { useFrame(({camera}) => { yaw.current = Math.atan2(camera.position.x - target.current.x, camera.position.z - target.current.z); }); return null; }
 
 export function ResidenceExplorer({id, name, root = residenceRoot, command, onStatus, onRooms, onInteraction}: {id: string; name: string; root?: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
-  const {value} = useHigherSelf();
+  const {value} = useHigherSelf(), resting = useContext(WorldRest);// a menu is open over the house
   const [ix, setIx] = useState<ResidenceInteraction | null>(null), [mesh, setMesh] = useState<Float32Array | null>(null), [attempt, setAttempt] = useState(0);
   const world = useMemo(() => (ix ? residenceWorld(ix, mesh) : null), [ix, mesh]);
   const opened = useMemo(() => (next: ResidenceInteraction, walk: Float32Array | null) => { setMesh(walk); setIx(next); }, []);
@@ -264,7 +265,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
 
   return <div className="relative h-full w-full">
     <Boundary key={attempt} fallback={<div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#f3ead6]"><p>The 3D residence did not load. The concept notes are still available.</p><button type="button" className="min-h-11 rounded-lg border border-[#d8b36a] px-3" onClick={() => { useGLTF.clear(url); setAttempt((n) => n + 1); }}>Retry</button></div>}>
-      <Canvas shadows dpr={[1, 1.5]} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas">
+      <Canvas frameloop={resting ? 'never' : 'always'} shadows dpr={[1, 1.5]} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas">
         <color attach="background" args={['#cfe2dc']}/><fog attach="fog" args={['#cfe2dc', 45, 140]}/>
         <hemisphereLight args={['#eef8f3', '#5d4e36', 1.05]}/>
         <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>

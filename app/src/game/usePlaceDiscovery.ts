@@ -27,6 +27,6 @@ export function usePlaceDiscovery(placeId: string, placeName: string, here: {roo
   return useMemo(() => {
     const summary = placeSummary(view.progress, placeId, rooms);
     const next = nextTourStop(rooms, placeRecord(view.progress, placeId)?.rooms ?? [], {level: here.level, x: at?.x ?? 0, z: at?.z ?? 0});
-    return {summary, next, line: wayfindingLine(placeName, summary, next), announce: view.announce};
+    return {summary, next, line: wayfindingLine(placeName, summary, next), announce: view.announce, seen: (room: ResidenceRoom) => (placeRecord(view.progress, placeId)?.rooms ?? []).includes(room.name)};
   }, [view, placeId, placeName, rooms, here.level, at?.x, at?.z]);
 }

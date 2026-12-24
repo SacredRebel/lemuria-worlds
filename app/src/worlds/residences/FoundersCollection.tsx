@@ -1,6 +1,7 @@
 // Founders Collection: the ten conceptual founding residences of the Black Mountain Ranch proposal.
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
+import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
@@ -93,16 +94,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   // bring the whole 3D view (and the pad on it) into view when a residence opens.
   const viewer = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = viewer.current; if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({block: 'end'}); }, [r.concept]);
-  return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-    <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
-      <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/>
-      <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
-        <p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
-        <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
-        {status.guiding && <p className="text-xs text-[#eacc88]">Walking to {status.guiding}…</p>}
-      </div>
-    </div>
-    <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
+  const about = <aside className="space-y-4 rounded-2xl border border-[#d8b36a]/30 bg-[#0d2f2a] p-4 text-[#f3ead6]">
       <div><p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{cfg.label} · concept</p><h2 className="font-serif text-2xl">{r.name}</h2><p className="mt-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p></div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Arrive">
         <button type="button" className={btn + ' border-[#d8b36a]/60'} onClick={() => send('approach')}>Approach</button>
@@ -139,7 +131,34 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       {r.twin && <p className="rounded-xl border border-[#eacc88]/40 p-2 text-xs leading-relaxed text-[#eacc88]" data-testid="building-twin">Sized from the Black Mountain twin's massing ({r.twin.width} × {r.twin.depth} m, {r.twin.storeys === 2 ? 'two storeys' : 'one storey'}, {PHASE[r.twin.phase] ?? r.twin.phase}{r.twin.ids.length > 1 ? `, ${r.twin.ids.length} placements` : ''}). {r.twin.note}.</p>}
       <p className="text-xs leading-relaxed text-[#b7c9c3]">{CONCEPT_NOTE}</p>
       <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
-    </aside>
+    </aside>;
+  // The one game menu (?menu=new): the house fills the screen; its rooms, its notes and the way back are rows of the menu.
+  const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
+  const newMenu = useWorldSide({name: r.name,
+    hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
+      act: status.inside && !place.next && out ? {icon: 'out', name: 'Nearest way out', run: () => send('room', doorwayGoal(out))} : place.next && !status.guiding ? {icon: 'foot', name: (status.inside ? 'Next room: ' : 'Go in: ') + place.next.name, run: () => send('room', place.next!)} : null,
+      extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : []}),
+    rows: {
+      'map/places': [...rooms.map((room, i): Row => ({id: 'room-' + i, icon: status.room === room.name && status.level === room.level ? 'check' : 'home', name: room.name, line: room.level ? 'Upper level' : 'Ground level', group: r.name, text: roomInsight(room)?.text ?? 'A room of this concept.', acts: [{icon: 'foot', gold: true, name: 'Walk me there', run: walk(room)}], main: {name: 'Walk me there', run: walk(room)}}))],
+      'map/travel': [{id: 'approach', icon: 'foot', name: 'To the entry', line: 'The way up to the house', text: 'The guide walks you to the entry.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => send('approach'))}], main: {name: 'Go there', run: goLand(() => send('approach'))}},
+        {id: 'enter', icon: 'home', name: 'Go inside', line: 'Through the front door', text: 'The guide walks you in.', acts: [{icon: 'foot', gold: true, name: 'Go in', run: goLand(() => send('enter'))}], main: {name: 'Go in', run: goLand(() => send('enter'))}},
+        {id: 'exit', icon: 'out', name: 'Step outside', line: 'Back to the gate', text: 'The guide walks you out.', acts: [{icon: 'foot', gold: true, name: 'Go out', run: goLand(() => send('exit'))}], main: {name: 'Go out', run: goLand(() => send('exit'))}},
+        {id: 'back', icon: 'map', name: cfg.returnLabel, line: cfg.label, text: 'Leaves this building and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}],
+      'map/study': [{id: 'about-building', icon: 'study', name: 'About ' + r.name, line: 'Rooms, ways in and out, materials', slot: about}],
+      'journey/found': [{id: 'rooms-found', icon: 'home', name: r.name, line: place.summary.found + ' of ' + place.summary.total + ' rooms found', text: place.line, tale: {finds: rooms.map((room) => ({name: room.name, got: place.seen(room)}))}}]},
+    options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk'], ['Shift', 'Run']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
+  useEffect(() => { if (newMenu) document.querySelector('.nm-page')?.scrollTo(0, 0); }, [newMenu]);
+  if (newMenu) return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
+  return <section aria-label={r.name} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div ref={viewer} className="relative h-[min(68svh,640px)] min-h-[320px] overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#0d2f2a]">
+      <ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/>
+      <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-[#0b2a25]/80 px-3 py-2 text-[#f3ead6] backdrop-blur" data-testid="residence-location">
+        <p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{status.inside ? 'Inside' : 'Outside'} · {status.floor}</p>
+        <p className="font-serif text-lg leading-tight">{status.room ?? (status.inside ? r.name : 'The approach')}</p>
+        {status.guiding && <p className="text-xs text-[#eacc88]">Walking to {status.guiding}…</p>}
+      </div>
+    </div>
+    {about}
   </section>;
 }
 

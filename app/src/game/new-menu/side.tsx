@@ -39,3 +39,5 @@ export function useWorldSide(side:Side){
  useEffect(()=>{if(desk&&here)desk.changed()},[mark]);// eslint-disable-line react-hooks/exhaustive-deps -- only the words matter
  return desk;
 }
+/** From a row of the menu back to the land, and then do it. */
+export const goLand=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.show('hud');window.setTimeout(f,60)};
