@@ -35,6 +35,7 @@ const sound = () => T(([phone, OLD]) => {
   for (const s of OLD) for (const e of document.querySelectorAll(s)) if (e.getClientRects().length) bad.push('old ' + s);
   const seen = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width && r.height && c.visibility !== 'hidden' && +c.opacity > .05 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   for (const e of root.querySelectorAll('button,a,input,select')) { if (!seen(e)) continue; const r = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.innerText || e.getAttribute('placeholder') || (e.getAttribute('aria-labelledby') && 'x') || '').trim(); if (!n) bad.push('no name ' + e.outerHTML.slice(0, 90)); if (phone && !e.closest('#spots') && (r.height < 43 || r.width < 43) && e.type !== 'range') bad.push('small ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + n.slice(0, 24)); }
+  for (const e of root.querySelectorAll('.tale h2, .info h2, .soon h2')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > innerWidth + 1)) bad.push('beside the screen: ' + e.innerText.slice(0, 24)); }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const p = w.currentNode.parentElement; if (!w.currentNode.data.trim() || !p || p.closest('svg,style') || !seen(p)) continue; const f = parseFloat(getComputedStyle(p).fontSize); if (f < 12.9) bad.push('text ' + f + ' ' + w.currentNode.data.trim().slice(0, 24)); }
   return [...new Set(bad)].slice(0, 10);
 }, [phone, OLD]);
