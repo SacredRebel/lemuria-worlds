@@ -14,7 +14,7 @@ await new Promise(k=>server.listen(0,k));
 const rates=process.argv.slice(2).map(Number);if(!rates.length)rates.push(60,30,8);
 let failed=0;
 /** A first game opens on the story's prologue, a sheet over everything that also holds the keys. */
-const noPrologue=async p=>{const intro=p.getByTestId('tale-intro');if(!await intro.waitFor({timeout:8000}).then(()=>true,()=>false))return;await p.getByRole('button',{name:'Skip the prologue'}).click();await intro.waitFor({state:'detached',timeout:60000})};
+const noPrologue=async p=>{const intro=p.getByTestId('tale-intro');/* a new player always hears it, sooner or later */await intro.waitFor({timeout:120000});await p.getByRole('button',{name:'Skip the prologue'}).click();await intro.waitFor({state:'detached',timeout:60000})};
 async function at(fps){
  const out=[],say=(ok,name,more)=>{if(!ok)failed=1;out.push((ok?'ok   ':'FAIL ')+fps+' fps: '+name+' ('+more+')')};
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});

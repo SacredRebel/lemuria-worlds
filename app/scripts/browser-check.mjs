@@ -253,8 +253,13 @@ async function open(context, path, label, errors) {
   await page.addInitScript(watchWebGLContexts);
   await page.addInitScript(watchFrameStats);
   page.on('pageerror', (e) => errors.push(label + ' pageerror: ' + e.message));
+  // A page that is left while a model is still being unpacked breaks off its pictures. Only that is no fault: a picture that
+  // breaks off with nobody leaving within five seconds of it still is.
+  let left = 0; const broken = [];
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) { left = Date.now(); for (const b of broken) if (left - b.at < 5000) clearTimeout(b.timer); } });
   page.on('console', (m) => {
     if (m.text() === THREE_CONTEXT_LOST) { loss.logs++; return; }
+    if (/Couldn't load texture blob:/.test(m.text())) { const at = Date.now(), text = m.text(); if (at - left > 5000) broken.push({at, timer: setTimeout(() => errors.push(label + ' console: ' + text.slice(0, 300)), 5000)}); return; }
     if ((m.type() === 'error' || /shader error|shader compilation|context lost/i.test(m.text())) && !ignorable(m.text()) && !(/status of 404/.test(m.text()) && pendingBackend(m.location().url))) errors.push(label + ' console: ' + m.text().slice(0, 300));
   });
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico') && !pendingBackend(r.url(), r.status())) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); if (/\.glb(?:\?|$)/i.test(r.url()) && !/model\/gltf-binary|application\/octet-stream/i.test(r.headers()['content-type'] ?? '')) errors.push(label + ' invalid GLB response'); });

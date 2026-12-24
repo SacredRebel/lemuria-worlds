@@ -20,4 +20,4 @@
 @media(prefers-reduced-motion:reduce){.sanctuary-sheets{animation:none}}
 @media(pointer:fine){.sanctuary-sticks,.sanctuary-pad{display:none}}
 @media(max-width:760px){.sanctuary-sticks{bottom:178px}}
-.nm-screen:has(.nm-scene:not([data-rest]) .sanctuary-sheets:not([hidden])) .nm-menu{visibility:hidden}
+.nm-screen:has(.nm-scene:not([data-rest]) .sanctuary-sheets:not([hidden])) .nm-menu{--beside:hidden;--open:hidden}

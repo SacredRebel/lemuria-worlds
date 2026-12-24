@@ -47,9 +47,11 @@
 :root .nm-world .earth-shade { z-index: 70; align-items: flex-end; justify-content: center; padding: 0 16px 34px; background: linear-gradient(0deg, rgba(6, 24, 22, .8), transparent 62%); }
 :root .nm-world .earth-shade .earth-sheet { width: min(680px, 100%); height: auto; max-height: min(66vh, 620px); border: 1px solid #ecd08f; border-radius: 0; background: rgba(9, 34, 30, .95); box-shadow: 0 18px 60px rgba(0, 0, 0, .45); }
 :root .earth-start { border-radius: 0; border-color: #ecd08f; background: rgba(9, 34, 30, .93); }
-.nm-screen:has(.nm-world:not([data-rest]) :is(.earth-shade, .earth-start)) .nm-menu { visibility: hidden; }
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth-shade) .nm-menu { --beside: hidden; --open: hidden; }
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth-start) .nm-menu { --beside: hidden; } /* the first card: only the way into the menu stays */
 .nm-read .earth.earth-in { position: static; width: auto; height: auto; overflow: visible; background: none; border: 0; display: block; }
 @media (max-width: 900px) { :root .nm-world .earth-bottom { width: calc(100% - 24px); bottom: 262px; } }
+@media (max-width: 640px) { :root .nm-world .earth-start { bottom: 84px; max-height: calc(100% - 100px); } }
 @media (max-width: 760px) {
   :root .nm-world .earth-touch { bottom: 172px; }
   :root .nm-world .earth-shade { padding: 0; }
@@ -98,7 +100,7 @@
 .nm-page .pb-24, .nm-page .pb-28, .nm-read .pb-24, .nm-read .pb-28 { padding-bottom: 1.25rem; }
 
 /* the film desk has its own buttons, and "Hide interface" hides everything: the menu's own signs step aside */
-.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth[data-film]) .nm-menu { visibility: hidden; }
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth[data-film]) .nm-menu { --beside: hidden; --open: hidden; }
 /* on a phone the Sanctuary has a second stick under the right thumb: the round buttons stand above it */
 .nm-screen[data-scene='sanctuary'] .nm-menu { --thumbs-lift: 84px; }
 .nm-read .guest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

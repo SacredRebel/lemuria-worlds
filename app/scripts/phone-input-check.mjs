@@ -26,7 +26,9 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   const html=target=>'<html><head><meta name="viewport" content="width=device-width"></head><body style="margin:0"><iframe title="Worlds" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe><script>window.acks=[];addEventListener("message",e=>{if(e.source===document.querySelector("iframe").contentWindow&&e.origin==="'+base+'")acks.push(e.data)})</script></body></html>';
   const embedded=async(page,address)=>{await page.route(host+'/**',r=>r.fulfill({contentType:'text/html',body:html(address)}));await page.goto(host);const f=await (await page.getByTitle('Worlds').elementHandle()).contentFrame();assert.ok(f);return f};
   // Play in Playground: the character is chosen, so it lands on the land itself, with no form page and no card.
-  {const own=await browser.newPage(device),played=await embedded(own,base+'/portal#character='+fragment);own.on('pageerror',e=>errors.push(e.message));await played.waitForURL(u=>u.pathname==='/worlds/living-earth'&&!u.hash,{timeout:60000});
+  {const own=await browser.newPage(device);
+   // The menu may arrive long after the page has read the character and cleaned the address.
+   await own.route(/GameShell/,async r=>{await new Promise(f=>setTimeout(f,3000));await r.continue()});const played=await embedded(own,base+'/portal#character='+fragment);own.on('pageerror',e=>errors.push(e.message));await played.waitForFunction(()=>location.pathname==='/worlds/living-earth'&&!location.hash,null,{timeout:120000});
    await played.waitForFunction(()=>window.__livingEarth?.arrived&&document.querySelector('main.earth[data-playing]'),null,{timeout:210000});assert.equal(await played.locator('.earth-start').count(),0);await own.close()}
   // The Sanctuary's courtyard opens at once too, with the same character and the menu closed.
   const frame=await embedded(page,base+'/portal?depth=portal#character='+fragment);
