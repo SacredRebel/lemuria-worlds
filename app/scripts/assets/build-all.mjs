@@ -4,6 +4,7 @@
 // motion recipes. Needs Node 20+ and, for the linen textures, python3 with numpy and pillow.
 //   node scripts/assets/build-all.mjs            build everything (downloads pinned sources once)
 //   node scripts/assets/build-all.mjs --worlds   worlds and Quanta pictures only (no network, no python)
+import {download} from './download.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs';
@@ -68,7 +69,7 @@ mkdirSync(join(out, 'portal'), {recursive: true});
 for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd847198c13eb7b1424781abd5ecde5c72bb3e865fb803'], ['portal-traveler.webp', 'b785fd49a2ee7be4a7765b0dc2d4969078978424fc53b4a59096f89e4cac412c'], ['portal-earth.webp', '4b6acc8cfa8cc2bb9637e2efb20c1de94c1ca420936df1d33d6f212c32b8b874']]) {
   const file = join(out, 'portal', name);
   if (existsSync(file) && sha(readFileSync(file)) === hash) continue;
-  const res = await fetch(art + name);
+  const res = await download(art + name);
   if (!res.ok) throw Error('Download failed: ' + art + name);
   const bytes = Buffer.from(await res.arrayBuffer());
   if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name);
@@ -108,7 +109,7 @@ for (const a of stock.assets) {
   const file = join(cache, a.name);
   if (existsSync(file) && sha(readFileSync(file)) === a.sha256) continue;
   process.stdout.write('download ' + a.name + ' … ');
-  const res = await fetch(a.url);
+  const res = await download(a.url);
   if (!res.ok) throw Error('Download failed: ' + a.url);
   const bytes = Buffer.from(await res.arrayBuffer());
   if (sha(bytes) !== a.sha256) throw Error('Pinned source hash mismatch for ' + a.name);

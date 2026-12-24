@@ -2,6 +2,7 @@
 // GitHub copy of its free glTF release pinned to one commit. It is a Rigify-style rig (DEF-* bones, Z-up root), so each move is
 // cut out as its own small GLB: bones renamed to the Mixamo/Rocketbox names, no mesh, one animation, hips travel kept,
 // root motion dropped. motion-kit.ts retargets them from the rest pose written to rest.json under "quaternius".
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -47,7 +48,7 @@ export async function loadQuaternius(cache) {
   for (const [f, hash] of Object.entries(QFILES)) {
     const file = join(dir, f); let b = existsSync(file) ? readFileSync(file) : null;
     if (!b || sha(b) !== hash) {
-      const res = await fetch(`https://raw.githubusercontent.com/J-Ponzo/gltf-universal-animation-library/${QCOMMIT}/glTF/${f}`);
+      const res = await download(`https://raw.githubusercontent.com/J-Ponzo/gltf-universal-animation-library/${QCOMMIT}/glTF/${f}`);
       if (!res.ok) throw Error('Download failed: ' + f);
       b = Buffer.from(await res.arrayBuffer());
       if (sha(b) !== hash) throw Error('Pinned source hash mismatch for ' + f);

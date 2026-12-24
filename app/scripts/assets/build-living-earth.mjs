@@ -2,6 +2,7 @@
 // (SacredRebel/black-mountain-spatial). The pack stays the only source of positions: this repository names twin ids and
 // territory letters, and reads where they are at build time. Parcels, addresses, wells and geographic coordinates are
 // never read into the output; everything is in metres from a local origin. Elevation: USGS 3DEP, public domain.
+import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -57,7 +58,7 @@ export async function buildLivingEarth({cache, out}) {
   for (const [name, s] of Object.entries({...SOURCES, sites: SITES, civic: CIVIC_SITES, waters: WATERS})) {
     const file = join(cache, 'black-mountain-' + name + '-' + s.sha256.slice(0, 12));
     if (!existsSync(file) || sha(readFileSync(file)) !== s.sha256) {
-      const from = root.replace(COMMIT, s.commit ?? COMMIT) + s.path, res = await fetch(from);
+      const from = root.replace(COMMIT, s.commit ?? COMMIT) + s.path, res = await download(from);
       if (!res.ok) throw Error('Download failed: ' + from);
       const got = Buffer.from(await res.arrayBuffer());
       if (sha(got) !== s.sha256) throw Error('Pinned source hash mismatch for ' + s.path);
