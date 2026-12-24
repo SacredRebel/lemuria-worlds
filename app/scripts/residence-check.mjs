@@ -96,7 +96,7 @@ const about = async (page) => { await row(page, 'map', 'study', 'about-building'
 const sideways = (page) => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.nm-page')].map((e) => e.scrollWidth - e.clientWidth)));
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
 // Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63.
-const MAX_DOMINANT = 0.72, MIN_COLOURS = 8, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS;
+const MAX_DOMINANT = 0.72, MIN_COLOURS = 8, FEW = 0.6, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS && px.dominant > FEW; // upright on a phone the view now fills the whole screen: a terrace is sky, wall and lawn, few colours but no single surface
 async function fps(page, ms = 2500) {
   return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
 }
