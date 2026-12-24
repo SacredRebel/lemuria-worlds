@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, ref: main, path: before}
       - uses: actions/checkout@v4
-        with: {persist-credentials: false, ref: bcb6b4e40a1fa26bdac5cdad1a4a49ab6a4b4372, path: mark, fetch-depth: 1}
+        with: {persist-credentials: false, ref: 66a874467777b3b682d09e2ff93015a1d299f73d, path: mark, fetch-depth: 1}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
       - uses: actions/setup-python@v5
