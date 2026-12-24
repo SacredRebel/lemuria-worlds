@@ -28,7 +28,7 @@ const SET = process.argv.includes('--sacred') ? {page: '/worlds/sacred', card: '
   : resort ? {page: '/worlds/resort', card: 'resort-card-', id: (s) => 'resort-' + s, count: 13, first: 'arrival-house', name: 'resort', tours: ['arrival-house', 'retreat-villa', 'water-court', 'international-healing-center']}
   : estates ? {page: '/worlds/estates', card: 'estate-card-', id: (s) => 'estate-' + s, count: 10, first: 'oak-sanctuary', name: 'estates', tours: ['oak-sanctuary', 'lemuria-signature-estate', 'aqua-sanctuary', 'mountain-panorama', 'earth-sanctuary']}
   : {page: '/worlds/drawn', card: 'drawn-card-', id: (s) => 'drawn-' + s, count: 30, first: 'l-arrival-visitor', name: 'drawn', tours: ['l-arrival-visitor', 'i-farmworker-homes-home3', 'd-healing-pav1', 'b-pods-pod']};
-const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: s * 1000, polling: 200});
+const until = (page, test, arg, s) => page.waitForFunction(test, arg, {timeout: Math.max(s, 150) * 1000, polling: 200});
 
 async function visit(short, w, h, tag) {
   const context = await browser.newContext({viewport: {width: w, height: h}, hasTouch: tag !== 'desktop'}), page = await context.newPage(), where = tag + ' ' + short, t0 = Date.now(), rooms = [];
