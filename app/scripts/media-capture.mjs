@@ -46,7 +46,7 @@ async function still(target, name, meta) {
   manifest.push({file: name + '.jpg', kind: 'gameplay-capture', ...meta, commit, run});
 }
 async function attempt(label, fn) {
-  try { await fn(); } catch (e) { failures.push(label + ': ' + (e instanceof Error ? e.message : String(e)).split('\n')[0]); }
+  const t = Date.now(); try { await fn(); console.log('done ' + label + ' ' + Math.round((Date.now() - t) / 1000) + ' s'); } catch (e) { failures.push(label + ': ' + (e instanceof Error ? e.message : String(e)).split('\n')[0]); }
 }
 async function avatarCanvas(page) {
   const canvas = page.locator('canvas').first();
@@ -77,8 +77,10 @@ const roomsOf = async (page) => { await row(page, 'places', 'room-0'); const roo
 async function walkToRoom(page, name, upper) {
   const room = (await roomsOf(page)).find((r) => r.name.startsWith(name) && r.upper === upper);
   if (!room) throw Error('no room called ' + name);
+  const size = page.viewportSize(); if (!page.video()) await page.setViewportSize({width: 800, height: 450}); // the walk itself is not in the picture: small, so a computer without graphics keeps up
   await go(page, 'places', room.id); name = room.name;
   await page.waitForFunction(([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], {timeout: 120000});
+  if (!page.video()) { await page.setViewportSize(size); await page.waitForTimeout(600); }
 }
 
 try {
