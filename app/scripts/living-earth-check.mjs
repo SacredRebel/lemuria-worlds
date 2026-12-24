@@ -30,7 +30,8 @@ const follow=async(p,id,from,to)=>{const all=route(id,from,to);for(const[i,q]of 
 const st=async p=>(await p.waitForFunction(()=>window.__livingEarth,null,{timeout:60000,polling:60})).jsonValue();
 // Shared runners draw a few frames a second; waits stretch there and nothing else changes.
 const slow=process.env.CI?3:1,desk=process.env.CI?{width:1024,height:600}:{width:1280,height:720};
-const until=(p,f,arg,ms=20000)=>p.waitForFunction(f,arg,{timeout:ms*slow,polling:60});
+const until=(p,f,arg,ms=20000)=>p.waitForFunction(f,arg,{timeout:ms*slow,polling:60}).catch(e=>{throw Error(e.message.split('\n')[0]+' waiting for '+String(f).slice(0,160)+' '+(JSON.stringify(arg)??''))});
+const SUN=960;// seconds in one day of the sun, as in climate.ts
 /** Like a player, only presses Use once the game offers it. `ok`: and says that it would work here. */
 const offered=(p,kind,ok=false,ms=20000)=>until(p,([k,ok])=>{const e=document.querySelector('main.earth')?.dataset;return e?.use===k&&(!ok||e.useOk==='yes')},[kind,ok],ms);
 /** Waits for the game itself to draw, so a held key is always seen. */
@@ -178,7 +179,10 @@ const parts={
   const join=async p=>{await p.bringToFront();await (await ui.open(p,'journey','people','together')).getByRole('button',{name:'Start same-browser session'}).click()};
   await step('two tabs meet, and the online room stays closed and says so',async()=>{for(const p of[a,b]){await p.bringToFront();await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);await join(p)}/* the open page keeps up by itself with who comes */await b.getByTestId('earth-peers').filter({hasText:'1 other traveller'}).waitFor({timeout:15000});assert.match(await ui.page(b).first().innerText(),/same-browser|this browser/i);await b.keyboard.press('Escape');await closed(b);assert.match(await b.getByTestId('earth-save').textContent(),/open in another tab/);assert.match(await a.getByTestId('earth-save').textContent(),/^Saved/);await b.locator('.earth-peer').first().waitFor({state:'attached',timeout:15000});await shot(b,'together')});
   await step('a shared bed tended in one tab grows in the other',async()=>{await travel(b,'Garden');await walk(b,[G.x-1,G.z+6.2],1);await walk(b,[G.x+1,G.z-7.6],.5);await offered(b,'shared');await press(b,'KeyE');await b.waitForTimeout(500);await shot(b,'together-garden');await a.bringToFront();await land(a);await until(a,()=>window.__livingEarth.shared.some(Boolean),null,8000)});
-  await step('both tabs stand under one sky',async()=>{const[x,y]=await Promise.all([a,b].map(p=>p.evaluate(()=>window.__earthNature())));assert.ok(Math.abs(((x.hour-y.hour+36)%24)-12)<.35,`hours ${x.hour} and ${y.hour}`)});
+  await step('both tabs stand under one sky',async()=>{
+   // Only the tab in front draws, so each is asked as soon as it has drawn again, and the time between the two questions is taken off (a day of the sun lasts SUN seconds).
+   const ask=async p=>{await p.bringToFront();const old=await p.evaluate(()=>window.__earthNature().hour);await until(p,h=>window.__earthNature().hour!==h,old);return p.evaluate(()=>({hour:window.__earthNature().hour,at:Date.now()/1000}))};
+   const x=await ask(a),y=await ask(b),passed=(y.at-x.at)/SUN*24;assert.ok(Math.abs(((x.hour+passed-y.hour)%24+36)%24-12)<.5,`hours ${x.hour} and ${y.hour}, ${passed.toFixed(2)} hours apart`)});
   await c.close();
  },
  async genesis(browser,step,errors){
