@@ -3,7 +3,7 @@
 // keeps its own palette; the library brings what a flat colour cannot: grain, relief, roughness and small shade.
 import {useEffect,useState} from 'react';
 import {useThree} from '@react-three/fiber';
-import {BufferAttribute,DoubleSide,FrontSide,Matrix4,Mesh as Solid,MeshBasicMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,Vector3,type BufferGeometry,type IUniform,type Material,type Mesh,type Texture,type WebGLRenderer} from 'three';
+import {BufferAttribute,Matrix4,MeshStandardMaterial,RepeatWrapping,ShaderChunk,Vector3,type BufferGeometry,type IUniform,type Material,type Mesh,type Texture,type WebGLRenderer} from 'three';
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js';
 import type {Sun} from './Daylight';
 
@@ -42,7 +42,11 @@ Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy,float relief){if(relief>=1.)return
 export function matte(fragment:string):string{
  const all=ShaderChunk.lights_fragment_maps,read='radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );';
  if(!all.includes(read))throw Error('three.js changed how it reads the environment');
- return fragment.replace('#include <lights_fragment_maps>',all.replace(read,`if ( material.roughness < .62 ) { ${read} } else { radiance += irradiance * RECIPROCAL_PI; }`));
+ // The sun's own glint, likewise: on soil or plaster it is a hundredth of the light, and as long to work out as all the rest of the sun.
+ const physical=ShaderChunk.lights_physical_pars_fragment,glint='reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
+ if(!physical.includes(glint))throw Error('three.js changed how it works out a glint');
+ return fragment.replace('#include <lights_fragment_maps>',all.replace(read,`if ( material.roughness < .62 ) { ${read} } else { radiance += irradiance * RECIPROCAL_PI; }`))
+  .replace('#include <lights_physical_pars_fragment>',physical.replace(glint,`if ( material.roughness < .62 ) ${glint}`));
 }
 
 /** What each named building material is made of, and how strongly the library shows. */
@@ -71,15 +75,12 @@ export function layFlat(geometry:BufferGeometry,toModel:Matrix4,along:'long'|'do
  }
  g.setAttribute('flatUv',new BufferAttribute(uv,2));g.setAttribute('spot',new BufferAttribute(at,3));return g;
 }
-/** Depth alone, a hair further back than the wall itself. Drawn before everything else, it lets the card skip the rooms behind a wall. */
-const FIRST=[FrontSide,DoubleSide].map(side=>new MeshBasicMaterial({name:'first',side,colorWrite:false,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}));
 /** A building's materials with the library and its stored light laid in. Returns what to free. */
-export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun,/** What parts without a name are made of. */plain?:keyof typeof MADE,/** A house someone may stand in: its walls are laid down first, so that no pixel is painted twice. */first=false):()=>void{
- const free:(()=>void)[]=[],made=new Map<Material,Material>(),laid:[Mesh,Solid][]=[];if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
+export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun,/** What parts without a name are made of. */plain?:keyof typeof MADE):()=>void{
+ const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial)||m.material.transparent)return;
   const src=m.material,/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'']:undefined;if(!use&&!rooms)return;
   const was=m.geometry,g=layFlat(was,rel.multiplyMatrices(root,m.matrixWorld),use?.[0]==='timber'?'long':use?.[0]==='metal'?'down':null);m.geometry=g;free.push(()=>{m.geometry=was;g.dispose()});
-  if(first&&!src.alphaTest){const d=new Solid(g,FIRST[src.side===DoubleSide?1:0]);d.name='first';d.renderOrder=-3;d.raycast=()=>undefined;d.matrixAutoUpdate=false;laid.push([m,d])}
   let to=made.get(src);
   if(!to){const c=src.clone();to=c;made.set(src,c);free.push(()=>c.dispose());
    const uniforms:Record<string,IUniform>={...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
@@ -103,6 +104,5 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
    c.customProgramCacheKey=()=>'earth-building-'+(use?use.join():'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
   m.material=to;free.push(()=>{m.material=src});
  });
- for(const[m,d]of laid)m.add(d);free.push(()=>laid.forEach(([m,d])=>m.remove(d)));
  return()=>free.reverse().forEach(f=>f());
 }
