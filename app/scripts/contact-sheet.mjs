@@ -21,10 +21,10 @@ const groups = {
 };
 const escape = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
 const browser = await chromium.launch();
-const page = await browser.newPage({viewport: {width: 1400, height: 800}});
-for (const [name, match] of Object.entries(groups)) {
-  const chosen = files.filter(match);
-  if (!chosen.length) continue;
+// Forty frames to a sheet, each on a page of its own: the longest walks have hundreds, which one page cannot hold.
+const sheets = Object.entries(groups).flatMap(([name, match]) => { const all = files.filter(match), out = []; for (let i = 0; i < all.length; i += 40) out.push([all.length > 40 ? name + '-' + (i / 40 + 1) : name, all.slice(i, i + 40)]); return out; });
+for (const [name, chosen] of sheets) {
+  const page = await browser.newPage({viewport: {width: 1400, height: 800}});
   const tiles = chosen.map(f => `<figure><img src="data:image/png;base64,${readFileSync(join(dir, f)).toString('base64')}"><figcaption>${escape(f)}</figcaption></figure>`).join('');
   await page.setContent(`<style>body{margin:0;background:#111;color:#eee;font:12px sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px}
     figure{margin:0}img{width:100%;height:220px;object-fit:contain;background:#000}figcaption{padding:2px 0}</style>${tiles}`);
@@ -33,5 +33,6 @@ for (const [name, match] of Object.entries(groups)) {
   console.log(`LEMURIA-CONTACT-SHEET-BEGIN ${name} ${chosen.length}`);
   console.log(jpeg.toString('base64').replace(/.{1,120}/g, '$&\n').trimEnd());
   console.log(`LEMURIA-CONTACT-SHEET-END ${name}`);
+  await page.close();
 }
 await browser.close();
