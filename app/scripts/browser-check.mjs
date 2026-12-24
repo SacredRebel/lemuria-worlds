@@ -853,14 +853,15 @@ try {
       // read: wait three real animation frames, then until the rendered position is still for three checks in a row.
       const frames = (n) => page.evaluate(n => new Promise(done => { let k = 0; const tick = () => (++k >= n ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), n);
       const settled = async () => { await frames(3); let a = await pos(), still = 0; for (let i = 0; i < 80 && still < 3; i++) { await page.waitForTimeout(300); const b = await pos(); still = dist(a, b) < 1e-3 ? still + 1 : 0; a = b; } return a; };
-      // How fast the explorer goes while a key is held, from picture to picture; a picture that took longer than half a second moves it as far as one of half a second.
+      // How fast the explorer goes while a key is held: metres over the pictures' own times, the best of any two in a row
+      // (two, so a late clock evens out; the best, because the first pictures still speed up and the last may meet a wall).
       const pace = () => page.evaluate(([which, n]) => new Promise(done => {
-        const seen = [], end = performance.now() + 20000, look = () => {
+        const seen = [], end = performance.now() + 25000, look = () => {
           const d = document.querySelector(which).dataset, q = {x: Number(d.renderedX), z: Number(d.renderedZ), t: Number(d.renderedAt)};
           if (seen.at(-1)?.t !== q.t) seen.push(q);
-          if (seen.length > n || performance.now() > end) done(Math.max(0, ...seen.slice(1).map((q, i) => Math.hypot(q.x - seen[i].x, q.z - seen[i].z) / Math.min(.5, (q.t - seen[i].t) / 1000)))); else requestAnimationFrame(look);
+          if (seen.length > n || performance.now() > end) done(Math.max(0, ...seen.slice(2).map((q, i) => Math.hypot(q.x - seen[i].x, q.z - seen[i].z) / Math.max(.001, (q.t - seen[i].t) / 1000)))); else requestAnimationFrame(look);
         }; look();
-      }), [SCENE, 4]);
+      }), [SCENE, 5]);
       await page.bringToFront();
       const clipIs = (clip, timeout) => page.waitForFunction(([which, clip]) => document.querySelector(which)?.dataset.renderedClip === clip, [SCENE, clip], {timeout});
       await page.waitForFunction(which => {
@@ -904,7 +905,7 @@ try {
         await gait.filter({hasText: 'Standing'}).waitFor({timeout: 20000});
         record.run = {meters: Number(dist(runStart, runEnd).toFixed(2)), metersPerSecond: speed(runStart, runEnd), clip: 'Run'};
         record.pace = {walking: Number(walkPace.toFixed(2)), running: Number(runPace.toFixed(2))};
-        assert.ok(runPace > walkPace * 1.15, tag + ' running must be faster than walking: ' + JSON.stringify(record.pace));
+        assert.ok(runPace > walkPace * 1.3, tag + ' running must be faster than walking: ' + JSON.stringify(record.pace));
         // On a phone the walking stick, held with a real pointer: it keeps walking while it is held and stops when let go.
         if (mobile) {
           const box = await page.getByRole('group', {name: 'Move stick'}).boundingBox();
