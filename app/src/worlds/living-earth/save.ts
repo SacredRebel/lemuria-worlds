@@ -6,13 +6,14 @@ import {MISSIONS,practised,type Progress} from './missions';
 import {freshCivic,readCivic,type Civic} from './civic';
 import {FIRST_STEPS} from './guide';
 import {VIEWS,type View} from './view';
+import {freshFarm,openFarm,packFarm,type Farm} from './nature/plots';
 
 export type Comfort={sensitivity:number;/** 0 is silent. */volume:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'};
-export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number};
+export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number;/** The regenerative plots. */farm:Farm};
 export const saveKey=(scope:string)=>'lemuria:living-earth:v1:'+scope;
 export const MAX_SAVE=24576;
 export const freshComfort=():Comfort=>({sensitivity:1,volume:.35,invert:false,reduced:false,largeText:false,contrast:false,indoorFirst:true,hold:true,guide:true,detail:'auto'});
-export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0});
+export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0,farm:freshFarm()});
 
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
@@ -61,10 +62,12 @@ export function decodeEarth(raw:string|null):Earth|null{
    keys:Object.fromEntries(Object.entries(k).filter(([a,b])=>/^[a-zA-Z]{1,16}$/.test(a)&&typeof b==='string'&&/^[A-Za-z0-9]{1,16}$/.test(b)).slice(0,24)) as Record<string,string>,
    photos:int(v.photos,0,99999,0),seconds:int(v.seconds,0,1e9,0),
    // Added in L64. An older save simply starts these fresh.
-   civic:v.civic===undefined?{...freshCivic(),day:grown.day}:readCivic(v.civic,grown.day),seen:list(v.seen,s=>/^[a-z][a-z-]{1,31}$/.test(s),40),shots:int(v.shots,0,99999,0)};
+   civic:v.civic===undefined?{...freshCivic(),day:grown.day}:readCivic(v.civic,grown.day),seen:list(v.seen,s=>/^[a-z][a-z-]{1,31}$/.test(s),40),shots:int(v.shots,0,99999,0),
+   // Added in L70. The plots of an older save start on its own day.
+   farm:openFarm(v.farm,grown.day)};
  }catch{return null}
 }
-export const encodeEarth=(e:Earth)=>JSON.stringify(e);
+export const encodeEarth=(e:Earth)=>JSON.stringify({...e,farm:packFarm(e.farm)});
 type Store=Pick<Storage,'getItem'|'setItem'>;
 /** `newer`: this device holds a save from a later version; the caller must not overwrite it. */
 export function readEarth(store:Store,scope:string):{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean}{

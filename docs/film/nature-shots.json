@@ -1,0 +1,357 @@
+{
+ "format": "lemuria.living-earth.nature-shots.v1",
+ "standing": "Pictures of a game. The land is a proposal: not surveyed, georeferenced, acquired or entitled. Plants, animals and plots are illustrative.",
+ "shots": [
+  {
+   "id": "dawn",
+   "caption": "Dawn over the oaks, spring",
+   "on": "world",
+   "seconds": 5,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 5.6,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.22,
+     "wind": 0.3,
+     "life": 0.8
+    },
+    {
+     "at": 5,
+     "hour": 6.7,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.22,
+     "wind": 0.3,
+     "life": 0.8
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      960,
+      5,
+      335
+     ],
+     "look": [
+      1040,
+      6,
+      310
+     ],
+     "fov": 50
+    },
+    {
+     "at": 5,
+     "eye": [
+      966,
+      6,
+      333
+     ],
+     "look": [
+      1040,
+      6,
+      310
+     ],
+     "fov": 50
+    }
+   ],
+   "still": 0.5
+  },
+  {
+   "id": "day",
+   "caption": "Regenerative plots by day, spring. A concept in the game",
+   "on": "field",
+   "seconds": 5,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 10,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.2,
+     "wind": 0.45,
+     "life": 0.8
+    },
+    {
+     "at": 5,
+     "hour": 10.4,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.2,
+     "wind": 0.45,
+     "life": 0.8
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      34,
+      14,
+      30
+     ],
+     "look": [
+      -18,
+      0,
+      8
+     ],
+     "fov": 50
+    },
+    {
+     "at": 5,
+     "eye": [
+      27,
+      11,
+      31
+     ],
+     "look": [
+      -18,
+      0,
+      8
+     ],
+     "fov": 50
+    }
+   ],
+   "still": 0.5
+  },
+  {
+   "id": "sunset",
+   "caption": "Sunset over the orchard, autumn",
+   "on": "orchard",
+   "seconds": 5,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 16.6,
+     "season": "autumn",
+     "rain": 0,
+     "cloud": 0.3,
+     "wind": 0.3,
+     "life": 0.8
+    },
+    {
+     "at": 5,
+     "hour": 17.7,
+     "season": "autumn",
+     "rain": 0,
+     "cloud": 0.3,
+     "wind": 0.3,
+     "life": 0.8
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      20,
+      3,
+      13
+     ],
+     "look": [
+      -14,
+      3,
+      -4
+     ],
+     "fov": 50
+    },
+    {
+     "at": 5,
+     "eye": [
+      17,
+      3.4,
+      14
+     ],
+     "look": [
+      -14,
+      3,
+      -4
+     ],
+     "fov": 50
+    }
+   ],
+   "still": 0.5
+  },
+  {
+   "id": "night",
+   "caption": "Night at the edge of the oaks, summer",
+   "on": "world",
+   "seconds": 5,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 22.6,
+     "season": "summer",
+     "rain": 0,
+     "cloud": 0.08,
+     "wind": 0.3,
+     "life": 0.8
+    },
+    {
+     "at": 5,
+     "hour": 23.4,
+     "season": "summer",
+     "rain": 0,
+     "cloud": 0.08,
+     "wind": 0.3,
+     "life": 0.8
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      960,
+      3,
+      335
+     ],
+     "look": [
+      930,
+      12,
+      250
+     ],
+     "fov": 50
+    },
+    {
+     "at": 5,
+     "eye": [
+      958,
+      3.4,
+      331
+     ],
+     "look": [
+      930,
+      12,
+      250
+     ],
+     "fov": 50
+    }
+   ],
+   "still": 0.5
+  },
+  {
+   "id": "rain",
+   "caption": "A winter storm arrives over the chaparral",
+   "on": "world",
+   "seconds": 7,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 14,
+     "season": "winter",
+     "rain": 0,
+     "cloud": 0.15,
+     "wind": 0.3,
+     "life": 0.8
+    },
+    {
+     "at": 3,
+     "hour": 14.2,
+     "season": "winter",
+     "rain": 0.25,
+     "cloud": 0.8,
+     "wind": 0.6,
+     "life": 0.8
+    },
+    {
+     "at": 7,
+     "hour": 14.5,
+     "season": "winter",
+     "rain": 1,
+     "cloud": 1,
+     "wind": 0.85,
+     "life": 0.8
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      262,
+      9,
+      945
+     ],
+     "look": [
+      205,
+      -4,
+      880
+     ],
+     "fov": 50
+    },
+    {
+     "at": 7,
+     "eye": [
+      256,
+      8,
+      938
+     ],
+     "look": [
+      205,
+      -4,
+      880
+     ],
+     "fov": 50
+    }
+   ],
+   "still": 0.5
+  },
+  {
+   "id": "creek",
+   "caption": "Streamside trees in autumn",
+   "on": "world",
+   "seconds": 5,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 15.5,
+     "season": "autumn",
+     "rain": 0,
+     "cloud": 0.15,
+     "wind": 0.45,
+     "life": 0.8
+    },
+    {
+     "at": 5,
+     "hour": 15.8,
+     "season": "autumn",
+     "rain": 0,
+     "cloud": 0.15,
+     "wind": 0.45,
+     "life": 0.8
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      440,
+      7,
+      1165
+     ],
+     "look": [
+      400,
+      3,
+      1110
+     ],
+     "fov": 50
+    },
+    {
+     "at": 5,
+     "eye": [
+      434,
+      6,
+      1160
+     ],
+     "look": [
+      400,
+      3,
+      1110
+     ],
+     "fov": 50
+    }
+   ],
+   "still": 0.5
+  }
+ ]
+}

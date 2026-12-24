@@ -1,10 +1,11 @@
 // Trees grown from code: a trunk that flares into the ground, limbs that fork and droop, twigs that carry sprays of leaves.
 // Numbers in, numbers out, so a tree can be measured and drawn without the app. One unit is about one tree's height.
-// Illustrative coast live oak (Quercus agrifolia) and California sycamore (Platanus racemosa).
+// Illustrative coast live oak, valley oak, western sycamore, Fremont cottonwood, arroyo willow and California black walnut.
 import {hash} from './scatter';
+import type {TreeKind} from './nature/species';
 
 type V=[number,number,number];
-export type Kind='oak'|'sycamore';
+export type Kind=TreeKind;
 /** `leaf` is 0 on wood and 1 on leaves; colours are linear. */
 export type Grown={position:number[];normal:number[];uv:number[];color:number[];leaf:number[]};
 const add=(a:V,b:V,k=1):V=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],len=(a:V)=>Math.hypot(a[0],a[1],a[2])||1,unit=(a:V):V=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
@@ -15,11 +16,20 @@ const HABIT:Record<Kind,Habit>={
  oak:{trunk:.27,girth:.05,forks:5,first:.27,rise:.78,spread:.98,wander:.42,sag:.05,reach:.68,shrink:.62,crown:{y:.68,rx:.62,ry:.38},bark:[[.052,.041,.031],[.15,.125,.098]],leaf:[[.024,.042,.011],[.135,.185,.05]],card:.108,sprays:3},
  // A sycamore stands tall and open: a pale leaning trunk and rising limbs with sky between them.
  sycamore:{trunk:.44,girth:.043,forks:4,first:.3,rise:1.3,spread:.5,wander:.34,sag:-.05,reach:.68,shrink:.6,crown:{y:.94,rx:.4,ry:.5},bark:[[.27,.235,.18],[.6,.56,.47]],leaf:[[.05,.085,.02],[.25,.33,.085]],card:.1,sprays:3},
+ // A valley oak is larger and looser: long limbs that arch and hang at the ends.
+ 'valley-oak':{trunk:.33,girth:.052,forks:5,first:.33,rise:.95,spread:.86,wander:.4,sag:.12,reach:.7,shrink:.62,crown:{y:.72,rx:.6,ry:.42},bark:[[.085,.075,.062],[.24,.215,.18]],leaf:[[.036,.058,.013],[.2,.26,.07]],card:.105,sprays:3},
+ cottonwood:{trunk:.4,girth:.046,forks:5,first:.34,rise:1.55,spread:.42,wander:.26,sag:-.06,reach:.68,shrink:.6,crown:{y:.98,rx:.36,ry:.54},bark:[[.14,.125,.1],[.36,.335,.28]],leaf:[[.06,.1,.02],[.29,.38,.1]],card:.1,sprays:3},
+ // Willow and walnut fork near the ground into several stems.
+ willow:{trunk:.12,girth:.034,forks:6,first:.36,rise:1.25,spread:.62,wander:.34,sag:.03,reach:.68,shrink:.62,crown:{y:.66,rx:.46,ry:.44},bark:[[.09,.075,.055],[.24,.21,.165]],leaf:[[.05,.075,.024],[.25,.31,.13]],card:.12,sprays:3},
+ walnut:{trunk:.17,girth:.042,forks:5,first:.34,rise:1,spread:.8,wander:.36,sag:.02,reach:.68,shrink:.62,crown:{y:.66,rx:.52,ry:.42},bark:[[.06,.05,.04],[.17,.145,.115]],leaf:[[.042,.07,.015],[.23,.32,.075]],card:.12,sprays:3},
 };
+const SEED:Record<Kind,number>={oak:401,sycamore:402,'valley-oak':403,cottonwood:404,willow:405,walnut:406};
+/** What one leaf looks like. */
+const LEAF:Record<Kind,'oval'|'hand'|'lance'|'heart'>={oak:'oval','valley-oak':'oval',sycamore:'hand',cottonwood:'heart',willow:'lance',walnut:'lance'};
 
 /** One individual. `rich` keeps more sides, forks and leaves; the plain one has the same limbs. */
 export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
- const h=HABIT[kind],out:Grown={position:[],normal:[],uv:[],color:[],leaf:[]},tips:{at:V;dir:V}[]=[];let n=0;const roll=()=>hash(seed*131+n++,kind==='oak'?401:402,7);
+ const h=HABIT[kind],out:Grown={position:[],normal:[],uv:[],color:[],leaf:[]},tips:{at:V;dir:V}[]=[];let n=0;const roll=()=>hash(seed*131+n++,SEED[kind],7);
  const put=(p:V,m:V,u:number,v:number,c:V,l:number)=>{out.position.push(...p);out.normal.push(...m);out.uv.push(u,v);out.color.push(...c);out.leaf.push(l)};
  /** A bent tube through points, each with its own radius. The frame is carried along, so the bark never twists. */
  const tube=(pts:V[],rad:number[],sides:number,lobes=0)=>{
@@ -44,7 +54,7 @@ export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
  const a0=roll()*6.283,tilt=.05+roll()*.12,top:V=[Math.cos(a0)*tilt*h.trunk*2,h.trunk,Math.sin(a0)*tilt*h.trunk*2],mid:V=[top[0]*.35,h.trunk*.45,top[2]*.35];
  tube([[0,-.07,0],[0,.012,0],[top[0]*.1,h.trunk*.17,top[2]*.1],mid,top],[h.girth*2.1,h.girth*1.62,h.girth*1.08,h.girth*.93,h.girth*.9],rich?11:7,5);
  for(let i=0;i<h.forks;i++){const a=a0+i/h.forks*6.283+(roll()-.5)*.8,k=.85+roll()*.4;limb(i%2?mix(mid,top,.72):top,unit([Math.cos(a)*h.spread,h.rise*k,Math.sin(a)*h.spread]),h.first*(.85+roll()*.35),h.girth*(.52+roll()*.14),0)}
- if(kind==='sycamore')limb(top,unit([top[0]*.6,1.6,top[2]*.6]),h.first*1.35,h.girth*.66,0);
+ if(kind==='sycamore'||kind==='cottonwood')limb(top,unit([top[0]*.6,1.6,top[2]*.6]),h.first*1.35,h.girth*.66,0);
  // Leaves. Each spray hangs off a twig and faces out and up; those deep in the crown are dark, those on the rim catch the sky.
  const sprays=rich?h.sprays:h.sprays*2,size=h.card*(rich?1:1.25),C=h.crown;
  const low=Math.min(...tips.map(t=>t.at[1])),high=Math.max(...tips.map(t=>t.at[1]));let cx=0,cz=0;for(const t of tips){cx+=t.at[0]/tips.length;cz+=t.at[2]/tips.length}
@@ -61,17 +71,18 @@ export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
 }
 
 export const LEAVES=256;
-/** A spray of leaves on its twigs, as grey-and-alpha pixels. Oaks: many small stiff ovals. Sycamores: broad five-pointed hands. */
+/** A spray of leaves on its twigs, as grey-and-alpha pixels. Oaks: many small stiff ovals. Sycamores: broad five-pointed hands. Willow and walnut: long blades. */
 export function leafPixels(kind:Kind){
+ const shape=LEAF[kind],oval=shape==='oval';
  const S=LEAVES,d=new Uint8Array(S*S*4);for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=175;
  const dot=(x:number,y:number,v:number)=>{if(x<0||y<0||x>=S||y>=S)return;const i=(y*S+x)*4,t=Math.max(0,Math.min(255,v*255));d[i]=d[i+1]=d[i+2]=t;d[i+3]=255};
  const twig=(x0:number,y0:number,x1:number,y1:number,w:number)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*2);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)dot(Math.round(x+a),Math.round(y+b),.3)}};
  const leaf=(x:number,y:number,a:number,l:number,tone:number,k:number)=>{const c=Math.cos(a),s=Math.sin(a),r=Math.ceil(l*1.1);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
-  const u=(i*c+j*s)/l,v=(-i*s+j*c)/l;let edge:number;if(kind==='oak')edge=.46*Math.sqrt(Math.max(0,1-u*u))*(1+.12*Math.sin(u*19+k));else{const q=Math.hypot(u,v),g=Math.atan2(v,u);edge=q<.34+.62*Math.pow(Math.abs(Math.cos(g*1.25)),1.7)*(Math.abs(g)<2.5?1:.25)?1e9:-1}
-  if(kind==='oak'?Math.abs(v)>edge:edge<0)continue;const vein=Math.abs(v)<.045?1.14:1,curl=kind==='oak'?1-.3*Math.abs(v)/.46:1-.16*Math.abs(Math.sin(Math.atan2(v,u)*2.5));dot(Math.round(x+i),Math.round(y+j),tone*vein*curl)}};
- const m=S/2,many=kind==='oak'?430:84,shoots=kind==='oak'?11:9;
+  const u=(i*c+j*s)/l,v=(-i*s+j*c)/l;let edge:number;if(oval)edge=.46*Math.sqrt(Math.max(0,1-u*u))*(1+(kind==='oak'?.12:.34)*Math.sin(u*(kind==='oak'?19:13)+k));else if(shape==='lance')edge=Math.abs(v)<.17*(1-u*u)?1:-1;else if(shape==='heart')edge=u>-.6&&Math.abs(v)<.62*Math.sqrt(Math.max(0,(1-u)/1.6))?1:-1;else{const q=Math.hypot(u,v),g=Math.atan2(v,u);edge=q<.34+.62*Math.pow(Math.abs(Math.cos(g*1.25)),1.7)*(Math.abs(g)<2.5?1:.25)?1e9:-1}
+  if(oval?Math.abs(v)>edge:edge<0)continue;const vein=Math.abs(v)<.045?1.14:1,curl=oval?1-.3*Math.abs(v)/.46:shape!=='hand'?1-.25*Math.abs(v):1-.16*Math.abs(Math.sin(Math.atan2(v,u)*2.5));dot(Math.round(x+i),Math.round(y+j),tone*vein*curl)}};
+ const m=S/2,many=kind==='oak'?430:oval?230:shape==='lance'?170:shape==='heart'?130:84,shoots=oval?11:9;
  const ends=Array.from({length:shoots},(_,i)=>{const a=i/shoots*6.283+hash(i,1,411)*.6,r=m*(.6+.32*hash(i,2,411));return[m+Math.cos(a)*r,m+Math.sin(a)*r]});for(const[x,y]of ends)twig(m,m,x,y,1);
- for(let i=0;i<many;i++){const e=ends[i%shoots],t=Math.pow(hash(i,3,411),.6),j=(hash(i,4,411)-.5)*m*.34,x=m+(e[0]-m)*t,y=m+(e[1]-m)*t,a=Math.atan2(e[1]-m,e[0]-m),px=x-Math.sin(a)*j,py=y+Math.cos(a)*j,l=kind==='oak'?4.6+hash(i,5,411)*2.6:12+hash(i,5,411)*6,lim=m-l-2,q=Math.hypot(px-m,py-m),k=q>lim?lim/q:1;
+ for(let i=0;i<many;i++){const e=ends[i%shoots],t=Math.pow(hash(i,3,411),.6),j=(hash(i,4,411)-.5)*m*.34,x=m+(e[0]-m)*t,y=m+(e[1]-m)*t,a=Math.atan2(e[1]-m,e[0]-m),px=x-Math.sin(a)*j,py=y+Math.cos(a)*j,l=(kind==='oak'?4.6+hash(i,5,411)*2.6:oval?7+hash(i,5,411)*4:shape==='lance'?14+hash(i,5,411)*7:shape==='heart'?9+hash(i,5,411)*4:12+hash(i,5,411)*6),lim=m-l-2,q=Math.hypot(px-m,py-m),k=q>lim?lim/q:1;
   leaf(m+(px-m)*k,m+(py-m)*k,a+(hash(i,6,411)-.5)*2.4,l,.62+.38*hash(i,7,411)*(.6+.4*i/many),i)}
  return d;
 }

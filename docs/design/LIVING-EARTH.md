@@ -15,17 +15,21 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 | Sanctuary | `plot.ts` | 14 × 14 m, seventeen pieces (five unlocked by missions), undo and redo, share codes, grounds, accents, a name. A private design that claims no land |
 | Buildings | `Buildings.tsx`, `build-living-earth.mjs` | 42 walk-in buildings: ten where the map names the model, 32 on our own **concept** placements, awaiting approval. The build refuses a spot that would need more than 6 m of cut or fill or meets another building, and lists what it could not place in `world.json` `notPlaced`. Loaded by distance |
 | Sun, weather, seasons | `climate.ts`, `air.ts`, `Sky.tsx` | One moving clock: a sun day of 16 minutes, a season of 12 garden days, rain that starts and ends inside its day |
-| Wildlife and sound | `wildlife.ts`, `Wildlife.tsx`, `sound.ts` | Nine Californian kinds with habitats and hours; a richer community brings more. Sound is made in the browser; no recordings |
+| Wildlife and sound | `wildlife.ts`, `Wildlife.tsx`, `sound.ts` | Fifteen Californian kinds with habitats and hours; a richer community brings more. Sound is made in the browser; no recordings. Calls, water and leaves come from where the animal, the water and the tree are (`nature/spatial.ts`) |
 | The lake | `water.ts`, `fish.ts`, `water-look.ts`, `Water.tsx` | The pond the map records: its outline and level are data, its depth is shaped at build time (`carveWater`). Wading, swimming at the surface, rings, two kinds of native fish, reeds |
 | Virtual reality | `xr-walk.ts`, `XRPlay.tsx` | The same land, place, missions and buildings in a headset, through the shared `WorldXR` session. Teleport by an arc that lands on the real ground, floors and stairs and never through a wall; steps in the real room; optional smooth walking; snap turn, seated height and vignette from the shared comfort settings. Draws the light picture. **Checked against a scripted headset only, never a real one** |
-| Trees | `tree.ts`, `flora.ts` | Oaks and sycamores grown limb by limb from a seed, four individuals of each, in a full and a light version |
+| Trees | `tree.ts`, `flora.ts` | Six kinds grown limb by limb from a seed (four individuals of oak and sycamore, three of the others), in a full and a light version |
+| Native plants (L70-04) | `nature/ecology.ts`, `nature/species.ts`, `scatter.ts`, `nature/floor.ts` | Seven kinds of country (oak woodland, valley oak savanna, grassland, coastal sage scrub, chaparral, streamside, rock) worked out from slope, side of the slope, height, hollows, drainage and soil. 23 plants with their seasons. Sources are listed in `SOURCES`; the numbers in the rules are ours |
+| Regenerative plots (L70-04) | `nature/plots.ts`, `nature/crops.ts`, `nature/Farm.tsx` | Orchard, contour field, food forest, medicinal garden and restoration ground: forty places with soil, water, weeds and mulch, stepped once a garden day. **Invented rates.** Sited at build time by `living-earth-farm.mjs`, at least 280 m from the ceremonial and conservation points |
+| Field lab (L70-04) | `nature/models.ts`, `nature/FieldLab.tsx` | Reads the ground where you stand; a year of water (TR-55 curve numbers, one public rain gauge), a year of sunlight, twenty years of living land. Each input is shown as published, worked out or assumed |
+| Nature's budget (L70-04) | `nature/budget.ts`, `Land.tsx` | Near plants, far outlines, thinning with distance; when frames run long for a while, shrubs drop to as little as 40% and come back slowly |
 | Community projects | `civic.ts`, `CivicThings.tsx`, `Community.tsx` | Water, energy, food, housing, learning, making, wildlife. Eleven projects in three stages, three standing choices, why each store moves. **A teaching model with invented numbers** |
 | Film | `director.ts`, `Cinema.tsx` | Camera keys, lens, time of day, pictures, video, shot files. `?film=1` opens a frame-exact hook on localhost only |
 | Links | `?place=<building id>` | Arrives in front of that building; anything not in the land file is ignored |
 | Missions | `missions.ts` | 25, each step proved by something the player did |
 | Higher Self | `guide.ts` | Optional written tips, always labelled "AI-written guidance". No model is called and nothing is sent |
 | Save | `save.ts` | `lemuria:living-earth:v1:<guest or account>` with the previous copy kept; checked backup files; one tab at a time writes |
-| Together | `coop.ts` | Strict message contract over a transport. Today: two tabs of one browser. Online rooms stay behind `online-gate.ts` |
+| Together | `coop.ts` | Strict message contract over a transport. Together, everyone takes time, weather, season and the animals' clock from the wall clock (`nature/shared-sky.ts`), and tabs share the plots by revision. How animals react to a walker is worked out on each screen. Today: two tabs of one browser. Online rooms stay behind `online-gate.ts` |
 
 ## Truth and privacy
 - No building placement is approved, surveyed or entitled. Plants and animals are illustrative.
@@ -35,6 +39,8 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 
 ## Checks
 `tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in nine parts; pass part names to run some of them.
+
+`node scripts/nature-survey.mjs` counts what grows where. `node scripts/nature-film.mjs` shoots dawn, day, sunset, night and rain from `docs/film/nature-shots.json` in the built game, on a graphics card or without one.
 
 ## Next
 Online rooms once their security acceptance passes, an account save for the garden, sanctuary and unfinished steps (today the account keeps finished missions and the last place), and testing on real phones and graphics cards.
