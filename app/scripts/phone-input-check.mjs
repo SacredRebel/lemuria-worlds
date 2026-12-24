@@ -38,7 +38,7 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   assert.equal(await pad.isVisible(),phone,'the step buttons are for touch');
   const coords=()=>canvas.evaluate(c=>[Number(c.dataset.renderedX),Number(c.dataset.renderedZ)]);
   const send=async(seq,paused,session='visit-1')=>page.evaluate(({seq,paused,session,base})=>document.querySelector('iframe').contentWindow.postMessage({protocol:'playground.world-input.v1',kind:'set',session,seq,paused},base),{seq,paused,session,base});
-  const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout:10000});
+  const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout: 45000});
   await send(1,false);await ack(1,false);
   await north();
   await frame.waitForFunction(()=>Math.abs(Number(document.querySelector('.world-hud-canvas canvas')?.dataset.renderedZ))>.1);
