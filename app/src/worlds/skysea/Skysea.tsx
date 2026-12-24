@@ -20,7 +20,7 @@ export default function Skysea(){
  const start=useRef<{through:Through|null;call:ReturnType<typeof callOf>;why:string}>();start.current??={through:fromDoor(state),call:callOf(asked.get('call')),why};
  useEffect(()=>{
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{through,call,why}=start.current!;
-  startSkysea(el,{call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open “Play together” to meet others in a shared world.',
+  startSkysea(el,{call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
    onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go(answered?'/worlds/living-earth':'/',answered?{state:{tide:{door:answered,answered,tabs:false}}}:undefined)})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{skysea?:Game}).skysea=q;if(through?.tabs)q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
@@ -28,8 +28,8 @@ export default function Skysea(){
  // In a shared world, everyone there who comes through is seen here. Outside one, tabs of this browser may share.
  useEffect(()=>{if(!game||!live||!inside)return;game.setCompany(liveCompany(live,{yaw:()=>game.S.yaw,pull:at=>game.arrive(at.x,at.z)}));return()=>game.setCompany(null)},[game,live,inside]);
  useEffect(()=>{if(!game||!live||!arrival)return;const a=live.takeArrival(SKYSEA);if(!a)return;const way=Math.random()*Math.PI*2;game.arrive(a.x+Math.sin(way)*2.4,a.z+Math.cos(way)*2.4)},[game,live,arrival]);
- // The one game menu (?menu=new): no title of its own, the calls and finds are rows of the Journey.
- const menu=useWorldSide(skySide(game,()=>live?.show()));useEffect(()=>{if(game&&menu&&game.S.mode==='title')game.act('start')},[game,menu]);
+ // The one game menu: no title of its own, the calls and finds are rows of the Journey.
+ useWorldSide(skySide(game,()=>live?.show()));useEffect(()=>{if(game&&game.S.mode==='title')game.act('start')},[game]);
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">Skysea could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/></>;
 }

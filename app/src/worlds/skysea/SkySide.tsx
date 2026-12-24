@@ -1,10 +1,10 @@
 // Skysea in the one game menu (game/new-menu): its calls, its twelve finds, today's small things and its settings.
-import type {Option,Row,Side} from '../../game/new-menu/side';
+import {goLand,type Option,type Row,type Side} from '../../game/new-menu/side';
 import type {Skysea} from './game';
 type Settings=Skysea['save']['settings'];
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void):Option=>({type:'pick',icon,name,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
 export function skySide(g:Skysea|null,company:()=>void):Side{
- const deg=(x:number,z:number)=>(Math.atan2(x,-z)*180/Math.PI+360)%360,go=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:{show:(p:string)=>void}}).__lemuriaMenu?.show('hud');f()};
+ const deg=(x:number,z:number)=>(Math.atan2(x,-z)*180/Math.PI+360)%360,go=goLand;
  if(!g)return{name:'Skysea',hud:()=>({goal:{icon:'water',name:'Skysea',line:'The sea is rising'}})};
  const d=g.desk,s=g.save.settings,tune=(p:Partial<Settings>)=>d.tune(p);
  return{
@@ -12,17 +12,18 @@ export function skySide(g:Skysea|null,company:()=>void):Side{
   hud:()=>{const t=d.goal(),offer=d.offer(),left=d.finds().filter(f=>!f.got).length;
    return{goal:t?{icon:'journey',name:t.name,line:[t.text,t.of>1?t.done+' of '+t.of:'',t.to?Math.round(t.to.d)+' m':''].filter(Boolean).join(' · ')}:{icon:'water',name:'Look around',line:left?left+' of 12 things to find':'Everything is found'},
     heading:deg(Math.sin(g.S.yaw),Math.cos(g.S.yaw)),marks:t?.to?[{icon:'journey',at:deg(t.to.x-g.me.x,t.to.z-g.me.z),goal:true}]:[],act:offer?{icon:/ride|mount|get on|off/i.test(offer)?'horse':'wave',name:offer,run:()=>g.act('use')}:null,
-    extra:[...(g.S.mode==='foot'?[{icon:'horse',name:'Call the stag',run:()=>g.act('call')}]:[]),{icon:'sun',name:g.S.rest?'Wake up':'Let time pass',on:g.S.rest,run:()=>g.act('rest')}]}},
+    extra:d.card()?[]:[...(g.S.mode==='foot'?[{icon:'horse',name:'Call the stag',run:()=>g.act('call')}]:[]),{icon:'sun',name:g.S.rest?'Wake up':'Let time pass',on:g.S.rest,run:()=>g.act('rest')}]}},
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},
   moves:[{id:'call',icon:'horse',name:'Call the stag'},{id:'rest',icon:'sun',name:'Rest and let time pass'}],move:id=>g.act(id),
   thumbs:[{id:'jump',icon:'hill',name:'Leap'},{id:'run',icon:'wing',name:'Run'},{id:'call',icon:'horse',name:'Call the stag'}],thumb:(id,down)=>{if(down)g.act(id)},
   get rows():Side['rows']{return{
+   'map/travel':d.leave?[{id:'sky-home',icon:'out',name:'Back to Lemuria',line:'Through the door you came by',text:'You leave Skysea. What you found and answered stays with you.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(d.leave)}],main:{name:'Go back',run:go(d.leave)}}]:[],
    'journey/missions':d.calls().map((c):Row=>({id:'call-'+c.id,icon:c.done?'check':'water',name:c.title,line:c.now?'You are answering this now':c.done?'Answered':c.open?'A call to answer':'Opens after '+c.after+' others',later:!c.open,group:'Calls of Skysea',text:c.why,
     tale:{steps:c.open?c.steps.map(t=>({name:t,done:c.done})):undefined,learn:c.done?c.learned:undefined,hint:'Calls are play. They give no points, tokens or rewards.'},
     acts:c.now?[{icon:'out',name:'Set it down',run:go(d.setDown)}]:c.open?[{icon:'foot',gold:true,name:c.done?'Answer again':'Answer it',run:go(()=>g.take(c.id))}]:[],main:c.open&&!c.now?{name:'Answer it',run:go(()=>g.take(c.id))}:undefined})),
    'journey/found':[{id:'sky-finds',icon:'water',name:'Skysea',line:d.finds().filter(f=>f.got).length+' of 12 found',text:'Twelve things to find, on the sand and in the sky.',tale:{finds:d.finds().map(f=>f.got?{got:true,name:f.text}:{name:'Still hidden'})}}],
    'journey/done':[{id:'today',icon:'sun',name:'Today in Skysea',line:'Three small things, new each day',text:'Missing one costs nothing.',tale:{steps:d.today().map(t=>({name:t.text+(t.of>1&&!t.done?' · '+t.got+' of '+t.of+(t.unit?' '+t.unit:''):''),done:t.done}))}}],
-   'journey/people':[{id:'sky-together',icon:'people',name:'Together in Skysea',line:'Everyone of your shared world who comes through',group:'Community',text:'You meet here when you are in the same shared world, or in two windows of this browser.',acts:[{icon:'people',name:'Who is here',run:go(company)}]}],
+   'journey/people':[{id:'sky-together',icon:'people',name:'Together in Skysea',line:'Everyone of your shared world who comes through',group:'Community',text:d.here(),acts:[{icon:'people',name:'Who is here',run:go(company)},...(d.share?[{icon:'people',name:d.share.on()?'Stop sharing':'Share with another tab',run:go(()=>d.share!.set(!d.share!.on()))}]:[])]}],
    'settings/account':[{id:'sky-forget',icon:'water',name:'Your Skysea save',line:g.save.found.length+' found, '+g.save.calls.length+' answered',group:'Skysea',text:'Forgetting makes the world new again on this device: every find and every answered call goes.',acts:[{icon:'out',name:'Forget everything done',run:go(()=>{if(window.confirm('Forget every find and every answered call of Skysea on this device?'))d.forget()})}]}]}},
   get options():Side['options']{return{
    'settings/graphics':{rows:[{type:'pick',icon:'gem',name:'Quality',value:s.quality,options:[{id:'auto',name:'Automatic'},{id:'light',name:'Light'},{id:'full',name:'Full'}],set:((v:Settings['quality'])=>tune({quality:v})) as never},onOff('line','Frame rate',s.fps,fps=>tune({fps}))]},

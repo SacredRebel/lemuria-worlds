@@ -1,9 +1,10 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
+import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
-import {goLand, useDesk, useWorldSide, type Row} from '../../game/new-menu/side';
+import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
 import {Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject} from 'react';
 import {Canvas, useFrame, useThree} from '@react-three/fiber';
 import {PerspectiveCamera, useGLTF} from '@react-three/drei';
@@ -11,7 +12,7 @@ import {BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, Doub
 import {WorldXR, type WorldXRMode} from '../../shared/spatial/WorldXR';
 import {ComfortVignette} from '../../shared/spatial/ComfortVignette';
 import {XRComfortControls, useComfortSettings} from '../../shared/spatial/XRComfortControls';
-import {controllerIntent, easeVignette, SEATED_LIFT, smoothTurn, snapTurn, vignetteTarget, type ComfortSettings, type PadInput, type SnapState} from '../../shared/spatial/xr-comfort';
+import { easeVignette, SEATED_LIFT, smoothTurn, snapTurn, vignetteTarget, type ComfortSettings, type PadInput, type SnapState} from '../../shared/spatial/xr-comfort';
 import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
 import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
@@ -149,9 +150,10 @@ function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: Ref
 }
 
 export default function MasterworkView({space, about, onReturn}: {space: Space; about?: ReactNode; onReturn?: () => void}) {
-  const newMenu = !!useDesk(), resting = useContext(WorldRest);
+  const resting = useContext(WorldRest);
   const [loaded, setLoaded] = useState<{info: Interaction; grid: WalkGrid; scene: Group} | null>(null), [hour, setHour] = useState(space.slug === 'mountain-observation' ? 16 : 10), [season, setSeason] = useState<Season>('equinox'), [soundOn, setSoundOn] = useState(false);
   const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>({room: 'Outside', note: '', tour: false, station: null});
+  const pixels = useScreenPixels();
   const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), drag = useRef<{id: number; x: number; y: number} | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: ''});
   const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group) => { const [x, y, z] = info.spawn, f = grid.floor(x, z, y + .5); Object.assign(walker.current, {p: [x, f, z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null}); setLoaded({info, grid, scene}); }, []);
   const stop = useCallback(() => { sound.current?.close(); sound.current = null; setSoundOn(false); }, []);
@@ -177,7 +179,7 @@ export default function MasterworkView({space, about, onReturn}: {space: Space; 
     </div>
     <div className="rounded-2xl border border-[#d8b36a]/30 p-3"><WorldXR renderer={loaded ? renderer : null} onMode={setXR} modes={['immersive-vr']}/><details className="mt-2 text-sm"><summary className="min-h-11 cursor-pointer py-2">VR comfort</summary><XRComfortControls comfort={comfort} onChange={setComfort}/></details></div>
   </>;
-  // The one game menu (?menu=new): the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
+  // The one game menu: the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
   const tour = () => { walker.current.tour = walker.current.tour === null ? 0 : null; }, again = () => { if (loaded) ready(loaded.info, loaded.grid, loaded.scene); };
   useWorldSide({name: space.name,
     hud: () => ({goal: !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},
@@ -190,27 +192,21 @@ export default function MasterworkView({space, about, onReturn}: {space: Space; 
     options: {'settings/graphics': {rows: [{type: 'range', icon: 'sun', name: 'Hour of the day', line: 'From 5 in the morning to 7 in the evening', value: Math.round((hour - 5) / 14 * 100), set: ((v: number) => setHour(5 + Math.round(v / 100 * 56) / 4)) as never}, {type: 'pick', icon: 'leaf', name: 'Season', value: season, options: (Object.keys(SEASONS) as Season[]).map((id) => ({id, name: SEASONS[id].label})), set: ((v: Season) => setSeason(v)) as never}]},
       'settings/sound': {rows: [{type: 'pick', icon: 'sound', name: 'Sound of the room', value: soundOn ? 'on' : 'off', options: [{id: 'off', name: 'Off'}, {id: 'on', name: 'On'}], set: (() => toggleSound()) as never}]},
       'settings/controls': {hint: 'These keys belong to the Masterworks.', rows: ([['W A S D', 'Walk'], ['Arrows', 'Turn'], ['Shift', 'Go faster'], ['Mouse', 'Drag to look']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
-  useEffect(() => { if (newMenu && loaded && !resting) stage.current?.focus({preventScroll: true}); }, [newMenu, loaded, resting]);
+  useEffect(() => { if (loaded && !resting) stage.current?.focus({preventScroll: true}); }, [loaded, resting]);
   const view = <>
-    <div ref={stage} tabIndex={0} role="application" aria-label={space.name + ', 3D walk. W A S D to walk, arrow keys to turn, Shift to go faster, drag to look.'} data-testid="masterwork-stage" className={newMenu ? 'whole-view touch-none overflow-hidden bg-[#10211e] outline-none' : 'relative h-[62vh] min-h-[360px] touch-none overflow-hidden rounded-2xl border border-[#d8b36a]/40 bg-[#10211e] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]'}
+    <div ref={stage} tabIndex={0} role="application" aria-label={space.name + ', 3D walk. W A S D to walk, arrow keys to turn, Shift to go faster, drag to look.'} data-testid="masterwork-stage" className="whole-view touch-none overflow-hidden bg-[#10211e] outline-none"
       onKeyDown={(e) => { const k = KEY[e.code]; if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); walker.current.keys.add(k); } }} onKeyUp={(e) => { const k = KEY[e.code]; if (k) walker.current.keys.delete(k); }} onBlur={() => walker.current.keys.clear()}
       onPointerDown={(e) => { stage.current?.focus({preventScroll: true}); if (xr || drag.current || (e.target as Element).closest('button')) return; drag.current = {id: e.pointerId, x: e.clientX, y: e.clientY}; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const d = drag.current, w = walker.current; if (!d || d.id !== e.pointerId) return; w.tour = null; w.yaw += (e.clientX - d.x) * .0042; w.pitch = Math.max(-1.35, Math.min(1.45, w.pitch + (e.clientY - d.y) * .0042)); d.x = e.clientX; d.y = e.clientY; }}
       onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-      <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>
+      <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={xr ? [1, 1.5] : pixels.dpr} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>{!xr && pixels.steady}
         <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20} walker={walker}/>
         <Suspense fallback={null}><Building slug={space.slug} surfaces={space.placed === false} onReady={ready}/></Suspense>
         {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour}/>}
       </Canvas>
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
-      <div hidden={newMenu} className="pointer-events-none absolute left-3 top-3 max-w-[78%] rounded-xl bg-black/55 px-3 py-2 text-sm text-[#f3ead6]" role="status" data-testid="masterwork-room"><b>{hud.station?.title ?? hud.room}</b>{(hud.station?.text || hud.note) && <span className="mt-0.5 block text-xs text-[#d9d2bf]">{hud.station?.text ?? hud.note}</span>}</div>
-      <p hidden={newMenu} className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-[11px] text-[#eacc88]">{space.placed === false ? 'Concept, not placed' : 'Concept · not permitted · not built'}</p>
       <Joystick walker={walker} stage={stage}/>
     </div>
   </>;
-  if (newMenu) return view;
-  return <div className="space-y-3">
-    {view}
-    {tools}
-  </div>;
+  return view;
 }

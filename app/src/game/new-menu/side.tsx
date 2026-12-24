@@ -11,19 +11,21 @@ export type Row={id:string;icon?:string;face?:string;name:string;line?:string;gr
 export type Wheel={label:string;notes:{name:string;icon:string;on?:boolean;next?:boolean}[]};
 export type Option={type:'pick'|'range'|'text'|'do'|'key';id?:string;icon:string;name:string;line?:string;value?:unknown;options?:{id:string;name:string}[];set?:(v:never)=>void;run?:()=>void;href?:string;target?:string;redraw?:boolean};
 export type Options={rows:Option[];hint?:string;reset?:()=>void};
-export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[]};
+export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[];/** A page to read lies under the menu, not a land. */sheet?:boolean};
 export type View={icon:string;name:string};
 export type Move={id:string;icon:string;name:string};
 export type Side={
  /** The world's name, for the arrival and the way back. */
  name:string;hud?:()=>Hud;views?:View[];view?:()=>number;setView?:(i:number)=>void;ownCamera?:()=>boolean;escape?:()=>boolean;
  moves?:Move[];move?:(id:string)=>void;thumbs?:{id:string;icon:string;name:string}[];thumb?:(id:string,down:boolean)=>void;
+ /** The names of this world's own controller buttons, where they differ from the menu's. A world without this has its hand on RB. */
+ pad?:Record<string,string>;
  /** The small round map: draws itself on a square canvas, about three times a second. */
  mini?:(canvas:HTMLCanvasElement)=>void;
  rows?:Partial<Record<Spot,Row[]>>;options?:Partial<Record<Spot,Options>>;
  /** The land itself as the picture behind the map. */
  mapSlot?:ReactNode};
-export type Desk={side:MutableRefObject<Side|null>;changed:()=>void;/** The menu itself, once it stands. */menu:MutableRefObject<Menu|null>};
+export type Desk={side:MutableRefObject<Side|null>;changed:()=>void;/** Draws the open page of a row again, without touching the menu around it. */paint:MutableRefObject<(()=>void)|null>;/** The menu itself, once it stands. */menu:MutableRefObject<Menu|null>};
 export type Menu={show:(part:string,tab?:string,id?:string)=>void;draw:()=>void;tick:(now?:number)=>void;say:(t:string,ms?:number)=>void;arrive:(name:string,line?:string)=>void;busy:(t:string,share?:number)=>void;portal:(o:{name:string;picture?:string|null;line?:string;wait?:number;until?:()=>Promise<unknown>|void})=>Promise<void>;won:(o:{name:string;text:string;notes?:number;now?:number;icon?:string;button?:string;then?:()=>void})=>Promise<void>;talk:(o:{name:string;role?:string;face?:string;text:string;answers?:{icon?:string;name:string;line?:string;run:()=>void}[];close?:()=>void})=>void;comfort:(o:{calm?:boolean;strong?:boolean;text?:number})=>void;closeOver:()=>void;hud:()=>void;readonly part:string;readonly tab:string|undefined;readonly chosen:string|undefined;readonly open:boolean;begun:boolean;readonly over:boolean;root:HTMLElement;stop:()=>void};
 export const DeskContext=createContext<Desk|null>(null);
 /** False for a world that only rests behind another page: it keeps its place and hands nothing over. */
@@ -37,7 +39,13 @@ export function useWorldSide(side:Side){
  // What the lists show can change while the menu is open: a step done, a place found.
  const mark=desk&&here&&desk.menu.current?.open?JSON.stringify([side.rows,side.options],(k,v)=>k==='slot'||typeof v==='function'?undefined:typeof v==='object'&&v&&'$$typeof' in v?undefined:v):'';
  useEffect(()=>{if(desk&&here)desk.changed()},[mark]);// eslint-disable-line react-hooks/exhaustive-deps -- only the words matter
+ // The page of the open row is this world's own: it follows the world at once, the menu around it stays as it is.
+ useEffect(()=>{if(desk&&here&&desk.menu.current?.open)desk.paint.current?.()});
  return desk;
 }
-/** From a row of the menu back to the land, and then do it. */
-export const goLand=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.show('hud');window.setTimeout(f,60)};
+/** From a row or a page of the menu back to the land, and then do it: only once the world is really awake again, which takes a slow device a moment. */
+export const goLand=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.show('hud');let n=0;const t=window.setInterval(()=>{if(document.documentElement.classList.contains('menu-open')&&n++<200)return;window.clearInterval(t);f()},25)};
+// A page that waits for a key (Living Earth's own key list) hears it before the menu does: this listener is there first.
+let ear:((e:KeyboardEvent)=>void)|null=null;
+if(typeof window!=='undefined')window.addEventListener('keydown',e=>{if(!ear)return;e.preventDefault();e.stopImmediatePropagation();ear(e)},true);
+export const hearKey=(f:(e:KeyboardEvent)=>void)=>{ear=f;return()=>{if(ear===f)ear=null}};

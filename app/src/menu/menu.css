@@ -91,6 +91,10 @@ svg {
   animation-direction: reverse;
   animation-duration: 110s;
 }
+/* while something loads the rings stand still: turning them would redraw the whole screen, and the device has better things to do */
+.waiting :is(.spin, .veil) {
+  animation-play-state: paused !important;
+}
 @keyframes sp {
   to {
     transform: rotate(1turn);
@@ -244,14 +248,14 @@ svg {
   display: flex;
   justify-content: flex-end;
   gap: 28px;
-  padding: 18px 48px 22px;
+  padding: 12px 48px 16px;
   font-size: 14px;
 }
 #foot button {
   display: flex;
   gap: 9px;
   align-items: center;
-  min-height: 32px;
+  min-height: 44px;
 }
 [data-s='hud'] #foot,
 [data-s='hud'] #chip {
@@ -290,11 +294,12 @@ svg {
 .sub {
   display: flex;
   gap: 26px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
 }
 .sub button {
   position: relative;
+  min-height: 44px;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -1421,6 +1426,9 @@ button.key {
   font-size: 14px;
   max-width: 420px;
 }
+.tale .hint {
+  margin-inline: 0;
+}
 /* walking */
 .hud {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
@@ -1558,6 +1566,16 @@ button.key {
 .open.two {
   bottom: 100px;
 }
+/* over a page to read */
+.sheet[data-s='hud'] .sh.h {
+  display: none;
+}
+.sheet .open.two {
+  display: none;
+}
+.sheet .open {
+  background: #0b2723;
+}
 [hidden] {
   display: none !important;
 }
@@ -1624,6 +1642,12 @@ button.key {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  /* the ring turns as one finished picture: turned inside, it would be painted anew for every picture of the world */
+  animation: sp 160s linear infinite;
+  will-change: transform;
+}
+.mini .spin {
+  animation: none;
 }
 .mini:after {
   content: '';
@@ -1789,8 +1813,10 @@ button.key {
     left: 18px;
     top: 26px;
   }
+  /* one line, however long the name is: a second one would stand across the face of the person */
   .brand h1 {
-    font-size: 54px;
+    font-size: min(54px, calc(150vw / var(--c, 9)));
+    white-space: nowrap;
   }
   .sign {
     width: 220px;
@@ -2043,9 +2069,13 @@ a {
   opacity: 0;
   transition: opacity 0.35s;
 }
+/* the page around the menu can ask for the walking signs to step aside (--beside), and for the way into the menu too (--open) */
 [data-s='hud'] #hud {
-  visibility: visible;
+  visibility: var(--beside, visible);
   opacity: 1;
+}
+[data-s='hud'] #hud .open:not(.two) {
+  visibility: var(--open, visible);
 }
 #hud :is(button, a) {
   pointer-events: auto;
@@ -2232,6 +2262,12 @@ a {
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--gold) transparent;
+}
+/* words under a page that scrolls stand clear of it */
+.read + p {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 .legend {
   list-style: none;
@@ -2610,10 +2646,17 @@ a.btn {
   }
 }
 @media (max-width: 760px) {
+  /* the person stands beside the button, behind the words */
   .figure {
-    right: -6px;
+    right: -10px;
     bottom: 0;
-    height: min(44vh, 100%);
+    height: min(31vh, 100%);
+  }
+  .tale:has(~ .figure) {
+    position: relative;
+    left: 0;
+    top: 0;
+    z-index: 1;
   }
   .gate .wait {
     left: 18px;
@@ -2749,6 +2792,13 @@ a.btn {
   }
   .s.map {
     padding-bottom: 4px !important;
+  }
+  /* the name of a group stands beside its rows here, in a column of its own */
+  [data-s='journey'] .grp {
+    flex: none;
+    align-self: center;
+    width: 84px;
+    margin: 0 0 0 4px;
   }
   /* between the walking thumb on the left and the buttons on the right */
   .prompt,

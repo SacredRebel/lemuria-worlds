@@ -1,5 +1,5 @@
 // Probe for kit/Life.tsx and kit/Sound.tsx: villagers and animals on the navmesh (feet vs ground), and the sound engine.
-import {createServer} from 'node:http';import {existsSync,readFileSync,statSync} from 'node:fs';import {extname,join,normalize,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {chromium} from 'playwright';
+import {createServer} from 'node:http';import {existsSync,readFileSync,statSync} from 'node:fs';import {extname,join,normalize,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {chromium} from 'playwright';import * as ui from './menu-kit.mjs';
 const dist=join(fileURLToPath(new URL('..',import.meta.url)),'dist'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.ogg':'audio/ogg'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port;
@@ -8,7 +8,9 @@ const p=await (await browser.newContext({viewport:{width:1280,height:720}})).new
 p.on('pageerror',e=>console.log('pageerror',e.message));p.on('console',m=>{if(/Life|Sound|navmesh/.test(m.text()))console.log('console',m.type(),m.text())});
 p.on('response',r=>{if(/\/assets\/(life|sound)\//.test(r.url()))console.log('asset',r.status(),r.url().replace(base,''))});
 await p.goto(base+'/worlds/living-earth'+(process.env.Q??''));
-await p.getByRole('button',{name:'Start Game',exact:true}).click({timeout:90000});
+await ui.ready(p);await p.locator('main.earth[data-playing]').waitFor({state:'attached',timeout:90000});
+// A first game begins by itself, on the story's prologue: a sheet that holds the keys.
+if(await p.getByTestId('tale-intro').count())await p.getByRole('button',{name:'Skip the prologue'}).click();
 await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=10,null,{timeout:120000});
 console.log('player',await p.evaluate(()=>({x:window.__livingEarth.x,z:window.__livingEarth.z})));
 await p.waitForFunction(()=>window.__life?.state()==='ready'||window.__life?.state()==='failed',null,{timeout:240000});

@@ -1,4 +1,4 @@
-/* The new menu's screen (?menu=new): the world fills it, the menu lies over it. The menu's own look is in src/menu/menu.css;
+/* The game screen: the world fills it, the menu lies over it. The menu's own look is in src/menu/menu.css;
    here is only what stands behind it and the game's own pages inside its reading panel. */
 .nm-screen { position: fixed; inset: 0; overflow: hidden; background: #0a201c; color: #f8f2e2; }
 .nm-menu { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
@@ -22,8 +22,9 @@
 /* these pages once stood alone under a header: in the panel they start at the top, without a ground of their own */
 .nm-read, .nm-read > main { background: transparent; }
 .nm-read .min-h-screen { min-height: 0; background: transparent; }
-.nm-read :is(.pt-24, .pt-20) { padding: 0; }
+.nm-read :is(.pt-28, .pt-24, .pt-20) { padding: 0; }
 .nm-read p { margin: 0 0 10px; }
+.nm-read :is(select, input, textarea, img, video, table, pre) { max-width: 100%; }
 .nm-read .small { font-size: 13px; color: #cfd8c8; }
 .nm-read ul.plain { margin: 0; padding: 0; list-style: none; }
 .nm-read ul.plain li { padding: 7px 0 7px 22px; border-bottom: 1px solid rgba(236, 208, 143, .16); position: relative; }
@@ -33,54 +34,35 @@
 .nm-read .place-facts svg, .nm-read .place-facts img { display: block; width: 100%; max-height: 190px; object-fit: contain; }
 .nm-read :is(a, button):focus-visible { outline: 2px solid #3fd0c0; outline-offset: 2px; }
 
-/* ---- Living Earth under the new menu: its own bar, card, tips and button step aside, what belongs to the hand stays ---- */
-.menu-new .earth { --glass: rgba(9, 34, 30, .86); --line: rgba(236, 208, 143, .34); --gold: #ecd08f; font-family: 'Manrope Variable', Manrope, sans-serif; }
-.menu-new .earth :is(h2, h3) { font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; }
-.menu-new .nm-world .earth :is(.earth-quest, .earth-guide, .earth-side, .earth-next, .earth-use, .earth-compass, .earth-arriving, .earth-touch [aria-label='Actions']) { display: none; }
-.menu-new .nm-world .earth-status { display: none; }
-.menu-new .nm-world .earth-status:has([data-saved='no']) { display: block; margin-top: 58px; text-align: center; }
-.menu-new .nm-world .earth-status > span:first-child { display: none; }
-.menu-new .earth button, .menu-new .earth select, .menu-new .earth input:not([type=checkbox], [type=range], [type=file]) { min-height: 44px; border-radius: 2px; background: rgba(9, 34, 30, .72); }
-.menu-new .earth .earth-main, .menu-new .earth button[aria-pressed=true] { background: linear-gradient(100deg, #d9bd7a, #f0dca6); color: #112b27; border-color: #ecd08f; font-weight: 700; }
-.menu-new .nm-world .earth-bottom { bottom: 116px; width: min(680px, calc(100% - 520px)); }
-.menu-new .earth-place { border-radius: 2px; border: 1px solid var(--line); }
-.menu-new .earth-tools { border-radius: 2px; border: 1px solid var(--line); }
-.menu-new .earth-toast { top: 168px; border-radius: 2px; }
-.menu-new .nm-world .earth-shade { z-index: 70; align-items: flex-end; justify-content: center; padding: 0 16px 34px; background: linear-gradient(0deg, rgba(6, 24, 22, .8), transparent 62%); }
-.menu-new .nm-world .earth-shade .earth-sheet { width: min(680px, 100%); height: auto; max-height: min(66vh, 620px); border: 1px solid #ecd08f; border-radius: 0; background: rgba(9, 34, 30, .95); box-shadow: 0 18px 60px rgba(0, 0, 0, .45); }
-.menu-new .earth-start { border-radius: 0; border-color: #ecd08f; background: rgba(9, 34, 30, .93); }
-.menu-new .earth-dances button { border-radius: 2px; }
-.nm-screen:has(.nm-world:not([data-rest]) :is(.earth-shade, .earth-start)) .nm-menu { visibility: hidden; }
+/* ---- Living Earth: the menu's letters, lines and colours for what belongs to the hand ---- */
+:root .earth { --glass: rgba(9, 34, 30, .86); --line: rgba(236, 208, 143, .34); --gold: #ecd08f; font-family: 'Manrope Variable', Manrope, sans-serif; }
+:root .earth :is(h2, h3) { font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; }
+:root .nm-world .earth-status { margin-top: 58px; text-align: center; }
+:root .earth button, :root .earth select, :root .earth input:not([type=checkbox], [type=range], [type=file]) { min-height: 44px; border-radius: 2px; background: rgba(9, 34, 30, .72); }
+:root .earth .earth-main, :root .earth button[aria-pressed=true] { background: linear-gradient(100deg, #d9bd7a, #f0dca6); color: #112b27; border-color: #ecd08f; font-weight: 700; }
+:root .nm-world .earth-bottom { bottom: 150px; width: min(680px, calc(100% - 520px)); }
+:root .earth-place { border-radius: 2px; border: 1px solid var(--line); }
+:root .earth-tools { border-radius: 2px; border: 1px solid var(--line); }
+:root .earth-toast { top: 168px; border-radius: 2px; }
+:root .nm-world .earth-shade { z-index: 70; align-items: flex-end; justify-content: center; padding: 0 16px 34px; background: linear-gradient(0deg, rgba(6, 24, 22, .8), transparent 62%); }
+:root .nm-world .earth-shade .earth-sheet { width: min(680px, 100%); height: auto; max-height: min(66vh, 620px); border: 1px solid #ecd08f; border-radius: 0; background: rgba(9, 34, 30, .95); box-shadow: 0 18px 60px rgba(0, 0, 0, .45); }
+:root .earth-start { border-radius: 0; border-color: #ecd08f; background: rgba(9, 34, 30, .93); }
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth-shade) .nm-menu { --beside: hidden; --open: hidden; }
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth-start) .nm-menu { --beside: hidden; } /* the first card: only the way into the menu stays */
 .nm-read .earth.earth-in { position: static; width: auto; height: auto; overflow: visible; background: none; border: 0; display: block; }
-@media (max-width: 900px) { .menu-new .nm-world .earth-bottom { width: calc(100% - 24px); bottom: 262px; } }
+@media (max-width: 900px) { :root .nm-world .earth-bottom { width: calc(100% - 24px); bottom: 262px; } }
+@media (max-width: 640px) { :root .nm-world .earth-start { bottom: 84px; max-height: calc(100% - 100px); } }
 @media (max-width: 760px) {
-  .menu-new .nm-world .earth-touch { bottom: 172px; }
-  .menu-new .nm-world .earth-shade { padding: 0; }
-  .menu-new .nm-world .earth-shade .earth-sheet { width: 100%; max-height: 72vh; border-width: 1px 0 0; }
+  :root .nm-world .earth-touch { bottom: 172px; }
+  :root .nm-world .earth-shade { padding: 0; }
+  :root .nm-world .earth-shade .earth-sheet { width: 100%; max-height: 72vh; border-width: 1px 0 0; }
 }
 
-/* ---- Skysea under the new menu ---- */
-.menu-new .skysea :is(.sky-call, .sky-top, .sky-use, .sky-title, .sky-count, .sky-pads) { display: none; }
-.menu-new .skysea .sky-hint { top: 24%; border-radius: 2px; background: rgba(9, 34, 30, .82); }
-.menu-new .skysea .sky-card { border-radius: 0; border: 1px solid #ecd08f; background: rgba(9, 34, 30, .92); }
-.menu-new .skysea .sky-card button { border-radius: 2px; }
-
-/* ---- the Sanctuary under the new menu: the sticks stay with the thumbs, AR and VR keep their sheet ---- */
-.menu-new .sanctuary-world :is(.sanctuary-tabs, .sanctuary-controls:not([data-hands]), .sanctuary-sticks > button) { display: none; }
-.menu-new .sanctuary-world .sanctuary-controls { bottom: 120px; border-radius: 2px; border-color: rgba(236, 208, 143, .34); background: rgba(9, 34, 30, .86); }
-.menu-new .sanctuary-world .sanctuary-controls .sanctuary-actions { display: none; }
-.menu-new .sanctuary-world .sanctuary-sheets { z-index: 70; border-radius: 0; border-color: #ecd08f; background: rgba(9, 34, 30, .95); }
-.nm-screen:has(.nm-scene:not([data-rest]) .sanctuary-sheets:not([hidden])) .nm-menu { visibility: hidden; }
-@media (pointer: fine) { .menu-new .sanctuary-world .sanctuary-sticks { display: none; } }
-@media (max-width: 760px) { .menu-new .sanctuary-world .sanctuary-sticks { bottom: 178px; } }
-
 /* ---- the courtyard and the Seven Worlds ---- */
-.menu-new .immersive-world :is(.world-hud-header, .world-hud-nav, .world-hud-session, .world-hud-mode, .world-hud-portrait, .world-hud-map, .world-hud-destinations, .world-hud-quest, .world-hud-controls, .world-hud-social) { display: none; }
-.menu-new .immersive-world .world-hud-movement { left: 14px; right: auto; width: auto; bottom: 246px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.menu-new .immersive-world .world-hud-movement button { border: 1px solid rgba(236, 208, 143, .4); border-radius: 0; background: rgba(9, 34, 30, .72); }
-.menu-new .immersive-world .world-hud-movement > div + div { display: none; }
-.menu-new .immersive-world .world-hud-feedback { bottom: auto; top: 24%; border-radius: 2px; background: rgba(9, 34, 30, .86); }
-@media (pointer: fine) { .menu-new :is(.immersive-world .world-hud-movement, .gallery-pad) { display: none; } }
+:root .immersive-world .world-hud-movement { left: 14px; right: auto; width: auto; bottom: 246px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:root .immersive-world .world-hud-movement button { border: 1px solid rgba(236, 208, 143, .4); border-radius: 0; background: rgba(9, 34, 30, .72); }
+:root .immersive-world .world-hud-feedback { bottom: auto; top: 24%; border-radius: 2px; background: rgba(9, 34, 30, .86); }
+@media (pointer: fine) { :root :is(.immersive-world .world-hud-movement, .gallery-pad) { display: none; } }
 .nm-page:has(.gallery-world) { padding: 0; overflow: hidden; }
 .gallery-world, .gallery-view { position: absolute; inset: 0; }
 .gallery-pad { position: absolute; left: 14px; bottom: 178px; display: grid; grid-template-columns: repeat(3, 48px); gap: 4px; }
@@ -95,8 +77,8 @@
 /* ---- a building or a space one walks through: it fills the screen, the page around it steps back ---- */
 .whole-view { position: fixed; inset: 0; z-index: 1; background: #10211e; }
 .nm-page:has(.whole-view) { overflow: hidden; }
-.menu-new .whole-view [aria-label='Walk'] { left: 14px; right: auto; bottom: 24px; }
-.menu-new .whole-view [aria-label='Walk'] button { border-radius: 0; border: 1px solid rgba(236, 208, 143, .4); background: rgba(9, 34, 30, .72); }
+:root .whole-view [aria-label='Walk'] { left: 14px; right: auto; bottom: 24px; }
+:root .whole-view [aria-label='Walk'] button { border-radius: 0; border: 1px solid rgba(236, 208, 143, .4); background: rgba(9, 34, 30, .72); }
 
 /* ---- pages with their own long list: the same letters, lines and corners as the menu ---- */
 .nm-page { background: radial-gradient(120% 80% at 70% 0, #12403a, #0b2a25 60%); color: #f1e9d5; font-size: 15px; }
@@ -105,10 +87,20 @@
 .nm-page:has(main h1, .whole-view, .whole-screen, .gallery-world) .nm-title { display: none; }
 .nm-title, .nm-page :is(h1, h2, h3) { font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; color: #f8f2e2; }
 .nm-title, .nm-page main h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.12; }
-.nm-page :is([class*='rounded-2xl'], [class*='rounded-xl'], [class*='rounded-lg'], [class*='rounded-md'], .lm-card, .lm-cards > li > *) { border-radius: 2px; }
+
 .nm-page :is(article, section, aside, header)[class*='border'] { border-color: rgba(236, 208, 143, .32); }
 .nm-page :is(button, select, input) { font-family: inherit; }
 .nm-page .lemuria-portal-hero { background: none; padding-inline: 0; }
 @media (max-width: 760px) { .nm-page { padding-bottom: 190px; } }
-.menu-new .game-page.lost { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; font-family: 'Manrope Variable', Manrope, sans-serif; }
-.menu-new .game-page.lost .lm-title { font: 600 34px/1.1 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+:root .game-page.lost { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; font-family: 'Manrope Variable', Manrope, sans-serif; }
+:root .game-page.lost .lm-title { font: 600 34px/1.1 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+
+/* ---- the game's own pages ---- */
+.game-page { display: grid; gap: 12px; align-content: start; padding: 12px 16px 20px; }
+.nm-page .pb-24, .nm-page .pb-28, .nm-read .pb-24, .nm-read .pb-28 { padding-bottom: 1.25rem; }
+
+/* the film desk has its own buttons, and "Hide interface" hides everything: the menu's own signs step aside */
+.nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth[data-film]) .nm-menu { --beside: hidden; --open: hidden; }
+/* on a phone the Sanctuary has a second stick under the right thumb: the round buttons stand above it */
+.nm-screen[data-scene='sanctuary'] .nm-menu { --thumbs-lift: 84px; }
+.nm-read .guest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -2,9 +2,8 @@
 // each one walkable. Same card, explorer, walk and room discovery as the other collections.
 // Data: /worlds/resort/manifest.json (scripts/assets/resort-generator.mjs) and each GLB's interaction node.
 import {useEffect, useMemo, useState} from 'react';
-import {Link, useSearchParams} from 'react-router-dom';
+import { useSearchParams} from 'react-router-dom';
 import {Intro,Nearby} from '../Collection';
-import {PageHeader} from '../../theme/PageHeader';
 import {Card, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
 import {JOURNEY, resolveResort, resortShort} from './resort-links';
 
@@ -28,9 +27,9 @@ export default function Resort() {
   const items = useMemo(() => data?.assets.filter((a) => a.lod === 0) ?? null, [data]);
   const chosen = useMemo(() => { const s = items && resolveResort(asked, items.map((r) => r.id)); return s ? items!.find((r) => resortShort(r.id) === s) ?? null : null; }, [items, asked]);
   const groups = useMemo(() => [...new Set((items ?? []).map((r) => r.group))], [items]);
-  const go = (s: string | null) => { const next = new URLSearchParams(params); if (s) next.set('building', s); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
+  const go = (s: string | null) => { const next = new URLSearchParams(params); if (s) next.set('building', s); else next.delete('building'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.nm-page')?.scrollTo({top: 0}); };
   const step = chosen ? JOURNEY.findIndex((j) => j.building === resortShort(chosen.id)) : -1, next = step >= 0 ? JOURNEY[step + 1] : undefined;
-  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
+  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {!chosen && <Intro where="Black Mountain Ranch proposal" title="Lemuria World Resort and International Healing Center" note="Concept design for a proposal. Not surveyed, engineered, approved or entitled, and no site is claimed. Places for rest and pleasure: no medical use or health claim.">Arrive, settle in, bathe, gather, dine and end the day by the water. Every building is furnished and every room can be walked into. Each card says whether it is an original design or a new concept.</Intro>}
       {failed && <div role="alert" data-testid="resort-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The resort did not load. Check your connection and try again.</span>

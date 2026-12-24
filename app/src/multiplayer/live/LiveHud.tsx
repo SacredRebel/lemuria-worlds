@@ -1,21 +1,21 @@
-// The small live bar that stays on screen on every page of a shared world, calls and invitations, and the way into the
-// full panel. It is part of the game screen: nothing here opens another page.
+// What a shared world keeps on the screen: a call or an invitation, the last words said, the microphone. Everything else
+// about playing together is a page of Journey, Neighbours (LivePanel.tsx).
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {MessageCircle,Mic,MicOff,PhoneOff,Users} from 'lucide-react';
-import type {Live} from './live';import {useLiveState} from './LiveProvider';import {LivePanel} from './LivePanel';import {EARTH,stepHere} from './places';import './live.css';
+import type {Live} from './live';import {useLiveState} from './LiveProvider';import {EARTH,stepHere} from './places';import './live.css';
 const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,textarea,select,[contenteditable=true]'));
 export function LiveHud({live}:{live:Live}){
  useLiveState(live);const s=live.snap,v=live.voice,[line,setLine]=useState(''),box=useRef<HTMLInputElement>(null),speak=v.sending&&v.speaking.has('me');
  useEffect(()=>{
   const down=(e:KeyboardEvent)=>{if(e.altKey||e.ctrlKey||e.metaKey||typing(e.target)||!live.inside)return;
    if(e.code==='KeyB'&&v.talk==='push'&&live.mode!=='off'){e.preventDefault();e.stopPropagation();if(!e.repeat)v.push(true)}else if(e.repeat)return;
-   else if(e.code==='KeyY'&&!live.open){e.preventDefault();live.typing=true;live.changed()}else if(e.code==='KeyN'&&live.mode!=='off'){e.preventDefault();live.mute()}else if(e.code==='Escape'&&live.open){e.preventDefault();e.stopPropagation();live.hide()}},
+   else if(e.code==='KeyY'&&!live.open){e.preventDefault();live.typing=true;live.changed()}else if(e.code==='KeyN'&&live.mode!=='off'){e.preventDefault();live.mute()}},
   up=(e:KeyboardEvent)=>{if(e.code==='KeyB')v.push(false)},off=()=>v.push(false);
   window.addEventListener('keydown',down,true);window.addEventListener('keyup',up,true);window.addEventListener('blur',off);return()=>{window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',up,true);window.removeEventListener('blur',off)};
  },[live,v]);
  useEffect(()=>{if(live.typing)box.current?.focus()},[live.typing]);
  const send=(e:FormEvent)=>{e.preventDefault();const t=line.trim();live.typing=false;setLine('');live.markRead();live.changed();box.current?.blur();if(t)void live.run('say',()=>live.say_(t,'world'))};
- const c=s.call,ring=c?.state==='ringing',invite=!live.inside||!live.home?live.home?.invites[0]:live.home.invites.find(i=>i.title!==s.shared?.title),recent=s.chat.filter(m=>Date.now()-m.at<14000).slice(-3),online=live.home?.friends.filter(f=>f.online).length??0;
+ const c=s.call,ring=c?.state==='ringing',invite=!live.inside||!live.home?live.home?.invites[0]:live.home.invites.find(i=>i.title!==s.shared?.title),recent=s.chat.filter(m=>Date.now()-m.at<14000).slice(-3);
  const state=s.phase==='reconnecting'?'Reconnecting…':s.phase==='entering'?'Joining…':(s.peers.length+1)+' here';
  // The open land offers these through its own Use button; inside a house they are offered here.
  const me=live.inside?live.me():null,meet=me&&me.place!==EARTH&&me.place!=='menu'&&s.shared&&s.peers.some(p=>p.place===me.place)?stepHere(s.shared,me):null;
@@ -27,17 +27,16 @@ export function LiveHud({live}:{live:Live}){
   {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {m.text}</li>)}</ul>}
   {live.inside&&live.typing&&!live.open&&<form className="live-quick" onSubmit={send}><input ref={box} aria-label="Message to everyone here" placeholder="Say something, then Enter" maxLength={280} value={line} onChange={e=>setLine(e.target.value)} onBlur={()=>{if(!line.trim()){live.typing=false;live.changed()}}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setLine('');live.typing=false;live.changed()}}}/><button type="submit">Send</button></form>}
   {meet&&!live.open&&<button type="button" className="live-yes" disabled={live.busy==='step'} onClick={()=>void live.run('step',()=>live.client.step(meet.activity.id,meet.step.step))}>{meet.step.label}</button>}
-  <div className="live-bar" role="group" aria-label="Play together">
-   <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" aria-expanded={live.open} onClick={e=>{e.currentTarget.blur();if(live.open)live.hide();else live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/>{live.inside||s.phase==='entering'?state:online?online+(online===1?' friend online':' friends online'):'Play together'}</button>
+  {(live.inside||s.phase==='entering')&&<div className="live-bar" role="group" aria-label="Play together">
+   <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" onClick={e=>{e.currentTarget.blur();live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/>{state}</button>
    {live.inside&&<><button type="button" aria-label={'Chat'+(live.unread?', '+live.unread+' new':'')+' (Y)'} title="Chat (Y)" onClick={()=>live.show('chat')}><MessageCircle size={18}/>{live.unread>0&&<em>{live.unread}</em>}</button>
     {live.mode==='off'?<button type="button" aria-label="Voice is off. Open voice" title="Voice" onClick={()=>live.show('voice')}><MicOff size={18}/></button>
      :live.listening||!v.hasMic?<button type="button" className="live-listen" onClick={()=>live.show('voice')}>Listening</button>
      :<button type="button" className="live-mic" data-testid="live-mic" data-muted={v.muted||undefined} data-speaking={speak||undefined} aria-pressed={v.muted} aria-label={v.muted?'Unmute (N)':'Mute (N)'} title={v.muted?'Unmute (N)':'Mute (N)'} onClick={()=>live.mute()}>{v.muted?<MicOff size={18}/>:<Mic size={18}/>}</button>}
     {live.mode!=='off'&&!live.listening&&v.hasMic&&v.talk==='push'&&!v.muted&&<button type="button" className="live-push" data-on={v.held||undefined} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);v.push(true)}} onPointerUp={()=>v.push(false)} onPointerCancel={()=>v.push(false)} onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{if(e.key===' '||e.key==='Enter')v.push(true)}} onKeyUp={()=>v.push(false)}>{v.held?'Talking':'Hold to talk (B)'}</button>}
     {c?.state==='active'&&<button type="button" className="live-end" data-testid="live-hangup" aria-label={'End call with '+c.name} title={'End call with '+c.name} onClick={()=>void live.run('call',()=>live.hangup())}><PhoneOff size={18}/></button>}</>}
-  </div>
+  </div>}
   {live.inside&&(live.mode!=='off'||c?.state==='active')&&!live.open&&<p className="live-voice" data-testid="live-voice">{voiceLine(live)}</p>}
-  {live.open&&<LivePanel live={live}/>}
  </div>;
 }
 export function voiceLine(live:Live){

@@ -60,7 +60,7 @@ export const MISSIONS:readonly Mission[]=[
  {id:'small-wings',chapter:2,theme:'Ecology',title:'Who lives here',why:'You notice more animals when you stop and look.',learned:'Animals follow food, cover and water. Change those and you change who visits.',steps:[
   {id:'three',text:'Stand still near wildlife and notice three different kinds',need:3,count:d=>d.kind==='seen'?d.species:null,where:null}]},
  {id:'catch-rain',chapter:3,theme:'Community',title:'Keep the rain',why:'One wet day can carry a community through many dry ones, if there is somewhere to keep it.',learned:'Storing water and using less of it work best together.',steps:[
-  raise('rain-tanks','Build the rain tanks'),{id:'choose',text:'Choose how the community uses water, in the Community sheet',need:1,count:d=>d.kind==='choice'&&d.about==='water'?'water':null,where:null}]},
+  raise('rain-tanks','Build the rain tanks'),{id:'choose',text:'Choose how the community uses water, under Journey, Neighbours',need:1,count:d=>d.kind==='choice'&&d.about==='water'?'water':null,where:null}]},
  {id:'sun-power',chapter:3,theme:'Education',title:'A day of sun',why:'See why making power and keeping it are two different jobs.',learned:'Panels follow the sun, people do not. Storage joins the two, and needing less makes both smaller.',steps:[
   raise('solar-roof','Build the solar roof'),raise('battery','Build the battery shed')]},
  {id:'earth-walls',chapter:3,theme:'Architecture',title:'Walls of earth',why:'People have built with the ground beneath them for thousands of years.',learned:'Earth walls hold the day’s warmth for the night. They ask for dry feet and a good hat.',steps:[

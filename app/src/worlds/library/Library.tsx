@@ -7,7 +7,6 @@ import {OrbitControls,useGLTF} from '@react-three/drei';
 import {Box3,Vector3,type PerspectiveCamera} from 'three';
 import {Link,useSearchParams} from 'react-router-dom';
 import {Away} from '../../theme/kit';
-import {PageHeader} from '../../theme/PageHeader';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {FAMILIES,find,landPath,pick,REGISTER,ROWS,walkPath,type Family,type Model} from './library';
 import {missing,NETWORK,operating,STANDING,VISION} from './network';
@@ -20,7 +19,7 @@ const STEP=60;
 export default function Library(){
  const [params,setParams]=useSearchParams(),asked=params.get('view'),view:ViewId=VIEWS.some(v=>v[0]===asked)?asked as ViewId:'models',t=REGISTER.totals;
  const set=(k:string,v:string|null)=>{const n=new URLSearchParams(params);if(v)n.set(k,v);else n.delete(k);setParams(n,{replace:k==='building'})};
- return<main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/><div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
+ return<main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
   <p className="max-w-3xl text-sm leading-relaxed text-[#e4dccb] md:text-base">{t.models} buildings have a 3D model you can walk in. The register behind them holds {t.records} places drawn on the map and {t.concepts} written concepts; most have no model yet.</p>
   <p className="mt-2 max-w-3xl text-xs text-[#eacc88]">{REGISTER.status}.</p>
   <div className="lm-filters my-4"><label>Show <select value={view} onChange={e=>set('view',e.target.value==='models'?null:e.target.value)}>{VIEWS.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>

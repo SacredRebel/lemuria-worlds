@@ -1,14 +1,14 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {BAR,CARDS,FORWARD,MENUS,PLACES,menuOf,placeFor,tabOf} from '../src/game/dashboard/places';
-import {mapAddress} from '../src/game/dashboard/MapPanel';
+import {FORWARD,PLACES,placeFor} from '../src/game/dashboard/places';
+import {mapAddress} from '../src/game/dashboard/map-address';
 import {characterEntryCard,characterEntryHash,type CharacterCard} from '../src/plugs/character-entry';
 
 describe('one game screen',()=>{
- it('keeps every page reachable from the bar or the badge, exactly once',()=>{
-  const listed=MENUS.flatMap(m=>m.tabs.flatMap(t=>t.pages));
-  expect([...listed].sort()).toEqual(PLACES.map(p=>p.id).sort());
+ const shell=readFileSync(new URL('../src/game/new-menu/GameShell.tsx',import.meta.url),'utf8');
+ it('gives every page an address of its own, and the menu a place for each',()=>{
   expect(new Set(PLACES.map(p=>p.path)).size).toBe(PLACES.length);
+  for(const p of PLACES)expect(placeFor(p.path)?.id,p.id).toBe(p.id);
  });
  it('opens each old address as its own panel',()=>{
   for(const p of PLACES)expect(placeFor(p.path+'/')?.id).toBe(p.id);
@@ -17,24 +17,18 @@ describe('one game screen',()=>{
   expect(placeFor('/worlds/residences/r01')?.id).toBe('residences');
   expect(placeFor('/missions/abc')?.id).toBe('playground');
  });
- it('has the six agreed bar items, Home first, and Land, Worlds and Places on the map',()=>{
-  expect(BAR.map(m=>m.label)).toEqual(['Map','Missions','Community','Learn','Build']);
-  expect(BAR[0].tabs.map(t=>t.label)).toEqual(['Land','Worlds','Places']);
+ it('has the five agreed parts and their second rows, and nothing of the old bar',()=>{
+  for(const [part,tabs] of Object.entries({map:['Places','Travel','Layers','Study'],journey:['Story','Neighbours','Playground missions','Places found','Learn','Done'],character:['Look','Movements','Pack','Companion'],settings:['Graphics','Camera','Controls','Sound','Comfort','Account']})){
+   const line=shell.split('\n').find(l=>l.startsWith(' '+part+':[['))!;expect([...line.matchAll(/'([^']+)'\]/g)].map(m=>m[1]),part).toEqual(tabs)}
  });
- it('lands every address in the agreed menu and tab',()=>{
-  const at=(path:string)=>{const id=placeFor(path)!.id;return menuOf(id)!.label+' > '+tabOf(id)!.label};
+ it('opens every old address of the game at its part of the menu',()=>{
+  const opens=/const OPENS:[^=]*=\{([\s\S]*?)\n\};/.exec(shell)![1],at=(path:string)=>{const id=placeFor(path)!.id;return new RegExp("(?:^|[\\s,{'])"+id+"'?:\\['(\\w+)'(?:,'(\\w+)')?").exec(opens)?.slice(1).filter(Boolean).join('/')};
   const agreed:Record<string,string[]>={
-   'Map > Land':['/portal/map','/portal/land','/worlds/black-mountain'],
-   'Map > Worlds':['/worlds','/worlds/living-earth','/worlds/skysea','/sanctuary','/worlds/future-earth','/portal/worlds','/portal/world'],
-   'Map > Places':['/worlds/library','/worlds/drawn','/worlds/residences','/worlds/residences/r01','/worlds/estates','/worlds/village','/worlds/sacred','/worlds/resort'],
-   'Missions > Missions':['/portal/missions'],'Learn > Academy':['/portal/academy'],'Learn > Activities':['/activities'],'Build > Builder':['/builder','/world-builder'],
-   'You > You':['/avatar','/portal/wallet','/portal/settings','/account','/portal/about','/portal/ar-vr','/portal/you'],
+   worlds:['/portal/map','/portal/worlds','/portal/world'],'map/study':['/portal/land','/portal/about'],'map/places':['/portal/buildings'],
+   'journey/missions':['/portal/missions'],'journey/learn':['/portal/academy','/activities','/regenerate'],'journey/people':['/community'],
+   'character/look':['/avatar','/portal/you'],'settings/account':['/account','/portal/wallet'],settings:['/portal/settings'],'settings/comfort':['/portal/ar-vr'],
   };
   for(const [where,paths] of Object.entries(agreed))for(const p of paths)expect(at(p),p).toBe(where);
- });
- it('describes every card on Worlds and Buildings, and claims nothing is approved',()=>{
-  for(const t of BAR[0].tabs.slice(1))for(const id of t.pages.slice(1))expect(CARDS[id]?.text.length,id).toBeGreaterThan(20);
-  expect(JSON.stringify(CARDS)).not.toMatch(/permitted|owned/i);
  });
  it('hands the map only its own checked parameters and a card it can read back',()=>{
   expect(mapAddress('?building=b-12&scenario=phase2&enter=1&next=//evil')).toBe('https://black-mountain-spatial.vercel.app/twin/?building=b-12&scenario=phase2&enter=1');
@@ -54,10 +48,6 @@ describe('no dead ends',()=>{
   expect(placeFor('/settings/')?.id).toBe('settings');
   expect(placeFor('/dashboard')).toBeNull();
   for(const to of Object.values(FORWARD))expect(to==='/'||PLACES.some(p=>p.path===to.split('#')[0]),to).toBe(true);
- });
- it('keeps every row of You inside the game, but the way back to Playground',()=>{
-  const you=readFileSync(new URL('../src/game/dashboard/You.tsx',import.meta.url),'utf8');
-  expect(you).not.toMatch(/<Row href=/);
  });
  it('names a page it does not have "Not found", not Playground',()=>{
   expect(placeFor('/no-such-place')?.label).toBe('Not found');

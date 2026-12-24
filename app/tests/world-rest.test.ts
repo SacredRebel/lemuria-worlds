@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Location} from 'react-router-dom';
-import {walksItself,holdWorld} from '../src/game/world-rest';
+import {holdWorld} from '../src/game/world-rest';
 
 const at=(pathname:string,key:string,search='',state:unknown=null):Location=>({pathname,search,hash:'',state,key});
 const land=at('/worlds/living-earth','a'),menu=at('/portal/community','b');
@@ -24,12 +24,5 @@ describe('the world under a menu',()=>{
  it('holds one world at a time, and none before one is entered',()=>{
   expect(holdWorld(there,'skysea',at('/worlds/skysea','g'))).toMatchObject({id:'skysea',visit:'g',here:true});
   expect(holdWorld(null,'community',menu)).toBeNull();
- });
-});
-
-describe('what a resting world stops',()=>{
- it('a page with its own walker keeps its input; a menu does not',()=>{
-  for(const p of['/worlds','/worlds/sacred','/worlds/residences','/worlds/drawn/x','/sanctuary','/build-future-earth'])expect(walksItself(p),p).toBe(true);
-  for(const p of['/','/portal','/portal/map','/portal/you','/community','/account','/worldsy'])expect(walksItself(p),p).toBe(false);
  });
 });

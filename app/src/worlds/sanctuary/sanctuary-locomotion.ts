@@ -149,11 +149,3 @@ class MinHeap {
     return top;
   }
 }
-
-/** Seconds a pad press overlapped the frame (prev, t], in ms timestamps. A press made and released
- * between two slow frames still counts in full; prev = 0 means the first frame (no elapsed time). */
-export function heldSeconds(press: {since: number; until?: number}, prev: number, t: number): number {
-  if (!prev || t <= prev) return 0;
-  const from = Math.max(press.since, prev), to = press.until === undefined ? t : Math.min(t, press.until);
-  return Math.min((t - prev) / 1000, Math.max(0, (to - from) / 1000));
-}

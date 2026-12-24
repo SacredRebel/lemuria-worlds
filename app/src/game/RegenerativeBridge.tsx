@@ -1,6 +1,5 @@
 import {useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
-import {PageHeader} from '../theme/PageHeader';
 import {RegenerationJourney} from './RegenerationJourney';
 import {ActivityPlayer} from './ActivityPlayer';
 import {MissionLinks} from './MissionLinks';
@@ -32,7 +31,7 @@ export default function RegenerativeBridge() {
   }
   const done = learned.includes(activity.id), [why, setWhy] = useState(false);
   // A path of three stops: practise in a world, take it into the real world, see the land. The journey stays at the foot.
-  return <main className="min-h-screen bg-background"><PageHeader/>
+  return <main className="min-h-screen bg-background">
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-24 pt-24">
       <header className="lemuria-portal-hero rg-head">
         <h1 className="text-2xl font-semibold">From the seven worlds to real regeneration</h1>

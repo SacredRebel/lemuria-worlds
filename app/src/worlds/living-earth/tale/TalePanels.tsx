@@ -1,12 +1,11 @@
 // The story's sheets: prologue, conversations, lessons, the design table, the song and the last evening; and the
-// story's part of the journal, pack and map. Plain buttons throughout, so keyboard, touch, gamepad and readers all work.
+// story's part of the pack and the map. Plain buttons throughout, so keyboard, touch, gamepad and readers all work.
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {DESTINATIONS,ITEMS,KEEPS,PEOPLE,person,SITES,TONES,type PersonId,type Tone} from './places';
+import {DESTINATIONS,ITEMS,person,SITES,TONES,type PersonId,type Tone} from './places';
 import {FACES,freshPavilion,PLANS,readings,ROOFS,TRIMS,verdict,WALLS,type Pavilion} from './pavilion';
 import {lesson,mirrored,PATTERN,PATTERN_LEAST,pressMix,QUIET,shuffled,type Lesson} from './lessons';
-import {CHOICES,canMake,finished,hasTool,helpers,RECIPES,siteStage,toneList,TOOLS,trust,type ChoiceId} from './tale';
-import {countOf,isOpen,LINE_INFO,lineQuests,met,questOf,QUESTS,questsDone,STORY} from './quests';
-import {DEEDS,deedDone,rank} from './deeds';
+import {CHOICES,canMake,finished,hasTool,helpers,RECIPES,siteStage,toneList,TOOLS,trust} from './tale';
+import {lineQuests,STORY} from './quests';
 import {eveningLines,nodeOf,optionsOf,promiseLine,said} from './talk';
 import {BEAT,playSong,playTone} from './tones';
 import type {TaleGame,TaleSheet} from './useTale';
@@ -98,21 +97,7 @@ function Evening({game,volume}:P){
   :<><blockquote>“{promiseLine(game.tale)}.” They say it together, not quite in time.</blockquote><p>The story ends here. The village does not: there are places to mend, people to know, and a song to change whenever you like.</p><Go first testid="tale-end" on={()=>{game.close();game.send({kind:'evening'})}}>Stay a while</Go></>}</div>;
 }
 
-// ---- Journal, pack and map parts ----
-const Bar=({a,b}:{a:number;b:number})=><i className="tale-bar" role="img" aria-label={a+' of '+b}><em style={{width:a/b*100+'%'}}/></i>;
-export function TaleJournal({game}:{game:TaleGame}){
- const t=game.tale,w=game.world,r=rank(t),lead=game.quest;
- return<div data-testid="tale-journal"><h3>{STORY}</h3><p><b>{r.name}</b> · {questsDone(t)} of {QUESTS.length} quests{r.next?' · '+r.next.name+' after '+r.next.more+' more':''}</p><Bar a={questsDone(t)} b={QUESTS.length}/><p className="earth-dim">Names, not prizes: nothing here is worth anything outside the game or gives a right to any land or building.</p>
-  <ul className="tale-tones" aria-label="Notes you carry">{TONES.map(q=>toneList(t).includes(q.id)?<li key={q.id} style={{background:q.colour}} title={q.means}>{q.name}</li>:<li key={q.id} data-off><span className="sr-only">Not heard yet</span>·</li>)}</ul>
-  {(Object.keys(LINE_INFO) as (keyof typeof LINE_INFO)[]).map(l=>{const i=LINE_INFO[l],all=lineQuests(l),n=finished(t,l),open=isOpen(t,l),q=open?questOf(t,l):null,on=lead?.line===l;
-   return<details key={l} className="tale-line" data-line={l} open={on}><summary><b>{i.title}</b> <small>{n>=all.length?'complete':open?n+' of '+all.length:'not met yet'}</small></summary>
-    {!open&&<p className="earth-dim">Opens as the story goes on{i.who?', or when you meet '+person(i.who).name:''}.</p>}{q&&<div data-quest={q.id}><h4>{q.title}</h4><p>{q.why}</p><ol>{q.steps.map(s=><li key={s.id} data-done={met(t,w,q,s)||undefined}>{s.text}{s.need>1?' ('+countOf(t,w,q,s)+' of '+s.need+')':''}</li>)}</ol><button type="button" aria-pressed={on} onClick={()=>game.put(x=>({...x,follow:l}))}>{on?'Following':'Follow'}</button></div>}
-    {n>0&&<ul>{all.slice(0,n).map(d=><li key={d.id}>✓ {d.title}. <i>{d.learned}</i></li>)}</ul>}</details>})}
-  {(Object.keys(CHOICES) as ChoiceId[]).some(c=>t.choice[c])&&<><h3>What you chose</h3><ul>{(Object.keys(CHOICES) as ChoiceId[]).filter(c=>t.choice[c]).map(c=><li key={c}>{game.chose(c)}</li>)}</ul></>}
-  <h3>Neighbours</h3><ul className="earth-list">{PEOPLE.map(p=>t.met.includes(p.id)?<li key={p.id}><span><b>{p.name}</b>, {p.role.toLowerCase()}<small>{p.about} At {p.place}.</small></span><small>{trust(t,p.id)>=6?'Old friend':trust(t,p.id)>=2?'Friend':'Neighbour'}</small></li>:<li key={p.id}><span>Someone at {p.place}<small>Not met yet</small></span></li>)}</ul>
-  <h3>Achievements</h3><p className="earth-dim">{DEEDS.filter(d=>deedDone(d,t,w)).length} of {DEEDS.length}</p><ul className="tale-deeds">{DEEDS.map(d=>{const[a,b]=d.at(t,w);return<li key={d.id} data-done={a>=b||undefined}><b>{d.name}</b><small>{d.how}{a<b&&b>1?' · '+a+' of '+b:''}</small></li>})}</ul>
-  <h3>Keepsakes</h3><p className="earth-dim">{t.found.length} of {KEEPS.length}. Each waits on a flat stone under a small glint.</p><ul className="earth-list">{KEEPS.map(k=>t.found.includes(k.id)?<li key={k.id}><span><b>{k.name}</b><small>{k.lore}</small></span></li>:<li key={k.id}><span>Something near the {k.near}</span></li>)}</ul></div>;
-}
+// ---- Pack and map parts ----
 export function TalePack({game}:{game:TaleGame}){const t=game.tale;return<div data-testid="tale-pack"><h3>Gathered</h3><p className="earth-dim">Twelve of each at most. Spots rest until the next garden day.</p><ul className="tale-items">{ITEMS.map(i=><li key={i.id}><i style={{background:i.colour}}/><b>{t.pack[i.id]}</b> {i.name}<small>{i.from}</small></li>)}</ul>
   <h3>Tools</h3><p>{TOOLS.filter(q=>hasTool(t,q.id)).map(q=>q.name+' (from '+person(q.from).name+')').join(', ')||'None yet. People lend theirs when you meet them.'}</p>
   <h3>Make</h3><div className="earth-choices">{RECIPES.map(r=><button key={r.id} type="button" disabled={!canMake(t,r.id)} onClick={()=>void game.make(r.id)}><b>{r.name}{t.made[r.id]?' × '+t.made[r.id]:''}</b><small>{Object.entries(r.needs).map(([k,n])=>n+' '+ITEMS.find(i=>i.id===k)!.name.toLowerCase()).join(' + ')}</small></button>)}</div><p className="earth-dim">Give what you make to anyone you have met: talk to them and choose “I made you something”.</p></div>}

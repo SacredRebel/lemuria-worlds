@@ -2,9 +2,8 @@
 // Same card, explorer, walk and room discovery as the Founders Collection and the drawn buildings.
 // Data: /worlds/estates/manifest.json (scripts/assets/founding-estate-generator.mjs) and each GLB's interaction node.
 import {useEffect, useMemo, useState} from 'react';
-import {Link, useSearchParams} from 'react-router-dom';
+import { useSearchParams} from 'react-router-dom';
 import {Intro,Nearby} from '../Collection';
-import {PageHeader} from '../../theme/PageHeader';
 import {Card, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
 import {estateShort, resolveEstate, squareFeet} from './estate-links';
 
@@ -26,8 +25,8 @@ export default function FoundingEstates() {
   const [params, setParams] = useSearchParams(), asked = params.get('estate');
   const items = useMemo(() => data?.assets.filter((a) => a.lod === 0).sort((a, b) => b.area - a.area) ?? null, [data]);
   const chosen = useMemo(() => { const short = items && resolveEstate(asked, items.map((r) => r.id)); return short ? items!.find((r) => estateShort(r.id) === short) ?? null : null; }, [items, asked]);
-  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('estate', estateShort(r.id)); else next.delete('estate'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
-  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('estate', estateShort(r.id)); else next.delete('estate'); setParams(next); window.scrollTo({top: 0}); document.querySelector('.nm-page')?.scrollTo({top: 0}); };
+  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {!chosen && <Intro where="Black Mountain Ranch proposal" note="Design drawings for a proposal. Not surveyed, engineered, approved or entitled, and not placed on the land.">The large homes designed for the founders, built from their own drawings. Go in by the front door and walk the rooms, upstairs too where a home has two levels. Oak Sanctuary, the largest, has the R10 look its founder chose. In Forest Sanctuary two lofts stay closed until their stairs are redesigned.</Intro>}
       {failed && <div role="alert" data-testid="estates-load-failed" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The estates did not load. Check your connection and try again.</span>

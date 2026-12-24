@@ -1,6 +1,6 @@
 // L60-07 browser acceptance: the Black Mountain map (twin) → a building in Worlds → back to the same building and
 // phase on the map, with a reload in the middle, at desktop width and at 390 px with touch.
-// Worlds side (always): the built app, the generated village GLBs, the arrival panel, the walk-in explorer.
+// Worlds side (always): the built app, the generated village GLBs, the map's row in the game menu (Map, Study), the walk-in explorer.
 // Map side (when TWIN_DIR names a black-mountain-spatial checkout and THREE_DIR a three@0.170.0 package, as the twin
 // pins): the real twin page is served at its public address through request routing, so the real links are followed.
 // Without them the map side is reported as skipped and the Worlds side still runs from the twin's link form.
@@ -10,6 +10,7 @@ import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium, devices} from 'playwright';
+import * as ui from './menu-kit.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
@@ -64,9 +65,18 @@ function watch(page, label, errors) {
     else errors.push(label + ' HTTP ' + r.status() + ' ' + r.url().slice(0, 160));
   });
 }
-const panel = (page) => page.getByTestId('twin-arrival').evaluate((el) => ({building: el.dataset.building, phase: el.dataset.phase, crosswalk: el.dataset.crosswalk,
-  name: el.querySelector('[data-testid=twin-building-name]')?.textContent, back: el.querySelector('[data-testid=twin-return]')?.getAttribute('href')?.split('#')[0], // the character card follows the #
-  chapter: el.querySelector('[data-testid=twin-lesson-chapter]')?.textContent ?? null, box: (({left, right, top, bottom}) => ({left, right, top, bottom}))(el.getBoundingClientRect()), vw: innerWidth}));
+/** Opens a row of the menu, as soon as the page behind it has handed it over. */
+const row = (page, part, tab, id) => page.waitForFunction(([p, t, i]) => { const m = window.__lemuriaMenu; if (!m || m.part === 'none') return false; m.show(p, t, i); return m.chosen === i; }, [part, tab, id], {timeout: 60000, polling: 400});
+/** Opens a row and does what it is for: the button at the bottom line. */
+const go = async (page, part, tab, id) => { await row(page, part, tab, id); await page.evaluate(() => window.__lemuriaMenu.root.querySelector('#foot [data-enter]').click()); };
+/** What the menu says about the building on the map: Map, Study, first row. The village's own record of it arrives a moment later. */
+async function panel(page, crosswalk) {
+  await row(page, 'map', 'study', 'from-map'); await page.getByTestId('twin-arrival').waitFor({timeout: 30000});
+  if (crosswalk) await page.waitForFunction((k) => document.querySelector('[data-testid=twin-arrival]')?.dataset.crosswalk === k, crosswalk, {timeout: 20000}).catch(() => {});
+  return page.getByTestId('twin-arrival').evaluate((el) => ({building: el.dataset.building, phase: el.dataset.phase, crosswalk: el.dataset.crosswalk,
+    name: window.__lemuriaMenu.root.querySelector('#detail h2')?.textContent, back: el.querySelector('[data-testid=twin-return]')?.getAttribute('href')?.split('#')[0], // the character card follows the #
+    chapter: el.querySelector('[data-testid=twin-lesson-chapter]')?.textContent ?? null, box: (({left, right, top, bottom}) => ({left, right, top, bottom}))(el.getBoundingClientRect()), vw: innerWidth}));
+}
 const inViewport = (p) => p.box.left >= 0 && p.box.right <= p.vw + 0.5;
 
 async function journey(label, contextOptions) {
@@ -90,40 +100,35 @@ async function journey(label, contextOptions) {
     if (await link.isVisible()) await link.click(); else await link.evaluate((a) => a.click());
   } else await page.goto(entryUrl);
   await page.waitForURL(/\/worlds\/black-mountain\?/, {timeout: 60000});
-  await page.getByTestId('twin-arrival').waitFor({timeout: 30000});
-  let p = await panel(page);
-  const phaseTab = await page.locator('button[aria-pressed=true]').filter({hasText: /^Phase 1/}).count().catch(() => 0);
-  step('worlds: arrival', {url: page.url(), ...p, inViewport: inViewport(p), phaseTabSelected: phaseTab});
+  // One line says where the visitor comes from and where the way back is.
+  const said = await page.waitForFunction(() => { const t = window.__lemuriaMenu?.root.querySelector('.say')?.textContent; return t?.startsWith('From the map') ? t : null; }, null, {timeout: 60000}).then((h) => h.jsonValue(), () => null);
+  if (!/Farm stand.*way back is in the menu, under Map/.test(said ?? '')) errors.push(label + ' the arrival line is missing: ' + said);
+  let p = await panel(page, 'walk-in');
+  await page.screenshot({path: join(out, `twin-arrival-${label}.png`)});
+  // The land opens on the phase the visitor was looking at.
+  await row(page, 'map', 'study', 'future-page'); const phase = await page.getByRole('heading', {name: /^Phase 1 ·/}).waitFor({timeout: 45000}).then(() => 1, () => 0);
+  step('worlds: arrival', {url: page.url(), said, ...p, inViewport: inViewport(p), phaseSelected: phase});
+  if (!phase) errors.push(label + ' the page did not open on phase 1');
   if (p.building !== 'b029' || p.phase !== 'phase1' || p.crosswalk !== 'walk-in' || !/Farm stand/.test(p.name ?? '')) errors.push(label + ' arrival panel wrong: ' + JSON.stringify(p));
   if (!p.chapter || !/Journey chapter [1-8]/.test(p.chapter)) errors.push(label + ' no chapter link on arrival');
   if (!inViewport(p)) errors.push(label + ' arrival panel off screen');
-  await page.screenshot({path: join(out, `twin-arrival-${label}.png`)});
 
   // 2. Into the building it crosswalks to, and through its front door.
-  await page.getByTestId('twin-enter-building').click();
+  await row(page, 'map', 'study', 'from-map'); await page.getByTestId('twin-enter-building').click();
   await page.waitForURL(/\/worlds\/village\?building=farm-stand/, {timeout: 30000});
   await page.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000});
-  await page.getByRole('button', {name: 'Enter', exact: true}).click();
+  await ui.walking(page); await go(page, 'map', 'travel', 'enter');
   await page.waitForFunction(() => window.__lemuriaResidence?.inside, null, {timeout: 60000, polling: 250});
-  p = await panel(page);
-  // The folded way back never covers an explorer control (buttons, walk pad), at this scroll and at the page's end.
-  const covered = async () => page.evaluate(() => {
-    const a = document.querySelector('[data-testid=twin-arrival]').getBoundingClientRect();
-    return [...document.querySelectorAll('main button, main a')].filter((el) => { const b = el.getBoundingClientRect();
-      return b.width && b.height && b.bottom > 0 && b.top < innerHeight && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top; }).map((el) => el.textContent.trim().slice(0, 40) || el.getAttribute('aria-label'));
-  });
-  const coveredAtEntry = await covered();
   await page.screenshot({path: join(out, `twin-inside-${label}.png`)});
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300);
-  const coveredAtEnd = await covered();
-  await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
-  const coveredAtTop = await covered();
-  if (coveredAtEntry.length || coveredAtEnd.length || coveredAtTop.length) errors.push(label + ' folded panel covers controls: ' + JSON.stringify({coveredAtEntry, coveredAtEnd, coveredAtTop}));
-  step('worlds: inside the building', {url: page.url(), room: (await page.evaluate(() => window.__lemuriaResidence?.room)), back: p.back, inViewport: inViewport(p), coveredAtEntry, coveredAtEnd, coveredAtTop});
+  const room = await page.evaluate(() => window.__lemuriaResidence?.room);
+  p = await panel(page, 'walk-in');
+  // The way back stands beside the ways of the building itself: Map, Travel.
+  await row(page, 'map', 'travel', 'back-to-map'); const ways = (await ui.rows(page)).map((r) => r.id);
+  step('worlds: inside the building', {url: page.url(), room, back: p.back, inViewport: inViewport(p), ways});
+  if (!inViewport(p) || !ways.includes('exit')) errors.push(label + ' the way back is not beside the ways of the building: ' + JSON.stringify({box: p.box, ways}));
 
   // 3. Reload: the building, the way back and the room progress are all still there.
   await page.reload({waitUntil: 'load'});
-  await page.getByTestId('twin-arrival').waitFor({timeout: 30000});
   await page.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000});
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('playground:place-progress:v1:guest') ?? '{}'));
   const afterReload = await panel(page);
@@ -131,14 +136,14 @@ async function journey(label, contextOptions) {
   if (afterReload.building !== 'b029' || !saved['village-01-farm-stand']?.entered) errors.push(label + ' reload lost the visit: ' + JSON.stringify({afterReload, saved}));
 
   // 4. Another proposal page without the link: the tab still remembers the way back.
-  await page.getByRole('link', {name: 'Founders Collection'}).first().click();
-  await page.waitForURL(/\/worlds\/residences$/, {timeout: 30000});
-  await page.getByTestId('twin-arrival').waitFor({timeout: 45000});
+  await go(page, 'map', 'travel', 'back'); await page.getByTestId('village-collection').waitFor({timeout: 30000}); await ui.walking(page);
+  await page.getByTestId('village-journey').getByRole('link', {name: 'Founders Collection'}).click();
+  await page.waitForURL(/\/worlds\/residences$/, {timeout: 30000}); await page.getByTestId('residence-collection').waitFor({timeout: 30000}); await ui.walking(page);
   p = await panel(page);
   step('worlds: other page keeps the way back', {url: page.url(), back: p.back});
 
-  // 5. Back to the map at the same building and phase.
-  await page.getByTestId('twin-return').click();
+  // 5. Back to the map at the same building and phase: by the link on the page, or by the row of Map, Travel.
+  if (label === 'desktop') await page.getByTestId('twin-return').click(); else await go(page, 'map', 'travel', 'back-to-map');
   await page.waitForURL((u) => u.href.startsWith(TWIN + '/twin/?building=b029&scenario=phase1'), {timeout: 60000});
   if (mapSide) {
     const arrived = await page.waitForFunction(() => window.__twinArrival ?? null, null, {timeout: 90000}).then((h) => h.jsonValue());
@@ -151,15 +156,14 @@ async function journey(label, contextOptions) {
   await context.close();
 }
 
-async function single(label, query, expect, contextOptions) {
+async function single(label, query, crosswalk, expect, contextOptions) {
   const errors = [];
   const context = await browser.newContext(contextOptions);
   await route(context);
   const page = await context.newPage();
   watch(page, label, errors);
   await page.goto(base + '/worlds/black-mountain?' + query, {waitUntil: 'load'});
-  await page.getByTestId('twin-arrival').waitFor({timeout: 30000});
-  const p = await panel(page), links = await page.getByTestId('twin-arrival').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  const p = await panel(page, crosswalk), links = await page.getByTestId('twin-arrival').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   const ok = expect(p, links);
   if (!ok) errors.push(label + ' unexpected: ' + JSON.stringify({p, links}));
   await page.screenshot({path: join(out, `twin-${label}.png`), timeout: 120000});
@@ -173,10 +177,10 @@ const phone = {...devices['iPhone 13'], viewport: {width: 390, height: 844}, dev
 try {
   await journey('desktop', desktop);
   await journey('390', phone);
-  await single('estate-home', 'twin=b001&phase=phase1&type=estate_home&from=walk', (p, links) => p.crosswalk === 'design-studies' && /Estate residence/.test(p.name) && links.every((h) => !/residence=/.test(h ?? '')) && p.back === TWIN + '/twin/?building=b001&scenario=phase1', desktop);
-  await single('solar-390', 'twin=b150&phase=phase3&type=solar', (p) => p.crosswalk === 'twin-only' && /solar/i.test(p.name) && inViewport(p), phone);
-  await single('later-phase', 'twin=b118&phase=phase1', (p) => p.crosswalk === 'walk-in' && p.phase === 'phase3' && p.back === TWIN + '/twin/?building=b118&scenario=phase3', desktop);
-  await single('hostile', 'twin=b001&phase=phase1&type=__proto__&from=//evil.example&return=https://evil.example', (p, links) => p.name === 'Building b001' && links.every((h) => h.startsWith('/') || h.startsWith(TWIN + '/twin/?')), desktop);
+  await single('estate-home', 'twin=b001&phase=phase1&type=estate_home&from=walk', 'design-studies', (p, links) => p.crosswalk === 'design-studies' && /Estate residence/.test(p.name) && links.every((h) => !/residence=/.test(h ?? '')) && p.back === TWIN + '/twin/?building=b001&scenario=phase1', desktop);
+  await single('solar-390', 'twin=b150&phase=phase3&type=solar', 'twin-only', (p) => p.crosswalk === 'twin-only' && /solar/i.test(p.name) && inViewport(p), phone);
+  await single('later-phase', 'twin=b118&phase=phase1', 'walk-in', (p) => p.crosswalk === 'walk-in' && p.phase === 'phase3' && p.back === TWIN + '/twin/?building=b118&scenario=phase3', desktop);
+  await single('hostile', 'twin=b001&phase=phase1&type=__proto__&from=//evil.example&return=https://evil.example', 'twin-only', (p, links) => p.name === 'Building b001' && links.every((h) => h.startsWith('/') || h.startsWith(TWIN + '/twin/?')), desktop);
 } catch (e) { results.errors.push('fatal: ' + (e?.message ?? e)); }
 await browser.close();
 server.close();

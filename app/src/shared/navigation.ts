@@ -10,5 +10,4 @@ export function destinations(role:string|null,finance:boolean):Destination[]{
  if(role==='steward'||role==='admin')primary.push({path:'/steward-review',label:'Steward',detail:'Review and manage contributions',icon:'shield'});
  primary.push({path:'/settings',label:'Settings',detail:'Make Playground yours',icon:'settings'});return primary;
 }
-export const personalLinks=[{path:'/account',label:'Profile'},{path:'/higher-self',label:'Higher Self'},{path:'/connect',label:'Connect'},{path:'/avatar',label:'Portrait'},{path:'/my-missions',label:'My missions'},{path:'/progress',label:'Evolution'}];
 export const worldLinks=[{path:'/portal/world',label:'World Portal'},{path:'/worlds',label:'Seven Worlds'},{path:'/worlds/future-earth',label:'Future Earth'},{path:'/worlds/residences',label:'Founders Collection'},{path:'/spatial',label:'Spatial journey'},{path:'/portal/communities',label:'Communities'},{path:'/land-atlas',label:'Land atlas'},{path:'/portal/challenges',label:'Challenges'}];

@@ -1,15 +1,15 @@
-// Everything about playing together in one side panel: people, chat, voice, things to do, and the world itself.
+// Everything about playing together, one page of Journey, Neighbours: people, chat, voice, things to do, and the world itself.
+import {goLand} from '../../game/new-menu/side';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
-import {Armchair,Hand,HeartHandshake,Mic,MicOff,Music,Phone,X} from 'lucide-react';
+import {Armchair,Hand,HeartHandshake,Mic,MicOff,Music,Phone} from 'lucide-react';
 import type {Live,Tab} from './live';import {useLiveState} from './LiveProvider';import {voiceLine} from './LiveHud';
 import {ACTIVITIES,EARTH,MEETING,placeName,placeRoute,progress,stepDone,TOUR,TRUTH,whereabouts} from './places';
 import {cleanCode,showCode,type Friend,type Peer,type Scope} from './protocol';import {Voice} from './voice';
 const TABS:readonly[Tab,string][]=[['people','People'],['chat','Chat'],['voice','Voice'],['do','Do together'],['world','World']];
 export function LivePanel({live}:{live:Live}){
- useLiveState(live);const box=useRef<HTMLElement>(null);
- useEffect(()=>{const was=document.activeElement as HTMLElement|null;box.current?.focus();return()=>{if(was&&document.contains(was)&&was!==document.body)was.focus?.()}},[]);
- return<section ref={box} tabIndex={-1} className="live-panel" role="dialog" aria-label="Play together" data-testid="live-panel" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();live.hide()}}}>
-  <header><h2>{live.inside?live.snap.shared?.title:'Play together'}</h2><button type="button" aria-label="Close play together" onClick={()=>live.hide()}><X size={20}/></button></header>
+ useLiveState(live);
+ useEffect(()=>{live.seen(true);return()=>live.seen(false)},[live]);
+ return<section className="live live-page" data-large={live.choices.large||undefined} aria-label="Play together" data-testid="live-panel">
   {live.inside&&<nav role="tablist" aria-label="Play together">{TABS.map(([id,l])=><button key={id} type="button" role="tab" id={'live-tab-'+id} aria-selected={live.tab===id} aria-controls="live-body" onClick={()=>live.show(id)}>{l}{id==='chat'&&live.unread>0?' ('+live.unread+')':''}</button>)}</nav>}
   <div className="live-body" id="live-body" role={live.inside?'tabpanel':undefined} aria-labelledby={live.inside?'live-tab-'+live.tab:undefined}>{!live.inside?<Lobby live={live}/>:live.tab==='people'?<People live={live}/>:live.tab==='chat'?<Chat live={live}/>:live.tab==='voice'?<VoiceTab live={live}/>:live.tab==='do'?<Do live={live}/>:<World live={live}/>}</div>
  </section>;
@@ -55,7 +55,7 @@ function People({live}:{live:Live}){
 function Person({live,p}:{live:Live;p:Peer}){
  const [why,setWhy]=useState(''),[ask,setAsk]=useState<'block'|'report'|'remove'|null>(null),inCall=live.snap.call&&live.snap.call.state!=='ended';
  return<div className="live-person-more"><div className="live-row">
-   {placeRoute(p.place)&&<button type="button" onClick={()=>live.travelTo(p)}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy><button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
+   {placeRoute(p.place)&&<button type="button" onClick={goLand(()=>live.travelTo(p))}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy><button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
    {!p.friend&&<Busy live={live} what="friend" on={async()=>{await live.client.befriend(p.id);live.say('You are friends once you have both added each other.');await live.refresh()}}>Add friend</Busy>}</div>
   {live.voice.links.has(p.id)&&<label>{p.name}’s volume<input type="range" min={0} max={1.5} step={.05} value={live.volumes.get(p.id)??1} onChange={e=>live.volume(p.id,Number(e.target.value))}/></label>}
   <div className="live-row"><button type="button" className="live-text" onClick={()=>setAsk('block')}>Block</button><button type="button" className="live-text" onClick={()=>setAsk('report')}>Report</button>{live.snap.shared?.host&&<button type="button" className="live-text" onClick={()=>setAsk('remove')}>Remove from this world</button>}</div>

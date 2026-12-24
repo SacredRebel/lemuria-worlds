@@ -43,7 +43,9 @@ export class Live{
  leapt(){this.client.leapt()}
  say(text:string){const id=++this.noteId;this.notes=[...this.notes.slice(-2),{id,text}];this.changed();window.setTimeout(()=>{this.notes=this.notes.filter(n=>n.id!==id);this.changed()},7000)}
  choose(p:Partial<Choices>){this.choices={...this.choices,...p};try{localStorage.setItem(KEY,JSON.stringify(this.choices))}catch{/* kept for this visit */}if(p.talk)this.voice.setTalk(p.talk);if(p.output!==undefined)void this.voice.output(p.output);this.changed()}
- show(tab?:Tab){this.open=true;if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh()}hide(){this.open=false;this.changed()}
+ /** Its page stands in the menu (game/new-menu); the menu says how to bring it up. */ present:()=>void=()=>{};
+ show(tab?:Tab){if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh();this.present()}
+ /** The page is on the screen, or it is not. */ seen(on:boolean){this.open=on;if(on&&this.tab==='chat')this.read=this.lastChat();this.changed();if(on)void this.refresh()}
  lastChat(){const c=this.snap.chat;return c.length?c[c.length-1].n:0}
  get unread(){return this.snap.chat.filter(c=>c.n>this.read&&!c.mine).length}
  markRead(){const n=this.lastChat();if(n!==this.read){this.read=n;this.changed()}}

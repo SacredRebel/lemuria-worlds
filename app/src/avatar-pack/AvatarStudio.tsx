@@ -3,8 +3,7 @@ import {Suspense, useRef, useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Link} from 'react-router-dom';
-import {PageHeader} from '../theme/PageHeader';
-import {PanelButton} from '../game/PlaygroundPanel';
+import {PlaygroundLink} from '../plugs/playground-links';
 import {Button} from '../shared/ui/button';
 import {Character} from './Character';
 import {useHumanAvatar} from './HumanAvatarContext';
@@ -29,7 +28,7 @@ export default function AvatarStudio() {
     setPendingLook(null);
     setNotice(accepted ? 'Your traveler will enter every world in this look.' : 'Look not changed.');
   }
-  return <main className="min-h-screen bg-background"><PageHeader/>
+  return <main className="min-h-screen bg-background">
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-24 pt-24">
       <header>
         <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Lemuria avatar pack</p>
@@ -46,7 +45,7 @@ export default function AvatarStudio() {
           </Canvas>
         </div>
         <aside className="space-y-4">
-          <PanelButton kind="character" className="lm-button w-full">Body, colours and outfit</PanelButton>
+          <PlaygroundLink page="character" className="lm-button w-full">Body, colours and outfit</PlaygroundLink>
           <fieldset className="space-y-2 rounded-xl border bg-card p-3">
             <legend className="px-1 text-sm font-medium">Look</legend>
             {lemurianLooks.map((l) => <label key={l.id} className="flex items-center gap-2 text-sm">

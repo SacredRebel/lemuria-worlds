@@ -1,17 +1,14 @@
 /* The kit: panel, tab row, card, button, chip, list row, progress bar, prompt, toast. Values come from tokens.css. */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 @media(pointer:coarse){input,textarea,select{font-size:16px!important}}
-.game-screen :is(a,button,summary,[role=button]){touch-action:manipulation}
-.game-screen :is(button,.lm-tabs a,.lm-card,.lm-row,.dash-bar a){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nm-screen :is(a,button,summary,[role=button]){touch-action:manipulation}
 
-.lm-panel{color:var(--lm-ink);background:var(--lm-panel);border:1px solid var(--lm-line);border-radius:var(--lm-r3);box-shadow:var(--lm-shadow)}
 .lm-title{margin:0;font-family:var(--lm-serif);font-size:var(--lm-t4);font-weight:600;line-height:1.2}
 
 .lm-tabs{display:flex;gap:var(--lm-1);min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .lm-tabs a{flex:none;display:grid;place-items:center;min-height:var(--lm-tap);padding:0 14px;border-radius:var(--lm-round);font-size:var(--lm-t2);color:var(--lm-soft);transition:background var(--lm-fast),color var(--lm-fast)}
 .lm-tabs a[aria-current]{background:var(--lm-gold-soft);color:var(--lm-on-gold);font-weight:600}
 
-.lm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:var(--lm-3);margin:0;padding:0;list-style:none}
 .lm-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--lm-1) var(--lm-3);align-content:start;height:100%;padding:var(--lm-4);border:1px solid var(--lm-line);border-radius:var(--lm-r2);background:var(--lm-raise);color:var(--lm-ink);transition:transform var(--lm-fast) var(--lm-ease),border-color var(--lm-fast)}
 .lm-card>svg{grid-row:1/4;width:40px;height:40px;padding:9px;border:1px solid var(--lm-line);border-radius:50%;color:var(--lm-gold);background:var(--lm-deep)}
 .lm-card strong{font-family:var(--lm-serif);font-size:18px;font-weight:600;line-height:1.25}
@@ -41,14 +38,13 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overs
 .lm-near div{display:flex;flex-wrap:wrap;gap:0 var(--lm-4)}
 .lm-near a{display:inline-flex;align-items:center;min-height:var(--lm-tap);font-size:var(--lm-t2);text-decoration:underline;text-underline-offset:3px}
 /* The panel already carries the title, so a page's own hero is a plain heading. */
-.game-panel-body .lemuria-portal-hero{padding:0;border:0;background:none;color:var(--lm-ink)}
-.game-panel-body .lemuria-portal-hero h1{margin-top:0;font-family:var(--lm-serif);font-size:var(--lm-t4);line-height:1.25}
+.nm-page .lemuria-portal-hero{padding:0;border:0;background:none;color:var(--lm-ink)}
+.nm-page .lemuria-portal-hero h1{margin-top:0;font-family:var(--lm-serif);font-size:var(--lm-t4);line-height:1.25}
 
 .lm-progress{display:grid;gap:var(--lm-1);font-size:var(--lm-t1);color:var(--lm-soft)}
 .lm-progress i{display:block;height:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}
 .lm-progress i::before{content:'';display:block;width:var(--done);height:100%;border-radius:4px;background:var(--lm-gold)}
 
-.lm-prompt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--lm-2) var(--lm-3);padding:var(--lm-2) var(--lm-4);border:1px solid var(--lm-line);border-radius:var(--lm-r2);font-size:var(--lm-t2);color:var(--lm-ink);background:var(--lm-panel)}
 .lm-toast{color:var(--lm-ink)!important;background:var(--lm-solid)!important;border-color:var(--lm-line)!important;border-radius:var(--lm-r2)!important;box-shadow:var(--lm-shadow)}
 
 :is(.lm-button,.lm-card,.lm-row,.lm-tabs a):active{transform:scale(.98)}

@@ -32,7 +32,17 @@ export async function player(tag,hz,options={}){const who=await account(tag);ret
 export const until=(p,f,arg,ms=25000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
 // The simple walker stands in while the full one loads, and window.__livingEarth is gone for a moment as they change over.
 // A check that reads it then fails with "reading 'x'", so arriving means the full walker is there, and st waits for the hook.
-export const land=async(p,name=/^(Start|Continue) Game$/)=>{await p.getByRole('button',{name}).first().click({timeout:60000});await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,60000)};
+// The game begins by itself, where the player last stood or at the village; a first game with the story's prologue, which is
+// put away here. Answers whether it was such a first game.
+export const land=async p=>{await until(p,()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,120000);const intro=p.getByTestId('tale-intro'),first=await intro.count()>0;if(first){await p.getByRole('button',{name:'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,60000);await playing(p);return first};
+/** The menu is closed and the player is in the world. */
+export const playing=p=>until(p,()=>window.__lemuriaMenu?.part==='hud'&&!window.__lemuriaMenu.over,null,60000);
+export const panel=q=>q.getByTestId('live-panel');
+/** Playing together is a page of the menu: Journey, Neighbours. While it is open over the open land, the others read "in the menus". */
+export const openPanel=async(q,tab)=>{if(!await panel(q).isVisible()){await q.evaluate(()=>window.__lemuriaMenu.show('journey','people','live'));await panel(q).waitFor()}if(tab)await panel(q).getByRole('tab',{name:new RegExp('^'+tab)}).click()};
+export const shut=async q=>{await q.evaluate(()=>window.__lemuriaMenu.show('hud'));await playing(q)};
+/** Starts a shared world from the page. The land comes back by itself once it stands. */
+export const startWorld=async(q,name)=>{await q.getByLabel('Name',{exact:true}).fill(name);await q.getByRole('button',{name:'Start this world'}).click();await until(q,()=>window.__live.snap.shared?.code);await playing(q);return q.evaluate(()=>window.__live.snap.shared.code)};
 export const st=async p=>(await p.waitForFunction(()=>window.__livingEarth)).jsonValue();
 /** Loudest frequency arriving from one person, straight off the wire, and how loudly it is played. */
 export const hearing=(p,name)=>p.evaluate(n=>{const l=window.__live,q=l.snap.peers.find(x=>x.name===n),k=q&&l.voice.links.get(q.id);if(!k?.meter)return null;const a=k.meter,b=new Float32Array(a.frequencyBinCount),t=new Float32Array(a.fftSize);a.getFloatFrequencyData(b);a.getFloatTimeDomainData(t);let i=0;b.forEach((v,j)=>{if(v>b[i])i=j});return{hz:i*a.context.sampleRate/a.fftSize,level:Math.sqrt(t.reduce((s,v)=>s+v*v,0)/t.length),played:l.voice.loudnessOf(q.id)}},name);

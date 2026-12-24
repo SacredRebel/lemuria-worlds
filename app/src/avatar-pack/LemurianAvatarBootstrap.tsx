@@ -5,7 +5,7 @@ import {hasSavedLook, readBody, readLook} from './wardrobe';
 import {useIdentity} from '../plugs/identity';
 import {characterEntryCard, parseCharacterCard} from '../plugs/character-entry';
 import {playground} from '../plugs/playground-auth';
-import {useCharacterRevision} from '../game/PlaygroundPanel';
+import {useCharacterRevision} from '../plugs/playground-links';
 import {linenOf, setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
 import {dyeFor} from './dye';
 
@@ -26,11 +26,12 @@ export function LemurianAvatarBootstrap() {
   const act = useRef({loadLook, importStock, clear});
   act.current = {loadLook, importStock, clear};
 
-  // The #character= card from Playground's /enter: kept for this tab, then removed from the address.
+  // The #character= card from Playground's /enter: kept for this tab, then removed from the address. `handed` stays on the
+  // page's own entry, so the menu, which may arrive later on a slow line, still knows this player has chosen and came to play.
   useEffect(() => {
     if (!location.hash.startsWith('#character=')) return;
     const incoming = characterEntryCard(location.hash);
-    navigate({pathname:location.pathname,search:location.search,hash:''},{replace:true,state:location.state});
+    navigate({pathname:location.pathname,search:location.search,hash:''},{replace:true,state:{...(location.state as object|null),handed:Boolean(incoming)}});
     if (incoming) setEntryCard(incoming);
   }, [location, navigate]);
 

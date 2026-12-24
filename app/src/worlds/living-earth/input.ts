@@ -31,8 +31,8 @@ export const keyName=(code:string)=>code.replace(/^Key/,'').replace('ShiftLeft',
 
 export type PadRead={move:{x:number;z:number};look:{x:number;z:number};sprint:boolean;walk:boolean;pressed:Action[];held:number};
 type PadLike={axes:readonly number[];buttons:readonly{pressed:boolean;value?:number}[]};
-/** Standard mapping. Not used here: 1 (Circle / B) and 4, 5 (shoulders), which belong to the game screen. */
-export const PAD:readonly[number,Action][]=[[0,'jump'],[2,'use'],[3,'view'],[8,'map'],[9,'journal'],[11,'crouch'],[12,'note'],[13,'pack'],[14,'tool'],[15,'seed']];
+/** Standard mapping. Not used here: 1 (Circle / B), 4, 5 (shoulders), 8 and 9 (View, Start), which belong to the game's menu. */
+export const PAD:readonly[number,Action][]=[[0,'jump'],[2,'use'],[3,'view'],[11,'crouch'],[12,'note'],[13,'pack'],[14,'tool'],[15,'seed']];
 export function readPad(pad:PadLike,before:number):PadRead{
  let held=0;const pressed:Action[]=[];for(const[i,a]of PAD)if(pad.buttons[i]?.pressed){held|=1<<i;if(!(before&1<<i))pressed.push(a)}
  return{move:stick(pad.axes[0],pad.axes[1]),look:stick(pad.axes[2],pad.axes[3]),sprint:Boolean(pad.buttons[7]?.pressed||pad.buttons[10]?.pressed),walk:Boolean(pad.buttons[6]?.pressed),pressed,held};

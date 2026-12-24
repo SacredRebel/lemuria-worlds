@@ -1,4 +1,4 @@
-// The new game menu in Lemuria Worlds (?menu=new): every part, every row, at a computer's and a phone's size.
+// The game menu in Lemuria Worlds: every part, every row, at a computer's and a phone's size.
 //   node scripts/new-menu-check.mjs            (after npm run assets && npm run build)   SIZE=1366x768 PART=pages|earth|lands|worlds|hands
 // Pictures carry the names of the approved ones (playground-app docs/tasks/game-menu/screens). LOG_PICTURES=1 also writes them into the log.
 import assert from 'node:assert/strict';
@@ -25,15 +25,20 @@ const done = [], failed = [], problems = {};
 const step = async (name, f) => { const t = Date.now(); try { const v = await f(); done.push(name); console.log(`MENU ${size} ok ${name} ${((Date.now() - t) / 1000).toFixed(1)} s ${v ? JSON.stringify(v) : ''}`); } catch (e) { failed.push(name); console.log(`MENU ${size} FAIL ${name}: ${String(e.message || e).slice(0, 600)}`); await shot('fail-' + failed.length); } };
 const settle = (ms = 1200) => page.waitForTimeout(ms), T = (f, a) => page.evaluate(f, a);
 async function shot(n) { const b = await page.screenshot({type: 'jpeg', quality: 78, timeout: 120000, animations: 'allow'}).catch((e) => { console.log('no picture ' + n + ': ' + e.message.slice(0, 120)); return null; }); if (!b) return; writeFileSync(join(out, `${pre}-${n}.jpg`), b); if (process.env.LOG_PICTURES) console.log(`PICTURE ${pre}-${n}.jpg ${b.toString('base64')}`); }
+/** What the interface before this menu was made of. None of it may be on the screen, wherever it stands. */
+const OLD = ['.dash-bar', '[data-badge]', '.lm-panel', '.game-panel', '.game-screen', '.game-map', '.home-world', '.hub', '.hub-world', '.hub-rail', '.portal-hub', '.immersive-portal-shell', '.lemuria-app-shell', '.lemuria-sidebar', '.lemuria-topbar', '.pg-panel', '.pl-bar', '.pl-search',
+  '.earth-side', '.earth-quest', '.earth-guide', '.earth-use', '.earth-compass', '.earth-dances', '.sky-menu', '.sky-pads', '.sky-top', '.sky-call', '.sky-use', '.sanctuary-tabs', '.sanctuary-controls', '.sanctuary-actions', '.sanctuary-walk', '.sanctuary-you', '[aria-controls^="sheet-"]',
+  '.world-hud-header', '.world-hud-nav', '.world-hud-quest', '.world-hud-map', '.world-hud-portrait', '.world-hud-destinations', '.world-hud-controls', '.world-hud-social', '[data-hud]', '[data-testid="quest-title"]'];
 /** Nothing sideways, nothing of the old interface, every button of the menu has a name and room for a thumb, no text under 13 px. */
-const sound = () => T((phone) => {
+const sound = () => T(([phone, OLD]) => {
   const bad = [], host = document.querySelector('.nm-menu > div'), root = host?.shadowRoot; if (!root) return ['no menu']; if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways ' + document.documentElement.scrollWidth);
-  for (const s of ['.dash-bar', '[data-badge]', '.game-panel', '.home-world', '.hub', '.earth-quest', '.earth-side', '.earth-compass']) for (const e of document.querySelectorAll(s)) if (e.getClientRects().length && !e.closest('[slot]')) bad.push('old ' + s);
+  for (const s of OLD) for (const e of document.querySelectorAll(s)) if (e.getClientRects().length) bad.push('old ' + s);
   const seen = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width && r.height && c.visibility !== 'hidden' && +c.opacity > .05 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   for (const e of root.querySelectorAll('button,a,input,select')) { if (!seen(e)) continue; const r = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.innerText || e.getAttribute('placeholder') || (e.getAttribute('aria-labelledby') && 'x') || '').trim(); if (!n) bad.push('no name ' + e.outerHTML.slice(0, 90)); if (phone && !e.closest('#spots') && (r.height < 43 || r.width < 43) && e.type !== 'range') bad.push('small ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + n.slice(0, 24)); }
+  for (const e of root.querySelectorAll('.tale h2, .info h2, .soon h2')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > innerWidth + 1)) bad.push('beside the screen: ' + e.innerText.slice(0, 24)); }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const p = w.currentNode.parentElement; if (!w.currentNode.data.trim() || !p || p.closest('svg,style') || !seen(p)) continue; const f = parseFloat(getComputedStyle(p).fontSize); if (f < 12.9) bad.push('text ' + f + ' ' + w.currentNode.data.trim().slice(0, 24)); }
   return [...new Set(bad)].slice(0, 10);
-}, phone);
+}, [phone, OLD]);
 const look = async (name, ms) => { await settle(ms); await shot(name); const bad = await sound(); if (bad.length) problems[name] = bad; };
 const show = (p, t, i) => T(([p, t, i]) => window.__lemuriaMenu.show(p, t ?? undefined, i ?? undefined), [p, t, i]);
 const rows = () => T(() => [...window.__lemuriaMenu.root.querySelectorAll('main [data-pick]')].map((b) => [b.dataset.pick, (b.querySelector('b')?.innerText ?? '').trim()]));
@@ -44,7 +49,7 @@ const menuUp = () => page.waitForFunction(() => window.__lemuriaMenu, null, {tim
 const every = async (p, t) => { await show(p, t); await settle(700); const all = await rows(), thin = []; for (const [id, name] of all.slice(0, 60)) { await tap(id); await settle(260); const said = await T(() => { const m = window.__lemuriaMenu.root, d = m.querySelector('#detail'), s = document.querySelector('.nm-read'); return (d?.innerText ?? '').trim().length + (s?.innerText ?? '').trim().length; }); if (said < 12) thin.push(name); } return {rows: all.length, thin}; };
 try {
   if (part === 'pages' || part === 'hands') {
-    const t = Date.now(); await page.goto(base + '/?menu=new', {waitUntil: 'domcontentloaded'}); await menuUp(); console.log('MENU start stands after ' + (Date.now() - t) + ' ms');
+    const t = Date.now(); await page.goto(base + '/', {waitUntil: 'domcontentloaded'}); await menuUp(); console.log('MENU start stands after ' + (Date.now() - t) + ' ms');
     if (part === 'pages') {
       await step('the start', async () => { await look('01-start', 1800); });
       for (const [p, t, n] of [['map', 'places', '05-places'], ['map', 'study', '10-studymap'], ['journey', 'story', '15-story'], ['journey', 'people', '17-oriel'], ['journey', 'missions', '19-missions'], ['journey', 'found', '20-found'], ['journey', 'learn', '20-learn'], ['journey', 'done', '21-done'], ['character', 'look', '22-look'], ['character', 'moves', '22-moves'], ['character', 'pet', '23-pet'], ['settings', 'comfort', '36-comfort'], ['settings', 'controls', '35-controls'], ['settings', 'account', '36-account']])
@@ -59,7 +64,7 @@ try {
       await step('the menu opens within 200 ms', async () => { const v = await T(async () => { const m = window.__lemuriaMenu, ms = []; for (const p of ['map', 'journey', 'character', 'worlds', 'settings', 'circle']) { const a = performance.now(); m.show(p); m.root.getBoundingClientRect(); ms.push([p, Math.round(performance.now() - a)]); await new Promise((r) => setTimeout(r, 700)); } return ms; }); assert.ok(v.every((x) => x[1] < 200), JSON.stringify(v)); return v; });
     }
   } else if (part === 'earth') {
-    await page.goto(base + '/?menu=new', {waitUntil: 'domcontentloaded'}); await menuUp();
+    await page.goto(base + '/', {waitUntil: 'domcontentloaded'}); await menuUp();
     await step('Begin walks into Living Earth', async () => { await T(() => window.__lemuriaMenu.root.querySelector('main button').click()); await settle(1800); await shot('29-gate'); await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000}); await page.waitForFunction(() => window.__lemuriaMenu.part === 'hud' && !window.__lemuriaMenu.over, null, {timeout: 60000}); await look('03-first', 5000); });
     await step('a talk of the story', async () => { const open = await T(() => !!document.querySelector('.nm-world .earth-sheet')); if (open) { await look('31-talk', 600); await page.keyboard.press('Escape'); await settle(700); } await look('03-hud', 1500); return {open}; });
     for (const i of [0, 1, 2, 3, 4]) await step('view ' + i, async () => { await T((i) => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[i + 1].click(), i); await look('03-view-' + i, 3500); });
@@ -67,10 +72,14 @@ try {
     await step('the circle', async () => { await show('circle'); await look('02-circle', 7000); });
     for (const p of ['map', 'journey', 'character', 'settings']) { await show(p); await settle(600); for (const t of await tabs(p)) await step('Living Earth: ' + p + ', ' + t, async () => { await show(p, t); await look('le-' + p + '-' + t, 1500); return p === 'settings' ? {} : every(p, t); }); }
     await step('back to the land, where you were', async () => { const a = await T(() => ({x: window.__livingEarth.x, z: window.__livingEarth.z})); await show('hud'); await settle(3000); const b = await T(() => ({x: window.__livingEarth.x, z: window.__livingEarth.z})); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 3, JSON.stringify([a, b])); });
+    await step('a new player at the address of Living Earth walks at once, without a start card', async () => {
+      await page.goto('about:blank'); const other = await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone});
+      try { const q = await other.newPage(), t = Date.now(); await q.goto(base + '/worlds/living-earth', {waitUntil: 'domcontentloaded'}); await q.waitForFunction(() => window.__livingEarth?.arrived && window.__lemuriaMenu?.part === 'hud' && !window.__lemuriaMenu.over, null, {timeout: 240000}); assert.equal(await q.locator('.earth-start').count(), 0, 'a start card stands in the way'); return {seconds: Math.round((Date.now() - t) / 1000)}; } finally { await other.close(); }
+    });
   } else if (part === 'lands') {
     // the lands that hand their own rows, views and settings to the menu: seen, walked, every view and every row opened once
     for (const [to, n, name] of [['/sanctuary', 'sanctuary', 'Lemurian Sanctuary'], ['/portal?depth=world', 'courtyard', 'Courtyard of the Sanctuary'], ['/worlds/skysea', 'skysea', 'Skysea'], ['/worlds', 'seven', 'Seven Worlds'], ['/worlds/future-earth', 'future', 'Future Earth']]) {
-      await step(n + ': arrive', async () => { await page.goto(base + to + (to.includes('?') ? '&' : '?') + 'menu=new', {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction((name) => document.querySelector('.nm-scene:not([data-rest]) canvas') && window.__lemuriaMenu.part === 'hud' && window.__lemuriaMenu.root.querySelector('.goal, #hud'), name, {timeout: 90000}); await look('l-' + n, 9000); const goal = await T(() => (window.__lemuriaMenu.root.querySelector('#hud')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 160)); assert.ok(goal.length > 4, 'nothing to do is shown'); return {goal}; });
+      await step(n + ': arrive', async () => { await page.goto(base + to, {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction((name) => document.querySelector('.nm-scene:not([data-rest]) canvas') && window.__lemuriaMenu.part === 'hud' && window.__lemuriaMenu.root.querySelector('.goal, #hud'), name, {timeout: 90000}); await look('l-' + n, 9000); const goal = await T(() => (window.__lemuriaMenu.root.querySelector('#hud')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 160)); assert.ok(goal.length > 4, 'nothing to do is shown'); return {goal}; });
       await step(n + ': walk', async () => { await page.keyboard.down('KeyW'); await settle(2500); await page.keyboard.up('KeyW'); await look('l-' + n + '-walked', 1500); });
       const views = await T(() => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]').length);
       for (let i = 2; i < views; i++) await step(n + ': view ' + (i - 1), async () => { await T((i) => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[i].click(), i); await look('l-' + n + '-view' + (i - 1), 2500); });
@@ -80,7 +89,9 @@ try {
     }
   } else {
     for (const [to, n] of [['/worlds/black-mountain', 'black-mountain'], ['/worlds/residences', 'homes'], ['/worlds/masterworks', 'masterworks'], ['/worlds/residences?residence=oak-court', 'house'], ['/worlds/masterworks?space=mountain-observation', 'space'], ['/worlds/tabletop', 'tabletop'], ['/worlds/library', 'library'], ['/builder', 'builder'], ['/worlds/village', 'village'], ['/nothing-here', 'lost']])
-      await step(to, async () => { await page.goto(base + to + (to.includes('?') ? '&' : '?') + 'menu=new', {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction(() => document.querySelector('.nm-scene:not([data-rest]) :is(main, canvas, h1, h2)'), null, {timeout: 60000}); await look('w-' + n, 6000); const at = await T(() => window.__lemuriaMenu.part); assert.equal(at, 'hud'); await show('map'); await settle(500); const more = n === 'house' || n === 'space' ? {places: await every('map', 'places'), study: await every('map', 'study')} : undefined; if (more) await shot('w-' + n + '-study'); await show('hud'); return more; });
+      await step(to, async () => { await page.goto(base + to, {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction(() => document.querySelector('.nm-scene:not([data-rest]) :is(main, canvas, h1, h2)'), null, {timeout: 60000}); await look('w-' + n, 6000); const at = await T(() => window.__lemuriaMenu.part); assert.equal(at, 'hud');
+        // Over a page to read the menu lays no shade and offers no rest; over a place to walk it does.
+        if (!['black-mountain', 'lost'].includes(n)) assert.equal(await T(() => window.__lemuriaMenu.root.classList.contains('sheet')), n !== 'house' && n !== 'space', 'a page to read is taken for a land, or the other way round'); await show('map'); await settle(500); const more = n === 'house' || n === 'space' ? {places: await every('map', 'places'), study: await every('map', 'study')} : undefined; if (more) await shot('w-' + n + '-study'); await show('hud'); return more; });
   }
   if (Object.keys(problems).length) console.log('PROBLEMS ' + JSON.stringify(problems));
   const real = [...new Set(errors)]; if (real.length) { failed.push('page errors'); console.log('ERRORS ' + JSON.stringify(real).slice(0, 2500)); }

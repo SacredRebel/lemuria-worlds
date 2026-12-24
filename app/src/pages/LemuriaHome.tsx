@@ -1,7 +1,6 @@
 import {Link} from 'react-router-dom';
 import {Away} from '../theme/kit';
-import {PageHeader} from '../theme/PageHeader';
-import {PanelButton} from '../game/PlaygroundPanel';
+import {PlaygroundLink} from '../plugs/playground-links';
 import {sevenWorlds} from '../worlds/seven-worlds/seven-worlds';
 import {cardLinks} from '../plugs/community-card';
 import {onlineRoomsStatus} from '../multiplayer/realtime';
@@ -18,7 +17,7 @@ const doors = [
 
 export default function LemuriaHome() {
   const {website} = cardLinks();
-  return <main className="min-h-screen bg-background"><PageHeader/>
+  return <main className="min-h-screen bg-background">
     <div className="mx-auto max-w-6xl space-y-6 px-4 pb-24 pt-24">
       <header className="lemuria-portal-hero rounded-2xl p-6 sm:p-10">
         <p className="text-[12px] uppercase tracking-widest text-[#e6cc94]">Lemuria Worlds · concept community</p>
@@ -32,7 +31,7 @@ export default function LemuriaHome() {
       </header>
       <section aria-label="Doors" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {doors.map((d) => { const inner = <><h2 className="text-lg font-semibold">{d.title}</h2><p className="mt-1 text-sm text-muted-foreground">{d.text}</p></>;
-          return d.to === '/avatar' ? <PanelButton key={d.to} kind="character" className="rounded-2xl border bg-card p-4 text-left hover:bg-accent">{inner}</PanelButton> : <Link key={d.to} to={d.to} className="rounded-2xl border bg-card p-4 hover:bg-accent">{inner}</Link>; })}
+          return d.to === '/avatar' ? <PlaygroundLink key={d.to} page="character" className="rounded-2xl border bg-card p-4 text-left hover:bg-accent">{inner}</PlaygroundLink> : <Link key={d.to} to={d.to} className="rounded-2xl border bg-card p-4 hover:bg-accent">{inner}</Link>; })}
       </section>
       <section aria-label="Worlds" className="rounded-2xl border bg-card p-4">
         <h2 className="font-semibold">Worlds</h2>

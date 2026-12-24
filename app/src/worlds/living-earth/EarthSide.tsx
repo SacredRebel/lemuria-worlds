@@ -1,5 +1,5 @@
-// Living Earth in the one game menu (game/new-menu): what stays on the screen while walking, and every sheet of the old
-// side bar as a row of the menu. The sheets themselves are the same components with the same words (LivingEarth.tsx).
+// Living Earth in the one game menu (game/new-menu): what stays on the screen while walking, and this
+// world's own pages as rows of the menu (the pages themselves are in LivingEarth.tsx).
 import {bearing} from '../../game/start-game';
 import type {ReactNode} from 'react';
 import {doneRows,foundRows,missionRows,peopleRows,storyRows} from '../../game/new-menu/base-rows';
@@ -17,10 +17,10 @@ type At={x:number;z:number};
 const VIEW:[View,string,string][]=[['third','character','Behind'],['far','people','Further back'],['first','eye','Your eyes'],['drone','map','From above'],['free','wing','Free fly']];
 const ACT_ICON:Record<string,string>={tide:'worlds',tale:'talk',bed:'leaf',plot:'leaf',station:'water',work:'build',place:'build',remove:'out',read:'book',photo:'picture',raise:'people',shared:'leaf',live:'people'};
 export type EarthParts={
- playing:boolean;arriving:string|null;view:View;yaw:number;at:At;target:Target|null;use:()=>void;goView:(v:View)=>void;act:(a:Action)=>void;move:(m:KitMove)=>void;shoot:()=>void;
+ playing:boolean;arriving:string|null;/** The tide door's own card stands on the screen and asks the same thing. */tide:boolean;view:View;yaw:number;at:At;target:Target|null;use:()=>void;goView:(v:View)=>void;act:(a:Action)=>void;move:(m:KitMove)=>void;shoot:()=>void;
  lead:{icon:string;name:string;line:string}|null;goal:(At&{label:string})|null;keys:Keys;comfort:Comfort;change:(f:(e:Earth)=>Earth)=>void;tale:TaleGame;earth:Earth;hud:()=>void;
- travel:(x:number,z:number,name:string,to?:At)=>void;film:()=>void;close:()=>boolean;together:()=>void;mini:(c:HTMLCanvasElement)=>void;
- sheets:Record<'map'|'pack'|'gathered'|'community'|'lab'|'guide'|'journal'|'together'|'settings'|'vr',ReactNode>;openVr:()=>void};
+ travel:(x:number,z:number,name:string,to?:At)=>void;film:()=>void;close:()=>boolean;together?:()=>void;mini:(c:HTMLCanvasElement)=>void;
+ sheets:Record<'map'|'pack'|'gathered'|'community'|'lab'|'guide'|'journal'|'together'|'settings'|'vr',ReactNode>;openVr:()=>void;over:()=>void};
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void,line?:string):Option=>({type:'pick',icon,name,line,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
 
 export function earthSide(p:EarthParts):Side{
@@ -31,10 +31,11 @@ export function earthSide(p:EarthParts):Side{
  return{
   name:'Living Earth',
   hud:()=>{if(!p.playing)return{};const heading=((-p.yaw*180/Math.PI)%360+360)%360,to=p.goal?bearing(p.at,p.goal):null,t=p.target;let act:Act|null=null;
-   if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic')act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:p.use};
+   if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic'&&!(t.kind==='tide'&&p.tide))act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:p.use};
    return{goal:p.arriving?{icon:'journey',name:p.arriving}:p.lead,heading,marks:to===null?[]:[{icon:p.lead?.icon??'journey',at:to,goal:true}],act,
     extra:[...(p.view==='free'?[{icon:'picture',name:'Save picture',run:p.shoot},{live:true,name:'Free fly. Change the view to come down.'}]:[]),...(p.view==='cinematic'?[{icon:'foot',name:'End the film walk',run:()=>p.goView('third')}]:[])]}},
   views:VIEW.map(([,icon,name])=>({icon,name})),view:()=>VIEW.findIndex(v=>v[0]===p.view),setView:i=>p.goView(VIEW[i][0]),ownCamera:()=>p.view==='flyover'||p.view==='cinematic',
+  pad:{jump:'A',use:'X',camera:'Y',sprint:'RT'},
   moves:[{id:'wave',icon:'wave',name:'Wave'},{id:'sit',icon:'sit',name:'Sit down'},{id:'dance',icon:'dance',name:'Sway'},{id:'dance2',icon:'dance',name:'Groove'},{id:'dance3',icon:'dance',name:'Playful'},{id:'dance4',icon:'dance',name:'Bold'},{id:'talk',icon:'talk',name:'Talk'}],
   move:id=>{if(id==='wave')p.act('wave');else p.move((id==='dance'?'dance1':id) as KitMove)},
   thumbs:[{id:'jump',icon:'hill',name:'Jump'},{id:'sprint',icon:'wing',name:'Run'},{id:'crouch',icon:'down',name:'Crouch'}],thumb:(id,down)=>{if(down)p.act(id as Action)},mini:p.mini,
@@ -43,12 +44,12 @@ export function earthSide(p:EarthParts):Side{
    'map/travel':[{id:'fly',icon:'wing',name:'Fly over the land',line:'A slow tour from the air',text:'The camera flies over the whole land. Land and walk whenever you like.',acts:[{icon:'wing',gold:true,name:'Set off',run:()=>{p.goView('flyover');p.hud()}}],main:{name:'Set off',run:()=>{p.goView('flyover');p.hud()}}},{id:'walkfilm',icon:'picture',name:'Cinematic walk',line:'Walk while the camera films',text:'You walk as always. The camera chooses its own places.',acts:[{icon:'foot',gold:true,name:'Set off',run:()=>{p.goView('cinematic');p.hud()}}],main:{name:'Set off',run:()=>{p.goView('cinematic');p.hud()}}},{id:'film',icon:'picture',name:'Make a film',line:'Set the shots yourself',text:'Place the camera, set its path and play it. Pictures and films stay on your device.',acts:[{icon:'picture',gold:true,name:'Open the film desk',run:()=>{p.film();p.hud()}}],main:{name:'Open the film desk',run:()=>{p.film();p.hud()}}}],
    'map/study':[{id:'note',icon:'note',name:'Take a field note',line:'Slope and water where you stand',text:earth.notes.length?'Your last notes: '+earth.notes.slice(-3).join(' · '):'A note holds the slope and the water where you stand.',acts:[{icon:'note',gold:true,name:'Take a note here',run:()=>{p.hud();p.act('note')}}],main:{name:'Take a note here',run:()=>{p.hud();p.act('note')}}},row('lab','study','Field lab','Soil, plants and water at this spot',sheets.lab),row('higher','spark','Higher Self','Your guide on the land',sheets.guide)],
    'journey/story':storyRows(tale.tale,tale.world,{play:p.hud,follow:q=>{tale.put(t=>({...t,follow:q.line}));p.hud()}}),
-   'journey/people':[...peopleRows(tale.tale,{meet}),row('works','build','What the village builds','Work together, decide together',sheets.community,{group:'Community'}),{id:'together',icon:'people',name:'Play together',line:'Two windows, or a live room',group:'Community',slot:sheets.together,acts:[{icon:'people',name:'Who is here',run:p.together}]}],
+   'journey/people':[...peopleRows(tale.tale,{meet}),row('works','build','What the village builds','Work together, decide together',sheets.community,{group:'Community'}),{id:'together',icon:'people',name:'Play together',line:'Two windows, or a live room',group:'Community',slot:sheets.together,acts:p.together?[{icon:'people',name:'Who is here',run:p.together}]:undefined}],
    'journey/missions':missionRows(earth.progress,earth.followed,p.hud),
    'journey/found':foundRows(tale.tale,line),
    'journey/done':[...doneRows(tale.tale,tale.world),row('genesis','leaf','Field journal of Living Earth','Practice, wildlife, notes and tides',sheets.journal)],
    'character/pack':[row('gathered','leaf','Gathered and made','What you carry, tools and recipes',sheets.gathered),row('pieces','home','Garden and sanctuary','Seeds, pieces, name and colours',sheets.pack)],
-   'settings/account':[row('save','lock','Your Living Earth save','Backup, checkpoints, every key',sheets.settings,{group:'Living Earth'})],
+   'settings/account':[row('save','lock','Your Living Earth save','Backup, checkpoints, every key',sheets.settings,{group:'Living Earth'}),{id:'over',icon:'leaf',name:'Start over',line:'A new game in Living Earth',group:'Living Earth',text:'Your garden, your sanctuary and unfinished steps begin again. You are asked once more before anything goes.',acts:[{icon:'leaf',name:'Start over',run:p.over}]}],
   }},
   get options():Side['options']{return{
    'settings/graphics':{hint:'Automatic lowers the picture when this device falls behind.',rows:[{type:'pick',icon:'gem',name:'Quality',value:comfort.detail,options:[{id:'auto',name:'Automatic'},{id:'light',name:'Low'},{id:'rich',name:'High'},{id:'ultra',name:'Ultra'}],set:((v:Comfort['detail'])=>set({detail:v})) as never}]},

@@ -1,5 +1,5 @@
-// Which panel an address opens in the game screen, how big it is and which menu it belongs to.
-import {Box,Building2,DraftingCompass,Globe2,GraduationCap,Hammer,Info,Leaf,Library,LogIn,Map as MapIcon,MapPinned as Map2,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Waves,type LucideIcon} from 'lucide-react';
+// Which address is which place of the game.
+import {Building2,DraftingCompass,Globe2,Hammer,Info,Leaf,Library,LogIn,MapPinned as Map2,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Waves,type LucideIcon} from 'lucide-react';
 import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
@@ -38,48 +38,6 @@ export const PLACES:Place[]=[
  ...extra,
 ];
 export const place=(id:string)=>PLACES.find(p=>p.id===id)!;
-
-/** A menu is one bar item (or the badge). Its tabs are the only tab row on screen: a tab opens its first page, and a tab
- * with more pages lists them on that first page as cards or rows (dashboard/Shelf.tsx, MapPanel.tsx, You.tsx). */
-export type Tab={id:string;label:string;pages:string[]};
-export type Menu={id:string;label:string;Icon:LucideIcon;tabs:Tab[]};
-const each=(...ids:string[]):Tab[]=>ids.map(id=>({id,label:place(id).label,pages:[id]}));
-/** The bar, in order, after Home. */
-export const BAR:Menu[]=[
- {id:'map',label:'Map',Icon:MapIcon,tabs:[
-  {id:'land',label:'Land',pages:['map','land','black-mountain']},
-  {id:'worlds',label:'Worlds',pages:['worlds','living-earth','sanctuary','skysea','gallery','future-earth','tabletop','world']},
-  {id:'buildings',label:'Places',pages:['buildings','residences','village','estates','resort','drawn','sacred','masterworks','library']},
- ]},
- {id:'missions',label:'Missions',Icon:Leaf,tabs:each('missions','challenges','journey')},
- {id:'community',label:'Community',Icon:Users,tabs:[{id:'community',label:'Community',pages:['community','communities']},...each('members','steward','onboarding')]},
- {id:'learn',label:'Learn',Icon:GraduationCap,tabs:each('academy','activities','regenerate')},
- {id:'build',label:'Build',Icon:Box,tabs:[{id:'create',label:'Create',pages:['create']},{id:'builder',label:'Builder',pages:['builder']},{id:'build-future-earth',label:'Future Earth',pages:['build-future-earth']}]},
-];
-/** Behind the character badge, top left. One tab, so no tab row: the first page lists the rest. */
-export const YOU:Menu={id:'you',label:'You',Icon:UserRound,tabs:[{id:'you',label:'You',pages:['you','avatar','wallet','settings','account','ar-vr','about']}]};
-export const MENUS=[...BAR,YOU];
-export const menuOf=(id:string)=>MENUS.find(m=>m.tabs.some(t=>t.pages.includes(id)));
-export const tabOf=(id:string)=>menuOf(id)?.tabs.find(t=>t.pages.includes(id));
-
-/** What the cards on Worlds and Buildings say. */
-export const CARDS:Record<string,{text:string;chip:string}>={
- 'living-earth':{text:'Walk the whole land of the proposal, enter its village, grow a garden and shape a sanctuary.',chip:'Walk · proposal'},
- sanctuary:{text:'The quiet courtyard and its four village districts. The guided start.',chip:'Walk · concept'},
- skysea:{text:'An invented dream world above Lemuria: twelve things to find, and calls to answer.',chip:'Ride · dream world'},
- gallery:{text:'Seven landscapes of Lemuria, from forest to coast, each with stations to visit.',chip:'Walk · concepts'},
- 'future-earth':{text:'Regenerative projects and places on the living globe.',chip:'Globe'},
- tabletop:{text:'The whole plan as a model: pick up a building, or stand it on your own table with AR.',chip:'Model · proposal'},
- world:{text:'The way into the 3D Sanctuary, alone or in a shared room.',chip:'Way in'},
- residences:{text:'Ten homes in rammed earth, limestone, timber and living roofs. Walk in, room by room.',chip:'Homes · concepts'},
- village:{text:'A farm stand, a visitor centre and commons, and a row of shops under studios.',chip:'Village · concept'},
- estates:{text:'The large homes designed for the founders, built from their own drawings.',chip:'Homes · proposal'},
- resort:{text:'Arrive, bathe, gather, dine and rest. Every room can be walked into.',chip:'Resort · concept'},
- drawn:{text:"Buildings straight from the project's architectural drawings, wall for wall.",chip:'Drawings · proposal'},
- sacred:{text:'Homes drawn from proportion: octagons, golden ratios and light from above.',chip:'Homes · concept'},
- masterworks:{text:'Ten quiet places shaped by geometry. Take the tour, move the sun, listen.',chip:'Walk · concepts'},
- library:{text:'Every building with a 3D model, the full register behind it, and the communities.',chip:'Everything'},
-};
 
 /** Playground's own addresses that the game answers itself: each opens the panel that holds the same thing here, and
  * that panel links on to Playground's full page. Anchors are opened inside the panel. */

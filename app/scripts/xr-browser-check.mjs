@@ -13,6 +13,7 @@ import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import * as ui from './menu-kit.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
@@ -73,14 +74,18 @@ async function scenario(name, fn, {width = 1280, height = 900, config = {}, rout
 const xrButton = (page, label) => page.getByRole('button', {name: label, exact: true});
 const trackingStatus = (page) => page.getByRole('status', {name: 'Immersive tracking status'});
 const log = (page) => page.evaluate(() => window.__xr.log);
-// The Sanctuary keeps its AR and VR buttons and its comfort settings in sheets over the walk; open them as a player would.
-async function openSheet(page, id) {
-  const tab = page.locator(`[aria-controls="sheet-${id}"]`);
-  await tab.waitFor({timeout: 60000});
-  if (await tab.getAttribute('aria-expanded') !== 'true') await tab.click();
+// AR and VR keep a sheet of their own over the land. A player opens it in the game menu: Settings, Comfort, then its row.
+/** The world has handed itself to the menu: its goal stands at the top left. */
+const land = (page) => page.waitForFunction(() => { const m = window.__lemuriaMenu, g = m?.part === 'hud' && m.root.querySelector('.goal'); return g && !g.hidden && g.textContent.trim(); }, null, {timeout: 120000});
+async function openSheet(page, option, sheet) {
+  await land(page); await ui.show(page, 'settings', 'comfort');
+  const b = page.locator('.nm-menu .opt').filter({hasText: option}).locator('button').first();
+  await b.waitFor({state: 'attached', timeout: 30000}); await b.evaluate((e) => e.click());
+  await ui.walking(page); await page.getByRole('dialog', {name: sheet, exact: true}).waitFor({timeout: 30000});
 }
+const earthSheet = (page) => openSheet(page, 'Virtual reality', 'Virtual reality');
 async function sanctuaryReady(page) {
-  await openSheet(page, 'xr');
+  await openSheet(page, 'This village in AR or VR', 'AR and VR');
   await xrButton(page, 'VR preview').waitFor({timeout: 30000});
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'VR preview' && !b.disabled), null, {timeout: 30000});
 }
@@ -97,7 +102,7 @@ async function waitActive(page) {
 }
 async function exitXR(page, ms = 10000) {
   await page.getByRole('button', {name: 'Exit immersive mode'}).click();
-  await page.waitForSelector('[data-xr-state="idle"]', {timeout: ms, state: 'attached'});// Living Earth puts its panel away once the session is over
+  await page.waitForSelector('[data-xr-state="idle"]', {timeout: ms, state: 'attached'});// Living Earth puts its sheet away once the session has begun
 }
 const statusText = (page) => trackingStatus(page).textContent();
 // The status must change within the longer of `timeout` and 6 XR frames: under software rendering a mocked
@@ -127,7 +132,7 @@ const frames = (page, n = 6) => page.evaluate((n) => new Promise((r) => { const 
 console.log('L-07 mocked-WebXR browser acceptance (' + base + ')');
 
 await scenario('no WebXR: accessible fallback, nothing requested', async (page) => {
-  await openSheet(page, 'xr');
+  await page.getByRole('dialog', {name: 'AR and VR', exact: true}).waitFor({timeout: 60000}); // the address opens the sheet by itself
   await page.getByRole('button', {name: 'VR preview', exact: true}).waitFor({timeout: 30000});
   await page.waitForTimeout(500);
   assert.equal(await xrButton(page, 'VR preview').isDisabled(), true);
@@ -137,7 +142,7 @@ await scenario('no WebXR: accessible fallback, nothing requested', async (page) 
   const items = await page.getByRole('list', {name: 'Spatial access options'}).getByRole('listitem').allTextContents();
   assert.ok(items.some((t) => /available/.test(t) && /3D|browser/i.test(t)), 'a browser route is always listed: ' + items.join(' / '));
   assert.equal((await log(page)).requests.length, 0);
-}, {config: {vr: false, ar: false}});
+}, {route: '/sanctuary#sanctuary-xr', config: {vr: false, ar: false}});
 
 await scenario('confirm step: cancel requests nothing', async (page) => {
   await sanctuaryReady(page);
@@ -147,7 +152,10 @@ await scenario('confirm step: cancel requests nothing', async (page) => {
   await dialog.getByRole('button', {name: 'Cancel'}).click();
   await page.waitForTimeout(300);
   assert.equal((await log(page)).requests.length, 0);
-  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await page.getByRole('dialog', {name: /^Start /}).count(), 0);
+  // The sheet closes, and the menu's own buttons for walking are back.
+  await page.getByRole('button', {name: 'Close this panel'}).click();
+  await page.getByRole('dialog', {name: 'AR and VR'}).waitFor({state: 'hidden'}); await land(page);
 });
 
 await scenario('permission denied: nothing enabled, retry possible', async (page) => {
@@ -244,9 +252,9 @@ await scenario('VR lifecycle, comfort, tracking and exit (desktop)', async (page
 
 await scenario('VR seated mode raises the eye point', async (page) => {
   await sanctuaryReady(page);
-  await openSheet(page, 'comfort');
+  await ui.open(page, 'settings', 'account', 'sanctuary-comfort');
   await page.getByLabel(/Seated mode/).check();
-  await openSheet(page, 'xr');
+  await ui.walk(page); // back on the land, where the sheet is still open
   await enter(page, 'VR preview'); await waitActive(page); await frames(page, 4);
   const v = await viewer(page);
   assert.ok(Math.abs(v.y - (1.6 + .45)) < 1e-3, 'seated lift applied: ' + v.y);
@@ -307,7 +315,8 @@ await scenario('VR teleport and portal travel return to browser gameplay (seven 
   const w = worlds[0];
   const gates = w.portals.map((g, i) => ({...g, i, d: Math.hypot(g.x - w.spawn.x, g.z - w.spawn.z)})).sort((a, b) => a.d - b.d);
   const gate = gates[0], destination = worlds.find((v) => v.id === gate.to);
-  await page.getByRole('button', {name: 'Open 3D viewer'}).click();
+  // The world fills the screen; its page with AR and VR is a row of the map. The session belongs to that page, so it stays open.
+  await land(page); await ui.open(page, 'map', 'study', 'gallery-page');
   await page.getByRole('status', {name: 'World render status'}).filter({hasText: 'World geometry loaded'}).waitFor({timeout: 60000});
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'VR preview' && !b.disabled), null, {timeout: 30000});
   await enter(page, 'VR preview'); await waitActive(page);
@@ -356,16 +365,15 @@ await scenario('Living Earth: enter VR where you stand, teleport, turn, step, us
   const drawn = async (n = 4) => { const f = (await st()).frames; await until((k) => window.__livingEarth?.frames >= k, f + n); };
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const start = async () => {
-    await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await enter(page, 'VR preview');
+    await earthSheet(page); await enter(page, 'VR preview');
     await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived); await drawn(3);
   };
-  await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 120000});
   await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 3);
   await noPrologue(page);
-  // The closed panel must not count as an open dialog: the keys still work before VR is ever used.
-  await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await xrButton(page, 'VR preview').click(); await page.keyboard.press('Escape');
+  // The closed sheet must not count as an open dialog: the keys still work before VR is ever used.
+  await earthSheet(page); await xrButton(page, 'VR preview').click(); await page.keyboard.press('Escape');
   await page.keyboard.down('KeyS'); await until(() => window.__livingEarth.speed > 1); await page.keyboard.up('KeyS'); await until(() => window.__livingEarth.speed < .1);
-  await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await page.getByRole('button', {name: 'Cancel', exact: true}).click(); await page.keyboard.press('Escape');
+  await earthSheet(page); await page.getByRole('button', {name: 'Cancel', exact: true}).click(); await page.keyboard.press('Escape');
   const before = await st();
   await start();
   const a = await st(), v = await vr();
@@ -430,7 +438,7 @@ await scenario('Table: works without XR, by list, by address and at 390 px', asy
   await page.getByTestId('table-facts').getByRole('heading', {name: 'Farm Stand'}).waitFor();
   assert.match(page.url(), /part=lemuria-village/); assert.match(page.url(), /building=b029/);
   assert.match(await page.getByTestId('table-facts').innerText(), /Not surveyed, permitted or built/);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nothing runs off the side');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.nm-page')].every((e) => e.scrollWidth <= e.clientWidth)), true, 'nothing runs off the side');
   await page.waitForTimeout(1500); await page.screenshot({path: join(out, 'table-390.png')});
   // The iPhone file is a real archive, made here.
   await page.getByRole('button', {name: 'Make the table model'}).click(); await page.getByTestId('table-usdz').waitFor({timeout: 60000});
@@ -503,8 +511,8 @@ await scenario('Sanctuary with hands and with eye-and-pinch: turn, teleport, no 
 await scenario('Living Earth: pointing at a building shows what it is, and a hand can turn', async (page) => {
   const until = (f, arg) => page.waitForFunction(f, arg, {timeout: 120000, polling: 100}), vr = () => page.evaluate(() => window.__earthVR);
   const drawn = async (n = 3) => { const f = await page.evaluate(() => window.__livingEarth.frames); await until((k) => window.__livingEarth?.frames >= k, f + n); };
-  const start = page.getByRole('button', {name: 'Start Game', exact: true}); await start.click({timeout: 120000}); await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 1); await noPrologue(page);
-  await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await enter(page, 'VR preview'); await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived);
+  await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 1); await noPrologue(page);
+  await earthSheet(page); await enter(page, 'VR preview'); await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived);
   await page.evaluate(() => window.__xr.setInputs([{handedness: 'right', hand: true, origin: {x: .15, y: 1.4, z: -.3}, dir: {x: 0, y: .02, z: -1}}]));
   let looking = null; for (let deg = 0; deg < 360 && !looking; deg += 12) { const r = deg * Math.PI / 180; await page.evaluate((d) => window.__xr.updateInput(0, {dir: d}), {x: Math.sin(r), y: .12, z: -Math.cos(r)}); await drawn(2); looking = (await vr()).looking; }
   assert.ok(looking, 'a building nearby can be pointed at'); await page.screenshot({path: join(out, 'xr-inspect-desktop.png')});

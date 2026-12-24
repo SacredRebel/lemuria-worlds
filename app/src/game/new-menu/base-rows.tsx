@@ -7,16 +7,17 @@ import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {useChosenCharacter,cardForMap,noteBody} from '../../avatar-pack/chosen-character';
 import type {LookId} from '../../avatar-pack/wardrobe';
 import {readEarth} from '../../worlds/living-earth/save';
+import {accountSaveLine,type AccountSave} from '../../plugs/account-save';
 import {CHAPTERS,MISSIONS,current,missionDone,stepDone} from '../../worlds/living-earth/missions';
 import {DESTINATIONS,KEEPS,PEOPLE,TONES,person,type PersonId,type Tone} from '../../worlds/living-earth/tale/places';
 import {LINE_INFO,QUESTS,isOpen,leading,met} from '../../worlds/living-earth/tale/quests';
-import {TONE_AT,finished,freshTale,type Quest,type Tale,type World} from '../../worlds/living-earth/tale/tale';
+import {CHOICES,TONE_AT,finished,freshTale,trust,type Quest,type Tale,type World} from '../../worlds/living-earth/tale/tale';
 import {DEEDS,deedDone,rank} from '../../worlds/living-earth/tale/deeds';
 import {LESSONS} from '../../worlds/living-earth/tale/lessons';
 import {worldOf} from '../../worlds/living-earth/tale/useTale';
 import {PAGES} from '../dashboard/pages';
 import {KINDS,Massing,STANDING,type PlaceItem} from '../dashboard/PlacesPanel';
-import {AccountLinks,PanelButton} from '../PlaygroundPanel';
+import {AccountLinks,PlaygroundLink} from '../../plugs/playground-links';
 import {playgroundHome} from '../../plugs/missions';
 import type {Row,Spot,Wheel} from './side';
 
@@ -50,7 +51,7 @@ export function storyRows(t:Tale,w:World|null,go:{follow?:(q:Quest)=>void;play:(
 }
 export function peopleRows(t:Tale,go:{meet:(id:PersonId)=>void}):Row[]{
  return PEOPLE.map(p=>{const tone=TONES.find(o=>o.id===p.tone),q=QUESTS.find(x=>x.by===p.id&&x.line==='story'),known=t.met.includes(p.id);
-  return{id:p.id,face:face(p.id),name:p.name,line:p.role,group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:PIC+'person-'+p.body+'.webp'},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
+  return{id:p.id,face:face(p.id),name:p.name,line:p.role+(known?' · '+(trust(t,p.id)>=6?'Old friend':trust(t,p.id)>=2?'Friend':'Neighbour'):''),group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:PIC+'person-'+p.body+'.webp'},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
 }
 export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
  return DESTINATIONS.map(d=>{const all=d.keeps.map(k=>KEEPS.find(q=>q.id===k)!),got=all.filter(k=>t.found.includes(k.id));
@@ -58,8 +59,10 @@ export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
 }
 export function doneRows(t:Tale,w:World|null):Row[]{
  const r=rank(t),deeds=w?DEEDS.filter(d=>deedDone(d,t,w)):[],quests=QUESTS.filter(q=>QUESTS.filter(x=>x.line===q.line).indexOf(q)<finished(t,q.line));
+ const chose=Object.entries(CHOICES).flatMap(([k,all])=>{const o=all.find(x=>x.id===t.choice[k as keyof typeof CHOICES]);return o?[o.label]:[]});
  return[{id:'rank',icon:'gem',name:r.name,line:r.next?r.next.more+' more to '+r.next.name:'All quests done',text:quests.length+' of '+QUESTS.length+' quests, '+deeds.length+' of '+DEEDS.length+' deeds.',tale:{steps:w?DEEDS.map(d=>{const[a,b]=d.at(t,w);return{name:d.name+(b>1?' · '+Math.min(a,b)+' of '+b:''),done:a>=b}}):undefined,wheel:undefined,medal:{icon:'gem',of:12,got:Math.round(quests.length/QUESTS.length*12)}}},
   {id:'journal',icon:'book',name:'Field journal',line:'What you found in every world',slot:<Journal/>},{id:'progress',icon:'line',name:'Verified progress',line:'From Playground',slot:pageOf('journey')},
+  ...(chose.length?[{id:'chose',icon:'talk',name:'What you chose',line:chose.length+(chose.length===1?' choice':' choices')+' the story remembers',text:'What you said when it mattered. The people here remember it.',tale:{steps:chose.map(name=>({name,done:true}))}}]:[]),
   ...quests.reverse().map(q=>({id:'did-'+q.id,icon:'check',name:q.title,line:'With '+person(q.by).name,group:'Learned',text:q.why,tale:{learn:q.learned,wheel:q.line==='story'?wheelOf(t,q):undefined}}))];
 }
 /** The practice missions of Living Earth by chapter, then what Playground holds. */
@@ -88,6 +91,6 @@ export function useLooks(){
  const rows:Row[]=[...(now==='own'?[{id:'own',icon:'character',name:model!.name.replace(/\.glb$/i,''),line:'Your own model, only on this device'}]:[]),...LOOKS.map(([id,name,line])=>({id,name,line:loading&&id===now?'Getting dressed':line,...(id==='figure'?{icon:'character'}:{face:PIC+'face-'+id+'.webp'})})),{id:'studio',icon:'gem',name:'Your character studio',line:'Colours, your own model, your name',slot:<AvatarStudio/>}];
  return{rows,now,wear,busy:loading};
 }
-export const accountRows=(role:string|null,signedIn:boolean):Row[]=>[{id:'account',icon:'character',name:signedIn?'Your account':'Sign in',line:signedIn?'Saves, sign out':'Worlds also works without',slot:<AccountPage/>},{id:'playground',icon:'link',name:'Playground',line:'Profile, wallet and missions live there',slot:<div className="links"><AccountLinks/><PanelButton kind="wallet" className="dash-link">Your Playground wallet</PanelButton><a className="dash-link" href={playgroundHome} target="_blank" rel="noopener noreferrer">Open Playground</a><p className="small">Nothing about money happens inside the game.</p></div>},{id:'onboarding',icon:'foot',name:'Your first steps',line:'Five steps',slot:pageOf('onboarding')},
+export const accountRows=(role:string|null,signedIn:boolean,save?:AccountSave):Row[]=>[{id:'account',icon:'character',name:signedIn?'Your account':'Sign in',line:signedIn?'Saves, sign out':'Worlds also works without',slot:<>{signedIn&&save&&<p role="status" data-testid="account-save">{accountSaveLine(save.state)??'Saved on this device'}</p>}{save?.guest&&<p className="guest"><span>This device has a journey you played as a guest.</span> <button type="button" className="dash-link" onClick={save.addGuest}>Add it to my account</button></p>}<AccountPage/></>},{id:'playground',icon:'link',name:'Playground',line:'Profile, wallet and missions live there',slot:<div className="links"><AccountLinks/><PlaygroundLink page="wallet" className="dash-link">Your Playground wallet</PlaygroundLink><a className="dash-link" href={playgroundHome} target="_blank" rel="noopener noreferrer">Open Playground</a><p className="small">Nothing about money happens inside the game.</p></div>},{id:'onboarding',icon:'foot',name:'Your first steps',line:'Five steps',slot:pageOf('onboarding')},
  ...(role&&/steward|admin|reviewer/i.test(role)?[{id:'steward',icon:'check',name:'Steward',line:'Review and care',slot:pageOf('steward')}]:[])];
 export type Rows=Partial<Record<Spot,Row[]>>;

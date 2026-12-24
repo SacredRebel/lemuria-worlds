@@ -25,7 +25,7 @@ export function useStartGuard(returning: boolean): {waiting: boolean; blind: boo
 
 export function AccountSaveProvider({children}: {children: ReactNode}) {
   const {session} = useIdentity(), owner = session?.user.id ?? null;
-  const [view, setView] = useState<AccountSave>(none);
+  const [view, setView] = useState<AccountSave & {owner?: string}>(none);
   useEffect(() => {
     if (!playground || !owner) { setView(none); return; }
     const client = playground, store = window.localStorage;
@@ -70,7 +70,7 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
       } catch { /* storage blocked: play continues */ }
     };
     const hide = () => { if (document.visibilityState === 'hidden') { tick(); if (!missing) void sync.flush(); } };
-    setView({state: 'opening', known: false, revision: 0, guest: guestLeft(), addGuest: () => {
+    setView({owner, state: 'opening', known: false, revision: 0, guest: guestLeft(), addGuest: () => {
       try { addToDevice(store, owner, deviceProgress(store, 'guest')); store.setItem('lemuria:guest-added:v1:' + owner, '1'); } catch { return; }
       show({guest: false}); arrived(); tick();
     }});
@@ -102,7 +102,9 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
     const leave = beforeSignOut(async () => { tick(); if (!missing) await sync.close(); });
     return () => { live = false; clearInterval(timer); clearTimeout(retry); document.removeEventListener('visibilitychange', hide); leave(); sync.stop(); };
   }, [owner]);
-  return <Context.Provider value={useMemo(() => view, [view])}>{children}</Context.Provider>;
+  // Signing in reaches the game one step before the effect above runs: until this view is that account's own, it is still being opened.
+  const now = useMemo(() => !playground || !owner ? none : view.owner === owner ? view : {...none, state: 'opening' as const}, [view, owner]);
+  return <Context.Provider value={now}>{children}</Context.Provider>;
 }
 
 /** Plain words for where the journey is kept. Null when there is nothing to add to the device line. */

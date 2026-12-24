@@ -6,8 +6,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {Intro,Nearby} from '../Collection';
-import {PageHeader} from '../../theme/PageHeader';
-import {playgroundOrigin} from '../../plugs/playground-auth';
 import {Card, CONCEPT_NOTE, Explorer, type CollectionConfig, type ResidenceSummary} from '../residences/FoundersCollection';
 import {resolveBuilding, villageShort} from './village-links';
 
@@ -34,9 +32,9 @@ export default function LemuriaVillage() {
   const chosen = useMemo(() => items?.find((r) => villageShort(r.id) === resolved) ?? null, [items, resolved]);
   const unknown = !!items && !!asked && !resolved;
   useEffect(() => { if (resolved && asked !== resolved) { const next = new URLSearchParams(params); next.set('building', resolved); setParams(next, {replace: true}); } }, [resolved, asked, params, setParams]);
-  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', villageShort(r.id)); else next.delete('building'); setParams(next); document.querySelector('.game-panel-body')?.scrollTo({top: 0}); };
+  const open = (r: ResidenceSummary | null) => { const next = new URLSearchParams(params); if (r) next.set('building', villageShort(r.id)); else next.delete('building'); setParams(next); document.querySelector('.nm-page')?.scrollTo({top: 0}); };
   const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
-  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><PageHeader/>
+  return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]">
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
       {params.get('from')==='sanctuary'&&<Link className={link} to="/sanctuary?resume=village">Return to Sanctuary</Link>}
       {!chosen && <Intro where="Black Mountain Ranch proposal · Territory L" note={CONCEPT_NOTE+" The phases are the twin's scenario phases; the shop row would need a rezone."}>The arrival from the highway: a farm stand at the road, a visitor centre and commons, and a row of village shops under makers' studios. Each building is sized from the Black Mountain twin's own massing. Choose one, walk in and explore it.</Intro>}
