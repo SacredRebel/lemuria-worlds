@@ -75,7 +75,7 @@ export function layFlat(geometry:BufferGeometry,toModel:Matrix4,along:'long'|'do
 export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun,/** What parts without a name are made of. */plain?:keyof typeof MADE):()=>void{
  const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial)||m.material.transparent)return;
-  const src=m.material,use=lib?MADE[src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'']:undefined;if(!use&&!rooms)return;
+  const src=m.material,/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'']:undefined;if(!use&&!rooms)return;
   const was=m.geometry,g=layFlat(was,rel.multiplyMatrices(root,m.matrixWorld),use?.[0]==='timber'?'long':use?.[0]==='metal'?'down':null);m.geometry=g;free.push(()=>{m.geometry=was;g.dispose()});
   let to=made.get(src);
   if(!to){const c=src.clone();to=c;made.set(src,c);free.push(()=>c.dispose());

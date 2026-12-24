@@ -1,0 +1,5 @@
+{
+ "schema": "lemuria.deliveries.v1",
+ "about": "Finished models from Mark that take the place of a building this repository makes itself. Each keeps the building's id, page, rooms and spot. How to add one: docs/design/new-version-of-an-asset.md",
+ "models": []
+}

@@ -1,5 +1,6 @@
 // The walk-in buildings of Living Earth. They stand kilometres apart, so each one comes and goes with the player:
 // the light model from far off, the full one with its doors and floors close by, and nothing at all beyond that.
+import {sizedPictures} from '../../game/pictures';
 import {Component,Suspense,useEffect,useMemo,useReducer,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -35,7 +36,7 @@ function free(url:string,scene:Group){
  useGLTF.clear(url);
 }
 function useModel(url:string){
- const g=useGLTF(url) as unknown as Loaded;
+ const g=useGLTF(url,true,true,sizedPictures) as unknown as Loaded;
  useEffect(()=>{users.set(url,(users.get(url)??0)+1);return()=>{const n=(users.get(url)??1)-1;users.set(url,n);window.setTimeout(()=>{if(users.get(url)===0){users.delete(url);free(url,g.scene)}},0)}},[url,g]);
  return g;
 }

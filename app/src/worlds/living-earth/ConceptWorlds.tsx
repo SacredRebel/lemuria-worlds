@@ -1,6 +1,7 @@
 // The seven concept worlds (Seven Worlds page) and the concept yard, as places on the land: each world stands in its own
 // level clearing (world.json `worlds`), built from the same models the Seven Worlds page composes (base, detail, landmark).
 // Fetched only within reach and let go further out, like the buildings. None of them is part of the Black Mountain plan.
+import {sizedPictures} from '../../game/pictures';
 import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
@@ -39,7 +40,7 @@ export function worldSolids(spots:readonly WorldSpot[]):Solid[]{
 }
 
 class Quiet extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?null:this.props.children}}
-function Model({url,finish}:{url:string;finish:Finish|null}){const {scene}=useGLTF(url) as unknown as {scene:Group};const o=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});return c},[scene]);useFinish(o,url,finish,false);useEffect(()=>()=>{useGLTF.clear(url)},[url]);return<primitive object={o} dispose={null}/>}
+function Model({url,finish}:{url:string;finish:Finish|null}){const {scene}=useGLTF(url,true,true,sizedPictures) as unknown as {scene:Group};const o=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});return c},[scene]);useFinish(o,url,finish,false);useEffect(()=>()=>{useGLTF.clear(url)},[url]);return<primitive object={o} dispose={null}/>}
 
 function World({spot,where,finish}:{spot:WorldSpot;where:()=>P;finish:Finish|null}){
  const w=sevenWorlds.find(v=>v.id===spot.id),[sign,setSign]=useState(false),door=w?{x:spot.x+w.spawn.x,z:spot.z+w.spawn.z}:spot;
