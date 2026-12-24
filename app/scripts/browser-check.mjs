@@ -34,6 +34,8 @@ const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enab
 // Name, address, and where the game menu stands there: 'hud' is a world or a page that fills the screen, the menu closed.
 const routes = [['home', '/', 'circle'], ['sanctuary', '/sanctuary', 'hud'], ['seven-worlds', '/worlds', 'hud'], ['avatar', '/avatar', 'character/look'], ['portal', '/portal', 'circle'], ['regenerate', '/regenerate', 'journey/learn'], ['black-mountain', '/worlds/black-mountain', 'hud'], ['future-earth', '/worlds/future-earth', 'hud'], ['builder', '/builder', 'hud'], ['activities', '/activities', 'journey/learn'], ['build-future-earth', '/build-future-earth', 'hud']];
 if (process.env.LEMURIA_PR_FEATURES !== 'skip') routes.push(['community', '/community', 'journey/people']);
+// A server somewhere else that is busy for a moment is not a fault of the game, which goes on without that picture.
+const busyElsewhere = (url, status) => /^https?:/.test(url) && !url.startsWith(base) && (status === 429 || status >= 500);
 const ignorable = (t) => /GPU stall due to ReadPixels/i.test(t);
 // Playground has not shipped `community_events` yet (docs/BLOCKERS.md): the page says so in words. Remove this line once it exists.
 const pendingBackend = (url, status = 404) => status === 404 && /\/rest\/v1\/rpc\/community_events(?:\?|$)/.test(url);
@@ -260,9 +262,9 @@ async function open(context, path, label, errors) {
   page.on('console', (m) => {
     if (m.text() === THREE_CONTEXT_LOST) { loss.logs++; return; }
     if (/Couldn't load texture blob:/.test(m.text())) { const at = Date.now(), text = m.text(); if (at - left > 5000) broken.push({at, timer: setTimeout(() => errors.push(label + ' console: ' + text.slice(0, 300)), 5000)}); return; }
-    if ((m.type() === 'error' || /shader error|shader compilation|context lost/i.test(m.text())) && !ignorable(m.text()) && !(/status of 404/.test(m.text()) && pendingBackend(m.location().url))) errors.push(label + ' console: ' + m.text().slice(0, 300));
+    if ((m.type() === 'error' || /shader error|shader compilation|context lost/i.test(m.text())) && !ignorable(m.text()) && !(/status of 404/.test(m.text()) && pendingBackend(m.location().url)) && !busyElsewhere(m.location()?.url ?? '', +(/status of (\d+)/.exec(m.text())?.[1] ?? 0))) errors.push(label + ' console: ' + m.text().slice(0, 300));
   });
-  page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico') && !pendingBackend(r.url(), r.status())) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); if (/\.glb(?:\?|$)/i.test(r.url()) && !/model\/gltf-binary|application\/octet-stream/i.test(r.headers()['content-type'] ?? '')) errors.push(label + ' invalid GLB response'); });
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico') && !pendingBackend(r.url(), r.status()) && !busyElsewhere(r.url(), r.status())) errors.push(label + ' HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); if (/\.glb(?:\?|$)/i.test(r.url()) && !/model\/gltf-binary|application\/octet-stream/i.test(r.headers()['content-type'] ?? '')) errors.push(label + ' invalid GLB response'); });
   page.on('requestfailed', (r) => { if (!/ERR_ABORTED/.test(r.failure()?.errorText ?? '')) errors.push(label + ' request failed: ' + new URL(r.url()).pathname); });
   await page.goto(base + path, {waitUntil: 'networkidle', timeout: 150000});
   return page;

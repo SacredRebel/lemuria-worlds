@@ -1,6 +1,7 @@
 // One founding residence, walkable: the generated GLB on the existing R3F renderer, the traveller from the
 // shared character kit, and the Sanctuary's locomotion through residence-walk.ts (floors, stairs, rooms).
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
+import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
 import {WorldRest} from '../../game/world-rest';
@@ -262,11 +263,11 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
   const arrive = useMemo(() => () => { setGuiding(null); setNote(''); }, []);
   const traveller = useMemo(() => () => ({level: state.current.level, x: state.current.loco.position.x, z: state.current.loco.position.z}), []);
   const others = useMemo(() => () => live && ix ? live.bodies(housePlace(id)).map((q) => ({level: floorAt(ix.levels, q.y), x: q.x, z: q.z})) : [], [live, ix, id]);
-  const url = root + id + '.glb';
+  const url = root + id + '.glb', pixels = useScreenPixels();
 
   return <div className="relative h-full w-full">
     <Boundary key={attempt} fallback={<div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-[#f3ead6]"><p>The 3D residence did not load. The concept notes are still available.</p><button type="button" className="min-h-11 rounded-lg border border-[#d8b36a] px-3" onClick={() => { useGLTF.clear(url); setAttempt((n) => n + 1); }}>Retry</button></div>}>
-      <Canvas frameloop={resting ? 'never' : 'always'} shadows dpr={[1, 1.5]} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas"><SteadyClock/>
+      <Canvas frameloop={resting ? 'never' : 'always'} shadows dpr={pixels.dpr} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas"><SteadyClock/>{pixels.steady}
         <color attach="background" args={['#cfe2dc']}/><fog attach="fog" args={['#cfe2dc', 45, 140]}/>
         <hemisphereLight args={['#eef8f3', '#5d4e36', 1.05]}/>
         <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>
