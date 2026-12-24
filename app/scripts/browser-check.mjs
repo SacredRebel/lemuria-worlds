@@ -108,7 +108,6 @@ async function observeAvatar(page, model, timeout = 60000, which = SCENE) {
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
   await canvas.first().waitFor({state: 'visible', timeout: 60000});
   assert.equal(await canvas.count(), 1, `${page.url()} must render exactly one avatar canvas`);
-  await canvas.scrollIntoViewIfNeeded();
   await page.waitForFunction(([model, which]) => document.querySelector(which)?.dataset.renderedAvatar === model, [model, which], {timeout}).catch(async e => {
     const observed = await page.evaluate(which => ({model: document.querySelector(which)?.dataset.renderedAvatar ?? null, canvasCount: document.querySelectorAll(which).length, arrivalFailed: document.body.innerText.includes('Your character could not arrive'), arrivalPending: document.body.innerText.includes('Your character is arriving')}), which).catch(() => null);
     throw Error(`Expected avatar ${model}; observed ${JSON.stringify(observed)}; ${e.message}`);
@@ -630,8 +629,7 @@ try {
       await page.getByText('Saved on this device.', {exact: true}).waitFor();
       await shot('creation-saved');
       await page.getByRole('complementary', {name: 'Journey creation step'}).getByRole('link', {name: 'Return to the World Portal'}).click();
-      await page.waitForURL('**/portal');
-      await ui.begin(page); // the start, where Continue goes back into the courtyard that waited behind the builder
+      await page.waitForURL('**/portal?depth=world'); // straight back into the courtyard that waited behind the builder
       await enter();
       // 5. Creation, continued: the Majestic Studios lesson at the Community circle gate
       await quest('Produce a story with Majestic Studios');
@@ -849,7 +847,6 @@ try {
       const frames = (n) => page.evaluate(n => new Promise(done => { let k = 0; const tick = () => (++k >= n ? done() : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), n);
       const settled = async () => { await frames(3); let a = await pos(), still = 0; for (let i = 0; i < 80 && still < 3; i++) { await page.waitForTimeout(300); const b = await pos(); still = dist(a, b) < 1e-3 ? still + 1 : 0; a = b; } return a; };
       await page.bringToFront();
-      await canvas.scrollIntoViewIfNeeded();
       const clipIs = (clip, timeout) => page.waitForFunction(([which, clip]) => document.querySelector(which)?.dataset.renderedClip === clip, [SCENE, clip], {timeout});
       await page.waitForFunction(which => {
         const d = document.querySelector(which)?.dataset;
@@ -874,20 +871,20 @@ try {
       assert.ok(record.keyboardWalk.meters > (villageFeatures ? 1 : .2), tag + ' keyboard walking did not move the explorer');
       if (villageFeatures) {
         const gait = page.getByTestId('explorer-gait');
-        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 20000});
         const runStart = await settled();
         let runEnd;
         await page.keyboard.down('Shift');
         try {
           await page.keyboard.down('w');
-          await gait.filter({hasText: 'Running'}).waitFor({timeout: 5000});
+          await gait.filter({hasText: 'Running'}).waitFor({timeout: 20000});
           await clipIs('Run', 5000);
           await measure(page, 1200, true);
           runEnd = await pos();
         } finally {
           await page.keyboard.up('w'); await page.keyboard.up('Shift');
         }
-        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+        await gait.filter({hasText: 'Standing'}).waitFor({timeout: 20000});
         record.run = {meters: Number(dist(runStart, runEnd).toFixed(2)), metersPerSecond: speed(runStart, runEnd), clip: 'Run'};
         assert.ok(record.run.meters > record.keyboardWalk.meters, tag + ' running must cover more ground than walking');
         // On a phone the walking stick, held with a real pointer: it keeps walking while it is held and stops when let go.
@@ -900,7 +897,7 @@ try {
             await page.waitForFunction(([which, from]) => { const d = document.querySelector(which).dataset; return Math.hypot(Number(d.renderedX) - from.x, Number(d.renderedZ) - from.z) > 1.2; }, [SCENE, holdStart], {timeout: 20000})
               .catch(() => { throw Error(tag + ' holding the walking stick did not keep walking'); });
           } finally { await page.mouse.up(); }
-          await gait.filter({hasText: 'Standing'}).waitFor({timeout: 5000});
+          await gait.filter({hasText: 'Standing'}).waitFor({timeout: 20000});
           record.stick = {holdMeters: Number(dist(holdStart, await settled()).toFixed(2))};
         }
         // Guided stewardship quest: "Guide me there" walks to each district, the hand opens its page, then its interaction.

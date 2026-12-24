@@ -191,7 +191,7 @@ export default function GameShell(){
   if(opens){m.show(opens[0],opens[1],opens[2]);return}
   m.show('circle')},[ready,key,here,opens,scene]);
  // Back to the land from an old menu address: the address goes back to where the player stands.
- useEffect(()=>{if(now.part!=='hud'||here||shownFor.current!==key)return;const back=held?held.location.pathname:entered?'/portal?depth=world':'/';navigate(back,{replace:true})},[now.part,here,held,entered,navigate,key]);
+ useEffect(()=>{if(now.part!=='hud'||menu.current?.part!=='hud'||here||shownFor.current!==key)return;const back=held?held.location.pathname:entered?'/portal?depth=world':'/';navigate(back,{replace:true})},[now.part,here,held,entered,navigate,key]);
  useEffect(()=>{document.documentElement.classList.toggle('menu-open',open);if(!open)return;setLocalWorldInputPaused(true,'menu');return()=>setLocalWorldInputPaused(false,'menu')},[open]);
  useEffect(()=>()=>document.documentElement.classList.remove('menu-open'),[]);
  useEffect(()=>{if(now.part!=='character'||now.tab!=='moves'){setClip('Idle');setDoing(null)}},[now.part,now.tab]);
