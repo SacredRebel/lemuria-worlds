@@ -54,7 +54,7 @@ export function peopleRows(t:Tale,go:{meet:(id:PersonId)=>void}):Row[]{
 }
 export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
  return DESTINATIONS.map(d=>{const all=d.keeps.map(k=>KEEPS.find(q=>q.id===k)!),got=all.filter(k=>t.found.includes(k.id));
-  return{id:d.line,icon:got.length===all.length&&all.length?'check':LINE_ICON[d.line]??'home',name:d.name,line:got.length+' of '+all.length+' found',text:d.about,tale:{finds:all.map(k=>t.found.includes(k.id)?{got:true,name:k.name}:{name:'Still hidden'}),learn:got.length?got.at(-1)!.name+': '+got.at(-1)!.lore:d.todo,medal:{icon:LINE_ICON[d.line]??'home',of:Math.max(1,all.length),got:got.length}},acts:[{icon:'foot',gold:true,name:'Go there',run:()=>go(d.line)}],main:{name:'Go there',run:()=>go(d.line)}}});
+  return{id:d.line,icon:got.length===all.length&&all.length?'check':LINE_ICON[d.line]??'home',name:d.name,line:all.length?got.length+' of '+all.length+' found':'Quiet places, nothing hidden',text:d.about,tale:{finds:all.map(k=>t.found.includes(k.id)?{got:true,name:k.name}:{name:'Still hidden'}),learn:got.length?got.at(-1)!.name+': '+got.at(-1)!.lore:d.todo,medal:{icon:LINE_ICON[d.line]??'home',of:Math.max(1,all.length),got:got.length}},acts:[{icon:'foot',gold:true,name:'Go there',run:()=>go(d.line)}],main:{name:'Go there',run:()=>go(d.line)}}});
 }
 export function doneRows(t:Tale,w:World|null):Row[]{
  const r=rank(t),deeds=w?DEEDS.filter(d=>deedDone(d,t,w)):[],quests=QUESTS.filter(q=>QUESTS.filter(x=>x.line===q.line).indexOf(q)<finished(t,q.line));

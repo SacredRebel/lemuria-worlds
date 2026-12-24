@@ -1,5 +1,5 @@
 // The new game menu in Lemuria Worlds (?menu=new): every part, every row, at a computer's and a phone's size.
-//   node scripts/new-menu-check.mjs            (after npm run assets && npm run build)   SIZE=1366x768 PART=pages|earth|worlds|hands
+//   node scripts/new-menu-check.mjs            (after npm run assets && npm run build)   SIZE=1366x768 PART=pages|earth|lands|worlds|hands
 // Pictures carry the names of the approved ones (playground-app docs/tasks/game-menu/screens). LOG_PICTURES=1 also writes them into the log.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -67,8 +67,19 @@ try {
     await step('the circle', async () => { await show('circle'); await look('02-circle', 7000); });
     for (const p of ['map', 'journey', 'character', 'settings']) { await show(p); await settle(600); for (const t of await tabs(p)) await step('Living Earth: ' + p + ', ' + t, async () => { await show(p, t); await look('le-' + p + '-' + t, 1500); return p === 'settings' ? {} : every(p, t); }); }
     await step('back to the land, where you were', async () => { const a = await T(() => ({x: window.__livingEarth.x, z: window.__livingEarth.z})); await show('hud'); await settle(3000); const b = await T(() => ({x: window.__livingEarth.x, z: window.__livingEarth.z})); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 3, JSON.stringify([a, b])); });
+  } else if (part === 'lands') {
+    // the lands that hand their own rows, views and settings to the menu: seen, walked, every view and every row opened once
+    for (const [to, n, name] of [['/sanctuary', 'sanctuary', 'Lemurian Sanctuary'], ['/portal?depth=world', 'courtyard', 'Courtyard of the Sanctuary'], ['/worlds/skysea', 'skysea', 'Skysea'], ['/worlds', 'seven', 'Seven Worlds'], ['/worlds/future-earth', 'future', 'Future Earth']]) {
+      await step(n + ': arrive', async () => { await page.goto(base + to + (to.includes('?') ? '&' : '?') + 'menu=new', {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction((name) => document.querySelector('.nm-scene:not([data-rest]) canvas') && window.__lemuriaMenu.part === 'hud' && window.__lemuriaMenu.root.querySelector('.goal, #hud'), name, {timeout: 90000}); await look('l-' + n, 9000); const goal = await T(() => (window.__lemuriaMenu.root.querySelector('#hud')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 160)); assert.ok(goal.length > 4, 'nothing to do is shown'); return {goal}; });
+      await step(n + ': walk', async () => { await page.keyboard.down('KeyW'); await settle(2500); await page.keyboard.up('KeyW'); await look('l-' + n + '-walked', 1500); });
+      const views = await T(() => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]').length);
+      for (let i = 2; i < views; i++) await step(n + ': view ' + (i - 1), async () => { await T((i) => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[i].click(), i); await look('l-' + n + '-view' + (i - 1), 2500); });
+      if (views) await T(() => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[1].click());
+      for (const [p, only] of [['map', 0], ['journey', ['missions', 'people', 'found', 'done']], ['settings', 0]]) { await show(p); await settle(600); for (const t of (await tabs(p)).filter((t) => !only || only.includes(t))) await step(n + ': ' + p + ', ' + t, async () => { await show(p, t); await look('l-' + n + '-' + p + '-' + t, 1200); return p === 'settings' ? {} : every(p, t); }); }
+      await step(n + ': back on the land', async () => { await show('hud'); await settle(1500); assert.equal(await T(() => window.__lemuriaMenu.part), 'hud'); });
+    }
   } else {
-    for (const [to, n] of [['/sanctuary', 'sanctuary'], ['/portal?depth=world', 'courtyard'], ['/worlds/skysea', 'skysea'], ['/worlds', 'seven'], ['/worlds/future-earth', 'future'], ['/worlds/black-mountain', 'black-mountain'], ['/worlds/residences', 'homes'], ['/worlds/masterworks', 'masterworks'], ['/worlds/tabletop', 'tabletop'], ['/worlds/library', 'library'], ['/builder', 'builder'], ['/worlds/village', 'village'], ['/nothing-here', 'lost']])
+    for (const [to, n] of [['/worlds/black-mountain', 'black-mountain'], ['/worlds/residences', 'homes'], ['/worlds/masterworks', 'masterworks'], ['/worlds/tabletop', 'tabletop'], ['/worlds/library', 'library'], ['/builder', 'builder'], ['/worlds/village', 'village'], ['/nothing-here', 'lost']])
       await step(to, async () => { await page.goto(base + to + (to.includes('?') ? '&' : '?') + 'menu=new', {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction(() => document.querySelector('.nm-scene:not([data-rest]) :is(main, canvas, h1, h2)'), null, {timeout: 60000}); await look('w-' + n, 6000); const at = await T(() => window.__lemuriaMenu.part); assert.equal(at, 'hud'); await show('map'); await settle(500); await show('hud'); });
   }
   if (Object.keys(problems).length) console.log('PROBLEMS ' + JSON.stringify(problems));

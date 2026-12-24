@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [pages, hands, earth, worlds]
+        part: [pages, hands, earth, lands, worlds]
         size: [1366x768, 375x812]
     runs-on: ubuntu-24.04
     timeout-minutes: 60

@@ -26,6 +26,7 @@ import {GlobalWorldWalk,SCENES} from '../WorldPortal';
 import {holdWorld,WorldRest,type Held} from '../world-rest';
 import {accountRows,doneRows,foundRows,learnRows,missionRows,peopleRows,PIC,placeRow,storyRows,studyRows,togetherRows,useLooks,useStory} from './base-rows';
 import {DeskContext,HereContext,type Act,type Desk,type Menu,type Option,type Row,type Side,type Spot} from './side';
+import '@fontsource-variable/manrope';
 import './new-menu.css';
 
 const Hero=lazy(()=>import('./Hero'));
@@ -152,7 +153,7 @@ export default function GameShell(){
    signs:(begun:boolean)=>{const plan=enterPlan(localStorage,L().scope),name=side.current?.name??null,goOn=begun?'Walk on'+(name?' in '+name:''):plan.returning?'Walk on in '+plan.title:'Arrive in '+plan.title,to=(p:string)=>()=>made?.show(p);
     return[{id:'go',icon:'play',name:begun||plan.returning?'Continue':'Begin',line:goOn,picture:PIC+'sign-walk.webp',run:()=>{if(begun){made?.show('hud');return}const id=plan.id==='village'||plan.id==='residences'?null:plan.id;if(id==='sanctuary')L().go(plan.href,plan.title,'sanctuary');else if(id)L().enter(id);else L().openPage(plan.href)}},
      {id:'map',icon:'map',name:'Map',line:'Every place and building',picture:PIC+'sign-map.webp',run:to('map')},{id:'journey',icon:'journey',name:'Journey',line:'Follow the seven notes',picture:PIC+'sign-journey.webp',run:to('journey')},{id:'character',icon:'character',name:'Character',line:'Choose how you look and move',picture:PIC+'sign-character.webp',run:to('character')},{id:'worlds',icon:'worlds',name:'Worlds',line:'Step through a portal',picture:PIC+'sign-worlds.webp',run:to('worlds')},{id:'settings',icon:'settings',name:'Settings',line:'Light, camera, keys and sound',picture:PIC+'sign-settings.webp',run:to('settings')}]},
-   look:(s:{part:string;tab?:string;id?:string})=>{if(!made)return;const r=made.root,small=window.innerWidth<=760,p=s.part,cover=p==='journey'?'journey':p==='worlds'?'mist-'+(PICTURE[s.id??'']&&s.id!=='black-mountain'?s.id:'sanctuary'):p==='circle'&&!made.begun?small?'start-small':'start':'';
+   look:(s:{part:string;tab?:string;id?:string})=>{if(!made)return;const r=made.root,small=window.innerWidth<=760,p=s.part,cover=p==='journey'?'journey':p==='worlds'?'mist-'+(PICTURE[s.id??'']&&s.id!=='black-mountain'?s.id:'sanctuary'):p==='circle'&&!made.begun?small?'start-small':'start':p==='map'&&!L().scene?'mist-living-earth':'';
     r.toggleAttribute('data-start',!!cover);r.style.backgroundImage=cover?`url(${PIC}${cover}.webp)`:'';r.style.backgroundPosition=p==='circle'&&small?'87% 86%':'50% 50%';r.style.backgroundSize=p==='circle'&&small?'auto 118%':'cover';
     setNow(n=>n.part===p&&n.tab===s.tab&&n.id===s.id?n:{part:p,tab:s.tab,id:s.id})},
    drag:(p:string,dx:number)=>{if(p==='character'||p==='settings'||p==='circle')turn.current+=dx*.012},
@@ -194,9 +195,9 @@ export default function GameShell(){
  return <DeskContext.Provider value={desk}><div className="nm-screen" data-part={now.part} data-scene={scene??undefined}>
   {held&&Scene&&<section key={held.visit} className="nm-scene nm-world" data-place={held.id} data-rest={held.here&&!open?undefined:''} aria-label={placeFor(held.location.pathname)?.label} {...(held.here&&!open?{}:{inert:''})}>
    <HereContext.Provider value={held.here||!full&&!courtyard}><WorldRest.Provider value={!held.here||open}><InPanel.Provider value={true}><Suspense fallback={wait('the world')}><Routes location={held.location}><Route path="*" element={<Scene/>}/></Routes></Suspense></InPanel.Provider></WorldRest.Provider></HereContext.Provider></section>}
-  {entered&&<section className="nm-scene nm-courtyard" data-rest={courtyard&&!open?undefined:''} hidden={!courtyard&&!!(held||full)} {...(courtyard&&!open?{}:{inert:''})}><div className="immersive-portal-shell dash-world"><div><Suspense fallback={wait('the Sanctuary')}>
-   <GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={!courtyard||open} stowed={!courtyard&&(!!held||full)} keysOff={!courtyard||open} startShared={false} onExit={()=>{setEntered(false);navigate('/',{replace:true})}} onDiscover={()=>{}}/></Suspense></div></div></section>}
-  {full&&<section className="nm-scene nm-page lm-dark" data-place={at!.id} data-rest={open?'':undefined} aria-label={at!.label} {...(open?{inert:''}:{})}><InPanel.Provider value={true}><Suspense fallback={wait(at!.label)}>{outlet}</Suspense></InPanel.Provider></section>}
+  {entered&&<section className="nm-scene nm-courtyard" data-rest={courtyard&&!open?undefined:''} hidden={!courtyard&&!!(held||full)} {...(courtyard&&!open?{}:{inert:''})}><HereContext.Provider value={courtyard||!held&&!full}><div className="immersive-portal-shell dash-world"><div><Suspense fallback={wait('the Sanctuary')}>
+   <GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary immersive asleep={!courtyard||open} stowed={!courtyard&&(!!held||full)} keysOff={!courtyard||open} startShared={false} onExit={()=>{setEntered(false);navigate('/',{replace:true})}} onDiscover={()=>{}}/></Suspense></div></div></HereContext.Provider></section>}
+  {full&&<section className="nm-scene nm-page lm-dark" data-place={at!.id} data-rest={open?'':undefined} aria-label={at!.label} {...(open?{inert:''}:{})}><WorldRest.Provider value={open}><InPanel.Provider value={true}><Suspense fallback={wait(at!.label)}>{outlet}</Suspense></InPanel.Provider></WorldRest.Provider></section>}
   {person&&<Suspense fallback={null}><Hero turn={turn} clip={clip} low={now.part==='character'}/></Suspense>}
   <div ref={host} className="nm-menu"/>
   <Slot host={host} ready={ready} on={open&&!!chosen}>{chosen}</Slot>

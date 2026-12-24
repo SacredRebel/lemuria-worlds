@@ -1,4 +1,5 @@
 import {FutureEarthExplorer} from './future-earth/FutureEarthExplorer';
+import {useDesk} from '../game/new-menu/side';
 import {SectionNav} from '../theme/SectionNav';
 import {useExplorationMark} from '../game/journey-marks';
 import {useNavigate,Link,useLocation} from 'react-router-dom';
@@ -15,6 +16,7 @@ import { Search, ExternalLink } from 'lucide-react';
 export default function Worlds() {
   const navigate=useNavigate();const location=useLocation();
   useExplorationMark({kind:'black-mountain'},location.pathname==='/worlds/black-mountain');
+  const newMenu=!!useDesk();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
 
@@ -112,6 +114,7 @@ export default function Worlds() {
     }
   };
 
+  if(newMenu&&location.pathname!=="/worlds")return <main className="whole-screen"><FutureEarthExplorer/></main>;
   if(location.pathname!=="/worlds")return <main className="min-h-screen bg-background"><UniversalHeader/><div className="mx-auto max-w-6xl px-4 pt-24 pb-28"><FutureEarthExplorer/></div></main>;
   return (
     <div className="min-h-screen bg-background">
