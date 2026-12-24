@@ -15,7 +15,7 @@ const kept=new Map<string,Promise<Library>>();
 async function load(gl:WebGLRenderer,size:number):Promise<Library>{
  const l=new KTX2Loader().setTranscoderPath('/surfaces/basis/').detectSupport(gl);
  try{const[colour,relief]=await Promise.all(['colour','relief'].map(k=>l.loadAsync(`/surfaces/${k}-${size}.ktx2`)));
-  for(const t of[colour,relief]){t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true}
+  for(const t of[colour,relief]){t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(size>512?8:4,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true}
   return{colour,relief,size}}finally{l.dispose()}
 }
 /** The library, or null while it loads or if it cannot: surfaces are then drawn in their plain colours. */
@@ -32,6 +32,9 @@ export function useLibrary(size:number):Library|null{
 export const LIBRARY_GLSL=`uniform mediump sampler2DArray uColour,uRelief;
 struct Surf{vec3 tint;float high;vec3 bend;float rough;float open;};
 Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy){vec4 a=textureGrad(uColour,vec3(uv,layer),dx,dy),b=textureGrad(uRelief,vec3(uv,layer),dx,dy);vec2 n=b.xy*2.-1.;return Surf(a.rgb*4.67,a.a,vec3(n,sqrt(max(0.,1.-dot(n,n)))),(b.z-.5),b.w);}
+// The same with its relief fading out: past the distance where a pixel holds many stones, only the colour is read.
+Surf surf(vec2 uv,float layer,vec2 dx,vec2 dy,float relief){if(relief>=1.)return surf(uv,layer,dx,dy);vec4 a=textureGrad(uColour,vec3(uv,layer),dx,dy);Surf s=Surf(a.rgb*4.67,a.a,vec3(0.,0.,1.),0.,.86);
+ if(relief>0.){vec4 b=textureGrad(uRelief,vec3(uv,layer),dx,dy);vec2 n=(b.xy*2.-1.)*relief;s.bend=vec3(n,sqrt(max(0.,1.-dot(n,n))));s.rough=(b.z-.5)*relief;s.open=mix(.86,b.w,relief);}return s;}
 `;
 
 /** What each named building material is made of, and how strongly the library shows. */
