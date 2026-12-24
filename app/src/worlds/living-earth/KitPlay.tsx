@@ -14,7 +14,7 @@ import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Quaternion,
 import {Character} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
 import type {KitDrive} from '../../avatar-pack/motion-kit';
-import {isWorldInputPaused} from '../../plugs/world-input';
+import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
 import {relative} from '../sanctuary/explore';
 import {isInterior} from '../../game/place-interactions';
 import {inRect} from '../residences/residence-walk';
@@ -28,7 +28,7 @@ import {back,boom,easeBoom,flyover,holdFree,type View} from './view';
 import {enter,placeWalker,roomOf,stepWalker,type House} from './world-walk';
 import type {Report,Shown,Sim,Tuning} from './Play';
 import {emitKit} from './kit/events';
-import {ctrlTap,stepRate} from './kit/feel-math';
+import {ctrlTap,stepRate,stopDrag} from './kit/feel-math';
 import {Steady} from './kit/steady';
 import Feel from './kit/Feel';
 import Fade from './kit/Fade';
@@ -48,9 +48,9 @@ const GROUND={ground:true};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 /** Coyote time: a jump still works this long after walking off an edge. */
 const COYOTE=.12,JUMP=6.1;
-/** Weight: time constants (s) to reach the pace and to stop. ecctrl's own constants are per frame, so they are set from
- *  the frame rate to feel the same at 30 and at 120 fps. */
-const SPEED_UP=.14,STOP=.1;
+/** Weight: the time constant (s) to reach the pace (stopping: stopDrag). ecctrl's own constants are per frame, so they
+ *  are set from the frame rate to feel the same at 30 and at 120 fps. */
+const SPEED_UP=.14;
 type Walking=keyof typeof RIG;
 const walking=(v:Shown):v is Walking=>v in RIG;
 
@@ -84,7 +84,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const [rev,setRev]=useState(0),tiles=useRef(ground.loaded);
  const camGround=useCameraGround(ground,at,rev);
  const rb=useRef<RapierRigidBody>(null),face=useRef<Group>(null),controls=useRef<CameraControls>(null),body=useRef<Group>(null);
- const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0);
+ const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0),halts=useRef(worldInputRevision());
  // `kinematic`: the capsule is a kinematic body that Mark's walk carries along (indoors, or on slow frames); else physics moves it.
  const shown=useRef<Shown>('third');// the view drawn now, read by Fade
  const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false),wet=useRef(false);
@@ -132,12 +132,13 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const want:keyof typeof PACE=s.crouch?'crouch':slow?'walk':'jog';if(want!==pace)setPace(want);
   // ecctrl turns the joystick angle into a heading: heading = angle − π/2, and a heading θ walks along (sin θ, cos θ).
   if(moving)joy().setJoystick(1,Math.atan2(dir.x,dir.z)+Math.PI/2,sprint&&!s.crouch);else joy().resetJoystick();
-  const jump=!film&&!paused&&s.arrived&&s.jump;s.jump=false;if(jump){s.jumped++;buffer.current=.25;held.current=0}
+  const jump=!film&&!paused&&s.arrived&&s.jump;s.jump=false;if(jump){s.jumped++;held.current=0}
   // Jump buffer: keep ecctrl's button down until the body lifts off, at most 0.25 s (one frame is missed when its ground ray bounces).
-  const lifting=kinematic.current||(rb.current?.linvel().y??0)>1.5;buffer.current=lifting?0:Math.max(0,buffer.current-dt);if(buffer.current>0)joy().pressButton1();else joy().releaseAllButtons();
+  // The frame of the press never uses it up, and a long frame counts as 0.06 s: one slow frame used to swallow the jump whole.
+  const lifting=kinematic.current||(rb.current?.linvel().y??0)>1.5;buffer.current=jump?.25:lifting?0:Math.max(0,buffer.current-Math.min(dt,.06));if(buffer.current>0)joy().pressButton1();else joy().releaseAllButtons();
   if(s.held.has('jump')||pad?.pressed.includes('jump'))held.current+=dt;else held.current=99;
   mv.current={x:moving?dir.x:0,z:moving?dir.z:0,sprint,crouch:s.crouch&&!film,walk:slow,jump} satisfies Move;
-  const hz=Math.max(20,Math.round(fps.current/15)*15);if(hz!==weight.hz&&frames.current%30===0&&rb.current){const kg=rb.current.mass();setWeight({acc:SPEED_UP*hz,drag:kg*(1-Math.exp(-1/(STOP*hz))),hz})}
+  const hz=Math.max(20,Math.round(fps.current/15)*15);if(hz!==weight.hz&&frames.current%30===0&&rb.current){const kg=rb.current.mass();setWeight({acc:SPEED_UP*hz,drag:kg*stopDrag(hz),hz})}
  },-3);
 
  // After the physics step: read the body back into Sim (or run Mark's indoor walk), place the camera, report.
@@ -145,6 +146,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const s=sim.current,t=tuning.current,r=rb.current,dt=Math.min(raw,.25),paused=t.paused||isWorldInputPaused();if(!r)return;
   const m:Move=mv.current;
   if(s.goto){if(ground.ready(s.goto.x,s.goto.z)){s.walker=placeWalker(land,houses.current,s.goto.x,s.goto.z,s.goto.yaw);s.goto=null;s.arrived=true;const b=s.walker.body,inside=Boolean(s.walker.inside);const carry=inside||!steady.current!.fast;kinematic.current=carry;r.setBodyType(carry?2:0,true);setCarried(carry);r.setTranslation({x:b.x,y:b.y+FEET+.05,z:b.z},true);r.setLinvel({x:0,y:0,z:0},true);setAt({x:snap(b.x),z:snap(b.z)})}else s.arrived=false}
+  // A menu, a card or a chat ends the walk: nothing is drawn while a menu is open, so without this the body would glide on when it closes.
+  if((paused||halts.current!==worldInputRevision())&&s.walker.body.grounded){s.walker={...s.walker,body:{...s.walker.body,vx:0,vz:0}};if(!kinematic.current)r.setLinvel({x:0,y:r.linvel().y,z:0},true)}halts.current=worldInputRevision();
   const was=s.walker.body,fast=steady.current!.frame(raw,was.grounded);let b:Body;
   // In the lake too, until the water is well below the knee again (a gap between the two depths, so the shore never flickers).
   const depth=s.walker.inside?0:depthAt(ground,was.x,was.z);wet.current=wet.current?depth>.12:wading(depth)!=='dry';
@@ -156,8 +159,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   }else{
    if(kinematic.current){kinematic.current=false;r.setBodyType(0,true);r.setTranslation({x:was.x,y:was.y+FEET,z:was.z},true);r.setLinvel({x:was.vx,y:Math.max(0,was.vy),z:was.vz},true);setCarried(false)}
    const p=r.translation(),lv=r.linvel(),floor=ground.height(p.x,p.z);
-   // Safety net: never under the terrain (the patch can arrive a few frames after the body, or a patch edge can let it slip).
-   if(p.y-FEET<floor-.3){p.y=floor+FEET;r.setTranslation({x:p.x,y:p.y,z:p.z},true);r.setLinvel({x:lv.x,y:0,z:lv.z},true);lv.y=0}
+   // Safety net: never under the terrain (the patch can arrive a few frames after the body, or a patch edge can let it slip). It ends a fall, never a jump that has just begun.
+   if(p.y-FEET<floor-.3){p.y=floor+FEET;r.setTranslation({x:p.x,y:p.y,z:p.z},true);lv.y=Math.max(0,lv.y);r.setLinvel({x:lv.x,y:lv.y,z:lv.z},true)}
    const feet=p.y-FEET,grounded=feet-floor<.32&&lv.y<1.5;
    // Hold jump to rise higher: for a short while, the climb loses speed more slowly.
    if(!grounded&&lv.y>0&&held.current<.28)r.setLinvel({x:lv.x,y:lv.y+9*dt,z:lv.z},true);

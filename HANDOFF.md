@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/W2-controls-rest` (from cd197db): one way to walk, the rest (W2 → Mark)
+
+- **Living Earth, stopping.** Measured on the body itself, every frame, at 60 fps: after a jog it slid .50 m, after a sprint .95 m; now .20 and .34. Your code, three numbers: `movement.ts` BRAKE 36 → 60, `KitPlay.tsx` drag from `stopDrag`, and the body halts when a menu opens or closes. A key held while a text field takes the focus no longer walks on (it went 3 m).
+- **Two old faults found on the way:** a slow frame could swallow a jump, and an animal noticed wiped out the answer to what the player had just done.
+- `npm run check:stop` measures all of it. Key table for every world: `docs/W2-CONTROLS-TABLE.md`.
+
 ## 2026-12-24 — `worlds/L70-07-live`: playing together, L70-07 (Mark's Claude)
 
 - **A bug on `main` this fixes:** a walkable page (a house, the Sanctuary) opened over the land could not be walked. The menu pause froze the page as well as the land, so Enter said "Walking to inside the front door…" for ever. `walksItself` in `app/src/game/world-rest.ts` keeps input for those pages.
