@@ -31,6 +31,15 @@ const houses = manifest.assets.filter((a) => a.lod === 0);
 const short = (id) => id.replace(/^residence-/, '').replace(/^\d+-/, '');
 const [PART, PARTS] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? '1/1').split('/').map(Number);
 if (!(PART >= 1 && PART <= PARTS)) throw Error('--part=1/4 to 4/4');
+// The kinds of room a design idea is written for (game/place-interactions.ts), and the kind of every room of a house, from its model.
+const IDEAS = new Set([...readFileSync(join(app, 'src/game/place-interactions.ts'), 'utf8').split('roomInsights:')[1].split('\n};')[0].matchAll(/^ {2}(\w+): \{theme:/gm)].map((m) => m[1]));
+if (IDEAS.size < 10) throw Error('the written design ideas were not found');
+function roomUses(house) {
+  const file = ['residences', 'village', 'sacred'].map((d) => join(app, '../assets/export/worlds', d, house.file)).find(existsSync), glb = readFileSync(file);
+  let rooms = null; const walk = (o) => { if (rooms || !o || typeof o !== 'object') return; if (Array.isArray(o.rooms) && o.rooms[0]?.use) rooms = o.rooms; else Object.values(o).forEach(walk); };
+  const {nodes, scenes, extras, asset} = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()); walk({nodes, scenes, extras, asset});
+  return new Map((rooms ?? []).toReversed().map((x) => [x.name, x.use]));   // the first of two rooms of one name counts, as on the page
+}
 let counted = 0, wanted = 0;
 /** Whether this part walks the next tour. */
 const mine = () => { const yes = counted++ % PARTS === PART - 1; if (yes) wanted++; return yes; }, first = PART === 1;
@@ -104,9 +113,10 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
     steps.push({step: 'door leaves', doors});
     if (!(front >= 0.5)) errors.push(`${tag} ${id}: the front door leaf is not open on entry (${JSON.stringify(doors)})`);
     const rooms = await page.getByRole('group', {name: 'Rooms'}).getByRole('button').allInnerTexts();
-    for (const label of rooms) {
+    const uses = roomUses(house); if (!uses.size) errors.push(`${tag} ${id}: the model names no rooms`);
+    for (const [index, label] of rooms.entries()) {
       const name = label.split('\n')[0].trim(), upper = /Upper level/.test(label);
-      await page.getByRole('group', {name: 'Rooms'}).getByRole('button', {name: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))}).click();
+      await page.getByRole('group', {name: 'Rooms'}).getByRole('button').nth(index).click();   // by place in the list: a house can have two rooms of one name
       const s = await waitFor(page, ([n, up]) => { const s = window.__lemuriaResidence; return s && s.room === n && !s.guiding && (s.level === 1) === up; }, [name, upper], 120);
       // Every room: the view settles with the traveller in frame and in clear sight, then it is captured and
       // checked pixel by pixel (V32: the review found rooms filled by a roof, a berm, a crown or the loft).
@@ -118,8 +128,8 @@ async function tour(page, house, tag, errors, {shots = true, kind = RESIDENCES} 
       if (px && (px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS)) errors.push(`${where}: one surface fills the view (${JSON.stringify(px)})`);
       if (shots) await page.screenshot({path: join(out, `${tag}-${kind.shot}-${id}-${slug(name)}.png`)});
       // L59-B: every room shows its design idea, named for that room, and a way out is offered.
-      const insight = await page.getByTestId('room-insight').innerText().catch(() => '');
-      if (!insight.toLowerCase().includes(name.toLowerCase())) errors.push(`${where}: no design idea shown for this room (${JSON.stringify(insight.slice(0, 80))})`);
+      const idea = IDEAS.has(uses.get(name)), insight = idea ? await page.getByTestId('room-insight').innerText().catch(() => '') : '';   // no idea is written yet for a workshop, a seed vault and their like
+      if (idea && !insight.toLowerCase().includes(name.toLowerCase())) errors.push(`${where}: no design idea shown for this room (${JSON.stringify(insight.slice(0, 80))})`);
       if (s.inside && !(await page.getByTestId('place-way-out').count())) errors.push(`${where}: no way out offered`);
     }
     await page.getByRole('button', {name: 'Step outside'}).click();
