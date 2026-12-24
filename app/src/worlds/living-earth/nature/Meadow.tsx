@@ -52,7 +52,7 @@ export function Meadow({ground,channels,where,detail,air,season,lit,budget}:{gro
  const share=useMemo(()=>({value:1}),[]),set=useMemo(()=>MEADOW.map(kind=>{const flower=isFlower(kind),reach=flower?detail.flowers:kind==='far'?detail.far:kind==='carpet'?detail.reach:detail.reach*1.25,rim=new Vector4(0,0,kind==='far'?detail.reach*.95:0,reach),
   // Room for the squares in view, not for the whole ring.
   most=Math.ceil(MOST[kind]*Math.PI*(reach+SQUARE*.7)**2*.62/detail.thin**2)+400,m=new InstancedMesh(meadowShape(kind,detail.fine),material(air,flower,season,lit,rim,share),most);
-  m.instanceColor=new InstancedBufferAttribute(new Float32Array(most*3),3);m.count=0;m.frustumCulled=false;m.receiveShadow=true;return{kind,reach,rim,most,m,squares:new Map<string,Growth>()}}),[detail,air,season,lit,share]);
+  m.instanceColor=new InstancedBufferAttribute(new Float32Array(most*3),3);m.count=0;m.frustumCulled=false;m.receiveShadow=true;/* Blades are too fine to tell in a rippled mirror and would cost as much again. */m.userData.notMirrored=true;return{kind,reach,rim,most,m,squares:new Map<string,Growth>()}}),[detail,air,season,lit,share]);
  useEffect(()=>()=>set.forEach(({m})=>{m.geometry.dispose();(m.material as MeshLambertMaterial).dispose();m.dispose()}),[set]);
  useEffect(()=>()=>set.forEach(s=>s.squares.clear()),[set,ground]);
  const last=useRef({x:1e9,z:1e9,dx:0,dz:0,wide:0,built:-1}),built=useRef(0),models=useRef(-1),lawns=useRef(new Set<Lawn>()),look=useMemo(()=>new Vector3(),[]);useEffect(()=>{last.current.built=-1},[set]);

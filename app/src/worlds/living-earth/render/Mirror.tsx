@@ -1,4 +1,4 @@
-// The land mirrored in still water, for Ultra: the scene drawn once more from under the surface into a picture the water
+// The land mirrored in still water, for High and Ultra: the scene drawn once more from under the surface into a picture the water
 // reads. Only while water is near, and never what lies below it.
 import {useEffect,useMemo} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
