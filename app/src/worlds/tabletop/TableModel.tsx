@@ -1,5 +1,6 @@
 // The model on the table: ground, drainage lines, water, buildings, district markers and the scale bar. Drawn in metres
 // inside one scaled group, the same on a screen, on a real table in AR and in VR.
+import {sizedPictures} from '../../game/pictures';
 import {Component,Suspense,useEffect,useMemo,type ReactNode} from 'react';
 import {useGLTF} from '@react-three/drei';
 import {BufferAttribute,BufferGeometry,DoubleSide,Shape,ShapeGeometry,type Group} from 'three';
@@ -16,7 +17,7 @@ export function useRelief(ground:Ground,focus:Focus,ready:boolean):{relief:Relie
  useEffect(()=>()=>made.geometry.dispose(),[made]);return made;
 }
 function Block({i}:{i:Item}){return<mesh position={[0,i.h/2,0]}><boxGeometry args={[i.w,i.h,i.d]}/><meshLambertMaterial color="#e2d6bd"/></mesh>}
-function Far({at}:{at:Placed}){const g=useGLTF(modelUrl(at,true)) as unknown as {scene:Group},o=useMemo(()=>g.scene.clone(true),[g]);return<primitive object={o} dispose={null}/>}
+function Far({at}:{at:Placed}){const g=useGLTF(modelUrl(at,true),true,true,sizedPictures) as unknown as {scene:Group},o=useMemo(()=>g.scene.clone(true),[g]);return<primitive object={o} dispose={null}/>}
 
 export function TableModel({ground,focus,made,list,selected,hover}:{ground:Ground;focus:Focus;made:{relief:Relief;geometry:BufferGeometry};list:readonly Item[];selected:string|null;hover:string|null}){
  const {floor}=made.relief,whole=focus.id===WHOLE,w=ground.world,size=Math.max(focus.w,focus.d),bar=barLength(focus),lift=size*.0012;
@@ -46,4 +47,4 @@ export function TableModel({ground,focus,made,list,selected,hover}:{ground:Groun
 export function Raised({at,size}:{at:Placed;size:number}){
  return<Quiet key={at.id} fallback={null}><Suspense fallback={null}><Whole at={at} size={size}/></Suspense></Quiet>;
 }
-function Whole({at,size}:{at:Placed;size:number}){const g=useGLTF(modelUrl(at)) as unknown as {scene:Group},o=useMemo(()=>g.scene.clone(true),[g]),k=size/Math.max(at.w,at.d);return<group scale={k} name="table-raised"><primitive object={o} dispose={null}/><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.05/k*.2,0]}><circleGeometry args={[Math.hypot(at.w,at.d)/2*1.15,48]}/><meshLambertMaterial color="#1d3b34" side={DoubleSide}/></mesh></group>}
+function Whole({at,size}:{at:Placed;size:number}){const g=useGLTF(modelUrl(at),true,true,sizedPictures) as unknown as {scene:Group},o=useMemo(()=>g.scene.clone(true),[g]),k=size/Math.max(at.w,at.d);return<group scale={k} name="table-raised"><primitive object={o} dispose={null}/><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.05/k*.2,0]}><circleGeometry args={[Math.hypot(at.w,at.d)/2*1.15,48]}/><meshLambertMaterial color="#1d3b34" side={DoubleSide}/></mesh></group>}

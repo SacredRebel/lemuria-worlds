@@ -46,6 +46,11 @@ step('Architecture registry', () => execFileSync(process.execPath, [join(here, '
 step('Sacred Collection', () => node('sacred-collection-generator.mjs'));
 // The Lemuria World Resort and International Healing Center (L66): recovered originals and new concepts.
 step('Resort and healing center', () => node('resort-generator.mjs'));
+// Mark's finished models take the place of the buildings made above (assets/deliveries.v1.json; empty until one arrives).
+{
+  const {placeDeliveries} = await import('./deliveries.mjs');
+  await placeDeliveries({out: join(out, 'worlds'), cache: join(app, '.cache/deliveries')});
+}
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
 // Material library as KTX2 texture arrays, and the stored light of every walk-in building. Both keep what has not changed.

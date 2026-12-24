@@ -1,5 +1,6 @@
 // The library: every building with a real 3D model, the full register behind it, and the places of the network.
 // One 3D view at a time, and it always shows the file the game itself loads.
+import {sizedPictures} from '../../game/pictures';
 import {Component,Suspense,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {OrbitControls,useGLTF} from '@react-three/drei';
@@ -70,7 +71,7 @@ function Turntable({m}:{m:Model}){
  </div>;
 }
 function Shown({url,turn,ready}:{url:string;turn:boolean;ready:()=>void}){
- const {scene}=useGLTF(url),camera=useThree(s=>s.camera) as PerspectiveCamera,size=useThree(s=>s.size),object=useMemo(()=>scene.clone(true),[scene]);
+ const {scene}=useGLTF(url,true,true,sizedPictures),camera=useThree(s=>s.camera) as PerspectiveCamera,size=useThree(s=>s.size),object=useMemo(()=>scene.clone(true),[scene]);
  const [middle,reach]=useMemo(()=>{const b=new Box3().setFromObject(object),c=b.getCenter(new Vector3());return[c,b.getSize(new Vector3()).length()/2] as const},[object]);
  useEffect(()=>{const half=Math.min(camera.fov/2,Math.atan(Math.tan(camera.fov*Math.PI/360)*size.width/size.height)*180/Math.PI),d=reach/Math.sin(half*Math.PI/180)*.92;camera.position.set(middle.x+d*.58,middle.y+d*.36,middle.z+d*.73);camera.lookAt(middle);ready()},[object,size.width,size.height]);// eslint-disable-line react-hooks/exhaustive-deps -- reframe for a new building or window only
  return<><primitive object={object}/><OrbitControls target={middle} autoRotate={turn} autoRotateSpeed={.7} enablePan={false} minDistance={4} maxDistance={reach*5} maxPolarAngle={1.5}/></>;

@@ -1,5 +1,6 @@
 // One founding residence, walkable: the generated GLB on the existing R3F renderer, the traveller from the
 // shared character kit, and the Sanctuary's locomotion through residence-walk.ts (floors, stairs, rooms).
+import {sizedPictures} from '../../game/pictures';
 import {Component, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -54,7 +55,7 @@ const viewKey = (v: Presentation) => (v.section ? [v.section.y, v.section.rect.x
  * casting shadows, so daylight reaches the rooms) and ghosted foliage; every change is reversible. Also hands the
  * camera its triangles (one soup per material) for line-of-sight choices. */
 function House({url, view, group, occ, onReady}: {url: string; view: Presentation; group: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; onReady: (ix: ResidenceInteraction, mesh: Float32Array | null) => void}) {
-  const gltf = useGLTF(url) as unknown as {scene: Group; parser: {json: {nodes?: {extras?: Record<string, unknown>}[]}}};
+  const gltf = useGLTF(url,true,true,sizedPictures) as unknown as {scene: Group; parser: {json: {nodes?: {extras?: Record<string, unknown>}[]}}};
   const planes = useMemo(() => [new Plane(), new Plane(), new Plane(), new Plane(), new Plane()], []);
   useEffect(() => { const ix = readInteraction(gltf.parser.json); if (ix) onReady(ix, ix.walk ? corners(gltf.scene, ix.walk) : null); }, [gltf, onReady]);
   useEffect(() => {

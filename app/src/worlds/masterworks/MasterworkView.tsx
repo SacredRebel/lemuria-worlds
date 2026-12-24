@@ -1,5 +1,6 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
+import {sizedPictures} from '../../game/pictures';
 import {Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject} from 'react';
 import {Canvas, useFrame, useThree} from '@react-three/fiber';
 import {PerspectiveCamera, useGLTF} from '@react-three/drei';
@@ -53,7 +54,7 @@ function Site({hour, season, skyline, pad, walker}: {hour: number; season: Seaso
 /** Phones keep plain colours; the surface pictures are for machines with room for them. */
 const ROOMY = typeof window !== 'undefined' && !matchMedia('(pointer: coarse)').matches && !(navigator as {connection?: {saveData?: boolean}}).connection?.saveData;
 function Building({slug, surfaces, onReady}: {slug: string; /** Lay the stone, wood and earth of Living Earth on it. */ surfaces: boolean; onReady: (info: Interaction, walk: WalkGrid, scene: Group) => void}) {
-  const gltf = useGLTF(modelUrl(slug)) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
+  const gltf = useGLTF(modelUrl(slug),true,true,sizedPictures) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
   useEffect(() => {
     const info = gltf.parser.json.nodes[0].extras?.interaction; if (!info) throw Error('This model carries no walk data.');
     let walk: Float32Array | null = null; const v = new Vector3();
