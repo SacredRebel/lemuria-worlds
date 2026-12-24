@@ -1,6 +1,7 @@
 // Living Earth: one continuous, playable landscape on the recorded ground of the Black Mountain proposal, with the
 // village's walk-in buildings, a regenerative garden, a personal sanctuary, a small simulated community and the Genesis missions. The design is in
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
+import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {Component,lazy,memo,Suspense,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {Vector3,type WebGLRenderer} from 'three';
@@ -160,7 +161,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  sim.current.shared=bedsShown?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
  // The side menu's sound button mutes the Settings level and gives back the level it had.
- const resting=useContext(WorldRest);// a menu is open over the world
+ const resting=useContext(WorldRest)&&!xr;// a menu is open over the world; in a headset the world goes on
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:resting||(playing&&sheet!==null)};
 
  // ---- Things that stop the player ----
@@ -412,7 +413,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  return<main className="earth" data-playing={playing||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-film={directing||undefined} data-use={target?.kind} data-use-ok={target?(target.kind!=='place'||target.ok?'yes':'no'):undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
-   <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={dpr} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}>
+   <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={dpr} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}><SteadyClock/>
     {!filmed&&!immersive&&<Adaptive scale={scale} floor={profile.floor} onScale={v=>setSize({id,scale:v})} onGiveUp={comfort.detail==='auto'&&q==='high'?()=>setTooSlow(true):undefined}/>}
     <Scene tale={{state:earth.tale,evening:tale.sheet?.kind==='evening'||(linesDone(earth.tale,'story')===11&&tale.next?.id==='evening'),talking:tale.sheet?.kind==='talk'||tale.sheet?.kind==='gift'?tale.sheet.who:null,wants:tale.wants}} key={immersive&&q==='high'?'headset':comfort.detail+(tooSlow?'-low':'')} profile={profile} xr={xr==='immersive-vr'?{comfort:xrComfort,words}:null} {...{ground,channels,sim,tuning,houseList,solids,onPlaceSolids,detail,self,tourPoints,reduced,houses,ghost,bed,peers,shared:bedsShown,shot}} filming={report.shown==='film'} filmHour={report.filmHour??null} volume={playing&&!pausedNow&&!resting?comfort.volume:0} joint={shared!==null||Boolean(live?.inside)} farm={farmNow} seconds={earth.seconds} onSeen={onSeen} onFish={onFish} onGone={onGone} civic={earth.civic} parts={raised} garden={earth.garden} plot={plot} areas={earth.areas} at={report} live={live} acting={acting} jobs={jobs} meet={meet} tides={tides.done} goal={playing&&!cinema&&!bare&&goal&&Math.hypot(goal.x-report.x,goal.z-report.z)<160?goal:null} onAction={act} onReport={onReport} onHouse={onHouse} onTiles={onTiles} onLate={setLandLate} onMissing={onMissing}/>
    </Canvas></WorldCanvasBoundary>

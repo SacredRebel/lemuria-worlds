@@ -1,5 +1,6 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
+import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
 import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
@@ -196,7 +197,7 @@ export default function MasterworkView({space, about, onReturn}: {space: Space; 
       onPointerDown={(e) => { stage.current?.focus({preventScroll: true}); if (xr || drag.current || (e.target as Element).closest('button')) return; drag.current = {id: e.pointerId, x: e.clientX, y: e.clientY}; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const d = drag.current, w = walker.current; if (!d || d.id !== e.pointerId) return; w.tour = null; w.yaw += (e.clientX - d.x) * .0042; w.pitch = Math.max(-1.35, Math.min(1.45, w.pitch + (e.clientY - d.y) * .0042)); d.x = e.clientX; d.y = e.clientY; }}
       onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-      <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}>
+      <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={[1, 1.5]} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>
         <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20} walker={walker}/>
         <Suspense fallback={null}><Building slug={space.slug} surfaces={space.placed === false} onReady={ready}/></Suspense>
         {loaded && <Traveller slug={space.slug} walker={walker} info={loaded.info} grid={loaded.grid} building={loaded.scene} xr={xr === 'immersive-vr'} comfort={comfort} sound={sound} onHud={setHud} echo={!!space.acoustics} hour={hour}/>}
