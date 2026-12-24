@@ -11,7 +11,7 @@ import {about,inSight,LIGHT_LIFE,RICH_LIFE,Wild,WILDLIFE,type Watcher} from '../
 const noon:Climate={hour:12,season:'spring',rain:0,wind:.3,cloud:.2,life:.8};
 const at=(q:Partial<Climate>):Climate=>({...noon,...q});
 /** A gentle, fully loaded hillside with one building pad, so the rules can be tested without the terrain files. */
-const land=()=>{const h=(x:number,z:number)=>Math.sin(x*.012)*6+Math.cos(z*.015)*5,pad={x:0,z:0,hx:10,hz:8,yaw:0,y:5};return{world:{tile:{cells:64},grid:{cell:5}},tileOrigin:(k:string)=>{const[a,b]=k.split('_').map(Number);return{x:a*320-640,z:b*320-640}},pads:[pad],height:h,natural:h,ready:()=>true,inside:()=>true,loaded:1,slope:(x:number,z:number,s=1)=>({x:(h(x+s,z)-h(x-s,z))/(2*s),z:(h(x,z+s)-h(x,z-s))/(2*s)})} as unknown as Ground};
+const land=()=>{const h=(x:number,z:number)=>Math.sin(x*.012)*6+Math.cos(z*.015)*5,pad={x:0,z:0,hx:10,hz:8,yaw:0,y:5};return{world:{tile:{cells:64},grid:{cell:5}},tileOrigin:(k:string)=>{const[a,b]=k.split('_').map(Number);return{x:a*320-640,z:b*320-640}},pads:[pad],height:h,natural:h,far:h,ready:()=>true,inside:()=>true,loaded:1,slope:(x:number,z:number,s=1)=>({x:(h(x+s,z)-h(x-s,z))/(2*s),z:(h(x,z+s)-h(x,z-s))/(2*s)})} as unknown as Ground};
 const dry={near:()=>30,nearest:()=>null} as unknown as Channels;
 const watcher=(q:Partial<Watcher>={}):Watcher=>({x:60,y:0,z:60,speed:0,crouch:false,...q});
 

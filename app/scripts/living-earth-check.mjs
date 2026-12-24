@@ -1,7 +1,8 @@
 // L63-07 browser acceptance: plays Living Earth in the built app with real keys, mouse, touch and a scripted gamepad.
-// Nine parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, phone (390 px touch),
+// Ten parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, phone (390 px touch),
 // gamepad, together (two tabs), genesis (homes on the land, a community project, film, library)
-// and lake (the recorded pond: wading, swimming, fish).
+// lake (the recorded pond: wading, swimming, fish)
+// and nature (the regenerative plots, the field lab, a storm; also at 390 px).
 // Usage (after `npm run assets && npm run build`): node scripts/living-earth-check.mjs [part ...]
 import {createServer} from 'node:http';
 import {existsSync,mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
@@ -19,7 +20,7 @@ const G=world.grounds.garden,S=world.grounds.sanctuary,building=id=>world.buildi
 /** Building-local metres to world metres, the same turn three.js uses. */
 const at=(id,x,z)=>{const b=building(id),c=Math.cos(b.yaw),s=Math.sin(b.yaw);return[b.x+x*c+z*s,b.z-x*s+z*c]};
 // Indoors the player follows the same planned routes the residences use, so furniture and doors are respected.
-const code=await build({stdin:{contents:"export {placeHouse} from './src/worlds/living-earth/world-walk';export {planRoute,readInteraction} from './src/worlds/residences/residence-walk'",resolveDir:app,loader:'ts'},bundle:true,format:'esm',write:false});
+const code=await build({stdin:{contents:"export {placeHouse} from './src/worlds/living-earth/world-walk';export {planRoute,readInteraction} from './src/worlds/residences/residence-walk';export {SPOTS} from './src/worlds/living-earth/nature/plots'",resolveDir:app,loader:'ts'},bundle:true,format:'esm',write:false});
 const walks=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].text).toString('base64'));
 const route=(id,from,to)=>{const b=building(id),g=readFileSync(join(dist,'worlds',b.folder,b.model+'.glb')),h=walks.placeHouse(b,walks.readInteraction(JSON.parse(g.toString('utf8',20,20+g.readUInt32LE(12)))));const legs=walks.planRoute(h.world,from,to);assert.ok(legs,'no route in '+id);return legs.flatMap(l=>l.points)};
 const follow=async(p,id,from,to)=>{const all=route(id,from,to);for(const[i,q]of all.entries())if(i===all.length-1||Math.hypot(q.x-(all[i-1]??from.p).x,q.z-(all[i-1]??from.p).z)>.3)await walk(p,at(id,q.x,q.z),i===all.length-1?.6:.45)};
@@ -149,6 +150,7 @@ const parts={
   const join=async p=>{await p.bringToFront();await p.getByRole('button',{name:'Play together'}).click();await p.getByRole('button',{name:'Start same-browser session'}).click()};
   await step('two tabs meet, and the online room stays closed and says so',async()=>{for(const p of[a,b]){await p.bringToFront();await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p,p===a?'Start Game':'Continue Game');await join(p)}await b.getByTestId('earth-peers').filter({hasText:'1 other traveller'}).waitFor({timeout:15000});assert.match(await b.getByRole('dialog',{name:'Play together'}).innerText(),/same-browser|this browser/i);await b.keyboard.press('Escape');assert.match(await b.getByTestId('earth-save').textContent(),/open in another tab/);assert.match(await a.getByTestId('earth-save').textContent(),/^Saved/);await b.locator('.earth-peer').first().waitFor({state:'attached',timeout:15000});await shot(b,'together')});
   await step('a shared bed tended in one tab grows in the other',async()=>{await travel(b,'Garden');await walk(b,[G.x-1,G.z+6.2],1);await walk(b,[G.x+1,G.z-7.6],.5);await until(b,()=>document.querySelector('[data-testid=earth-use]')?.dataset.kind==='shared');await press(b,'KeyE');await b.waitForTimeout(500);await shot(b,'together-garden');await a.bringToFront();await until(a,()=>window.__livingEarth.shared.some(Boolean),null,8000)});
+  await step('both tabs stand under one sky',async()=>{const[x,y]=await Promise.all([a,b].map(p=>p.evaluate(()=>window.__earthNature())));assert.ok(Math.abs(((x.hour-y.hour+36)%24)-12)<.35,`hours ${x.hour} and ${y.hour}`)});
   await c.close();
  },
  async genesis(browser,step,errors){
@@ -176,6 +178,29 @@ const parts={
    await until(p,()=>window.__earthWater.rings>0);await p.keyboard.press('Space');await frames(p,4);const s=await st(p);await p.keyboard.up('KeyW');assert.equal(s.grounded,true,'jumped out of depth');assert.ok(Math.abs(s.y-(q.level-1.24))<.12,'floats at '+(s.y-q.level).toFixed(2));await shot(p,'desktop-lake-swim')});
   await step('swim back and stand on dry ground',async()=>{await walk(p,[q.bank.x,q.bank.z],1.4,60000);await until(p,()=>window.__earthWater.wading==='dry');assert.ok((await st(p)).y>q.level)});
   await step('dusk over the lake',async()=>{await p.evaluate(()=>{window.__earthClimate={hour:18.1,rain:0}});await p.waitForTimeout(2600);await shot(p,'desktop-lake-dusk');await p.evaluate(()=>{delete window.__earthClimate})});
+  await c.close();
+ },
+ async nature(browser,step,errors){
+  const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'nature'),F=id=>world.farm.find(q=>q.id===id),farm=async()=>(await saved(p)).farm,tools=()=>p.getByTestId('earth-plot-tools');
+  /** Stands the length of an arm from a place in a plot, facing it. */
+  const reach=async(id,x,z)=>{const f=F(id);await walk(p,[f.x+x,f.z+z+3.4],1.2,60000);await walk(p,[f.x+x,f.z+z+1],.6);await offered(p,'plot')};
+  await step('travel to the contour field: plot tools, tank and the word simulation',async()=>{
+   await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);await travel(p,'Contour field');await tools().waitFor();assert.match(await p.locator('.earth-place').innerText(),/tank \d+ .*simulation/i);await p.waitForTimeout(900);await shot(p,'desktop-plots')});
+  await step('mulch, water and plant with the Use key, and it is saved',async()=>{
+   // The first free place of the restoration ground, cleared by hand and planted with sagebrush.
+   await travel(p,'Restoration ground');const before=await farm(),k=before.p.map((q,i)=>i).filter(i=>i>=32&&before.p[i][0]<0).sort((a,b)=>walks.SPOTS.restore[b-32].z-walks.SPOTS.restore[a-32].z)[0],spot=walks.SPOTS.restore[k-32];await reach('restore',spot.x,spot.z);
+   for(let i=0;i<3&&(await farm()).p[k][4]>.3;i++){await tools().getByRole('button',{name:'Pull weeds'}).click();await press(p,'KeyE');await p.waitForTimeout(200)}
+   await tools().getByRole('button',{name:'Plant',exact:true}).click();await press(p,'KeyE');await until(p,k=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).farm.p[k][0]>=0,k);
+   await tools().getByRole('button',{name:'Water',exact:true}).click();await press(p,'KeyE');await until(p,t=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).farm.tank===t,before.tank-1);await shot(p,'desktop-restore')});
+  await step('field lab: the ground read, models with their assumptions, tables',async()=>{
+   await p.getByRole('button',{name:'Field lab'}).last().click();const d=p.getByRole('dialog',{name:'Field lab'});await d.getByText('Simulation.').first().waitFor();assert.match(await d.innerText(),/No soil was sampled/);await shot(p,'desktop-lab');
+   for(const id of['plots','water','energy','land']){await d.locator(`[data-tab=${id}]`).click();if(id!=='plots')assert.ok(await d.locator('.earth-assumed li[data-basis=assumed]').count()>0,'no assumptions in '+id);const chart=d.locator('.earth-chart,.earth-trends').first();if(await chart.count())await chart.scrollIntoViewIfNeeded();await shot(p,'desktop-lab-'+id)}
+   await d.locator('[data-tab=water]').click();const t=await d.getByTestId('lab-water').innerText();await d.getByLabel('Mulch the beds').check();assert.notEqual(await d.getByTestId('lab-water').innerText(),t);await p.keyboard.press('Escape')});
+  await step('a storm comes in and wets the ground; night has owls and bats',async()=>{
+   await p.evaluate(()=>{window.__earthClimate={hour:14,rain:1,cloud:1,wind:.8}});await p.waitForTimeout(2600);await shot(p,'desktop-storm');await p.evaluate(()=>{window.__earthClimate={hour:22.5,rain:0,cloud:.1}});await p.waitForTimeout(2600);await shot(p,'desktop-night');await p.evaluate(()=>{delete window.__earthClimate})});
+  await step('at 390 px the lab and the plot tools fit the screen',async()=>{
+   await p.setViewportSize({width:390,height:844});await p.waitForTimeout(500);await shot(p,'phone-plots');const box=await tools().boundingBox();assert.ok(box.x>=0&&box.x+box.width<=391,'tools run off the screen');await p.evaluate(()=>document.querySelector('.earth-sheet')||[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Field lab'||b.getAttribute('aria-label')==='Field lab').click());
+   const d=p.getByRole('dialog',{name:'Field lab'});await d.locator('[data-tab=water]').click();assert.ok(await d.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'the lab scrolls sideways');await shot(p,'phone-lab')});
   await c.close();
  },
 };

@@ -2,6 +2,7 @@
 // geographic pack (scripts/assets/build-living-earth.mjs): metres, x east, z south, y up, from a local origin.
 // Pure data and maths: no React, no three.js.
 import type {Water} from './water';
+import type {FarmSite} from './nature/plots';
 /** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
 export const FOLDERS=['village','residences','sacred','drawn','resort'] as const;
 export type Folder=typeof FOLDERS[number];
@@ -20,7 +21,7 @@ export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:st
  buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];
  /** Drawn models with no site, shown together in the concept yard; readWorld adds them to `buildings`. */yard?:Placed[];
  /** The Lemuria World Resort (L66): concept buildings in their own level clearings; readWorld adds them too. */resort?:Placed[];
- /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];/** Plants round a model's buildings, by model, in the building's frame: kind, x, z, size (1 is the family's usual oak or shrub). */gardens?:Record<string,[kind:'oak'|'shrub'|'sage',x:number,z:number,size:number][]>;areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
+ /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];/** Plants round a model's buildings, by model, in the building's frame: kind, x, z, size (1 is the family's usual oak or shrub). */gardens?:Record<string,[kind:'oak'|'shrub'|'sage',x:number,z:number,size:number][]>;areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];/** The regenerative plots of the game (nature/plots.ts); older land files have none. */farm?:FarmSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
  /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};
@@ -33,7 +34,7 @@ export function readWorld(v:unknown):EarthWorld{
  const raw=v as EarthWorld,w=raw&&typeof raw==='object'&&Array.isArray(raw.yard)&&Array.isArray(raw.buildings)?{...raw,buildings:[...raw.buildings,...raw.yard,...(Array.isArray(raw.resort)?raw.resort:[])]}:raw;
  if(!w||typeof w!=='object'||w.schema!=='lemuria.living-earth.v1'||!w.grid||!w.tile||!w.overview||!w.grounds||
   !finite(w.grid.cols,w.grid.rows,w.grid.cell,w.grid.x0,w.grid.z0,w.grid.low,w.grid.range,w.tile.cells,w.tile.cols,w.tile.rows,w.overview.step,w.overview.cols,w.overview.rows)||
-  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||(w.waters!==undefined&&(!Array.isArray(w.waters)||w.waters.some(q=>!finite(q.level,q.bank?.x,q.bank?.z,q.bank?.yaw)||!Array.isArray(q.ring)||q.ring.length<6||q.ring.length%2!==0||!finite(...q.ring))))||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
+  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||(w.waters!==undefined&&(!Array.isArray(w.waters)||w.waters.some(q=>!finite(q.level,q.bank?.x,q.bank?.z,q.bank?.yaw)||!Array.isArray(q.ring)||q.ring.length<6||q.ring.length%2!==0||!finite(...q.ring))))||(w.farm!==undefined&&(!Array.isArray(w.farm)||w.farm.some(q=>!finite(q.x,q.z,q.r)||(q.pad!==null&&!finite(q.pad)))))||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
  return w;
 }
 /** Local coordinates of a world point in a frame turned by `yaw` (three.js rotation.y), and back. */
@@ -54,6 +55,7 @@ export function padsFor(w:EarthWorld):Pad[]{
  const all:Pad[]=[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad,blend:b.blend??6})),
   ...[w.grounds.garden,w.grounds.sanctuary].map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7})),
   ...(w.civic??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:5}]),
+  ...(w.farm??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:6}]),
   ...(w.worlds??[]).map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:8}))];
  return all.flatMap(p=>{
   // Same height and no gap, so the parts meet as one level floor.

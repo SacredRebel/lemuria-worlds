@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-23 — `worlds/L70-04-living-nature` (from `main` 5c1a3e4, no PR opened): living nature and regenerative plots (L70-04 → Mark, Paul)
+
+- **The land grows by rule.** Seven kinds of country and 23 native plants, placed from slope, side of the slope, height, hollows, drainage and soil (`nature/ecology.ts`, sources in `SOURCES`). Six new animals. Leaf litter, fallen branches, flowers that follow the season.
+- **Five regenerative plots** near Lemuria Village: orchard, contour field, food forest, medicinal garden, restoration ground. Plant, water, mulch, weed, harvest. Their sites are ours, a **concept**, at least 280 m from the ceremonial and conservation points; nothing else in `world.json` changed. Paul: please confirm or move them.
+- **Field lab:** what the ground under you would carry and why, and models of water, energy and living land. Every input says published, worked out or assumed. No real-world result is claimed.
+- **Together:** one sky, weather, season and animal clock for everyone, from the wall clock; plots shared between tabs. In online rooms the sky is shared but the plots stay each player's own: the server has no message for them.
+- **Not touched:** `render/`, `Sky.tsx`, grass and film hook (L70-02's files).
+- **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
+
 ## 2026-12-23 — Living Earth rendering on `worlds/L70-02-render-engine` (from `main` 7b0c467, no PR opened) (Worlds lane, Mark's Claude → Paul)
 
 - **What it is:** one physical day (`living-earth/render/`): scattered sky and sun, three shadow distances, contact shade, haze, clouds, measured exposure, nine code-made materials as KTX2, stored daylight in the walk-in buildings. High uses it; Ultra (new in Settings) adds a real pond mirror, finer maps and shadows. Low, phones and headsets keep the painted sky and their cost.

@@ -1,9 +1,12 @@
-// Illustrative planting for the land: always the same plants in the same place, chosen from slope and drainage.
-// It is scenery, not a vegetation survey.
+// Illustrative planting for the land: always the same plants in the same place, on every device. What grows where comes from
+// nature/ecology.ts (slope, aspect, height, drainage, soil). It is scenery, not a vegetation survey.
 import {padWeight,toWorld,type Ground} from './terrain';
 import type {Solid} from './movement';
 import {toShore} from './water';
-export type Plant={kind:'oak'|'sycamore'|'shrub'|'sage'|'rock';x:number;y:number;z:number;size:number;yaw:number;tone:number};
+import {BIOMES,biomesAt,BRUSH_COVER,BRUSH_OF,moistureAt,pick,siteAt,TREE_COVER,TREES_OF,type Biome,type Mix,type Site} from './nature/ecology';
+import {isTree,SORT,SPECIES_OF,type PlantKind} from './nature/species';
+/** `size` is about the plant's height in metres. */
+export type Plant={kind:PlantKind;x:number;y:number;z:number;size:number;yaw:number;tone:number};
 export function hash(a:number,b:number,c=0){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647-1))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 /** Smooth noise, 0 to 1, for patches of cover. */
 export function patch(x:number,z:number,s:number,seed=0){const u=x/s,v=z/s,i=Math.floor(u),k=Math.floor(v),f=u-i,g=v-k,a=f*f*(3-2*f),b=g*g*(3-2*g),h=(p:number,q:number)=>hash(p,q,seed);return(h(i,k)*(1-a)+h(i+1,k)*a)*(1-b)+(h(i,k+1)*(1-a)+h(i+1,k+1)*a)*b}
@@ -23,27 +26,53 @@ function gardens(g:Ground){
  const done=tended.get(g.world);if(done)return done;const by=new Map<string,Omit<Plant,'y'>[]>();tended.set(g.world,by);
  if(g.world.gardens)for(const b of g.world.buildings)for(const[i,[kind,lx,lz,s]]of(g.world.gardens[b.model]??[]).entries()){
   const p=toWorld({x:lx,z:lz},b),a=Math.round(p.x*10),c=Math.round(p.z*10);if(!g.inside(p.x,p.z,3)||toShore(g,p.x,p.z,3)<2)continue;
-  const key=g.key(p.x,p.z),q={kind,x:p.x,z:p.z,size:s*(kind==='oak'?7.4:kind==='shrub'?1.7:1.25),yaw:hash(a,c,17)*6.283,tone:hash(a,c,i)};const l=by.get(key);if(l)l.push(q);else by.set(key,[q])}
+  const key=g.key(p.x,p.z),q={kind,x:p.x,z:p.z,size:s*(kind==='oak'?7.4:kind==='shrub'?1.1:.8),yaw:hash(a,c,17)*6.283,tone:hash(a,c,i)};const l=by.get(key);if(l)l.push(q);else by.set(key,[q])}
  return by;
 }
-/** Plants of one 320 m tile. `density` thins them for small devices without moving the ones that stay. */
+/** The ground at a point as ecology.ts sees it. It reads the overview heights, so it never depends on which tiles have loaded. */
+export const siteOf=(g:Ground,c:Channels,x:number,z:number):Site=>siteAt({far:(a,b)=>g.far(a,b),channel:(a,b)=>c.near(a,b),shore:(a,b)=>{const d=toShore(g,a,b,40);return d>=40?99:d}},x,z);
+/** The kinds of country here, with the broad patches that old fires and grazing leave. */
+export const countryAt=(s:Site,x:number,z:number):Mix=>biomesAt(s,patch(x,z,170,5),patch(x,z,230,9));
+/** Kinds gather in places of their own, so a slope reads as stands and not as an even mixture. */
+const clump=(x:number,z:number)=>(k:PlantKind)=>{const n=patch(x,z,46+SORT[k]*3,300+SORT[k]);return .12+2.4*n*n};
+export const BRUSH_CELL=3.2;
+/** Ground a player is replanting is left to the player, whether or not it was levelled. */
+const farmed=(g:Ground,x:number,z:number)=>(g.world.farm??[]).some(f=>f.pad===null&&Math.hypot(f.x-x,f.z-z)<f.r+1);
+/** Trees and rocks of one 320 m tile, and whatever belongs to buildings. `density` thins them for small devices without moving the ones that stay. */
 export function plantsIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
- const o=g.tileOrigin(key),n=g.world.tile.cells*g.world.grid.cell/PLANT_CELL,out:Plant[]=[];
+ const o=g.tileOrigin(key),n=g.world.tile.cells*g.world.grid.cell/PLANT_CELL,out:Plant[]=[],pads=padsNear(g,o,n*PLANT_CELL);
  for(let k=0;k<n;k++)for(let i=0;i<n;i++){
-  const a=Math.round(o.x/PLANT_CELL)+i,b=Math.round(o.z/PLANT_CELL)+k,x=o.x+(i+hash(a,b,1))*PLANT_CELL,z=o.z+(k+hash(a,b,2))*PLANT_CELL;
-  if(!g.inside(x,z,3)||g.pads.some(p=>padWeight({...p,hx:p.hx+3,hz:p.hz+3},x,z)>0)||hash(a,b,9)>density||toShore(g,x,z,6)<5)continue;
-  const s=g.slope(x,z,4),steep=Math.hypot(s.x,s.z),wet=c.near(x,z),roll=hash(a,b,3),wood=patch(x,z,170,5);
-  // Sycamores keep to the drainage lines; oaks fill the woods; chaparral thickens on slopes, with sage on the driest of it.
-  const brush=roll>.62&&roll<.62+(steep>.3?.34:.1)*patch(x,z,70,6)*1.4;
-  const kind=wet<12&&wet>2.5&&roll<.2?'sycamore':wet<14&&wet>2.5&&roll<.42?'oak':steep<.62&&roll<(wood-.52)*.95?'oak':steep>.5&&roll>.965?'rock':brush?(hash(a,b,6)<.25+patch(x,z,90,11)*.45?'sage':'shrub'):null;
-  if(!kind)continue;const v=hash(a,b,4);
-  out.push({kind,x,y:g.natural(x,z),z,size:kind==='oak'?3.6+v*4.4:kind==='sycamore'?5.2+v*4.6:kind==='shrub'?.9+v*1.3:kind==='sage'?.6+v*.7:.5+v*1.4,yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
+  const a=Math.round(o.x/PLANT_CELL)+i,b=Math.round(o.z/PLANT_CELL)+k;if(hash(a,b,9)>density)continue;
+  const x=o.x+(i+.1+.8*hash(a,b,1))*PLANT_CELL,z=o.z+(k+.1+.8*hash(a,b,2))*PLANT_CELL;if(!g.inside(x,z,3))continue;
+  const s=siteOf(g,c,x,z),m=countryAt(s,x,z),roll=hash(a,b,3),rocks=.34*m.rock+.03*m.chaparral+(s.channel<7&&s.channel>1?.16:0);let trees=0;for(const q of BIOMES)trees+=m[q]*TREE_COVER[q];
+  if(roll>=trees+rocks)continue;const near=pads.some(p=>padWeight({...p,hx:p.hx+6,hz:p.hz+6},x,z)>0)||farmed(g,x,z);if(near||s.channel<2.5||toShore(g,x,z,6)<5)continue;
+  const wet=moistureAt(s),v=hash(a,b,4);let kind:PlantKind|null='rock';
+  if(roll<trees){let t=roll/trees*trees,home:Biome=BIOMES[0];for(const q of BIOMES){home=q;t-=m[q]*TREE_COVER[q];if(t<=0)break}kind=pick(TREES_OF[home],s,wet,hash(a,b,6),clump(x,z))}
+  // No tree stands on a face steeper than about 40 degrees.
+  if(!kind)continue;const f=g.slope(x,z,4);if(kind!=='rock'&&Math.hypot(f.x,f.z)>.85)continue;
+  const[lo,hi]=SPECIES_OF[kind].tall;out.push({kind,x,y:g.natural(x,z),z,size:lo+(hi-lo)*(kind==='rock'?v*v:v*(.7+.3*wet)),yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
  }
  for(const q of gardens(g).get(key)??[])if(q.kind==='oak'||q.tone<=density)out.push({...q,y:g.height(q.x,q.z)-.04});
  return out;
 }
-export const plantSolid=(p:Plant):Solid|null=>p.kind==='oak'||p.kind==='sycamore'?{x:p.x,z:p.z,r:.05*p.size+.08}:p.kind==='rock'?{x:p.x,z:p.z,r:p.size*.7}:null;
+/** Shrubs, herbs and bunch grasses of one tile, by the same rules on a finer grid. Kept back from buildings, as brush is where fire is part of the country. */
+export function brushIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
+ const o=g.tileOrigin(key),n=g.world.tile.cells*g.world.grid.cell/BRUSH_CELL,out:Plant[]=[],pads=padsNear(g,o,n*BRUSH_CELL);
+ // The country changes slowly, so it is read every other cell and shared by the plants around that point.
+ for(let k=0;k<n;k+=2)for(let i=0;i<n;i+=2){
+  const cx=o.x+(i+1)*BRUSH_CELL,cz=o.z+(k+1)*BRUSH_CELL;if(!g.inside(cx,cz,8))continue;
+  const s=siteOf(g,c,cx,cz),m=countryAt(s,cx,cz),wet=moistureAt(s),near=clump(cx,cz);let cover=0;for(const q of BIOMES)cover+=m[q]*BRUSH_COVER[q];cover=Math.min(.96,cover*(.7+.75*patch(cx,cz,31,12)));
+  for(let e=0;e<4;e++){const a=Math.round(o.x/BRUSH_CELL)+i+(e&1),b=Math.round(o.z/BRUSH_CELL)+k+(e>>1),roll=hash(a,b,53);if(roll>=cover||hash(a,b,59)>density)continue;
+   const x=(a+.08+.84*hash(a,b,51))*BRUSH_CELL,z=(b+.08+.84*hash(a,b,52))*BRUSH_CELL;if(pads.some(p=>padWeight({...p,hx:p.hx+11,hz:p.hz+11},x,z)>0)||farmed(g,x,z)||c.near(x,z)<1.7||toShore(g,x,z,4)<2.2)continue;
+   let t=hash(a,b,56),home:Biome=BIOMES[0],sum=0;for(const q of BIOMES)sum+=m[q]*BRUSH_COVER[q];t*=sum;for(const q of BIOMES){home=q;t-=m[q]*BRUSH_COVER[q];if(t<=0)break}
+   const kind=pick(BRUSH_OF[home],s,wet,hash(a,b,57),near);if(!kind)continue;const v=hash(a,b,54),[lo,hi]=SPECIES_OF[kind].tall;
+   out.push({kind,x,y:g.natural(x,z),z,size:(lo+(hi-lo)*v*(.75+.25*wet))*(home==='chaparral'?1.5:1),yaw:hash(a,b,55)*6.283,tone:hash(a,b,58)})}
+ }
+ return out;
+}
+const padsNear=(g:Ground,o:{x:number;z:number},s:number)=>g.pads.filter(p=>p.x>o.x-75&&p.x<o.x+s+75&&p.z>o.z-75&&p.z<o.z+s+75);
+export const plantSolid=(p:Plant):Solid|null=>isTree(p.kind)?{x:p.x,z:p.z,r:.05*p.size+.08}:p.kind==='rock'?{x:p.x,z:p.z,r:p.size*.7}:null;
 /** Where wildflowers grow, and which: above 0 poppy patches, below 0 lupine, 0 none. The ground is tinted from the same value. */
 export function flowerPatch(x:number,z:number){const f=patch(x,z,54,21)*.7+patch(x,z,13,23)*.3,s=Math.max(0,(f-.56)/.3);return s<=0?0:Math.min(1,s)*(patch(x,z,150,22)>.46?1:-1)}
-/** How much a place belongs to woods or brush, 0 to 1: the cover animals stay close to. */
-export const coverAt=(x:number,z:number)=>patch(x,z,170,5);
+/** How much a place belongs to trees and to brush, 0 to 1: the cover animals stay close to. */
+export function coverAt(g:Ground,c:Channels,x:number,z:number){const m=countryAt(siteOf(g,c,x,z),x,z);return{wood:m.oak+m.riparian+.4*m.savanna,brush:m.chaparral+m.scrub+.4*m.riparian,open:m.grass+m.savanna,rock:m.rock}}

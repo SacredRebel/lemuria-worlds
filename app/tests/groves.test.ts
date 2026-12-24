@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {Matrix4,PerspectiveCamera} from 'three';
 import {floraSteps} from '../src/worlds/living-earth/flora';
+import {TREE_KINDS} from '../src/worlds/living-earth/nature/species';
 import {pick,planes,stock,type Into} from '../src/worlds/living-earth/render/groves';
 import type {Plant} from '../src/worlds/living-earth/scatter';
 
@@ -28,10 +29,10 @@ describe('plants picked for one picture',()=>{
 describe('the same plants with fewer leaves',()=>{
  const rich=floraSteps(true),plain=floraSteps(false),tris=(g:{getAttribute:(n:string)=>{count:number}})=>g.getAttribute('position').count/3;
  it('each step draws at most half of the one before, for every individual',()=>{
-  for(const set of[rich,plain])for(const k of['oak','sycamore','shrub','sage'] as const)for(let l=1;l<set[k].length;l++)set[k][l].forEach((g,i)=>{expect(set[k][l].length).toBe(set[k][0].length);expect(tris(g),k+l).toBeLessThan(tris(set[k][l-1][i])*.62)});
+  for(const set of[rich,plain])for(const k of TREE_KINDS)for(let l=1;l<set.levels[k].length;l++)set.levels[k][l].forEach((g,i)=>{expect(set.levels[k][l].length).toBe(set.levels[k][0].length);expect(tris(g),k+l).toBeLessThan(tris(set.levels[k][l-1][i])*.62)});
  });
  it('keeps the outline: height and width stay within a tenth',()=>{
-  for(const k of['oak','sycamore'] as const)rich[k][2].forEach((g,i)=>{const a=rich[k][1][i];a.computeBoundingBox();g.computeBoundingBox();for(const d of['x','y','z'] as const){const w=a.boundingBox!.max[d]-a.boundingBox!.min[d];expect(Math.abs(g.boundingBox!.max[d]-g.boundingBox!.min[d]-w)/w,k+d).toBeLessThan(.12)}});
+  for(const k of TREE_KINDS)rich.levels[k][2].forEach((g,i)=>{const a=rich.levels[k][1][i];a.computeBoundingBox();g.computeBoundingBox();for(const d of['x','y','z'] as const){const w=a.boundingBox!.max[d]-a.boundingBox!.min[d];expect(Math.abs(g.boundingBox!.max[d]-g.boundingBox!.min[d]-w)/w,k+d).toBeLessThan(.12)}});
  });
- it('shadow stand-ins are light',()=>{for(const k of['oak','sycamore'] as const)for(const g of rich.shade[k])expect(tris(g)).toBeLessThan(700);expect(rich.blob.getAttribute('position').count/3).toBeLessThanOrEqual(20)});
+ it('shadow stand-ins are light',()=>{for(const k of TREE_KINDS)for(const g of rich.shade[k])expect(tris(g)).toBeLessThan(700);expect(rich.blob.getAttribute('position').count/3).toBeLessThanOrEqual(20)});
 });

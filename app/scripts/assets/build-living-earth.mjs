@@ -7,6 +7,7 @@ import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:f
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {civicSites} from './living-earth-civic.mjs';
+import {farmSites} from './living-earth-farm.mjs';
 import {boxesMeet, carveWater, coreRect, cutTile, decodeGrey16, levelSpot, openBank, padFit, readExtras} from './living-earth-pack.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
@@ -180,6 +181,11 @@ export async function buildLivingEarth({cache, out}) {
   if (shaped.carved < 400 || shaped.carved > 700) throw Error('The pond outline no longer matches the elevation data: ' + shaped.carved);
   const bank = openBank({ring: outline, height, level: surface, clear: (x, z) => footprints.every((f) => Math.hypot(f.x - x, f.z - z) > f.r + 4)});
   const waters = [{id: 'pond', name: 'The Lake', level: Math.round((surface - BRIM) * 100) / 100, ring: outline.flat(), bank, acres: pond.properties.acres, note: 'Shoreline and level are recorded (wetland inventory, 2018 lidar). Depth, plants and fish are illustrative.'}];
+  // The regenerative plots come after everything else, so nothing that stood before them moves.
+  const point = (letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {x: r1(X(v.x)), z: r1(Z(v.y))}; };
+  const farm = farmSites({height, channels, near: point('H'), keep: [point('G'), point('R')],
+    footprints: [...footprints, ...[...placed, ...yard, ...resort].map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))],
+    taken: [...shown, ...civic, ...'ABCDEFHIJKLMNOPQ'.split('').map((l) => ({...point(l), r: 5})), {x: bank.x, z: bank.z, r: 20}, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
   const world = {
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}},
@@ -193,7 +199,7 @@ export async function buildLivingEarth({cache, out}) {
     yard, worlds, resort,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
-    channels: channels.map((c) => c.flat()), waters, civic,
+    channels: channels.map((c) => c.flat()), waters, civic, farm,
     grounds: {garden, sanctuary},
     spawn: {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))},
   };

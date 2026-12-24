@@ -3,6 +3,7 @@
 // ones with fewer, larger ones. Pure numbers: no React, no scene.
 import {BufferAttribute,BufferGeometry,Color,Euler,Matrix4,Quaternion,Vector3} from 'three';
 import type {Plant} from '../scatter';
+import {isTree,topOf} from '../nature/species';
 
 /** One shape's plants, ready to copy: a matrix and a colour each, the ball round it, and the tile it stands on. */
 export type Stock={n:number;at:Float32Array;tone:Float32Array;ball:Float32Array;tile:Uint16Array};
@@ -10,10 +11,10 @@ const m=new Matrix4(),q=new Quaternion(),e=new Euler(),v=new Vector3(),s=new Vec
 export function stock(tiles:readonly{plants:readonly Plant[]}[],want:(p:Plant)=>boolean):Stock{
  const own:[Plant,number][]=[];tiles.forEach((t,i)=>{for(const p of t.plants)if(want(p))own.push([p,i])});
  const out:Stock={n:own.length,at:new Float32Array(own.length*16),tone:new Float32Array(own.length*3),ball:new Float32Array(own.length*4),tile:new Uint16Array(own.length)};
- own.forEach(([p,tile],i)=>{const tree=p.kind==='oak'||p.kind==='sycamore',tall=.86+p.tone*.3,t=.8+p.tone*.38;
+ own.forEach(([p,tile],i)=>{const tree=isTree(p.kind),high=topOf(p.kind),tall=.86+p.tone*.3,t=.8+p.tone*.38;
   q.setFromEuler(e.set(0,p.yaw,0));m.compose(v.set(p.x,p.y-(tree?.1:.06),p.z),q,s.set(p.size,p.size*tall,p.size)).toArray(out.at,i*16);c.setRGB(t*(.94+p.tone*.14),t,t*.95).toArray(out.tone,i*3);
   // A tree is about as wide as tall and stands on the ground; a bush reaches less far.
-  out.ball.set([p.x,p.y+p.size*(tree?.6:.3),p.z,p.size*(tree?1.05:.95)],i*4);out.tile[i]=tile});
+  out.ball.set([p.x,p.y+p.size*(tree?.6*high:.3),p.z,p.size*(tree?1.05*high:.95)],i*4);out.tile[i]=tile});
  return out;
 }
 /** Six planes of a view, [x,y,z,w] each, pointing inward, from projection times view. */
