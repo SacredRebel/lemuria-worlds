@@ -42,6 +42,14 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Not checked:** a real phone, a real headset, two real people in one online world, frame rate on real hardware.
 - Run `npm run check:people`; `node scripts/people-check.mjs --film` records the course.
 
+## 2026-12-24 — `worlds/L70-06-story`: The Listening Land, a story on the Living Earth (Mark's Claude)
+
+- **What:** a prologue, 12 story quests and 29 more, eight neighbours, places to mend, lessons, a pavilion to design, a new map, journal, pack and destination guide, and checkpoints. Details and a page for human testers: `docs/design/LIVING-EARTH.md`.
+- **Changed for everyone:** Punch, Kick and Block are gone from the controls (the game is nonviolent). A new game opens on the prologue, so any check that presses Start Game must press "Skip the prologue". The checks here do.
+- **Fixed on the way:** walking straight at a porch post (for example beside the Library Rotunda's door) could leave a player stuck inside it. It was so on `main` too.
+- **For the account owner:** a pack, keepsakes and garden need more room than the 64 rows of the account save. Until there is room they stay on the device.
+- **Not checked:** a person playing it, a real phone, headset or gamepad, sound by ear.
+
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 
 - **"Cannot read properties of undefined (reading 'x')" is a fault in the check, not in the game.** A new Detail setting restarts the scene, and for a moment `window.__livingEarth` does not exist. The check read its position in that moment. Reproduced on the live site: six Detail changes, one such gap, no page error, the player never moved. The check now waits for the scene.

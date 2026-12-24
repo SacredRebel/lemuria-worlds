@@ -7,7 +7,7 @@ import type {Solid} from './movement';
 
 type V=readonly[number,number,number];
 const WOOD='#a5794d',DARK='#4b3a2c',STONE='#a59c88',PALE='#d8cdb4',EARTH='#b98457',EARTH2='#a8734a',CLAY='#c4704a',LEAF='#6f9a4c',LEAF2='#54803f',SOIL='#5d4630',GLASS='#27435c',STEEL='#8fa3a5',WATER='#3f7f86',STRAW='#cbb27a';
-class Shape{
+export class Shape{
  private at:number[]=[];private nor:number[]=[];private col:number[]=[];
  private add(g:BufferGeometry,colour:string,p:V,r:V=[0,0,0],s:V=[1,1,1]){
   const m=new Matrix4().compose(new Vector3(...p),new Quaternion().setFromEuler(new Euler(...r)),new Vector3(...s)),q=g.index?g.toNonIndexed():g;q.applyMatrix4(m);q.computeVertexNormals();

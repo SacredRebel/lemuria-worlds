@@ -6,7 +6,7 @@ export const ACTIONS=[
  {id:'sprint',label:'Sprint',key:'ShiftLeft'},{id:'jump',label:'Jump',key:'Space'},{id:'crouch',label:'Crouch',key:'KeyC'},{id:'walk',label:'Walk slowly',key:'KeyZ'},
  {id:'use',label:'Use',key:'KeyE'},{id:'tool',label:'Next tool',key:'KeyQ'},{id:'seed',label:'Next seed or piece',key:'KeyR'},{id:'turn',label:'Turn piece',key:'KeyT'},
  {id:'view',label:'Change view',key:'KeyV'},{id:'note',label:'Field note',key:'KeyN'},{id:'wave',label:'Wave',key:'KeyH'},
- {id:'punch',label:'Punch',key:'KeyF'},{id:'kick',label:'Kick',key:'KeyG'},{id:'block',label:'Block',key:'KeyX'},{id:'emote',label:'Dances',key:'KeyB'},
+ {id:'emote',label:'Dances',key:'KeyB'},
  {id:'journal',label:'Journal',key:'KeyJ'},{id:'map',label:'Map',key:'KeyM'},{id:'pack',label:'Pack',key:'KeyI'},{id:'guide',label:'Guide',key:'KeyY'},
 ] as const;
 export type Action=typeof ACTIONS[number]['id'];

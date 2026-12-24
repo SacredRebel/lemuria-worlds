@@ -5,7 +5,8 @@ import {boxesMeet} from '../scripts/assets/living-earth-pack.mjs';
 import {held,REACH} from '../src/worlds/living-earth/Buildings';
 import {standing,type Land,type Move} from '../src/worlds/living-earth/movement';
 import {FOLDERS,Ground,modelUrl,PAD_REACH,readWorld,toLocal,toWorld,type EarthWorld} from '../src/worlds/living-earth/terrain';
-import {outdoors,placeHouse,placeWalker,roomOf,shut,stepWalker,type House,type Walker} from '../src/worlds/living-earth/world-walk';
+import {enter,outdoors,placeHouse,placeWalker,roomOf,shut,stepWalker,type House,type Walker} from '../src/worlds/living-earth/world-walk';
+import {canWalk} from '../src/worlds/sanctuary/sanctuary';
 import {inRect,planRoute,readInteraction} from '../src/worlds/residences/residence-walk';
 
 const exported=join(process.cwd(),'../assets/export'),dir=join(exported,'worlds/living-earth'),file=join(dir,'world.json'),made=existsSync(file);
@@ -56,6 +57,11 @@ describe.runIf(made)('places on the open land',()=>{
   for(const b of w.resort??[]){expect(b.district).toBe('Resort clearings');for(const o of [...w.buildings,...(w.yard??[]),...(w.resort??[])])if(o!==b)expect(Math.hypot(o.x-b.x,o.z-b.z),b.id+' '+o.id).toBeGreaterThan((Math.max(b.w,b.d)+Math.max(o.w,o.d))/2)}
  });
  it('has a full and a light model for every place',()=>{for(const b of w.buildings)for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far))),modelUrl(b,far)).toBe(true)});
+ it('never hands a walker over inside a post or a wall, wherever they step onto a building',()=>{
+  let met=0;for(const h of houses){const c=h.core,edge:[number,number][]=[];for(let x=c.x0;x<=c.x1;x+=.25)edge.push([x,c.z0+.05],[x,c.z1-.05]);for(let z=c.z0;z<=c.z1;z+=.25)edge.push([c.x0+.05,z],[c.x1-.05,z]);
+   for(const[x,z]of edge){const p=toWorld({x,z},h.at),i=enter(standing(p.x,h.at.pad,p.z,0),h).inside!.walk.loco.position;if(!canWalk(h.world.floors[0],{x,z}))met++;expect(canWalk(h.world.floors[0],i),h.at.id+' at '+x.toFixed(1)+', '+z.toFixed(1)).toBe(true)}}
+  expect(met).toBeGreaterThan(0);// the Library Rotunda's porch posts, among others
+ });
  it('gives every building its own ground',()=>{
   for(const[i,a]of houses.entries())for(const b of houses.slice(i+1))expect(boxesMeet({...a.at,core:a.core},{...b.at,core:b.core}),a.at.id+' '+b.at.id).toBe(false);
   for(const h of houses.slice(10)){expect(h.core.x1).toBeLessThanOrEqual(h.at.w/2+.11);expect(-h.core.x0).toBeLessThanOrEqual(h.at.w/2+.11);expect(h.core.z1).toBeLessThanOrEqual(h.at.d/2+.11);expect(-h.core.z0).toBeLessThanOrEqual(h.at.d/2+.11)}
