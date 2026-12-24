@@ -17,6 +17,8 @@ export class Voice{
  private buf=new Float32Array(512);private lastLoud=new Map<string,number>();private heard=0;private timer:number|null=null;private me='';private want=new Set<string>();private sick=new Map<string,{tries:number;at:number}>();private mixes=new Map<string,Mix>();private request=0;
  constructor(private o:{send:(to:string,type:SignalType,data:Record<string,unknown>)=>Promise<unknown>;changed:()=>void;pose:(from:string,raw:unknown)=>void;ice:()=>Ice;lost:(why:string)=>void}){}
  get hasMic(){return Boolean(this.track&&this.track.readyState==='live')}
+ /** The sound of one traveller, for moving their lips; null when they are not heard. */
+ meterOf(id:string):AnalyserNode|null{return this.speaking.has(id)?this.links.get(id)?.meter??null:null}
  get settingUp(){return[...this.links.values()].some(l=>l.state==='connecting')}
  private audio(){if(!this.ctx){this.ctx=new AudioContext({latencyHint:'interactive'});this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);if(this.outputId)void this.output(this.outputId)}void this.ctx.resume().catch(()=>{});return this.ctx}
  /** Call from a button press. Without `listen`, asks for the microphone. */

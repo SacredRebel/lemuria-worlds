@@ -184,6 +184,272 @@
         "sha256": "d002943e1825bfd192746b069d5aca422b44c97bd2d3c5ab36634394e6a9b2ae"
       }
     },
+    "listen": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_listen_neutral_01.max.fbx",
+        "size": 5445056,
+        "sha256": "8aa72ed1767b7dc79f7d63ef32454a71c31f70c219e6822d67013a74c24d6253"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_listen_neutral_01.max.fbx",
+        "size": 3817248,
+        "sha256": "a0c3b4f18f5052a681e8997dff14ea9d97c89f5513632d2a1170a57c14eb6ca0"
+      }
+    },
+    "nod": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_listen_accept_01.max.fbx",
+        "size": 1655280,
+        "sha256": "a48a54c173b43c683a5c8156205fd4fc5fcabb4e69866041a6eb01d642a14d76"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_listen_accept_01.max.fbx",
+        "size": 1210672,
+        "sha256": "bb2ef75ad19ea6ca84d6982be5e74447fa93843fd5a5d1866ea2e86807fe50d0"
+      }
+    },
+    "laugh": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_laugh_low.max.fbx",
+        "size": 2402608,
+        "sha256": "6aa3fe89175327d6b181e7712a3a590274dbac9f7a5a799f8e62409374514c09"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_laugh_low.max.fbx",
+        "size": 2499584,
+        "sha256": "1eee4faad79a77b111e539449b72328cd551fde103cf82b0c73835ca4d09413b"
+      }
+    },
+    "shrug": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_shrug_01.max.fbx",
+        "size": 1157296,
+        "sha256": "75a4dc6f63a82473c48bf4b7378ddbf7ca431b20849443e8a240b1a460f59f26"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_shrug_01.max.fbx",
+        "size": 1157488,
+        "sha256": "69fdcb0042fc15c6d0b94f9dd2114bd47509da7dbbbe92cca23117368ee1b420"
+      }
+    },
+    "think": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_thoughtful_01.max.fbx",
+        "size": 2716624,
+        "sha256": "70916c9e70b2ce15a8662e828134ce45b01ddbb72b3bbff2958d1d7f565070c1"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_thoughtful_01.max.fbx",
+        "size": 2136016,
+        "sha256": "089e041b5fbe673c86d2bb9ce5cd2f93bace720f1d31523eaa8a049eeb79b57d"
+      }
+    },
+    "talkWarm": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_talk_relaxed_01.max.fbx",
+        "size": 5511856,
+        "sha256": "560c369eeec15c56534cdd8a87bdebd76f365a783c43b473e879a1707721be07"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_talk_relaxed_01.max.fbx",
+        "size": 4802192,
+        "sha256": "a22d59d1d0cc34a16df70a994ef829d3206034f6416bc9bd3de387fb3f204c61"
+      }
+    },
+    "talkLively": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_gestic_talk_excited_01.max.fbx",
+        "size": 4669728,
+        "sha256": "ce7638f6a36e6f49d81f7eeedae3b820eafa35025f6429cc92803155c76926d8"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_gestic_talk_excited_01.max.fbx",
+        "size": 5043104,
+        "sha256": "c80b5e40a00f121bd5dc4b18cf0e16dc558bcd985621b89ce89cd7464f815384"
+      }
+    },
+    "clap": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_claphands_01.max.fbx",
+        "size": 2133184,
+        "sha256": "b1db818b9381e959e367d5ce23babf26c27b3f2cdc5540f0cd0b6bda1d8694bc"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_claphands_01.max.fbx",
+        "size": 3088480,
+        "sha256": "125b108aa10a1207d4beb9a0041a0b20fcb29d96f7c2fb9fc5e343e51aae863a"
+      }
+    },
+    "cheer": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_cheer_01.max.fbx",
+        "size": 4390576,
+        "sha256": "f71a32d4c4629817488855bbca36ce3c4112e8605cd90dcf84ba1726687f8d10"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_cheer_01.max.fbx",
+        "size": 3015536,
+        "sha256": "c6348d384bf83f66d6b77a45229847eea94cdcf5cdc06659d5f6d964f028b54d"
+      }
+    },
+    "lookAround": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_idle_look_around_01.max.fbx",
+        "size": 1651456,
+        "sha256": "018b19ad26695c5ebbd4131e0506da69dc76f4001a8100a9e38fcdb9a202b7a4"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_idle_look_around_01.max.fbx",
+        "size": 1617760,
+        "sha256": "61a70b35f08d5308c01fd1bce75ecbdb2cd320193ee900bbef26ad0e9d52261e"
+      }
+    },
+    "drink": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_drink_drinking.max.fbx",
+        "size": 5859792,
+        "sha256": "577292a3d7bde584d42bda4dfa98a612a371fa401af73f1634123c6d9fa88799"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_drink_drinking.max.fbx",
+        "size": 2484912,
+        "sha256": "be7d05ff027c98af869e72575d7581bab0debbff164be5b74e044306c60f8d50"
+      }
+    },
+    "work": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_work_mid.max.fbx",
+        "size": 2477312,
+        "sha256": "ee757d60b1b63b09d5cea245ba23d8435d2f03a173ca08b270142ec3d57e2e2a"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_work_mid.max.fbx",
+        "size": 4022992,
+        "sha256": "e02e74ccd45d0eb49e12eb378ec8c07b996ff9bb83e0482ece42340261946702"
+      }
+    },
+    "stroll": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xy/m_walk_stroll_01.max.fbx",
+        "size": 1093264,
+        "sha256": "57356aae720f92b04996fbacc28d17039a0d7ecc7846e6560ddf6a35c271afa0",
+        "pace": 0.693214
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xy/f_walk_stroll_01.max.fbx",
+        "size": 1048576,
+        "sha256": "799d6e7673faefab8f0a40ed095882852556d8964fecd099740207d0450c993b",
+        "pace": 0.926193
+      }
+    },
+    "walkStop": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xy/m_walk_stop.max.fbx",
+        "size": 1209760,
+        "sha256": "808f112c37c0db60fd1855fb2785749557ecdb9107e8028cd3f28b11aa9c62b1"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xy/f_walk_stop.max.fbx",
+        "size": 1147184,
+        "sha256": "e2f7d8dd7b08f53e33befb5515095af54f87effc6491b0774e401c99f497256b"
+      }
+    },
+    "runStop": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xy/m_run_stop.max.fbx",
+        "size": 1012752,
+        "sha256": "1eb03637281bd5c363ef2262321ca3322fc55387f33c09213528a67b6058202c"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xy/f_run_stop.max.fbx",
+        "size": 1120448,
+        "sha256": "4bae1a4d381d5479f517679fdccf125520abd57dc32ce2d422f6421c67d73427"
+      }
+    },
+    "turnLeft": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xyz/m_turn_left_90.max.fbx",
+        "size": 1299184,
+        "sha256": "da138838ea930b29c9996c6633e588b5352fe1f4d74f5cfa5c7acb22798dc97f",
+        "turned": 90
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xyz/f_turn_left_90.max.fbx",
+        "size": 1299280,
+        "sha256": "240d68bd4ef3ab65a7307256fb733b16bd66b8e2c0e6a437d412cd157e1096c9",
+        "turned": 90
+      }
+    },
+    "turnRight": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xyz/m_turn_right_90.max.fbx",
+        "size": 1254448,
+        "sha256": "721ac18eb4cc5278b479734e185423fe05a4bf6b2ae95514e02d049b4ce70b3a",
+        "turned": -90
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xyz/f_turn_right_90.max.fbx",
+        "size": 1299280,
+        "sha256": "63bdb1b5e3bf2206b37ff22aada0bde668ae06c48820d7bd9b1f68001227e860",
+        "turned": -90
+      }
+    },
+    "sitDown": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xyz/m_sit_down_chair_01.max.fbx",
+        "size": 1451824,
+        "sha256": "2dbfccc5febc8d37ff9d1593f75253cbd8d5393c6a448695184755535491e4cf"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xyz/f_sit_down_chair_01.max.fbx",
+        "size": 1725744,
+        "sha256": "6ef5c1d78ed9050e722795cb2edca96e9551647a47729cab1d84a4c8383a3ed5"
+      }
+    },
+    "standUp": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_xyz/m_sit_stand_up_chair_01.max.fbx",
+        "size": 1343856,
+        "sha256": "69439ca9df8e330af75e82bd1b4e64e5e6858d3de0761515e67bad649a9989ac"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_xyz/f_sit_stand_up_chair_01.max.fbx",
+        "size": 1568528,
+        "sha256": "c9e35246ca52ddf85c6a6d9d1da2f064eb0d7089393d3d92667eff6c1da23a20"
+      }
+    },
+    "sitLook": {
+      "rig": "rocketbox",
+      "masculine": {
+        "path": "Animations/all_animations_max_motextr_static/m_sit_chair_idle_look_around.max.fbx",
+        "size": 1997872,
+        "sha256": "08fbd2b1a75fa6c697e652905749187bc0cd5647d20bc6184d618032972cf3c2"
+      },
+      "feminine": {
+        "path": "Animations/all_animations_max_motextr_static/f_sit_chair_idle_look_around.max.fbx",
+        "size": 2166576,
+        "sha256": "8a6129aece3d382cecb4db5c3ef62a9e2826ef776a7cbec84eb5e28771d699f9"
+      }
+    },
     "punch": {
       "rig": "quaternius",
       "masculine": {

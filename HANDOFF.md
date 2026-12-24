@@ -32,6 +32,16 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Open:** the `garden` part of `living-earth-check.mjs` did not pass here, on this branch or on `main` 7b0c467; the other parts did. A tiled 8K still can show a seam in near grass (seen in `architecture`), so look at each one.
 - **Undo:** revert the branch's commits. A saved "Ultra" setting then reads as the default.
 
+## 2026-12-24 — `worlds/L70-05-human-characters`: ten people, how they move, villagers with a day of their own (Mark's Claude)
+
+- **People.** Ten Microsoft Rocketbox bodies (MIT) join Aarav, Ananya and the linen pair; nobody's saved body changes. Skin, hair, top and trousers can be recoloured, height and build set. `/avatar` has the wardrobe and a movement course. A hairstyle belongs to its person: hair cannot be swapped between heads, and eye colour is fixed.
+- **Movement.** 43 captured moves. `body-layer.ts` runs after the clip on every body: feet on slopes and stairs, gaze, blinking, a hand on a rail, lip sync from written lines or a live voice. `character-controller.ts` is the course only; the land keeps its physics walker.
+- **Motion matching was looked at and not used.** The free library has one clip per pace, no captured strafe or backwards walk and few starts and stops, so there is little to match against, and a phone would search it every few frames. A speed blend with phase lock, turn clips and the layer above is used instead. The body turns to face its path, so it never strafes. Worth another look only with a licensed locomotion set.
+- **Villagers** (`kit/Life.tsx`, `kit/routines.ts`) have trades and hours, sit, chat with each other and answer the player with written lines, labelled as such. Indoors after 21:30.
+- **For Playground (platform lane), no hurry:** `lemuria_live_v1` accepts five looks and not these ten. Until its list grows, travellers connected by voice see each other's exact person, colours and gestures (browser to browser, checked on arrival); everyone else sees the feminine or masculine body.
+- **Not checked:** a real phone, a real headset, two real people in one online world, frame rate on real hardware.
+- Run `npm run check:people`; `node scripts/people-check.mjs --film` records the course.
+
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 
 - **"Cannot read properties of undefined (reading 'x')" is a fault in the check, not in the game.** A new Detail setting restarts the scene, and for a moment `window.__livingEarth` does not exist. The check read its position in that moment. Reproduced on the live site: six Detail changes, one such gap, no page error, the player never moved. The check now waits for the scene.

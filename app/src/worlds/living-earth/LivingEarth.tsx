@@ -34,6 +34,7 @@ import {addMarks,dropMarks,marksOf} from './account';
 import {advice,balanced,catchUp,choose,shareIn,workOn,WORKS,type ChoiceId,type Choices,type WorkId} from './civic';
 import {CivicThings} from './CivicThings';
 import {commonsSolids,workSolids} from './civic-models';
+import {people} from '../../avatar-pack/people';
 import {hourOf,SUN_SECONDS} from './climate';
 import {Community} from './Community';
 import {browserTransport,farmOn,PARTS,Session,type Peer,type SharedBed,type SharedPatch} from './coop';
@@ -69,7 +70,7 @@ class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed
  componentDidCatch(e:unknown){console.warn('The kit walker could not start; the classic walker carries on.',e)}
  render(){return this.state.failed?this.props.fallback:this.props.children}
 }
-const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Playful'},{move:'dance4',label:'Bold'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'}];
+const DANCES:readonly{move:KitMove;label:string}[]=[{move:'dance1',label:'Sway'},{move:'dance2',label:'Groove'},{move:'dance3',label:'Playful'},{move:'dance4',label:'Bold'},{move:'sit',label:'Sit'},{move:'talk',label:'Talk'},{move:'nod',label:'Nod'},{move:'laugh',label:'Laugh'},{move:'shrug',label:'Shrug'},{move:'clap',label:'Clap'},{move:'cheer',label:'Cheer'}];
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
 import {exportEarth,freshComfort,freshEarth,importEarth,opened as openedPiece,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,siteOf,type Plant} from './scatter';
@@ -258,7 +259,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  },[change,channels,did,ground,say]);
  const [dances,setDances]=useState(false);
  /** Plays a one-off move on the body (the kit walker reads it; the classic walker ignores it). */
- const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1}},[]);
+ const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1};live?.showGesture(m)},[live]);
  const act=useCallback((a:Action)=>{
   if(a==='journal'||a==='map'||a==='pack'||a==='guide'){setSheet(s=>s===a?null:a);return}
   if(a==='jump'){sim.current.jump=true;return}
@@ -482,7 +483,7 @@ function Scene(p:SceneProps){
   {p.meet&&<Meet at={p.meet} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
   <Look sim={p.sim} ground={p.ground} profile={p.profile} sun={sun}/>
-  {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
+  {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life hour={()=>climate().hour} ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
  </>;
 }
 
@@ -504,7 +505,7 @@ function Panel({title,close,children}:{title:string;close:()=>void;children:Reac
 
 function StartCard({kept,earth,opened,scope,signedIn,brought,onBegin}:{brought:boolean;kept:string|null;earth:Earth;opened:{earth:Earth|null;recovered:boolean;newer:boolean;damaged:boolean};scope:string;signedIn:boolean;onBegin:(fresh:boolean)=>void}){
  const {model,loading,error,loadLook,importStock}=useHumanAvatar(),{card}=useChosenCharacter(),[sure,setSure]=useState(false),returning=Boolean(opened.earth)||brought,/* Starting now would replace a place the account may hold, so it is never the plain start button. */{waiting,blind}=useStartGuard(returning),m=current(earth.progress,earth.followed),s=nextStep(earth.progress,m);
- const bodies=[{id:'aarav',label:'Aarav',pick:()=>{noteBody('aarav');return importStock('aarav')},on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>{noteBody('ananya');return importStock('ananya')},on:model?.stockId==='ananya'},...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
+ const bodies=[{id:'aarav',label:'Aarav',pick:()=>{noteBody('aarav');return importStock('aarav')},on:model?.stockId==='aarav'},{id:'ananya',label:'Ananya',pick:()=>{noteBody('ananya');return importStock('ananya')},on:model?.stockId==='ananya'},...people.map(q=>({id:q.id,label:q.label,pick:()=>{noteBody(q.id);return importStock(q.id)},on:model?.stockId===q.id})),...lemurianLooks.map(l=>({id:l.id,label:'Linen '+l.id,pick:()=>loadLook(l.id),on:model?.lookId===l.id}))];
  return<section className="earth-start" aria-labelledby="earth-title" data-scope={scope==='guest'?'guest':'account'}>
   <h2 id="earth-title">Living Earth</h2><p>Walk the whole land of the Black Mountain proposal, enter its village, grow a garden and shape a sanctuary of your own.</p>
   <p className="earth-note">{STATUS}. The ground follows public elevation data; buildings, plants and places are concepts.</p>
