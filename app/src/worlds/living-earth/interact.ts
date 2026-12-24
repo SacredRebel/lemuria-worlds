@@ -9,6 +9,7 @@ import type {TaleTarget} from './tale/reach';
 import type {Channels} from './scatter';
 import {ACT_NAMES,crop,patchAt,patchLine,PLOT_NAMES,spotOf,suggestAct,workPatch,type Act,type Patch} from './nature/plots';
 export type Target=TaleTarget
+ |{kind:'animal';act:'ride'|'greet'|'off';label:string;detail:string}
  |{kind:'plot';k:number;act:Act|null;ok:boolean;label:string;detail:string}
  |{kind:'bed';bed:number;tool:Tool;label:string;detail:string}|{kind:'station';id:StationId;label:string;detail:string}
  |{kind:'place';item:Item;ok:boolean;label:string;detail:string}|{kind:'remove';index:number;label:string;detail:string}

@@ -20,6 +20,10 @@ export const SOUNDS = {
   'thud.ogg': [KENNEY + 'Starter-Kit-3D-Platformer/3fa8a04b1c01ab23db43123d4ce814a34c3fc7f0/sounds/fall.ogg', 'e5d4c5b36e738eeb55ee9c8deffd526af313623e50580a096302021c4e138268'],
 };
 
+/** The horse to ride: Mark's, made for the Black Mountain map (public repository), taken as it is. */
+const TWIN = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/03316c471b7595407bac49a91c17db4dbedf6f8f/twin/assets/';
+const RIDDEN = {'horse-ridden.glb': [TWIN + 'horse.glb', 'ceb476024356280d496f74dfc876197c0e6aede573615b9c66ba9db3ef94dd52'], 'HORSE-LICENSE.txt': [TWIN + 'HORSE-LICENSE.txt', '42549491dbdb19ac92ae69c4dd4396706dbc86eab03dddd36e13d6e78e868b1e']};
+
 async function pinned(cache, name, url, want) {
   const file = join(cache, name);
   if (existsSync(file) && sha(readFileSync(file)) === want) return readFileSync(file);
@@ -38,6 +42,7 @@ export async function buildLifeKit({cache, out}) {
   for (const f of readdirSync(life)) if (f.endsWith('.glb')) rmSync(join(life, f)); // generated files only
   Object.assign(report, await buildAnimals({cache, dir: life}));
   for (const [name, [url, want]] of Object.entries(SOUNDS)) writeFileSync(join(sound, name), await pinned(dir, 'sound-' + name, url, want));
+  for (const [name, [url, want]] of Object.entries(RIDDEN)) writeFileSync(join(life, name), await pinned(dir, name, url, want));
   writeFileSync(join(life, 'LICENSE.txt'), 'Animals: Microsoft Rocketbox, Copyright (c) 2020 Microsoft, MIT (text in ../avatars/ROCKETBOX-LICENSE.txt); movement by Lemuria.\nSounds (../sound): Kenney starter kits, CC0 1.0 (https://kenney.nl).\n');
   return report;
 }

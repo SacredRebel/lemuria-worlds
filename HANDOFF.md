@@ -6,6 +6,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 
 - **Living Earth, stopping.** Measured on the body itself, every frame, at 60 fps: after a jog it slid .50 m, after a sprint .95 m; now .20 and .34. Your code, three numbers: `movement.ts` BRAKE 36 → 60, `KitPlay.tsx` drag from `stopDrag`, and the body halts when a menu opens or closes. A key held while a text field takes the focus no longer walks on (it went 3 m).
 - **Two old faults found on the way:** a slow frame could swallow a jump, and an animal noticed wiped out the answer to what the player had just done.
+- **Living Earth, animals.** E greets the dog, cow, goat and donkey (it turns to the player, looks, then grazes) and rides the horse: walk 1.6, trot 4.4, gallop 9.5 m/s, E gets off beside it. The horse is yours from the Black Mountain map (`horse-ridden.glb`, commit 03316c4, taken by `build-life-kit.mjs` with its hash and licence); the old one stays as the fallback and lends its grazing. New files: `kit/ride.ts` (rules, tested), `kit/horse.ts`, `avatar-pack/saddle.ts` (the seat, for any kit body). Animals now lie along a slope and keep out of the beds and the plot. Touched in yours: `Life.tsx`, `KitPlay.tsx`, `HumanModel.tsx`. In a shared room others see the rider move, but not the horse under them: the live messages have no field for it.
+- **"Your eyes" looked backwards.** The first-person view in Living Earth was turned by 180 degrees with up and down swapped, so W walked backwards. `KitPlay.tsx`, one line; `npm run check:ride` holds it.
 - `npm run check:stop` measures all of it. Key table for every world: `docs/W2-CONTROLS-TABLE.md`.
 
 ## 2026-12-24 — `worlds/L70-07-live`: playing together, L70-07 (Mark's Claude)
