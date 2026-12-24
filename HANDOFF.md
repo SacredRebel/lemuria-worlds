@@ -8,7 +8,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Five regenerative plots** near Lemuria Village: orchard, contour field, food forest, medicinal garden, restoration ground. Plant, water, mulch, weed, harvest. Their sites are ours, a **concept**, at least 280 m from the ceremonial and conservation points; nothing else in `world.json` changed. Paul: please confirm or move them.
 - **Field lab:** what the ground under you would carry and why, and models of water, energy and living land. Every input says published, worked out or assumed. No real-world result is claimed.
 - **Together:** one sky, weather, season and animal clock for everyone, from the wall clock; plots shared between tabs. In online rooms the sky is shared but the plots stay each player's own: the server has no message for them.
-- **Not touched:** `render/`, `Sky.tsx`, grass and film hook (L70-02's files).
+- **Merging with `worlds/L70-02-render-engine`:** a trial merge on 24 December conflicts in `Land.tsx`, `LivingEarth.tsx`, `flora.ts` and `save.ts` (and this file). Merge one, then the second branch must be joined by hand and its pictures and checks run again. `render/`, `Sky.tsx` and the film hook are not changed here; the grass changed in one rule (it grows between the farm beds).
 - **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
 
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
