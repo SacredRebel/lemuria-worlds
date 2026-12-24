@@ -31,22 +31,37 @@ class Boundary extends Component<{children: ReactNode; fallback: ReactNode}, {fa
 }
 
 
+/** The hidden walk mesh of a house that has one, as plain corners in the house's own frame. */
+function corners(scene: Group, name: string): Float32Array | null {
+  const o = scene.getObjectByName(name); if (!(o instanceof Mesh)) return null; o.visible = false; scene.updateMatrixWorld(true);
+  const p = o.geometry.getAttribute('position'), ix = o.geometry.getIndex(), n = ix ? ix.count : p.count, out = new Float32Array(n * 3), v = new Vector3(); for (let i = 0; i < n; i++) v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld).toArray(out, i * 3); return out;
+}
+/** Door leaves that are part of the model: they open while somebody stands near and close behind them. */
+function Leaves({ix, house, target}: {ix: ResidenceInteraction; house: MutableRefObject<Group | null>; target: MutableRefObject<Vector3>}) {
+  const found = useRef<{o: Object3D; swing: number; now: number}[] | null>(null);
+  useFrame((_, dt) => {
+    const h = house.current; if (!h) return; found.current ??= (ix.leaves ?? []).filter((l) => l.swing).flatMap((l) => { const o = h.getObjectByName(l.node); return o ? [{o, swing: l.swing, now: 0}] : []; });
+    const k = 1 - Math.exp(-Math.min(dt, .1) * 5); for (const l of found.current) { const p = l.o.position, near = Math.hypot(p.x - target.current.x, p.z - target.current.z) < 2.4 && Math.abs(target.current.y - p.y) < 1.5; if (Math.abs((near ? 1 : 0) - l.now) < .001) continue; l.now += ((near ? 1 : 0) - l.now) * k; l.o.rotation.y = l.swing * l.now; }
+  });
+  return null;
+}
+
 type Base = {transparent: boolean; opacity: number; depthWrite: boolean};
 const viewKey = (v: Presentation) => (v.section ? [v.section.y, v.section.rect.x0, v.section.rect.x1, v.section.rect.z0, v.section.rect.z1].join() : '-') + (v.ghostFoliage ? ':ghost' : '') + (v.interior ? ':in' : '');
 
 /** The house GLB. Applies the presentation to its own materials: section-cut planes (which also stop the cut parts
  * casting shadows, so daylight reaches the rooms) and ghosted foliage; every change is reversible. Also hands the
  * camera its triangles (one soup per material) for line-of-sight choices. */
-function House({url, view, group, occ, onReady}: {url: string; view: Presentation; group: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; onReady: (ix: ResidenceInteraction) => void}) {
+function House({url, view, group, occ, onReady}: {url: string; view: Presentation; group: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; onReady: (ix: ResidenceInteraction, mesh: Float32Array | null) => void}) {
   const gltf = useGLTF(url) as unknown as {scene: Group; parser: {json: {nodes?: {extras?: Record<string, unknown>}[]}}};
   const planes = useMemo(() => [new Plane(), new Plane(), new Plane(), new Plane(), new Plane()], []);
-  useEffect(() => { const ix = readInteraction(gltf.parser.json); if (ix) onReady(ix); }, [gltf, onReady]);
+  useEffect(() => { const ix = readInteraction(gltf.parser.json); if (ix) onReady(ix, ix.walk ? corners(gltf.scene, ix.walk) : null); }, [gltf, onReady]);
   useEffect(() => {
     group.current = gltf.scene;
     gltf.scene.updateMatrixWorld(true);
     const soups = new Map<string, number[]>(), v = new Vector3();
     gltf.scene.traverse((o) => {
-      if (!(o instanceof Mesh)) return;
+      if (!(o instanceof Mesh) || !o.visible) return;
       const pos = o.geometry.getAttribute('position'), index = o.geometry.getIndex(), name = (o.material as Material).name, out = soups.get(name) ?? [];
       const n = index ? index.count : pos.count;
       for (let k = 0; k < n; k++) { v.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(o.matrixWorld); out.push(v.x, v.y, v.z); }
@@ -163,15 +178,16 @@ function Ears({yaw, target}: {yaw: MutableRefObject<number>; target: MutableRefO
 
 export function ResidenceExplorer({id, name, root = residenceRoot, command, onStatus, onRooms, onInteraction}: {id: string; name: string; root?: string; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
   const {value} = useHigherSelf();
-  const [ix, setIx] = useState<ResidenceInteraction | null>(null), [attempt, setAttempt] = useState(0);
-  const world = useMemo(() => (ix ? residenceWorld(ix) : null), [ix]);
+  const [ix, setIx] = useState<ResidenceInteraction | null>(null), [mesh, setMesh] = useState<Float32Array | null>(null), [attempt, setAttempt] = useState(0);
+  const world = useMemo(() => (ix ? residenceWorld(ix, mesh) : null), [ix, mesh]);
+  const opened = useMemo(() => (next: ResidenceInteraction, walk: Float32Array | null) => { setMesh(walk); setIx(next); }, []);
   useEffect(() => { if (ix) { onRooms?.(ix.rooms); onInteraction?.(ix); } }, [ix, onRooms, onInteraction]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
   const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>());
   const target = useRef(new Vector3(0, 0, 12));
   const [shown, setShown] = useState<WalkState>(state.current), [guiding, setGuiding] = useState<string | null>(null), [note, setNote] = useState('');
   useEffect(() => { state.current = restingWalk(start); setShown(state.current); guide.current = null; setGuiding(null); }, [start]);
-  const p = shown.loco.position, y = ix ? heightAt(ix, shown.level, p) : 0, room = ix ? roomAt(ix, shown.level, p) : null;
+  const p = shown.loco.position, y = ix ? shown.y ?? heightAt(ix, shown.level, p) : 0, room = ix ? roomAt(ix, shown.level, p) : null;
   const inside = !!room && !['court', 'terrace'].includes(room.use);
   // The presentation (section cut, ghosted foliage) is chosen by the camera (Follow) for the room the traveller is in.
   const [view, setView] = useState<Presentation>({section: null, ghostFoliage: false, interior: false});
@@ -251,11 +267,12 @@ export function ResidenceExplorer({id, name, root = residenceRoot, command, onSt
         <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow><circleGeometry args={[90, 64]}/><meshStandardMaterial color="#7b8752" roughness={1}/></mesh>
         <Suspense fallback={null}>
-          <House url={url} view={view} group={house} occ={occ} onReady={setIx}/>
+          <House url={url} view={view} group={house} occ={occ} onReady={opened}/>
           {ix && <>
             <mesh position={[ix.markers.entry[0], Math.max(0.3, ix.markers.entry[1]) + 0.03, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], heightAt(ix, 0, {x: ix.markers.exit[0], z: ix.markers.exit[2]}) + 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
             {world && <Walker world={world} state={state} input={input} guide={guide} onCommit={commit} onArrive={arrive}/>}
+            {ix.leaves && <Leaves ix={ix} house={house} target={target}/>}
             <PlaceDoors ix={ix} traveller={traveller}/>
             {together ? <Character appearance={value} motion={body} act={acting} animated/> : <group position={[0, y, 0]}><Character appearance={value} position={{x: p.x, z: p.z}} animated sprint={shown.loco.gait === 'run'}/></group>}
             {together && <><Ears yaw={ears} target={target}/><RemotePlayers live={live!} place={housePlace(id)} hide={(h) => !!view.section && h > view.section.y - 0.3}/></>}

@@ -1,3 +1,4 @@
+import {off} from './parts';
 // What each kind of machine draws. One table, so a cost is never hidden in a component. `mobile` is Low and `desktop` is High
 // in Settings; `xr` is what a headset gets; `cinematic` is only used when a still or a film is written, never while playing.
 export type ProfileId='mobile'|'desktop'|'ultra'|'xr'|'cinematic';
@@ -20,3 +21,7 @@ export const PROFILES:Record<ProfileId,Profile>={
  ultra:{dpr:2,floor:.75,physical:true,maps:1024,shadows:[[20,4096,1],[120,4096,2],[1100,2048,20]],taps:14,ao:'full',contact:10,samples:0,smaa:true,mirror:.5,clouds:36,cloudMap:1536,rooms:true,bloom:true},
  cinematic:{dpr:4,floor:1,physical:true,maps:2048,shadows:[[18,8192,1],[110,8192,1],[1100,4096,1]],taps:32,ao:'full',contact:20,samples:4,smaa:true,mirror:1,clouds:64,cloudMap:3072,rooms:true,bloom:true},
 };
+/** The profile as it is drawn: the table above, less the parts a measuring script has switched off (parts.ts). */
+const less=(p:Profile):Profile=>!p.physical?p:{...p,rooms:p.rooms&&!off('rooms'),taps:off('soft')?1:p.taps,ao:off('ao')?'off':p.ao,bloom:p.bloom&&!off('bloom'),smaa:p.smaa&&!off('smaa'),mirror:off('mirror')?0:p.mirror};
+const ready:Partial<Record<ProfileId,Profile>>={};
+export const drawnProfile=(id:ProfileId)=>ready[id]??=less(PROFILES[id]);

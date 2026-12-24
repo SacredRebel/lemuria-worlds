@@ -1,0 +1,8 @@
+{
+  "repository": "SacredRebel/black-mountain-spatial",
+  "commit": "35ed7c6b627d0abf1b015baf5d65343a1cc59375",
+  "folder": "docs/master-plan/l69-b/models",
+  "model": ["lod-1.glb", "f4b0ffa934da21cf39f55ce56c231e5f87e304668e284c3cf84703fb9dbee60f"],
+  "collision": ["collision.glb", "d9587741166309d04df7be74d51cf4398cdbc03490e7c6438248f96ebe9ad9eb"],
+  "navigation": ["navigation.json", "da74b8da9d2defbac0437d8e07081bc13d60ab2b8cfb1843ea4feb3838a04fc5"]
+}
