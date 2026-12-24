@@ -24,7 +24,7 @@ async function walk(p,x,z,near,ms=90000){const end=Date.now()+ms,v=p.viewportSiz
  try{for(;;){const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<near)return s;if(Date.now()>end)throw Error(`did not reach ${x},${z}: at ${s.x.toFixed(1)},${s.z.toFixed(1)}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want));if(Math.abs(off)>.07){const px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(140)}
   if(!down){await p.keyboard.down('KeyW');down=true}await p.waitForTimeout(100)}}finally{if(down)await p.keyboard.up('KeyW')}}
-const start=async p=>{await p.getByRole('button',{name:'Start Game',exact:true}).click();await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=3)};
+const start=async p=>{await p.getByRole('button',{name:'Start Game',exact:true}).click();await p.getByRole('button',{name:'Skip the prologue'}).click();await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=3)};
 const shot=(p,n)=>p.screenshot({path:join(out,n+'.png')});
 const manual=p=>p.evaluate(()=>window.sky.manual());
 

@@ -8,7 +8,7 @@ const p=await (await browser.newContext({viewport:{width:1280,height:720}})).new
 p.on('pageerror',e=>console.log('pageerror',e.message));p.on('console',m=>{if(/Life|Sound|navmesh/.test(m.text()))console.log('console',m.type(),m.text())});
 p.on('response',r=>{if(/\/assets\/(life|sound)\//.test(r.url()))console.log('asset',r.status(),r.url().replace(base,''))});
 await p.goto(base+'/worlds/living-earth'+(process.env.Q??''));
-await p.getByRole('button',{name:'Start Game',exact:true}).click({timeout:90000});
+await p.getByRole('button',{name:'Start Game',exact:true}).click({timeout:90000});await p.getByRole('button',{name:'Skip the prologue'}).click();
 await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=10,null,{timeout:120000});
 console.log('player',await p.evaluate(()=>({x:window.__livingEarth.x,z:window.__livingEarth.z})));
 await p.waitForFunction(()=>window.__life?.state()==='ready'||window.__life?.state()==='failed',null,{timeout:240000});

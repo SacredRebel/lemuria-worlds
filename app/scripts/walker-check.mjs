@@ -20,7 +20,7 @@ async function at(fps){
   await c.addInitScript(fps=>{const raf=window.requestAnimationFrame.bind(window);let t=performance.now(),frame=-1;window.__setRate=v=>{fps=v};performance.now=()=>t;
    window.requestAnimationFrame=f=>raf(real=>{if(real!==frame){frame=real;t+=1000/fps}f(t)})},60);
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(90000);
-  await p.goto('http://localhost:'+server.address().port+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Start Game',exact:true}).click();
+  await p.goto('http://localhost:'+server.address().port+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Start Game',exact:true}).click();await p.getByRole('button',{name:'Skip the prologue'}).click();
   await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,{timeout:90000});
   const st=()=>p.evaluate(()=>{const s=window.__livingEarth;return{x:s.x,y:s.y,z:s.z,speed:s.speed,gait:s.gait,grounded:s.grounded,carried:s.carried,frames:s.frames,groundY:s.groundY}});
   /** Let the game run for this many of its own seconds, and return every state it reported on the way. */
@@ -47,7 +47,7 @@ async function lake(fps){
   const c=await browser.newContext({viewport:{width:480,height:320},deviceScaleFactor:1});await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   await c.addInitScript(fps=>{const raf=window.requestAnimationFrame.bind(window);let t=performance.now(),frame=-1;performance.now=()=>t;window.requestAnimationFrame=f=>raf(real=>{if(real!==frame){frame=real;t+=1000/fps}f(t)})},fps);
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(120000);
-  await p.goto('http://localhost:'+server.address().port+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Start Game',exact:true}).click();
+  await p.goto('http://localhost:'+server.address().port+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Start Game',exact:true}).click();await p.getByRole('button',{name:'Skip the prologue'}).click();
   await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,{timeout:120000});
   await p.keyboard.press('KeyM');await p.getByRole('dialog',{name:'Map'}).getByRole('button',{name:'Go to The Lake'}).first().click();await p.waitForFunction(()=>window.__livingEarth.arrived&&window.__earthWater?.drawn);
   const run=s=>p.evaluate(({n})=>new Promise(done=>{const seen=[];let k=0;const f=()=>{const s=window.__livingEarth,w=window.__earthWater;seen.push({y:s.y,speed:s.speed,carried:s.carried,depth:w.depth,wading:w.wading});if(++k>=n)done(seen);else requestAnimationFrame(f)};requestAnimationFrame(f)}),{n:Math.ceil(s*fps)});

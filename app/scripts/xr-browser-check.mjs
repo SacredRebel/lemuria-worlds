@@ -351,7 +351,7 @@ await scenario('Living Earth: enter VR where you stand, teleport, turn, step, us
     await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await enter(page, 'VR preview');
     await page.waitForSelector('[data-xr-state="active"]', {timeout: 90000}); await until(() => window.__earthVR?.tracked && window.__livingEarth?.arrived); await drawn(3);
   };
-  await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 120000});
+  await page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 120000}); await page.getByRole('button', {name: 'Skip the prologue'}).click();
   await until(() => window.__livingEarth?.arrived && window.__livingEarth.houses >= 3);
   // The closed panel must not count as an open dialog: the keys still work before VR is ever used.
   await page.getByRole('button', {name: 'Enter VR', exact: true}).click(); await xrButton(page, 'VR preview').click(); await page.keyboard.press('Escape');

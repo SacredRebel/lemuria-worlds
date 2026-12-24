@@ -59,7 +59,7 @@ class Player{
   if(dist2(here,to)>dist2(best.at,to)+45||s.house){await this.card();await this.key('KeyM');const d=this.p.getByRole('dialog',{name:'Map'});await d.getByRole('button',{name:'Go to '+best.name,exact:true}).first().click();await d.waitFor({state:'hidden'});await this.p.waitForTimeout(500);await this.until(([x,z])=>{const s=window.__livingEarth;return s?.arrived&&Math.hypot(s.x-x,s.z-z)<14},best.at,60000);await this.p.waitForTimeout(700)}
   const n=await this.st(),legs=this.plan([n.x,n.z],to,t);for(const[i,q]of legs.entries())await this.walk(q,i===legs.length-1?near:2,40000+dist2([n.x,n.z],to)*900);
  }
- async use(label,ms=9000){await this.card();await this.until(l=>new RegExp(l,'i').test(document.querySelector('[data-testid=earth-use]')?.textContent??''),label,ms);await this.key('KeyE')}
+ async use(label,ms=9000){await this.card();try{await this.until(l=>new RegExp(l,'i').test(document.querySelector('[data-testid=earth-use]')?.textContent??''),label,ms)}catch{const n=await this.st();throw Error(`waited for “${label}” at ${n.x.toFixed(1)}, ${n.z.toFixed(1)} (${n.fps.toFixed(0)} fps); offered “${await this.p.evaluate(()=>document.querySelector('[data-testid=earth-use]')?.textContent??'nothing')}”, said “${await this.toast()}”`)}await this.key('KeyE')}
  sheet(name){return this.p.getByTestId(name)}
  // ---- What a player does for each kind of step ----
  async talk(who){const q=T.PEOPLE.find(p=>p.id===who).at,s=await this.st(),d=[s.x-q.x,s.z-q.z],l=Math.hypot(...d)||1;await this.goto([q.x+d[0]/l*1.7,q.z+d[1]/l*1.7].map((v,i)=>l<60?v:[q.x,q.z][i]+(i?1.7:0)),1.1);await this.use('Talk to');const box=this.sheet('tale-talk');await box.waitFor();
@@ -87,8 +87,8 @@ class Player{
   const q=T.bedSpots[i];await this.goto([G.x+q.x,G.z+q.z+1.95],.8);await this.face(G.x+q.x,G.z+q.z);await this.key('KeyW');const g=this.p.getByRole('group',{name:'Garden tools'});await g.getByRole('button',{name:{plant:'Plant',water:'Water',compost:'Compost',mulch:'Mulch',harvest:'Harvest'}[act],exact:true}).click();if(seed)await g.locator('select').selectOption(seed);await this.p.waitForTimeout(150);await this.until(k=>document.querySelector('[data-testid=earth-use]')?.dataset.kind==='bed',null,6000);await this.key('KeyE');await this.p.waitForTimeout(250);await g.getByRole('button',{name:'Best'}).click();return true}
  /** In through the front door, along the building's own planned way. */
  async enter(id){const b=world.buildings.find(q=>q.id===id),raw=readFileSync(join(dist,'worlds',b.folder,b.model+'.glb')),ix=T.readInteraction(JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12)))),h=T.placeHouse(b,ix),m=ix.markers,door=ix.doors.find(d=>d.interaction==='enter')??ix.doors[0],P=v=>({x:v[0],z:v[2]}),room=ix.rooms.filter(r=>r.level===0&&r.spot);
-  const start=turn(P(m.entry),b);await this.goto(start,1.2);const goals=[P(m.insideSpawn),...room.map(r=>P(r.spot))];let legs=null;for(const g of goals){legs=T.planRoute(h.world,{level:0,p:P(m.entry)},{level:0,p:g});if(legs)break}assert.ok(legs,'no way into '+id+(door?'':' (no door)'));
-  let was=P(m.entry);const all=legs.flatMap(l=>l.points);for(const[i,q]of all.entries())if(i===all.length-1||Math.hypot(q.x-was.x,q.z-was.z)>.35){await this.walk(turn(q,b),.5,30000);was=q}await this.until(()=>window.__livingEarth.interior,null,8000);await this.p.waitForTimeout(500);await this.shot('inside-'+b.model)}
+  const start=turn(P(m.entry),b);await this.goto(start,1.2);await this.walk(start,.5);const goals=[P(m.insideSpawn),...room.map(r=>P(r.spot))];let legs=null;for(const g of goals){legs=T.planRoute(h.world,{level:0,p:P(m.entry)},{level:0,p:g});if(legs)break}assert.ok(legs,'no way into '+id+(door?'':' (no door)'));
+  let was=P(m.entry);const all=legs.flatMap(l=>l.points);for(const[i,q]of all.entries())if(i===all.length-1||Math.hypot(q.x-was.x,q.z-was.z)>.2){await this.walk(turn(q,b),.5,30000);was=q}await this.until(()=>window.__livingEarth.interior,null,8000);await this.p.waitForTimeout(500);await this.shot('inside-'+b.model)}
  async leave(){}
  async shot(n){await this.p.screenshot({path:join(out,(this.tag??'')+n+'.png')}).catch(()=>{})}
  /** Does the next step of a quest, whatever it is. */
@@ -127,7 +127,7 @@ class Player{
    const k=q.id+'.'+s.id+T.countOf(t,w,q,s);if(k===was){if(++stuck>4)throw Error('stuck at '+q.id+'.'+s.id+': “'+await this.toast()+'”')}else stuck=0;was=k;
    if(line===t.follow&&!stuck){const hud=await this.p.getByTestId('earth-step').textContent().catch(()=>'');assert.ok(hud.startsWith(s.text)||stuck,'the screen says “'+hud+'”, not “'+s.text+'”')}
    try{await this.step(q,s)}catch(e){if(++this.tries>6)throw e;console.log('     again: '+q.id+'.'+s.id+' '+e.message.split('\n')[0]);await this.key('Escape');stuck++;if(stuck>4)throw e}
-   await this.p.waitForTimeout(650);const n=await this.world();if((n.t.quests[line]??0)>(t.quests[line]??0)){await this.shot('done-'+q.id);const line1=q.id+' ('+Math.round((Date.now()-this.began)/1000)+' s)';this.log.push(line1);say(line1)}}
+   await this.p.waitForTimeout(650);const n=await this.world();if((n.t.quests[line]??0)>(t.quests[line]??0)){await this.shot('done-'+q.id);const line1=q.id+' ('+Math.round((Date.now()-this.began)/1000)+' s)';this.log.push(line1);say(line1);if(line==='story')writeFileSync(join(out,(this.tag??'')+'save-story-'+n.t.quests.story+'.json'),await this.p.evaluate(k=>localStorage.getItem(k),KEY(this.scope)))}}
  }
  tries=0;
 }
@@ -139,8 +139,9 @@ const arrived=p=>p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__l
 const prologue=async p=>{for(let i=0;i<3;i++){await p.getByTestId('tale-intro').locator('.earth-main').click();await p.waitForTimeout(FILM?2500:120)}await arrived(p);await p.waitForTimeout(2500)};
 const save=join(out,'after-story.json'),seed=(c,data,scope='guest')=>c.addInitScript(([k,v])=>{if(!localStorage.getItem(k))localStorage.setItem(k,v)},[KEY(scope),data]);
 
-const story=pick=>async(browser,step,errors)=>{const{c,p}=await page(browser,errors),me=new Player(p,'guest',pick);me.tag=pick?'branch'+pick+'-':'';
- await step('a new game opens on the prologue and asks for nothing',async()=>{await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});const b=p.getByRole('button',{name:'Start Game',exact:true});await b.waitFor({timeout:60000*slow});assert.match(await p.locator('.earth-start').innerText(),/No purchase, token or wallet/);await b.click();await p.getByTestId('tale-intro').waitFor();await me.shot('prologue');await prologue(p)});
+const story=pick=>async(browser,step,errors)=>{const{c,p}=await page(browser,errors),me=new Player(p,'guest',pick);me.tag=process.env.TAG??(pick?'branch'+pick+'-':'');
+ const from=process.env.FROM;if(from){await seed(c,readFileSync(from,'utf8'));await open(p,'Continue Game');await arrived(p);await p.waitForTimeout(1500)}
+ else await step('a new game opens on the prologue and asks for nothing',async()=>{await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});const b=p.getByRole('button',{name:'Start Game',exact:true});await b.waitFor({timeout:60000*slow});assert.match(await p.locator('.earth-start').innerText(),/No purchase, token or wallet/);await b.click();await p.getByTestId('tale-intro').waitFor();await me.shot('prologue');await prologue(p)});
  await step('twelve story quests, start to finish',async()=>{await me.play('story',99,l=>console.log('     '+l))});
  await step('the ending remembers the choices and the save holds them',async()=>{const{e,t}=await me.world();assert.equal(t.quests.story,12);for(const[k,v]of Object.entries({dry:['soil','creek','tank'],oak:['leave','share','beam'],promise:['listen','table','mend']}))assert.equal(t.choice[k],v[pick]);await me.card();if(!pick)writeFileSync(save,await p.evaluate(k=>localStorage.getItem(k),KEY('guest')));console.log('     played '+Math.round(e.seconds/60)+' minutes of game time');writeFileSync(join(out,me.tag+'story-log.txt'),me.log.join('\n'))});
  await c.close()};
