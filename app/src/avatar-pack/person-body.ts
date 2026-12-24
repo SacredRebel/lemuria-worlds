@@ -4,7 +4,9 @@ import {AnimationMixer,Box3,Group,LoopOnce,LoopRepeat,MathUtils,Matrix4,Mesh,Ske
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {BodyLayer,type LayerInput} from './body-layer';
 import {dressPerson,type Dress} from './human-materials';
-import {KIT_LOCO,KIT_LOOPS,KIT_PACE,paceOf,loadKitClips,locoWeights,type KitMove} from './motion-kit';
+import {cadence,KIT_LOCO,KIT_LOOPS,KIT_PACE,paceOf,loadKitClips,locoWeights,type KitMove} from './motion-kit';
+import {readGait,type Gait} from './gait';
+import {fullPictures,fullPicturesAllowed,wearFull} from './full-pictures';
 import {defaultLook,loadPerson,personOf,type PersonLook} from './people';
 
 export type Detail='near'|'mid'|'far'|'none';
@@ -30,11 +32,12 @@ const BOUNDS=new Sphere(new Vector3(0,.95,0),1.35),unlit=(o:Object3D)=>{o.traver
 export class PersonBody{
  readonly group=new Group();readonly mixer:AnimationMixer;readonly layer:BodyLayer;detail:Detail='mid';
  private rig:Object3D;private bones=new Map<string,Bone>();private mid:Object3D[]=[];private far:Object3D[]=[];private near:SkinnedMesh[]|null=null;private asked=false;private dress:Dress;private nearDress:Dress|null=null;
- private acts=new Map<KitMove,AnimationAction>();private wanted=new Set<KitMove>();private w:Record<string,number>={};private act:AnimationAction|null=null;private base:AnimationAction|null=null;private after:KitMove|null=null;private owed=0;private gone=false;private skeletons=new Set<Skeleton>();private was:LayerInput|null=null;
+ private acts=new Map<KitMove,AnimationAction>();private wanted=new Set<KitMove>();private w:Record<string,number>={};private act:AnimationAction|null=null;private base:AnimationAction|null=null;private after:KitMove|null=null;private leading:KitMove='walk';private owed=0;private gone=false;private full=false;private skeletons=new Set<Skeleton>();private was:LayerInput|null=null;
  get sex(){return personOf(this.look.id)!.sex}
  /** The move showing now, for checks. */
  showing='';
- private constructor(public look:PersonLook,scene:Object3D,public shadow:boolean){
+ private gaits=new Map<KitMove,Gait>();
+ private constructor(public look:PersonLook,private scene:Object3D,public shadow:boolean){
   this.rig=clone(scene);this.group.add(this.rig);this.rig.updateMatrixWorld(true);unlit(this.rig);
   this.rig.traverse(o=>{if((o as Bone).isBone)this.bones.set(o.name,o as Bone);const l=/^(Mid|Far)/.exec(o.name)??/^(Mid|Far)/.exec(o.parent?.name??'');if(o instanceof SkinnedMesh&&l){(l[1]==='Mid'?this.mid:this.far).push(o);this.skeletons.add(o.skeleton);o.castShadow=shadow}});
   this.dress=dressPerson(this.rig);this.mixer=new AnimationMixer(this.rig);this.layer=new BodyLayer(this.group);this.wear(look);this.setDetail('mid');
@@ -44,12 +47,13 @@ export class PersonBody{
  wear(look:PersonLook){this.look=look;const own=personOf(look.id)!.height;this.rig.scale.setScalar(look.height/own*(own/this.tall()));this.dress.apply(look);this.nearDress?.apply(look);this.rig.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&'build'in o.morphTargetDictionary)o.morphTargetInfluences![o.morphTargetDictionary.build]=look.build})}
  private height=0;private tall(){if(!this.height){const g=this.mid[0] as SkinnedMesh,b=new Box3();for(const m of[...this.mid,...this.far])b.union(new Box3().setFromBufferAttribute((m as Mesh).geometry.attributes.position as never));this.height=g?b.max.y:1.75}return this.height}
  /** Loads a move ahead of its use. */
- async need(m:KitMove){this.wanted.add(m);const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m))this.acts.set(m,this.mixer.clipAction(c))}
+ async need(m:KitMove){this.wanted.add(m);const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
  has(m:KitMove){return this.acts.has(m)}
  /** Seconds a move takes here. The captured sitters take their time (up to 5 s); a player would not wait for that. */
  lengthOf(m:KitMove){const d=this.acts.get(m)?.getClip().duration??0;return m==='sitDown'||m==='standUp'?Math.min(d,2.3):d}
  setDetail(d:Detail){
   if(d==='near'&&!this.near){if(!this.asked){this.asked=true;void loadPerson(this.look.id,'near').then(g=>this.hang(g.scene)).catch(()=>{this.asked=false})}}
+  if(d==='near'&&this.nearDress&&!this.full&&fullPicturesAllowed()){this.full=true;void fullPictures(this.look.id).then(f=>{if(f&&!this.gone)wearFull(this.nearDress!.materials,f)})}
   this.detail=d;const near=d==='near'&&this.near!==null;this.group.visible=d!=='none';for(const m of this.near??[])m.visible=near;for(const m of this.mid)m.visible=d==='mid'||(d==='near'&&!near);for(const m of this.far)m.visible=d==='far';
  }
  private hang(scene:Object3D){
@@ -73,13 +77,15 @@ export class PersonBody{
   if(this.act&&this.act.loop===LoopOnce&&this.act.time>=this.act.getClip().duration-.2){if(this.after)this.play(this.after);else this.play(null)}
   const jump=fam?null:this.acts.get(state as KitMove)??null;if(!fam&&!jump)void this.need(state as KitMove);
   if(jump!==this.base){this.base?.fadeOut(.16);if(jump){jump.reset().setLoop(LoopOnce,1).setEffectiveWeight(1).fadeIn(.12).play();jump.clampWhenFinished=true}this.base=jump}
-  const points=fam?KIT_LOCO[fam]:[],target=fam&&!this.act?locoWeights(points,o.speed<.08?0:o.speed):{},rate=1-Math.exp(-9*dt);let lead:AnimationAction|null=null,best=0;
+  const points=fam?KIT_LOCO[fam]:[],target=fam&&!this.act?locoWeights(points,o.speed<.08?0:o.speed):{},rate=1-Math.exp(-9*dt);let lead:AnimationAction|null=null,best=0;const mix:{weight:number;pace:number;seconds:number}[]=[];
   for(const[n]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){
    if((target[n]??0)>.01&&!this.wanted.has(n))void this.need(n);const a=this.acts.get(n);if(!a)continue;const w=this.w[n]=(this.w[n]??0)+((target[n]??0)-(this.w[n]??0))*rate;
    if(w<.004&&!target[n]){if(a.isRunning())a.stop();this.w[n]=0;continue}if(!a.isRunning())a.reset().setLoop(LoopRepeat,Infinity).play();a.setEffectiveWeight(w);
-   const pace=paceOf(n,this.sex);if(pace)a.setEffectiveTimeScale(MathUtils.clamp(o.speed/pace/(this.look.height/1.75),.55,1.7));if(w>best){best=w;if(pace)lead=a;this.showing=n}
+   const pace=this.gaits.get(n)?.pace||paceOf(n,this.sex);mix.push({weight:w,pace:pace??0,seconds:a.getClip().duration});if(w>best){best=w;if(pace){lead=a;this.leading=n}this.showing=n}
   }
-  if(lead)for(const[n]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){const a=this.acts.get(n);if(a&&a!==lead&&a.isRunning()&&KIT_PACE[n])a.time=((lead as AnimationAction).time/(lead as AnimationAction).getClip().duration%1)*a.getClip().duration}
+  // One step rate for all of them, from the length of the blended stride.
+  const beat=cadence(mix,o.speed,this.rig.scale.y);if(beat)for(const[n]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){const a=this.acts.get(n);if(a?.isRunning()&&KIT_PACE[n])a.setEffectiveTimeScale(beat*a.getClip().duration)}
+  if(lead)for(const[n]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){const a=this.acts.get(n);if(a&&a!==lead&&a.isRunning()&&KIT_PACE[n])a.time=(((lead as AnimationAction).time/(lead as AnimationAction).getClip().duration-(this.gaits.get(this.leading)?.phase??0)+(this.gaits.get(n)?.phase??0)+2)%1)*a.getClip().duration}
   if(this.act)this.showing=this.act.getClip().name;else if(jump)this.showing=state;
   this.mixer.update(dt);if(this.detail!=='far'){this.was=o;this.layer.update(dt,{...o,planted:o.planted&&!/^sit|^stand|^dance|^jump/.test(this.showing)})}else this.was=null;
  }

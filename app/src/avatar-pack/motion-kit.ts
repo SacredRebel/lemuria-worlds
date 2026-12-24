@@ -165,6 +165,14 @@ export function locoWeights(points: [string, number][], speed: number): Record<s
   out[points[i][0]] = 1 - t; out[points[i + 1][0]] = t;
   return out;
 }
+/** Strides a second for a blend of walks, so the feet cover exactly the ground the body does: speed over the blended length of one full stride.
+ *  Standing still counts as a stride of nothing, which is why a slow blend must step at its own rate and not at the walk's. */
+export function cadence(mix: readonly {weight: number; pace: number; seconds: number}[], speed: number, size = 1): number {
+  let all = 0, stride = 0, beat = 0, moving = 0;
+  for (const m of mix) { all += m.weight; if (m.pace) { stride += m.weight * m.pace * m.seconds; beat += m.weight / m.seconds; moving += m.weight; } }
+  if (stride < 1e-5 || moving < 1e-5) return 0;
+  const natural = beat / moving; return Math.max(natural * .5, Math.min(natural * 1.7, speed / (stride / all * size)));
+}
 /** Whose captures suit a loaded body. */
 export const kitSexOf = (m: {name: string; stockId?: string; lookId?: string}) =>
   personOf(m.stockId)?.sex ?? (/ananya|feminine/i.test(`${m.stockId ?? ''} ${m.lookId ?? ''} ${m.name}`) ? 'feminine' as const : 'masculine' as const);

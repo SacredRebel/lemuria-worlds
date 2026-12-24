@@ -22,6 +22,12 @@ it('film time carries on from a game that was already running',async()=>{
  vi.stubGlobal('window',{location:{hostname:'localhost',search:'?film=1'}});
  const s=store(7.5);openFilm(s.get,s.set,...args);await window.__livingEarthFilm!.step(.1);expect(s.steps[0]).toBeCloseTo(.1,6);
 });
+it('film time stays exact when the canvas starts its own stopwatch again',async()=>{
+ vi.stubGlobal('window',{location:{hostname:'localhost',search:'?film=1'}});
+ const s=store(),clock=(s.get() as unknown as {clock:{elapsedTime:number;running:boolean}}).clock;openFilm(s.get,s.set,...args);
+ for(let i=0;i<4;i++){clock.running=true;clock.elapsedTime+=14;await window.__livingEarthFilm!.step(.05)}clock.elapsedTime+=14;await window.__livingEarthFilm!.frame(.05);
+ for(const d of s.steps)expect(d).toBeCloseTo(.05,6);expect(clock.running).toBe(false);
+});
 it('stays shut outside a local film',()=>{
  vi.stubGlobal('window',{location:{hostname:'worlds.lemuria.life',search:'?film=1'}});const s=store();
  expect(openFilm(s.get,s.set,...args)).toBeUndefined();expect(window.__livingEarthFilm).toBeUndefined();

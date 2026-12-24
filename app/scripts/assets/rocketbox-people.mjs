@@ -4,6 +4,7 @@
 //                 (sparse), and one body-build shape, on the bone names the game's mocap already uses;
 //   <id>-far.glb  the same skeleton with a middle mesh (two draws) and a far mesh (one draw), for crowds.
 // The two files share bone names and rest pose, so a near body can be hung on a far body's moving skeleton.
+import {Worker} from 'node:worker_threads';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -138,12 +139,17 @@ function prim(glb, m, material, shapes = []) {
 }
 function hang(glb, name, primitives, names) { glb.doc.meshes.push({name, primitives, weights: names.map(() => 0), extras: {targetNames: names}}); glb.doc.nodes.push({name, mesh: glb.doc.meshes.length - 1, skin: 0}); glb.doc.scenes[0].nodes.push(glb.doc.nodes.length - 1); }
 
+/** Full-size pictures as KTX2: 2048 pixels, and still lighter for a graphics card than the 1024-pixel pictures inside the models. */
+const FULL = ['body', 'body_normal', 'head', 'head_normal'];
+const encodeFull = (work, name) => new Promise((ok, no) => { const w = new Worker(join(here, 'build-surfaces.mjs'), {stdout: true}); w.on('error', no); w.on('message', (m) => { void w.terminate(); ok(m.file); });
+  w.postMessage({layers: [new Uint8Array(readFileSync(join(work, name + '.rgba')))], size: 2048, kind: name.endsWith('normal') ? 'relief' : 'colour', uastc: false, part: name}); });
+
 export async function buildPeople({cache, out}) {
   await MeshoptSimplifier.ready; const manifest = JSON.parse(readFileSync(PEOPLE, 'utf8')), dir = join(out, 'assets/people'); mkdirSync(dir, {recursive: true});
   const recipe = sha(Buffer.concat(['rocketbox-people.mjs', 'people_textures.py'].map((f) => readFileSync(join(here, f))))).slice(0, 12);
   const quiet = console.warn; const queue = [...manifest.people]; let changed = false;
   const one = async (who) => {
-    const kept = join(cache, 'people', `${who.id}-${RECIPE}-${recipe}`), files = [`${who.id}.glb`, `${who.id}-far.glb`];
+    const kept = join(cache, 'people', `${who.id}-${RECIPE}-${recipe}`), files = [`${who.id}.glb`, `${who.id}-far.glb`, ...FULL.map((n) => `${who.id}-${n}.ktx2`)];
     if (!files.every((f) => existsSync(join(kept, f)))) {
       const base = `Avatars/${who.from}/`, name = who.from.split('/').pop(), maps = MAPS.filter((m) => who.cards !== false || m !== 'opacity_color'), want = {[`Export/${name}_facial.fbx`]: 0, ...Object.fromEntries(maps.map((m) => [`Textures/${who.code}_${m}.tga`, 0]))}, got = {};
       await Promise.all(Object.keys(want).map(async (p) => { got[p] = await pinned(cache, base + p, who.sources?.[p]); }));
@@ -177,6 +183,7 @@ export async function buildPeople({cache, out}) {
         const hair = who.cards === false ? -1 : g.doc.materials.push({name: 'person_hair', extras: {part: 'hair', mean}, alphaMode: 'MASK', alphaCutoff: .42, doubleSided: true, pbrMetallicRoughness: {baseColorTexture: g.texture(join(work, 'hair_small.png')), metallicFactor: 0, roughnessFactor: .6}}) - 1;
         hang(g, 'Mid', [prim(g, simplify(solid, Math.round(LOD.mid * (1 - share))), all), ...(cards.index.length ? [prim(g, simplify(cards, Math.round(LOD.mid * share)), hair)] : [])], ['build']); hang(g, 'Far', [prim(g, simplify(whole, LOD.far), all)], ['build']);
         writeFileSync(join(kept, files[1]), g.bytes()); }
+      for (const n of FULL) writeFileSync(join(kept, `${who.id}-${n}.ktx2`), await encodeFull(work, n));
       if (!process.env.KEEP_PEOPLE_WORK) rmSync(work, {recursive: true}); if (!process.env.KEEP_PEOPLE_SOURCES) for (const m of MAPS) rmSync(at(`Textures/${who.code}_${m}.tga`), {force: true}); // 50 MB a person; the finished files are kept
     }
     const size = files.map((f) => { const b = readFileSync(join(kept, f)); writeFileSync(join(dir, f), b); return b.length; }); return `${who.id} ${size.map((s) => (s / 1e6).toFixed(1)).join('+')} MB`;

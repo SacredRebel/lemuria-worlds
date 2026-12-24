@@ -22,7 +22,7 @@ const STAND=`vec4 seat=instanceMatrix[3];float off=distance(seat.xz,uRim.xy),own
 #endif
  float eye=distance(seat.xyz,cameraPosition),stay=1.-.58*smoothstep(5.,24.,eye);if(rank>stay)grown=0.;
  // Looked down on, the far meadow lies back into the ground instead of standing in spikes.
- if(uRim.z>0.)grown*=1.-.8*smoothstep(.12,.45,(cameraPosition.y-seat.y)/max(eye,1.));
+ if(uRim.z>0.)grown*=1.-.85*smoothstep(.1,.4,(cameraPosition.y-seat.y)/max(eye,1.));
  transformed.xz+=edge*(.0011*max(eye-1.5,0.))*(.35+.65*uBudget);
  vec4 mvPosition=instanceMatrix*vec4(transformed*grown,1.);
  {float up=max(mvPosition.y-seat.y,0.),k=up*up/(up+.22);vec2 way=normalize(vec2(.86,.5));float run=dot(mvPosition.xz,way),side=dot(mvPosition.xz,vec2(-way.y,way.x)),

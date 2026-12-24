@@ -115,3 +115,6 @@ for im, m, xy in ((B, bodymask, (0, 0)), (H, headmask, (h, 0)), (cards, None, (0
     if m: mask.paste(m.resize((h, h), Image.LANCZOS), xy)
 save(sheet, 'sheet.jpg', q=86); save(mask, 'sheet_mask.jpg', q=86)
 json.dump(means, open(work + '/mean.json', 'w'))
+# ---- the same four pictures at the size they were drawn, as plain RGBA for the encoder ----
+for path, name in ((body_c, 'body'), (body_n, 'body_normal'), (head_c, 'head'), (head_n, 'head_normal')):
+    open(work + '/' + name + '.rgba', 'wb').write(load(path, 2048, 'RGBA').tobytes())

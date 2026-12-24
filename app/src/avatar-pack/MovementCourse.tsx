@@ -2,6 +2,7 @@
 // walked, run, crouched, jumped and sat down in, in third or first person, with people about. It is also where the bodies are
 // checked: `?course` opens it at once and window.__course steps it one exact frame at a time.
 import {Suspense,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
+import {allowFullPictures} from './full-pictures';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Matrix4,PerspectiveCamera,Quaternion,Vector3} from 'three';
 import {PACES,stand,step,type Floor,type Input,type Walk} from './character-controller';
@@ -30,6 +31,8 @@ function Scene({look,input,crowd}:{look:PersonLook;input:MutableRefObject<Course
  const {scene,camera,gl,invalidate,setFrameloop}=useThree(),walk=useRef<Walk>(stand(0,3,FLOOR,Math.PI)),me=useRef<PersonBody|null>(null),others=useRef<{b:PersonBody;x:number;z:number;yaw:number;line:ReturnType<typeof speak>|null;at:number;kind:'talk'|'listen'|'stand'}[]>([]);
  const sit=useRef({on:false,t:0,up:false}),seen=useRef(0),time=useRef(0),fp=useRef(0),fixed=useRef<{eye:Vector3;look:Vector3;fov:number}|null>(null),manual=useRef(false),tmp=useMemo(()=>({eye:new Vector3(),aim:new Vector3(),m:new Matrix4(),q:new Quaternion(),q2:new Quaternion(),a:new Vector3()}),[]);
  useEffect(()=>{let on=true;const was=me.current;void PersonBody.make(look,true,['idle','stroll','walk','jog','run','crouchIdle','crouchWalk','jumpStart','jumpAir','jumpLand','sitDown','standUp','sitLook','turnLeft','turnRight']).then(b=>{if(!on){b.dispose();return}was?.dispose();me.current=b;scene.add(b.group)});return()=>{on=false}},[look.id,scene]);// eslint-disable-line react-hooks/exhaustive-deps
+ // Full-size skin and cloth, except on a touch screen, where memory is short.
+ useEffect(()=>{allowFullPictures(window.matchMedia('(pointer:coarse)').matches?null:gl);return()=>allowFullPictures(null)},[gl]);
  useEffect(()=>{me.current?.wear(look)},[look]);
  useEffect(()=>()=>{me.current?.dispose();me.current=null},[]);
  useEffect(()=>{let on=true;const made:PersonBody[]=[];others.current=[];void(async()=>{

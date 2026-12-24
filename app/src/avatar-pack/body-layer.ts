@@ -20,14 +20,17 @@ const LEG=['UpLeg','Leg','Foot'] as const,ARM=['Arm','ForeArm','Hand'] as const,
 type Morph={mesh:Mesh;i:number};
 export class BodyLayer{
  private bone=new Map<string,Object3D>();private kept:[Object3D,Quaternion,Vector3][]=[];private morphs=new Map<string,Morph[]>();private was:[Morph,number][]=[];
- private foot={Left:0,Right:0};private tilt={Left:new Vector3(0,1,0),Right:new Vector3(0,1,0)};private drop=0;private yaw=0;private pitch=0;private eyeRest=new Map<Object3D,Quaternion>();private ankle=0;
+ private foot={Left:0,Right:0};private tilt={Left:new Vector3(0,1,0),Right:new Vector3(0,1,0)};private drop=0;private yaw=0;private pitch=0;private eyeRest=new Map<Object3D,Quaternion>();private ankle=0;private ball=0;private sink=0;
+ /** Where each sole came down (null while it swings), how far it is being held back from its clip, and where the clip had it last. */
+ private pin:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};private hold={Left:new Vector3(),Right:new Vector3()};private stood:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};private wasAt:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};
  private blink=1.5;private shut=0;private dart=0;private dartAt={x:0,y:0};private idle=0;private idleAt={yaw:0,pitch:0};private speed=0;private lean=0;private roll=0;private heading:number|null=null;private hand=0;private mouth:Record<string,number>={};private smile=0;
  /** What the last frame did, for checks: how far each foot was moved and how far the hips dropped (m). */
- report={left:0,right:0,drop:0,gaze:0};
+ report={left:0,right:0,drop:0,gaze:0,/** Metres the soles would have slid while they carried weight, and metres they did. */slidRaw:0,slid:0,/** The same, along the way the body goes: above 0 the clip is too slow for the ground, below 0 too fast. */ahead:0};
  constructor(public root:Object3D){
   root.traverse(o=>{if(!this.bone.has(o.name))this.bone.set(o.name,o)});
   for(const o of[this.eye('L'),this.eye('R')])if(o)this.eyeRest.set(o,o.quaternion.clone());
   root.updateWorldMatrix(true,true);const f=this.bone.get('LeftFoot');if(f)this.ankle=new Vector3().setFromMatrixPosition(f.matrixWorld).y-new Vector3().setFromMatrixPosition(root.matrixWorld).y;
+  const t=this.bone.get('LeftToeBase');if(t)this.ball=new Vector3().setFromMatrixPosition(t.matrixWorld).y-new Vector3().setFromMatrixPosition(root.matrixWorld).y;
   this.rest=this.headRest();this.faces();
  }
  private eye(s:'L'|'R'){return this.bone.get(`Bip01_${s}Eye`)??this.bone.get(`Bip01 ${s}Eye`)}
@@ -60,14 +63,28 @@ export class BodyLayer{
     if(o.ground&&o.planted){const toe=p.clone().addScaledVector(front,.13*scale);const a=o.ground(p.x,p.z)-base.y,b=o.ground(toe.x,toe.z)-base.y;g=clamp(Math.abs(b-a)<.12?Math.max(a,(a+b)/2):a,-.42,.42);
      const e=.09*scale,nx=o.ground(p.x-e,p.z)-o.ground(p.x+e,p.z),nz=o.ground(p.x,p.z-e)-o.ground(p.x,p.z+e),n=new Vector3(nx/(2*e),1,nz/(2*e));if(Math.hypot(n.x,n.z)>.9)n.set(0,1,0);this.tilt[side].lerp(n.normalize(),ease(14,dt)).normalize()}else this.tilt[side].lerp(UP,ease(14,dt)).normalize();
     want[side]=g;this.foot[side]+=(g-this.foot[side])*ease(o.speed>.3?16:11,dt)}
+   // A sole that carries weight stays where it came down until it lifts: the leg takes up what the clip and the ground speed disagree on.
+   let held=false;for(const side of['Left','Right'] as const){
+    const toe=this.bone.get(side+'ToeBase')??this.bone.get(side+'Foot');if(!toe)continue;const at=this.at(toe),low=at.y-base.y-this.ball,before=this.wasAt[side],h=this.hold[side],moved=before?Math.hypot(at.x-before.x,at.z-before.z):0,v=moved/Math.max(dt,.004);
+    if(!o.planted||moved>.6){this.pin[side]=null;h.set(0,0,0);this.wasAt[side]=o.planted?at:null;continue}
+    let pin=this.pin[side];
+    if(pin&&(low>.05*scale||v>o.speed*.85+.35||Math.hypot(pin.x-at.x,pin.z-at.z)>.17*scale))pin=null;
+    else if(!pin&&before&&low<.03*scale&&v<o.speed*.45+.1)pin=new Vector3(before.x+h.x,0,before.z+h.z);
+    if(pin){if(this.pin[side]===pin){this.report.slidRaw+=moved;this.report.ahead+=(at.x-before!.x)*front.x+(at.z-before!.z)*front.z}h.set(pin.x-at.x,0,pin.z-at.z)}else h.multiplyScalar(Math.exp(-13*dt));
+    this.pin[side]=pin;this.wasAt[side]=at;held||=Math.hypot(h.x,h.z)>.002;
+   }
    const drop=clamp(Math.min(this.foot.Left,this.foot.Right,0),-.42,0);this.drop+=(drop-this.drop)*ease(12,dt);
-   if(Math.abs(this.drop)>.002||Math.abs(this.foot.Left)>.004||Math.abs(this.foot.Right)>.004||this.tilt.Left.y<.999||this.tilt.Right.y<.999){
+   if(held||Math.abs(this.drop)>.002||Math.abs(this.foot.Left)>.004||Math.abs(this.foot.Right)>.004||this.tilt.Left.y<.999||this.tilt.Right.y<.999){
     const place={Left:this.bone.get('LeftFoot')&&this.at(this.bone.get('LeftFoot')!),Right:this.bone.get('RightFoot')&&this.at(this.bone.get('RightFoot')!)};
-    this.keep(hips);const w=this.at(hips);w.y+=this.drop;hips.position.copy(hips.parent!.worldToLocal(w));hips.updateWorldMatrix(false,true);
-    for(const side of['Left','Right'] as const){const p=place[side];if(!p)continue;const high=clamp((p.y-base.y-this.ankle)/(.12*scale),0,1);p.y+=this.foot[side];this.bend(side,LEG,p,front);
+    this.keep(hips);const w=this.at(hips);w.y+=this.drop;
+    // A foot held out in front or behind may be further than the leg is long: the hips come down the few millimetres it lacks.
+    let lack=0;for(const side of['Left','Right'] as const){const h=this.hold[side],p=place[side],a=this.bone.get(side+'UpLeg'),b=this.bone.get(side+'Leg');if(!p||!a||!b||Math.hypot(h.x,h.z)<.002)continue;const A=this.at(a),B=this.at(b),long=(A.distanceTo(B)+B.distanceTo(p))*.997,x=Math.hypot(p.x+h.x-A.x,p.z+h.z-A.z);if(x<long)lack=Math.max(lack,A.y+this.drop-(p.y+this.foot[side])-Math.sqrt(long*long-x*x))}
+    this.sink+=(Math.min(lack,.07*scale)-this.sink)*ease(lack>this.sink?60:10,dt);w.y-=this.sink;hips.position.copy(hips.parent!.worldToLocal(w));hips.updateWorldMatrix(false,true);
+    for(const side of['Left','Right'] as const){const p=place[side];if(!p)continue;const high=clamp((p.y-base.y-this.ankle)/(.12*scale),0,1);p.y+=this.foot[side];p.x+=this.hold[side].x;p.z+=this.hold[side].z;this.bend(side,LEG,p,front);
      // a planted sole lies along the ground; a lifted one keeps the clip's own angle
      const f=this.bone.get(side+'Foot')!;if(this.tilt[side].y<.9995)this.spin(f,new Quaternion().slerp(new Quaternion().setFromUnitVectors(UP,this.tilt[side]),1-high))}
    }
+   for(const side of['Left','Right'] as const){const toe=this.pin[side]&&(this.bone.get(side+'ToeBase')??this.bone.get(side+'Foot')),now=toe?this.at(toe):null,b=this.stood[side];if(now&&b)this.report.slid+=Math.hypot(now.x-b.x,now.z-b.z);this.stood[side]=now}
    this.report.left=this.foot.Left;this.report.right=this.foot.Right;this.report.drop=this.drop;
   }
   // Head and eyes: someone to look at, else a wandering attention of their own.

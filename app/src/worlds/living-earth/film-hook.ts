@@ -40,10 +40,13 @@ export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<
   let clock=get().clock.elapsedTime;
   // The canvas component puts its own loop back whenever the page draws; the empty setter keeps it stopped.
   get().setFrameloop('never');set({setFrameloop:()=>{}});
-  const step=async(dt:number,n=1)=>{for(let i=0;i<n;i++){clock+=dt;get().advance(clock,true);await turn();await turn()}};
+  // The canvas also has a stopwatch of its own. Whoever starts it again (a resize, a new panel) would add real time to film
+  // time and turn every step negative, so it is stopped and put back to the last film moment before each step.
+  const tick=(dt:number)=>{const c=get().clock;c.running=false;c.autoStart=false;c.elapsedTime=clock;clock+=dt;get().advance(clock,true)};
+  const step=async(dt:number,n=1)=>{for(let i=0;i<n;i++){tick(dt);await turn();await turn()}};
   // Counted over all passes of a frame: shadows, sky, mirror and finishing, not only the last.
   const gl0=get().gl;gl0.info.autoReset=false;let cost={draws:0,triangles:0};
-  const draw=()=>{gl0.info.reset();get().advance(clock,true);cost={draws:gl0.info.render.calls,triangles:gl0.info.render.triangles}};
+  const draw=(dt=0)=>{gl0.info.reset();tick(dt);cost={draws:gl0.info.render.calls,triangles:gl0.info.render.triangles}};
   window.__livingEarthFilm={
    info:()=>({...cost,textures:gl0.info.memory.textures,geometries:gl0.info.memory.geometries,programs:gl0.info.programs?.length??0}),
    still:async(width,height)=>{
@@ -71,7 +74,7 @@ export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<
    clear:(json,t)=>{const s=decodeShot(json);if(!s)return 0;const f=sample(s,t),eye=new Vector3(f.eye.x,f.eye.y,f.eye.z),to=new Vector3(f.look.x,f.look.y,f.look.z).sub(eye).normalize(),side=new Vector3(-to.z,0,to.x).normalize(),up=new Vector3().crossVectors(side,to),k=Math.tan(f.fov*Math.PI/360);
      let near=f.eye.y-ground.height(f.eye.x,f.eye.z);for(const[a,b]of[[0,0],[1.4,.8],[-1.4,.8],[1.4,-.8],[-1.4,-.8]]){const hit=new Raycaster(eye,to.clone().addScaledVector(side,a*k).addScaledVector(up,b*k).normalize(),.05,3).intersectObjects(get().scene.children,true)[0];if(hit)near=Math.min(near,hit.distance)}return near},
    // Read in the same turn as the draw, while the picture is still in the buffer.
-   frame:async(dt,type='image/png',quality)=>{clock+=dt;draw();const url=get().gl.domElement.toDataURL(type,quality);await turn();await turn();return url},
+   frame:async(dt,type='image/png',quality)=>{draw(dt);const url=get().gl.domElement.toDataURL(type,quality);await turn();await turn();return url},
   };
   return()=>{gl0.info.autoReset=true;delete window.__livingEarthFilm};
 }

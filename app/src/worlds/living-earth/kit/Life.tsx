@@ -25,6 +25,8 @@ import {toLocal,type Ground} from '../terrain';
 import type {House} from '../world-walk';
 import {navGeometry} from './navmesh';
 import {quality} from './quality';
+import {reached,separation,steer,walkOn} from './walkers';
+import {FEET,lift,press} from '../nature/feet';
 
 /** The navmesh square: centred on the village, 200 m across, a vertex every 2.5 m. Life wakes within WAKE m of it. */
 const ZONE='village',CENTRE={x:10,z:-15},HALF=100,CELL=2.5,WAKE=170,NEAR=80;
@@ -37,7 +39,7 @@ const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','
 const SEAT={h:.44,r:.24},TALK=2.6,HEAR=9;
 type Soul={who:PersonBody;name:string;trade:Trade;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
 type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer|null;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
- x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number};
+ x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number;stuck?:number};
 type LifeReport={state:string;tris:number;groups:number;pois:number;agents:Agent[]};
 declare global{interface Window{__life?:{near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{tris:number;groups:number;pois:number};sample:()=>{kind:string;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
 
@@ -50,17 +52,7 @@ function play(a:Agent,name:keyof Agent['acts']){if(a.soul){a.soul.who.play(name=
 const clipName=(a:Agent)=>a.soul?a.soul.who.showing:a.now?.getClip().name??'';
 /** Body radius for keeping apart: a person, else the animal's size. */
 const radius=(a:Agent)=>a.kind==='human'?.4:Math.max(.35,(a.root.userData.h as number??1)*.45);
-/** Reynolds separation: a push away from every body nearer than both radii plus `gap`, strongest when touching. */
-export function separation(x:number,z:number,r:number,others:readonly{x:number;z:number;r:number}[],gap=1){
- let px=0,pz=0;for(const o of others){const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),reach=r+o.r+gap;if(d>=reach||d<1e-6)continue;const w=(reach-d)/reach;px+=dx/d*w;pz+=dz/d*w}
- return{x:px,z:pz};
-}
-/** The heading to walk: towards the waypoint, bent away from neighbours; head-on, it steps to the right instead of stalling. */
-export function steer(dx:number,dz:number,push:{x:number;z:number}){
- const len=Math.hypot(dx,dz)||1,ux=dx/len,uz=dz/len,m=Math.hypot(push.x,push.z);if(m<1e-6)return{x:ux,z:uz};
- let vx=ux+push.x*1.6,vz=uz+push.z*1.6;if((push.x*ux+push.z*uz)/m<-.7){vx+=-uz*m;vz+=ux*m}// right of the path
- const l=Math.hypot(vx,vz);return l<1e-6?{x:-uz,z:ux}:{x:vx/l,z:vz/l};
-}
+export {separation,steer} from './walkers';
 
 /** The body at its rest pose, feet at the group's origin, `height` metres tall (as HumanModel prepares the player). */
 function fitted(scene:Object3D,height:number,shadow:boolean){
@@ -168,7 +160,9 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
   const dt=Math.min(raw,.1),p=sim.current.walker.body,{a:from,b:to}=tmp.current,now=performance.now()/1000,E=eye.current;
   E.frustum.setFromProjectionMatrix(E.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));was.current.speed=Math.hypot(p.vx,p.vz);
   // who is near whom this frame: the visible bodies and the player
-  const bodies=L.agents.map(a=>({x:a.x,z:a.z,r:radius(a),a}));bodies.push({x:p.x,z:p.z,r:.45,a:null as unknown as Agent});
+  const goes=(a:Agent)=>a.state!=='walk'?0:a.soul?a.pace:a.speed,bodies=L.agents.filter(a=>!a.soul?.indoors).map(a=>({x:a.x,z:a.z,vx:Math.sin(a.yaw)*goes(a),vz:Math.cos(a.yaw)*goes(a),r:radius(a),a}));bodies.push({x:p.x,z:p.z,vx:p.vx,vz:p.vz,r:.45,a:null as unknown as Agent});
+  // Whoever is near the eye presses the grass aside; the player has place 0.
+  {let i=1;for(const a of L.agents)if(i<FEET&&a.root.visible&&Math.hypot(a.x-camera.position.x,a.z-camera.position.z)<26)press(i++,a.x,a.root.position.y,a.z,a.soul?.42:radius(a)+.15);for(;i<FEET;i++)lift(i)}
   // the villager the player has walked up to
   const c=talkTo.current,close=L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({a,d:Math.hypot(a.x-p.x,a.z-p.z)})).sort((q,w)=>q.d-w.d)[0];
   if(c&&(Math.hypot(c.a.x-p.x,c.a.z-p.z)>TALK+1.6||(!c.open&&now>(c.a.soul!.line?.until??0)+1.2))){c.a.soul!.met=now;c.a.soul!.who.play(c.a.soul!.seat>=0?'sitLook':null);c.a.wait=Math.min(c.a.wait,3);talkTo.current=null;setChat(null)}
@@ -214,11 +208,10 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
     const t=a.path[a.at],dx=t.x-a.x,dz=t.z-a.z,len=Math.hypot(dx,dz);let left=len;for(let i=a.at+1;i<a.path.length&&left<3;i++)left+=a.path[i].distanceTo(a.path[i-1]);
     // slows for the last metre and waits for the player to pass instead of walking into them
     const block=Math.hypot(p.x-a.x,p.z-a.z)<1.1&&Math.cos(Math.atan2(p.x-a.x,p.z-a.z)-a.yaw)>.4;goal=block?0:a.speed*Math.min(1,.35+left/1.4);
-    a.pace+=Math.max(-2.6*dt,Math.min(1.7*dt,goal-a.pace));const step=a.pace*dt,push=separation(a.x,a.z,.4,bodies.filter(b=>b.a!==a),1),h=steer(dx,dz,push);
-    if(len<=Math.max(step,.12)){if(++a.at>=a.path.length)settle(a,q)}
-    else{const nx=a.x+h.x*step,nz=a.z+h.z*step;if(free.current(nx,nz)){a.x=nx;a.z=nz}else{a.x+=dx/len*step;a.z+=dz/len*step}
-     // the feet turn first where the way bends sharply
-     a.yaw=turn(a.yaw,Math.atan2(h.x,h.z),1-Math.exp(-(a.pace<.5?4:6)*dt))}
+    if(block)a.stuck=0;const last=a.at===a.path.length-1;walkOn(a,t.x,t.z,goal,bodies.filter(b=>b.a!==a),free.current,dt);
+    if(reached(a,t.x,t.z,last)){a.stuck=0;if(++a.at>=a.path.length)settle(a,q)}
+    // Someone who cannot get on for a while looks for another way.
+    else if((a.stuck??0)>3.5&&!block){a.stuck=0;const s=seats.current.find(s=>s.by===a);if(s)s.by=null;a.state='pause';a.face=a.yaw;a.wait=rand(.4,1.5)}
    }else{
     a.pace=Math.max(0,a.pace-2.6*dt);
     if(sitting){if(rising&&!act&&q.turnAt>.3){seats.current[q.seat].by=null;q.seat=-1;q.up=false}else if(!act)q.turnAt=0;}
