@@ -54,8 +54,9 @@ export function installCascades(taps:number){
  S.lights_fragment_begin=L.slice(0,a)+`#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3 && defined( RE_Direct )
 	{ DirectionalLight sunLight = directionalLights[ 0 ];
 	getDirectionalLightInfo( sunLight, directLight );
-	if ( receiveShadow ) directLight.color *= sunCascade();
-	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+	// What faces away from the sun gets nothing from it, so its shadow is not looked up: half of every room, and every north side.
+	if ( dot( geometryNormal, directLight.direction ) > 0. ) { if ( receiveShadow ) directLight.color *= sunCascade();
+	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
 #else
 `+L.slice(a,b)+'\n#endif\n'+L.slice(b);
  S.lights_fragment_maps=once(S.lights_fragment_maps,'iblIrradiance += getIBLIrradiance( geometryNormal );','#if !( defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3 )\n		iblIrradiance += getIBLIrradiance( geometryNormal );\n		#endif');

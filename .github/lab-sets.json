@@ -1,1 +1,1 @@
-["off:interior:walls rooms near+mid+far soft ao+haze+bloom+smaa+finish houses woods+plants+grass clouds land"]
+["both:rich:interior","both:rich:terrain","both:rich:architecture","both:rich:night,dusk"]
