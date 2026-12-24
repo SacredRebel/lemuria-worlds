@@ -10,9 +10,10 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {CameraControls} from '@react-three/drei';
 import {CylinderCollider,HeightfieldCollider,Physics,RigidBody,type RapierRigidBody} from '@react-three/rapier';
 import Ecctrl,{useJoystickControls} from 'ecctrl';
-import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Quaternion,Vector3} from 'three';
+import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
+import type {LayerInput} from '../../avatar-pack/body-layer';
 import type {KitDrive} from '../../avatar-pack/motion-kit';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import {relative} from '../sanctuary/explore';
@@ -76,6 +77,12 @@ function useCameraGround(ground:Ground,at:{x:number;z:number},rev:number){
   const m=new Mesh(g,new MeshBasicMaterial({visible:false}));m.position.set(at.x,0,at.z);m.updateMatrixWorld();return m},[ground,at.x,at.z,rev]);// eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** Whom the player's body looks at: the nearest villager in front within 6 m (kit/Life.tsx lists them), else where the camera looks. */
+function facing(b:Body,s:Sim,old:Vector3|null){
+ const v=old??new Vector3();let best=6,hit=false;for(const o of window.__life?.near?.()??[]){const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz);if(d<best&&d>.3&&(dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw))/d>.1){best=d;hit=true;v.set(o.x,o.y,o.z)}}
+ if(!hit){const k=back(s.yaw,s.pitch);v.set(b.x-k.x*12,b.y+1.55-k.y*12,b.z-k.z*12)}return v;
+}
+
 export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
  const solidsAt=useMemo(()=>(x:number,z:number)=>solids.current(x,z),[solids]);
@@ -90,6 +97,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false),wet=useRef(false);
  const [,wake]=useState(0);
  const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
+ const sense=useRef<Partial<LayerInput>>({});
  const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState;
  const q=useMemo(()=>new Quaternion(),[]),v=useMemo(()=>new Vector3(),[]);
 
@@ -249,6 +257,20 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,carried:kinematic.current,inside:Boolean(s.walker.inside),canJump:Boolean((r?.userData as {canJump?:boolean}|undefined)?.canJump),bodyY:r?.translation().y,groundY:land.height(b.x,b.z)};onReport(rep);
  },-1.5);
 
+ // Changing view glides: from where the camera was, seen from the body, to where the new view puts it. Off when motion is reduced.
+ const glide=useRef({view:'' as Shown|'',t:1,from:new Vector3(),turn:new Quaternion(),last:new Vector3(),lastTurn:new Quaternion(),eye:new Vector3(),aim:new Vector3(),m:new Matrix4(),q:new Quaternion()});
+ useFrame((_,raw)=>{const g=glide.current,view=shown.current,b=sim.current.walker.body,c=controls.current;
+  if(view!==g.view){const both=g.view!==''&&walking(view)&&walking(g.view);g.t=both&&!tuning.current.reduced?0:1;g.from.copy(g.last);g.turn.copy(g.lastTurn);g.view=view}
+  if(g.t<1&&c&&walking(view)){
+   g.t=Math.min(1,g.t+Math.min(raw,.05)/.45);const k=g.t*g.t*(3-2*g.t);c.getPosition(g.eye,false);c.getTarget(g.aim,false);g.m.lookAt(g.eye,g.aim,camera.up);g.q.setFromRotationMatrix(g.m);
+   camera.position.set(b.x+g.from.x,b.y+g.from.y,b.z+g.from.z).lerp(g.eye,k);camera.quaternion.copy(g.turn).slerp(g.q,k);camera.updateMatrixWorld();
+   if(body.current)body.current.visible=camera.position.distanceTo(g.aim.set(b.x,b.y+1.55,b.z))>.55;
+  }
+  g.last.set(camera.position.x-b.x,camera.position.y-b.y,camera.position.z-b.z);g.lastTurn.copy(camera.quaternion);
+  // what the body can feel: the ground under each foot outdoors, and the villager or traveller nearest to it
+  const s=sense.current,out=!sim.current.walker.inside&&!wet.current;s.planted=b.grounded&&out;s.ground=out?ground.height.bind(ground):undefined;s.look=facing(b,sim.current,s.look??null);
+ },-.5);
+
  const p0=sim.current.walker.body;
  return<>
   <CameraControls ref={controls} makeDefault={false}/>
@@ -264,6 +286,6 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   </Physics>
   <Fade on={()=>walking(shown.current)&&shown.current!=='first'} head={()=>{const b=sim.current.walker.body;return{x:b.x,y:b.y+1.45,z:b.z}}}/>
   <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside}/>
-  <group ref={body}><Character act={act} appearance={self} motion={motion} kit={drive} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
+  <group ref={body}><Character act={act} appearance={self} motion={motion} kit={drive} animated sense={sense} bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
  </>;
 }

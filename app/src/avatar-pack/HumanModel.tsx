@@ -10,12 +10,17 @@ import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type { Position } from './higher-self';
 import type { BodyMotion } from './Character';
-import {KIT_LOCO,KIT_PACE,kitSexOf,loadKitClips,locoWeights,type KitDrive} from './motion-kit';
+import {KIT_LATER,KIT_LOCO,KIT_LOOPS,KIT_PACE,paceOf,kitSexOf,loadKitClips,locoWeights,type KitDrive,type KitMove} from './motion-kit';
+import {BodyLayer,type LayerInput} from './body-layer';
+import {dressPerson} from './human-materials';
+import {lookFor,personOf,watchPersonLook} from './people';
 
 const pitch = new Vector3(1, 0, 0);
 
 const LIVE_CLIP: Record<string,string|undefined> = {sit:'Sit',wave:'Wave',heart:'HeartGreeting',dance:'Dance'};
-export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion, act, kit }: {
+export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, sprint = false, worldAction = 'Idle', controlledInput=false, onRenderedPosition, motion, act, kit, sense }: {
+  /** What the body can sense: the ground under its feet, whom to look at, what to touch, its own voice. Without it the body still blinks and looks about. */
+  sense?:{readonly current:Partial<LayerInput>};
   /** What a live player is doing while standing still: 'sit', 'wave', 'heart' or 'dance'. */
   act?: {readonly current: string};
   bend?:()=>number;
@@ -47,6 +52,9 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     object.scale.multiplyScalar(scale);
     object.position.sub(new Vector3(center.x, box.min.y, center.z).multiplyScalar(scale));
 
+    const holder = new Group(); holder.add(object);
+    const person = personOf(model.stockId), dress = person ? dressPerson(object) : null;
+    const layer = new BodyLayer(holder);
     const mixer = new AnimationMixer(object);
     const limbs: { bone: Bone; rest: Quaternion; side: number; joint: 'arm' | 'thigh' | 'knee' }[] = [];
     let chest: { bone: Bone; rest: Quaternion } | undefined;
@@ -81,9 +89,12 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     });
     const walk = action(/walk/i), run = action(/run|jog/i);
     const feet = poseBones.filter(b => /foot$/i.test(b.name));
-    return { joints, angle:0, object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk, run, walkSpeed: motion ? strideSpeed(object, mixer, walk, feet) : 0, runSpeed: motion ? strideSpeed(object, mixer, run, feet) : 0 };
+    return { joints, angle:0, holder, layer, dress, person, object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk, run, walkSpeed: motion ? strideSpeed(object, mixer, walk, feet) : 0, runSpeed: motion ? strideSpeed(object, mixer, run, feet) : 0 };
   }, [model, !motion]);// eslint-disable-line react-hooks/exhaustive-deps
 
+  // One of Lemuria's people: height, build and colours follow the wardrobe at once.
+  const [height,setHeight]=useState(1.8);
+  useEffect(()=>{if(!prepared?.person||!prepared.dress){setHeight(1.8);return}const wear=()=>{const l=lookFor(prepared.person!.id);prepared.dress!.apply(l);setHeight(l.height);prepared.object.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&'build'in o.morphTargetDictionary&&o.morphTargetInfluences)o.morphTargetInfluences[o.morphTargetDictionary.build]=l.build})};wear();return watchPersonLook(wear)},[prepared]);
   // The motion kit: mocap clips retargeted onto this body, loaded lazily the first time a kit driver asks.
   const [kitMade,setKitMade]=useState<{of:unknown;acts:Map<string,AnimationAction>}|null>(null);
   // Only the moves made for the body on screen: for a frame or two after the body changes the old ones are still here, and
@@ -109,20 +120,26 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       prepared.mixer.stopAllAction();
       prepared.mixer.uncacheRoot(prepared.object);
       // SkeletonUtils clones own their skeletons; geometry/materials remain provider-owned.
+      prepared.dress?.materials.forEach(m => m.dispose());
       const skeletons = new Set<Skeleton>();
       prepared.object.traverse(node => { if (node instanceof SkinnedMesh) skeletons.add(node.skeleton); });
       skeletons.forEach(skeleton => skeleton.dispose());
     };
   }, [prepared, canvas]);
 
+  /** A move nobody has used yet: fetched once, then played if nothing else was asked for meanwhile. */
+  function fetchMove(m:KitMove){const at=prepared,mine=kit!.current.actId;if(!at||!model)return;
+    // made on a copy: the body on screen is in the middle of moving
+    void loadKitClips(clone(model.gltf.scene),kitSexOf(model),[m],model.gltf.scene).then(c=>{if(!c[m]||kitMade?.of!==at)return;kitMade.acts.set(m,at.mixer.clipAction(c[m]!));const d=kit!.current;if(d.actId===mine){d.act=m;d.actId++}}).catch(()=>{})}
   /** One frame of the kit: an act on top while it plays, else the ground/crouch moves blended by speed (idle-walk-jog-run on
    *  a 1D tree, each clip paced to its natural speed and phase-locked so the feet stay in step), else a one-off base (jump). */
   function kitStep(fallback:AnimationAction|null,dt:number){
     const d=kit!.current,acts=kitActs!,k=kitPlay.current;
     const fam=d.base==='crouchIdle'||d.base==='crouchWalk'?'crouch':d.base==='idle'||d.base==='walk'||d.base==='jog'||d.base==='run'?'ground':null;
     const want=k.act||fam?null:acts.get(d.base)??acts.get('idle')??fallback;
+    if(d.act&&d.actId!==k.actId&&!acts.has(d.act)&&KIT_LATER.has(d.act)){fetchMove(d.act);d.act=null;k.actId=d.actId}
     if(d.actId!==k.actId){k.actId=d.actId;const a=d.act?acts.get(d.act):undefined;
-      if(a){const loop=/^(dance|sit|talk)/.test(d.act!);k.act?.fadeOut(.1);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.12).play();k.base?.fadeOut(.12);k.base=null;k.act=a}}
+      if(a){const loop=KIT_LOOPS.has(d.act!);k.act?.fadeOut(.1);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.12).play();k.base?.fadeOut(.12);k.base=null;k.act=a}}
     if(k.act&&(d.act===null||(k.act.loop===LoopOnce&&k.act.time>=k.act.getClip().duration-.12))){k.act.fadeOut(.22);k.act=null}
     if(want!==k.base){k.base?.fadeOut(.2);if(want){const once=/^jump/.test(want.getClip().name);want.reset().setLoop(once?LoopOnce:LoopRepeat,once?1:Infinity);want.clampWhenFinished=once;want.setEffectiveWeight(1).fadeIn(.2).play()}k.base=want}
     // the blend tree: target weights by speed in the base's family, nothing while an act or a jump has the body
@@ -134,7 +151,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       if(w<.003&&!target[name]){if(a.isRunning())a.stop();k.w[name]=0;continue}
       if(!a.isRunning())a.reset().setLoop(LoopRepeat,Infinity).play();
       a.setEffectiveWeight(w);
-      const pace=KIT_PACE[name as keyof typeof KIT_PACE];
+      const pace=paceOf(name as KitMove,kitSexOf(model!));
       a.setEffectiveTimeScale(pace&&d.speed>.1?MathUtils.clamp(d.speed/pace,.5,1.8):1);
       if(pace&&w>lw){lw=w;lead=a}
     }
@@ -183,6 +200,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     }
     const natural = next === prepared.walk ? prepared.walkSpeed : next === prepared.run ? prepared.runSpeed : 0;
     if(!kitOn)next?.setEffectiveTimeScale(live && moving && natural > .2 ? MathUtils.clamp(live.speed / natural, .4, 2.4) : running && next === prepared.walk ? 1.55 : 1);
+    prepared.layer.restore();
     // Restore the previous sample before the mixer runs, even for unchanged tracks.
     if(prepared.angle)for(const j of prepared.joints)j.bone.quaternion.copy(j.base);
     prepared.mixer.update(dt);
@@ -214,6 +232,8 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       }
       group.position.y=(live?.y??0)-.84*(1-Math.cos(prepared.angle));
     }
+    const feel=sense?.current;
+    prepared.layer.update(dt,{...feel,speed:live?live.speed:0,planted:Boolean(feel?.planted&&feel.ground)&&!/^(sit|stand|dance|jump|swim)/i.test(next?.getClip().name??'')});
     // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
     const sample = observed.current, clip = next?.getClip().name ?? '';
     if (sample.clip !== clip) { sample.clip = clip; sample.pose = ''; sample.changed = false; }
@@ -235,5 +255,5 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     canvas.dataset.renderedAt = performance.now().toFixed(1);
   });
 
-  return prepared ? <group ref={root} position={initial.current}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:[1,1,1]}><primitive object={prepared.object} dispose={null} /></group></group> : null;
+  return prepared ? <group ref={root} position={initial.current}><group scale={stockPreset&&model?.stockId===stockPreset.stockId?[stockPreset.width,stockPreset.height/1.8,stockPreset.width]:prepared.person?[height/1.8,height/1.8,height/1.8]:[1,1,1]}><primitive object={prepared.holder} dispose={null} /></group></group> : null;
 }

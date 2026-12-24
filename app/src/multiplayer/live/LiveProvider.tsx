@@ -4,7 +4,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {playground,plugConfig} from '../../plugs/playground-auth';
 import {beforeSignOut,useIdentity} from '../../plugs/identity';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
-import {Live} from './live';import {liveGate} from './live-gate';import {isLook} from './look';import {LiveHud} from './LiveHud';
+import {Live} from './live';import {liveGate} from './live-gate';import {isLook} from './look';import {standIn} from './people-link';import {lookFor,personOf,watchPersonLook} from '../../avatar-pack/people';import {LiveHud} from './LiveHud';
 const Context=createContext<{live:Live|null;why:string}>({live:null,why:''});
 const env=import.meta.env as Record<string,string|undefined>;
 export function LiveProvider({children}:{children:ReactNode}){
@@ -22,7 +22,8 @@ export function LiveProvider({children}:{children:ReactNode}){
   return()=>{mine=false;off();window.clearInterval(t);setLive(null);l.dispose()};
  },[gate.open,uid,loading]);
  useEffect(()=>{if(live)live.go=r=>navigate(r)},[live,navigate]);
- useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:'default'}},[live,model]);
+ useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:standIn(id)??'default';
+  const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:lookFor(model.stockId),move:live.body?.move??null,n:live.body?.n??0}:null};tell();return watchPersonLook(tell)}},[live,model]);
  const value=useMemo(()=>({live,why:gate.why}),[live,gate.why]);
  return<Context.Provider value={value}>{children}{live&&pathname!=='/sign-in'&&<LiveHud live={live}/>}</Context.Provider>;
 }

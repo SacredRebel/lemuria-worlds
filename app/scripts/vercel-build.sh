@@ -21,6 +21,8 @@ test -s ../assets/export/assets/avatars/lemurian-linen-masculine.glb
 # build-all.mjs above and are not in git. Without them the walker, villagers and sound 404 in production, so fail instead.
 test -s ../assets/export/assets/motion/masculine-kick.glb
 test -s ../assets/export/assets/motion/feminine-block.glb
+# Lemuria's people: the villagers and ten of the bodies anyone can wear.
+for who in wren hazel iris coral willow alder rowan jasper reed sol; do test -s "../assets/export/assets/people/$who.glb"; test -s "../assets/export/assets/people/$who-far.glb"; done
 test -s ../assets/export/assets/life/cow.glb
 test -s ../assets/export/assets/sound/steps-grass.ogg
 # The Black Mountain map loads this estate from production (L65): without it the twin gets a 404 with no CORS header.

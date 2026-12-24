@@ -108,6 +108,14 @@ for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'asset
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// Lemuria's people (Microsoft Rocketbox, MIT): ten bodies with speaking faces and lighter copies for a distance (people.ts).
+{
+  const t = Date.now(); process.stdout.write('People … ');
+  const {buildPeople} = await import('./rocketbox-people.mjs');
+  await buildPeople({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // World life and sound (CC0): Quaternius farm animals and Kenney footsteps / jump / land, loaded lazily by kit/Life.tsx and kit/Sound.tsx.
 {
   const t = Date.now(); process.stdout.write('Life and sound kit … ');

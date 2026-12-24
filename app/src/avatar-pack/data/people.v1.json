@@ -1,0 +1,169 @@
+{
+ "schemaVersion": 1,
+ "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+ "license": "MIT",
+ "people": [
+  {
+   "id": "wren",
+   "label": "Wren",
+   "sex": "feminine",
+   "height": 1.7,
+   "from": "Adults/Female_Adult_01",
+   "code": "f001",
+   "sources": {
+    "Export/Female_Adult_01_facial.fbx": "2e6ba71fb83a6899e3d4dd35da07fb5b078eef0c4d593f73d70cfc05dc4644cb",
+    "Textures/f001_body_color.tga": "c038b01c5d05831c3f4e8c6daa18394e8a4851372acd3fcbdf30e7ee53c56cae",
+    "Textures/f001_body_normal.tga": "86b9b5a5aa73bd97244b35f97f3799c31b3db70426d7d607cbdc2dd271ace346",
+    "Textures/f001_head_color.tga": "0d3153c59c54908d5f5194ffe3a7d882351f0dd74f9ef44ab3a2f164a3bf9d8e",
+    "Textures/f001_head_normal.tga": "522f3372283ea4161ed56d85471be15e02628df73a966447e4456bc169d310b2",
+    "Textures/f001_opacity_color.tga": "12c9c366814e665687fe64056421213686b50a972a5ad47295f247d6a8ff7369"
+   },
+   "hair": "pale"
+  },
+  {
+   "id": "hazel",
+   "label": "Hazel",
+   "sex": "feminine",
+   "height": 1.68,
+   "from": "Adults/Female_Adult_09",
+   "code": "f009",
+   "sources": {
+    "Export/Female_Adult_09_facial.fbx": "4378899297e2acde9b331e6e55f83acff70ae5c26c86438231fb83770831f04a",
+    "Textures/f009_body_color.tga": "7e2a7688798489cb2a124947c581c1f5c0cd62b36303d5cee1d9b0baf320724b",
+    "Textures/f009_body_normal.tga": "90e9d6392791536cb461ec213a92a5462c1d5dbe4c9c750a4518e9813f2ba6c6",
+    "Textures/f009_head_color.tga": "b311e6f30a9b587d62e4fd301354b24ea7f58a6cdf2c39abb73d46d9d40e799a",
+    "Textures/f009_head_normal.tga": "e64c9aecd08b5e872d06ed830e17dfa83d2095702ccb5cdab6870e82bfdaabb7",
+    "Textures/f009_opacity_color.tga": "868688524e4427758e716da5cc9bc3a6c6b35cf640e4fbe81c99618a750babf4"
+   }
+  },
+  {
+   "id": "iris",
+   "label": "Iris",
+   "sex": "feminine",
+   "height": 1.74,
+   "from": "Professions/Business_Female_01",
+   "code": "f014",
+   "sources": {
+    "Export/Business_Female_01_facial.fbx": "bf886b61087bf494431c5124bffe2f3d2cb80887fd19daeaec19abb72ae14868",
+    "Textures/f014_body_color.tga": "168c58454bf7c28171c6f4bf2e7be2106bd0285aea576ff4076a2168d8d97aec",
+    "Textures/f014_body_normal.tga": "afef9ffc32cc32a98fa874861bf88047a5a465af657dc998af4007912841f1fc",
+    "Textures/f014_head_color.tga": "8a4f4762f69b67a4f40e80436b66e359d319606874895e0e02e51aba15a9ffd2",
+    "Textures/f014_head_normal.tga": "31a9b1e4343698b58a2fc34b3b630e3672067b20b5c05849c3dea37b1710f3d1",
+    "Textures/f014_opacity_color.tga": "2bbcf46ac04f0e913e06e36c90a7d53198c7db99d614c70dca80f0d1a95d8390"
+   }
+  },
+  {
+   "id": "coral",
+   "label": "Coral",
+   "sex": "feminine",
+   "height": 1.69,
+   "from": "Adults/Female_Party_02",
+   "code": "f022",
+   "sources": {
+    "Export/Female_Party_02_facial.fbx": "f4fa6b2287b61c55fbe47d57c762cd26323de42825ba8b5e008f7efdfa4d6e3a",
+    "Textures/f022_body_color.tga": "04c895f50ea3129f8eb96163b3e136a6f2014d38d5c0194607d898c8aaf69121",
+    "Textures/f022_body_normal.tga": "d4bb0c1db92b0085fcb253c3d41b5be5d3089e6c53686a619687ec614f81016f",
+    "Textures/f022_head_color.tga": "223acc647b67d74b23a1736727703acffe15a038c95ccd2843999639993c44e6",
+    "Textures/f022_head_normal.tga": "825fbec5166c3cdf1a45d719c4ca0270070305dc896ac3b23ead608ef5f976b9",
+    "Textures/f022_opacity_color.tga": "9ef9f2e4612be753d65290e8a7388cad8c792b0fcb8c4f1c24c4297aa2ee448b"
+   }
+  },
+  {
+   "id": "willow",
+   "label": "Willow",
+   "sex": "feminine",
+   "height": 1.65,
+   "from": "Professions/Sports_Female_02",
+   "code": "f013",
+   "sources": {
+    "Export/Sports_Female_02_facial.fbx": "fd210811a60683342573b75a51bcd4e152ae023bab073bc78c70286c88863aa5",
+    "Textures/f013_body_color.tga": "d1d1dc4329a9cde21dc3692cc5865f7875f29acf70bf242dbe8c949e9be512c9",
+    "Textures/f013_body_normal.tga": "eacf2569f86154c8621601499cd4cbef1b6e1e5c40d86b3bc2a681e6e4ebb37b",
+    "Textures/f013_head_color.tga": "192d496753a7e6de81aea9fa804b140d64e5d8276e296ea39978632d7aa0dd3e",
+    "Textures/f013_head_normal.tga": "011913a80c1022ab4eee3c5802afbdce32326ffdee5418490384400d57e13790",
+    "Textures/f013_opacity_color.tga": "c193db582c2fd9fd7bb4a402c87adaa7cfaa3ebd74d586cba785faa0ea350bd2"
+   }
+  },
+  {
+   "id": "alder",
+   "label": "Alder",
+   "sex": "masculine",
+   "height": 1.78,
+   "from": "Adults/Male_Adult_03",
+   "code": "m004",
+   "sources": {
+    "Export/Male_Adult_03_facial.fbx": "88aedb2f47ce68dab7ddaf1f53f6357290dc4edb69fc26e3d5fa27d18ee0785a",
+    "Textures/m004_body_color.tga": "13686c52f5a8552a7263545f22d79aeef7269112f8b48fc1e7864a13de0b045b",
+    "Textures/m004_body_normal.tga": "27cba209d0091dc9865a08f0e5e8cf9521c673c68fddbdf9feca9a3dd2f14b05",
+    "Textures/m004_head_color.tga": "96130ef4c94702d8ee6004ce7d1c48f4b5fb6383ad70410f7316ff4031b031e4",
+    "Textures/m004_head_normal.tga": "bd2b02627b56103f33e8c74b5ac1ac6f32fd396884869dcb6d3d2bcca5173a6a",
+    "Textures/m004_opacity_color.tga": "7b7255ae4042577edbf3dff253b2a32231db6fe281cd8781306d9e26fcf9d03a"
+   },
+   "hair": "pale"
+  },
+  {
+   "id": "rowan",
+   "label": "Rowan",
+   "sex": "masculine",
+   "height": 1.8,
+   "from": "Adults/Male_Adult_05",
+   "code": "m009",
+   "sources": {
+    "Export/Male_Adult_05_facial.fbx": "2ae6474a98d477d3c46553cb93ea3d452179afa4756db18c23e8aec97982a161",
+    "Textures/m009_body_color.tga": "cf5704a0c083d57dab9b7cfdb797d8440fffd0128c7b560b8daad15c5dbcaad7",
+    "Textures/m009_body_normal.tga": "17fe756165fb9d39ee0c1bbae956bcc01360fd2a333c258b95bbe4002975458d",
+    "Textures/m009_head_color.tga": "2ff27ddb9b4b63ec75ab121813890c34be569c26de99687cbf29e84cb814a22e",
+    "Textures/m009_head_normal.tga": "c7077420b31c5146ce30d2ead43d530d7ceeb432ead7f56db185f64496e26b6c",
+    "Textures/m009_opacity_color.tga": "959801169cfd2274b72d8c7a052d4b83029c5f9a8afddf8d69837361fd411cf2"
+   }
+  },
+  {
+   "id": "jasper",
+   "label": "Jasper",
+   "sex": "masculine",
+   "height": 1.75,
+   "from": "Adults/Male_Adult_10",
+   "code": "m024",
+   "sources": {
+    "Export/Male_Adult_10_facial.fbx": "e62c3c1345150d4cfebf454fbcb906d3cc8f4c846f4ee63e06d6928438b409a3",
+    "Textures/m024_body_color.tga": "5424cf19d81306897f005a94e104cfff08dd0d75cba57734cc056baab85e12cb",
+    "Textures/m024_body_normal.tga": "7a9e4d43aa92d9eaf9d85d81a6554dea6ade8196f7416b325bf8107da45ccb66",
+    "Textures/m024_head_color.tga": "60e12ea8f638ddeb99f315a805b907c7ddbb5ea048234b0b1e58c5bfb8bc1dd3",
+    "Textures/m024_head_normal.tga": "42a8eeecd5c552b1052e5a9d2f4ced23b67fa78df4c6854ad95f21cb5e490393",
+    "Textures/m024_opacity_color.tga": "801be5b63549f6ca46c405a4d86c723735a7c4edcbb042c453bdb6fed31bfbdb"
+   }
+  },
+  {
+   "id": "reed",
+   "label": "Reed",
+   "sex": "masculine",
+   "height": 1.83,
+   "from": "Adults/Male_Adult_12",
+   "code": "m007",
+   "cards": false,
+   "sources": {
+    "Export/Male_Adult_12_facial.fbx": "ef4d15accbff3e557af369bd8b6a7227ff808ab996b5c350388f081a287cbd63",
+    "Textures/m007_body_color.tga": "9e5951e67e90ade61f33c51c9673aa1b974358dac12dc0a9abdd4b281cda6b61",
+    "Textures/m007_body_normal.tga": "284dbc5116370225af96d98bfc1c3dc77a6c695c53558f32445e8d5af4d6ae1d",
+    "Textures/m007_head_color.tga": "164007a5ca94b3f84b04ab77a3a7bc49f65f12af4153781dcbf429589750f7c1",
+    "Textures/m007_head_normal.tga": "11fa11d7ae8476674b89486045cf05b49a5607d0899dc30672c2e9634d8569a4"
+   }
+  },
+  {
+   "id": "sol",
+   "label": "Sol",
+   "sex": "masculine",
+   "height": 1.77,
+   "from": "Adults/Male_Adult_14",
+   "code": "m012",
+   "cards": false,
+   "sources": {
+    "Export/Male_Adult_14_facial.fbx": "b6db6c4e264dcdb8735a91158c1d5f9f182d4a2f6a77f904a59e98c6af9d33bc",
+    "Textures/m012_body_color.tga": "04b656f0f0119ca6b5a4aa00fdccc19918fd18976a446f2f192753a4e73f0147",
+    "Textures/m012_body_normal.tga": "4d65bd9f3bfeaaf381a6cb7eeb4ed4afdf0b7c96cefda55a26334cf5114cb784",
+    "Textures/m012_head_color.tga": "520e067d7c117af8471f32e6e66dd80b0e87717c1218f0a3759dfd6db504a729",
+    "Textures/m012_head_normal.tga": "0b6a9318003c5485de34c0de36bf3ddf1a19bb06a431f6146d9f95534d3dc820"
+   }
+  }
+ ]
+}
