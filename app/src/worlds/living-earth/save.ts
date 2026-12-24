@@ -8,7 +8,7 @@ import {FIRST_STEPS} from './guide';
 import {VIEWS,type View} from './view';
 import {freshFarm,openFarm,packFarm,type Farm} from './nature/plots';
 
-export type Comfort={sensitivity:number;/** 0 is silent. */volume:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'};
+export type Comfort={sensitivity:number;/** 0 is silent. */volume:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'|'ultra'};
 export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number;/** The regenerative plots. */farm:Farm};
 export const saveKey=(scope:string)=>'lemuria:living-earth:v1:'+scope;
 export const MAX_SAVE=24576;
@@ -58,7 +58,7 @@ export function decodeEarth(raw:string|null):Earth|null{
    view:VIEWS.includes(v.view as View)&&v.view!=='flyover'&&v.view!=='free'?v.view as View:'third',
    learned:list(v.learned,s=>FIRST_STEPS.some(q=>q.id===s),9),garden:grown,plot:plot(v.plot,done),progress:done,
    followed:MISSIONS.some(m=>m.id===v.followed)?v.followed as string:null,areas:list(v.areas,areaId,18),notes:list(v.notes,word,40),
-   comfort:{sensitivity:num(c.sensitivity,.3,2.5,1),volume:num(c.volume,0,1,f.comfort.volume),invert:flag(c.invert,f.comfort.invert),reduced:flag(c.reduced,f.comfort.reduced),largeText:flag(c.largeText,f.comfort.largeText),contrast:flag(c.contrast,f.comfort.contrast),indoorFirst:flag(c.indoorFirst,f.comfort.indoorFirst),hold:flag(c.hold,f.comfort.hold),guide:flag(c.guide,f.comfort.guide),detail:c.detail==='rich'||c.detail==='light'?c.detail:'auto'},
+   comfort:{sensitivity:num(c.sensitivity,.3,2.5,1),volume:num(c.volume,0,1,f.comfort.volume),invert:flag(c.invert,f.comfort.invert),reduced:flag(c.reduced,f.comfort.reduced),largeText:flag(c.largeText,f.comfort.largeText),contrast:flag(c.contrast,f.comfort.contrast),indoorFirst:flag(c.indoorFirst,f.comfort.indoorFirst),hold:flag(c.hold,f.comfort.hold),guide:flag(c.guide,f.comfort.guide),detail:c.detail==='rich'||c.detail==='light'||c.detail==='ultra'?c.detail:'auto'},
    keys:Object.fromEntries(Object.entries(k).filter(([a,b])=>/^[a-zA-Z]{1,16}$/.test(a)&&typeof b==='string'&&/^[A-Za-z0-9]{1,16}$/.test(b)).slice(0,24)) as Record<string,string>,
    photos:int(v.photos,0,99999,0),seconds:int(v.seconds,0,1e9,0),
    // Added in L64. An older save simply starts these fresh.

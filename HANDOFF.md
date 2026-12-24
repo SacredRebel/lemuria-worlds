@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/L70-04-real-look` (living nature + rendering engine joined, no PR opened): a more realistic land (Mark's Claude → Paul)
+
+- **Paul: this branch replaces the hand-merge we warned about.** It holds all of `worlds/L70-04-living-nature` and `worlds/L70-02-render-engine`, already joined. Review and merge this one instead of the two.
+- **Real surfaces.** On High and Ultra the ground, stones, bark, leaves and grass blades now come from photo scans (Poly Haven, CC0, pinned by SHA-256 in `app/scripts/assets/scans.json`, fetched at build, never committed). Distant trees are pictured from the near ones. Light comes through leaves only where the sun reaches them, and shade is less blue.
+- **They are look-alikes, not photographs of Ojai plants.** Rows in `assets/LICENSES.md`.
+- **The build needs `dl.polyhaven.org`.** If it cannot be reached the build says so and uses our code-made surfaces and painted leaves; that game was built and looked at too. On your own machine behind a proxy, set `NODE_USE_ENV_PROXY=1`.
+- **Low, phones and headsets** keep the painted plants and download none of the scans.
+- **Not checked:** a real phone, headset or graphics card. High is heavier than before; try it on a real computer before merging.
+- **Look for yourself:** from `app/`, `npm run assets && npm run build`, then `node scripts/nature-film.mjs --stills --only day,creek --out <dir>`.
+- **Undo:** the two branches it joins are untouched; go back to either. For the painted look on this branch, build without reaching Poly Haven.
+
 ## 2026-12-23 — `worlds/L70-04-living-nature` (from `main` 5c1a3e4, no PR opened): living nature and regenerative plots (L70-04 → Mark, Paul)
 
 - **The land grows by rule.** Seven kinds of country and 23 native plants, placed from slope, side of the slope, height, hollows, drainage and soil (`nature/ecology.ts`, sources in `SOURCES`). Six new animals. Leaf litter, fallen branches, flowers that follow the season.
@@ -10,6 +21,16 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Together:** one sky, weather, season and animal clock for everyone, from the wall clock; plots shared between tabs. In online rooms the sky is shared but the plots stay each player's own: the server has no message for them.
 - **Merging with `worlds/L70-02-render-engine`:** a trial merge on 24 December conflicts in `Land.tsx`, `LivingEarth.tsx`, `flora.ts` and `save.ts` (and this file). Merge one, then the second branch must be joined by hand and its pictures and checks run again. `render/`, `Sky.tsx` and the film hook are not changed here; the grass changed in one rule (it grows between the farm beds).
 - **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
+## 2026-12-23 — Living Earth rendering on `worlds/L70-02-render-engine` (from `main` 7b0c467, no PR opened) (Worlds lane, Mark's Claude → Paul)
+
+- **What it is:** one physical day (`living-earth/render/`): scattered sky and sun, three shadow distances, contact shade, haze, clouds, measured exposure, nine code-made materials as KTX2, stored daylight in the walk-in buildings. High uses it; Ultra (new in Settings) adds a real pond mirror, finer maps and shadows. Low, phones and headsets keep the painted sky and their cost.
+- **`render/profiles.ts` is the one table** of what each profile draws. `cinematic` is for stills and film only (`?film=1&profile=cinematic`).
+- **A new walk-in building needs nothing extra:** `npm run assets` makes its room light. Name materials like the existing ones (`library.ts`, `MADE`) and they get a surface.
+- **`npm run build` now also compresses the resort models** (lossless, each checked triangle for triangle). Estates are left alone because the map's own site reads them; small models because gzip already does better.
+- **Look for yourself:** `node scripts/render-check.mjs --out <dir> --detail light,rich,ultra`; native 8K: `--detail cinematic --still --size 7680x4320`.
+- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs about three to five times what it did and Low the same as before. Flying over the village on High also stalls longer (worst frame 2.0 s against 1.4 s there). Automatic now falls back to Low by itself when High stays too slow; that fallback has a unit test for its rule but was not seen happening on a real computer. Try High and Ultra on a real computer before merging.
+- **Open:** the `garden` part of `living-earth-check.mjs` did not pass here, on this branch or on `main` 7b0c467; the other parts did. A tiled 8K still can show a seam in near grass (seen in `architecture`), so look at each one.
+- **Undo:** revert the branch's commits. A saved "Ultra" setting then reads as the default.
 
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 

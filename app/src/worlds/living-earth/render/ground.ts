@@ -1,0 +1,35 @@
+// The land's surface on High and Ultra: grass, soil, rock and trodden gravel from the material library, joined by height so
+// stones stand out of soil and grass thins between them. Far away only its average colour is left, so nothing shimmers.
+import {MeshStandardMaterial} from 'three';
+import type {Air} from '../air';
+import {LAYERS,LIBRARY_GLSL,METRES,type Library} from './library';
+export function groundSurface(air:Air,lib:Library,noise:string,grass:string){
+ const m=new MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),n=(k:typeof LAYERS[number])=>LAYERS.indexOf(k)+'.';
+ m.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,{uGreen:air.green,uBloom:air.bloom,uWet:air.wet,uColour:{value:lib.colour},uRelief:{value:lib.relief}});
+  s.vertexShader='attribute vec3 cover;attribute vec3 hard;varying vec3 vWorld,vCover,vUpN,vHard;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCover=cover;vHard=hard;vUpN=normal;vWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vWorld,vCover,vUpN,vHard;\n'+noise+grass+LIBRARY_GLSL+`Surf gs;float wetHere,away;// Rain, and the bank that the pond keeps wet
+// Two lays of one tile, turned and sized apart and joined by slow noise: the eye finds no grid.
+Surf twice(vec2 p,float metres,float layer,float k){vec2 a=p/metres,b=mat2(.809,.588,-.588,.809)*p/(metres*1.37)+.37;vec2 ax=dFdx(a),ay=dFdy(a),bx=dFdx(b),by=dFdy(b);Surf s=surf(a,layer,ax,ay);if(away>45.)return s;Surf t=surf(b,layer,bx,by);t.bend.xy=mat2(.809,-.588,.588,.809)*t.bend.xy;float w=smoothstep(.35,.65,k+(t.high-s.high)*.35)*(1.-smoothstep(28.,45.,away));return Surf(mix(s.tint,t.tint,w),mix(s.high,t.high,w),normalize(mix(s.bend,t.bend,w)),mix(s.rough,t.rough,w),mix(s.open,t.open,w));}
+void lay(inout float best,inout vec4 w,int i,float share,float high){w[i]=share<=.02?0.:share+high*.55*min(1.,share*5.);best=max(best,w[i]);}
+`+s.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ {away=length(vWorld-cameraPosition);wetHere=max(uWet,smoothstep(1.3,1.6,vCover.y)*.85);vec2 p=mod(vWorld.xz,2048.);float broad=gn(p*.045),mid=gn(p*.35),join=gn(p*.21+3.),near=1.-smoothstep(50.,150.,away);
+ vec3 grass=grassAt(vCover.y+(broad-.5)*.9);float f=abs(vCover.z)*uBloom*smoothstep(.35,.75,gn(p*.9)*.6+mid*.4+.1);grass=mix(grass,vCover.z>0.?vec3(.52,.2,.03):vec3(.15,.12,.3),clamp(f*.5,0.,.5));
+ // Thin, dry and bare places, a few metres wide, that no elevation grid can hold.
+ float bare=smoothstep(.62,.86,gn(p*.17+9.)*.65+gn(p*.8)*.35)*(1.-clamp(vCover.y,0.,1.)*.75),rock=clamp(vHard.x*1.25+smoothstep(.2,.42,1.-vUpN.y)*.7,0.,1.),grit=clamp(vHard.y*(1.25+.5*(mid-.5)),0.,1.);
+ {Surf m=surf(p/23.,${n('grass')},dFdx(p/23.),dFdy(p/23.)),m2=surf(p.yx/97.,${n('grass')},dFdx(p.yx/97.),dFdy(p.yx/97.));float v=dot(m.tint,vec3(.333))*dot(m2.tint,vec3(.333));grass=mix(grass,vec3(.3,.235,.115),clamp((1.-v)*.9*(1.-uGreen*.45),0.,.5))*mix(1.,v,.65);}
+ float g=clamp(vCover.x*(1.-bare*.7),0.,1.)*(1.-rock*.85)*(1.-grit*.8),bed=max(0.,1.-g-rock-grit),fall=min(bed,clamp(vHard.z*(1.1+.7*(join-.5)),0.,1.)),soil=bed-fall;
+ vec3 fixedC=vCover.x<.995?diffuseColor.rgb/max(1.-vCover.x,.02):vec3(.35,.23,.11),earth=mix(vec3(.165,.13,.088),fixedC*.62,.62);
+ if(away<150.){vec3 dead=vec3(.105,.066,.036);Surf none=Surf(vec3(1.),0.,vec3(0.,0.,1.),0.,.86),a=none,b=none,c=none,d=none,e=none;/* A layer that hardly shows is not read. */if(g>.02)a=twice(p,${METRES.grass.toFixed(2)},${n('grass')},join);if(soil>.02)b=twice(p,${METRES.soil.toFixed(2)},${n('soil')},join);if(rock>.02)c=twice(p,${METRES.rock.toFixed(2)},${n('rock')},join);if(grit>.02)d=twice(p,${METRES.gravel.toFixed(2)},${n('gravel')},join);
+  if(fall>.02)e=twice(p,${METRES.litter.toFixed(2)},${n('litter')},join);
+  vec4 w=vec4(0.);float we=0.;float best=0.;lay(best,w,0,g,a.high);lay(best,w,1,soil,b.high);lay(best,w,2,rock,c.high);lay(best,w,3,grit,d.high);if(fall>.02)we=fall+e.high*.55*min(1.,fall*5.);best=max(best,we);w=max(w-best+.16,0.);we=max(we-best+.16,0.)*step(.02,fall);{float all=dot(w,vec4(1.))+we;w/=all;we/=all;}
+  vec3 near3=grass*a.tint*w.x+earth*b.tint*w.y+vec3(.17,.155,.115)*c.tint*w.z+vec3(.235,.213,.172)*d.tint*w.w+dead*e.tint*we,far3=grass*g+earth*soil+vec3(.17,.155,.115)*rock+vec3(.235,.213,.172)*grit+dead*fall;far3/=max(g+bed+rock+grit,.01);
+  diffuseColor.rgb=mix(far3,near3,near);gs.rough=mix(0.,dot(w,vec4(a.rough,b.rough,c.rough,d.rough))+we*e.rough,near);gs.open=mix(.86,dot(w,vec4(a.open,b.open,c.open,d.open))+we*e.open,near);gs.bend=normalize(mix(vec3(0.,0.,1.),a.bend*w.x+b.bend*w.y+c.bend*w.z+d.bend*w.w+e.bend*we,near));
+ }else{diffuseColor.rgb=(grass*g+earth*soil+vec3(.17,.155,.115)*rock+vec3(.235,.213,.172)*grit+vec3(.105,.066,.036)*fall)/max(g+bed+rock+grit,.01);gs.rough=0.;gs.open=.86;gs.bend=vec3(0.,0.,1.);}
+ diffuseColor.rgb*=(.78+.26*mid+.2*broad)*(1.-.38*wetHere);}`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gs.rough*.5-wetHere*(.35+.3*vHard.y),.18,1.);')
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 wn=normalize(vUpN);normal=normalize((viewMatrix*vec4(normalize(wn*gs.bend.z+vec3(1.,0.,0.)*gs.bend.x+vec3(0.,0.,1.)*gs.bend.y),0.)).xyz);}')
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gs.open;reflectedLight.indirectSpecular*=gs.open*.6;reflectedLight.directDiffuse*=mix(1.,gs.open,.5);')};
+ m.customProgramCacheKey=()=>'earth-ground-real';return m;
+}

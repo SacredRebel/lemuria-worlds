@@ -1,9 +1,10 @@
 // Trees, brush and flowers drawn from code. Trees come from tree.ts, limb by limb; brush is leaf cards over a dark core.
 // Leaf shapes are painted into small textures at start-up. No asset files. Which plants there are, and what the seasons do
 // to them, is data in nature/species.ts.
-import {BufferAttribute,BufferGeometry,Color,CylinderGeometry,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RGBAFormat,SRGBColorSpace,Vector3} from 'three';
+import {BufferAttribute,BufferGeometry,Color,CylinderGeometry,DataTexture,DodecahedronGeometry,DoubleSide,IcosahedronGeometry,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RGBAFormat,SRGBColorSpace,Vector3,MeshDepthMaterial,RGBADepthPacking,type Texture} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
+import {bendBy,LAYERS,LIBRARY_GLSL,type Library} from './render/library';
 import {hash} from './scatter';
 import {FORMS,isTree,PLANTS,SPECIES_OF,TREE_KINDS,type PlantKind,type Species} from './nature/species';
 import {BARK,growTree,leafPixels,LEAVES,type Kind} from './tree';
@@ -60,14 +61,14 @@ function part(g:BufferGeometry,low:string,high:string,leaf=0){
  q.setAttribute('color',new BufferAttribute(c,3));q.setAttribute('leaf',new BufferAttribute(new Float32Array(n).fill(leaf),1));q.setAttribute('uv',new BufferAttribute(new Float32Array(n*2).fill(.5),2));return q;
 }
 /** Leaf cards over a set of lobes (x, y, z, radius, flatness). Light treats the whole crown as one soft shape. */
-function cards(lobes:number[][],count:number,size:number,low:string,high:string,seed:number,as=1){
+function cards(lobes:number[][],count:number,size:number,low:string,high:string,seed:number,as=1,deep=false){
  const pos:number[]=[],nor:number[]=[],uv:number[]=[],col:number[]=[],leaf:number[]=[],a=lin(low),b=lin(high),n=new Vector3(),t=new Vector3(),s=new Vector3(),c=new Vector3();
  const y0=Math.min(...lobes.map(o=>o[1]-o[3]*o[4])),y1=Math.max(...lobes.map(o=>o[1]+o[3]*o[4])),cy=y0+(y1-y0)*.3;
  for(let i=0;i<count;i++){
   const o=lobes[i%lobes.length],z=Math.max(-.55,1-2*hash(i,1,seed)),p=hash(i,2,seed)*6.283,r=Math.sqrt(1-z*z);n.set(r*Math.cos(p),z,r*Math.sin(p));
-  c.set(o[0]+n.x*o[3]*.86,o[1]+n.y*o[3]*o[4]*.86,o[2]+n.z*o[3]*.86);
+  const far=deep?.34+.6*Math.sqrt(hash(i,9,seed)):.86;c.set(o[0]+n.x*o[3]*far,o[1]+n.y*o[3]*o[4]*far,o[2]+n.z*o[3]*far);
   t.set(hash(i,3,seed)-.5,hash(i,4,seed)-.5,hash(i,5,seed)-.5).cross(n).normalize();s.copy(n).cross(t).addScaledVector(n,(hash(i,6,seed)-.5)*.9).normalize();
-  const w=size*(.8+.45*hash(i,7,seed)),k=mix(a,b,Math.min(1,Math.max(0,(c.y-y0)/(y1-y0)*.85+(hash(i,8,seed)-.5)*.45))),q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+  const w=size*(.8+.45*hash(i,7,seed)),k=mix(a,b,Math.min(1,Math.max(0,(c.y-y0)/(y1-y0)*.85+(hash(i,8,seed)-.5)*.45))*(deep?.25+.75*Math.min(1,far*1.1):1)),q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
   for(const[u,v]of q){const x=c.x+(t.x*u+s.x*v)*w,y=c.y+(t.y*u+s.y*v)*w,d=c.z+(t.z*u+s.z*v)*w;pos.push(x,y,d);const l=Math.hypot(x,y-cy,d)||1;nor.push(x/l,(y-cy)/l+.15,d/l);uv.push(u*.5+.5,v*.5+.5);col.push(...k);leaf.push(as)}
  }
  const g=new BufferGeometry();for(const[name,v,k]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],['leaf',leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));return g;
@@ -85,30 +86,31 @@ function blades(n:number,wide:number,thick:number,stiff:boolean,low:string,high:
   for(const[p,q]of[[0,.5],[.5,1]])for(const[k,side]of[[p,-1],[p,1],[q,1],[p,-1],[q,1],[q,-1]]){pos.push(...at(k,side));col.push(...mix(a,b,k*(.7+.3*hash(i,5,seed))))}}
  const g=new BufferGeometry(),m=pos.length/3;g.setAttribute('position',new BufferAttribute(new Float32Array(pos),3));g.setAttribute('color',new BufferAttribute(new Float32Array(col),3));
  const nor=new Float32Array(pos.length);for(let i=0;i<m;i++){const x=pos[i*3],z=pos[i*3+2],l=Math.hypot(x*.7,1,z*.7);nor.set([x*.7/l,1/l,z*.7/l],i*3)}g.setAttribute('normal',new BufferAttribute(nor,3));
- g.setAttribute('leaf',new BufferAttribute(new Float32Array(m).fill(1),1));g.setAttribute('uv',new BufferAttribute(new Float32Array(m*2).fill(.5),2));return g;
+ g.setAttribute('leaf',new BufferAttribute(new Float32Array(m).fill(1),1));/* a blade is its own shape: no spray is read */g.setAttribute('uv',new BufferAttribute(new Float32Array(m*2).fill(-1),2));return g;
 }
 const joined=(l:BufferGeometry[])=>{const g=mergeGeometries(l.map(q=>{for(const k of Object.keys(q.attributes))if(!['position','normal','uv','color','leaf'].includes(k))q.deleteAttribute(k);return q}))!;g.computeBoundingSphere();return g};
-const sizes=(rich:boolean)=>({n:(v:number)=>Math.round(v*(rich?1:.6)),big:rich?1:1.28});
+/** `real`: scanned sprays hold up close to, so there are more of them and each is smaller. */
+const sizes=(rich:boolean,real=false)=>({n:(v:number)=>Math.round(v*(real?2.3:rich?1:.6)),big:real?.72:rich?1:1.28});
 /** One shrub, herb or grass from its form, width and leaf, one unit tall: wild brush and garden crops alike. */
-export function brushShape(look:Pick<Species,'form'|'wide'|'leaf'>&{show?:unknown},own:number,rich:boolean,blade?:'stiff'|'broad'){
- const{n,big}=sizes(rich),{form,wide:w,leaf:[low,high],show}=look,j=(k:number)=>hash(own,k,60)-.5,r=w*.5;
+export function brushShape(look:Pick<Species,'form'|'wide'|'leaf'>&{show?:unknown},own:number,rich:boolean,blade?:'stiff'|'broad',real=false){
+ const{n,big}=sizes(rich,real),{form,wide:w,leaf:[low,high],show}=look,j=(k:number)=>hash(own,k,60)-.5,r=w*.5;
   if(form==='tuft'){const stiff=blade==='stiff',g=[blades(n(stiff?64:blade==='broad'?34:46),w,(stiff?.03:blade==='broad'?.05:.02)*big,stiff,low,high,own)];
    if(show){const tops:number[][]=stiff?[[0,2.5,0,.2,2.4]]:Array.from({length:5},(_,i)=>[j(i)*w*.7,.98+j(i+9)*.2,j(i+20)*w*.7,.09,1.6]);if(stiff){const s=part(new IcosahedronGeometry(1,0),'#8c9a6a','#b9b98a');s.scale(.025,1.3,.025);s.translate(0,1.3,0);/* the stalk stands only while it flowers */s.setAttribute('leaf',new BufferAttribute(new Float32Array(s.getAttribute('position').count).fill(3),1));g.push(s)}g.push(cards(tops,n(stiff?46:14),(stiff?.13:.07)*big,'#ffffff','#ffffff',own+1,2))}
    return joined(g)}
   const airy=form==='airy',lobes=airy?[[0,.5,0,r*.8,.62/(w*.5)*.8],[r*.42,.42+j(1)*.1,r*.2,r*.55,.9],[-r*.38,.44+j(2)*.1,-r*.3,r*.55,.9],[j(3)*r,.7,r*.3,r*.42,.9]]:[[0,.56,0,r*.78,.42/(r*.78)],[r*.46,.4+j(1)*.12,r*.26,r*.56,.36/(r*.56)],[-r*.42,.42+j(2)*.12,-r*.32,r*.56,.38/(r*.56)],[j(3)*r*.5,.36,r*.46*(j(4)>0?1:-1),r*.5,.34/(r*.5)]];
   const deep='#'+new Color(low).lerp(new Color(high),.12).getHexString(),inner='#'+new Color(low).lerp(new Color(high),.3).getHexString(),lit='#'+new Color(low).lerp(new Color(high),.85).getHexString(),k=Math.sqrt(w);
-  return joined([...lobes.slice(0,airy?1:4).map(o=>core(o,inner,lit,airy?.4:.66)),cards(lobes,n(airy?84:104),(airy?.17:.135)*k*big,deep,high,own)])}
+  return joined([...lobes.slice(0,airy?1:4).map(o=>core(o,inner,lit,(airy?.4:.66)*(real?.45:1))),cards(lobes,n(airy?84:104),(airy?.17:.135)*k*big,deep,high,own,1,real)])}
 /** A small round orchard tree, one unit tall, on a clear trunk. */
-export function orchardShape(look:Pick<Species,'wide'|'leaf'>,own:number,rich:boolean){
- const{n,big}=sizes(rich),{wide:w,leaf:[low,high]}=look,j=(k:number)=>hash(own,k,61)-.5,r=w*.5,lobes=[[0,.66,0,r*.72,.3/(r*.72)],[r*.42,.58+j(1)*.08,r*.24,r*.54,.25/(r*.54)],[-r*.4,.6+j(2)*.08,-r*.3,r*.54,.26/(r*.54)],[j(3)*r*.4,.58,(j(4)>0?1:-1)*r*.45,r*.5,.24/(r*.5)]];
+export function orchardShape(look:Pick<Species,'wide'|'leaf'>,own:number,rich:boolean,real=false){
+ const{n,big}=sizes(rich,real),{wide:w,leaf:[low,high]}=look,j=(k:number)=>hash(own,k,61)-.5,r=w*.5,lobes=[[0,.66,0,r*.72,.3/(r*.72)],[r*.42,.58+j(1)*.08,r*.24,r*.54,.25/(r*.54)],[-r*.4,.6+j(2)*.08,-r*.3,r*.54,.26/(r*.54)],[j(3)*r*.4,.58,(j(4)>0?1:-1)*r*.45,r*.5,.24/(r*.5)]];
  const trunk=new CylinderGeometry(.028,.05,.5,7);trunk.translate(0,.25,0);const mid='#'+new Color(low).lerp(new Color(high),.3).getHexString();
- return joined([part(trunk,'#54432f','#7a6549'),...lobes.map(o=>core(o,low,mid,.66)),cards(lobes,n(150),.1*Math.sqrt(w)*big,low,high,own)]);
+ return joined([part(trunk,'#54432f','#7a6549'),...lobes.map(o=>core(o,low,mid,real?.3:.66)),cards(lobes,n(150),.1*Math.sqrt(w)*big,low,high,own,1,real)]);
 }
 /** Shapes for every kind of plant, one unit tall. Trees are grown; brush is built from its form, width and leaf in species.ts. */
-export function flora(rich:boolean):Record<FloraKind,BufferGeometry[]>{
+export function flora(rich:boolean,real=false):Record<FloraKind,BufferGeometry[]>{
  const m=joined;
- const grown=(kind:Kind)=>Array.from({length:rich?(kind==='oak'||kind==='sycamore'?TREES:3):2},(_,i)=>{const t=growTree(kind,i+1,rich),g=new BufferGeometry();for(const[name,v,k]of[['position',t.position,3],['normal',t.normal,3],['uv',t.uv,2],['color',t.color,3],['leaf',t.leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));g.computeBoundingSphere();return g});
- const brush=(kind:PlantKind,at:number)=>brushShape(SPECIES_OF[kind],PLANTS.indexOf(kind)*7+at*3+50,rich,kind==='yucca'?'stiff':kind==='mugwort'?'broad':undefined);
+ const grown=(kind:Kind)=>Array.from({length:rich?(kind==='oak'||kind==='sycamore'?TREES:3):2},(_,i)=>{const t=growTree(kind,i+1,rich,real),g=new BufferGeometry();for(const[name,v,k]of[['position',t.position,3],['normal',t.normal,3],['uv',t.uv,2],['color',t.color,3],['leaf',t.leaf,1]] as const)g.setAttribute(name,new BufferAttribute(new Float32Array(v),k));g.computeBoundingSphere();return g});
+ const brush=(kind:PlantKind,at:number)=>brushShape(SPECIES_OF[kind],PLANTS.indexOf(kind)*7+at*3+50,rich,kind==='yucca'?'stiff':kind==='mugwort'?'broad':undefined,real);
  const stone=new DodecahedronGeometry(.8,1);{const p=stone.getAttribute('position');for(let i=0;i<p.count;i++){const k=.84+.3*hash(Math.round(p.getX(i)*30),Math.round(p.getY(i)*30)*7+Math.round(p.getZ(i)*30),9);p.setXYZ(i,p.getX(i)*k*1.2,p.getY(i)*k*.72,p.getZ(i)*k)}stone.computeVertexNormals()}
  const out={rock:[m([part(stone,'#716b5e','#b3ab98')])]} as Record<FloraKind,BufferGeometry[]>;for(const k of TREE_KINDS)out[k]=grown(k);
  for(const k of PLANTS)if(k!=='rock'&&!isTree(k))out[k]=[brush(k,0),brush(k,1)];return out;
@@ -121,7 +123,10 @@ const SWAY=`#ifdef USE_INSTANCING
 #endif`;
 /** Where shadows are drawn, a crown would shade itself black: leaves pass daylight on to each other, and the sky reaches
  * in from above. Only with shadows on; without them nothing is dark to begin with. */
-const scatter=(k:string)=>`#ifdef USE_SHADOWMAP
+const scatter=(k:string)=>`#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+ // Under the physical sky shade is already lit; only what leaves pass on to each other is missing.
+ totalEmissiveRadiance+=diffuseColor.rgb*uLit*vec3(.5,.56,.3)*min(vLeaf,1.)*.42*clamp(uSun.y*3.+.25,0.,1.)*(1.-uCloud*.45)*(1.-uRain*.7);
+#elif defined( USE_SHADOWMAP )
  {float up=.62+.38*(inverseTransformDirection(normal,viewMatrix).y);totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.34,.36,.4),uLit*vec3(.62,.68,.42)+vec3(.05,.08,.1),min(vLeaf,1.))*${k}*up*uDay*(1.-uCloud*.3)*(1.-uRain*.55);}
 #endif
 `;
@@ -129,33 +134,55 @@ const scatter=(k:string)=>`#ifdef USE_SHADOWMAP
 const LEAFY=`if(vLeaf<.5){vec3 q=vAt*vec3(25.,33.,25.)+vec3(vSeat*.7,0.);q+=.75*sin(q.yzx*1.3)+.4*sin(q.zxy*2.9);vec3 i=floor(q),f=fract(q);float near=1.,tone=.5;
  for(int k=0;k<8;k++){vec3 o=vec3(float(k&1),float((k>>1)&1),float(k>>2)),h=fract(sin(vec3(dot(i+o,vec3(12.99,78.23,37.72)),dot(i+o,vec3(39.35,11.14,83.15)),dot(i+o,vec3(73.16,52.24,9.15))))*43758.5453);vec3 e=(o+h*.7-.35-f)*vec3(1.,1.6,1.);float d=dot(e,e);if(d<near){near=d;tone=h.x;}}
  diffuseColor.rgb*=(.75+2.*tone)*(1.35-1.25*min(near,.9))*uTint;}`;
+/** Sun through leaves, only where the sun gets to them: `directLight` already carries the shadow. A leaf turned away still
+ * glows a little, and one between the eye and the sun glows most. */
+const THROUGH=`#if NUM_DIR_LIGHTS > 0
+if(vLeaf>.1){float to=max(dot(-normalize(vViewPosition),directLight.direction),0.),back=max(-dot(normal,directLight.direction),0.);reflectedLight.directDiffuse+=directLight.color*BRDF_Lambert(diffuseColor.rgb*vec3(1.12,1.2,.55))*(.16+.42*back+.9*to*to*to*to);}
+#endif`;
+/** With scanned leaves the inside is only the shade behind them, and living colour is duller than paint. */
+const REAL_BRUSH=`if(vLeaf<.5){vec3 q=vAt*3.7+vSeat.x*.31,a=abs(normalize(vAt-vec3(0.,.35,0.)));vec2 u=a.y>max(a.x,a.z)?q.xz:a.x>a.z?q.zy:q.xy;vec4 t=texture2D(map,u);diffuseColor.rgb=vColor.rgb*mix(vec3(.2),t.rgb*1.15,step(.45,t.a))*uTint*.8;/* the clear trunk of an orchard tree */if(vAt.y<.52&&dot(vAt.xz,vAt.xz)<.0036)diffuseColor.rgb=vColor.rgb*(.6+.5*fract(sin(floor(vAt.y*60.)*7.1+floor(atan(vAt.z,vAt.x)*5.)*3.7)*437.5));}else if(vLeaf<1.5)diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.25,.6,.15)))*vec3(1.06,1.,.76),diffuseColor.rgb,.52)*.98;`;
 /** Small round flowers or berries over the leaf cards, more of them toward the top. */
-const DOTS=`if(vLeaf>.1&&uMuch>.01){vec2 g=vMapUv*9.+vAt.xz*3.,c=floor(g);vec3 h=fract(sin(vec3(dot(c,vec2(12.99,78.23)),dot(c,vec2(39.35,11.14)),dot(c,vec2(73.16,52.24))))*43758.5453);
- float r=.2+.2*h.z,d=length(fract(g)-.5-(h.xy-.5)*.4),on=step(h.z*.6+h.x*.4,uMuch*clamp(.1+vAt.y*.5,0.,.5));diffuseColor.rgb=mix(diffuseColor.rgb,uShow*(1.05-.5*d/r),on*(1.-smoothstep(r-.06,r+.02,d)));}`;
+const dots=(real:boolean)=>`if(vLeaf>.1&&uMuch>.01&&vMapUv.x>-.5){vec2 g=vMapUv*${real?'19.':'9.'}+vAt.xz*3.,c=floor(g);vec3 h=fract(sin(vec3(dot(c,vec2(12.99,78.23)),dot(c,vec2(39.35,11.14)),dot(c,vec2(73.16,52.24))))*43758.5453);
+ float r=.2+.2*h.z,d=length(fract(g)-.5-(h.xy-.5)*.4),on=step(h.z*.6+h.x*.4,uMuch*clamp(.1+vAt.y*.5,0.,.5)${real?'*smoothstep(.35,1.25,.8+.6*sin(vAt.x*13.+vSeat.x)+.6*sin(vAt.z*15.+vAt.y*11.+vSeat.y))*1.35':''});diffuseColor.rgb=mix(diffuseColor.rgb,uShow*${real?'(.8-.45*d/r)':'(1.05-.5*d/r)'},on*(1.-smoothstep(r-.06,r+.02,d)));}`;
 /** One material per plant kind. The season's work comes from air.looks: leaves turn and fall, flowers and berries come and go. */
-export function plantMaterial(air:Air,map:DataTexture,kind:FloraKind){
+/** `bark` is the material library when `map` is a scanned spray; painted leaves go without it. */
+export function plantMaterial(air:Air,map:Texture,kind:FloraKind,bark:Library|null=null){
  if(kind==='rock')return new MeshLambertMaterial({vertexColors:true});
  const m=new MeshLambertMaterial({vertexColors:true,map,alphaTest:.42,side:DoubleSide}),tree=isTree(kind),size=tree?LEAVES:SIZE,look=air.looks.of[kind],show=Boolean(SPECIES_OF[kind].show)&&SPECIES_OF[kind].form!=='tuft',pale=kind==='sycamore';
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:air.time,uWind:air.wind,uLeaf:look.full,uTint:look.tint,uShow:look.show,uMuch:look.much,uWet:air.wet,uSun:{value:air.sun},uLit:{value:air.sky.lit},uDay:air.day,uCloud:air.cloud,uRain:air.rain});
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:air.time,uWind:air.wind,uLeaf:look.full,uTint:look.tint,uShow:look.show,uMuch:look.much,uWet:air.wet,uSun:{value:air.sun},uLit:{value:air.sky.lit},uDay:air.day,uCloud:air.cloud,uRain:air.rain,...(bark?{uColour:{value:bark.colour},uRelief:{value:bark.relief}}:{})});
   s.vertexShader='attribute float leaf;uniform float uTime,uWind;varying float vLeaf;varying vec2 vSeat;varying vec3 vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLeaf=leaf;vAt=position;vSeat=vec2(0.);\n#ifdef USE_INSTANCING\nvSeat=instanceMatrix[3].xz;\n#endif\n'+SWAY);
-  s.fragmentShader='uniform float uLeaf,uMuch,uWet,uDay,uCloud,uRain;uniform vec3 uTint,uShow,uSun,uLit;varying float vLeaf;varying vec2 vSeat;varying vec3 vAt;\n'+(tree?BARK:'')+s.fragmentShader
+  s.fragmentShader='uniform float uLeaf,uMuch,uWet,uDay,uCloud,uRain;uniform vec3 uTint,uShow,uSun,uLit;varying float vLeaf;varying vec2 vSeat;varying vec3 vAt;\n'+(tree?BARK:'')+(bark?LIBRARY_GLSL+'Surf wood;\n':'')+s.fragmentShader
    // Small mips lose leaf area, so alpha is lifted with distance; trunks and cores stay solid.
    .replace('#include <map_fragment>',`#include <map_fragment>
- {vec2 px=vMapUv*${size}.;float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));diffuseColor.a=mix(1.,diffuseColor.a*(1.+lod*.32),step(.5,vLeaf));}
+ {vec2 px=vMapUv*${size}.;float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));diffuseColor.a=mix(1.,diffuseColor.a*(1.+lod*${bark?'.2':'.32'}),step(.5,vLeaf));if(vMapUv.x<-.5)diffuseColor=vec4(vec3(.38),1.);}
 if(vLeaf>.5){float drop=fract(sin(dot(floor(vMapUv*7.)+floor(vSeat),vec2(12.9898,78.233)))*43758.5453);if(vLeaf>2.5?uMuch<.6:drop>(vLeaf>1.5?uMuch:uLeaf))discard;}
 `)
-   .replace('#include <color_fragment>','#include <color_fragment>\n'+'if(vLeaf>1.5&&vLeaf<2.5)diffuseColor.rgb*=uShow*1.1;else diffuseColor.rgb*=mix(vec3(1.),uTint,min(vLeaf,1.));'+(show?DOTS:'')+'\ndiffuseColor.rgb*=1.-.14*uWet;'+(tree?'':LEAFY)+(tree?`
+   .replace('#include <color_fragment>','#include <color_fragment>\n'+(bark&&tree?`{vec2 q=vMapUv;wood=surf(q,${LAYERS.indexOf(pale?'bark-pale':'bark-oak')}.,dFdx(q),dFdy(q));}\n`:'')+'if(vLeaf>1.5&&vLeaf<2.5)diffuseColor.rgb*=uShow*1.1;else diffuseColor.rgb*=mix(vec3(1.),uTint,min(vLeaf,1.));'+(show?dots(Boolean(bark)):'')+'\ndiffuseColor.rgb*=1.-.14*uWet;'+(tree?'':bark?REAL_BRUSH:LEAFY)+(tree?`
  // Wood gets its bark; the heart of a crown stays in its own shade.
  float open=vLeaf>.5?clamp(length(vAt.xz)*.8+vAt.y*.35+.12,.42,1.):clamp(1.25-vAt.y*1.1,.45,1.);
- if(vLeaf<.5)diffuseColor.rgb=bark(vColor.rgb,vAt,${pale?'1.':'0.'})*(1.-.25*uWet);else diffuseColor.rgb*=1.75;diffuseColor.rgb*=open;`:''))
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+ if(vLeaf<.5)diffuseColor.rgb=${bark?`vColor.rgb*wood.tint*wood.open*${pale?'.82':'1.15'}`:`bark(vColor.rgb,vAt,${pale?'1.':'0.'})`}*(1.-.25*uWet);else{
+ #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+ diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.25,.6,.15)))*vec3(1.05,1.,.75),diffuseColor.rgb,${bark?'.55':'.74'})*${bark?'1.1':'1.3'};
+ #else
+ diffuseColor.rgb*=1.75;
+ #endif
+ }diffuseColor.rgb*=open;`:''))
+   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);'+(bark&&tree?'\nif(vLeaf<.5)'+bendBy('wood','vMapUv'):''))
    // Sunlight comes through leaves when they stand between the eye and the sun.
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+scatter(tree?'2.3':'1.')+(tree?'{vec3 s=normalize((viewMatrix*vec4(uSun,0.)).xyz);float through=max(dot(-normalize(vViewPosition),s),0.);totalEmissiveRadiance+=vLeaf*diffuseColor.rgb*vec3(1.2,1.3,.5)*uLit*through*through*.55*uDay*smoothstep(-.02,.08,uSun.y)*(1.-uCloud*.4)*(1.-uRain);}':''));};
- m.customProgramCacheKey=()=>'earth-plant-'+kind;return m;
+   ;
+  s.fragmentShader=bark?s.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+THROUGH).replace('#include <aomap_fragment>','#include <aomap_fragment>\n// Leaves hand sky light on to one another.\nif(vLeaf>.1)reflectedLight.indirectDiffuse*=1.5;'):s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+scatter(tree?'2.3':'1.')+(tree?'{vec3 s=normalize((viewMatrix*vec4(uSun,0.)).xyz);float through=max(dot(-normalize(vViewPosition),s),0.);totalEmissiveRadiance+=vLeaf*diffuseColor.rgb*vec3(1.2,1.3,.5)*uLit*through*through*.55*uDay*smoothstep(-.02,.08,uSun.y)*(1.-uCloud*.4)*(1.-uRain);}':''));};
+ m.customProgramCacheKey=()=>'earth-plant-'+kind+(bark?'-real':'');return m;
 }
 
+/** The shadow of a far crown: the same card, turned to face the sun. */
+export function crownShade(air:Air,map:Texture){
+ const m=new MeshDepthMaterial({depthPacking:RGBADepthPacking,map,alphaTest:.4,side:DoubleSide});
+ m.onBeforeCompile=s=>{s.uniforms.uSun={value:air.sun};s.uniforms.uForm={value:PLANTS.map(k=>FORMS.indexOf(SPECIES_OF[k].form))};s.vertexShader='attribute vec3 seat;attribute vec4 tree;uniform float uForm['+PLANTS.length+'];uniform vec3 uSun;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ vec2 cell=vec2(fract(seat.x*.37+seat.z*.73)>.5?1.-uv.x:uv.x,uv.y);float form=uForm[int(tree.w+.5)];vMapUv=(clamp(cell,.008,.992)+vec2(mod(form,${CROWNS.cols}.),floor(form/${CROWNS.cols}.)))/vec2(${CROWNS.cols}.,${CROWNS.rows}.);`).replace('#include <begin_vertex>','vec3 sun3=normalize(uSun+vec3(1e-4,0.,0.)),side3=normalize(vec3(sun3.z,0.,-sun3.x)),up3=cross(sun3,side3);vec3 transformed=seat+vec3(0.,tree.y*.5,0.)+side3*position.x*tree.x*.92+up3*(position.y-.5)*tree.y;')};
+ m.customProgramCacheKey=()=>'earth-crown-shade';return m;
+}
 /** Camera-facing outlines: two triangles a plant. `tree` holds width, height, tone and the kind's place in PLANTS. */
-export function crownMaterial(air:Air,map:DataTexture){
+export function crownMaterial(air:Air,map:Texture,real=false){
  const m=new MeshLambertMaterial({map,alphaTest:.4,side:DoubleSide}),N=PLANTS.length;
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uFar:air.looks.far,uFarShow:air.looks.farShow,uForm:{value:PLANTS.map(k=>FORMS.indexOf(SPECIES_OF[k].form))},uWet:air.wet});
   s.vertexShader=`attribute vec3 seat;attribute vec4 tree;uniform vec4 uFar[${N}],uFarShow[${N}];uniform float uForm[${N}];varying vec4 vKind,vShow;varying vec3 vSpot;\n`+s.vertexShader
@@ -170,7 +197,11 @@ export function crownMaterial(air:Air,map:DataTexture){
  {vec2 px=vMapUv*vec2(${CROWNS.cols*SIZE}.,${CROWNS.rows*SIZE}.);float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));float a=diffuseColor.a*(1.+lod*.22);
  float grain=fract(sin(dot(floor(vSpot.xy*30.),vec2(12.9898,78.233))+vSpot.z*40.)*43758.5453);
  // Bare trees keep their stems and a haze of twigs.
- if(vSpot.y>.3)a*=grain>vKind.a?.0:1.;diffuseColor.rgb*=2.3*mix(vKind.rgb,vShow.rgb*.55,step(grain,vShow.a*.16)*step(.25,vSpot.y))*(1.-.14*uWet);diffuseColor.a=a;}`)
+ if(vSpot.y>.3)a*=grain>vKind.a?.0:1.;diffuseColor.rgb*=2.3*mix(vKind.rgb,vShow.rgb*.55,step(grain,vShow.a*.16)*step(.25,vSpot.y))*(1.-.14*uWet);
+ #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+ diffuseColor.rgb*=${real?'.62':'.46'};${real?'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.25,.6,.15)))*vec3(1.06,1.,.76),diffuseColor.rgb,.74);':''}
+ #endif
+ diffuseColor.a=a;}`)
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
- m.customProgramCacheKey=()=>'earth-crown';return m;
+ m.customProgramCacheKey=()=>'earth-crown'+(real?'-real':'');return m;
 }

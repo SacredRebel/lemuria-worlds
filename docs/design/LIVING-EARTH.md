@@ -37,6 +37,9 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 - Drainage lines are lines only: the pack does not record flow, so the game never says there is water in them.
 - The area of a ceremonial kind in the pack is left out, and the build refuses to place anything there. No parcel, address, well or coordinate is copied or shown.
 
+## How the land gets its real look
+On High and Ultra the ground, stones, bark, leaves and grass blades come from photo scans (Poly Haven, CC0). `scripts/assets/scans.mjs` fetches them by hash, `foliage.mjs` cuts single leaves out and lays them into sprays, and `build-surfaces.mjs` packs all of it as KTX2. In the game `render/foliage.ts` loads the sprays and pictures the distant trees from the near ones, so near and far match. Low, phones and headsets keep the painted plants and download none of this. To repin after changing a scan: `node scripts/assets/scans.mjs --pin`. The scans are look-alikes, not photographs of Ojai plants.
+
 ## Checks
 `tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in nine parts; pass part names to run some of them.
 
