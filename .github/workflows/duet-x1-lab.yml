@@ -48,7 +48,7 @@ jobs:
         working-directory: app
       - run: npm install --no-save --package-lock=false vitest@2.1.9 && npm test 2>&1 | grep -E 'FAIL|Tests|Test Files|Error:|✗|×' | cut -c1-300 | head -60 || true
         working-directory: app
-      - run: npx vite build && node scripts/compress-models.mjs
+      - run: npx vite build
         working-directory: app
       - run: |
           mkdir -p ../assets && rm -rf ../assets/export && cp -r ../../assets/export ../assets/export
@@ -76,4 +76,4 @@ jobs:
         with: {name: built}
       - run: tar xf built.tar && rm built.tar && python3 -m pip install --break-system-packages --disable-pip-version-check pillow==11.3.0
       - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && ln -s "$RUNNER_TEMP/pw/node_modules" app/node_modules && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
-      - run: bash .github/lab.sh ${{ matrix.set }}
+      - run: bash .github/lab.sh "${{ matrix.set }}"

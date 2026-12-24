@@ -9,19 +9,16 @@ for n in sys.argv[2:]:
         b=io.BytesIO();Image.open(f).convert('RGB').save(b,'JPEG',quality=80);print('PICTURE',n+'--'+os.path.basename(f)[:-4]+'.jpg',base64.b64encode(b.getvalue()).decode())
 P
 }
-off(){ run base --detail rich --shots terrain,architecture; for o in "$@"; do run "off-$o" --detail rich --shots terrain,architecture --off "$o"; done; }
-case $1 in
-1) run old --dist ../before/app/dist --detail rich --shots terrain,vista,water,architecture,estate;;
-2) run new --detail rich --shots terrain,vista,water,architecture,estate; pics new;;
-a) for s in terrain vista water architecture estate; do run old --dist ../before/app/dist --detail rich --shots $s; run new --detail rich --shots $s; done; pics old new;;
-b) for s in interior character night dusk; do run old --dist ../before/app/dist --detail rich --shots $s; run new --detail rich --shots $s; done; pics old new;;
-c) run oldlow --dist ../before/app/dist --detail light; run newlow --detail light; pics oldlow newlow;;
-d) run ultra --detail ultra; pics ultra;;
-e) off near mid far soft cast-land cast-woods;;
-f) off cast-plants near,mid,far ao haze bloom,smaa finish;;
-g) off clouds land walls rooms grass plants;;
-h) off woods houses life; run oldf --dist ../before/app/dist --detail rich --flight; run newf --detail rich --flight; python3 - <<'P'
-import glob,zlib,os,subprocess
-P
-;;
+# both:<detail>:<places>  old and new, one after the other on this machine, with pictures
+# new:<detail>:<places>   only the new one
+# off:<places>:<part> <part> ...   the new one with parts switched off, one by one (joined by + for several)
+# walk:<which>  one of the walking checks
+IFS=: read -r kind a b <<<"$1"
+grep -m1 'model name' /proc/cpuinfo
+case $kind in
+both) run old --dist ../before/app/dist --detail "$a" --shots "$b"; run new --detail "$a" --shots "$b"; pics old new;;
+new) run new --detail "$a" --shots "$b"; pics new;;
+off) run base --detail rich --shots "$a"; for o in $b; do run "off-$o" --detail rich --shots "$a" --off "${o//+/,}"; done;;
+flight) run oldf --dist ../before/app/dist --detail rich --flight; run newf --detail rich --flight;;
+walk) node scripts/$a.mjs $b 2>&1 | tail -60 | cut -c1-600;;
 esac

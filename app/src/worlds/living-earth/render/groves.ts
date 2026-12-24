@@ -18,7 +18,7 @@ export function stock(tiles:readonly{plants:readonly Plant[]}[],want:(p:Plant)=>
 }
 /** Six planes of a view, [x,y,z,w] each, pointing inward, from projection times view. */
 export function planes(k:ArrayLike<number>,out:Float32Array=new Float32Array(24)):Float32Array{
- let i=0;for(const[r,g]of[[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]] as const){let x=k[3]+g*k[r],y=k[7]+g*k[4+r],z=k[11]+g*k[8+r],w=k[15]+g*k[12+r];const l=Math.hypot(x,y,z)||1;out[i++]=x/l;out[i++]=y/l;out[i++]=z/l;out[i++]=w/l}
+ let i=0;for(const[r,g]of[[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]] as const){const x=k[3]+g*k[r],y=k[7]+g*k[4+r],z=k[11]+g*k[8+r],w=k[15]+g*k[12+r];const l=Math.hypot(x,y,z)||1;out[i++]=x/l;out[i++]=y/l;out[i++]=z/l;out[i++]=w/l}
  return out;
 }
 export type Into={at:Float32Array;tone:Float32Array|null;n:number};
@@ -33,10 +33,13 @@ export function pick(from:Stock,eye:{x:number;y:number;z:number},view:Float32Arr
 }
 /** A tree with every `keep`-th spray of leaves, each `grow` times as wide so the crown stays closed, and without its thinnest twigs. */
 export function thinned(from:BufferGeometry,keep:number,grow:number,twig:number):BufferGeometry{
- const P=from.getAttribute('position'),L=from.getAttribute('leaf'),names=Object.keys(from.attributes),out=new Map(names.map(n=>[n,[] as number[]])),A=new Vector3(),X=new Vector3(),Y=new Vector3(),Z=new Vector3();let sprays=0;
+ const P=from.getAttribute('position'),L=from.getAttribute('leaf'),names=Object.keys(from.attributes),out=new Map(names.map(n=>[n,[] as number[]])),A=new Vector3(),X=new Vector3(),Y=new Vector3(),Z=new Vector3(),M=new Vector3();let sprays=0,leaves=0;
+ for(let i=0;i<P.count;i++)if(L.getX(i)>.5){M.add(X.fromBufferAttribute(P,i));leaves++}M.divideScalar(leaves||1);
  const copy=(i:number,p?:Vector3)=>{for(const n of names){const a=from.getAttribute(n),to=out.get(n)!;if(n==='position'&&p)to.push(p.x,p.y,p.z);else for(let k=0;k<a.itemSize;k++)to.push(a.getComponent(i,k))}};
  for(let i=0;i<P.count;){
-  if(L.getX(i)>.5){if(sprays++%keep===0){A.set(0,0,0);for(let k=0;k<6;k++)A.add(X.fromBufferAttribute(P,i+k));A.divideScalar(6);for(let k=0;k<6;k++)copy(i+k,X.fromBufferAttribute(P,i+k).sub(A).multiplyScalar(grow).add(A))}i+=6;continue}
+  if(L.getX(i)>.5){if(sprays++%keep===0){A.set(0,0,0);for(let k=0;k<6;k++)A.add(X.fromBufferAttribute(P,i+k));A.divideScalar(6);
+   // A wider spray sits a little further in, so the crown keeps its edge.
+   const half=X.fromBufferAttribute(P,i).distanceTo(A),out=Y.subVectors(A,M).length();Y.multiplyScalar(out?-Math.min(.5,(grow-1)*half*.72/out):0);for(let k=0;k<6;k++)copy(i+k,X.fromBufferAttribute(P,i+k).sub(A).multiplyScalar(grow).add(A).add(Y))}i+=6;continue}
   X.fromBufferAttribute(P,i);Y.fromBufferAttribute(P,i+1);Z.fromBufferAttribute(P,i+2);if(Math.min(X.distanceTo(Y),Y.distanceTo(Z),Z.distanceTo(X))>twig)for(let k=0;k<3;k++)copy(i+k);i+=3;
  }
  const g=new BufferGeometry();for(const n of names)g.setAttribute(n,new BufferAttribute(new Float32Array(out.get(n)!),from.getAttribute(n).itemSize));g.computeBoundingSphere();return g;
