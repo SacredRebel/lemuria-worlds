@@ -34,9 +34,9 @@ describe('links', () => {
   it('has a panel of its own', () => expect(placeFor('/worlds/masterworks')?.id).toBe('masterworks'));
 });
 
-describe.skipIf(!have)('the eleven models', () => {
+describe.skipIf(!have)('the ten models', () => {
   const m: Manifest = have ? JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) : {spaces: [], held: []} as never;
-  it('eleven spaces to enter, two held with no model and no picture', () => { expect(m.spaces).toHaveLength(11); expect(m.held.map((h) => h.name)).toEqual(['Temple of the White Buffalo', 'Indigenous Wisdom Center']); for (const h of m.held) { expect(h.why.length).toBeGreaterThan(40); expect(existsSync(join(dir, h.id.toLowerCase() + '.glb'))).toBe(false); } });
+  it('ten spaces to enter, two held with no model and no picture', () => { expect(m.spaces).toHaveLength(10); expect(m.held.map((h) => h.name)).toEqual(['Temple of the White Buffalo', 'Indigenous Wisdom Center']); for (const h of m.held) { expect(h.why.length).toBeGreaterThan(40); expect(existsSync(join(dir, h.id.toLowerCase() + '.glb'))).toBe(false); } });
   it.each(have ? m.spaces.map((s) => s.slug) : [])('%s: every tour stop and room can be walked to from the start', (slug) => {
     const {walk, info} = readModel(slug), g = new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3), info.pits), at: P3 = [info.spawn[0], g.floor(info.spawn[0], info.spawn[2], info.spawn[1] + .5), info.spawn[2]];
     expect(g.stand(at[0], at[2], at[1])).not.toBeNull();
@@ -47,15 +47,4 @@ describe.skipIf(!have)('the eleven models', () => {
     expect(info.rooms.filter((r) => { const to = arrive(g, info, r); return !to || roomAt(info.rooms, to.p[0], to.p[2]) !== r || nearest((p) => Math.hypot(p[0] - to.p[0], p[1] - to.p[1], p[2] - to.p[2])) > .5; }).map((r) => r.name), 'rooms you land outside of').toEqual([]);
     expect(EYE).toBeGreaterThan(1); if (info.rooms[0]) expect(roomAt(info.rooms, info.rooms[0].at[0], -info.rooms[0].at[1])).toBeTruthy();
   });
-});
-
-describe.skipIf(!have)('the Temple of Resonance', () => {
-  const load = () => { const {walk, info} = readModel('temple-of-resonance'); return {info, g: new WalkGrid(walk, info.pad_m, info.pits)}; };
-  it('is a concept without a place: no site, no map, said so in the list', () => { const s = (JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as Manifest).spaces.find((q) => q.slug === 'temple-of-resonance')!; expect(s.placed).toBe(false); expect(s.site).toBeNull(); expect(JSON.stringify(s)).not.toMatch(/heal(s|ing)?\b|cure|therap/i); });
-  it('goes down the ramp to the court six metres below, and up again, without falling through', () => {
-    const {g} = load(); let p: P3 = [-44, 0, 86]; for (let i = 0; i < 80; i++) { const q = g.walk(p, 0, -.5); expect(Math.abs(q[1] - p[1])).toBeLessThan(.2); p = q; } expect(p[1]).toBeCloseTo(-6, 1); expect(p[2]).toBeLessThan(47.5);
-    for (let i = 0; i < 80; i++) p = g.walk(p, 0, .5); expect(p[1]).toBeCloseTo(0, 1); expect(p[2]).toBeGreaterThan(84);
-  });
-  it('does not let anyone step into the court or onto the water from above', () => { const {g} = load(); const over = g.walk([-60, 0, 42], 12, 0); expect(over[0]).toBeLessThan(-55); expect(over[1]).toBeLessThan(.6); const pool = g.walk([2, 0, 42], 8, 0); expect(pool[0]).toBeLessThan(4); });
-  it('says what each room is, and which one stays silent', () => { const {info} = load(); expect(info.rooms).toHaveLength(13); expect(info.rooms.every((r) => (r.note ?? '').length > 8)).toBe(true); expect(info.quiet).toEqual(['Silence']); });
 });
