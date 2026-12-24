@@ -21,7 +21,12 @@ export const open = async (p, part, tab, id) => { await show(p, part, tab, id); 
 /** A button of the menu by its words: in the list, the reading panel or the line at the bottom. */
 export const button = (p, name) => p.locator('.nm-menu main .btn, .nm-menu #detail .btn, .nm-menu #foot button').filter({hasText: name}).first();
 /** Presses it as a click does, wherever the slow test machine has got to with its pictures. */
-export const press = async (p, name) => { const b = button(p, name); await b.waitFor({state: 'attached', timeout: 30000}); await b.evaluate((e) => e.click()); };
+/** Found and pressed in one go: the menu may draw itself anew in between, and a click on a button that is gone reaches nobody. */
+export const press = (p, name) => p.waitForFunction(([words, flags]) => {
+  const fits = (t) => flags === null ? t.toLowerCase().includes(words.toLowerCase()) : new RegExp(words, flags).test(t);
+  const b = [...(window.__lemuriaMenu?.root.querySelectorAll('main .btn, #detail .btn, #foot button') ?? [])].find((e) => fits(e.textContent.replace(/\s+/g, ' ').trim()));
+  if (!b) return false; b.click(); return true;
+}, name instanceof RegExp ? [name.source, name.flags] : [String(name), null], {timeout: 30000, polling: 100});
 /** The one button of the hand (E, or a tap): what it offers now, '' when nothing is in reach. */
 export const offer = (p) => p.evaluate(() => { const b = window.__lemuriaMenu.root.querySelector('.prompt'); return !b || b.hidden ? '' : b.textContent.trim(); });
 export const offered = (p, words, ms = 30000) => p.waitForFunction(([s, f]) => { const b = window.__lemuriaMenu?.root.querySelector('.prompt'); return b && !b.hidden && new RegExp(s, f).test(b.textContent); }, words instanceof RegExp ? [words.source, words.flags] : [words, ''], {timeout: ms});
