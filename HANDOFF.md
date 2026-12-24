@@ -4,7 +4,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 
 ## 2026-12-24 — `worlds/L73-console-look` (no PR opened): a more lifelike Living Earth, and the story joined to it (Mark's Claude → Mark, Paul)
 
-- **What it holds.** `L70-02-render-engine`, `L70-04-real-look`, `L70-05-human-characters` and `L70-06-story`, joined, plus the work below. Review this one instead of those four. `L70-07-live` and `L70-08-spatial` are not in it and will conflict in `LivingEarth.tsx`, `Buildings.tsx`, `LiveProvider.tsx` and `RemotePlayers.tsx`.
+- **What it holds.** `L70-02-render-engine`, `L70-04-real-look`, `L70-05-human-characters` and `L70-06-story`, joined, plus the work below. Review this one instead of those four. **It does not merge into `main` yet:** `main` has 122 commits that are not here (`L70-07-live`, `L70-08-spatial`, the new game menu), and 18 files conflict. Join `main` into this branch first, then run the checks again.
 - **Faults fixed, each with a test.** Other players can no longer be drawn enormous (`posed-box.ts`). Film time can no longer run backwards (`film-hook.ts`); the canvas's own stopwatch was a second cause.
 - **Materials.** Scanned plaster, wood, stone, cloth and metal on buildings, with dirt, rain marks and edge wear; glass that mirrors the sky.
 - **Plants.** Mixed meadow (seven kinds, green and dry, flowers) that bends in wind and under feet. The gallery's ball trees are replaced by the land's own trees.
