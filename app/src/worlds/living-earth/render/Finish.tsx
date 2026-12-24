@@ -62,7 +62,7 @@ export default function Finish({sun,profile}:{sun:Sun;profile:Profile}){
  // Its search for see-through things draws the scene twice more. Glass and water keep the shade of what is behind them.
  useEffect(()=>{if(ao.current){ao.current.autoDetectTransparency=false;ao.current.configuration.transparencyAware=false}},[profile]);
  return<EffectComposer multisampling={profile.samples} enableNormalPass={false}>
-  {profile.ao==='off'?<></>:<N8AO ref={ao as never} aoRadius={1.7} distanceFalloff={1} intensity={2.4} quality={profile.ao==='full'?'high':'medium'} halfRes={profile.ao==='half'} depthAwareUpsampling/>}
+  {profile.ao==='off'?<></>:<N8AO ref={ao as never} aoRadius={1.7} distanceFalloff={1} intensity={2.4} quality={profile.ao==='full'?'high':'low'} halfRes={profile.ao==='half'} depthAwareUpsampling/>}
   {off('haze')?<></>:<Haze sun={sun} steps={profile.contact}/>}
   {profile.bloom?<Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={.4} intensity={.22} radius={.72}/>:<></>}
   <ToneMapping mode={ToneMappingMode.AGX}/>

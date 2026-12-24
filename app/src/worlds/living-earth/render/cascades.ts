@@ -12,26 +12,29 @@ ${MARK}
  // Four neighbours, weighted, so a texel's edge never shows.
  float sunSoft( sampler2D map, vec2 uv, vec2 size, float z ) { vec2 p = uv * size - .5, f = fract( p ), t = 1. / size, b = ( floor( p ) + .5 ) * t; return mix( mix( sunTap( map, b, z ), sunTap( map, b + vec2( t.x, 0. ), z ), f.x ), mix( sunTap( map, b + vec2( 0., t.y ), z ), sunTap( map, b + t, z ), f.x ), f.y ); }
  vec2 sunDisc( int i, float n, float turn ) { float r = sqrt( ( float( i ) + .5 ) / n ), a = float( i ) * 2.399963 + turn; return vec2( cos( a ), sin( a ) ) * r; }
- float sunShadow( sampler2D map, DirectionalLightShadow s, vec3 c, float turn, float soft ) {
+ float sunShadow( sampler2D map, DirectionalLightShadow s, vec3 c, float turn, float soft, int taps ) {
   float z = c.z - s.shadowBias, texel = 1. / s.shadowMapSize.x, wide = texel * 1.4;
   #ifndef SUN_PLAIN
   if ( soft > 0. ) {
    // The sun is half a degree wide: the farther the thing that casts a shadow, the softer its edge.
    float sum = 0., n = 0.; for ( int i = 0; i < 6; i ++ ) { float d = unpackRGBAToDepth( texture2D( map, c.xy + sunDisc( i, 6., turn ) * .22 * s.shadowRadius ) ); if ( d < z ) { sum += d; n += 1.; } }
-   if ( n < .5 ) return 1.; wide = clamp( ( z - sum / n ) * s.shadowIntensity * .0105 * s.shadowRadius, texel * 1.1, .24 * s.shadowRadius );
+   if ( n < .5 ) return 1.;
+   // Deep inside a shadow every one of the six says so, and so does the one straight above: nothing left to soften.
+   if ( n > 5.5 && sunTap( map, c.xy, z ) < .5 && ( z - sum / n ) * s.shadowIntensity < 6. ) return 0.;
+   wide = clamp( ( z - sum / n ) * s.shadowIntensity * .0105 * s.shadowRadius, texel * 1.1, .24 * s.shadowRadius );
   }
   #endif
-  float lit = 0.; for ( int i = 0; i < SUN_TAPS; i ++ ) lit += sunSoft( map, c.xy + sunDisc( i, float( SUN_TAPS ), turn ) * wide, s.shadowMapSize, z );
-  return lit / float( SUN_TAPS );
+  float lit = 0.; for ( int i = 0; i < taps; i ++ ) lit += sunSoft( map, c.xy + sunDisc( i, float( taps ), turn ) * wide, s.shadowMapSize, z );
+  return lit / float( taps );
  }
  float sunCascade() {
   vec3 a = vDirectionalShadowCoord[ 0 ].xyz, b = vDirectionalShadowCoord[ 1 ].xyz, c = vDirectionalShadowCoord[ 2 ].xyz;
   float turn = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
   vec2 e = abs( a.xy - .5 ) * 2., f = abs( b.xy - .5 ) * 2., g = abs( c.xy - .5 ) * 2.;
   float ka = smoothstep( 1., .86, max( e.x, e.y ) ) * step( a.z, 1. ) * step( 0., a.z ), kb = smoothstep( 1., .9, max( f.x, f.y ) ) * step( b.z, 1. ) * step( 0., b.z ), kc = smoothstep( 1., .9, max( g.x, g.y ) ) * step( c.z, 1. );
-  float lit = 1.; if ( kc > 0. && min( ka, kb ) < 1. ) lit = mix( 1., sunShadow( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ], c, turn, 0. ), kc );
-  if ( kb > 0. && ka < 1. ) lit = mix( lit, sunShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ], b, turn, 1. ), kb );
-  if ( ka > 0. ) lit = mix( lit, sunShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ], a, turn, 1. ), ka );
+  float lit = 1.; if ( kc > 0. && min( ka, kb ) < 1. ) lit = mix( 1., sunShadow( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ], c, turn, 0., SUN_FAR ), kc );
+  if ( kb > 0. && ka < 1. ) lit = mix( lit, sunShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ], b, turn, SUN_MID_SOFT, SUN_MID ), kb );
+  if ( ka > 0. ) lit = mix( lit, sunShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ], a, turn, 1., SUN_TAPS ), ka );
   return lit;
  }
 #endif
@@ -42,7 +45,10 @@ let done=false;
 export function installCascades(taps:number){
  // Taps are fixed on the first call: three.js keeps compiled programs by material, not by this text.
  if(done)return;done=true;const S=ShaderChunk as Record<string,string>;
- S.shadowmap_pars_fragment+=PARS.split('SUN_TAPS').join(String(taps));
+ // The nearest picture gets the full softness. Past two dozen metres a shadow's edge is narrower than a pixel or two, so with few
+ // taps to spend the middle picture skips the search for its width, and the far one, a metre a texel, needs only a handful.
+ const rich=taps>10,put:Record<string,string>={SUN_TAPS:String(taps),SUN_MID_SOFT:rich?'1.':'0.',SUN_MID:String(rich?taps:4),SUN_FAR:String(rich?Math.min(taps,14):3)};
+ S.shadowmap_pars_fragment+=PARS.replace(/SUN_(TAPS|MID_SOFT|MID|FAR)\b/g,k=>put[k]);
  const L=S.lights_fragment_begin,a=L.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),b=L.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
  if(a<0||b<a)throw Error('three.js changed its light shader');
  S.lights_fragment_begin=L.slice(0,a)+`#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3 && defined( RE_Direct )
