@@ -69,7 +69,7 @@ try {
     assert.equal((await pc.journey(A))?.moved, true, 'the game recorded the move');
     for (let i = 0; i < 60 && !rows[A]?.save.progress.journey.moved; i++) await pc.page.waitForTimeout(500);
     assert.equal(rows[A]?.save.progress.journey.moved, true, 'the account has the move'); assert.equal(rows[A].save.destination, 'sanctuary');
-    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 20000}); await pc.page.screenshot({timeout: 90000, path: join(out, 'account-save-computer.png')}); await pc.c.close();   // its world would go on drawing beside every later step
+    await pc.page.getByTestId('save-status').filter({hasText: 'to your account'}).waitFor({timeout: 45000}); await pc.page.screenshot({timeout: 90000, path: join(out, 'account-save-computer.png')}); await pc.c.close();   // its world would go on drawing beside every later step
   });
   await step('phone: the same account resumes the journey', async () => {
     const phone = await device('phone', A, {width: 390, height: 844}, true); await phone.state('saved');

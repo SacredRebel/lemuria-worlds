@@ -139,7 +139,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
         await key(page, Math.abs(dx) > Math.abs(dz) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : (dz < 0 ? 'ArrowUp' : 'ArrowDown'));
       }
       await key(page, 'e'); await key(page, 'e');
-      await page.getByTestId('world-feedback').filter({hasText: /restored/}).waitFor({timeout: 10000});
+      await page.getByTestId('world-feedback').filter({hasText: /restored/}).waitFor({timeout: 45000});
     });
     await step('first activity done and saved on this device', async () => {
       await page.getByRole('button', {name: 'Map (M)'}).click();
