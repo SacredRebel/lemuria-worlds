@@ -1,0 +1,52 @@
+// The eight people of the story. Bodies are the game's own licensed ones, moved by the motion kit; they load only when
+// the player comes near, and a plain figure stands in until then or if a body cannot load.
+import {memo,useEffect,useRef,useState} from 'react';
+import {useFrame} from '@react-three/fiber';
+import {Html} from '@react-three/drei';
+import {AnimationMixer,Box3,Group,Mesh,MeshStandardMaterial,TorusGeometry,Vector3,type AnimationAction,type Object3D} from 'three';
+import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
+import {downloadStockAvatar} from '../../../avatar-pack/stock-avatars';
+import {fetchLook} from '../../../avatar-pack/wardrobe';
+import {loadKitClips} from '../../../avatar-pack/motion-kit';
+import type {Ground} from '../terrain';
+import {quality} from '../kit/quality';
+import {COMMONS,PEOPLE,site,type Body,type P,type Person,type PersonId} from './places';
+import {helpers,type Tale} from './tale';
+const SEX:Record<Body,'masculine'|'feminine'>={aarav:'masculine',ananya:'feminine',feminine:'feminine',masculine:'masculine'};
+type Clip='idle'|'walk'|'talk'|'wave';type Loaded={gltf:GLTF;clips:Awaited<ReturnType<typeof loadKitClips>>};
+const shelf=new Map<Body,Promise<Loaded>>();
+function sized(scene:Object3D,height:number,shadow:boolean){const inner=clone(scene);inner.updateMatrixWorld(true);const box=new Box3().setFromObject(inner),size=box.getSize(new Vector3()),s=height/size.y,c=box.getCenter(new Vector3());inner.scale.multiplyScalar(s);inner.position.set(-c.x*s,-box.min.y*s,-c.z*s);inner.traverse(o=>{if(o instanceof Mesh)o.castShadow=shadow});return inner}
+/** One copy of each body for the whole visit; a failed download may be tried again later. */
+function body(id:Body){let p=shelf.get(id);if(!p){p=(async()=>{const file=id==='aarav'||id==='ananya'?await downloadStockAvatar(id):await fetchLook(id),gltf=await new GLTFLoader().parseAsync(await file.arrayBuffer(),'');
+  if(id==='aarav'||id==='ananya')gltf.scene.traverse(o=>{if(o instanceof Mesh)for(const m of[o.material].flat())if(m instanceof MeshStandardMaterial)m.metalness=0});
+  return{gltf,clips:await loadKitClips(sized(gltf.scene,1.8,false),SEX[id],['idle','walk','talk','wave'],gltf.scene)}})();p.catch(()=>shelf.delete(id));shelf.set(id,p)}return p}
+/** A scarf in the person's own colour, worn on the neck bone, so nobody is mistaken for a passer-by. */
+function scarf(own:Object3D,colour:string){let neck:Object3D|null=null;own.traverse(o=>{if(!neck&&/neck/i.test(o.name))neck=o});if(!neck)return;const n=neck as Object3D;own.updateMatrixWorld(true);
+ const at=n.getWorldPosition(new Vector3()),m=new Mesh(new TorusGeometry(.085,.042,8,18),new MeshStandardMaterial({color:colour,roughness:.9}));m.name='scarf';m.position.copy(at).add(new Vector3(0,.015,.012));m.rotation.x=Math.PI/2-.18;m.scale.set(1,1.1,1.25);m.updateMatrixWorld(true);n.attach(m)}
+/** Where everyone stands now: at home, round a mending day, or in the circle on the last evening. */
+export function standing(t:Tale,day:number,evening:boolean):Record<PersonId,P&{face:P|null}>{
+ const out=Object.fromEntries(PEOPLE.map(p=>[p.id,{...p.at,face:null}])) as Record<PersonId,P&{face:P|null}>;
+ if(t.party?.day===day){const s=site(t.party.site);helpers(t).forEach((id,i)=>{const a=i*2.1+.6;out[id]={x:s.x+Math.cos(a)*3.3,z:s.z+Math.sin(a)*3.3,face:s}})}
+ if(evening)PEOPLE.forEach((p,i)=>{const a=(i+.5)*Math.PI/4+.4;out[p.id]={x:COMMONS.x+Math.cos(a)*2.7,z:COMMONS.z+Math.sin(a)*2.7,face:COMMONS}});
+ return out;
+}
+function Figure({p,spot,ground,me,talking,wants,met}:{p:Person;spot:P&{face:P|null};ground:Ground;me:{readonly current:P};talking:boolean;wants:boolean;met:boolean}){
+ const root=useRef<Group>(null),holder=useRef<Group>(null),[got,setGot]=useState(false),[near,setNear]=useState(false),kit=useRef<{mixer:AnimationMixer;acts:Partial<Record<Clip,AnimationAction>>;now:AnimationAction|null;busy:number}|null>(null),say=useRef(talking);say.current=talking;
+ useEffect(()=>{let live=true,own:Object3D|null=null;const id:Body=quality()==='low'?SEX[p.body]:p.body;
+  void body(id).then(({gltf,clips})=>{if(!live||!holder.current)return;own=sized(gltf.scene,p.height,quality()!=='low');const mixer=new AnimationMixer(own),acts:Partial<Record<Clip,AnimationAction>>={};for(const n of['idle','walk','talk','wave'] as const)if(clips[n])acts[n]=mixer.clipAction(clips[n]!);holder.current.add(own);scarf(own,p.colour);kit.current={mixer,acts,now:null,busy:0};mixer.update(p.at.x%3);setGot(true)}).catch(e=>console.warn('A neighbour could not load; a plain figure stands in.',e));
+  return()=>{live=false;if(kit.current){kit.current.mixer.stopAllAction();if(own)kit.current.mixer.uncacheRoot(own)}own?.traverse(o=>{if(o.name==='scarf'&&o instanceof Mesh){o.geometry.dispose();(o.material as MeshStandardMaterial).dispose()}});own?.removeFromParent();kit.current=null}},[p]);
+ const greeted=useRef(false);
+ useFrame((_,raw)=>{const g=root.current;if(!g)return;const dt=Math.min(raw,.1),d=Math.hypot(me.current.x-spot.x,me.current.z-spot.z),close=d<16;if(close!==near)setNear(close);
+  const look=d<7||!spot.face?me.current:spot.face,want=d<14||spot.face?Math.atan2(look.x-spot.x,look.z-spot.z):g.rotation.y;g.rotation.y+=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))*(1-Math.exp(-4*dt));
+  const k=kit.current;if(!k||d>90)return;k.busy-=dt;if(d<7&&!greeted.current){greeted.current=true;k.busy=2.4}if(d>25)greeted.current=false;
+  const next=k.acts[say.current?'talk':k.busy>0?'wave':'idle']??k.acts.idle;if(next&&next!==k.now){next.reset().fadeIn(.35).play();k.now?.fadeOut(.35);k.now=next}k.mixer.update(dt)});
+ return<group ref={root} position={[spot.x,ground.height(spot.x,spot.z),spot.z]}><group ref={holder}/>
+  {!got&&<><mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.24,.9,4,10]}/><meshLambertMaterial color={p.colour}/></mesh><mesh position={[0,1.62,0]} castShadow><sphereGeometry args={[.15,14,12]}/><meshLambertMaterial color="#a9795a"/></mesh></>}
+  {wants&&<mesh position={[0,2.55,0]} rotation={[Math.PI,0,0]}><coneGeometry args={[.11,.24,4]}/><meshBasicMaterial color="#ffd873"/></mesh>}
+  {near&&!talking&&<Html position={[0,2.2,0]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{met?p.name:'Someone new'}</strong><span>{p.role}</span></div></Html>}</group>;
+}
+export const TalePeople=memo(function TalePeople({ground,tale,day,evening,at,me,talking,wants}:{ground:Ground;tale:Tale;day:number;evening:boolean;at:P;me:{readonly current:P};talking:PersonId|null;wants:string}){
+ const spots=standing(tale,day,evening);
+ return<>{PEOPLE.map(p=>{const s=spots[p.id];return Math.hypot(s.x-at.x,s.z-at.z)<115?<Figure key={p.id} p={p} spot={s} ground={ground} me={me} talking={talking===p.id} wants={wants.split(' ').includes(p.id)} met={tale.met.includes(p.id)}/>:null})}</>;
+},(a,b)=>a.at===b.at&&a.evening===b.evening&&a.day===b.day&&a.talking===b.talking&&a.wants===b.wants&&a.tale.party===b.tale.party&&a.tale.met===b.tale.met&&a.ground===b.ground);

@@ -6,14 +6,16 @@ import {MISSIONS,practised,type Progress} from './missions';
 import {freshCivic,readCivic,type Civic} from './civic';
 import {FIRST_STEPS} from './guide';
 import {VIEWS,type View} from './view';
+import {freshTale,readTale,type Tale} from './tale/tale';
+import {QUESTS} from './tale/quests';
 import {freshFarm,openFarm,packFarm,type Farm} from './nature/plots';
 
 export type Comfort={sensitivity:number;/** 0 is silent. */volume:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'|'ultra'};
-export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number;/** The regenerative plots. */farm:Farm};
+export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number;/** The regenerative plots. */farm:Farm;/** The story and its quests (L70). */tale:Tale};
 export const saveKey=(scope:string)=>'lemuria:living-earth:v1:'+scope;
 export const MAX_SAVE=24576;
 export const freshComfort=():Comfort=>({sensitivity:1,volume:.35,invert:false,reduced:false,largeText:false,contrast:false,indoorFirst:true,hold:true,guide:true,detail:'auto'});
-export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0,farm:freshFarm()});
+export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0,farm:freshFarm(),tale:freshTale()});
 
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
@@ -64,7 +66,9 @@ export function decodeEarth(raw:string|null):Earth|null{
    // Added in L64. An older save simply starts these fresh.
    civic:v.civic===undefined?{...freshCivic(),day:grown.day}:readCivic(v.civic,grown.day),seen:list(v.seen,s=>/^[a-z][a-z-]{1,31}$/.test(s),40),shots:int(v.shots,0,99999,0),
    // Added in L70. The plots of an older save start on its own day.
-   farm:openFarm(v.farm,grown.day)};
+   farm:openFarm(v.farm,grown.day),
+   // Added in L70. A game already under way keeps following its own missions until the player picks up the story.
+   tale:readTale(v.tale,QUESTS,Object.keys(done).length>0)};
  }catch{return null}
 }
 export const encodeEarth=(e:Earth)=>JSON.stringify({...e,farm:packFarm(e.farm)});
@@ -83,6 +87,18 @@ export function writeEarth(store:Store,scope:string,e:Earth,now=new Date()):bool
   const had=store.getItem(key);if(had&&decodeEarth(had))store.setItem(key+':previous',had);
   store.setItem(key,raw);return store.getItem(key)===raw;
  }catch{return false}
+}
+
+// ---- Checkpoints ----
+/** The last few moments a quest was finished, so a player can go back to one. Kept beside the save, on this device. */
+export const checkpointKey=(scope:string)=>saveKey(scope)+':checkpoints';
+export const CHECKPOINTS=3;
+export type Checkpoint={title:string;at:string;earth:Earth};
+export function readCheckpoints(store:Pick<Storage,'getItem'>,scope:string):Checkpoint[]{
+ try{const v=JSON.parse(store.getItem(checkpointKey(scope))??'[]');return Array.isArray(v)?v.slice(0,CHECKPOINTS).flatMap(q=>{const c=obj(q),e=decodeEarth(typeof c.data==='string'?c.data:null);return e&&typeof c.title==='string'?[{title:c.title.slice(0,64),at:e.at,earth:e}]:[]}):[]}catch{return[]}
+}
+export function keepCheckpoint(store:Store,scope:string,title:string,e:Earth,now=new Date()):boolean{
+ try{const list=[{title,earth:{...e,at:now.toISOString()}},...readCheckpoints(store,scope)].slice(0,CHECKPOINTS);store.setItem(checkpointKey(scope),JSON.stringify(list.map(c=>({title:c.title,data:encodeEarth(c.earth)}))));return true}catch{return false}
 }
 
 const hex=(b:ArrayBuffer)=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('');

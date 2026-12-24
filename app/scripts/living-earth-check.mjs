@@ -42,7 +42,9 @@ async function open(context,errors,tag){
  await context.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));const p=await context.newPage();p.setDefaultTimeout(30000*slow);
  p.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,240))});return p;
 }
-async function begin(p,name='Start Game'){await p.getByRole('button',{name,exact:true}).click({timeout:45000*slow});
+/** This check plays the Genesis missions, so it puts the story's prologue away and follows them; scripts/tale-check.mjs plays the story. */
+const genesis=async p=>{if(!await p.getByTestId('tale-intro').isVisible().catch(()=>false))return;await p.getByRole('button',{name:'Skip the prologue'}).click();await p.keyboard.press('KeyJ');const j=p.getByRole('dialog',{name:'Journal'});await j.locator('[data-mission=three-doors] summary').click();await j.locator('[data-mission=three-doors]').getByRole('button',{name:'Follow this mission'}).click();await p.keyboard.press('Escape');await j.waitFor({state:'hidden'})};
+async function begin(p,name='Start Game'){await p.getByRole('button',{name,exact:true}).click({timeout:45000*slow});await p.waitForTimeout(400);await genesis(p);
  // The start card's tour lets go of the buildings it flew past just after the start: wait until those near the player have stayed a second.
  await until(p,()=>{const s=window.__livingEarth,n=s?.arrived&&s.view!=='flyover'?s.houses:0,w=window.__near??={n:0,at:0};if(n!==w.n){w.n=n;w.at=performance.now()}return n>=3&&performance.now()-w.at>1000},null,45000)}
 /** Steers with real mouse drags and walks with a real key until within `near` metres. */
