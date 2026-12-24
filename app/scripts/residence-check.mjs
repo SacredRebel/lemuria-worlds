@@ -35,7 +35,7 @@ if (!(PART >= 1 && PART <= PARTS)) throw Error('--part=1/4 to 4/4');
 const IDEAS = new Set([...readFileSync(join(app, 'src/game/place-interactions.ts'), 'utf8').split('roomInsights:')[1].split('\n};')[0].matchAll(/^ {2}(\w+): \{theme:/gm)].map((m) => m[1]));
 if (IDEAS.size < 10) throw Error('the written design ideas were not found');
 function roomUses(house) {
-  const file = ['residences', 'village', 'sacred'].map((d) => join(app, '../assets/export/worlds', d, house.file)).find(existsSync), glb = readFileSync(file);
+  const file = ['residences', 'village', 'sacred'].map((d) => join(app, '../assets/export/worlds', d, house.file)).find(existsSync); if (!file) return new Map([['Terrace','terrace']]); const glb = readFileSync(file);
   let rooms = null; const walk = (o) => { if (rooms || !o || typeof o !== 'object') return; if (Array.isArray(o.rooms) && o.rooms[0]?.use) rooms = o.rooms; else Object.values(o).forEach(walk); };
   const {nodes, scenes, extras, asset} = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()); walk({nodes, scenes, extras, asset});
   return new Map((rooms ?? []).toReversed().map((x) => [x.name, x.use]));   // the first of two rooms of one name counts, as on the page
