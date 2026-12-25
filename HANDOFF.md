@@ -24,7 +24,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Spring**: its solid is 1.95 m now, as wide as the stones. **Animals** walk off when people talk within 5.5 m (`GIVE_WAY` in `kit/Life.tsx`).
 - **Residences**: a light from below stands for sunlit ground, so eaves and tree undersides are no longer black. The "black wedge" at Cloister Cluster was the dark underside of a gable, not crossing roofs; no model was changed.
 - **Worlds page**: Residences, Masterworks and Sacred Collection have an arch. They have no picture yet, so they wear a flower in their own colours; a `picture` replaces it.
-- **To the map**: the link carries `enter=1`, and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). Reading them is the map's side.
+- **To the map**: the link carries `walk=1` (agreed with the map; its branch map/M6-in-game reads it), and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). The map sends the same three back and `arriving` in GameShell keeps them.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
