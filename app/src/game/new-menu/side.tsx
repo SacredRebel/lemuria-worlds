@@ -1,6 +1,7 @@
 // What a world hands to the one game menu while the player is in it: what stays on the screen, the camera views, the
 // movements, and its own pages as rows of the menu's parts. A world that hands over nothing still has the whole menu.
-import {createContext,useContext,useEffect,useRef,type MutableRefObject,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useRef,type MutableRefObject,type ReactNode} from 'react';
+import {useNavigate} from 'react-router-dom';
 
 /** Where a row stands: the part and its second row. */
 export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
@@ -25,13 +26,23 @@ export type Side={
  rows?:Partial<Record<Spot,Row[]>>;options?:Partial<Record<Spot,Options>>;
  /** The land itself as the picture behind the map. */
  mapSlot?:ReactNode};
-export type Desk={side:MutableRefObject<Side|null>;changed:()=>void;/** Draws the open page of a row again, without touching the menu around it. */paint:MutableRefObject<(()=>void)|null>;/** The menu itself, once it stands. */menu:MutableRefObject<Menu|null>};
+export type Desk={/** Goes where a link of the game would: true when the game took it. */way:(to:string)=>boolean;side:MutableRefObject<Side|null>;changed:()=>void;/** Draws the open page of a row again, without touching the menu around it. */paint:MutableRefObject<(()=>void)|null>;/** The menu itself, once it stands. */menu:MutableRefObject<Menu|null>};
 export type Menu={show:(part:string,tab?:string,id?:string)=>void;draw:()=>void;tick:(now?:number)=>void;say:(t:string,ms?:number)=>void;arrive:(name:string,line?:string)=>void;busy:(t:string,share?:number)=>void;portal:(o:{name:string;picture?:string|null;line?:string;wait?:number;until?:()=>Promise<unknown>|void})=>Promise<void>;won:(o:{name:string;text:string;notes?:number;now?:number;icon?:string;button?:string;then?:()=>void})=>Promise<void>;talk:(o:{name:string;role?:string;face?:string;text:string;answers?:{icon?:string;name:string;line?:string;run:()=>void}[];close?:()=>void})=>void;comfort:(o:{calm?:boolean;strong?:boolean;text?:number})=>void;closeOver:()=>void;hud:()=>void;readonly part:string;readonly tab:string|undefined;readonly chosen:string|undefined;readonly open:boolean;begun:boolean;readonly over:boolean;root:HTMLElement;stop:()=>void};
 export const DeskContext=createContext<Desk|null>(null);
 /** False for a world that only rests behind another page: it keeps its place and hands nothing over. */
 export const HereContext=createContext(true);
 /** Null while the old interface is shown: a world then keeps its own panels. */
 export const useDesk=()=>useContext(DeskContext);
+/** Goes to an address the way a link inside the game does; without the menu it is plain navigation. */
+export function useWay(){const desk=useDesk(),navigate=useNavigate();return useCallback((to:string)=>{if(desk?.way(to))return;if(/^https?:/.test(to))window.open(to,'_blank','noopener,noreferrer');else navigate(to)},[desk,navigate])}
+/** One short question on the menu's own strip instead of the browser's box. The safe answer stands first when `careful`. */
+export function askInGame({name,text,yes,no='Stay in the game',icon='check',careful=false}:{name:string;text:string;yes:string;no?:string;icon?:string;careful?:boolean}):Promise<boolean>{
+ const m=(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu;if(!m)return Promise.resolve(window.confirm(text));
+ return new Promise(done=>{const from=document.activeElement as HTMLElement|null,behind=[...m.root.querySelectorAll<HTMLElement>('#m,#foot')],stop=talkPad();let open=true;
+  // The page behind steps back, and returns however the question goes away: an answer, Esc, B, or another strip in its place.
+  const end=(ok:boolean)=>()=>{if(!open)return;open=false;stop();gone.disconnect();for(const e of behind)e.style.visibility='';if(box?.isConnected)m.closeOver();from?.focus?.({preventScroll:true});done(ok)},gone=new MutationObserver(()=>{if(!box?.isConnected)end(false)()});
+  const a={icon,name:yes,run:end(true)},b={icon:'foot',name:no,run:end(false)};m.talk({name,text,answers:careful?[b,a]:[a,b],close:end(false)});
+  const box=m.root.querySelector<HTMLElement>('.talk');if(!box)return end(false)();box.dataset.testid='ask';for(const e of behind)e.style.visibility='hidden';gone.observe(box.parentElement!,{childList:true})})}
 /** The world a player is in hands itself over; `here` is false while it only rests behind another page. */
 export function useWorldSide(side:Side){
  const desk=useDesk(),here=useContext(HereContext),mine=useRef(side);mine.current=side;
@@ -54,3 +65,10 @@ if(typeof window!=='undefined')window.addEventListener('keydown',e=>{
  if(e.repeat&&!/^Arrow/.test(e.code)&&(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.root.querySelector('.talk')){e.preventDefault();e.stopImmediatePropagation();return}
  if(!ear)return;e.preventDefault();e.stopImmediatePropagation();ear(e)},true);
 export const hearKey=(f:(e:KeyboardEvent)=>void)=>{ear=f;return()=>{if(ear===f)ear=null}};
+/** shortcut: the menu's strip hears A and B only; until it hears the D-pad and stick itself, they move its answers as arrow keys. */
+export function talkPad(){
+ let held=0,again=0;const t=window.setInterval(()=>{const pad=document.hidden?null:[...(navigator.getGamepads?.()??[])].find(g=>g?.connected);if(!pad)return;
+  const y=pad.axes[1]??0,way=pad.buttons[12]?.pressed||y<-.6?-1:pad.buttons[13]?.pressed||y>.6?1:0,now=performance.now();if(!way||(way===held&&now<again)){if(!way)held=0;return}again=now+(way===held?160:420);held=way;
+  window.dispatchEvent(new KeyboardEvent('keydown',{code:way>0?'ArrowDown':'ArrowUp',key:way>0?'ArrowDown':'ArrowUp',cancelable:true}))},50);
+ return()=>window.clearInterval(t);
+}

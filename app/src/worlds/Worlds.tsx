@@ -4,6 +4,7 @@ import {useNavigate,Link,useLocation} from 'react-router-dom';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {Away} from '../theme/kit';
+import {useWay} from '../game/new-menu/side';
 import {playgroundHome} from '../plugs/missions';
 import { Button } from '../shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../shared/ui/card';
@@ -11,7 +12,7 @@ import { Input } from '../shared/ui/input';
 import { Search, ExternalLink } from 'lucide-react';
 
 export default function Worlds() {
-  const navigate=useNavigate();const location=useLocation();
+  const navigate=useNavigate(),way=useWay();const location=useLocation();
   useExplorationMark({kind:'black-mountain'},location.pathname==='/worlds/black-mountain');
   const [searchQuery, setSearchQuery] = useState('');
   const [showMore, setShowMore] = useState(false);
@@ -104,7 +105,7 @@ export default function Worlds() {
 
   const handleAction = (world: typeof worlds[number]) => {
     if(world.action==="future"){navigate("/worlds/future-earth");} else if (world.action === "external" && world.url) {
-      window.open(world.url, '_blank', 'noopener,noreferrer');
+      way(world.url);
     } else if (world.action === "enter") {
       navigate('/spatial');
     }

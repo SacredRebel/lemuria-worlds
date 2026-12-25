@@ -1,0 +1,10 @@
+import {describe,expect,it} from 'vitest';
+import {wayOf} from '../src/game/new-menu/way';
+const homes={playground:'https://play.example',map:'https://map.example/twin/'},at={origin:'https://worlds.example',pathname:'/sanctuary'},way=(h:string,from=at)=>wayOf(h,from,homes);
+describe('a link inside the running game',()=>{
+ it('opens a page of the game over the world',()=>{expect(way('/missions?category=soil')).toEqual({kind:'menu',show:['journey','missions','real']});expect(way('/avatar')).toEqual({kind:'menu',show:['character','look','studio']});expect(way('/world-portal')).toEqual({kind:'menu',show:['circle']});expect(way('/')).toEqual({kind:'menu',show:['circle']})});
+ it('opens another world through the portal, with its own question',()=>{expect(way('/worlds/village?from=sanctuary')).toEqual({kind:'world',to:'/worlds/village?from=sanctuary',id:'village',name:'Lemuria Village'});expect(way('/portal?depth=world')).toMatchObject({kind:'world',id:'courtyard'});expect(way('/worlds/gallery')).toMatchObject({kind:'world',to:'/worlds',id:'gallery'})});
+ it('asks before an outside address and drops what Playground does not know',()=>{expect(way('/missions/soil-01?version=2&token=x')).toEqual({kind:'out',url:'https://play.example/missions/soil-01?version=2',name:'Playground'});expect(way('https://play.example/wallet')).toMatchObject({kind:'out',name:'Playground'});expect(way('https://www.usgs.gov/a')).toEqual({kind:'out',url:'https://www.usgs.gov/a',name:'usgs.gov'})});
+ it('knows the map and the sign-in page',()=>{expect(way('https://map.example/twin/?building=b1')).toEqual({kind:'map',href:'https://map.example/twin/?building=b1'});expect(way('/sign-in?next=/sanctuary')).toEqual({kind:'sign-in',to:'/sign-in?next=/sanctuary'})});
+ it('leaves the same place, files and mail alone',()=>{expect(way('/sanctuary?district=garden')).toBeNull();expect(way('#sanctuary-xr')).toBeNull();expect(way('blob:https://worlds.example/1')).toBeNull();expect(way('mailto:a@b.c')).toBeNull()});
+});
