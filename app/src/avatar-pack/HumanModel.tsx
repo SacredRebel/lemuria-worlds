@@ -9,6 +9,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type { Position } from './higher-self';
+import { saddle } from './saddle';
 import type { BodyMotion } from './Character';
 import {KIT_LOCO,KIT_PACE,kitSexOf,loadKitClips,locoWeights,type KitDrive} from './motion-kit';
 
@@ -81,7 +82,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     });
     const walk = action(/walk/i), run = action(/run|jog/i);
     const feet = poseBones.filter(b => /foot$/i.test(b.name));
-    return { joints, angle:0, object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk, run, walkSpeed: motion ? strideSpeed(object, mixer, walk, feet) : 0, runSpeed: motion ? strideSpeed(object, mixer, run, feet) : 0 };
+    return { joints, saddle: motion ? saddle(object) : null, angle:0, object, mixer, limbs, chest, morphs, actions, poseBones, poseMeshes, idle: action(/idle|stand/i), walk, run, walkSpeed: motion ? strideSpeed(object, mixer, walk, feet) : 0, runSpeed: motion ? strideSpeed(object, mixer, run, feet) : 0 };
   }, [model, !motion]);// eslint-disable-line react-hooks/exhaustive-deps
 
   // The motion kit: mocap clips retargeted onto this body, loaded lazily the first time a kit driver asks.
@@ -159,7 +160,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     const live = motion?.current;
     const moving = live ? live.speed > .12 : animated && Math.hypot(dx, dz) > 0.035;
     const running = live ? live.speed > 3.1 : moving && sprint;
-    if (live) { group.position.set(live.x, live.y, live.z); group.rotation.y = live.yaw; }
+    if (live) { group.position.set(live.x, live.y, live.z); group.rotation.set(live.lean?.x ?? 0, live.yaw, live.lean?.z ?? 0, 'YXZ'); }
     else {
       group.position.x = MathUtils.damp(group.position.x, position.x, running ? 12 : 9, dt);
       group.position.z = MathUtils.damp(group.position.z, position.z, running ? 12 : 9, dt);
@@ -185,6 +186,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     if(!kitOn)next?.setEffectiveTimeScale(live && moving && natural > .2 ? MathUtils.clamp(live.speed / natural, .4, 2.4) : running && next === prepared.walk ? 1.55 : 1);
     // Restore the previous sample before the mixer runs, even for unchanged tracks.
     if(prepared.angle)for(const j of prepared.joints)j.bone.quaternion.copy(j.base);
+    prepared.saddle?.undo();
     prepared.mixer.update(dt);
 
     for(const m of prepared.morphs){const values=m.mesh.morphTargetInfluences;if(!values)continue;m.previous=values[m.index]??0;if(stockPreset&&model?.stockId===stockPreset.stockId)values[m.index]=MathUtils.clamp(m.previous+expressionOffset(m.name,stockPreset),0,1)}
@@ -214,6 +216,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       }
       group.position.y=(live?.y??0)-.84*(1-Math.cos(prepared.angle));
     }
+    if(kit?.current.seat)prepared.saddle?.sit(kit.current.seat,group);
     // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
     const sample = observed.current, clip = next?.getClip().name ?? '';
     if (sample.clip !== clip) { sample.clip = clip; sample.pose = ''; sample.changed = false; }

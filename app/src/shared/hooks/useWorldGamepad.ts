@@ -5,9 +5,10 @@ export function useWorldGamepad(
   enabled: boolean,
   move: (x: number, z: number) => void,
   interact: () => void,
+  /** The stick or cross was let go. */ stop?: () => void,
 ) {
-  const controls = useRef({ move, interact });
-  controls.current = { move, interact };
+  const controls = useRef({ move, interact, stop });
+  controls.current = { move, interact, stop };
 
   useEffect(() => {
     if (!enabled) return;
@@ -15,6 +16,7 @@ export function useWorldGamepad(
     let nextStep = 0;
     let previousPad: number | null = null;
     let actionHeld = false;
+    let moving = false;
     let revision=worldInputRevision(),needsNeutral=isWorldInputPaused()||revision>0;
 
     function keydown(event: KeyboardEvent) {
@@ -54,7 +56,9 @@ export function useWorldGamepad(
       if(needsNeutral){if(!x&&!z&&!action)needsNeutral=false;previousPad=pad.index;actionHeld=action;return;}
       if(previousPad===pad.index&&action&&!actionHeld)controls.current.interact();
       previousPad=pad.index;actionHeld=action;
-      if(now<nextStep||(!x&&!z))return;
+      if(!x&&!z){if(moving){moving=false;controls.current.stop?.();}return;}
+      if(now<nextStep)return;
+      moving=true;
       const distance = Math.hypot(x, z);
       controls.current.move(x / distance, z / distance);
       nextStep = now + 180;

@@ -14,12 +14,15 @@ import {useFilmHook} from './film-hook';
 import {readPad,RIM,type Action} from './input';
 import {pose,type Gait,type Land,type Move,type Solid} from './movement';
 import type {Ground} from './terrain';
+import type {Ride} from './kit/ride';
 import {depthAt,footing,footingSlope,overWater,wading} from './water';
 import {back,boom,easeBoom,flyover,holdFree,type V3,type View} from './view';
 import {placeWalker,roomOf,stepWalker,type House,type Walker} from './world-walk';
 
 /** Live, frame-by-frame state shared with the interface through one ref. React sees only `Report`. */
-export type Sim={kitAct?:{act:KitMove|null;actId:number};walker:Walker;yaw:number;pitch:number;zoom:number;held:Set<Action>;sprintOn:boolean;crouch:boolean;jump:boolean;stick:{x:number;z:number};look:{x:number;y:number};free:V3|null;fly:number;goto:{x:number;z:number;yaw:number}|null;arrived:boolean;padHeld:number;moved:number;turned:number;jumped:number;sprinted:number;shared:readonly(string|null)[];
+/** An animal the player can use from here. */
+export type Near={id:number;name:string;x:number;z:number;yaw:number;ride:boolean};
+export type Sim={/** The horse being ridden (kit/ride.ts); only the kit walker carries it. */ride?:Ride|null;/** Where a horse may go; set while something can carry the rider. */roam?:((x:number,z:number)=>boolean)|null;bob?:number;hands?:{left:Vector3;right:Vector3};body?:BodyMotion;animal?:Near|null;/** An animal just greeted: Life.tsx turns it to the player. */greet?:number|null;kitAct?:{act:KitMove|null;actId:number};walker:Walker;yaw:number;pitch:number;zoom:number;held:Set<Action>;sprintOn:boolean;crouch:boolean;jump:boolean;stick:{x:number;z:number};look:{x:number;y:number};free:V3|null;fly:number;goto:{x:number;z:number;yaw:number}|null;arrived:boolean;padHeld:number;moved:number;turned:number;jumped:number;sprinted:number;shared:readonly(string|null)[];
  /** A shot being directed or played (director.ts). While it is set the camera follows it; the player can still walk. */
  film?:Film|null;
  /** Lens for the photo camera, and where the camera stands now, so any view can become a key. */

@@ -173,7 +173,7 @@ describe('guided tour through every generated residence', () => {
 });
 
 // ---- L59-B: entrances and exits, contextual information, whole tours, every door at once ----------------------
-import {doorways, doorwaySides, roomInsight, roomInsights, stepDoors, tourPlan, waysOut} from '../src/game/place-interactions';
+import {doorways, doorwaySides, roomInsight, roomInsights, tourPlan, waysOut} from '../src/game/place-interactions';
 import {fieldNoteTopics} from '../src/game/game-start';
 // @ts-expect-error plain ES module build script
 import {VILLAGE} from '../scripts/assets/village-family-generator.mjs';

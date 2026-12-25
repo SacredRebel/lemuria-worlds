@@ -2,7 +2,7 @@ import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {ShownGesture} from './shown-gesture';
 import {GardenDiscovery} from './GardenDiscovery';
-import {ExplorerBody,ExploreCamera,Stick} from './ExploreRig';
+import {ExplorerBody,ExploreCamera,FromAbove,Stick} from './ExploreRig';
 import {aim,bend,controls,crouched,relative,restoreVisit,stick} from './explore';
 import {isWorldInputPaused,useWorldInput} from '../../plugs/world-input';
 import {VillageStewardship, plantingStage, useVillageStewardship, villageTasks} from './VillageStewardship';
@@ -35,7 +35,7 @@ import {useVerifiedProgress} from '../../shared/hooks/useVerifiedProgress';
 import {EvolutionPanel} from '../../shared/spatial/EvolutionPanel';
 import {makeTabletopGlb} from './sanctuary-tabletop';
 import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from './sanctuary';
-import {restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
+import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
 import {nearestSeat,type SeatAction} from './sanctuary-seating';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import {WorldAtmosphere,worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
@@ -99,6 +99,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  const [explore,setExplore]=useState(true);
  const [c]=useState(()=>({...controls(),yaw:resume?.yaw??0,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches}));
  const active=explore&&!overview&&!socialActive&&!xr;
+ const aboveYaw=useRef(0);
  const drag=useRef<{id:number;x:number;y:number}|null>(null);
  const viewGestures=active&&!isWorldInputPaused()?{
   onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{
@@ -128,13 +129,14 @@ function Journey({m}:{m:SanctuaryManifest}){
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
  // Locomotion: keyboard (Shift runs), the thumbs' stick, Run toggle and guided walking all feed one
  // frame-rate independent integrator. React state commits at most ~30 times a second; the avatar smooths between.
+ const [drawn]=useState(()=>restingBody(p)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:0,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed}}}));
  const loco=useRef<Locomotion>(restingLocomotion(p)),committed=useRef<Point>(p),walked=useRef(new WeakSet<Point>());
  const runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
  const [pose,setPose]=useState<SeatAction|'Wave'|'HeartGreeting'|null>(null);const [shownGesture]=useState(()=>new ShownGesture<'Wave'|'HeartGreeting'>());
  // Only a position set from outside the loop (teleport, return, rest) resets the walker. On slow frames this effect
  // runs late, after the loop has committed a newer position; treating that as a teleport rolled the walk back.
- useEffect(()=>{if(p!==committed.current&&!walked.current.has(p)){loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p]);
+ useEffect(()=>{if(p!==committed.current&&!walked.current.has(p)){moveBody(drawn,p);loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p,drawn]);
  useEffect(()=>{if(xr)return;const keys=heldKeys.current;let last=0,commit=0,frame=0;
   const keyOf=(e:KeyboardEvent)=>{
    const k=e.key.length===1?e.key.toLowerCase():e.key;
@@ -164,18 +166,18 @@ function Journey({m}:{m:SanctuaryManifest}){
     c.pressed=pressed;
     const v=relative(dx+c.move.x+analog.x,dz+c.move.z+analog.z,c.yaw);
     dx=v.x;dz=v.z;
-   }
+   }else if(overview){const v=relative(dx,dz,aboveYaw.current);dx=v.x;dz=v.z}
    let input={x:dx,z:dz,run:sprint||keys.has('Shift')||runRef.current};
    if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
    else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current};if(!g.path.length)setGuiding(false)}
    if(active&&c.crouch)input=crouched(input);
-   const before=loco.current;let next=stepLocomotion(m,before,input,dt);
+   const before=loco.current;let next=stepLocomotion(m,before,input,dt,OUTDOORS);
    if(online)next={...next,position:clampBetaGathering(next.position)};
-   loco.current=next;if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
+   loco.current=next;carryBody(drawn,next,dt);if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
    const previous=committed.current;if((next.position.x!==previous.x||next.position.z!==previous.z)&&(t-commit>=33||next.gait==='idle')){commit=t;jumped.current=null;committed.current=next.position;walked.current.add(next.position);setP(next.position)}
    frame=requestAnimationFrame(loop)};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',visibility);frame=requestAnimationFrame(loop);
-  return()=>{clear();cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',visibility)}},[m,xr,online,active,c,hop]);
+  return()=>{clear();cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',visibility)}},[m,xr,online,active,overview,c,hop,drawn]);
  // In a Community Circle everyone moves in the same shared 0.8 steps.
  const hold=(x:number,z:number)=>({disabled:inputPaused,onClick:()=>step(x,z)});
  const toggleRun=()=>{runRef.current=!runRef.current;setRunning(runRef.current)};
@@ -221,9 +223,9 @@ function Journey({m}:{m:SanctuaryManifest}){
  {destination&&<group position={[destination.x,.09,destination.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.78,1,32]}/><meshBasicMaterial color="#3deaa0" toneMapped={false}/></mesh><mesh position={[0,1.45,0]}><octahedronGeometry args={[.24]}/><meshBasicMaterial color="#3deaa0" toneMapped={false}/></mesh></group>}
  {pinned&&<group position={[pinned.x,.11,pinned.z]}><mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.07,1.23,32]}/><meshBasicMaterial color="#ffc96a" toneMapped={false}/></mesh><mesh position={[0,2.1,0]}><octahedronGeometry args={[.21]}/><meshBasicMaterial color="#ffc96a" toneMapped={false}/></mesh></group>}
  {orchard&&completed>=plantingStage&&<group position={[orchard.x,.1,orchard.z]} scale={completed===villageTasks.length?1.35:1}><mesh position={[0,.26,0]}><cylinderGeometry args={[.035,.05,.52,8]}/><meshStandardMaterial color="#604932"/></mesh><mesh position={[0,.57,0]}><icosahedronGeometry args={[.28,1]}/><meshStandardMaterial color="#40884a"/></mesh></group>}
- <group position={[m.spawn.x,.07,m.spawn.z]}><ExplorerBody c={active?c:null}><CastShadows><Character bend={active&&!pose?()=>bend(c,performance.now()):undefined} controlledInput onRenderedPosition={q=>{renderedPosition.current={x:q.x+m.spawn.x,z:q.z+m.spawn.z};const j=jumped.current;if(j&&Math.hypot(j.x-q.x-m.spawn.x,j.z-q.z-m.spawn.z)<.4)jumped.current=null;const next=shownGesture.frame(pose,performance.now());if(next!==undefined)setPose(next)}} appearance={value} position={{x:displayed.x-m.spawn.x,z:displayed.z-m.spawn.z}} animated sprint={gait==='run'} worldAction={pose??myAction} explorer={found} evolution={progress?.verifiedXp??0}/></CastShadows></ExplorerBody></group>
+ <group position={[m.spawn.x,.07,m.spawn.z]}><ExplorerBody c={active?c:null}><CastShadows><Character bend={active&&!pose?()=>bend(c,performance.now()):undefined} controlledInput onRenderedPosition={q=>{renderedPosition.current={x:q.x+m.spawn.x,z:q.z+m.spawn.z};const j=jumped.current;if(j&&Math.hypot(j.x-q.x-m.spawn.x,j.z-q.z-m.spawn.z)<.4)jumped.current=null;const next=shownGesture.frame(pose,performance.now());if(next!==undefined)setPose(next)}} appearance={value} position={{x:displayed.x-m.spawn.x,z:displayed.z-m.spawn.z}} motion={displayed===p?bodyMotion:undefined} animated sprint={gait==='run'} worldAction={pose??myAction} explorer={found} evolution={progress?.verifiedXp??0}/></CastShadows></ExplorerBody></group>
  {socialActive&&world.peers.filter(peer=>(!online||inBetaGathering(fromGatheringRoom(peer)))&&canWalk(m,fromGatheringRoom(peer))).map(peer=><RemoteTraveler key={peer.id} target={fromGatheringRoom(peer)}><RemoteFigure peer={peer} selected={selectedPeer===peer.id} line={lastLineFrom(world.lines as readonly {from?:string;text:string;at:number}[],peer.id)}/><Html position={[0,2.2,0]} center><button type="button" aria-label={'Select '+peer.name+' in Sanctuary'} aria-pressed={selectedPeer===peer.id} onPointerDown={e=>e.stopPropagation()} onClick={()=>{setSelectedPeer(peer.id);menu?.menu.current?.show('journey','people','circle')}} className={'min-h-11 whitespace-nowrap rounded-xl border px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring '+(selectedPeer===peer.id?'border-[#e6d4a1] bg-[#e6d4a1] text-[#173b32]':'border-[#8dd8cc] bg-[#133d35] text-white')+(peer.away?' opacity-70':'')}>{peer.name}{online?'':' · local'}{peer.away?' · away':''}</button></Html></RemoteTraveler>)}
- {overview?<OrbitControls target={[0,0,0]} minDistance={22} maxDistance={95} maxPolarAngle={Math.PI*.46}/>:active?<ExploreCamera c={c} p={displayed} m={m}/>:<Follow p={displayed} m={m}/>}</>}</Suspense></Canvas></SceneBoundary>
+ {overview&&<FromAbove to={aboveYaw}/>}{overview?<OrbitControls enableDamping={false} target={[0,0,0]} minDistance={22} maxDistance={95} maxPolarAngle={Math.PI*.46}/>:active?<ExploreCamera c={c} p={displayed} at={renderedPosition} m={m}/>:<Follow p={displayed} m={m}/>}</>}</Suspense></Canvas></SceneBoundary>
  {active&&!inputPaused&&<div className="sanctuary-sticks absolute bottom-3 inset-x-3 flex justify-between items-end pointer-events-none [&>*]:pointer-events-auto">
  <Stick label="Move" change={v=>c.move=v}/>
  <Stick label="Turn" change={v=>c.look=v}/>
