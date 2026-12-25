@@ -64,11 +64,13 @@ function read(slug: string) {
   const info = j.nodes[0].extras.interaction as Interaction, plants = (j.nodes as Node[]).filter((q) => q.name in PLANTS && q.mesh !== undefined).flatMap((q) => clumps(q.name as PlantId, points(q)));
   return {info, plants, grid: new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3))};
 }
+/** Spaces whose model has no planting: their page leaves the planting part out. */
+const BARE = ['temple-of-resonance'];
 describe.skipIf(!have)('the guide in the real models', () => {
   const m: Manifest = have ? JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) : {spaces: []} as never;
   it.each(have ? m.spaces.map((s) => s.slug) : [])('%s: walks from the entrance to every place and every kind of plant', (slug) => {
     const {info, plants, grid} = read(slug), from: P3 = [info.spawn[0], grid.floor(info.spawn[0], info.spawn[2], info.spawn[1] + .5), info.spawn[2]], lost: string[] = [];
-    expect(info.rooms.map((r) => r.name)).toEqual(m.spaces.find((s) => s.slug === slug)!.rooms.map((r) => r.name)); expect(plants.length).toBeGreaterThan(0);
+    expect(info.rooms.map((r) => r.name)).toEqual(m.spaces.find((s) => s.slug === slug)!.rooms.map((r) => r.name)); if (BARE.includes(slug)) expect(plants).toEqual([]); else expect(plants.length).toBeGreaterThan(0);
     for (const r of info.rooms) { const to = arrive(grid, info, r); if (!to || !grid.route(from, to.p)) lost.push(r.name); }
     for (const id of new Set(plants.map((p) => p.id))) { const c = nearestPlant(plants.filter((p) => p.id === id), from, Infinity), path = c && grid.route(from, c.at, NOTICE - .3); if (!path) { lost.push(id); continue; }
       if (nearestPlant(plants.filter((p) => p.id === id), path[path.length - 1])?.id !== id) lost.push(id + ' (out of reach at the end)');

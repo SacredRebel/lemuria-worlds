@@ -1,6 +1,6 @@
 // What a world hands to the one game menu while the player is in it: what stays on the screen, the camera views, the
 // movements, and its own pages as rows of the menu's parts. A world that hands over nothing still has the whole menu.
-import {createContext,useContext,useEffect,useRef,type MutableRefObject,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useLayoutEffect,useRef,type MutableRefObject,type ReactNode} from 'react';
 
 /** Where a row stands: the part and its second row. */
 export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
@@ -40,7 +40,7 @@ export function useWorldSide(side:Side){
  const mark=desk&&here&&desk.menu.current?.open?JSON.stringify([side.rows,side.options],(k,v)=>k==='slot'||typeof v==='function'?undefined:typeof v==='object'&&v&&'$$typeof' in v?undefined:v):'';
  useEffect(()=>{if(desk&&here)desk.changed()},[mark]);// eslint-disable-line react-hooks/exhaustive-deps -- only the words matter
  // The page of the open row is this world's own: it follows the world at once, the menu around it stays as it is.
- useEffect(()=>{if(desk&&here&&desk.menu.current?.open)desk.paint.current?.()});
+ useLayoutEffect(()=>{if(desk&&here&&desk.menu.current?.open)desk.paint.current?.()});
  return desk;
 }
 /** From a row or a page of the menu back to the land, and then do it: only once the world is really awake again, which takes a slow device a moment. */
