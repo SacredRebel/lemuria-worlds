@@ -7,7 +7,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    strategy: {matrix: {include: [{name: before, ref: 1f87e6f1}, {name: after, ref: ''}]}}
+    strategy: {fail-fast: false, matrix: {include: [{name: before, ref: 1f87e6f4746fdd2fac8cca3066e5d44422fb793f}, {name: after, ref: ''}]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 0}
