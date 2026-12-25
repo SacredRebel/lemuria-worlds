@@ -3933,6 +3933,10 @@ a.btn {
     padding: 0;
     overflow: hidden auto;
   }
+  /* one or two answers always show whole: only the words give way */
+  .talk .list:not(:has(> :nth-child(3))) {
+    flex-shrink: 0;
+  }
   .talk .row {
     min-height: 48px;
     margin: 0;
