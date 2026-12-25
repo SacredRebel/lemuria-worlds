@@ -17,7 +17,7 @@ const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'h
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port;
 const code=await build({stdin:{contents:`export {LESSONS} from './src/worlds/living-earth/tale/lessons';export {BOARD} from './src/worlds/living-earth/tale/models'`,resolveDir:app,loader:'ts'},bundle:true,format:'esm',write:false,platform:'node'});
 const {LESSONS,BOARD}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].text).toString('base64'));
-const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),bad=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),bad=[];
 const PAGES=[['map','places','whole'],['map','study','lab'],['journey','people','works'],['journey','people','together'],['journey','done','genesis'],['character','pack','gathered'],['character','pack','pieces'],['settings','account','save']];
 
 /** What is wrong inside one box: `sel` picks the visible one. */
@@ -34,7 +34,8 @@ const measure=sel=>{const box=[...document.querySelectorAll(sel)].find(e=>e.getC
 async function size(name,viewport,touch,pad){
  const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>bad.push(name+': '+e.message));await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  if(pad)await p.addInitScript(()=>{const pad={id:'Scripted pad',index:0,connected:true,mapping:'standard',timestamp:0,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};window.__pad=pad;navigator.getGamepads=()=>[pad,null,null,null]});
- const push=async(i,ms=110)=>{await p.evaluate(i=>{window.__pad.buttons[i].pressed=true},i);await p.waitForTimeout(ms);await p.evaluate(i=>{window.__pad.buttons[i].pressed=false},i);await p.waitForTimeout(110)};
+ /** The land reads the controller once a picture, the sheets every 40 ms: a button stays down, and then up, until its reader has surely looked. */
+ const push=(i,ms=110)=>p.evaluate(async([i,ms])=>{const b=window.__pad.buttons[i],read=ms=>new Promise(done=>{let n=0,f=0,on=true;const t0=performance.now(),draw=()=>{f++;if(on)requestAnimationFrame(draw)};requestAnimationFrame(draw);const t=setInterval(()=>{if(++n>=3&&performance.now()-t0>=ms&&(i!==2||f>=4)){clearInterval(t);on=false;done()}},45)});b.pressed=true;await read(ms);b.pressed=false;await read(110)},[i,ms]);
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});await p.getByTestId('tale-intro').waitFor();
  await p.getByRole(old?'button':'option',{name:'Skip the prologue'}).click();await p.getByTestId('tale-intro').waitFor({state:'detached'});await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=1,null,{timeout:60000});
  const url=p.url(),shot=k=>p.screenshot({path:join(out,`${name}-${k}.png`)}),look=async(k,sel)=>{await p.waitForTimeout(320);await shot(k);if(!old)for(const w of await p.evaluate(measure,sel))bad.push(`${name} ${k}: ${w}`)};

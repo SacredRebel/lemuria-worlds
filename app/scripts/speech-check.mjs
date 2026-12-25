@@ -19,8 +19,10 @@ const code=await build({stdin:{contents:`export {PEOPLE} from './src/worlds/livi
 const {PEOPLE,NODES,said,optionsOf,eveningLines,freshTale}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].text).toString('base64'));
 /** Every page of words there is, as a new player's game would say it. */
 const c0={t:freshTale(),w:{learned:[],areas:[],seen:[],day:1,hour:12,garden:{stores:{},beds:[]}}},every=[...Object.entries(NODES).map(([id,n])=>({id,text:said(n,c0),answers:(n.options??[{text:'Goodbye.'}]).map(o=>o.text)})),...eveningLines(c0.t).map((l,i)=>({id:'evening '+i,text:l.text,answers:['Listen']}))];
-const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),bad=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),bad=[];
 
+/** The strip slides in; on a machine that draws once a second it is measured only when it stands. */
+const settled=()=>Promise.all((window.__lemuriaMenu.root.querySelector('.talk')?.getAnimations({subtree:true})??[]).filter(a=>a.effect.getComputedTiming().endTime!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>{});
 /** What is wrong with the strip as it stands. */
 const measure=()=>{const root=window.__lemuriaMenu.root,box=root.querySelector('.talk'),out=[];if(!box)return['no strip'];
  const parts=[...box.querySelectorAll('h1,h2,h3,p,small,[data-pick],b,img')].filter(e=>e.getClientRects().length),name=e=>(e.tagName+' '+e.textContent.trim().slice(0,30));
@@ -34,7 +36,7 @@ const rate=p=>p.evaluate(()=>new Promise(k=>{let n=0;const t0=performance.now(),
 async function size(name,viewport,touch){
  const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>bad.push(name+': '+e.message));await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
- const shot=k=>p.screenshot({path:join(out,`${name}-${k}.png`)}),url=p.url(),look=async(k,alone)=>{for(const w of await p.evaluate(measure))if(!alone||!w.startsWith('the world'))bad.push(`${name} ${k}: ${w}`)};
+ const shot=k=>p.screenshot({path:join(out,`${name}-${k}.png`)}),url=p.url(),look=async(k,alone)=>{await p.evaluate(settled);for(const w of await p.evaluate(measure))if(!alone||!w.startsWith('the world'))bad.push(`${name} ${k}: ${w}`)};
  await p.getByTestId('tale-intro').waitFor();await p.waitForTimeout(500);await shot('prologue');
  if(old)await p.getByRole('button',{name:'Skip the prologue'}).or(p.getByRole('option',{name:'Skip the prologue'})).click();
  else for(let i=0;i<3;i++){await look('prologue '+(i+1));touch?await p.getByTestId('tale-intro').getByRole('option').first().tap():await p.keyboard.press('Enter');await p.waitForTimeout(250)}

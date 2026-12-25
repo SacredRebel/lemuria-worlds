@@ -23,7 +23,7 @@ describe('courtyard walking',()=>{
  });
  it('stands still soon after a held key is let go, walking and running',()=>{
   for(const[fast,most]of[[false,.12],[true,.35]]as const)for(const fps of[20,60]){const m=run(restingMotion({x:7,z:6.5}),{x:-1,z:0,run:fast},1.5,fps),from=m.x;
-   letGo(m,{x:-1,z:0,since:0,from:{x:7,z:6.5}},1500);run(m,rest,1,fps);expect(from-m.x).toBeLessThan(most);expect(m.speed).toBe(0)}
+   letGo(m,{x:-1,z:0,since:0,from:{x:7,z:6.5},frames:90},1500);run(m,rest,1,fps);expect(from-m.x).toBeLessThan(most);expect(m.speed).toBe(0)}
  });
  it('does not leap forward after the picture froze for a moment',()=>{
   const m=run(restingMotion({x:7,z:6.5}),{x:-1,z:0,run:false},.5),from=m.x;advance(m,{x:-1,z:0,run:false},.8);expect(from-m.x).toBeLessThan(.6);
@@ -32,7 +32,9 @@ describe('courtyard walking',()=>{
   const m=restingMotion({x:0,z:0});run(m,{x:0,z:-1,run:false},.05);letGo(m,{x:0,z:-1,since:0,from:{x:0,z:0}},50);run(m,rest,2);
   expect(m.z).toBeCloseTo(-1,5);expect(m.x).toBeCloseTo(0,5);
   const side=restingMotion({x:0,z:0});side.view=Math.PI/2;letGo(side,{x:0,z:-1,since:0,from:{x:0,z:0}},HOLD_MS-1);run(side,rest,2);expect(side.x).toBeCloseTo(-1,5);expect(side.z).toBeCloseTo(0,5);
-  letGo(side,{x:0,z:-1,since:0,from:{x:0,z:0}},HOLD_MS);expect(side.path).toHaveLength(0);
+  letGo(side,{x:0,z:-1,since:0,from:{x:0,z:0},frames:4},HOLD_MS);expect(side.path).toHaveLength(0);
+  // Down and up again before the first picture was drawn: still a tap, however long that picture took.
+  const none=restingMotion({x:0,z:0});letGo(none,{x:0,z:-1,since:0,from:{x:0,z:0}},HOLD_MS*5);run(none,rest,2);expect(none.z).toBeCloseTo(-1,5);
  });
  it('makes a quick tap one whole step on a slow computer too, where it outlasts HOLD_MS',()=>{
   for(const frames of[1,2,3]){const m=restingMotion({x:0,z:0});run(m,{x:0,z:-1,run:false},.2,5);
