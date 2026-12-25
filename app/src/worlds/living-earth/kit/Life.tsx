@@ -235,7 +235,9 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
   function villager(a:Agent,q:Soul){
    const d=Math.hypot(a.x-camera.position.x,a.z-camera.position.z),mine=talkTo.current?.a===a,task=taskAt(q.trade,hours.current());
    if(task!==q.task&&!mine){q.task=task;a.wait=Math.min(a.wait,rand(0,6))}
-   a.near=d<NEAR;q.who.setDetail(q.indoors?'none':detailAt(d,q.who.detail,quality()==='high'?1:.6));
+   a.near=d<NEAR;const fine=quality()==='high',was=q.who.detail,at=detailAt(d,was,fine?1:.6);
+   // On Low the full body, with its fingers and speaking face, is for someone one stands before.
+   q.who.setDetail(q.indoors?'none':!fine&&at==='near'&&d>(was==='near'?5.4:4.8)?'mid':at);
    let goal=0;const act=q.who.acting,rising=q.up,sitting=q.seat>=0;
    if(q.indoors){a.wait-=dt;if(a.wait<=0&&task.spot!=='indoors'){q.indoors=false;a.state='pause';a.wait=.1}return}
    if(a.state==='walk'){

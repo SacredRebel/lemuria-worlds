@@ -55,26 +55,30 @@ export function inView(eye:{x:number;z:number;dx:number;dz:number;/** Half the p
 
 /** Corners carry colour (light, dryness, part: 0 blade, 1 seed, 2 petal), `edge` (which way the blade widens) and `rank` (which blades go first with distance). */
 class Shape{
+ constructor(/** Low: little between the foot and the tip of a blade, so that small ones do not flicker as specks. */readonly soft=false){}
  p:number[]=[];n:number[]=[];c:number[]=[];e:number[]=[];r:number[]=[];
  tri(a:number[],b:number[],d:number[],n:number[],col:number[][],edge:number[][],rank:number){for(const q of[a,b,d])this.p.push(...q);for(let i=0;i<3;i++){this.n.push(...n);this.c.push(...col[i]);this.e.push(...edge[i]);this.r.push(rank)}}
  made(){const g=new BufferGeometry();for(const[k,v,s]of[['position',this.p,3],['normal',this.n,3],['color',this.c,3],['edge',this.e,2],['rank',this.r,1]] as const)g.setAttribute(k,new BufferAttribute(new Float32Array(v),s));return g}
 }
 /** One bent blade of `segs` pieces. */
 function blade(s:Shape,x:number,z:number,yaw:number,tall:number,lean:number,wide:number,segs:number,dry:number,rank:number,light=1){
- const dx=Math.cos(yaw),dz=Math.sin(yaw),ex=-dz,ez=dx,at=(t:number)=>[x+dx*lean*t*t,tall*(t-.28*(lean/tall)**2*t*t),z+dz*lean*t*t],w=(t:number)=>wide*(segs>1?1:1.9)*(1-t**1.6)*.5,l=(t:number)=>light*(.46+.78*t**.8),n=[dx*-.42+ex*.18,.86,dz*-.42+ez*.18];
+ if(s.soft)dry*=.55;
+ const dx=Math.cos(yaw),dz=Math.sin(yaw),ex=-dz,ez=dx,at=(t:number)=>[x+dx*lean*t*t,tall*(t-.28*(lean/tall)**2*t*t),z+dz*lean*t*t],w=(t:number)=>wide*(segs>1?1:1.9)*(1-t**1.6)*.5,l=(t:number)=>light*(s.soft?.7+.42*t**.8:.46+.78*t**.8),n=[dx*-.42+ex*.18,.86,dz*-.42+ez*.18];
  for(let i=0;i<segs;i++){const t=i/segs,u=(i+1)/segs,a=at(t),b=at(u),p=w(t),q=w(u),A=[a[0]-ex*p,a[1],a[2]-ez*p],B=[a[0]+ex*p,a[1],a[2]+ez*p],C=[b[0]+ex*q,b[1],b[2]+ez*q],D=[b[0]-ex*q,b[1],b[2]-ez*q],ca=[l(t),dry*(.4+.6*t),0],cb=[l(u),dry*(.4+.6*u)+u*u*.22,0],k=1-t**1.6,m=1-u**1.6,ea=[-ex*k,-ez*k],eb=[ex*k,ez*k],ec=[ex*m,ez*m],ed=[-ex*m,-ez*m];
   s.tri(A,B,C,n,[ca,ca,cb],[ea,eb,ec],rank);if(m>.001)s.tri(A,C,D,n,[ca,cb,cb],[ea,ec,ed],rank)}
 }
-export function meadowShape(kind:MeadowKind,fine:boolean):BufferGeometry{
- const s=new Shape(),h=(i:number,q:number)=>hash(i,q,300+MEADOW.indexOf(kind)),segs=fine?3:1;
- if(kind==='carpet'){const n=fine?22:16;for(let i=0;i<n;i++){const a=h(i,1)*6.283,r=.2*Math.sqrt(h(i,2)),t=.09+.17*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,h(i,4)*6.283,t,t*(.25+.65*h(i,5)),.0085+.004*h(i,6),fine?2:1,h(i,7)>.74?.85:h(i,7)*.25,i/n)}}
- else if(kind==='bunch'){const n=fine?34:14;for(let i=0;i<n;i++){const a=i*2.4,r=.05*Math.sqrt(h(i,2)),t=.24+.3*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,a+(h(i,4)-.5)*.9,t,t*(.2+.75*h(i,5)),.0075+.003*h(i,6),segs,h(i,7)>.6?.9:h(i,7)*.4,i/n)}}
- else if(kind==='oat'){const n=fine?7:4;for(let i=0;i<n;i++){const a=i*2.4+h(i,1),r=.03+.13*h(i,2),x=Math.cos(a)*r,z=Math.sin(a)*r,yaw=h(i,4)*6.283,t=.58+.38*h(i,3),lean=t*(.1+.24*h(i,5)),dx=Math.cos(yaw),dz=Math.sin(yaw);blade(s,x,z,yaw,t,lean,.0062,segs,.75,i/n);
-   for(let b=0;b<2;b++)blade(s,x,z,yaw+2+b*2.3+h(i,8+b),t*(.42+.15*h(i,10+b)),t*.3,.009,fine?2:1,.55,.35+i/n*.65);
+/** `plain`: the same blades in the same places, each a single triangle, for where a bend can no longer be seen.
+ *  Not `fine` (Low, phones): fewer blades and each broader, because thin ones break up into specks on a small picture without smoothing. */
+export function meadowShape(kind:MeadowKind,fine:boolean,plain=false):BufferGeometry{
+ const s=new Shape(!fine),h=(i:number,q:number)=>hash(i,q,300+MEADOW.indexOf(kind)),segs=fine&&!plain?3:1,two=fine&&!plain?2:1;
+ if(kind==='carpet'){const n=fine?22:10;for(let i=0;i<n;i++){const a=h(i,1)*6.283,r=.2*Math.sqrt(h(i,2)),t=.09+.17*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,h(i,4)*6.283,t,t*(.25+.65*h(i,5)),.0085*(fine?1:2)+.004*h(i,6),two,h(i,7)>.74?.85:h(i,7)*.25,i/n)}}
+ else if(kind==='bunch'){const n=fine?34:12;for(let i=0;i<n;i++){const a=i*2.4,r=.05*Math.sqrt(h(i,2)),t=.24+.3*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,a+(h(i,4)-.5)*.9,t,t*(.2+.75*h(i,5)),.0075*(fine?1:1.7)+.003*h(i,6),segs,h(i,7)>.6?.9:h(i,7)*.4,i/n)}}
+ else if(kind==='oat'){const n=fine?7:4;for(let i=0;i<n;i++){const a=i*2.4+h(i,1),r=.03+.13*h(i,2),x=Math.cos(a)*r,z=Math.sin(a)*r,yaw=h(i,4)*6.283,t=.58+.38*h(i,3),lean=t*(.1+.24*h(i,5)),dx=Math.cos(yaw),dz=Math.sin(yaw);blade(s,x,z,yaw,t,lean,fine?.0062:.0095,segs,.75,i/n);
+   for(let b=0;b<2;b++)blade(s,x,z,yaw+2+b*2.3+h(i,8+b),t*(.42+.15*h(i,10+b)),t*.3,.009,two,.55,.35+i/n*.65);
    // Seed hangs from the last third of the stem, all to the side it leans.
-   const m=fine?9:4;for(let j=0;j<m;j++){const u=.66+.34*j/(m-1),y=t*(u-.28*(lean/t)**2*u*u),px=x+dx*lean*u*u,pz=z+dz*lean*u*u,o=(h(i*17+j,12)-.35)*.055*(1.25-u*.6),sx=dx*o-dz*(h(i*17+j,13)-.5)*.05,sz=dz*o+dx*(h(i*17+j,13)-.5)*.05,l=.021+.008*h(i*17+j,14);s.tri([px+sx*.4,y,pz+sz*.4],[px+sx-dz*.0045,y-l*.6,pz+sz+dx*.0045],[px+sx*1.2,y-l*1.5,pz+sz*1.2],[dx*.3,.9,dz*.3],[[1.15,1,1],[1.3,1,1],[1.45,1,1]],[[0,0],[-dz*.6,dx*.6],[0,0]],i/n)}}}
+   const m=fine?9:2,ear=fine?1:2.3;for(let j=0;j<m;j++){const u=.66+.34*j/(m-1),y=t*(u-.28*(lean/t)**2*u*u),px=x+dx*lean*u*u,pz=z+dz*lean*u*u,o=(h(i*17+j,12)-.35)*.055*(1.25-u*.6),sx=dx*o-dz*(h(i*17+j,13)-.5)*.05,sz=dz*o+dx*(h(i*17+j,13)-.5)*.05,l=(.021+.008*h(i*17+j,14))*ear;s.tri([px+sx*.4,y,pz+sz*.4],[px+sx-dz*.0045*ear,y-l*.6,pz+sz+dx*.0045*ear],[px+sx*1.2,y-l*1.5,pz+sz*1.2],[dx*.3,.9,dz*.3],[[1.15,1,1],[1.3,1,1],[1.45,1,1]],[[0,0],[-dz*.6,dx*.6],[0,0]],i/n)}}}
  else if(kind==='far'){ // Two crossed fans of broad blades: at thirty metres one stands for five.
-  const n=fine?20:9;for(let i=0;i<n;i++){const a=i*2.4,r=.68*Math.sqrt((i+h(i,2))/n),t=.14+.24*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,h(i,4)*6.283,t,t*(.2+.5*h(i,5)),.024,1,h(i,7)>.7?.6:h(i,7)*.35,(i*7%n)/n,1.05)}}
+  const n=fine?20:12;for(let i=0;i<n;i++){const a=i*2.4,r=.68*Math.sqrt((i+h(i,2))/n),t=(.14+.24*h(i,3))*(fine?1:1.65);blade(s,Math.cos(a)*r,Math.sin(a)*r,h(i,4)*6.283,t,t*(.2+.5*h(i,5)),.024,1,h(i,7)>.7?.6:h(i,7)*.35,(i*7%n)/n,1.05)}}
  else{const n=kind==='lupine'?4:kind==='poppy'?5:9;
   for(let i=0;i<n;i++){const a=i*2.4+h(i,1),r=(kind==='goldfields'?.2:.15)*Math.sqrt(h(i,2)+.05),x=Math.cos(a)*r,z=Math.sin(a)*r,yaw=h(i,4)*6.283,t=(kind==='lupine'?.34:kind==='poppy'?.21:.11)*(1+.45*h(i,3)),lean=t*.16;blade(s,x,z,yaw,t,lean,.006,fine?2:1,0,0);
    const tx=x+Math.cos(yaw)*lean,tz=z+Math.sin(yaw)*lean,ty=t*(1-.28*.0256);

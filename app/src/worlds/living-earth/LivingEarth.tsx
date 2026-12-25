@@ -331,11 +331,12 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
  // ---- Mouse and touch look ----
- const pointer=useRef<{id:number;x:number;y:number}|null>(null);
+ const pointer=useRef<{id:number;x:number;y:number}|null>(null),tap=useRef<{x:number;y:number;t:number}|null>(null);
  const look=(dx:number,dy:number,k:number)=>{sim.current.look.x+=dx*k;sim.current.look.y+=dy*k};
  const viewPointer={
-  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){if(targetNow.current&&!sim.current.ride)act('use');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
+  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&e.pointerType==='mouse'&&(e.target as HTMLElement).tagName==='CANVAS')tap.current={x:e.clientX,y:e.clientY,t:performance.now()};if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){if(targetNow.current&&!sim.current.ride)act('use');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
   onPointerMove:(e:ReactPointerEvent<HTMLDivElement>)=>{if(document.pointerLockElement===e.currentTarget){look(e.movementX,e.movementY,.0024);return}const p=pointer.current;if(!p||p.id!==e.pointerId)return;look(e.clientX-p.x,e.clientY-p.y,e.pointerType==='touch'?.0062:.0044);p.x=e.clientX;p.y=e.clientY},
+  onPointerUp:(e:ReactPointerEvent<HTMLDivElement>)=>{const t=tap.current;tap.current=null;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<5&&performance.now()-t.t<260&&targetNow.current&&targetNow.current.kind!=='remove'&&!sim.current.ride)act('use')},
   onLostPointerCapture:(e:ReactPointerEvent<HTMLDivElement>)=>{if(pointer.current?.id===e.pointerId)pointer.current=null},
   onWheel:(e:{deltaY:number})=>{if(playing&&!sheet)sim.current.zoom=Math.max(2.4,Math.min(9,sim.current.zoom*Math.exp(e.deltaY*.001)))},
  };
