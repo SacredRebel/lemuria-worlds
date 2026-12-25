@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
+
+- **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.
+- **To place a real one**: copy the map's `<id>.bin` to `assets/export/welcome/<id>.bin`. Nothing else. `.gitattributes` keeps that folder out of LFS. Never put the link or its key in the repo, a commit or a report.
+- **`avatar-pack/welcome.ts`** is the first import of `main.tsx`, and must stay so: it takes the key out of the address before the router or anything else reads it. It keeps the link on this device once the file has opened. A wrong key, a changed file or an unusable model all end the same way: the usual character.
+- **`avatar-pack/own-moves.ts`** gives the model the moves it does not bring, from the motion kit, and takes off `Coat`, `Shoes2` and `Toy`, which only the map's poses need.
+- It goes through the existing loader, so the limits in `avatar-glb.ts` hold: 20 MB, no required extensions, 256 nodes, 16 pictures. Other players see the usual default, never this character.
+- New: `npm run check:welcome`, with an invented figure sealed anew on every run. No sealed file is in the repo.
+
 ## 2026-12-24 — `worlds/W2-green` (from bbed83e): three faults the checks found (W2 → Mark)
 
 - **Courtyard, a tap on a slow computer.** There a quick tap lasts longer than 0.12 s, so it counted as a held key and moved a third of a step. Fewer than four pictures drawn now also makes it a tap: one whole step.
