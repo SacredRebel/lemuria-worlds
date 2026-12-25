@@ -204,17 +204,21 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await page.locator('.world-hud-canvas canvas').waitFor({timeout: 120000}); await land(page); await goal(page, /Interact with the world/);
     });
     await step('walk to the north plot, plant and water it', async () => {
+      const trail = [];
       for (let i = 0; i < 30 && !/north plot/.test(await ui.offer(page)); i++) {
         const said = await ui.goal(page), way = said.match(/Head (north|west|south|east)/)?.[1];
         if (!way) { await page.waitForTimeout(400); continue; }
         // The arrows follow the camera: each knows which way it leads now, and the keys lead the same ways.
         const arrow = page.locator(`.world-hud-movement button[aria-label="HUD: Move ${way}"]`);
         if (touch) await arrow.tap(); else await page.keyboard.press(KEYS[await arrow.evaluate((b) => [...b.parentNode.children].indexOf(b))]);
-        await page.waitForFunction((t) => window.__lemuriaMenu.root.querySelector('.goal').textContent.replace(/\s+/g, ' ').trim() !== t, said, {timeout: 1500}).catch(() => {});
+        // One whole step, finished before the next is asked for: on a slow computer the steps would pile up and lead past the plot.
         await page.waitForTimeout(280);
+        const at = await page.evaluate(() => new Promise((done) => { const d = document.querySelector('.world-hud-canvas canvas').dataset, t0 = performance.now(); let was = '', since = t0;
+          const id = setInterval(() => { const now = d.renderedX + ' ' + d.renderedZ, t = performance.now(); if (now !== was) { was = now; since = t; } if (t - since > 900 || t - t0 > 15000) { clearInterval(id); done(now.split(' ').map((v) => Number(v).toFixed(1)).join(',')); } }, 60); }));
+        trail.push(way[0] + ' ' + at);
       }
       const hand = async () => { if (touch) await press('#hud .prompt'); else await page.keyboard.press('KeyE'); };
-      await ui.offered(page, /Plant a seed in the north plot/); await hand();
+      await ui.offered(page, /Plant a seed in the north plot/).catch(async () => { throw Error('the north plot was not reached: ' + trail.join(' | ') + ' | says: ' + await ui.goal(page) + ' | offers: ' + await ui.offer(page)); }); await hand();
       await ui.offered(page, /Water the north plot/); await hand();
       await page.getByTestId('world-feedback').filter({hasText: /restored/}).waitFor({timeout: 45000});
       await shot('first-activity');
