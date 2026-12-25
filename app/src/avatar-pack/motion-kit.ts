@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import manifest from './data/motion-kit.v1.json';
+import type {Seat} from './saddle';
 
 /** Microsoft Rocketbox mocap (MIT, made for these bodies) plus Quaternius (CC0) clips Rocketbox lacks (punch, hit, crouch, jump,
  *  landing, swimming), loaded only when asked for. A move's `rig` in the manifest says which source it comes from. */
@@ -141,7 +142,7 @@ export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'f
 
 /** What the game asks the body to do: a looping base move (by speed and state) and a one-off act on top (punch,
  *  kick, wave, a dance), retriggered whenever `actId` changes. */
-export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number}};
+export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number; /** Set while the body rides (saddle.ts). */ seat?: Seat}};
 /** Natural ground speed of each travelling clip in m/s (measured from the captures: manifest `pace`), so the feet keep pace when the body moves faster or slower. */
 export const KIT_PACE: Partial<Record<KitMove, number>> = {walk: 1.35, jog: 3.1, run: 5.6, crouchWalk: 1.2};
 /** Speed-blended ground and crouch moves: [clip, natural pace in m/s], slowest first. The blend tree weights the two nearest by speed. */

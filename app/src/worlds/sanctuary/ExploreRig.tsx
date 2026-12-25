@@ -1,17 +1,31 @@
-import {useMemo,useRef,type PointerEvent,type ReactNode} from 'react';
-import {useFrame} from '@react-three/fiber';
-import type {Group} from 'three';
+import {useEffect,useMemo,useRef,type MutableRefObject,type PointerEvent,type ReactNode} from 'react';
+import {useFrame,useThree} from '@react-three/fiber';
+import {Vector3,type Group} from 'three';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import type {Point,SanctuaryManifest} from './sanctuary';
 import {controls,lift,stick} from './explore';
 
 type Controls=ReturnType<typeof controls>;
 
-export function ExploreCamera({p,m,c}:{p:Point;m:SanctuaryManifest;c:Controls}){
+/** The village from above: opens high up, looking the way the walking view looked, and tells where it looks so that forward can follow it. */
+export function FromAbove({to}:{to:MutableRefObject<number>}){
+ const d=useRef(new Vector3()),camera=useThree(s=>s.camera);
+ useEffect(()=>{camera.getWorldDirection(d.current);const flat=Math.hypot(d.current.x,d.current.z)||1;camera.position.set(-d.current.x/flat*34,30,-d.current.z/flat*34)},[camera]);
+ useFrame(({camera})=>{camera.getWorldDirection(d.current);to.current=Math.atan2(-d.current.x,-d.current.z)});
+ return null;
+}
+
+/** `at` is where the body is drawn, every frame; `p` only until it is drawn for the first time. */
+export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Point|null>;m:SanctuaryManifest;c:Controls}){
+ const room=useRef(-1);
  const blockers=useMemo(()=>[...m.colliders,...m.cameraOccluders??[]],[m]);
- useFrame(({camera})=>{
+ useFrame(({camera},delta)=>{
+  const p=at.current??start,dt=Math.min(delta,.1);
   const x=Math.sin(c.yaw),z=Math.cos(c.yaw);
-  const distance=c.first?0:4*cameraClearance(p,{x:4*x,z:4*z},blockers);
+  // Nearer quickly but never in a jump when something stands in between, back again slowly.
+  const free=c.first?0:4*cameraClearance(p,{x:4*x,z:4*z},blockers),was=room.current;
+  room.current=c.first||was<0?free:Math.max(was+(free-was)*(1-Math.exp(-(free<was?16:3)*dt)),was-6*dt);
+  const distance=room.current;
   const t=(performance.now()-c.jump)/1000;
   const eye=(c.first?1.55:1.8+distance*.28)-(c.crouch ? .32 : 0)+(c.reduced?0:lift(t)*.65);
   const pitch=c.pitch-(c.first?0:Math.atan2(eye-1.25,distance+2));

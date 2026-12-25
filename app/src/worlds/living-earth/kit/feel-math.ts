@@ -2,6 +2,11 @@
 // game-feel skill in Paul's library: hits add trauma, it decays, the shake is trauma squared over smooth sines),
 // and Ctrl as a crouch key that never steals a Ctrl+key shortcut.
 
+/** Time constant (s) of coming to rest with no key held: a jog ends within a quarter of a metre, still over a few frames. */
+const STOP = .035;
+/** The part of the speed the physics walker loses in one frame while it stops. */
+export const stopDrag = (hz: number) => 1 - Math.exp(-1 / (STOP * hz));
+
 /** Steps per second at a ground speed: a walk (2.2 m/s) ≈ 1.8, a jog (4.4) ≈ 2.4, a sprint (7.4) ≈ 3.2. */
 export const stepRate = (speed: number) => (speed < .3 ? 0 : Math.min(3.2, 1.2 + .27 * speed));
 
