@@ -11,18 +11,17 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
-      - run: npm ci --prefix app && cd app && npm run assets && sh scripts/built-files.sh
+      - uses: actions/download-artifact@v4
+        with: {run-id: 51816335840, github-token: '${{ github.token }}', name: fuller, path: was}
       - run: |
-          sed -i 's/   frame:async(dt/   scene:()=>get().scene,camera:()=>get().camera,\n   frame:async(dt/' app/src/worlds/living-earth/film-hook.ts
-          mkdir -p out/fuller/assets out/dense/assets
+          mkdir -p out/fuller out/dense && tar xf was/fuller.tar -C was && rm was/fuller.tar && rm -rf assets/export && mv was/fuller/assets/export assets/export && rm -rf was
+          node -e "const f=require('fs'),z=require('zlib');for(const n of['aarav','ananya'])f.writeFileSync('assets/export/assets/avatars/'+n+'.glbz',z.gzipSync(f.readFileSync('assets/export/assets/avatars/'+n+'.glb'),{level:9}))"
+          npm ci --prefix app
+          sed -i 's/   frame:async(dt/   scene:()=>get().scene,camera:()=>get().camera,\\n   frame:async(dt/' app/src/worlds/living-earth/film-hook.ts
           (cd app && npm run build && mv dist ../out/fuller/dist)
-          sed -i 's/far:28,flowers:10,thin:1.8,fine:false,from:4,farThin:1}/far:32,flowers:10,thin:1.45,fine:false,from:4,farThin:.8}/' app/src/worlds/living-earth/Land.tsx; git diff --stat
+          sed -i 's/thin:1.7,fine:false,from:0,farThin:.9,low:true}/thin:1.8,fine:false,from:4,farThin:.9}/' app/src/worlds/living-earth/Land.tsx; git diff --stat
           (cd app && npm run build && mv dist ../out/dense/dist)
-          cp -r assets/export out/dense/assets/export; mv assets/export out/fuller/assets/export
-          for v in fuller dense; do tar cf $v.tar -C out $v; done
+          for v in fuller dense; do mkdir -p out/$v/assets; cp -r assets/export out/$v/assets/export; tar cf $v.tar -C out $v; done
       - uses: actions/upload-artifact@v4
         with: {name: fuller, path: fuller.tar, retention-days: 3, compression-level: 1}
       - uses: actions/upload-artifact@v4
@@ -31,7 +30,7 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    strategy: {fail-fast: false, matrix: {s: [load land, look land, pace architecture, pace character, pace meadow, pace vista]}}
+    strategy: {fail-fast: false, matrix: {s: [look land, load land, pace architecture, pace character, pace meadow, pace vista]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
