@@ -4,6 +4,7 @@ import {BufferAttribute,BufferGeometry} from 'three';
 import {countryAt,flowerPatch,hash,patch,siteOf,type Channels} from '../scatter';
 import {padWeight,type Ground} from '../terrain';
 import {toShore} from '../water';
+import {inGarden} from './botanical';
 import {onBed} from './plots';
 import {lawnAt} from './replant';
 /** `carpet` is ankle high, `bunch` knee high in tussocks, `oat` hip high with hanging seed; `far` is the meadow past where single blades can be told apart. */
@@ -34,7 +35,7 @@ export function growth(g:Ground,c:Channels,kind:MeadowKind,i:number,k:number,thi
   // A model's own green floor grows like the land; its paths and terraces stay clear.
   const lawn=lawnAt(x,z);if(lawn===null)continue;
   let trod=0;if(lawn===undefined)for(const p of pads)if(!p.green)trod=Math.max(trod,padWeight(p,x,z));
-  if(trod>.3||onBed(g.world,x,z)||c.near(x,z)<1.6||toShore(g,x,z,2)<1.4)continue;size*=1-trod*2.2;
+  if(trod>.3||onBed(g.world,x,z)||c.near(x,z)<1.6||toShore(g,x,z,2)<1.4)continue;const verge=g.ways.edge(x,z);if(verge<.12+.3*near||inGarden(g.world,x,z))continue;size*=1-trod*2.2;
   if(lawn===undefined){const s=g.slope(x,z,.5);if(Math.hypot(s.x,s.z)>1.1)continue}
   const yaw=hash(a,b,seed+4)*6.283,cs=Math.cos(yaw)*size,sn=Math.sin(yaw)*size,tall=size*(.85+.3*hash(a,b,seed+5));
   place.push(cs,0,-sn,0,0,tall,0,0,sn,0,cs,0,x,(lawn??g.height(x,z))-.015,z,1);

@@ -1,13 +1,14 @@
 // Illustrative planting for the land: always the same plants in the same place, on every device. What grows where comes from
 // nature/ecology.ts (slope, aspect, height, drainage, soil). It is scenery, not a vegetation survey.
 import {padWeight,toWorld,type Ground} from './terrain';
+import {hash} from './hash';
 import type {Solid} from './movement';
 import {toShore} from './water';
 import {BIOMES,biomesAt,BRUSH_COVER,BRUSH_OF,moistureAt,pick,siteAt,TREE_COVER,TREES_OF,type Biome,type Mix,type Site} from './nature/ecology';
 import {isTree,SORT,SPECIES_OF,type PlantKind} from './nature/species';
 /** `size` is about the plant's height in metres. */
 export type Plant={kind:PlantKind;x:number;y:number;z:number;size:number;yaw:number;tone:number};
-export function hash(a:number,b:number,c=0){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647-1))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+export{hash};
 /** Smooth noise, 0 to 1, for patches of cover. */
 export function patch(x:number,z:number,s:number,seed=0){const u=x/s,v=z/s,i=Math.floor(u),k=Math.floor(v),f=u-i,g=v-k,a=f*f*(3-2*f),b=g*g*(3-2*g),h=(p:number,q:number)=>hash(p,q,seed);return(h(i,k)*(1-a)+h(i+1,k)*a)*(1-b)+(h(i,k+1)*(1-a)+h(i+1,k+1)*a)*b}
 /** Drainage lines by 40 m cell, for quick "how far is the nearest channel". */
@@ -45,12 +46,12 @@ export function plantsIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
   const a=Math.round(o.x/PLANT_CELL)+i,b=Math.round(o.z/PLANT_CELL)+k;if(hash(a,b,9)>density)continue;
   const x=o.x+(i+.1+.8*hash(a,b,1))*PLANT_CELL,z=o.z+(k+.1+.8*hash(a,b,2))*PLANT_CELL;if(!g.inside(x,z,3))continue;
   const s=siteOf(g,c,x,z),m=countryAt(s,x,z),roll=hash(a,b,3),rocks=.34*m.rock+.03*m.chaparral+(s.channel<7&&s.channel>1?.16:0);let trees=0;for(const q of BIOMES)trees+=m[q]*TREE_COVER[q];
-  if(roll>=trees+rocks)continue;const near=pads.some(p=>padWeight({...p,hx:p.hx+6,hz:p.hz+6},x,z)>0)||farmed(g,x,z);if(near||s.channel<2.5||toShore(g,x,z,6)<5)continue;
+  if(roll>=trees+rocks)continue;const near=pads.some(p=>padWeight({...p,hx:p.hx+6,hz:p.hz+6},x,z)>0)||farmed(g,x,z);if(near||s.channel<2.5||toShore(g,x,z,6)<5||g.ways.edge(x,z)<1.7)continue;
   const wet=moistureAt(s),v=hash(a,b,4);let kind:PlantKind|null='rock';
   if(roll<trees){let t=roll/trees*trees,home:Biome=BIOMES[0];for(const q of BIOMES){home=q;t-=m[q]*TREE_COVER[q];if(t<=0)break}kind=pick(TREES_OF[home],s,wet,hash(a,b,6),clump(x,z))}
   // No tree stands on a face steeper than about 40 degrees.
   if(!kind)continue;const f=g.slope(x,z,4);if(kind!=='rock'&&Math.hypot(f.x,f.z)>.85)continue;
-  const[lo,hi]=SPECIES_OF[kind].tall;out.push({kind,x,y:g.natural(x,z),z,size:lo+(hi-lo)*(kind==='rock'?v*v:v*(.7+.3*wet)),yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
+  const[lo,hi]=SPECIES_OF[kind].tall;out.push({kind,x,y:g.land(x,z),z,size:lo+(hi-lo)*(kind==='rock'?v*v:v*(.7+.3*wet)),yaw:hash(a,b,7)*6.283,tone:hash(a,b,8)});
  }
  for(const q of gardens(g).get(key)??[])if(q.kind==='oak'||q.tone<=density)out.push({...q,y:g.height(q.x,q.z)-.04});
  return out;
@@ -63,10 +64,10 @@ export function brushIn(g:Ground,c:Channels,key:string,density=1):Plant[]{
   const cx=o.x+(i+1)*BRUSH_CELL,cz=o.z+(k+1)*BRUSH_CELL;if(!g.inside(cx,cz,8))continue;
   const s=siteOf(g,c,cx,cz),m=countryAt(s,cx,cz),wet=moistureAt(s),near=clump(cx,cz);let cover=0;for(const q of BIOMES)cover+=m[q]*BRUSH_COVER[q];cover=Math.min(.96,cover*(.7+.75*patch(cx,cz,31,12)));
   for(let e=0;e<4;e++){const a=Math.round(o.x/BRUSH_CELL)+i+(e&1),b=Math.round(o.z/BRUSH_CELL)+k+(e>>1),roll=hash(a,b,53);if(roll>=cover||hash(a,b,59)>density)continue;
-   const x=(a+.08+.84*hash(a,b,51))*BRUSH_CELL,z=(b+.08+.84*hash(a,b,52))*BRUSH_CELL;if(pads.some(p=>padWeight({...p,hx:p.hx+11,hz:p.hz+11},x,z)>0)||farmed(g,x,z)||c.near(x,z)<1.7||toShore(g,x,z,4)<2.2)continue;
+   const x=(a+.08+.84*hash(a,b,51))*BRUSH_CELL,z=(b+.08+.84*hash(a,b,52))*BRUSH_CELL;if(pads.some(p=>padWeight({...p,hx:p.hx+11,hz:p.hz+11},x,z)>0)||farmed(g,x,z)||c.near(x,z)<1.7||toShore(g,x,z,4)<2.2||g.ways.edge(x,z)<.9)continue;
    let t=hash(a,b,56),home:Biome=BIOMES[0],sum=0;for(const q of BIOMES)sum+=m[q]*BRUSH_COVER[q];t*=sum;for(const q of BIOMES){home=q;t-=m[q]*BRUSH_COVER[q];if(t<=0)break}
    const kind=pick(BRUSH_OF[home],s,wet,hash(a,b,57),near);if(!kind)continue;const v=hash(a,b,54),[lo,hi]=SPECIES_OF[kind].tall;
-   out.push({kind,x,y:g.natural(x,z),z,size:(lo+(hi-lo)*v*(.75+.25*wet))*(home==='chaparral'?1.5:1),yaw:hash(a,b,55)*6.283,tone:hash(a,b,58)})}
+   out.push({kind,x,y:g.land(x,z),z,size:(lo+(hi-lo)*v*(.75+.25*wet))*(home==='chaparral'?1.5:1),yaw:hash(a,b,55)*6.283,tone:hash(a,b,58)})}
  }
  return out;
 }

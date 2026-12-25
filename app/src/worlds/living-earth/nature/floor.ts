@@ -1,5 +1,6 @@
 // What lies on the ground close to a walker: leaf litter and acorns under crowns, fallen branches and logs, cobbles along
 // drainage lines. Pure and repeatable. It follows the trees that really stand there, so a bare hill has none of it.
+import {inGarden} from './botanical';
 import {hash,type Channels,type Plant} from '../scatter';
 import type {Ground} from '../terrain';
 import {isTree} from './species';
@@ -12,7 +13,7 @@ export const FLOOR_REACH={rich:26,light:14};
 export function litterAt(trees:readonly Plant[],x:number,z:number){let v=0;for(const t of trees){if(!isTree(t.kind))continue;const r=t.size*.68,d=Math.hypot(t.x-x,t.z-z);if(d<r)v=Math.max(v,Math.min(1,(1-d/r)*1.8))}return v}
 export function floorIn(g:Ground,c:Channels,trees:readonly Plant[],at:{x:number;z:number},reach:number,most:Record<FloorKind,number>):Lying[]{
  const out:Lying[]=[],left={...most},near=trees.filter(t=>isTree(t.kind)&&Math.hypot(t.x-at.x,t.z-at.z)<reach+t.size).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z));
- const lay=(kind:FloorKind,x:number,z:number,size:number,i:number,k:number,n:number)=>{const d=Math.hypot(x-at.x,z-at.z);if(left[kind]<=0||d>reach||!g.ready(x,z)||c.near(x,z)<.9&&kind!=='stone')return;left[kind]--;out.push({kind,x,z,size:size*Math.min(1,(reach-d)/(reach*.3)+.1),yaw:hash(i,k,n+3)*6.283,tone:hash(i,k,n+5)})};
+ const lay=(kind:FloorKind,x:number,z:number,size:number,i:number,k:number,n:number)=>{const d=Math.hypot(x-at.x,z-at.z);if(left[kind]<=0||d>reach||!g.ready(x,z)||c.near(x,z)<.9&&kind!=='stone'||g.ways.edge(x,z)<.25||inGarden(g.world,x,z))return;left[kind]--;out.push({kind,x,z,size:size*Math.min(1,(reach-d)/(reach*.3)+.1),yaw:hash(i,k,n+3)*6.283,tone:hash(i,k,n+5)})};
  for(const t of near){const i=Math.round(t.x*10),k=Math.round(t.z*10),r=t.size*.66,n=Math.round(t.size*t.size*1.1);
   for(let q=0;q<n;q++){const a=hash(i,k,500+q)*6.283,d=r*Math.sqrt(hash(i,k,600+q));lay('litter',t.x+Math.cos(a)*d,t.z+Math.sin(a)*d,.5+.55*hash(i,k,700+q),i,k,800+q)}
   for(let q=0;q<Math.round(t.size*.9);q++){const a=hash(i,k,900+q)*6.283,d=r*(.25+.85*hash(i,k,920+q));lay('twig',t.x+Math.cos(a)*d,t.z+Math.sin(a)*d,.35+.75*hash(i,k,940+q),i,k,960+q)}

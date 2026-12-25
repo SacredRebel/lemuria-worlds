@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {civicSites} from './living-earth-civic.mjs';
 import {farmSites} from './living-earth-farm.mjs';
 import {boxesMeet, carveWater, coreRect, cutTile, decodeGrey16, levelSpot, openBank, padFit, readExtras} from './living-earth-pack.mjs';
+import {botanicalSpot, DECK, footpaths, recordedWays} from './living-earth-ways.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
 const root = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/' + COMMIT + '/';
@@ -31,6 +32,11 @@ const CIVIC_SITES = {
 const WATERS = {
   commit: '3ae292317b18681e9eeaf6b4284fb424d649578b', path: 'waterscape.geojson',
   sha256: 'c2c766f79940c30004135d4bb61572debdf86d46ea19cf438eb2bde642aed69f',
+};
+/** Roads and tracks the map records, from OpenStreetMap by way of Overture Maps (ODbL 1.0). Not field checked; legal access unknown. */
+const ROADS = {
+  commit: '06f2186323575b8b17e24964d5ebd7dca6ba2033', path: 'circulation.geojson',
+  sha256: '068af252cf78a8e44db0dcfe44976e3f56f59cf37ea04cdae3296014cd58076d',
 };
 /** The drawn surface sits this far under the recorded one, so the flat shore samples around it read as wet sand, not as water. */
 const BRIM = .06;
@@ -55,7 +61,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export async function buildLivingEarth({cache, out}) {
   mkdirSync(cache, {recursive: true});
   const bytes = {};
-  for (const [name, s] of Object.entries({...SOURCES, sites: SITES, civic: CIVIC_SITES, waters: WATERS})) {
+  for (const [name, s] of Object.entries({...SOURCES, sites: SITES, civic: CIVIC_SITES, waters: WATERS, roads: ROADS})) {
     const file = join(cache, 'black-mountain-' + name + '-' + s.sha256.slice(0, 12));
     if (!existsSync(file) || sha(readFileSync(file)) !== s.sha256) {
       const from = root.replace(COMMIT, s.commit ?? COMMIT) + s.path, res = await download(from);
@@ -187,9 +193,37 @@ export async function buildLivingEarth({cache, out}) {
   const farm = farmSites({height, channels, near: point('H'), keep: [point('G'), point('R')],
     footprints: [...footprints, ...[...placed, ...yard, ...resort].map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))],
     taken: [...shown, ...civic, ...'ABCDEFHIJKLMNOPQ'.split('').map((l) => ({...point(l), r: 5})), {x: bank.x, z: bank.z, r: 20}, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
+  // The ways come last of all: they go round what stands, and move nothing.
+  const stands = [...placed, ...yard, ...resort], every = [...stands, ...twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), yaw: b.rot, w: b.w, d: b.d}))];
+  const rounds = [...worlds.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...civic.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...farm.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), {id: 'garden', ...garden}, {id: 'sanctuary', ...sanctuary}];
+  const hall = placed.find((b) => b.id === 's-l63-ce-03'), G = point('G'), corridor = channels.map((c) => c.flat());
+  const botanical = botanicalSpot({height, footprints: every.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2})), near: {x: hall.x, z: hall.z + 40}, taken: [...rounds, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
+  const front = (b) => ({x: b.x + Math.sin(b.yaw) * (b.d / 2 + 8), z: b.z + Math.cos(b.yaw) * (b.d / 2 + 8)}), edge = (g, to) => { const l = Math.hypot(to.x - g.x, to.z - g.z); return {x: g.x + (to.x - g.x) / l * (g.r + 2.5), z: g.z + (to.z - g.z) / l * (g.r + 2.5)}; };
+  const square = {x: 14, z: 6}, gate = edge(botanical, hall), nearby = (o, r) => Math.hypot(o.x, o.z) < r;
+  const net = footpaths({height, boxes: every, rounds: [...rounds, {id: 'botanical', ...botanical}], ring: outline, channels: corridor, away: G, stops: [
+    {id: 'garden-walk', name: 'Garden Walk', half: 1.6, ...square, to: gate, reach: 160, cell: 3},
+    {id: 'sanctuary-walk', name: 'Sanctuary Walk', half: 1.6, ...edge(worlds.find((g) => g.id === 'lemurian-sanctuary'), {x: 0, z: -60}), reach: 240, cell: 3},
+    {id: 'lake-trail', name: 'Lake Trail', half: 1.3, x: bank.x, z: bank.z, reach: 1250, cell: 5},
+    {id: 'valley-trail', name: 'Valley Trail', half: 1.6, ...front(placed.find((b) => b.id === 'b109')), reach: 1500, cell: 5},
+    ...worlds.map((g) => ({id: g.id, name: g.title, half: 1.3, ...edge(g, {x: 0, z: 0}), reach: 420, cell: 4})),
+    ...[...placed, ...resort].filter((b) => nearby(b, 520) || b.id === 'b107').sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).map((b) => ({id: b.id, name: b.name, half: 1.1, ...front(b), reach: b.id === 'b107' ? 420 : 300, cell: 3})),
+  ]});
+  if (net.missed.length) console.warn('No walk found to: ' + net.missed.join(', '));
+  // A lookout at the end of the lake trail: a level deck from the recorded open bank a little way over the shallows.
+  const at = (d) => [r1(bank.x + Math.sin(bank.yaw + Math.PI) * d), r1(bank.z + Math.cos(bank.yaw + Math.PI) * d)], look = Array.from({length: 5}, (_, i) => at(1 + i * 3)), 
+    // Flush with the end of the trail, so that nobody has to step up; still clear of the water.
+    trail = net.paths.find((p) => p.id === 'lake-trail'), floor = Math.max(trail ? trail.points[0][2] + .01 : height(...look[0]), Math.round((surface + .3) * 100) / 100);
+  net.bridges.push({path: net.paths.length, from: 0, to: 4, closed: true}); net.paths.push({id: 'lake-lookout', name: 'Lake Lookout', half: 1.7, points: look.map(([x, z], i) => [x, z, floor, i && i < 4 ? DECK : 0])});
+  const ways = {
+    credit: 'Roads and tracks: © OpenStreetMap contributors (ODbL 1.0), via Overture Maps',
+    note: 'Recorded roads are shown where the map has them: not field checked, legal access unknown. Footpaths, bridges, walls, lamps and the botanical garden are a concept of this game: not surveyed, designed for construction or permitted.',
+    recorded: recordedWays({geojson: JSON.parse(bytes.roads.toString('utf8')), X, Z, frame, inside: (x, z) => x > x0 + 10 && z > z0 + 10 && x < x0 + (grid.width - 1) * CELL - 10 && z < z0 + (grid.height - 1) * CELL - 10}),
+    paths: net.paths.map((p) => ({...p, points: p.points.flat()})), bridges: net.bridges,
+    botanical: {...botanical, yaw: Math.round(Math.atan2(gate.x - botanical.x, gate.z - botanical.z) * 1000) / 1000},
+  };
   const world = {
     schema: 'lemuria.living-earth.v1',
-    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}},
+    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}, roads: {commit: ROADS.commit, sha256: ROADS.sha256}},
     credit: 'Elevation: USGS 3D Elevation Program, public domain, resampled to 5 m by black-mountain-spatial',
     status: 'Proposal: not surveyed, georeferenced, acquired or entitled',
     grid: {cols: grid.width, rows: grid.height, cell: CELL, x0, z0, low: LOW - base, range: HIGH - LOW},
@@ -200,7 +234,7 @@ export async function buildLivingEarth({cache, out}) {
     yard, worlds, resort,
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
-    channels: channels.map((c) => c.flat()), waters, civic, farm,
+    channels: channels.map((c) => c.flat()), waters, civic, farm, ways,
     grounds: {garden, sanctuary},
     spawn: {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))},
   };

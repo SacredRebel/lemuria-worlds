@@ -8,9 +8,9 @@
 import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {CameraControls} from '@react-three/drei';
-import {CylinderCollider,HeightfieldCollider,Physics,RigidBody,type RapierRigidBody} from '@react-three/rapier';
+import {CuboidCollider,CylinderCollider,HeightfieldCollider,Physics,RigidBody,type RapierRigidBody} from '@react-three/rapier';
 import Ecctrl,{useJoystickControls} from 'ecctrl';
-import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
+import {Euler,Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
 import type {LayerInput} from '../../avatar-pack/body-layer';
@@ -25,6 +25,7 @@ import {padLook,readPad,RIM,type Action} from './input';
 import {gaitOf,pose,type Body,type Gait,type Land,type Move,type Solid} from './movement';
 import {toLocal,type Ground} from './terrain';
 import {shutAt} from './world-walk';
+import {RAIL,THICK,type Bridge} from './ways';
 import {depthAt,footing,footingSlope,overWater,wading} from './water';
 import {back,boom,easeBoom,flyover,holdFree,type View} from './view';
 import {enter,placeWalker,roomOf,stepWalker,type House} from './world-walk';
@@ -57,18 +58,26 @@ const SPEED_UP=.14;
 type Walking=keyof typeof RIG;
 const walking=(v:Shown):v is Walking=>v in RIG;
 
+/** A bridge for the body to walk on: a thin box a stretch, and its rails. */
+export function deckBoxes(b:Bridge){
+ const out:{half:[number,number,number];at:[number,number,number];turn:[number,number,number]}[]=[],box=(ax:number,ay:number,az:number,bx:number,by:number,bz:number,half:number,tall:number)=>{const l=Math.hypot(bx-ax,bz-az),e=new Euler(0,Math.atan2(az-bz,bx-ax),Math.atan2(by-ay,l),'YZX');e.reorder('XYZ');out.push({half:[Math.hypot(l,by-ay)/2+.02,tall/2,half],at:[(ax+bx)/2,(ay+by)/2-tall/2,(az+bz)/2],turn:[e.x,e.y,e.z]})};
+ b.line.forEach(([bx,bz,by],i)=>{if(!i)return;const[ax,az,ay]=b.line[i-1],l=Math.hypot(bx-ax,bz-az)||1,nx=(bz-az)/l*(b.half+RAIL),nz=-(bx-ax)/l*(b.half+RAIL);box(ax,ay,az,bx,by,bz,b.half+RAIL+.06,THICK);for(const s of[1,-1])box(ax+nx*s,ay+1.12,az+nz*s,bx+nx*s,by+1.12,bz+nz*s,.06,1.12);
+  if(b.closed&&i===b.line.length-1)box(bx-nx,by+1.12,bz-nz,bx+nx,by+1.12,bz+nz,.06,1.12)});
+ return out;
+}
 function Patch({ground,solids,at,rev}:{ground:Ground;solids:(x:number,z:number)=>readonly Solid[];at:{x:number;z:number};rev:number}){
- const n=PATCH/SAMPLE,{heights,trunks}=useMemo(()=>{
+ const n=PATCH/SAMPLE,{heights,trunks,decks}=useMemo(()=>{
   // Rapier wants heights column by column: x outer, z inner (as in the Playground editor's eco walk).
-  const h:number[]=[];for(let c=0;c<=n;c++)for(let r=0;r<=n;r++)h.push(ground.height(at.x-PATCH/2+c*SAMPLE,at.z-PATCH/2+r*SAMPLE));
+  const h:number[]=[];for(let c=0;c<=n;c++)for(let r=0;r<=n;r++)h.push(ground.land(at.x-PATCH/2+c*SAMPLE,at.z-PATCH/2+r*SAMPLE));
   const t=solids(at.x,at.z).filter(s=>Math.abs(s.x-at.x)<PATCH/2&&Math.abs(s.z-at.z)<PATCH/2);
-  return{heights:h,trunks:t};
+  return{heights:h,trunks:t,decks:ground.ways.bridges.flatMap(b=>b.line.some(q=>Math.abs(q[0]-at.x)<PATCH/2+20&&Math.abs(q[1]-at.z)<PATCH/2+20)?deckBoxes(b):[])};
  // rev: rebuilt when detailed land tiles arrive, or the body would walk on the coarse overview's heights (ecctrl's ray
  // then starts under that surface, loses the ground and crawls).
  },[ground,solids,at.x,at.z,n,rev]);// eslint-disable-line react-hooks/exhaustive-deps
  return<RigidBody type="fixed" colliders={false} position={[at.x,0,at.z]} userData={GROUND}>
   <HeightfieldCollider args={[n,n,heights,{x:PATCH,y:1,z:PATCH}]}/>
   {trunks.map((s,i)=><CylinderCollider key={i} args={[2,s.r]} position={[s.x-at.x,ground.height(s.x,s.z)+1.5,s.z-at.z]}/>)}
+  {decks.map((d,i)=><CuboidCollider key={'deck'+i} args={d.half} position={[d.at[0]-at.x,d.at[1],d.at[2]-at.z]} rotation={d.turn}/>)}
  </RigidBody>;
 }
 

@@ -11,6 +11,9 @@ export function EarthMap({ground,pins,yaw,pick}:{ground:Ground;pins:readonly Pin
   for(let r=0;r<c.height;r++)for(let q=0;q<c.width;q++){const px=g.x0+q*sx,pz=g.z0+r*sz,v=ground.far(px,pz),light=Math.max(0,Math.min(1.35,.78+(v-ground.far(px-30,pz-30))*.03)),up=Math.max(0,Math.min(1,(v+190)/600)),line=Math.abs(v/40-Math.round(v/40))<.05?.88:1,i=(r*c.width+q)*4;
    img.data[i]=(96+92*up)*light*line;img.data[i+1]=(118+52*up)*light*line;img.data[i+2]=(74+48*up)*light*line;img.data[i+3]=255}
   x.putImageData(img,0,0);x.strokeStyle='#dfe9ef66';x.lineWidth=1;for(const l of ground.world.channels){x.beginPath();for(let i=0;i<l.length;i+=2)x.lineTo((l[i]-g.x0)/sx,(l[i+1]-g.z0)/sz);x.stroke()}
+  // Ways: recorded roads and tracks thin and dark, the proposed footpaths light and dashed.
+  const ways=ground.world.ways,draw=(p:readonly number[],step:number,colour:string,wide:number,dash:number[])=>{x.beginPath();x.setLineDash(dash);x.strokeStyle=colour;x.lineWidth=wide;for(let i=0;i<p.length;i+=step)x.lineTo((p[i]-g.x0)/sx,(p[i+1]-g.z0)/sz);x.stroke()};
+  for(const l of ways?.recorded??[])draw(l.line,2,l.kind==='road'?'#3b3a36aa':'#5a4c38aa',1.2,[]);for(const p of ways?.paths??[])draw(p.points,4,'#fff3d0',2,[5,2.5]);x.setLineDash([]);
  },[ground,g,o,w,h]);
  /** Keeps the land filling its frame at every zoom. */
  const fit=(v:View):View=>{const b=box.current,k=Math.max(1,Math.min(ZOOM,v.k)),W=b?.clientWidth??0,H=b?.clientHeight??0;return{k,x:Math.min(0,Math.max(W-W*k,v.x)),y:Math.min(0,Math.max(H-H*k,v.y))}};

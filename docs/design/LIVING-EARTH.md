@@ -60,11 +60,21 @@ Nobody but scripts has played this from start to end yet. About an hour, on a co
 ## How the land gets its real look
 On High and Ultra the ground, stones, bark, leaves and grass blades come from photo scans (Poly Haven, CC0). `scripts/assets/scans.mjs` fetches them by hash, `foliage.mjs` cuts single leaves out and lays them into sprays, and `build-surfaces.mjs` packs all of it as KTX2. In the game `render/foliage.ts` loads the sprays and pictures the distant trees from the near ones, so near and far match. Low, phones and headsets keep the painted plants and download none of this. To repin after changing a scan: `node scripts/assets/scans.mjs --pin`. The scans are look-alikes, not photographs of Ojai plants.
 
+## Footpaths, bridges, walls, lanterns and the botanical garden (L74-05)
+- **Routes are found, not drawn.** `scripts/assets/living-earth-ways.mjs` looks for the easiest walk over the recorded ground: under about 11% where it can, never through a building, pond or clearing, and never within 200 m of the ceremonial proposal. It turns back on itself where a hill is too steep. Where a walk crosses a drainage line deep enough, it bridges it.
+- **The ground is one rule for all**: `ground.natural` is the recorded land, `ground.land` adds pads and footpaths, `ground.height` adds bridge decks. Drawing, planting, walking and physics read the same three. Do not lay a path any other way.
+- `ways.ts` holds the rules, `ways-models.ts` the shapes (plain geometry, dressed by the material library), `WaysView.tsx` draws what is near, `render/ways-paint.ts` paints paths, roads, tracks and drainage lines into the ground shader from one distance picture, with the light of the nearest ten lanterns.
+- **Botanical garden**: ten beds of native plants round a valley oak, in `nature/botanical.ts`. It uses the land's own 24 kinds.
+- Roads and tracks come from OpenStreetMap: only a highway or local road is drawn as paved, because the map does not say what the others are made of. They are drawn where they are recorded, and the land under them is not reshaped.
+- `?off=ways` draws none of the built parts, to measure what they cost.
+
 ## Checks
-`tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in nine parts; pass part names to run some of them.
+`tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in eleven parts; pass part names to run some of them.
 `npm run check:tale [part …]` plays the story and every other quest in the built app with real keys, touch and a scripted gamepad (`FILM=1` keeps video, `FROM=save.json` starts from a save).
 
-`node scripts/nature-survey.mjs` counts what grows where. `node scripts/nature-film.mjs` shoots dawn, day, sunset, night and rain from `docs/film/nature-shots.json` in the built game, on a graphics card or without one.
+`node scripts/nature-survey.mjs` counts what grows where. `node scripts/nature-film.mjs` shoots dawn, day, sunset, night and rain from `docs/film/nature-shots.json` in the built game, on a graphics card or without one. With `--shots ../docs/film/landscape-shots.json` it shoots the district between village, lake and sanctuary.
+
+`node scripts/export-unreal.mjs <new folder>` writes an optional package for Unreal Engine: heightmap, splines, instances and GLB. The game never reads it.
 
 ## Next
 Online rooms once their security acceptance passes, an account save for the garden, sanctuary and unfinished steps (today the account keeps finished missions and the last place), and testing on real phones and graphics cards.
