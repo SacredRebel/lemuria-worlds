@@ -75,7 +75,8 @@ class KitGuard extends Component<{fallback:ReactNode;children:ReactNode},{failed
 }
 import {useTale,type TaleGame} from './tale/useTale';
 import {DestinationGuide,isSpeech,sheetIcon,sheetTitle,TalePack,TaleSheetView} from './tale/TalePanels';
-import {TalePeople} from './tale/TalePeople';
+import {standing as whereAll,TalePeople} from './tale/TalePeople';
+import {person} from './tale/places';
 import {TaleThings} from './tale/TaleThings';
 import {taleSolids} from './tale/models';
 import {COMMONS,DESTINATIONS,PEOPLE,SITES} from './tale/places';
@@ -435,6 +436,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const roomNow=playing&&report.house&&report.room?report.room:'',placeNow=playing&&report.arrived&&!report.house?DESTINATIONS.find(d=>Math.hypot(d.to.x-where.x,d.to.z-where.z)<34)?.name??'':'',named=useRef('');
  useEffect(()=>{const m=desk?.menu.current,name=roomNow||placeNow;if(!m||!name||next||sheet||resting||name===named.current)return;named.current=name;m.arrive(name,roomNow&&report.house?houseName(report.house):'Living Earth. Proposal')},[roomNow,placeNow,desk,next,sheet,resting]);// eslint-disable-line react-hooks/exhaustive-deps -- only a new name
 
+ const other=tale.sheet?.kind==='talk'||tale.sheet?.kind==='gift'?tale.sheet.who:null;
+ useEffect(()=>{const s=sim.current;s.talk=other?{...whereAll(latest.current.tale,false)[other],tall:person(other).height}:null;return()=>{s.talk=null}},[other]);
  const speaking=Boolean(desk?.menu.current&&sheet==='tale'&&tale.sheet&&isSpeech(tale.sheet));
  return<main className="earth" data-playing={playing||undefined} data-speaking={speaking||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-film={directing||undefined} data-tale={sheet==='tale'?tale.sheet?.kind:undefined} data-use={target?.kind} data-use-ok={target?(target.kind!=='place'||target.ok?'yes':'no'):undefined}>
   <h1 className="sr-only">Living Earth</h1>

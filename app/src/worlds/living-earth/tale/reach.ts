@@ -9,7 +9,7 @@ const far=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 const waiting=(t:Tale,w:World,quest:string,step:string)=>{const q=leading(t);return q?.id===quest&&nextOf(t,w,q)?.id===step};
 export function taleTarget(t:Tale,w:World,at:P):TaleTarget|null{
  const got:{d:number;v:TaleTarget}[]=[],add=(d:number,id:string,label:string,detail:string)=>got.push({d,v:{kind:'tale',id,label,detail}});
- for(const p of PEOPLE){const d=far(at,p.at);if(d<3.2)add(d-1.5,'who:'+p.id,'Talk to '+p.name,p.role)}
+ for(const p of PEOPLE){const d=far(at,p.at);if(d<3.2)add(d-1.5,'who:'+p.id,'Talk to '+(t.met.includes(p.id)?p.name:'someone new'),p.role)}
  for(const s of SITES){const d=far(at,s),n=siteStage(t,s.id);if(d>(s.kind==='spring'?3.6:4.2))continue;
   if(s.id==='spring'&&waiting(t,w,'quiet-spring','listen'))add(d,'listen','Listen','The quiet spring');
   else if(s.id==='spring'&&n>=3)add(d+1,'song',t.song.length?'Play or change the song':'Put the seven notes in order','The spring');

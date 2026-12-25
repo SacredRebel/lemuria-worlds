@@ -1762,6 +1762,11 @@ button.key {
     flex: none;
     width: 252px;
   }
+  /* faces are known at a glance: narrow enough that the next one shows */
+  [data-s='journey'] .row:has(.face) {
+    width: auto;
+    padding-right: 34px;
+  }
   .medal {
     position: static;
     transform: none;
@@ -2501,6 +2506,16 @@ a.btn {
   font: 500 14px var(--sans);
   color: var(--dim);
 }
+.talk .leave {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
 .talk > p {
   max-width: 34em;
   margin: 14px 0 0;
@@ -2687,8 +2702,8 @@ a.btn {
 .figure {
   position: absolute;
   right: 1vw;
-  bottom: -34px;
-  height: calc(100% + 60px);
+  bottom: 28px;
+  height: calc(100% - 68px);
   aspect-ratio: 0.8;
   animation: gf 0.28s ease both;
 }
@@ -2940,7 +2955,7 @@ a.btn {
 }
 /* fingers need no key names */
 @media (pointer: coarse) {
-  :is(#top, #foot, #hud .open, #hud .prompt, #hud .views) .key {
+  :is(#top, #foot, .talk .leave, #hud .open, #hud .prompt, #hud .views) .key {
     display: none;
   }
 }

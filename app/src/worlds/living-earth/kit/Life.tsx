@@ -12,6 +12,7 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {Pathfinding} from 'three-pathfinding';
 import {people,personOf,tones,type PersonLook} from '../../../avatar-pack/people';
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
+import {NEIGHBOUR_LOOKS} from '../tale/looks';
 import {mouthAt,speak,type Said} from '../../../avatar-pack/lip-sync';
 import type {KitMove} from '../../../avatar-pack/motion-kit';
 import {posedBox} from '../../../avatar-pack/posed-box';
@@ -128,9 +129,9 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    // seats: four free places round the square, each sitter facing it
    const spots:typeof seats.current=[];for(let i=0;i<24&&spots.length<4;i++){const t=i/24*Math.PI*2*5,x=CENTRE.x+Math.sin(t)*(7+i%4),z=CENTRE.z+Math.cos(t)*(7+i%4);if(free.current(x,z)&&spots.every(q=>Math.hypot(q.x-x,q.z-z)>2.2))spots.push({x,z,face:Math.atan2(CENTRE.x-x,CENTRE.z-z),by:null})}
    seats.current=spots;setStools(spots.map(q=>({x:q.x,y:ground.height(q.x,q.z),z:q.z})));
-   const mine=readBody(),folk=people.filter(q=>q.id!==mine);// nobody meets their own double
+   const mine=readBody(),taken=new Set(NEIGHBOUR_LOOKS.map(l=>l.id)),folk=people.filter(q=>q.id!==mine).sort((a,b)=>Number(taken.has(a.id))-Number(taken.has(b.id)));// nobody meets their own double, and a neighbour's face comes last, in other colours
    for(let i=0;i<cast.humans;i++){
-    const p=folk[i*7%folk.length],again=i>=folk.length,wear=(list:readonly string[],k:number)=>list[(i*7+k)%list.length];
+    const p=folk[i%folk.length],again=i>=folk.length||taken.has(p.id),wear=(list:readonly string[],k:number)=>list[(i*7+k)%list.length];
     const look:PersonLook={id:p.id,height:Math.round(p.height*rand(.97,1.03)*100)/100,build:Math.round(rand(-.35,.55)*100)/100,skin:again?wear(tones.skin,1):null,hair:again?wear(tones.hair,2):null,top:again||i%3===1?wear(tones.cloth,3):null,bottom:again?wear(tones.cloth,5):null};
     let who:PersonBody;try{who=await PersonBody.make(look,shadow)}catch(e){console.warn('Life: a villager could not load',e);continue}
     if(!live){who.dispose();return}

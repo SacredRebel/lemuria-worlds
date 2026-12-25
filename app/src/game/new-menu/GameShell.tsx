@@ -27,6 +27,8 @@ import {GlobalWorldWalk,SCENES} from '../scenes';
 import {holdWorld,WorldRest,type Held} from '../world-rest';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {LivePanel} from '../../multiplayer/live/LivePanel';
+import {askPictures,watchPictures} from '../../avatar-pack/person-picture';
+import {NEIGHBOUR_LOOKS} from '../../worlds/living-earth/tale/looks';
 import {accountRows,doneRows,foundRows,learnRows,missionRows,peopleRows,PIC,placeRow,storyRows,studyRows,togetherRows,useLooks,useStory} from './base-rows';
 import {OPENS,wayOf} from './way';
 import type {Shelf} from '../../worlds/library/Library.tsx';
@@ -215,6 +217,8 @@ export default function GameShell(){
  useEffect(()=>{if(now.part!=='character'||now.tab!=='moves'){setClip('Idle');setDoing(null)}},[now.part,now.tab]);
  // The looks change the list while a model is on its way.
  useEffect(()=>{const m=menu.current;if(m?.open&&m.part==='character'&&m.tab==='look')m.draw()},[looks.busy,looks.now]);
+ // The neighbours' pictures are drawn when their page is opened, and stand in the list as they come.
+ useEffect(()=>{if(now.part!=='journey'||now.tab!=='people')return;askPictures(NEIGHBOUR_LOOKS);return watchPictures(()=>desk.changed())},[now.part,now.tab,desk]);
  useEffect(()=>{const m=menu.current;if(m?.open&&m.part==='map'&&m.tab==='places')m.draw()},[all.loading]);
  // Playground hands over /portal#character=…: that player has chosen and came to play, so they go straight in.
  const handed=pathname==='/portal'&&!depth&&!hash&&(location.state as {handed?:boolean}|null)?.handed===true;

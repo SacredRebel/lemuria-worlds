@@ -8,6 +8,8 @@ import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {useChosenCharacter,cardForMap,noteBody} from '../../avatar-pack/chosen-character';
 import {useOwn,wearOwn} from '../../avatar-pack/welcome';
 import {people,personOf} from '../../avatar-pack/people';
+import {picturesOf} from '../../avatar-pack/person-picture';
+import {lookOf} from '../../worlds/living-earth/tale/looks';
 import type {LookId} from '../../avatar-pack/wardrobe';
 import {readEarth} from '../../worlds/living-earth/save';
 import {accountSaveLine,type AccountSave} from '../../plugs/account-save';
@@ -30,7 +32,9 @@ export const PIC='/menu/';
 export const NOTE_ICON:Record<Tone,string>={soil:'leaf',table:'fire',hand:'wave',water:'water',breath:'line',mind:'book',shelter:'home'};
 const BODY={aarav:'aarav',ananya:'ananya',feminine:'lemurian-linen-feminine',masculine:'lemurian-linen-masculine'} as const;
 const LINE_ICON:Record<string,string>={story:'journey',village:'home',garden:'leaf',water:'water',makers:'wave',learning:'book',wellness:'line',homes:'home',far:'hill',commons:'fire',together:'people'};
-export const face=(id:PersonId)=>PIC+'face-'+BODY[person(id).body]+'.webp';
+/** The neighbour as they stand on the land. Not drawn yet: nothing, never somebody else's face. Not on this device: the body that stands in there too. */
+export const face=(id:PersonId)=>{const p=picturesOf(lookOf(id));return p?p.face:p===null?PIC+'face-'+BODY[person(id).body]+'.webp':undefined};
+const figure=(id:PersonId)=>{const p=picturesOf(lookOf(id));return p?p.figure:p===null?PIC+'person-'+person(id).body+'.webp':undefined};
 export const pageOf=(id:string):ReactNode=>{const p=PAGES.find(q=>q.id===id);return p?.Content?<>{p.about&&<p className="small">{p.about}</p>}<p.Content/></>:null};
 
 /** The story as this device has it: the running game hands its own over, otherwise the save is read, never written. */
@@ -55,7 +59,7 @@ export function storyRows(t:Tale,w:World|null,go:{follow?:(q:Quest)=>void;play:(
 }
 export function peopleRows(t:Tale,go:{meet:(id:PersonId)=>void}):Row[]{
  return PEOPLE.map(p=>{const tone=TONES.find(o=>o.id===p.tone),q=QUESTS.find(x=>x.by===p.id&&x.line==='story'),known=t.met.includes(p.id);
-  return{id:p.id,face:face(p.id),name:p.name,line:p.role+(known?' · '+(trust(t,p.id)>=6?'Old friend':trust(t,p.id)>=2?'Friend':'Neighbour'):''),group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:PIC+'person-'+p.body+'.webp'},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
+  return{id:p.id,icon:'character',face:face(p.id),name:p.name,line:p.role+(known?' · '+(trust(t,p.id)>=6?'Old friend':trust(t,p.id)>=2?'Friend':'Neighbour'):''),group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:figure(p.id)},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
 }
 export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
  return DESTINATIONS.map(d=>{const all=d.keeps.map(k=>KEEPS.find(q=>q.id===k)!),got=all.filter(k=>t.found.includes(k.id));
