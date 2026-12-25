@@ -593,6 +593,7 @@ try {
       await (await courtyard()).getByText('Plots restored 3/3').waitFor();
       // 2. Discovery: the four village districts of the full Sanctuary
       await (await objective()).getByRole('link', {name: 'Open the full Sanctuary'}).click();
+      await page.locator('.nm-menu').getByRole('option', {name: 'Go to Sanctuary'}).click(); // the menu says where it leads and asks first
       await page.waitForURL('**/sanctuary?quest=1');
       await enter();
       const village = () => read('journey', 'missions', 'village');
@@ -636,6 +637,7 @@ try {
       await (await courtyard()).getByLabel('Chapters complete').filter({hasText: '5/8'}).waitFor();
       // 5. Creation: compose and save a world with the existing World Builder
       await (await objective()).getByRole('link', {name: 'Open the World Builder'}).click();
+      await page.locator('.nm-menu').getByRole('option', {name: 'Go to World Builder'}).click();
       await page.waitForURL('**/world-builder?quest=1');
       await page.getByRole('complementary', {name: 'Journey creation step'}).waitFor();
       doing = 'the World Builder';
