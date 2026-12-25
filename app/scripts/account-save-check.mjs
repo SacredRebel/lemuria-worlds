@@ -64,7 +64,8 @@ const courtyard = async (page) => { await page.locator('.world-hud-canvas canvas
 const playing = async (page) => {
   await page.waitForFunction(() => window.__lemuriaMenu && document.querySelector('main.earth[data-playing]'), null, {timeout: 90000 * patience, polling: 200}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + (await page.locator('.earth-start').innerText({timeout: 2000}).catch(() => 'nothing')).replace(/\s+/g, ' ').slice(-600)); });
   if (await page.getByTestId('tale-intro').count()) { await page.getByRole('button', {name: 'Skip the prologue'}).click({timeout: 60000 * patience}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 30000 * patience}); }
-  await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience, polling: 200}); return page.evaluate(() => window.__livingEarth);
+  // Read in the same moment: when the body takes over from the plain walker, or a slow device is given the lighter land, the page has none for a picture.
+  return (await page.waitForFunction(() => window.__livingEarth?.arrived && window.__livingEarth, null, {timeout: 90000 * patience, polling: 200})).jsonValue();
 };
 // What the card offered while the account was asked; the game begins by itself once it answers, so mostly nothing. Plain
 // 'Start Game' never. The start that warns only if the account truly was late: ten seconds after the card appeared, with
@@ -107,13 +108,13 @@ try {
     const made = await build({entryPoints: [join(app, 'src/worlds/living-earth/save.ts')], bundle: true, format: 'esm', write: false}), {freshEarth} = await import('data:text/javascript;base64,' + Buffer.from(made.outputFiles[0].text).toString('base64')), fresh = freshEarth();
     const quests = {story: 5, garden: 1}, choice = {dry: 'tank'}, held = {['lemuria:living-earth:v1:' + A]: {...fresh, where: {x: 14, z: -21, yaw: 0}, tale: {...fresh.tale, intro: true, quests, choice}}}, land = {width: 1024, height: 600};
     const tale = (d, uid) => d.page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null')?.tale ?? null, 'lemuria:living-earth:v1:' + uid);
-    const one = await device('quests, first device', A, land, false, '/worlds/living-earth', 0, held); await one.page.getByRole('button', {name: 'Continue Game', exact: true}).click({timeout: 90000 * patience});
+    const one = await device('quests, first device', A, land, false, '/worlds/living-earth', 0, held); await playing(one.page);
     for (let i = 0; i < 90 * patience && !JSON.stringify(rows[A].save).includes('earth-tale-choice-dry'); i++) await one.page.waitForTimeout(500);
     assert.ok(JSON.stringify(rows[A].save).includes('earth-tale-story'), 'the account did not receive the quests'); await one.c.close();
-    const two = await device('quests, second device', A, land, false, '/worlds/living-earth'); await two.page.getByRole('button', {name: 'Continue Game', exact: true}).click({timeout: 90000 * patience}); await two.page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience}); await two.page.waitForTimeout(6000);
+    const two = await device('quests, second device', A, land, false, '/worlds/living-earth'); await playing(two.page); await two.page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience}); await two.page.waitForTimeout(6000);
     const got = await tale(two, A); assert.equal(got.quests.story, 5); assert.equal(got.quests.garden, 1); assert.equal(got.choice.dry, 'tank'); await two.page.screenshot({timeout: 90000, path: join(out, 'account-save-quests.png')}); await two.c.close();
     // The same browser, now signed in as someone else: the first person's save is still on the device, and stays theirs.
-    const other = await device('quests, other account', B, land, false, '/worlds/living-earth', 0, held); await other.page.getByRole('button', {name: 'Start Game', exact: true}).click({timeout: 90000 * patience}); await other.page.waitForTimeout(6000);
+    const other = await device('quests, other account', B, land, false, '/worlds/living-earth', 0, held); await playing(other.page); await other.page.waitForTimeout(6000);
     assert.deepEqual((await tale(other, B))?.quests ?? {}, {}); assert.deepEqual((await tale(other, A)).quests, quests); await other.c.close(); delete rows[B];
   });
   // L65: building the land can freeze a slow device for longer than the start card waits. The answer is already there

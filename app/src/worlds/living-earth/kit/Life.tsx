@@ -6,7 +6,7 @@
 import {useEffect,useRef,useState,type MutableRefObject} from 'react';
 import {Html} from '@react-three/drei';
 import {useFrame,useThree} from '@react-three/fiber';
-import {AnimationMixer,Frustum,Group,Matrix4,Sphere,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Object3D,type Skeleton} from 'three';
+import {AnimationMixer,Euler,Frustum,Group,Matrix4,Sphere,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Object3D,type Skeleton} from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {Pathfinding} from 'three-pathfinding';
@@ -20,13 +20,16 @@ import {isWorldInputPaused} from '../../../plugs/world-input';
 import {TRADES,lineFor,taskAt,type Task,type Topic,type Trade} from './routines';
 import {inRect} from '../../residences/residence-walk';
 import type {Solid} from '../movement';
-import type {Sim} from '../Play';
+import type {Near,Sim} from '../Play';
 import {toLocal,type Ground} from '../terrain';
 import type {House} from '../world-walk';
+import {inGarden,inPlot} from '../interact';
 import {navGeometry} from './navmesh';
 import {quality} from './quality';
 import {reached,separation,steer,walkOn} from './walkers';
 import {FEET,lift,press} from '../nature/feet';
+import {Horse,HORSE_FILE} from './horse';
+import {lie,RIDE,rider} from './ride';
 
 /** The navmesh square: centred on the village, 200 m across, a vertex every 2.5 m. Life wakes within WAKE m of it. */
 const ZONE='village',CENTRE={x:10,z:-15},HALF=100,CELL=2.5,WAKE=170,NEAR=80;
@@ -34,22 +37,24 @@ const ZONE='village',CENTRE={x:10,z:-15},HALF=100,CELL=2.5,WAKE=170,NEAR=80;
 const SPECIES={dog:{h:.85,speed:.85},cow:{h:1.48,speed:.7},horse:{h:2.02,speed:1.1},goat:{h:.92,speed:.65},donkey:{h:1.46,speed:.7}} as const;
 type Species=keyof typeof SPECIES;
 /** How many villagers and which animals. The first villagers are all different people, never the player's own; the rest are the same ten in other clothes. */
-const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},low:{humans:6,animals:['dog','cow','horse'] as Species[]}};
+const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},low:{humans:4,animals:['dog','cow','horse'] as Species[]}};
 /** Log seats round the square: metres from the centre, and which way the sitter faces. */
 const SEAT={h:.44,r:.24},TALK=2.6,HEAR=9;
 type Soul={who:PersonBody;name:string;trade:Trade;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
 type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer|null;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
- x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number;stuck?:number};
+ x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number;stuck?:number;
+ species?:Species;/** The horse to ride. */horse?:Horse;/** Seconds since the player greeted it; below zero it has not begun to eat. */greeted?:number|null};
 type LifeReport={state:string;tris:number;groups:number;pois:number;agents:Agent[]};
-declare global{interface Window{__life?:{near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{tris:number;groups:number;pois:number};sample:()=>{kind:string;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
+declare global{interface Window{__life?:{/** For checks: sets an animal down here, standing. */put:(species:string,x:number,z:number)=>void;ground:(x:number,z:number)=>number;/** Each hoof of the ridden horse above the ground under it, in metres. */hooves:()=>number[];near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{tris:number;groups:number;pois:number};sample:()=>{kind:string;species?:string;yaw:number;bob?:number;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
 
 /** three-pathfinding's typings say getRandomNode returns a Node; its code returns that node's centroid. */
 const randomNear=(pf:Pathfinding,group:number,near:Vector3,range:number)=>pf.getRandomNode(ZONE,group,near,range) as unknown as Vector3;
 const rand=(a:number,b:number)=>a+Math.random()*(b-a);
 const turn=(from:number,to:number,k:number)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k;
-function play(a:Agent,name:keyof Agent['acts']){if(a.soul){a.soul.who.play(name==='idle'||name==='walk'?null:name as KitMove);return}const next=a.acts[name]??a.acts.idle;if(!next||next===a.now)return;const t=a.kind==='animal'&&(next===a.acts.eat||a.now===a.acts.eat)?.9:.35;// a head goes down to graze slowly
+function play(a:Agent,name:keyof Agent['acts']){if(a.horse){if(name!=='walk')a.horse.rest=name==='eat'?'Eating':name==='idle2'?'Idle_2':'Idle';return}
+ if(a.soul){a.soul.who.play(name==='idle'||name==='walk'?null:name as KitMove);return}const next=a.acts[name]??a.acts.idle;if(!next||next===a.now)return;const t=a.kind==='animal'&&(next===a.acts.eat||a.now===a.acts.eat)?.9:.35;// a head goes down to graze slowly
  next.reset().setEffectiveWeight(1).fadeIn(t).play();a.now?.fadeOut(t);a.now=next}
-const clipName=(a:Agent)=>a.soul?a.soul.who.showing:a.now?.getClip().name??'';
+const clipName=(a:Agent)=>a.horse?a.horse.clip:a.soul?a.soul.who.showing:a.now?.getClip().name??'';
 /** Body radius for keeping apart: a person, else the animal's size. */
 const radius=(a:Agent)=>a.kind==='human'?.4:Math.max(.35,(a.root.userData.h as number??1)*.45);
 export {separation,steer} from './walkers';
@@ -70,15 +75,16 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
 
  useEffect(()=>{
   let live=true,quietSince=0,lastHouses=-1,timer=0;const L=life.current,owned:GLTF[]=[];
-  window.__life={near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({tris:L.tris,groups:L.groups,pois:L.pois}),
+  window.__life={hooves:()=>L.agents.find(a=>a.horse)?.horse!.hooves().map(v=>v.y-ground.height(v.x,v.z))??[],ground:(x,z)=>ground.height(x,z),put:(s,x,z)=>{const a=L.agents.find(q=>q.species===s);if(a){a.x=x;a.z=z;a.state='pause';a.wait=20;a.greeted=null;play(a,'idle')}},near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({tris:L.tris,groups:L.groups,pois:L.pois}),
    sample:()=>L.agents.map(a=>{
     // the lowest point of the skinned body as the clip poses it now: the soles / hooves
     let feet=Infinity;a.root.updateMatrixWorld(true);a.root.traverse(o=>{if(o instanceof SkinnedMesh){o.computeBoundingBox();feet=Math.min(feet,o.boundingBox!.clone().applyMatrix4(o.matrixWorld).min.y)}});
-    return{kind:a.kind,x:a.x,y:a.root.position.y,z:a.z,ground:ground.height(a.x,a.z),feet,state:a.state,clip:clipName(a),visible:a.root.visible}})};
+    return{kind:a.kind,species:a.species,yaw:a.yaw,bob:a.horse?.bob,x:a.x,y:a.root.position.y,z:a.z,ground:ground.height(a.x,a.z),feet,state:a.state,clip:clipName(a),visible:a.root.visible}})};
   const corners=[[0,0],[-1,-1],[1,-1],[-1,1],[1,1]].map(([i,k])=>({x:CENTRE.x+i*(HALF-2),z:CENTRE.z+k*(HALF-2)}));
   // What a villager or an animal may not step on: footprints (with a margin), the houses' own colliders, trunks.
   const near=ground.world.buildings.filter(b=>Math.abs(b.x-CENTRE.x)<HALF+30&&Math.abs(b.z-CENTRE.z)<HALF+30);
   const blocked=(x:number,z:number)=>{
+   if(inGarden(ground.world,{x,z})||inPlot(ground.world,{x,z},1))return true;// beds and what the player built
    for(const b of near){const q=toLocal({x,z},b);if(Math.abs(q.x)<b.w/2+1.5&&Math.abs(q.z)<b.d/2+1.5)return true}
    for(const h of houses.current)if(Math.abs(h.at.x-x)<40&&Math.abs(h.at.z-z)<40&&inRect(h.core,toLocal({x,z},h.at),1.2))return true;
    for(const s of solids.current(x,z))if(Math.hypot(s.x-x,s.z-z)<s.r+.6)return true;
@@ -107,12 +113,16 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    const cast=CAST[quality()],garden=ground.world.grounds.garden;
    L.state='animals';
    const kinds=new Map<Species,Promise<GLTF>>();for(const s of cast.animals)if(!kinds.has(s))kinds.set(s,new GLTFLoader().loadAsync('/assets/life/'+s+'.glb'));
+   // Mark's horse, with a saddle; without it the plain one still grazes, but nobody rides it.
+   const ridden=await new GLTFLoader().loadAsync(HORSE_FILE).catch(e=>{console.warn('Life: the horse to ride could not load',e);return null});if(!live)return;if(ridden)owned.push(ridden);
    for(const[i,s]of cast.animals.entries()){
     const gltf=await kinds.get(s)!;if(!live)return;if(!owned.includes(gltf))owned.push(gltf);
+    const homeOf=s==='dog'?CENTRE:{x:garden.x+(i%2?18:-14),z:garden.z+(i%3)*6},far=s==='dog'?35:22;
+    if(s==='horse'&&ridden){const horse=new Horse(ridden,gltf.animations,shadow);horse.root.userData.h=RIDE.long;horse.root.visible=false;const a=add('animal',horse.root,horse.mixer,{},SPECIES.horse.speed,homeOf,far);a.species=s;a.horse=horse;continue}
     const sp=SPECIES[s],h=sp.h*rand(.93,1.05),{root,inner}=fitted(gltf.scene,h,shadow);root.userData.h=h;const mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
     const acts={idle:clip('Idle'),idle2:clip('Idle_2'),walk:clip('Walk'),eat:clip('Eating')};const own=gltf.asset.extras as{pace:number;height:number};if(acts.walk)acts.walk.timeScale=sp.speed/(own.pace*root.userData.h/own.height);// hooves keep step with the ground
     // the dog keeps to the village square; the grazing animals to the open ground round the garden
-    add('animal',root,mixer,acts,sp.speed,s==='dog'?CENTRE:{x:garden.x+(i%2?18:-14),z:garden.z+(i%3)*6},s==='dog'?35:22);
+    add('animal',root,mixer,acts,sp.speed,homeOf,far).species=s;
    }
    L.state='villagers';
    // seats: four free places round the square, each sitter facing it
@@ -139,10 +149,11 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    timer=window.setTimeout(wait,1000);
   };
   wait();
-  return()=>{live=false;window.clearTimeout(timer);delete window.__life;
+  const s0=sim.current;
+  return()=>{live=false;window.clearTimeout(timer);delete window.__life;s0.ride=s0.animal=null;
    const skeletons=new Set<Skeleton>();
    // Leaving the land, React has already taken every body out of its group by now: `root.children[0]` would be undefined.
-   for(const a of L.agents){if(a.soul){a.soul.who.dispose();continue}a.mixer!.stopAllAction();a.mixer!.uncacheRoot(a.body);for(const s of a.skeletons)skeletons.add(s);a.root.removeFromParent()}
+   for(const a of L.agents){if(a.soul){a.soul.who.dispose();continue}a.mixer!.stopAllAction();a.mixer!.uncacheRoot(a.body);for(const s of a.skeletons)skeletons.add(s);a.horse?.dispose();a.root.removeFromParent()}
    skeletons.forEach(s=>s.dispose());L.agents.length=0;
    for(const g of owned)g.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of[o.material].flat())m.dispose()}});
   };
@@ -157,8 +168,9 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
  const eye=useRef({frustum:new Frustum(),m:new Matrix4(),ball:new Sphere(new Vector3(),1.4),look:new Vector3()}),was=useRef({x:0,z:0,speed:0});
  useFrame((_,raw)=>{
   const L=life.current,n=nav.current;if(!n||!L.agents.length)return;
-  const dt=Math.min(raw,.1),p=sim.current.walker.body,{a:from,b:to}=tmp.current,now=performance.now()/1000,E=eye.current;
+  const dt=Math.min(raw,.1),S=sim.current,p=S.walker.body,ride=S.ride??null,{a:from,b:to}=tmp.current,now=performance.now()/1000,E=eye.current;
   E.frustum.setFromProjectionMatrix(E.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));was.current.speed=Math.hypot(p.vx,p.vz);
+  const calm=S.arrived&&!S.walker.inside&&!ride;let best:Near|null=null,reach=Infinity;
   // who is near whom this frame: the visible bodies and the player
   const goes=(a:Agent)=>a.state!=='walk'?0:a.soul?a.pace:a.speed,bodies=L.agents.filter(a=>!a.soul?.indoors).map(a=>({x:a.x,z:a.z,vx:Math.sin(a.yaw)*goes(a),vz:Math.cos(a.yaw)*goes(a),r:radius(a),a}));bodies.push({x:p.x,z:p.z,vx:p.vx,vz:p.vz,r:.45,a:null as unknown as Agent});
   // Whoever is near the eye presses the grass aside; the player has place 0.
@@ -166,11 +178,22 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
   // the villager the player has walked up to
   const c=talkTo.current,close=L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({a,d:Math.hypot(a.x-p.x,a.z-p.z)})).sort((q,w)=>q.d-w.d)[0];
   if(c&&(Math.hypot(c.a.x-p.x,c.a.z-p.z)>TALK+1.6||(!c.open&&now>(c.a.soul!.line?.until??0)+1.2))){c.a.soul!.met=now;c.a.soul!.who.play(c.a.soul!.seat>=0?'sitLook':null);c.a.wait=Math.min(c.a.wait,3);talkTo.current=null;setChat(null)}
-  else if(!c&&close&&close.d<TALK&&was.current.speed<1.6&&now-close.a.soul!.met>14&&!close.a.soul!.who.acting?.match(/^(sitDown|standUp)/)){const a=close.a;if(a.state==='walk'){a.state='pause';a.wait=4}part(a);asking.current(a,'hello')}
+  else if(!c&&!ride&&close&&close.d<TALK&&was.current.speed<1.6&&now-close.a.soul!.met>14&&!close.a.soul!.who.acting?.match(/^(sitDown|standUp)/)){const a=close.a;if(a.state==='walk'){a.state='pause';a.wait=4}part(a);asking.current(a,'hello')}
   for(const a of L.agents){
    if(a.soul){villager(a,a.soul);continue}
    const d=Math.hypot(a.x-p.x,a.z-p.z),seen=d<NEAR;if(seen!==a.near){a.near=seen;a.root.visible=seen}if(!seen)continue;
-   a.waved-=dt;
+   a.waved-=dt;const x0=a.x,z0=a.z;
+   if(ride?.id===L.agents.indexOf(a)&&a.horse){// under the rider: kit/ride.ts moves it, and it waits where the rider gets off
+    const gone=Math.hypot(ride.x-a.x,ride.z-a.z);a.x=ride.x;a.z=ride.z;a.yaw=a.face=ride.yaw;a.state='pause';a.wait=25;a.horse.rest='Idle';a.home={x:a.x,z:a.z};
+    stand(a,ground);a.horse.move(gone,ride.v,dt);S.bob=a.horse.bob;
+    const h=S.hands,m=S.body?.current;if(h&&m?.lean&&rider(ride).k>.6)a.horse.hold([h.left,h.right].map((v,i)=>to2[i].copy(v).applyEuler(turned.set(m.lean!.x,m.yaw,m.lean!.z)).add(from.set(m.x,m.y,m.z))));else a.horse.hold(null);
+    const me=bodies.find(b=>b.a===a);if(me){me.x=a.x;me.z=a.z}continue}
+   if(a.kind==='animal'){// within reach, in front of the player or of the view: it stands still for them
+    const to=Math.atan2(a.x-p.x,a.z-p.z),ahead=Math.max(Math.cos(to-p.yaw),-Math.cos(to-S.yaw)),r=radius(a)+1.6;
+    if(calm&&d<r&&(ahead>.2||d<radius(a)+.6)){if(d<reach){reach=d;best={id:L.agents.indexOf(a),name:a.species!,x:a.x,z:a.z,yaw:a.yaw,ride:Boolean(a.horse&&S.roam)}}
+     if(a.state==='walk'){a.state='pause';a.face=a.yaw;play(a,'idle');a.wait=2}a.wait=Math.max(a.wait,1.2)}
+    if(S.greet===L.agents.indexOf(a)){S.greet=null;a.greeted=0;a.state='pause';a.wait=11;play(a,'idle')}
+   }
    if(a.state==='walk'){
     {
      const t=a.path[a.at],dx=t.x-a.x,dz=t.z-a.z,len=Math.hypot(dx,dz),step=a.speed*dt;
@@ -183,19 +206,22 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    }else{
     // standing: step aside a little when someone overlaps (the player walking through, a villager arriving)
     const push=separation(a.x,a.z,radius(a),bodies.filter(b=>b.a!==a),0);if(push.x||push.z){const nx=a.x+push.x*1.5*dt,nz=a.z+push.z*1.5*dt;if(free.current(nx,nz)){a.x=nx;a.z=nz}}
-    a.yaw=turn(a.yaw,a.face,1-Math.exp(-5*dt));a.wait-=dt;
+    if(a.greeted!=null){greet(a,p,dt)}else a.yaw=turn(a.yaw,a.face,1-Math.exp(-5*dt));a.wait-=dt;
     if(a.wait<=0){
      const goal=a.home;
      const g=randomNear(n.pf,n.group,to.set(goal.x,ground.height(goal.x,goal.z),goal.z),a.range);
      from.set(a.x,ground.height(a.x,a.z),a.z);
      let path=g&&n.pf.findPath(from,g,ZONE,n.group);
+     // Left by its rider away from the paths, the horse grazes where it is instead of being set back on them.
+     if(!path&&a.horse){a.wait=rand(8,14);play(a,'eat');continue}
      if(!path){const c=n.pf.getClosestNode(from,ZONE,n.group);if(c){a.x=c.centroid.x;a.z=c.centroid.z}path=g&&n.pf.findPath(c?c.centroid:from,g,ZONE,n.group)}
      if(path&&path.length){a.path=path;a.at=0;a.state='walk';play(a,'walk')}else a.wait=rand(1,3);
     }
    }
-   a.root.position.set(a.x,ground.height(a.x,a.z),a.z);a.root.rotation.y=a.yaw;a.mixer!.update(dt);
+   stand(a,ground);if(a.horse){const gone=Math.hypot(a.x-x0,a.z-z0);a.horse.hold(null);a.horse.move(gone,a.state==='walk'?a.speed:0,dt)}else a.mixer!.update(dt);
    const me=bodies.find(b=>b.a===a);if(me){me.x=a.x;me.z=a.z}
   }
+  S.animal=best;
 
   /** One villager, one frame: where they are going, what they are at, whom they look at. */
   function villager(a:Agent,q:Soul){
@@ -279,6 +305,19 @@ function Talk({chat,narrow,ask}:{chat:{a:Agent;text:string;open:boolean};narrow:
 function say(a:Agent,text:string){const{shapes,length}=speak(text),at=performance.now()/1000;a.soul!.line={text,shapes,at,until:at+length}}
 /** Ends a talk between two villagers. */
 function part(a:Agent){const m=a.soul!.mate;if(!m)return;for(const o of[a,m]){o.soul!.mate=null;o.soul!.line=null;if(o.soul!.seat<0)o.soul!.who.play(null)}m.wait=rand(2,6)}
+
+const turned=new Euler(0,0,0,'YXZ'),to2=[new Vector3(),new Vector3()];
+/** Feet on the ground; an animal also lies along the slope, or two of its hooves would hang in the air. */
+function stand(a:Agent,ground:Ground){
+ a.root.position.set(a.x,ground.height(a.x,a.z),a.z);if(a.kind==='human'){a.root.rotation.y=a.yaw;return}
+ const h=a.root.userData.h as number,q=lie((x,z)=>ground.height(x,z),a.x,a.z,a.yaw,h,h*.35);a.root.rotation.set(q.x,a.yaw,q.z,'YXZ');
+}
+/** Greeted: it steps round to face the player, looks, then grazes. */
+function greet(a:Agent,p:{x:number;z:number},dt:number){
+ const off=Math.atan2(p.x-a.x,p.z-a.z)-a.yaw,left=Math.atan2(Math.sin(off),Math.cos(off));
+ if(a.greeted===0&&Math.abs(left)>.2){a.yaw+=Math.sign(left)*Math.min(Math.abs(left),1.7*dt);a.face=a.yaw;play(a,'walk');return}
+ if(a.greeted===0)play(a,'idle');a.greeted!+=dt;if(a.greeted!>1.6){a.greeted=null;play(a,'eat')}
+}
 
 /** At the end of a walk an animal grazes or rests. */
 function arrive(a:Agent){a.state='pause';a.face=a.yaw;play(a,Math.random()<.55?'eat':Math.random()<.5?'idle2':'idle');a.wait=rand(5,14)}

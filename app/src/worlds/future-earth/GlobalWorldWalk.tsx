@@ -5,13 +5,13 @@ import {onlineRoomsAvailable} from '../../multiplayer/realtime';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {SanctuaryCourtyard} from '../sanctuary/SanctuaryCourtyard';
 import {moveInSanctuary} from '../sanctuary/sanctuary-movement';
-import {CourtyardWalker,type Holds} from '../sanctuary/CourtyardWalker';
+import {CourtyardWalker,holdFrom,type Holds,type Place} from '../sanctuary/CourtyardWalker';
 import {CourtyardNature,Contact,Pace,Shadowed,type Detail} from '../sanctuary/CourtyardNature';
 import {CourtyardGates} from '../sanctuary/CourtyardDetails';
 import {CourtyardLife} from '../sanctuary/CourtyardLife';
 import {startCourtyardSound} from '../sanctuary/courtyard-sound';
 import {sanctuaryBasin} from '../sanctuary/sanctuary-movement';
-import {HOLD_MS,addStep,restingMotion} from '../sanctuary/courtyard-motion';
+import {addStep,letGo,restingMotion,sliding} from '../sanctuary/courtyard-motion';
 import {useIdentity} from '../../plugs/identity';
 import {useWorldGamepad} from '../../shared/hooks/useWorldGamepad';
 import {CAMPAIGN_CHANGED,addOnce,campaignActivities,campaignKey,courtyardGates,joinJourney,decodeCampaign,encodeCampaign,readCampaign,type JourneyLog} from '../../game/sanctuary-campaign';
@@ -32,11 +32,11 @@ import {canPlay,startActivity,type PlayState} from '../../game/world-activities'
 import {SanctuaryAssetScene} from '../sanctuary/SanctuaryAssetScene';
 import {Link} from 'react-router-dom';
 import {isWorldInputPaused,useWorldInput} from '../../plugs/world-input';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
 import type {WebGLRenderer} from 'three';
-import {RegionLandscape,JourneyCamera,ENTRY_OFFSET} from '../seven-worlds/RegionLandscape';
+import {RegionLandscape,hill,JourneyCamera,ENTRY_OFFSET} from '../seven-worlds/RegionLandscape';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {Character} from '../../avatar-pack/Character';
 import {RemoteTraveler,RemoteFigure} from '../../multiplayer/RemoteTraveler';
@@ -59,6 +59,8 @@ export function GlobalWorldWalk(props: WorldWalkProps) {
  return <WorldWalk key={saveKey ?? props.room} saveKey={saveKey} {...props}/>;
 }
 
+/** The open land of a region: nothing stands between the player and the camera but the hills at its edge. */
+const region:Place={blockers:[],low:[],land:hill,back:4.3,pitch:.12};
 function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanctuary=false,startShared=false,onExit,asleep=false,stowed=false,keysOff=false,place,rows:brought,saveKey}:WorldWalkProps & {saveKey?:string}){
  const [initialCampaign]=useState(()=>saveKey?readCampaign(saveKey):decodeCampaign(null));
  const {value}=useHigherSelf();const {model}=useHumanAvatar();const {data}=useVerifiedProgress();const [position,setPosition]=useState({x:0,z:0}),[follow,setFollow]=useState(true);
@@ -89,14 +91,14 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  // Back on the land an exercise that was still open is put away; what was answered is kept.
  useEffect(()=>{if(!inputPaused)setActivityId(null)},[inputPaused]);
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- // Alone in the immersive courtyard the player walks smoothly; shared rooms and the other worlds keep whole steps.
- const smooth=sanctuary&&!shared&&!online&&!xr;
- const [firstMotion]=useState(()=>restingMotion({x:0,z:0})),motion=useRef(firstMotion),holds=useRef<Holds>(new Map()),running=useRef(false),longPress=useRef(false);
+ // Alone the player walks smoothly; shared rooms keep whole steps, because the server checks them.
+ const smooth=!shared&&!online&&!xr;
+ const [firstMotion]=useState(()=>restingMotion({x:0,z:0},sanctuary?undefined:sliding(moveInWorld))),motion=useRef(firstMotion),holds=useRef<Holds>(new Map()),running=useRef(false),longPress=useRef(false);
  // The full landscape is for the flat screen; AR and VR keep the light one.
  const landscape=sanctuary&&!xr;const [small]=useState(()=>window.matchMedia('(pointer: coarse), (max-width: 640px)').matches);const [lighter,setLighter]=useState(0);const detail:Detail=economy?'saver':(['full','phone','saver'] as const)[Math.min(2,lighter+(small?1:0))];
  const [sound,setSound]=useState(false);
  useEffect(()=>{if(!sound||!landscape||asleep)return;return startCourtyardSound(()=>Math.hypot(motion.current.x-sanctuaryBasin.x,motion.current.z-sanctuaryBasin.z))},[sound,landscape,asleep]);
- const [view,setView]=useState({quarter:0,heading:0});const quarter=smooth?view.quarter:0,quarterRef=useRef(quarter);quarterRef.current=quarter;
+ const [view,setView]=useState({quarter:0,heading:0});const quarter=smooth?view.quarter:0;
  const movePlayer=(x:number,z:number,running=false)=>{if(isWorldInputPaused()||xr||activeActivity)return;mark('moved');setWorldAction('Idle');if(smooth){setPosition(addStep(motion.current,x,z));return}setPosition(p=>sanctuary
   ?moveInSanctuary(p,x,z,running?1.65:1)
   :moveInWorld(p,x,z))};
@@ -124,7 +126,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
   if(activity){setActivityId(activity.id);setFeedback(activity.title+' · choose an answer to continue')}
   else onDiscover(close);
  }
- useWorldGamepad(!xr&&!activeActivity,(x,z)=>{setSprint(false);if(!smooth){movePlayer(x,z);return}const now=performance.now();running.current=false;setWorldAction('Idle');holds.current.set('gamepad',{x,z,since:holds.current.get('gamepad')?.since??now-HOLD_MS,until:now+240})},interact);
+ useWorldGamepad(!xr&&!activeActivity,(x,z)=>{setSprint(false);if(!smooth){movePlayer(x,z);return}const now=performance.now();running.current=false;setWorldAction('Idle');holds.current.set('gamepad',{x,z,since:holds.current.get('gamepad')?.since??now,from:holdFrom(motion.current),until:now+240})},interact,()=>holds.current.delete('gamepad'));
 
  useEffect(()=>{
   if(keysOff||xr||activeActivity)return;
@@ -137,7 +139,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
    if(!direction)return;
    const k=e.key.toLowerCase();if(e.repeat&&!heldKeys.current.has(k))return;heldKeys.current.add(k);
    e.preventDefault();
-   if(smooth){if(e.repeat)return;holds.current.set(k,{x:direction[1],z:direction[2],since:performance.now()});running.current=e.shiftKey;setWorldAction('Idle');return}
+   if(smooth){if(e.repeat)return;holds.current.set(k,{x:direction[1],z:direction[2],since:e.timeStamp,from:holdFrom(motion.current)});running.current=e.shiftKey;setWorldAction('Idle');return}
    const sprinting=sanctuary&&!shared&&!online&&e.shiftKey;
    const now=performance.now();
    if(e.repeat&&now-lastStep<(sprinting?175:245))return;
@@ -147,8 +149,8 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
   }
   const walked=holds.current;
   const up=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();heldKeys.current.delete(k);if(k==='shift')running.current=false;const h=walked.get(k);walked.delete(k);
-   // A quick tap is one whole step, in the compass direction the key points to on screen.
-   if(h&&!h.walking&&!isWorldInputPaused()){const step=steps[(steps.findIndex(s=>s[1]===h.x&&s[2]===h.z)+quarterRef.current)%4];setJourney(j=>j.moved?j:{...j,moved:true});setPosition(addStep(motion.current,step[1],step[2]))}};
+   // A quick tap is one whole step, the way the key points on screen.
+   if(h&&!walked.size&&!isWorldInputPaused()&&letGo(motion.current,h,e.timeStamp))setJourney(j=>j.moved?j:{...j,moved:true})};
   const shift=(e:KeyboardEvent)=>{if(e.key==='Shift')running.current=true};
   const clear=()=>{heldKeys.current.clear();walked.clear();running.current=false;setSprint(false)};
   // Phones switching apps fire visibilitychange/pagehide, often with no window blur (always so inside a frame), so a
@@ -195,16 +197,16 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
    'journey/done':sanctuary?journeyChapters(campaign,journeyContext).map(c=>({id:'chapter-'+c.id,icon:c.done?'check':'sacred',name:c.title,line:'Chapter '+c.number+' of '+JOURNEY_CHAPTERS+' · '+c.objectives.filter(o=>o.done).length+' of '+c.objectives.length,group:'The practice journey of the Sanctuary',text:c.summary,tale:{steps:c.objectives.map(o=>({name:o.title,done:o.done})),hint:'Practice only, kept on this device.'}})):[]},
   options:{'settings/graphics':{rows:[{type:'pick',icon:'gem',name:'Battery saver',value:economy?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setEconomy(v==='on')) as never}]},
    ...(landscape?{'settings/sound':{rows:[{type:'pick' as const,icon:'sound',name:'Nature sound',value:sound?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setSound(v==='on')) as never}]}}:{}),
-   'settings/controls':{hint:'These keys belong to this place.',rows:([['W A S D','Walk'],['Shift','Run'],['Mouse','Drag to look, in the free view']] as const).map(([k,name])=>({type:'text' as const,icon:'keys',name,value:k}))}},
+   'settings/controls':{hint:'These keys belong to this place.',rows:([['W A S D','Walk'],['Shift','Run'],['Mouse','Drag to look']] as const).map(([k,name])=>({type:'text' as const,icon:'keys',name,value:k}))}},
   mini:c=>{const x=c.getContext('2d');if(!x)return;const n=c.width,P=(q:{x:number;z:number}):[number,number]=>[n/2+q.x*n/26,n/2+q.z*n/26];x.fillStyle='#2f5a49';x.fillRect(0,0,n,n);x.strokeStyle='rgba(236,208,143,.35)';x.lineWidth=2;for(const r of [.18,.34,.48]){x.beginPath();x.arc(n/2,n/2,n*r,0,7);x.stroke()}
    const dot=(q:{x:number;z:number},col:string,r:number)=>{const [a,b]=P(q);x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};portals.forEach(q=>dot(q,'#ecd08f',7));peers.forEach(q=>dot(q,'#8dd8cc',6));if(goalAt)dot(goalAt,'#ffd34a',9);dot(actual,'#fff',8)}});
  // A lesson or a board that opens in the courtyard opens on its page of the menu.
  useEffect(()=>{if(activeActivity)showRow('journey','missions','courtyard')},[activeActivity?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{if(drawer==='none')return;const to=drawer;setDrawer('none');if(to==='social'&&brought&&discovered){setDiscovered(null);showRow('map','study','future-page')}else if(to==='social')showRow('journey','people','courtyard-people');else showRow('journey','missions','courtyard')},[drawer]);
  return <section data-world-input={inputPaused?'paused':'ready'} className="immersive-world text-foreground">
- <div id="lemuria-world-scene" className="world-hud-canvas bg-muted"><WorldCanvasBoundary>{!stowed&&<Canvas shadows={sanctuary} frameloop={asleep?'never':'always'} dpr={economy||landscape&&detail==='saver'?1:[1,1.25]} gl={{powerPreference:'low-power'}} camera={{position:[ENTRY_OFFSET[0],1.35+ENTRY_OFFSET[1],ENTRY_OFFSET[2]],fov:52}} onCreated={({gl})=>setRenderer(gl)}><SteadyClock/>{landscape?<CourtyardNature detail={detail} calm={reducedMotion} player={motion}/>:<><hemisphereLight args={sanctuary?['#e8f5e9','#4b5141',1.75]:['#f0f4ff','#45594e',1.5]}/><directionalLight position={[-5,9,4]} color={sanctuary?'#ffe0ad':'#ffffff'} intensity={sanctuary?2.35:2.1}/>{xr!=='immersive-ar'&&<color attach="background" args={['#a7b9bc']}/>}</>}<group scale={xr==='immersive-ar'?.08:1} position={xr==='immersive-ar'?[0,-.4,-1.5]:xr==='immersive-vr'?[-actual.x,0,-actual.z-3]:[0,0,0]}>{!landscape&&<RegionLandscape color={color} sanctuary={sanctuary}/>}<Shadowed>{sanctuary&&<><SanctuaryCourtyard natural={landscape} reducedMotion={reducedMotion}/><SanctuaryAssetScene natural={landscape}/><RegenerationStations progress={progress} natural={landscape}/><GardenPlots natural={landscape} state={garden} onUse={applyPlotTool}/>{shared&&<CooperativeModels rows={coop.rows}/>}</>}{landscape?<CourtyardGates places={portals} calm={reducedMotion}/>:portals.map((p,i)=><group key={p.id} position={[p.x,0,p.z]}><mesh position={[0,.07,0]}><cylinderGeometry args={[.78,.92,.14,24]}/><meshStandardMaterial color={i%2?'#c5d5ca':'#d8c69b'} roughness={.7}/></mesh><mesh position={[0,.95,0]}><torusGeometry args={[.68,.065,12,36]}/><meshStandardMaterial color="#52b4a6" emissive="#3b9f91" emissiveIntensity={.5}/></mesh>{[-1,1].map(s=><mesh key={s} position={[s*.88,.75,0]}><cylinderGeometry args={[.13,.18,1.5,8]}/><meshStandardMaterial color="#b9ad90" roughness={.9}/></mesh>)}<mesh position={[0,1.52,0]}><boxGeometry args={[2.05,.12,.34]}/><meshStandardMaterial color="#cbb68b" roughness={.8}/></mesh></group>)}<Character motion={smooth?motion:undefined} controlledInput onRenderedPosition={p=>{renderedPosition.current=p;if(!smooth)Object.assign(motion.current,p)}} appearance={value} position={actual} animated sprint={sprint&&!shared&&!online} evolution={data?.verifiedXp??0} worldAction={worldAction}/></Shadowed>{landscape&&<Pace level={detail} onSlow={()=>setLighter(n=>n+1)}/>}{landscape&&smooth&&<Contact at={motion}/>}{landscape&&!shared&&!online&&<CourtyardLife player={motion} detail={detail} calm={reducedMotion}/>}{peers.map(p=><RemoteTraveler key={p.id} target={p}><RemoteFigure peer={p} selected={selected===p.id} line={xr?null:lastLineFrom(world.lines as readonly {from?:string;text:string;at:number}[],p.id)}/>{!xr&&<Html position={[0,2.13,0]} center distanceFactor={12}><button type="button" aria-label={'Select '+p.name} aria-pressed={selected===p.id} onPointerDown={e=>e.stopPropagation()} onClick={()=>{setSelected(p.id);showSocial('people')}} className={'min-h-11 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring '+(selected===p.id?'border-[#e6d4a1] bg-[#e6d4a1] text-[#173b32]':'border-[#8dd8cc] bg-[#133d35] text-white')}>{p.name} · {selected===p.id?'Selected':'Connect'}</button></Html>}</RemoteTraveler>)}</group>{!xr&&(smooth?<CourtyardWalker motion={motion} holds={holds} run={running} enabled={!activeActivity&&!asleep} follow={follow} calm={reducedMotion} position={position} onMove={p=>{mark('moved');setPosition(p)}} onQuarter={(quarter,yaw)=>{const heading=Math.round(-yaw*180/Math.PI/5)*5;setView(v=>v.quarter===quarter&&v.heading===heading?v:{quarter,heading})}}/>:<JourneyCamera position={actual} follow={follow} immersive/>)}</Canvas>}</WorldCanvasBoundary></div>
+ <div id="lemuria-world-scene" className="world-hud-canvas bg-muted"><WorldCanvasBoundary>{!stowed&&<Canvas shadows={sanctuary} frameloop={asleep?'never':'always'} dpr={economy||landscape&&detail==='saver'?1:[1,1.25]} gl={{powerPreference:'low-power'}} camera={{position:[ENTRY_OFFSET[0],1.35+ENTRY_OFFSET[1],ENTRY_OFFSET[2]],fov:52}} onCreated={({gl})=>setRenderer(gl)}><SteadyClock/>{landscape?<CourtyardNature detail={detail} calm={reducedMotion} player={motion}/>:<><hemisphereLight args={sanctuary?['#e8f5e9','#4b5141',1.75]:['#f0f4ff','#45594e',1.5]}/><directionalLight position={[-5,9,4]} color={sanctuary?'#ffe0ad':'#ffffff'} intensity={sanctuary?2.35:2.1}/>{xr!=='immersive-ar'&&<color attach="background" args={['#a7b9bc']}/>}</>}<group scale={xr==='immersive-ar'?.08:1} position={xr==='immersive-ar'?[0,-.4,-1.5]:xr==='immersive-vr'?[-actual.x,0,-actual.z-3]:[0,0,0]}>{!landscape&&<RegionLandscape color={color} sanctuary={sanctuary}/>}<Shadowed>{sanctuary&&<><SanctuaryCourtyard natural={landscape} reducedMotion={reducedMotion}/><SanctuaryAssetScene natural={landscape}/><RegenerationStations progress={progress} natural={landscape}/><GardenPlots natural={landscape} state={garden} onUse={applyPlotTool}/>{shared&&<CooperativeModels rows={coop.rows}/>}</>}{landscape?<CourtyardGates places={portals} calm={reducedMotion}/>:portals.map((p,i)=><group key={p.id} position={[p.x,0,p.z]}><mesh position={[0,.07,0]}><cylinderGeometry args={[.78,.92,.14,24]}/><meshStandardMaterial color={i%2?'#c5d5ca':'#d8c69b'} roughness={.7}/></mesh><mesh position={[0,.95,0]}><torusGeometry args={[.68,.065,12,36]}/><meshStandardMaterial color="#52b4a6" emissive="#3b9f91" emissiveIntensity={.5}/></mesh>{[-1,1].map(s=><mesh key={s} position={[s*.88,.75,0]}><cylinderGeometry args={[.13,.18,1.5,8]}/><meshStandardMaterial color="#b9ad90" roughness={.9}/></mesh>)}<mesh position={[0,1.52,0]}><boxGeometry args={[2.05,.12,.34]}/><meshStandardMaterial color="#cbb68b" roughness={.8}/></mesh></group>)}<Character motion={smooth?motion:undefined} controlledInput onRenderedPosition={p=>{renderedPosition.current=p;if(!smooth)Object.assign(motion.current,p)}} appearance={value} position={actual} animated sprint={sprint&&!shared&&!online} evolution={data?.verifiedXp??0} worldAction={worldAction}/></Shadowed>{landscape&&<Pace level={detail} onSlow={()=>setLighter(n=>n+1)}/>}{landscape&&smooth&&<Contact at={motion}/>}{landscape&&!shared&&!online&&<CourtyardLife player={motion} detail={detail} calm={reducedMotion}/>}{peers.map(p=><RemoteTraveler key={p.id} target={p}><RemoteFigure peer={p} selected={selected===p.id} line={xr?null:lastLineFrom(world.lines as readonly {from?:string;text:string;at:number}[],p.id)}/>{!xr&&<Html position={[0,2.13,0]} center distanceFactor={12}><button type="button" aria-label={'Select '+p.name} aria-pressed={selected===p.id} onPointerDown={e=>e.stopPropagation()} onClick={()=>{setSelected(p.id);showSocial('people')}} className={'min-h-11 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring '+(selected===p.id?'border-[#e6d4a1] bg-[#e6d4a1] text-[#173b32]':'border-[#8dd8cc] bg-[#133d35] text-white')}>{p.name} · {selected===p.id?'Selected':'Connect'}</button></Html>}</RemoteTraveler>)}</group>{!xr&&(smooth?<CourtyardWalker place={sanctuary?undefined:region} motion={motion} holds={holds} run={running} enabled={!activeActivity&&!asleep} follow={follow} calm={reducedMotion} position={position} onMove={p=>{mark('moved');setPosition(p)}} onQuarter={(quarter,yaw)=>{const heading=Math.round(-yaw*180/Math.PI/5)*5;setView(v=>v.quarter===quarter&&v.heading===heading?v:{quarter,heading})}}/>:<JourneyCamera position={actual} follow={follow} immersive/>)}</Canvas>}</WorldCanvasBoundary></div>
  {!xr&&<div className="world-hud-movement">
- <div role="group" aria-label="World movement">{steps.map(([,sx,sz,Icon],i)=>{const [label,x,z]=steps[(i+quarter)%4];const release=()=>{const h=holds.current.get('pad');longPress.current=!!h?.walking;holds.current.delete('pad')};return <button key={i} type="button" aria-label={'HUD: '+label} disabled={inputPaused||!!activeActivity} onPointerDown={()=>{longPress.current=false;if(smooth){running.current=false;setWorldAction('Idle');holds.current.set('pad',{x:sx,z:sz,since:performance.now()})}}} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={e=>e.preventDefault()} onClick={()=>{if(longPress.current){longPress.current=false;return}setSprint(false);movePlayer(x,z)}} className={'touch-none select-none grid h-11 w-11 place-items-center rounded-full border border-white/25 hover:bg-[#32695d] focus-visible:outline focus-visible:outline-2 disabled:opacity-40 '+(i===0?'col-start-2 row-start-1':i===1?'col-start-1 row-start-2':i===2?'col-start-2 row-start-2':'col-start-3 row-start-2')}><Icon className="h-5 w-5"/></button>})}</div>
+ <div role="group" aria-label="World movement">{steps.map(([,sx,sz,Icon],i)=>{const [label,x,z]=steps[(i+quarter)%4];const release=(e:ReactPointerEvent)=>{const h=holds.current.get('pad');if(!h)return;holds.current.delete('pad');longPress.current=true;if(e.type==='pointerup'&&!isWorldInputPaused())letGo(motion.current,h,e.timeStamp)};return <button key={i} type="button" aria-label={'HUD: '+label} disabled={inputPaused||!!activeActivity} onPointerDown={e=>{longPress.current=false;if(smooth){running.current=false;setWorldAction('Idle');holds.current.set('pad',{x:sx,z:sz,since:e.timeStamp,from:holdFrom(motion.current)})}}} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={e=>e.preventDefault()} onClick={()=>{if(longPress.current){longPress.current=false;return}setSprint(false);movePlayer(x,z)}} className={'touch-none select-none grid h-11 w-11 place-items-center rounded-full border border-white/25 hover:bg-[#32695d] focus-visible:outline focus-visible:outline-2 disabled:opacity-40 '+(i===0?'col-start-2 row-start-1':i===1?'col-start-1 row-start-2':i===2?'col-start-2 row-start-2':'col-start-3 row-start-2')}><Icon className="h-5 w-5"/></button>})}</div>
  </div>}
  {!xr&&feedback&&<p role="status" aria-live="polite" data-testid="world-feedback" className="world-hud-feedback pointer-events-none bg-[#102d28]/95 px-4 py-2 text-center text-sm text-white shadow-lg">{feedback}</p>}
  </section>

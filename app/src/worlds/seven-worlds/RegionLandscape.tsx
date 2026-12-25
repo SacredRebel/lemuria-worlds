@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {OrbitControls} from '@react-three/drei';
 import type {ComponentRef} from 'react';
 type Point={x:number;z:number};
-function hill(x:number,z:number){const edge=Math.max(0,Math.abs(x)-9,Math.abs(z)-8);return Math.min(4,edge*.32)*(0.62+0.38*Math.sin(x*.54+z*.21)*Math.cos(z*.48))}
+export function hill(x:number,z:number){const edge=Math.max(0,Math.abs(x)-9,Math.abs(z)-8);return Math.min(4,edge*.32)*(0.62+0.38*Math.sin(x*.54+z*.21)*Math.cos(z*.48))}
 export function RegionLandscape({color,sanctuary=false}:{color:string;sanctuary?:boolean}){
  const geometry=useMemo(()=>{const g=new THREE.PlaneGeometry(38,34,44,40);g.rotateX(-Math.PI/2);const p=g.attributes.position;const colors=new Float32Array(p.count*3),base=new THREE.Color(color),ridge=new THREE.Color('#476653'),meadow=new THREE.Color('#a5a267');for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=hill(x,z);p.setY(i,y-.025);const v=base.clone().multiplyScalar(.92+.09*Math.sin(x*.73+z*.36)+.12*y/4);if(sanctuary)v.lerp(y>.8?ridge:meadow,.22+.12*Math.sin(x*.46-z*.67));colors.set([v.r,v.g,v.b],i*3)}g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.computeVertexNormals();return g},[color,sanctuary]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);

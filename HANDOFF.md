@@ -2,6 +2,27 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/W2-green` (from bbed83e): three faults the checks found (W2 → Mark)
+
+- **Courtyard, a tap on a slow computer.** There a quick tap lasts longer than 0.12 s, so it counted as a held key and moved a third of a step. Fewer than four pictures drawn now also makes it a tap: one whole step.
+- **Courtyard, coming back from another page.** The picture was built again looking north while the arrows and the compass kept the old view, so "west" could walk east. The view now comes back as it was left.
+- **Masterworks, walking.** Your lines "Walking there", "Look closer" and "Stand up" were there but came late on a slow computer: the menu read them only after React's next turn. It now reads them at once. **E did nothing in the masterworks**, although the screen showed it: it now looks closer at the plant, or stands up when sitting. The check presses the real key.
+- **Living Earth on a phone, a tap that did nothing.** A walking tip stayed up over the opened menu, lay on the world's sign and took the tap. The line now goes when the menu opens, and tips wait until you walk again.
+- **Temple of Resonance has plants.** Its nodes are numbered (sage-9), so the old test missed them; the page always read them by material. The test now reads them the same way (f5ef2bd). A space without any plant would leave the planting part out.
+
+## 2026-12-24 — `worlds/W2-controls-rest` (from cd197db): one way to walk, the rest (W2 → Mark)
+
+- **Living Earth, stopping.** Measured on the body itself, every frame, at 60 fps: after a jog it slid .50 m, after a sprint .95 m; now .20 and .34. Your code, three numbers: `movement.ts` BRAKE 36 → 60, `KitPlay.tsx` drag from `stopDrag`, and the body halts when a menu opens or closes. A key held while a text field takes the focus no longer walks on (it went 3 m).
+- **Two old faults found on the way:** a slow frame could swallow a jump, and an animal noticed wiped out the answer to what the player had just done.
+- **Living Earth, animals.** E greets the dog, cow, goat and donkey (it turns to the player, looks, then grazes) and rides the horse: walk 1.6, trot 4.4, gallop 9.5 m/s, E gets off beside it. The horse is yours from the Black Mountain map (`horse-ridden.glb`, commit 03316c4, taken by `build-life-kit.mjs` with its hash and licence); the old one stays as the fallback and lends its grazing. New files: `kit/ride.ts` (rules, tested), `kit/horse.ts`, `avatar-pack/saddle.ts` (the seat, for any kit body). Animals now lie along a slope and keep out of the beds and the plot. Touched in yours: `Life.tsx`, `KitPlay.tsx`, `HumanModel.tsx`. In a shared room others see the rider move, but not the horse under them: the live messages have no field for it.
+- **"Your eyes" looked backwards.** The first-person view in Living Earth was turned by 180 degrees with up and down swapped, so W walked backwards. `KitPlay.tsx`, one line; `npm run check:ride` holds it.
+- **Courtyard.** The view no longer swings round behind a walking player; it comes round only when "Behind" is chosen, and "Look around freely" leaves it. A held key walks at once (it waited 0.2 s) and stops when let go; a tap is still one whole step, along the view. A freeze of the picture is no longer made up for in one leap, and the camera comes nearer past columns at 6 m/s at most. Houses keep their own start and stop numbers.
+- **The other walking worlds.** The Sanctuary village, the Seven Worlds, the regions of Future Earth (alone) and the Builder's walk go forward where the view looks, by key, arrow button, stick and gamepad, and stop within 0.1 m of a walk. The Seven Worlds, Future Earth and the Builder use the courtyard's walker (`CourtyardWalker`, with a `place` for what the camera meets; keys and arrow buttons in `game/walk-hands.ts`); each keeps its own distance. Online rooms keep their whole steps, because the server checks them.
+- **Village.** The body is drawn where the player stands (it trailed 0.3 m behind and slid on), the camera follows it every frame and comes nearer past walls without a jump, "From above" opens above the roofs and forward follows it.
+- **Builder's walk.** Opens behind the player; C or the button gives back the view from above. The Move buttons follow the view.
+- **Skysea is as you made it.** C already changes its view through the menu; V still does.
+- `npm run check:stop` measures the stopping in Living Earth, `npm run check:ride` the animals, `npm run check:walk` the other walking worlds. Key table for every world: `docs/W2-CONTROLS-TABLE.md`.
+
 ## 2026-12-24 — `worlds/L72-07-sanctuary-activities` (from `main` 5c1a3e4, no PR opened): sanctuary activities in the masterworks, and the media job repaired (L72-07 → Paul, L01, L09)
 
 - **New on `/worlds/masterworks?space=<slug>`, in the one existing canvas:** a guide that walks to the nearest place or plant not found yet, planting to look at, an optional breathing rhythm, sitting, a private note, volume and a quiet mode. Code: `sanctuary.ts` (rules), `useKept.ts` (saving), `SanctuaryPanel.tsx` (buttons), all in `app/src/worlds/masterworks/`. The models and the two held places are unchanged.

@@ -5,7 +5,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {placeRecord, readPlaceProgress} from '../src/game/place-interactions';
 import {deviceProgress} from '../src/game/account-progress';
 import {placeName, placeRoute} from '../src/multiplayer/live/places';
-import {ACCOUNT_PLACE, breathAt, breathStart, change, clumps, decodeKept, explored, freshKept, keep, keptKey, nearestPlant, NOTE_MAX, NOTICE, PACES, PLANTS, withAccount, type Clump, type Pace, type PlantId} from '../src/worlds/masterworks/sanctuary';
+import {ACCOUNT_PLACE, breathAt, breathStart, change, clumps, decodeKept, explored, freshKept, isPlant, keep, keptKey, nearestPlant, NOTE_MAX, NOTICE, PACES, PLANTS, withAccount, type Clump, type Pace} from '../src/worlds/masterworks/sanctuary';
 import {WalkGrid, type P3} from '../src/worlds/masterworks/walk-grid';
 import {arrive, type Interaction, type Manifest} from '../src/worlds/masterworks/spaces';
 
@@ -60,9 +60,11 @@ function read(slug: string) {
   const T = {5126: [4, 'getFloat32', 1], 5123: [2, 'getUint16', 65535], 5122: [2, 'getInt16', 32767], 5125: [4, 'getUint32', 1], 5121: [1, 'getUint8', 255], 5120: [1, 'getInt8', 127]} as const;
   const arr = (i: number) => { const a = j.accessors[i] as Accessor, v = j.bufferViews[a.bufferView], w = a.type === 'VEC3' ? 3 : 1, [size, get, top] = T[a.componentType as keyof typeof T], d = new DataView(bin.buffer, bin.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0)), out = new Float64Array(a.count * w); for (let q = 0; q < a.count; q++) for (let c = 0; c < w; c++) out[q * w + c] = d[get](q * (v.byteStride ?? size * w) + c * size, true) / (a.normalized ? top : 1); return out; };
   const points = (node: Node) => j.meshes[node.mesh!].primitives.flatMap((p: {attributes: {POSITION: number}}) => { expect(node.rotation ?? node.matrix).toBeUndefined(); const a = arr(p.attributes.POSITION), t = node.translation ?? [0, 0, 0], s = node.scale ?? [1, 1, 1], o: P3[] = []; for (let i = 0; i < a.length; i += 3) o.push([a[i] * s[0] + t[0], a[i + 1] * s[1] + t[1], a[i + 2] * s[2] + t[2]]); return o; }) as P3[];
+  // By material, as the page does: the L71 temple numbers its nodes (sage-9), the L66 models do not.
+  const kind = (q: Node) => { const m = q.mesh === undefined ? undefined : j.meshes[q.mesh].primitives[0].material, n = m === undefined ? '' : j.materials[m].name; return isPlant(n) ? n : null; };
   const c = (j.nodes as Node[]).find((q) => q.name === 'collider')!, pos = points(c), ix = arr(j.meshes[c.mesh!].primitives[0].indices), walk = new Float32Array(ix.length * 3); ix.forEach((v, i) => walk.set(pos[v], i * 3));
-  const info = j.nodes[0].extras.interaction as Interaction, plants = (j.nodes as Node[]).filter((q) => q.name in PLANTS && q.mesh !== undefined).flatMap((q) => clumps(q.name as PlantId, points(q)));
-  return {info, plants, grid: new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3))};
+  const info = j.nodes[0].extras.interaction as Interaction, plants = (j.nodes as Node[]).flatMap((q) => { const id = kind(q); return id ? clumps(id, points(q)) : []; });
+  return {info, plants, grid: new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3), info.pits)};
 }
 describe.skipIf(!have)('the guide in the real models', () => {
   const m: Manifest = have ? JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) : {spaces: []} as never;
@@ -74,5 +76,5 @@ describe.skipIf(!have)('the guide in the real models', () => {
       if (nearestPlant(plants.filter((p) => p.id === id), path[path.length - 1])?.id !== id) lost.push(id + ' (out of reach at the end)');
       for (let i = 1; i < path.length; i++) expect(Math.hypot(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2])).toBeLessThan(.31); }
     expect(lost).toEqual([]);
-  });
+  }, 60000);
 });

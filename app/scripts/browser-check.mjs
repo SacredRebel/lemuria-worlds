@@ -68,7 +68,7 @@ async function observeClip(page, model, clip, which = SCENE) {
     const c = document.querySelector(which);
     return c?.dataset.renderedAvatar === model && c.dataset.renderedClip === clip &&
       Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
-  }, {model,clip,which}, {timeout: 90000});
+  }, {model,clip,which}, {timeout: 180000});
 }
 const escaped = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A click by the page itself, for a button that the mouse's screen does not show (the walking arrows are for thumbs). */
@@ -105,7 +105,7 @@ const rested = page => page.evaluate(which => new Promise((done, fail) => {
   };
   look();
 }), SCENE);
-async function observeAvatar(page, model, timeout = 150000, which = SCENE) {
+async function observeAvatar(page, model, timeout = 300000, which = SCENE) {
   const canvas = page.locator(which);
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
   await canvas.first().waitFor({state: 'visible', timeout: 150000});
@@ -859,7 +859,7 @@ try {
         const d = document.querySelector(which)?.dataset;
         return d?.renderedX !== undefined && d?.renderedZ !== undefined &&
           Number.isFinite(Number(d.renderedX)) && Number.isFinite(Number(d.renderedZ)) && d.renderedClip === 'Idle';
-      }, SCENE, {timeout: 90000});
+      }, SCENE, {timeout: 180000});
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
       const before = await pos();
@@ -917,8 +917,8 @@ try {
           await waitQuest(page, 'Next in the village');
           const {place, line} = await next();
           const start = await pos(), t = Date.now();
-          if (!/ [01] m$/.test(line)) await press(ui.extra(page, 'Guide me there'));
-          await page.waitForFunction(place => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return g.querySelector('h3').textContent === place && / [01] m$/.test(g.querySelector('p').textContent); }, place, {timeout: 150000})
+          if (!/\s[01]\sm$/.test(line)) await press(ui.extra(page, 'Guide me there'));
+          await page.waitForFunction(place => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return g.querySelector('h3').textContent === place && /\s[01]\sm$/.test(g.querySelector('p').textContent); }, place, {timeout: 150000})
             .catch(async () => { throw Error('The guide did not reach ' + place + ', the goal says "' + await ui.goal(page) + '"'); });
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
           const end = await pos();

@@ -10,7 +10,7 @@ import type {KitDrive} from './motion-kit';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type {HigherSelf,Position} from './higher-self';
 /** Where a smoothly walked body is this frame. When given, the body is placed here and its stride follows `speed`. */
-export type BodyMotion={readonly current:{x:number;y:number;z:number;yaw:number;speed:number}};
+export type BodyMotion={readonly current:{x:number;y:number;z:number;yaw:number;speed:number;/** Leaning with what it rides, about its own x and z. */lean?:{x:number;z:number}}};
 export function ProceduralCharacter({appearance,position={x:0,z:0},animated=false,sprint=false,explorer=false,evolution=0,controlledInput=false,onRenderedPosition,motion,act}:{appearance:HigherSelf;position?:Position;animated?:boolean;sprint?:boolean;explorer?:boolean;evolution?:number;controlledInput?:boolean;onRenderedPosition?:(p:Position)=>void;motion?:BodyMotion;kit?:KitDrive;act?:{readonly current:string}}){
  const style=normalizeStyle(appearance.style);const face=style.faceShape==='oval'?[.115,.185,.137]:style.faceShape==='round'?[.138,.16,.137]:style.faceShape==='angular'?[.137,.17,.132]:[.125,.174,.137];const body=style.build==='slender'?.86:style.build==='broad'?1.12:1;
  const initial=useRef<[number,number,number]>([position.x,0,position.z]);
