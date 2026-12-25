@@ -1,4 +1,4 @@
-# A phone's first visit: today's live version beside Mark's look with the calmer High. Prints only; nothing is deployed.
+# A phone's first visit: today's live version beside Mark's look with fuller grass on Low. Prints only; nothing is deployed.
 name: l73-phone
 on: {push: {branches: ['duet/L73-phone']}}
 permissions: {contents: read, actions: read}
@@ -6,38 +6,48 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    strategy: {matrix: {include: [{v: before, sha: 06482d19b5768c2dee9a627d06b7d206175ab44a}, {v: calm, sha: ef60b607b64aef9bf69db1f0ed508845e8940082}]}}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false, ref: '${{ matrix.sha }}'}
+        with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
-      - run: npm ci --prefix app && cd app && npm run assets && sh scripts/built-files.sh && npm run build
-      - run: mkdir -p out/${{ matrix.v }}/assets && mv app/dist out/${{ matrix.v }}/dist && mv assets/export out/${{ matrix.v }}/assets/export && tar cf ${{ matrix.v }}.tar -C out ${{ matrix.v }}
+      - run: npm ci --prefix app && cd app && npm run assets && sh scripts/built-files.sh
+      - run: |
+          sed -i 's/   frame:async(dt/   scene:()=>get().scene,camera:()=>get().camera,\n   frame:async(dt/' app/src/worlds/living-earth/film-hook.ts
+          mkdir -p out/fuller/assets out/dense/assets
+          (cd app && npm run build && mv dist ../out/fuller/dist)
+          sed -i 's/far:28,flowers:10,thin:1.8,fine:false,from:4,farThin:1}/far:32,flowers:10,thin:1.45,fine:false,from:4,farThin:.8}/' app/src/worlds/living-earth/Land.tsx; git diff --stat
+          (cd app && npm run build && mv dist ../out/dense/dist)
+          cp -r assets/export out/dense/assets/export; mv assets/export out/fuller/assets/export
+          for v in fuller dense; do tar cf $v.tar -C out $v; done
       - uses: actions/upload-artifact@v4
-        with: {name: '${{ matrix.v }}', path: '${{ matrix.v }}.tar', retention-days: 3, compression-level: 1}
+        with: {name: fuller, path: fuller.tar, retention-days: 3, compression-level: 1}
+      - uses: actions/upload-artifact@v4
+        with: {name: dense, path: dense.tar, retention-days: 3, compression-level: 1}
   phone:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    strategy: {fail-fast: false, matrix: {s: [load home, load land, look home, look land, pace a, pace b, pace c]}}
+    strategy: {fail-fast: false, matrix: {s: [load land, look land, pace architecture, pace character, pace meadow, pace vista]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - uses: actions/download-artifact@v4
-      - run: for v in before calm; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
-      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before calm; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+        with: {pattern: '{fuller,dense}'}
+      - uses: actions/download-artifact@v4
+        with: {run-id: 51813898786, github-token: '${{ github.token }}', name: before, path: before}
+      - run: for v in before fuller dense; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
+      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before fuller dense; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - run: |
           set -- ${{ matrix.s }}
           case $1 in
-          load) for r in 1 2 3 4 5; do for v in before calm; do node app/scripts/phone-lab.mjs set/$v $v load $2 || echo "RUN FAILED $v"; done; done;;
-          look) for v in before calm; do node app/scripts/phone-lab.mjs set/$v $v look $2 || echo "RUN FAILED $v"; done;;
-          pace) case $2 in a) S=architecture,meadow;; b) S=character,terrain;; c) S=vista,water;; esac
-            for r in 1 2 3 4; do for v in before calm; do echo "== light $v $r"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v --detail light --size 390x844 --shots $S 2>&1 | cut -c1-700) || echo "RUN FAILED"; done; done
-            python3 -m pip install -q --break-system-packages pillow; for v in before calm; do for f in $(find pic-$v -name '*.png'); do python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');b=io.BytesIO();i.save(b,'JPEG',quality=82);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done;;
+          load) for r in 1 2 3 4 5 6 7; do for v in before fuller dense; do node app/scripts/phone-lab.mjs set/$v $v load $2 || echo "RUN FAILED $v"; done; done;;
+          look) for v in fuller dense; do node app/scripts/phone-lab.mjs set/$v $v look $2 || echo "RUN FAILED $v"; done;;
+          pace) for r in 1 2 3 4 5; do for v in before fuller dense; do echo "== light $v $r"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v --detail light --size 390x844 --shots $2 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done
+            python3 -m pip install -q --break-system-packages pillow; for v in before fuller dense; do for f in $(find pic-$v -name '*.png'); do python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');b=io.BytesIO();i.save(b,'JPEG',quality=82);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done;;
           esac

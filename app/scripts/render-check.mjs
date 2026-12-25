@@ -84,7 +84,9 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const gl=[...document.querySelectorAll('canvas')].map(c=>c.getContext('webgl2')).find(g=>g&&g.canvas.width>=300),px=new Uint8Array(4),each=[];window.__draws={};
    for(let i=0;i<12;i++){const a=performance.now();await f.step(1/60);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);each.push(performance.now()-a)}
    const passes=Object.fromEntries(Object.entries(window.__draws).map(([k,v])=>[k,[+(v[0]/12).toFixed(1),Math.round(v[1]/12)]]));
-   times.sort((a,b)=>a-b);return{url,ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
+   let tally=null;if(f.scene){const c=f.camera(),m=c.projectionMatrix.clone().multiply(c.matrixWorldInverse),by={};const seen=(o)=>{if(!o.visible)return;if(o.isMesh&&o.geometry?.attributes?.position){const g=o.geometry;let ok=true;if(o.frustumCulled&&!o.isInstancedMesh){if(!g.boundingSphere)g.computeBoundingSphere();const p=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(),e=m.elements;for(const[i,k]of[[0,1],[0,-1],[1,1],[1,-1],[2,1]]){const A=[0,1,2,3].map(j=>e[j*4+3]+k*e[j*4+i]),l=Math.hypot(A[0],A[1],A[2]);if((A[0]*p.x+A[1]*p.y+A[2]*p.z+A[3])/l<-r)ok=false}}
+     if(ok){const n=((g.index?.count??g.attributes.position.count)/3)*(o.isInstancedMesh?o.count:1);let q=o,name='';while(q&&!name){name=q.name;q=q.parent}const key=(o.isSkinnedMesh?'skin ':o.isInstancedMesh?'many ':'')+(name||o.material?.name||o.material?.customProgramCacheKey?.().slice(0,40)||'?');by[key]=(by[key]??0)+n}}for(const k of o.children)seen(k)};seen(f.scene());tally=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,14).map(([k,n])=>k.slice(0,40)+' '+Math.round(n)).join(' | ')}
+   times.sort((a,b)=>a-b);return{url,tally,ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
   }).catch(e=>({error:e.message})))}
   if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H),info:f.info?.()};
@@ -95,7 +97,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
   if(got.error){console.log(detail,name,'FAILED',got.error);rows.push({detail,name,error:got.error});continue}
   const file=join(out,`${name}-${detail}.png`);
   if(got.url)writeFileSync(file,Buffer.from(got.url.split(',')[1],'base64'));
-  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
+  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));if(got.tally)console.log('TALLY '+got.tally);
  }
  rows.push({detail,loadMs:load,errors:[...new Set(bad)]});if(bad.length)console.log(detail,'errors',[...new Set(bad)].slice(0,5));await ctx.close();
 }));
