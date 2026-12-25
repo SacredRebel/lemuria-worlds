@@ -8,7 +8,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Courtyard, coming back from another page.** The picture was built again looking north while the arrows and the compass kept the old view, so "west" could walk east. The view now comes back as it was left.
 - **Masterworks, walking.** Your lines "Walking there", "Look closer" and "Stand up" were there but came late on a slow computer: the menu read them only after React's next turn. It now reads them at once. **E did nothing in the masterworks**, although the screen showed it: it now looks closer at the plant, or stands up when sitting. The check presses the real key.
 - **Living Earth on a phone, a tap that did nothing.** A walking tip stayed up over the opened menu, lay on the world's sign and took the tap. The line now goes when the menu opens, and tips wait until you walk again.
-- **Temple of Resonance has no planting in its model.** Its page leaves the planting part and the plant count out; the test names it as the one place without plants, every other place must still have some. No text and no model was changed.
+- **Temple of Resonance has plants.** Its nodes are numbered (sage-9), so the old test missed them; the page always read them by material. The test now reads them the same way (f5ef2bd). A space without any plant would leave the planting part out.
 
 ## 2026-12-24 — `worlds/W3-game-interface` (from `duet/G-land` with W2): the interface as one game (W3 → Mark, architect)
 
