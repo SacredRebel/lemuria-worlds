@@ -24,6 +24,7 @@ import type {ComfortSettings} from '../../shared/spatial/xr-comfort';
 import {XRComfortControls,useComfortSettings} from '../../shared/spatial/XRComfortControls';
 import {useWorldInput} from '../../plugs/world-input';
 import {WorldRest} from '../../game/world-rest';
+import {getOff,getOn} from './kit/ride';
 import {Stick} from '../sanctuary/ExploreRig';
 import {WorldCanvasBoundary} from '../seven-worlds/WorldCanvasBoundary';
 import {EarthMap,type Pin} from './EarthMap';
@@ -38,6 +39,7 @@ import {Community} from './Community';
 import {browserTransport,farmOn,PARTS,Session,type Peer,type SharedBed,type SharedPatch} from './coop';
 import {DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
 import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
+import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {filmingAllowed} from './film-hook';
@@ -133,7 +135,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const world=ground.world,{value:self}=useHigherSelf(),channels=useMemo(()=>new Channels(world.channels),[world]);
  const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false,damaged:false}}});
  const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
- const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<{text:string;id:number;at:number}|null>(null);
+ const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<Toast|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
  const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[,setCrouch]=useState(false),[,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)'));
  const [parts,setParts]=useState<string[]>([]),[past,setPast]=useState(noPast),account=useAccountSave(),[brought,setBrought]=useState(false),onAccount=signedIn&&account.state!=='off'&&account.state!=='unavailable';
@@ -186,7 +188,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const change=useCallback((f:(e:Earth)=>Earth)=>{latest.current=f(latest.current);dirty.current=true;setEarth(latest.current)},[]);
  // What comes after a finished mission: shown until the player picks the next thing to do.
  const [next,setNext]=useState<{done:string;learned:string;title:string|null;step:string|null;note?:string;story?:boolean}|null>(null);
- const say=useCallback((text:string)=>{const now=performance.now();setToast(t=>({text:t&&now-t.at<120&&t.text!==text?t.text+' '+text:text,id:(t?.id??0)+1,at:now}))},[]);
+ const say=useCallback((text:string,aside=false)=>{const now=performance.now();setToast(t=>nextToast(t,text,now,aside))},[]);
  // Travelling to a friend is not moving house: while a shared world is open, the player's own saved place waits.
  const stood=useRef<Earth['where']|null>(null),sharing=useRef(false);sharing.current=Boolean(live?.inside);
  const save=useCallback(()=>{
@@ -243,7 +245,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const story=playing&&!sheet&&report.arrived&&!filming&&!report.house?tale.target(where):null,firm=found&&!['read','photo'].includes(found.kind)&&!(found.kind==='work'&&/^(Finished|Planted)/.test(found.detail))?found:null;
  // A job at this spot comes first. Meeting up waits until nothing else is in reach and someone is really here.
  const offer:Target|null=job?{kind:'live',activity:job.activity.id,step:job.step.step,label:job.step.label,detail:job.activity.title+(job.step.together?' · both of you need to be here':' · simulation')}:null,company=job?.step.together?live!.snap.peers.some(q=>q.place===EARTH&&Math.hypot(q.x-where.x,q.z-where.z)<30):true;
- const target:Target|null=offer&&company&&(!job!.step.together||!found||found.kind==='read')?offer:tides.target??(story&&(!firm||story.id.startsWith('who:'))?story:found);
+ // An animal in reach, and the horse under the player. An animal in front of you is nearer than the wide ground of a work site.
+ const mounted=Boolean(sim.current.ride),riding:Target|null=playing&&!sheet&&view!=='flyover'?{kind:'animal',act:'off',label:'Get off',detail:''}:null,by=playing&&!sheet&&report.arrived&&!filming?sim.current.animal:null,beast:Target|null=by?{kind:'animal',act:by.ride?'ride':'greet',label:by.ride?'Ride':'Greet',detail:by.name}:null;
+ const target:Target|null=mounted&&view!=='free'?riding:offer&&company&&(!job!.step.together||!found||found.kind==='read')?offer:tides.target??(story&&(!firm||story.id.startsWith('who:'))?story:firm&&firm.kind!=='work'?firm:beast??found);
  const targetNow=useRef<Target|null>(null);targetNow.current=target;
  const learn=useCallback((id:string)=>{if(!latest.current.learned.includes(id))change(e=>({...e,learned:[...e.learned,id]}))},[change]);
  const shot=useRef<(()=>Promise<void>)|null>(null);
@@ -253,7 +257,12 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const undo=useCallback((way:'back'|'ahead')=>{const r=stepPlot(pastNow.current,latest.current.plot,way);if(!r){say(way==='back'?'Nothing to undo.':'Nothing to redo.');return}setPast(pastNow.current=r.past);change(e=>({...e,plot:r.plot}));say(way==='back'?'Undone.':'Redone.');save()},[change,save,say]);
  const enterTide=tides.enter;
  const use=useCallback(()=>{
-  const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');if(t.kind==='tide'){const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
+  const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');
+  if(t.kind==='animal'){const s=sim.current,b=s.walker.body,a=s.animal;
+   if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam);if(h)s.ride=h;else say('No room to get off here.');return}
+   if(!a)return;if(t.act==='ride'){s.ride=getOn(a,b);s.crouch=false;setCrouch(false);say(touch?'Push the stick to ride, all the way to gallop.':keyName(keys.forward)+' to ride, '+keyName(keys.sprint)+' to gallop, '+keyName(keys.use)+' to get off.');return}
+   s.greet=a.id;s.kitAct={act:'wave',actId:(s.kitAct?.actId??0)+1};say('The '+a.name+' looks up at you.');return}
+  if(t.kind==='tide'){const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
   if(live&&liveWorld){
    if(t.kind==='live'){void live.run('step',()=>live.client.step(t.activity,t.step)).then(()=>{const a=ACTIVITIES.find(q=>q.id===t.activity),s=live.snap.shared,k=a?.steps.find(q=>q.step===t.step);if(a&&s&&k&&liveStepDone(s,a,k)){const p=liveProgress(s,a);if(!p.complete)say('Done: '+k.label+'. '+p.done+' of '+p.of+'.')}});return}
    if(t.kind==='shared'){void live.run('tend',()=>live.client.tend(t.bed,seed)).then(()=>{if(live.snap.peers.length)taleNow.current.send({kind:'with',what:'bed'});const b=live.snap.shared?.beds.find(q=>q.bed===t.bed);if(b&&isSpecies(b.crop))say(species(b.crop).name+(b.care?', tended '+b.care+(b.care===1?' time.':' times.'):' planted for everyone.'))});return}
@@ -275,7 +284,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   else if(t.kind==='shared'){session.current?.tend(t.bed,seed);if(session.current?.peers.size)taleNow.current.send({kind:'with',what:'bed'})}
   else if(t.kind==='photo'){const b=sim.current.walker.body;change(e=>({...e,photos:e.photos+1}));say('View framed. Use Save picture to keep it on your device.');did({kind:'photo',spot:'at '+Math.round(b.x/40)+','+Math.round(b.z/40)})}
   save();
- },[change,did,enterTide,learn,live,liveWorld,newDay,picks,save,say,seed,setPlot]);
+ },[change,did,enterTide,keys,learn,live,liveWorld,newDay,picks,save,say,seed,setPlot,touch]);
 
  const goView=useCallback((v:View)=>{setView(v);if(v==='third'||v==='first'||v==='cinematic')change(e=>({...e,view:v}));say(VIEW_NAMES[v]+(v==='flyover'?'. Press Change view to land.':v==='free'?'. Move to fly the camera; Change view to finish.':''))},[change,say]);
  const note=useCallback(()=>{const r=latest.current,b=sim.current.walker.body,g=ground.slope(b.x,b.z),steep=Math.hypot(g.x,g.z),found=sim.current.walker.inside?[]:noteTopics(steep,channels.near(b.x,b.z));
@@ -313,8 +322,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)act(a)}else if(!HELD.includes(a))act(a);setTouch(false)};
   // Escape frees the mouse and closes sheets; while playing it never leaves the game. The bar's own keys do that.
   const stay=(e:KeyboardEvent)=>{if(e.key==='Escape'&&playing&&!dialogs().length)e.preventDefault()};window.addEventListener('keydown',stay,true);
-  const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(a)s.held.delete(a)},clear=()=>s.held.clear();
-  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);return()=>{window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
+  const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(a)s.held.delete(a)},clear=()=>{s.held.clear();s.stick={x:0,z:0}},typing=(e:Event)=>{if(busy(e.target))clear()};
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);window.addEventListener('focusin',typing);return()=>{window.removeEventListener('focusin',typing);window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
  },[act,playing,resting]);
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
@@ -322,7 +331,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const pointer=useRef<{id:number;x:number;y:number}|null>(null);
  const look=(dx:number,dy:number,k:number)=>{sim.current.look.x+=dx*k;sim.current.look.y+=dy*k};
  const viewPointer={
-  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){if(targetNow.current)act('use');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
+  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){if(targetNow.current&&!sim.current.ride)act('use');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
   onPointerMove:(e:ReactPointerEvent<HTMLDivElement>)=>{if(document.pointerLockElement===e.currentTarget){look(e.movementX,e.movementY,.0024);return}const p=pointer.current;if(!p||p.id!==e.pointerId)return;look(e.clientX-p.x,e.clientY-p.y,e.pointerType==='touch'?.0062:.0044);p.x=e.clientX;p.y=e.clientY},
   onLostPointerCapture:(e:ReactPointerEvent<HTMLDivElement>)=>{if(pointer.current?.id===e.pointerId)pointer.current=null},
   onWheel:(e:{deltaY:number})=>{if(playing&&!sheet)sim.current.zoom=Math.max(2.4,Math.min(9,sim.current.zoom*Math.exp(e.deltaY*.001)))},
@@ -388,7 +397,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const onHouse=useCallback((h:House)=>setHouses(l=>[...l.filter(q=>q.at.id!==h.at.id),h]),[]),onTiles=useCallback((p:ReadonlyMap<string,Plant[]>)=>{plants.current=p},[]),onMissing=useCallback(()=>setMissing(true),[]);
  const onGone=useCallback((id:string)=>setHouses(l=>l.filter(q=>q.at.id!==id)),[]);
  const onFish=useCallback((id:FishId)=>{const f=FISH.find(q=>q.id===id);if(f&&inPlay.current)say(f.name+' ('+f.latin+'). '+f.note)},[say]);
- const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your field journal.')}did({kind:'seen',species:id})},[change,did,say]);
+ const onSeen=useCallback((id:AnimalId)=>{if(!inPlay.current)return;if(!latest.current.seen.includes(id)){change(e=>({...e,seen:[...e.seen,id]}));say('Noticed: '+(WILDLIFE.find(w=>w.id===id)?.name??id)+'. It is in your field journal.',true)}did({kind:'seen',species:id})},[change,did,say]);
  const onShot=useCallback(()=>{change(e=>({...e,shots:e.shots+1}));did({kind:'film'})},[change,did]);
  const words:XRWords={title:lead?.title??(mission?mission.title:'Living Earth'),step:leadStep?.text??step?.text??'The land is yours to wander.',offer:target?.label??'',said:toast?.text??''};
  const ghost=target?.kind==='place'?{item:target.item,ok:target.ok}:null,bed=target?.kind==='bed'?target.bed:null;
@@ -432,11 +441,11 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    {!cinema&&!bare&&<TideCard tides={tides}/>}
    <div className="earth-bottom">
     {report.house&&<p className="earth-place" data-testid="earth-room">{report.room??houseName(report.house)}{report.house.ix.levels[report.level]&&report.level>0?' · upstairs':''}</p>}
-    {near==='garden'&&!report.house&&!bare&&<p className="earth-place">Garden day {earth.garden.day} · water {earth.garden.stores.water} · compost {earth.garden.stores.compost} · mulch {earth.garden.stores.mulch} · harvest {earth.garden.stores.harvest}{bed!==null?' · '+soilLine(earth.garden.beds[bed]):''}</p>}
-    {near==='sanctuary'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Pieces"><label>Piece <select value={piecePick} onChange={e=>{setPiece(e.target.value as PieceId);e.target.blur()}}>{PIECES.filter(p=>Boolean(liveWorld)||openedPiece(earth.progress,p.id)).map(p=><option key={p.id} value={p.id}>{p.label} ({plot.items.filter(i=>i.piece===p.id).length} of {p.max})</option>)}</select></label><button type="button" onClick={()=>act('turn')}>Turn{touch?'':' ('+keyName(keys.turn)+')'}</button>{!liveWorld&&<><button type="button" aria-label="Undo" title="Undo" disabled={!past.back.length} onClick={()=>undo('back')}><Undo2 size={18}/></button><button type="button" aria-label="Redo" title="Redo" disabled={!past.ahead.length} onClick={()=>undo('ahead')}><Redo2 size={18}/></button></>}</div>}
+    {near==='garden'&&!mounted&&!report.house&&!bare&&<p className="earth-place">Garden day {earth.garden.day} · water {earth.garden.stores.water} · compost {earth.garden.stores.compost} · mulch {earth.garden.stores.mulch} · harvest {earth.garden.stores.harvest}{bed!==null?' · '+soilLine(earth.garden.beds[bed]):''}</p>}
+    {near==='sanctuary'&&!mounted&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Pieces"><label>Piece <select value={piecePick} onChange={e=>{setPiece(e.target.value as PieceId);e.target.blur()}}>{PIECES.filter(p=>Boolean(liveWorld)||openedPiece(earth.progress,p.id)).map(p=><option key={p.id} value={p.id}>{p.label} ({plot.items.filter(i=>i.piece===p.id).length} of {p.max})</option>)}</select></label><button type="button" onClick={()=>act('turn')}>Turn{touch?'':' ('+keyName(keys.turn)+')'}</button>{!liveWorld&&<><button type="button" aria-label="Undo" title="Undo" disabled={!past.back.length} onClick={()=>undo('back')}><Undo2 size={18}/></button><button type="button" aria-label="Redo" title="Redo" disabled={!past.ahead.length} onClick={()=>undo('ahead')}><Redo2 size={18}/></button></>}</div>}
     {farmPlot&&!bare&&<p className="earth-place">{PLOT_NAMES[farmPlot]}{shared===null?' · tank '+earth.farm.tank+' · baskets '+earth.farm.baskets:' · shared'} · simulation</p>}
     {farmPlot&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Plot tools" data-testid="earth-plot-tools"><button type="button" aria-pressed={farmAct===null} onClick={()=>setFarmAct(null)}>Best</button>{(Object.keys(ACT_NAMES) as PlotAct[]).filter(a=>a!=='harvest'||farmPlot!=='restore').map(a=><button key={a} type="button" aria-pressed={farmAct===a} onClick={()=>setFarmAct(a)}>{ACT_NAMES[a]}</button>)}<label>Plant <select value={picks[farmPlot]} onChange={e=>{const v=e.target.value;setPicks(p=>({...p,[farmPlot]:v}));e.target.blur()}}>{cropsOf(farmPlot).map(q=><option key={q.id} value={q.id}>{q.name}</option>)}</select></label></div>}
-    {near==='garden'&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Garden tools"><button type="button" aria-pressed={tool===null} onClick={()=>setTool(null)}>Best</button>{TOOLS.map(t=><button key={t.id} type="button" aria-pressed={tool===t.id} onClick={()=>setTool(t.id)}>{t.label}</button>)}<label>Seed <select value={seed} onChange={e=>{setSeed(e.target.value as SpeciesId);e.target.blur()}}>{SPECIES.map(s=><option key={s.id} value={s.id}>{s.name} ({earth.garden.stores.seeds[s.id]})</option>)}</select></label></div>}
+    {near==='garden'&&!mounted&&!report.house&&!bare&&!cinema&&<div className="earth-tools" role="group" aria-label="Garden tools"><button type="button" aria-pressed={tool===null} onClick={()=>setTool(null)}>Best</button>{TOOLS.map(t=><button key={t.id} type="button" aria-pressed={tool===t.id} onClick={()=>setTool(t.id)}>{t.label}</button>)}<label>Seed <select value={seed} onChange={e=>{setSeed(e.target.value as SpeciesId);e.target.blur()}}>{SPECIES.map(s=><option key={s.id} value={s.id}>{s.name} ({earth.garden.stores.seeds[s.id]})</option>)}</select></label></div>}
    </div>
    {touch&&view!=='flyover'&&<div className="earth-touch"><Stick label="Move" change={v=>{sim.current.stick=v}}/></div>}
    {touch&&lesson?.id==='look'&&!cinema&&!sheet&&<div className="earth-lookhint" aria-hidden="true" data-testid="earth-lookhint"><Hand size={22}/><span>Drag here to look around</span></div>}
