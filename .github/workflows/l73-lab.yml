@@ -1,7 +1,7 @@
 # Measures Mark's console look beside the land of today, on the same machine, picture for picture. Prints only; nothing is deployed.
-name: l73-lab
-on: {push: {branches: ['duet/L73-lab']}}
-concurrency: {group: l73-lab, cancel-in-progress: true}
+name: l73-lab2
+on: {push: {branches: ['duet/L73-lab2']}}
+concurrency: {group: l73-lab2, cancel-in-progress: true}
 permissions: {contents: read}
 jobs:
   build:
@@ -22,24 +22,20 @@ jobs:
       - run: mkdir -p out/${{ matrix.name }}/assets && mv app/dist out/${{ matrix.name }}/dist && mv assets/export out/${{ matrix.name }}/assets/export && tar cf ${{ matrix.name }}.tar -C out ${{ matrix.name }}
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.name }}", path: "${{ matrix.name }}.tar", retention-days: 2, compression-level: 1}
-  measure:
+  parts:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix: {detail: [light, rich, ultra]}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - uses: actions/download-artifact@v4
-      - run: for v in before after; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done; ls set/*
+      - run: for v in before after; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
       - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before after; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - run: |
-          for round in 1 2; do for v in before after; do echo "== ${{ matrix.detail }} $v $round"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v --detail ${{ matrix.detail }} --shots terrain,vista,water,architecture,meadow,character 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done
-      - run: for v in before after; do for f in $(find pic-$v -name '*.jpg' -o -name '*.png' -o -name '*.webp' | head -8); do python3 -m pip install -q --break-system-packages pillow; python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((900,900));b=io.BytesIO();i.save(b,'JPEG',quality=70);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done
+          for off in none grass life houses plants,brush,woods grass,life none; do for v in before after; do echo "== light $v-$off 1"; (cd set/$v/app && node scripts/render-check.mjs --out /tmp/p --detail light --off $off --shots terrain,architecture,character 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done
   checks:
     needs: build
     if: ${{ !cancelled() }}
