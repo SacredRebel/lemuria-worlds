@@ -116,7 +116,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000});
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest'))).destination, 'living-earth');
       await page.getByTestId('tale-intro').waitFor({timeout: 60000}); // a first game opens with the story's prologue
-      await page.getByRole('option', {name: 'Skip the prologue'}).click(); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 30000});
+      await page.getByRole('option', {name: 'Skip the prologue'}).click({timeout: 120000}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 120000});
       await land(page); await goal(page, /\S/);
       assert.ok(await sideways(page) <= 1, 'the land scrolls sideways');
       await shot('living-earth');

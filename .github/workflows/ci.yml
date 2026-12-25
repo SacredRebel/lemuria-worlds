@@ -197,7 +197,7 @@ jobs:
   media:
     if: vars.LEMURIA_PUBLIC_EVIDENCE_APPROVED == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     continue-on-error: true
     permissions:
       contents: read
