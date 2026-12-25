@@ -11,7 +11,7 @@ import {replanted,type Lawn} from './replant';
 import {growth,inView,isFlower,MEADOW,meadowShape,SQUARE,type Growth,type MeadowKind} from './meadow';
 /** `reach`: metres of single blades. `far`: metres of the coarser meadow behind them, which begins at `from` (else where single blades end).
  *  `thin`: how much wider plants stand; `farThin`: the same for the coarser meadow. */
-export type MeadowDetail={reach:number;far:number;flowers:number;thin:number;fine:boolean;from?:number;farThin?:number};
+export type MeadowDetail={reach:number;far:number;flowers:number;thin:number;fine:boolean;from?:number;farThin?:number;/** Without the ankle-high grass: at a phone's size it is not seen. */low?:boolean};
 const thinOf=(d:MeadowDetail,k:MeadowKind)=>k==='far'?d.farThin??d.thin:d.thin;
 /** Metres past which a square of grass is drawn with plain blades. */
 const PLAIN=8;
@@ -53,7 +53,7 @@ function material(air:Air,petals:boolean,season:string,lit:number,rim:Vector4,bu
 /** Where grass is worth growing: around the player, or before the lens when that is elsewhere (a film shot, the flyover). */
 const middle=(where:()=>{x:number;z:number},c:Camera,d:Vector3)=>{const p=where();if(Math.hypot(p.x-c.position.x,p.z-c.position.z)<9)return{x:c.position.x,z:c.position.z};const l=Math.hypot(d.x,d.z)||1;return{x:c.position.x+d.x/l*4,z:c.position.z+d.z/l*4}};
 export function Meadow({ground,channels,where,detail,air,season,lit,budget}:{ground:Ground;channels:Channels;where:()=>{x:number;y?:number;z:number};detail:MeadowDetail;air:Air;/** The colour of grass through the year, as shader text. */season:string;lit:number;budget:MutableRefObject<number>}){
- const share=useMemo(()=>({value:1}),[]),set=useMemo(()=>MEADOW.map(kind=>{const flower=isFlower(kind),reach=flower?detail.flowers:kind==='far'?detail.far:kind==='carpet'?detail.reach:detail.reach*1.25,rim=new Vector4(0,0,kind==='far'?detail.from??detail.reach*.95:0,reach),
+ const share=useMemo(()=>({value:1}),[]),set=useMemo(()=>MEADOW.filter(k=>k!=='carpet'||!detail.low).map(kind=>{const flower=isFlower(kind),reach=flower?detail.flowers:kind==='far'?detail.far:kind==='carpet'?detail.reach:detail.reach*1.25,rim=new Vector4(0,0,kind==='far'?detail.from??detail.reach*.95:0,reach),
   // Room for the squares in view, not for the whole ring.
   most=Math.ceil(MOST[kind]*Math.PI*(reach+SQUARE*.7)**2*.62/thinOf(detail,kind)**2)+400,paint=material(air,flower,season,lit,rim,share),made=(plain:boolean)=>{const m=new InstancedMesh(meadowShape(kind,detail.fine,plain),paint,most);
   m.instanceColor=new InstancedBufferAttribute(new Float32Array(most*3),3);m.count=0;m.frustumCulled=false;m.receiveShadow=true;/* Blades are too fine to tell in a rippled mirror and would cost as much again. */m.userData.notMirrored=true;return m};
@@ -75,7 +75,8 @@ export function Meadow({ground,channels,where,detail,air,season,lit,budget}:{gro
   const l=last.current;if(l.built===built.current&&l.above===above&&Math.hypot(p.x-l.x,p.z-l.z)<1.5&&dx*l.dx+dz*l.dz>.985&&Math.abs(half-l.wide)<.05)return;
   last.current={x:p.x,z:p.z,dx,dz,wide:half,built:built.current,above};
   set.forEach((s,q)=>{s.drawn.forEach((m,which)=>{let n=0;const place=m.instanceMatrix.array as Float32Array,hue=m.instanceColor!.array as Float32Array;
-   for(const[i,k]of seen[q]){const g=s.squares.get(i+','+k);if(!g?.count)continue;if(s.drawn.length>1&&(above||Math.hypot(Math.max(0,i*SQUARE-p.x,p.x-(i+1)*SQUARE),Math.max(0,k*SQUARE-p.z,p.z-(k+1)*SQUARE))>PLAIN)!==(which===1))continue;const take=Math.min(g.count,s.most-n);place.set(take===g.count?g.place:g.place.subarray(0,take*16),n*16);hue.set(take===g.count?g.look:g.look.subarray(0,take*3),n*3);n+=take;if(n>=s.most)break}
+   // From above, Low draws none: the blades would lie flat and cost as much as standing ones.
+   for(const[i,k]of above&&!detail.fine?[]:seen[q]){const g=s.squares.get(i+','+k);if(!g?.count)continue;if(s.drawn.length>1&&(above||Math.hypot(Math.max(0,i*SQUARE-p.x,p.x-(i+1)*SQUARE),Math.max(0,k*SQUARE-p.z,p.z-(k+1)*SQUARE))>PLAIN)!==(which===1))continue;const take=Math.min(g.count,s.most-n);place.set(take===g.count?g.place:g.place.subarray(0,take*16),n*16);hue.set(take===g.count?g.look:g.look.subarray(0,take*3),n*3);n+=take;if(n>=s.most)break}
    m.count=n;m.visible=n>0;for(const[a,w]of[[m.instanceMatrix,16],[m.instanceColor!,3]] as const){a.clearUpdateRanges();a.addUpdateRange(0,n*w);a.needsUpdate=true}});
    if(s.squares.size>900)for(const key of s.squares.keys()){const[i,k]=key.split(',').map(Number);if(Math.hypot((i+.5)*SQUARE-p.x,(k+.5)*SQUARE-p.z)>s.reach*2+40)s.squares.delete(key)}});
  });
