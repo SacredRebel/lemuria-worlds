@@ -1,0 +1,54 @@
+// Conversations in Living Earth, as a player has them: the prologue, then all eight neighbours to the end of what they say, by keys
+// on a computer and by touch on a phone, upright and on its side. Every page of words is measured: nothing off the screen, nothing
+// cut, nothing over anything else, no letter under 13 px; no address change and no new tab. Esc leaves and the player can walk.
+// Usage (after `npm run assets && npm run build`): node scripts/speech-check.mjs [computer|phone|side] ; DIST=<folder> OLD=1 only counts pictures a second.
+import {createServer} from 'node:http';
+import {existsSync,mkdirSync,readFileSync,statSync} from 'node:fs';
+import {extname,join,normalize,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {build} from 'esbuild';
+import * as ui from './menu-kit.mjs';
+
+const app=fileURLToPath(new URL('..',import.meta.url)),dist=process.env.DIST??join(app,'dist'),out=process.env.OUT??join(app,'test-results/speech'),old=Boolean(process.env.OLD);mkdirSync(out,{recursive:true});
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(normalize(dist)+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
+await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port;
+const code=await build({stdin:{contents:`export {PEOPLE} from './src/worlds/living-earth/tale/places';export {NODES,said,optionsOf,eveningLines} from './src/worlds/living-earth/tale/talk';export {freshTale} from './src/worlds/living-earth/tale/tale'`,resolveDir:app,loader:'ts'},bundle:true,format:'esm',write:false,platform:'node'});
+const {PEOPLE,NODES,said,optionsOf,eveningLines,freshTale}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].text).toString('base64'));
+/** Every page of words there is, as a new player's game would say it. */
+const c0={t:freshTale(),w:{learned:[],areas:[],seen:[],day:1,hour:12,garden:{stores:{},beds:[]}}},every=[...Object.entries(NODES).map(([id,n])=>({id,text:said(n,c0),answers:(n.options??[{text:'Goodbye.'}]).map(o=>o.text)})),...eveningLines(c0.t).map((l,i)=>({id:'evening '+i,text:l.text,answers:['Listen']}))];
+const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),bad=[];
+
+/** What is wrong with the strip as it stands. */
+const measure=()=>{const root=window.__lemuriaMenu.root,box=root.querySelector('.talk'),out=[];if(!box)return['no strip'];
+ const parts=[...box.querySelectorAll('h1,h2,h3,p,small,[data-pick],b,img')].filter(e=>e.getClientRects().length),name=e=>(e.tagName+' '+e.textContent.trim().slice(0,30));
+ for(const e of parts){const r=e.getBoundingClientRect();if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)out.push('off the screen: '+name(e)+' '+[r.left,r.top,r.right,r.bottom].map(Math.round));
+  if(e.textContent.trim()&&parseFloat(getComputedStyle(e).fontSize)<13)out.push('small letters: '+name(e)+' '+getComputedStyle(e).fontSize);if(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline')out.push('cut: '+name(e))}
+ const flat=[...box.querySelectorAll('h1,h2,h3,p,[data-pick]')].filter(e=>e.getClientRects().length);for(let i=0;i<flat.length;i++)for(let j=i+1;j<flat.length;j++){if(flat[i].contains(flat[j])||flat[j].contains(flat[i]))continue;const a=flat[i].getBoundingClientRect(),b=flat[j].getBoundingClientRect();if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>3&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>3)out.push('over each other: '+name(flat[i])+' / '+name(flat[j]))}
+ for(const e of document.querySelectorAll('.earth-sign,.earth-touch,.earth-tools,.earth-toast[data-on]'))if(e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden')out.push('the world shows '+e.className+' under the words');
+ return[...new Set(out)]};
+const rate=p=>p.evaluate(()=>new Promise(k=>{let n=0;const t0=performance.now(),f=()=>{n++;const t=performance.now()-t0;t<4000?requestAnimationFrame(f):k(Math.round(n/t*10000)/10)};requestAnimationFrame(f)}));
+
+async function size(name,viewport,touch){
+ const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>bad.push(name+': '+e.message));await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
+ await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
+ const shot=k=>p.screenshot({path:join(out,`${name}-${k}.png`)}),url=p.url(),look=async(k,alone)=>{for(const w of await p.evaluate(measure))if(!alone||!w.startsWith('the world'))bad.push(`${name} ${k}: ${w}`)};
+ await p.getByTestId('tale-intro').waitFor();await p.waitForTimeout(500);await shot('prologue');
+ if(old)await p.getByRole('button',{name:'Skip the prologue'}).click();
+ else for(let i=0;i<3;i++){await look('prologue '+(i+1));touch?await p.getByTestId('tale-intro').getByRole('option').first().tap():await p.keyboard.press('Enter');await p.waitForTimeout(250)}
+ await p.getByTestId('tale-intro').waitFor({state:'detached'});await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=1,null,{timeout:60000});
+ const meet=async q=>{for(let i=0;i<4;i++){await p.evaluate(([q,a])=>{const s=window.__kitTest.sim.current,x=q.x+Math.sin(a)*1.5,z=q.z+Math.cos(a)*1.5,face=Math.atan2(q.x-x,q.z-z);s.yaw=face+Math.PI;s.goto={x,z,yaw:face};s.arrived=false},[q.at,i*1.6]);await p.waitForFunction(()=>window.__livingEarth.arrived,null,{timeout:30000});if(await ui.offered(p,new RegExp('Talk to '+q.name),2500).then(()=>true,()=>false))return}throw Error('nobody to talk to at '+q.name+': "'+await ui.offer(p)+'"')};
+ if(old){await p.waitForTimeout(2500);const walk=await rate(p);await meet(PEOPLE[0]);await ui.use(p);await p.getByTestId('tale-talk').waitFor();await p.waitForTimeout(800);await shot('talk-'+PEOPLE[0].id);console.log(name,'pictures a second: land',walk,'talk',await rate(p));return c.close()}
+ let pages=0;for(const[n,q]of PEOPLE.entries()){await meet(q);const box=p.getByTestId('tale-talk');touch?await ui.use(p):await p.keyboard.press('KeyE');await box.waitFor();await p.waitForTimeout(450);await shot('talk-'+q.id);if(!n){await p.waitForTimeout(400);console.log(name,'pictures a second: talk',await rate(p))}
+  if(n===1&&!touch){await p.keyboard.press('Escape');await box.waitFor({state:'detached'});const a=await p.evaluate(()=>window.__livingEarth.x+window.__livingEarth.z);assert.equal(await ui.at(p),'hud','Esc opened the menu as well');await p.keyboard.down('KeyS');await p.waitForTimeout(700);await p.keyboard.up('KeyS');assert.notEqual(await p.evaluate(()=>window.__livingEarth.x+window.__livingEarth.z),a,'the player cannot walk after Esc');await meet(q);await p.keyboard.press('KeyE');await box.waitFor()}
+  for(let i=0;i<14&&await box.count();i++){pages++;await look(q.id+' '+await box.getAttribute('data-node'));const all=box.getByRole('option'),k=i%await all.count();if(touch)await all.nth(k).tap();else{for(let j=0;j<k;j++)await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter')}await p.waitForTimeout(220);if(await p.locator('.earth-sheet').count())await p.keyboard.press('Escape')}
+  const card=p.locator('.nm-menu .won [data-on]');if(await card.count())await card.first().click();await ui.walking(p)}
+ assert.equal(p.url(),url);assert.equal(c.pages().length,1);await p.waitForFunction(ids=>{const m=JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).tale.met;return ids.every(i=>m.includes(i))},PEOPLE.map(q=>q.id),{timeout:15000}).catch(async()=>{throw Error('not everybody is remembered: '+await p.evaluate(()=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).tale.met.join()))});
+ await p.evaluate(()=>window.__lemuriaMenu.root.classList.add('calm'));for(const n of every){await p.evaluate(n=>window.__lemuriaMenu.talk({name:'Oriel',role:'Storykeeper · an old friend by now',face:'/menu/face-aarav.webp',text:n.text,answers:n.answers.map(name=>({name,run(){}}))}),n);await p.waitForTimeout(40);await look('every page, '+n.id,true);if(await p.evaluate(()=>{const b=window.__lemuriaMenu.root.querySelector('.talk');return b.scrollHeight>b.clientHeight+1})){bad.push(name+' '+n.id+': has to be scrolled');await shot('long-'+n.id.replace(/\W/g,'-'))}}
+ await p.evaluate(()=>window.__lemuriaMenu.closeOver());
+ await p.waitForTimeout(1500);console.log(name,'pictures a second: land',await rate(p));console.log(`ok ${name}: ${PEOPLE.length} neighbours, ${pages} pages of words, ${every.length} pages measured`);await c.close()}
+const sizes={computer:[{width:1366,height:768},false],phone:[{width:390,height:844},true],side:[{width:844,height:390},true]};
+for(const[k,v]of Object.entries(sizes))if(!process.argv[2]||process.argv[2]===k)await size(k,...v).catch(async e=>{bad.push(k+' stopped: '+e.message.split('\n')[0]+' '+(e.stack.match(/speech-check.mjs:\d+:\d+/)??''));for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:join(out,k+'-FAIL.png')})});
+await browser.close();server.close();for(const b of new Set(bad))console.log('  '+b);if(bad.length)process.exitCode=1;else console.log('Conversations passed.');

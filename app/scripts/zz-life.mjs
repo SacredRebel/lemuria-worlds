@@ -10,7 +10,7 @@ p.on('response',r=>{if(/\/assets\/(life|sound)\//.test(r.url()))console.log('ass
 await p.goto(base+'/worlds/living-earth'+(process.env.Q??''));
 await ui.ready(p);await p.locator('main.earth[data-playing]').waitFor({state:'attached',timeout:90000});
 // A first game begins by itself, on the story's prologue: a sheet that holds the keys.
-if(await p.getByTestId('tale-intro').count())await p.getByRole('button',{name:'Skip the prologue'}).click();
+if(await p.getByTestId('tale-intro').count())await p.getByRole('option', {name: 'Skip the prologue'}).click();
 await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=10,null,{timeout:120000});
 console.log('player',await p.evaluate(()=>({x:window.__livingEarth.x,z:window.__livingEarth.z})));
 await p.waitForFunction(()=>window.__life?.state()==='ready'||window.__life?.state()==='failed',null,{timeout:240000});

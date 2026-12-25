@@ -34,7 +34,7 @@ export const until=(p,f,arg,ms=25000)=>p.waitForFunction(f,arg,{timeout:ms,polli
 // A check that reads it then fails with "reading 'x'", so arriving means the full walker is there, and st waits for the hook.
 // The game begins by itself, where the player last stood or at the village; a first game with the story's prologue, which is
 // put away here. Answers whether it was such a first game.
-export const land=async p=>{await until(p,()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,120000);const intro=p.getByTestId('tale-intro'),first=await intro.count()>0;if(first){await p.getByRole('button',{name:'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,60000);await playing(p);return first};
+export const land=async p=>{await until(p,()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,120000);const intro=p.getByTestId('tale-intro'),first=await intro.count()>0;if(first){await p.getByRole('option', {name: 'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.kit,null,60000);await playing(p);return first};
 /** The menu is closed and the player is in the world. */
 export const playing=p=>until(p,()=>window.__lemuriaMenu?.part==='hud'&&!window.__lemuriaMenu.over,null,60000);
 export const panel=q=>q.getByTestId('live-panel');

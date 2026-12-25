@@ -38,7 +38,7 @@ const results = [], only = process.argv.slice(2).map((w) => w.toLowerCase());
 const ignorable = (t) => /GPU stall due to ReadPixels|Failed to load resource.*favicon/i.test(t);
 
 /** A first game opens on the story's prologue, a sheet over everything; these scenarios are about the headset. */
-const noPrologue = async (page) => { const intro = page.getByTestId('tale-intro'); if (!await intro.waitFor({timeout: 5000}).then(() => true, () => false)) return; await page.getByRole('button', {name: 'Skip the prologue'}).click(); await intro.waitFor({state: 'detached', timeout: 30000}); };
+const noPrologue = async (page) => { const intro = page.getByTestId('tale-intro'); if (!await intro.waitFor({timeout: 5000}).then(() => true, () => false)) return; await page.getByRole('option', {name: 'Skip the prologue'}).click(); await intro.waitFor({state: 'detached', timeout: 30000}); };
 async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary'} = {}) {
   if (only.length && !only.some((w) => name.toLowerCase().includes(w))) return;
   const context = await browser.newContext({viewport: {width, height}, ...(process.env.XR_CHECK_VIDEO ? {recordVideo: {dir: process.env.XR_CHECK_VIDEO, size: {width, height}}} : {})});

@@ -90,3 +90,5 @@ div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)
 .earth-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:12px 0}.earth-facts dt{font-size:.85em;opacity:.82}.earth-facts dd{margin:0;font-weight:650}
 .earth-assumed ul{margin:6px 0;padding-left:18px}.earth-assumed li{margin:6px 0}.earth-assumed small{display:block;opacity:.86}.earth-assumed em{font-style:normal;font-weight:650}
 .earth-plots{margin:0;padding:0;list-style:none}.earth-plots>li{padding:4px 0 12px;border-bottom:1px solid #ffffff1f}.earth-plots>li>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.earth-plots h3{margin:8px 0 2px}.earth-plots p{margin:2px 0 6px}
+/* While somebody speaks, the menu's strip holds the bottom of the screen: this world's own things step back. */
+.earth[data-speaking] :is(.earth-sign,.earth-touch,.earth-bottom,.earth-toast,.earth-lookhint,.earth-tide){visibility:hidden}

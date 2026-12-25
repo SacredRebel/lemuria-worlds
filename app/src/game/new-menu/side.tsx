@@ -47,5 +47,8 @@ export function useWorldSide(side:Side){
 export const goLand=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.show('hud');let n=0;const t=window.setInterval(()=>{if(document.documentElement.classList.contains('menu-open')&&n++<200)return;window.clearInterval(t);f()},25)};
 // A page that waits for a key (Living Earth's own key list) hears it before the menu does: this listener is there first.
 let ear:((e:KeyboardEvent)=>void)|null=null;
-if(typeof window!=='undefined')window.addEventListener('keydown',e=>{if(!ear)return;e.preventDefault();e.stopImmediatePropagation();ear(e)},true);
+if(typeof window!=='undefined')window.addEventListener('keydown',e=>{
+ // shortcut: a held key would run through a whole conversation; goes when the menu's strip leaves repeats alone itself.
+ if(e.repeat&&!/^Arrow/.test(e.code)&&(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.root.querySelector('.talk')){e.preventDefault();e.stopImmediatePropagation();return}
+ if(!ear)return;e.preventDefault();e.stopImmediatePropagation();ear(e)},true);
 export const hearKey=(f:(e:KeyboardEvent)=>void)=>{ear=f;return()=>{if(ear===f)ear=null}};
