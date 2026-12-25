@@ -20,7 +20,10 @@ const server = createServer((req, res) => {
 const base = 'http://localhost:' + server.address().port;
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone}), page = await context.newPage(), errors = [];
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource|React DevTools/.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+// Leaving a page breaks off the pictures it was still unpacking: no fault of the page. The same words at any other time are one.
+const broken = [], left = []; page.on('framenavigated', (f) => { if (f === page.mainFrame()) left.push(Date.now()); });
+page.on('console', (m) => { if (/Couldn't load texture blob:/.test(m.text())) return broken.push([Date.now(), m.text()]); if (m.type() === 'error' && !/favicon|Failed to load resource|React DevTools/.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
 const done = [], failed = [], problems = {};
 const step = async (name, f) => { const t = Date.now(); try { const v = await f(); done.push(name); console.log(`MENU ${size} ok ${name} ${((Date.now() - t) / 1000).toFixed(1)} s ${v ? JSON.stringify(v) : ''}`); } catch (e) { failed.push(name); console.log(`MENU ${size} FAIL ${name}: ${String(e.message || e).slice(0, 600)}`); await shot('fail-' + failed.length); } };
 const settle = (ms = 1200) => page.waitForTimeout(ms), T = (f, a) => page.evaluate(f, a);
@@ -94,6 +97,7 @@ try {
         if (!['black-mountain', 'lost'].includes(n)) assert.equal(await T(() => window.__lemuriaMenu.root.classList.contains('sheet')), n !== 'house' && n !== 'space', 'a page to read is taken for a land, or the other way round'); await show('map'); await settle(500); const more = n === 'house' || n === 'space' ? {places: await every('map', 'places'), study: await every('map', 'study')} : undefined; if (more) await shot('w-' + n + '-study'); await show('hud'); return more; });
   }
   if (Object.keys(problems).length) console.log('PROBLEMS ' + JSON.stringify(problems));
+  for (const [t, text] of broken) if (!left.some((l) => Math.abs(l - t) < 5000)) errors.push('console: ' + text.slice(0, 300));
   const real = [...new Set(errors)]; if (real.length) { failed.push('page errors'); console.log('ERRORS ' + JSON.stringify(real).slice(0, 2500)); }
   console.log(`MENU ${size} ${part}: ${done.length} ok, ${failed.length} failed ${failed.join('; ')}`); if (failed.length || Object.keys(problems).length) process.exitCode = 1;
 } catch (e) { console.log('MENU ' + size + ' FAIL ' + String(e.stack || e).slice(0, 900)); await shot('fail'); process.exitCode = 1; } finally { await browser.close(); server.close(); }
