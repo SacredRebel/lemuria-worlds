@@ -66,7 +66,7 @@ export function Card({r, n, onOpen, cfg = RESIDENCES}: {r: ResidenceSummary; n: 
     <ul className="mt-3 flex flex-wrap gap-1.5 text-[12px] text-[#cfe9e2]" aria-label="Key facts">
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.roomNames?.length ?? r.rooms} spaces</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.floors === 2 ? 'Two levels' : 'One level'}</li>
-      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.doorways ?? r.doors} doorways</li>
+      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.doorways ?? r.doors} {(r.doorways ?? r.doors) === 1 ? 'doorway' : 'doorways'}</li>
       {r.twin && <li className="rounded-full bg-[#3a2f14] px-2 py-1 text-[#eacc88]">{PHASE[r.twin.phase] ?? r.twin.phase} · proposal</li>}
     </ul>
     <button type="button" data-testid={cfg.cardTestId(r.id)} onClick={onOpen} className="mt-4 min-h-11 rounded-xl bg-gradient-to-r from-[#d8b36a] to-[#eacc88] px-4 text-sm font-semibold text-[#0b2a25] outline-none focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">Visit {r.name}</button>
@@ -102,7 +102,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         <p data-testid="place-progress" aria-live="polite" className="mt-1 text-xs text-[#eacc88]">{place.line}</p>
         {place.next && <button type="button" data-testid="place-next-room" className={btn + ' mt-2 w-full border-[#eacc88]/60'} onClick={goLand(() => send('room', place.next!))}>Guided tour: next room, {place.next.name}</button>}
         <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Rooms">{rooms.map((room) => <button key={room.name} type="button" aria-pressed={status.room === room.name} className={btn + ' text-left ' + (status.room === room.name ? 'border-[#3fd0c0] bg-[#14463e]' : 'border-white/15')} onClick={goLand(() => send('room', room))}>{room.name}<span className="block text-[12px] text-[#9fc9bf]">{room.level ? 'Upper level' : 'Ground level'}</span></button>)}</div>
-        <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the pad.{left > 1 ? ` The guided tour has ${left} rooms left.` : ''}</p>
+        <p className="mt-2 text-xs text-[#b7c9c3]">Arrow keys or WASD to walk, Shift to run. On a phone, use the stick.{left > 1 ? ` The guided tour has ${left} rooms left.` : ''}</p>
       </div>
       {insight && <section aria-label="About this room" aria-live="polite" data-testid="room-insight" className="rounded-xl border border-[#3fd0c0]/40 bg-[#0b2a25] p-3">
         <p className="text-[12px] uppercase tracking-widest text-[#8fd6c8]">{here!.name} · design idea</p>
@@ -122,7 +122,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Footprint</dt><dd>{r.footprint ? `${r.footprint.width} × ${r.footprint.depth} m` : '—'}</dd></div>
         <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Levels</dt><dd>{r.floors ?? 1}{r.stair ? ' · stair ' + r.stair : ''}</dd></div>
         <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Doorways</dt><dd>{r.doorways ?? r.doors}</dd></div>
-        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Model</dt><dd>{r.triangles.toLocaleString()} tris · {r.drawCalls} draws</dd></div>
+        <div className="rounded-xl bg-[#14463e] p-2"><dt className="text-[12px] text-[#9fc9bf]">Detail</dt><dd>{r.triangles.toLocaleString()} triangles</dd></div>
       </dl>
       {r.twin && <p className="rounded-xl border border-[#eacc88]/40 p-2 text-xs leading-relaxed text-[#eacc88]" data-testid="building-twin">Sized from the Black Mountain twin's massing ({r.twin.width} × {r.twin.depth} m, {r.twin.storeys === 2 ? 'two storeys' : 'one storey'}, {PHASE[r.twin.phase] ?? r.twin.phase}{r.twin.ids.length > 1 ? `, ${r.twin.ids.length} placements` : ''}). {r.twin.note}.</p>}
       <p className="text-xs leading-relaxed text-[#b7c9c3]">{CONCEPT_NOTE}</p>

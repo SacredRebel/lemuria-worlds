@@ -1,5 +1,6 @@
 // The eight people of the story. Bodies are the game's own licensed ones, moved by the motion kit; they load only when
 // the player comes near, and a plain figure stands in until then or if a body cannot load.
+import {signPlace} from '../sign-place';
 import {memo,useEffect,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
@@ -44,7 +45,7 @@ function Figure({p,spot,ground,me,talking,wants,met}:{p:Person;spot:P&{face:P|nu
  return<group ref={root} position={[spot.x,ground.height(spot.x,spot.z),spot.z]}><group ref={holder}/>
   {!got&&<><mesh position={[0,.78,0]} castShadow><capsuleGeometry args={[.24,.9,4,10]}/><meshLambertMaterial color={p.colour}/></mesh><mesh position={[0,1.62,0]} castShadow><sphereGeometry args={[.15,14,12]}/><meshLambertMaterial color="#a9795a"/></mesh></>}
   {wants&&<mesh position={[0,2.55,0]} rotation={[Math.PI,0,0]}><coneGeometry args={[.11,.24,4]}/><meshBasicMaterial color="#ffd873"/></mesh>}
-  {near&&!talking&&<Html position={[0,2.2,0]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{met?p.name:'Someone new'}</strong><span>{p.role}</span></div></Html>}</group>;
+  {near&&!talking&&<Html position={[0,2.2,0]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>{met?p.name:'Someone new'}</strong><span>{p.role}</span></div></Html>}</group>;
 }
 export const TalePeople=memo(function TalePeople({ground,tale,evening,at,me,talking,wants}:{ground:Ground;tale:Tale;evening:boolean;at:P;me:{readonly current:P};talking:PersonId|null;wants:string}){
  const spots=standing(tale,evening);

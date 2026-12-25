@@ -1,5 +1,6 @@
 // The regenerative plots, drawn from code: soil that darkens with water, mulch, crops at their true stage, weeds, and a few
 // things people use. Everything in a patch follows its numbers in plots.ts. One instanced mesh for each kind of crop.
+import {signPlace} from '../sign-place';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
@@ -96,5 +97,5 @@ export const Farm=memo(function Farm({ground,patches,air,where,shadow,label,maps
  const near=(ground.world.farm??[]).filter((_,i)=>seen[i]==='n').map(s=>s.id),shown=seen.replace(/n/g,'y'),sites=useMemo(()=>(ground.world.farm??[]).filter((_,i)=>shown[i]==='y'),[ground,shown]);if(!sites.length)return null;
  return<><Crops ground={ground} sites={sites} patches={patches} air={air} shadow={shadow} maps={maps}/>
   {sites.map(s=><group key={s.id}><Beds ground={ground} site={s} patches={patches}/><Props ground={ground} site={s}/><Sign ground={ground} site={s}/>
-   {label&&near.includes(s.id)&&<Html position={[s.x,ground.height(s.x,s.z+s.r-.6)+2,s.z+s.r-.6]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{PLOT_NAMES[s.id]}</strong><span>Concept in this game · simulation</span></div></Html>}</group>)}</>;
+   {label&&near.includes(s.id)&&<Html position={[s.x,ground.height(s.x,s.z+s.r-.6)+2,s.z+s.r-.6]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>{PLOT_NAMES[s.id]}</strong><span>Concept in this game · simulation</span></div></Html>}</group>)}</>;
 },(a,b)=>a.where===b.where&&a.ground===b.ground&&a.air===b.air&&a.shadow===b.shadow&&a.maps===b.maps&&a.label===b.label&&sign(a.patches)===sign(b.patches));

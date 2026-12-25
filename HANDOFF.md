@@ -10,6 +10,13 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Jump, Run, Crouch** (Leap, Run, Call in Skysea) have their own signs and a small name. The shared menu has two new icons, `jump` and `crouch`; a thumb may bring a `short` name.
 - **Start**: green from the first paint, one stroke turns one card, also with the mouse.
 - New: `npm run check:first-look`. `check:speech` now also clicks the hidden quest on a computer, and checks the messages and the door.
+- **Keys of Living Earth** follow `docs/W2-CONTROLS-TABLE.md` now: Z crouches, V held walks slowly, a short V still goes round the views. A player's own saved keys stay. **Needed in your check** (not edited here): `living-earth-check.mjs` line 94 presses KeyX for crouch, now KeyZ; lines 78 and 80 hold KeyZ for walking slowly, now KeyV.
+- **Settings**: the chosen View is saved, Back to standard stands on every tab and shows the new values at once, keys can be changed under Controls as well as in the save page, and on a phone Controls says what the thumbs do. New: `npm run check:settings`.
+- **The Library, the register and a house's model** open inside the menu (`studyRows`, `Library.tsx` with `shelf`/`put`); the page `/worlds/library` is still there. A button to another world asks first.
+- **Words**: file names and makers' notes moved off the players' lines into folds called "For makers". Nothing was removed.
+- **Skysea has a body** in the Behind view: `walker` from `crowd.ts`, the one other travellers already have. The way a walker faces is `S.facing`; `S.turn` belongs to the stag, whose ride wrote over it, so others also saw a walker turned the wrong way.
+- **Signs over things** (`sign-place.ts`) never rise into the strip of the compass and the messages.
+- **Houses on a phone** walk with the shared round `Stick`; `residence-check.mjs` pushes it instead of the old arrow button.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 

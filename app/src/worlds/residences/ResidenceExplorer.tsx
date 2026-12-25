@@ -3,7 +3,8 @@
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
-import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
+import {Stick} from '../sanctuary/ExploreRig';
+import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode} from 'react';
 import {WorldRest} from '../../game/world-rest';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -302,11 +303,6 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- `mine` reads refs
   // A key held while a menu opens is let go there: nobody walks on by themselves afterwards.
   useEffect(() => { if (resting) { held.current.clear(); input.current = {x: 0, z: 0, run: false}; } }, [resting]);
-  const pad = (x: number, z: number) => ({
-    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } input.current = {...input.current, x, z}; mine(); },
-    onPointerUp: () => { input.current = {...input.current, x: 0, z: 0}; }, onPointerCancel: () => { input.current = {...input.current, x: 0, z: 0}; },
-    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
-  });
   const commit = useMemo(() => (s: WalkState) => setShown(s), []);
   /** Where the feet are this very frame (the page itself hears of it 30 times a second). */
   const feet = (): Vec3 => { const s = state.current, q = s.loco.position; return [q.x, ix ? s.y ?? heightAt(ix, s.level, q) : 0, q.z]; };
@@ -338,11 +334,6 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
       </Canvas>
     </Boundary>
     <span className="sr-only" aria-live="polite">{name}{room ? ': ' + room.name : ''}</span>
-    <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 md:hidden" role="group" aria-label="Walk">
-      <span/><button type="button" aria-label="Walk forward" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, -1)}>▲</button><span/>
-      <button type="button" aria-label="Walk left" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(-1, 0)}>◀</button>
-      <button type="button" aria-label="Walk back" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, 1)}>▼</button>
-      <button type="button" aria-label="Walk right" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(1, 0)}>▶</button>
-    </div>
+    <div className="absolute md:hidden" role="group" aria-label="Walk"><Stick label="Walk" change={(v) => { input.current = {...input.current, ...v}; if (v.x || v.z) mine(); }}/></div>
   </div>;
 }

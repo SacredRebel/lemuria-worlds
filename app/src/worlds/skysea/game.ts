@@ -9,7 +9,7 @@ import {buildPlaces} from './places';
 import {createSound,type SoundScape} from './sound';
 import {CALLS,Run,bitsOf,callOf,fullMask,isOpen,readRun,runTag,type Call,type CallId,type Event as CallEvent,type View} from './calls';
 import {buildCallScene,HOME_DOOR,POSTS} from './callscene';
-import {buildCrowd} from './crowd';
+import {buildCrowd,walker} from './crowd';
 import {Day,type Task} from './days';
 import type {Company,Mate,MateAct} from './company';
 
@@ -39,13 +39,14 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  const stag=buildStag(),prints=buildPrints(land);stag.pos.set(START.x+4,0,START.z-6);stag.pos.y=land.height(stag.pos.x,stag.pos.z);stag.yaw=-2.6;scene.add(stag.root,prints.mesh);const callScene=buildCallScene(scene,land,world.spireY+36);
  // ---- State
  const me={x:START.x,y:land.height(START.x,START.z),z:START.z,vy:0,grounded:true,speed:0,stride:0};
- const S={mode:'title' as 'title'|'foot'|'ride',time:0,tide:FIRST_LIGHT,yaw:Math.PI,pitch:.04,look:0,rest:false,far:7.4,first:false,calling:0,words:0,hint:0,ending:-1,dark:0,meadow:0,wasHigh:false,learned:{move:false,ride:false,run:false},turn:0,whale:20,frames:0,slow:0,level:0,shake:0,shown:''};
+ const S={mode:'title' as 'title'|'foot'|'ride',time:0,tide:FIRST_LIGHT,yaw:Math.PI,pitch:.04,look:0,rest:false,far:7.4,first:false,calling:0,words:0,hint:0,ending:-1,dark:0,meadow:0,wasHigh:false,learned:{move:false,ride:false,run:false},turn:0,/** Which way the player on foot walks and stands (turn belongs to the stag). */facing:Math.PI,whale:20,frames:0,slow:0,level:0,shake:0,shown:''};
  let resting=false;const keys=new Set<string>(),input={x:0,z:0,run:false,jump:false};let sound:SoundScape|null=null;
  // ---- Interface
  const ui=html(`<div style="position:absolute;inset:0;pointer-events:none">
  <div class="sky-mates" aria-hidden="true"></div> <div class="sky-bars"></div><div class="sky-veil"></div><div class="sky-touch"${coarse?'':' hidden'}><div class="sky-stick" hidden><i></i></div></div>
  <section class="sky-card" hidden></section><div class="sky-fps" hidden></div><p class="sky-hint" role="status"></p><p class="sky-words" role="status"></p></div>`);
  const $=<T extends HTMLElement=HTMLElement>(q:string)=>ui.querySelector(q) as T,wordsEl=$('.sky-words'),hintEl=$('.sky-hint'),fpsEl=$('.sky-fps'),bars=$('.sky-bars'),veil=$('.sky-veil'),stickEl=$('.sky-stick');
+ const self=walker('#2f7f80');self.root.visible=false;scene.add(self.root); // the player on foot, seen from behind: the body everyone else has here, in the rider's own cloak
  root.append(ui);const crowd=buildCrowd(scene,land,$('.sky-mates')),cardEl=$('.sky-card');
  const say=(t:string,s=6.5)=>{wordsEl.textContent=t;wordsEl.classList.add('on');S.words=s},hint=(t:string,s=5)=>{hintEl.textContent=t;hintEl.classList.add('on');S.hint=s};
  const calm=()=>save.settings.calm||calmOS;
@@ -66,7 +67,7 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  const textOf=(r:Run)=>{const s=r.step;return s?(s.shared&&mates.now.some(m=>readRun(m.run)?.call===r.call)?s.shared:s.text):''};
  const view=():View=>({me:{id:'me',x:me.x,y:me.y,z:me.z,speed:S.mode==='ride'?stag.speed:me.speed,riding:S.mode==='ride'},stag:S.mode==='foot'&&stag.speed<.5?stag.pos:null,others:mates.now.map(m=>({id:m.id,x:m.x,y:m.y,z:m.z,speed:m.speed,riding:m.act==='sit',act:m.act,run:m.run})),top:world.spireY+36});
  /** Says where this player is. Runs even while the game rests behind the menu, so nobody seems to vanish. */
- const tell=()=>{if(!company||S.mode==='title')return;const ride=S.mode==='ride',v=ride?stag.speed:me.speed,act:MateAct=ride?'sit':!me.grounded?'air':v>4?'run':v>.3?'walk':'idle';company.move({x:me.x,y:me.y,z:me.z,yaw:ride?stag.yaw:me.speed>.3?S.turn:S.yaw,speed:Math.min(20,v),act,run:run?runTag(run.call.id,run.mask):null});mates.now=company.mates()};
+ const tell=()=>{if(!company||S.mode==='title')return;const ride=S.mode==='ride',v=ride?stag.speed:me.speed,act:MateAct=ride?'sit':!me.grounded?'air':v>4?'run':v>.3?'walk':'idle';company.move({x:me.x,y:me.y,z:me.z,yaw:ride?stag.yaw:me.speed>.3?S.facing:S.yaw,speed:Math.min(20,v),act,run:run?runTag(run.call.id,run.mask):null});mates.now=company.mates()};
  // ---- Detail: starts from the device and steps down if frames are slow.
  const LEVELS=[{px:1.75,shadow:1536,grass:1,near:62},{px:1.35,shadow:1024,grass:.7,near:48},{px:1,shadow:1024,grass:.45,near:36},{px:.8,shadow:0,grass:.25,near:26}];
  const detail=()=>{const q=save.settings.quality;if(q==='light')S.level=3;else if(q==='full')S.level=0;const l=LEVELS[S.level];renderer.setPixelRatio(options.manual?(root.dataset.px?+root.dataset.px:1):Math.min(devicePixelRatio||1,l.px));const on=l.shadow>0;if(sun.castShadow!==on)sun.castShadow=on;if(on&&sun.shadow.mapSize.x!==l.shadow){sun.shadow.mapSize.set(l.shadow,l.shadow);sun.shadow.map?.dispose();sun.shadow.map=null}grass.geometry.instanceCount=Math.floor(grass.most*l.grass);petals.geometry.instanceCount=Math.floor(petals.most*(.5+.5*l.grass));size()};
@@ -95,12 +96,12 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  const find=(id:FindId)=>{const f=FINDS.find(e=>e.id===id)!,isNew=!save.found.includes(id);say(f.text);world.react(id);if(id==='bell'){sound?.bell();setTimeout(()=>!dead&&sound?.whale(.34,.8),3200)}if(id==='horn')sound?.whale(.4,.7);
   if(isNew){save.found.push(id);keep();sound?.found(save.found.length);if(save.found.length===FINDS.length&&!save.ended)S.ending=-6.5}};
  const mount=()=>{S.mode='ride';S.rest=false;S.calling=0;S.learned.ride=true;S.yaw=stag.yaw;S.pitch=.1;stag.who.visible=true;sound?.step('sand',.7,true);hint(coarse?'Push the left side to ride. Run makes him gallop.':'W to ride, Shift to gallop, Space to leap, E to get off',6)};
- const dismount=()=>{S.mode='foot';stag.who.visible=false;const sx=Math.cos(stag.yaw),sz=-Math.sin(stag.yaw);me.x=stag.pos.x+sx*1.3;me.z=stag.pos.z+sz*1.3;me.y=stag.pos.y;me.vy=0;me.speed=0;S.pitch=0;push(me,.35);me.y=Math.max(me.y,world.floor(me.x,me.z,me.y+1))};
+ const dismount=()=>{S.mode='foot';S.facing=S.yaw;stag.who.visible=false;const sx=Math.cos(stag.yaw),sz=-Math.sin(stag.yaw);me.x=stag.pos.x+sx*1.3;me.z=stag.pos.z+sz*1.3;me.y=stag.pos.y;me.vy=0;me.speed=0;S.pitch=0;push(me,.35);me.y=Math.max(me.y,world.floor(me.x,me.z,me.y+1))};
  const call=()=>{if(S.mode!=='foot')return;sound?.whistle();didToday(day.note({whistle:Math.hypot(stag.pos.x-me.x,stag.pos.z-me.z)},mates.now.length>0));if(Math.hypot(stag.pos.x-me.x,stag.pos.z-me.z)<4){hint('He is right here.',2);return}S.calling=14;if(world.inSpire(me)||S.dark>0||world.gate.inside)hint('He will wait for you outside.',3)};
  const rest=()=>{if(S.mode==='title'||S.ending>=0)return;S.rest=!S.rest;hint(S.rest?'Resting. The light moves on. Move to stop.':'Awake.',S.rest?4:1.5)};
  const act=(name:string)=>{if(name==='start')begin();else if(S.mode==='title'||S.ending>=0)return;else if(name==='use')choice()?.run();else if(name==='call')call();else if(name==='rest')rest();else if(name==='jump')input.jump=true;else if(name==='run')input.run=!input.run;else if(name==='view')S.first=!S.first;else if(name==='home'){if(!cardEl.hidden&&options.onLeave)leave()}else if(name==='next'){const c=cardEl.hidden?null:callOf((cardEl.querySelector('[data-next]') as HTMLElement|null)?.dataset.next);if(c)take(c)}else if(name==='stay')hideCard()};
  const begin=()=>{
-  if(S.mode!=='title')return;S.mode='foot';
+  if(S.mode!=='title')return;S.mode='foot';S.facing=S.yaw;
   stag.who.visible=false;stag.pos.set(START.x+4,0,START.z-7);stag.pos.y=land.height(stag.pos.x,stag.pos.z);stag.yaw=-2.2;stag.speed=0;S.yaw=Math.PI;S.pitch=.05;S.tide=FIRST_LIGHT;
   if(!sound){try{const A=window.AudioContext??(window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;if(A)sound=createSound(new A(),save.settings.volume)}catch{sound=null}}
   if(sound)void (sound.ctx as AudioContext).resume?.();canvas.focus({preventScroll:true});hint(coarse?'Left side to walk, right side to look':'W A S D to walk, mouse to look',6);
@@ -145,8 +146,14 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
   for(let i=1;i<=6;i++){const t=i/6,x=mix(v.x,aim.x,t),z=mix(v.z,aim.z,t),h=land.height(x,z)+.45,y=mix(v.y,aim.y,t);if(y<h)aim.y+=(h-y)/t}
   const sd=Math.hypot(aim.x-PLACES.spire.x,aim.z-PLACES.spire.z);if(sd<15.5){aim.x=PLACES.spire.x+(aim.x-PLACES.spire.x)*15.5/sd;aim.z=PLACES.spire.z+(aim.z-PLACES.spire.z)*15.5/sd}
   eye.lerp(aim,eye.distanceToSquared(aim)>900?1:1-Math.exp(-dt*9));camera.position.copy(eye);if(k)camera.position.y+=stag.torso.position.y*.12;aim.copy(v).addScaledVector(dir,9)};
+ /** On foot, seen from behind. The camera comes nearer rather than go through a wall, a post or the ground. */
+ let reach=3.4;const over={x:0,y:0,z:0};
+ const behind=(dt:number)=>{const shown=reach>.9,cy=Math.cos(S.pitch);dir.set(Math.sin(S.yaw)*cy,Math.sin(S.pitch),Math.cos(S.yaw)*cy);v.set(me.x,me.y+1.5,me.z);let d=.5;
+  for(;d<3.4;d+=.3){over.x=aim.x=v.x-dir.x*(d+.3);over.z=aim.z=v.z-dir.z*(d+.3);over.y=v.y-dir.y*(d+.3)+.25;push(over,.25);if(Math.hypot(over.x-aim.x,over.z-aim.z)>.02||world.floor(aim.x,aim.z,me.y+1)>over.y-.3)break}
+  reach=d<reach?d:reach+(d-reach)*(1-Math.exp(-dt*4));camera.position.copy(v).addScaledVector(dir,-reach);camera.position.y+=.25;aim.copy(v).addScaledVector(dir,8);
+  self.root.visible=reach>.9;self.root.position.set(me.x,me.y,me.z);if(!shown)self.root.rotation.y=S.facing;self.root.rotation.y=turnTo(self.root.rotation.y,S.facing,dt*10);self.pose(dt,me.speed,'')};
  const step=(dt:number)=>{
-  S.time+=dt;const T=S.time;let speed=0;S.look-=dt;
+  S.time+=dt;const T=S.time;let speed=0;S.look-=dt;self.root.visible=false;
   if(S.mode==='title'){ // The title is a test ride: he canters a wide loop while the light comes up.
    const t=T*.085+.9,wx=Math.sin(t)*46+6,wz=Math.cos(t)*34+4,ahead=Math.atan2(Math.sin(t+.35)*46+6-stag.pos.x,Math.cos(t+.35)*34+4-stag.pos.z);if(T<dt*1.5){stag.pos.x=wx;stag.pos.z=wz;stag.pos.y=land.height(wx,wz);stag.yaw=ahead;stag.speed=7}drive(dt,ahead,8.4);stag.who.visible=true;S.tide=.2;me.x=stag.pos.x;me.z=stag.pos.z;me.y=stag.pos.y;speed=8;
    const side=stag.yaw+2.35+.35*Math.sin(T*.11),d=root.clientWidth<root.clientHeight?9.5:6.8;aim.set(stag.pos.x+Math.sin(side)*d,0,stag.pos.z+Math.cos(side)*d);aim.y=Math.max(land.height(aim.x,aim.z)+1.15,stag.pos.y+1.05);eye.lerp(aim,T<dt*1.5?1:1-Math.exp(-dt*4));eye.y=Math.max(eye.y,land.height(eye.x,eye.z)+.8);camera.position.copy(eye);aim.set(stag.pos.x+Math.sin(stag.yaw)*1.5,stag.pos.y+(root.clientWidth<root.clientHeight?1.2:2.5),stag.pos.z+Math.cos(stag.yaw)*1.5);
@@ -159,14 +166,14 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
     const h=w.l>.05?S.yaw+Math.atan2(-w.x,-w.z):null,back=w.z>.6&&Math.abs(w.x)<.5&&stag.speed<1.5;if(input.jump&&stag.air===0){stag.vy=6.6;stag.air=.001;sound?.step(ground(stag.pos.x,stag.pos.z),1,true)}
     drive(dt,h,back?1.6*w.l:w.l*(w.run?Math.min(12.8,company?.pace??20):4.4));if(w.run&&stag.speed>8)S.learned.run=true;me.x=stag.pos.x;me.y=stag.pos.y;me.z=stag.pos.z;speed=stag.speed;follow(dt);
    }else{
-    const h=S.yaw+Math.atan2(-w.x,-w.z),max=w.l*(w.run?6.4:3.3)*(ground(me.x,me.z)==='water'&&me.y<world.poolY?.6:1);me.speed+=clamp((w.l>.05?max:0)-me.speed,-dt*26,dt*18);const mv=w.l>.05?h:S.turn;if(w.l>.05)S.turn=h;me.x+=Math.sin(mv)*me.speed*dt;me.z+=Math.cos(mv)*me.speed*dt;if(push(me,.35))edge();
+    const h=S.yaw+Math.atan2(-w.x,-w.z),max=w.l*(w.run?6.4:3.3)*(ground(me.x,me.z)==='water'&&me.y<world.poolY?.6:1);me.speed+=clamp((w.l>.05?max:0)-me.speed,-dt*26,dt*18);const mv=w.l>.05?h:S.facing;if(w.l>.05)S.facing=h;me.x+=Math.sin(mv)*me.speed*dt;me.z+=Math.cos(mv)*me.speed*dt;if(push(me,.35))edge();
     if(S.calling<=0){const dx=me.x-stag.pos.x,dz=me.z-stag.pos.z,d=Math.hypot(dx,dz);if(d<1.05&&Math.abs(me.y-stag.pos.y)<1.5){me.x=stag.pos.x+dx/(d||1)*1.05;me.z=stag.pos.z+dz/(d||1)*1.05}}
     const f=world.floor(me.x,me.z,me.y);if(input.jump&&me.grounded){me.vy=5;me.grounded=false}
     if(me.grounded&&f>=me.y-.55)me.y+=(f-me.y)*(1-Math.exp(-dt*18));else{me.grounded=false;me.vy-=GRAVITY*dt;me.y+=me.vy*dt;if(me.y<=f){me.y=f;me.vy=0;me.grounded=true;sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.9,false)}}
     speed=me.speed;me.stride+=me.speed*dt;if(me.grounded&&me.stride>(w.run?1.55:1.05)){me.stride=0;sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.42+me.speed*.05,false)}
     // The stag, left alone or called
     if(S.calling>0){S.calling-=dt;const dx=me.x-stag.pos.x,dz=me.z-stag.pos.z,d=Math.hypot(dx,dz);if(d>130){const a=S.yaw+2.6;stag.pos.x=me.x+Math.sin(a)*55;stag.pos.z=me.z+Math.cos(a)*55;push(stag.pos,.75);stag.pos.y=land.height(stag.pos.x,stag.pos.z)}if(d<3.2){S.calling=0;drive(dt,null,0)}else drive(dt,Math.atan2(dx,dz),d>18?12:d>7?6:3)}else drive(dt,null,0);
-    const cy=Math.cos(S.pitch),bob=calm()?0:Math.sin(me.stride*(w.run?4.05:6))*.03*clamp(me.speed/3);eye.set(me.x,me.y+EYE+bob,me.z);camera.position.lerp(eye,camera.position.distanceToSquared(eye)>2?1-Math.exp(-dt*9):1);aim.copy(camera.position);aim.x+=Math.sin(S.yaw)*cy;aim.y+=Math.sin(S.pitch);aim.z+=Math.cos(S.yaw)*cy;
+    if(!S.first)behind(dt);else{const cy=Math.cos(S.pitch),bob=calm()?0:Math.sin(me.stride*(w.run?4.05:6))*.03*clamp(me.speed/3);eye.set(me.x,me.y+EYE+bob,me.z);camera.position.lerp(eye,camera.position.distanceToSquared(eye)>2?1-Math.exp(-dt*9):1);aim.copy(camera.position);aim.x+=Math.sin(S.yaw)*cy;aim.y+=Math.sin(S.pitch);aim.z+=Math.cos(S.yaw)*cy}
    }
    input.jump=false;
    if(S.rest){const was=S.tide;S.tide=wrap1(S.tide+dt*18/CYCLE);if(was<HIGH-.02&&S.tide>=HIGH-.02&&S.tide<HIGH+.1){S.rest=false;hint('High tide.',4)}}
@@ -200,7 +207,7 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
   const c=choice(),label=c?.label??'';S.shown=label;
  };
  /** Put down somewhere without walking there: beside a friend, or where a shared world last saw this player. */
- const arrive=(x:number,z:number)=>{if(S.ending>=0)return;if(S.mode==='title')begin();S.mode='foot';stag.who.visible=false;me.x=x;me.z=z;me.y=land.height(x,z);me.vy=me.speed=0;push(me,.35);me.y=world.floor(me.x,me.z,me.y+1);stag.pos.set(me.x+3,0,me.z+2.4);push(stag.pos,.75);stag.pos.y=land.height(stag.pos.x,stag.pos.z);stag.speed=0;eye.set(me.x,me.y+EYE,me.z);camera.position.copy(eye);company?.leapt()};
+ const arrive=(x:number,z:number)=>{if(S.ending>=0)return;if(S.mode==='title')begin();S.mode='foot';S.facing=S.yaw;stag.who.visible=false;me.x=x;me.z=z;me.y=land.height(x,z);me.vy=me.speed=0;push(me,.35);me.y=world.floor(me.x,me.z,me.y+1);stag.pos.set(me.x+3,0,me.z+2.4);push(stag.pos,.75);stag.pos.y=land.height(stag.pos.x,stag.pos.z);stag.speed=0;eye.set(me.x,me.y+EYE,me.z);camera.position.copy(eye);company?.leapt()};
  const draw=()=>{if(mates.now.length||crowd.all.size)camera.updateMatrixWorld();crowd.update(mates.now,me,camera,view2.w,view2.h,frame,S.time);renderer.render(scene,camera)};let frame=.016;
  let last=0,raf=0,acc=0,n=0;const loop=(t:number)=>{if(dead)return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);const real=t-last;last=t;frame=dt;step(dt);draw();
   acc+=real;if(++n>=45){const ms=acc/n;S.frames=1000/ms;if(save.settings.fps)fpsEl.textContent=`${Math.round(S.frames)} fps`;if(save.settings.quality==='auto'&&!document.hidden&&real<400){S.slow=ms>21?S.slow+1:0;if(S.slow>=3&&S.level<3){S.level++;S.slow=0;detail()}}acc=n=0}};

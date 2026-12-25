@@ -23,11 +23,13 @@ export type Side={
  pad?:Record<string,string>;
  /** The small round map: draws itself on a square canvas, about three times a second. */
  mini?:(canvas:HTMLCanvasElement)=>void;
+ /** Gives an action of this world another key; false when that key is not free to take. */
+ setKey?:(id:string,code:string)=>boolean;/** The task on the screen in larger words. */largeWords?:boolean;/** Pushing the left stick to its edge runs. */rimRuns?:boolean;
  rows?:Partial<Record<Spot,Row[]>>;options?:Partial<Record<Spot,Options>>;
  /** The land itself as the picture behind the map. */
  mapSlot?:ReactNode};
 export type Desk={/** Goes where a link of the game would: true when the game took it. */way:(to:string)=>boolean;side:MutableRefObject<Side|null>;changed:()=>void;/** Draws the open page of a row again, without touching the menu around it. */paint:MutableRefObject<(()=>void)|null>;/** The menu itself, once it stands. */menu:MutableRefObject<Menu|null>};
-export type Menu={show:(part:string,tab?:string,id?:string)=>void;draw:()=>void;tick:(now?:number)=>void;say:(t:string,ms?:number)=>void;arrive:(name:string,line?:string)=>void;busy:(t:string,share?:number)=>void;portal:(o:{name:string;picture?:string|null;line?:string;wait?:number;until?:()=>Promise<unknown>|void})=>Promise<void>;won:(o:{name:string;text:string;notes?:number;now?:number;icon?:string;button?:string;then?:()=>void})=>Promise<void>;talk:(o:{name:string;role?:string;face?:string;text:string;answers?:{icon?:string;name:string;line?:string;run:()=>void}[];close?:()=>void})=>void;comfort:(o:{calm?:boolean;strong?:boolean;text?:number})=>void;closeOver:()=>void;hud:()=>void;readonly part:string;readonly tab:string|undefined;readonly chosen:string|undefined;readonly open:boolean;begun:boolean;readonly over:boolean;root:HTMLElement;stop:()=>void};
+export type Menu={show:(part:string,tab?:string,id?:string)=>void;draw:()=>void;/** Puts what the open settings page holds now on its rows, without drawing it again. */values:()=>void;tick:(now?:number)=>void;say:(t:string,ms?:number)=>void;arrive:(name:string,line?:string)=>void;busy:(t:string,share?:number)=>void;portal:(o:{name:string;picture?:string|null;line?:string;wait?:number;until?:()=>Promise<unknown>|void})=>Promise<void>;won:(o:{name:string;text:string;notes?:number;now?:number;icon?:string;button?:string;then?:()=>void})=>Promise<void>;talk:(o:{name:string;role?:string;face?:string;text:string;answers?:{icon?:string;name:string;line?:string;run:()=>void}[];close?:()=>void})=>void;comfort:(o:{calm?:boolean;strong?:boolean;text?:number})=>void;closeOver:()=>void;hud:()=>void;readonly part:string;readonly tab:string|undefined;readonly chosen:string|undefined;readonly open:boolean;begun:boolean;readonly over:boolean;root:HTMLElement;/** What the player last used. */by:()=>'key'|'pad'|'touch';stop:()=>void};
 export const DeskContext=createContext<Desk|null>(null);
 /** False for a world that only rests behind another page: it keeps its place and hands nothing over. */
 export const HereContext=createContext(true);
@@ -47,6 +49,8 @@ export function askInGame({name,text,yes,no='Stay in the game',icon='check',care
 export function useWorldSide(side:Side){
  const desk=useDesk(),here=useContext(HereContext),mine=useRef(side);mine.current=side;
  useEffect(()=>{if(!desk||!here)return;const s:Side=new Proxy({} as Side,{get:(_,k)=>mine.current[k as keyof Side]});desk.side.current=s;desk.changed();return()=>{if(desk.side.current===s){desk.side.current=null;desk.changed()}}},[desk,here]);
+ // A world that is ready later than its page brings its views and thumbs then: the View button was missing in Skysea until the menu had been opened.
+ const has=(side.views?.length??0)+'/'+(side.thumbs?.length??0);useEffect(()=>{if(desk&&here)desk.changed()},[has]);// eslint-disable-line react-hooks/exhaustive-deps -- only what stands there matters
  // What the lists show can change while the menu is open: a step done, a place found.
  const mark=desk&&here&&desk.menu.current?.open?JSON.stringify([side.rows,side.options],(k,v)=>k==='slot'||typeof v==='function'?undefined:typeof v==='object'&&v&&'$$typeof' in v?undefined:v):'';
  useEffect(()=>{if(desk&&here)desk.changed()},[mark]);// eslint-disable-line react-hooks/exhaustive-deps -- only the words matter

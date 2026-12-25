@@ -1,5 +1,6 @@
 // Buildings, garden, sanctuary, markers, sky and other players of Living Earth. Everything here is drawn from code or
 // from the village models that npm run assets generates; nothing is a photograph of the land.
+import {signPlace} from './sign-place';
 import {Suspense,useEffect,useMemo,useRef,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
@@ -85,7 +86,7 @@ export function Markers({areas,ground,found,at}:{areas:readonly Area[];ground:Gr
  return<>{areas.map(a=>{const d=Math.hypot(a.x-at.x,a.z-at.z);if(d>1400||a.id==='area-l')return null;const y=ground.height(a.x,a.z),known=found.includes(a.id);return<group key={a.id} position={[a.x,y,a.z]}>
   <mesh position={[0,1.1,0]} castShadow><cylinderGeometry args={[.07,.09,2.4,8]}/><meshLambertMaterial color={dark}/></mesh><Box at={[0,1.75,.08]} size={[1.5,.62,.07]} colour={wood}/>
   {d>45&&<mesh position={[0,60,0]}><cylinderGeometry args={[.35,.35,120,6,1,true]}/><meshBasicMaterial color={known?'#8dd8cc':'#ffe08a'} transparent opacity={.32} depthWrite={false} fog={false}/></mesh>}
-  {d<40&&<Html position={[0,2.6,0]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{a.name}</strong><span>Proposed area · nothing is built here</span></div></Html>}
+  {d<40&&<Html position={[0,2.6,0]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>{a.name}</strong><span>Proposed area · nothing is built here</span></div></Html>}
  </group>})}</>;
 }
 export function Goal({at,ground}:{at:{x:number;z:number};ground:Ground}){const g=useRef<Group>(null);useFrame(({clock})=>{if(g.current)g.current.position.set(at.x,ground.height(at.x,at.z)+3.1+Math.sin(clock.elapsedTime*2)*.15,at.z)});return<group ref={g}><mesh rotation={[Math.PI,0,0]}><coneGeometry args={[.28,.6,4]}/><meshBasicMaterial color="#ffd873"/></mesh></group>}
