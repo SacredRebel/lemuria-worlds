@@ -10,7 +10,7 @@ import {armPastLowObjects,advance,cameraRelative,comeBehind,quarterOf,resolve,gr
 import {courtyardOccluders,landHeight} from './courtyard-land';
 
 /** A direction being held: z -1 is forward. `until` ends it by itself (gamepad polls). `from` is where the body stood or was going. */
-export type Hold={x:number;z:number;since:number;from:Point;until?:number};
+export type Hold={x:number;z:number;since:number;from:Point;until?:number;/** Pictures drawn while it is held. */frames?:number};
 export type Holds=Map<string,Hold>;
 const LOOK_HEIGHT=1.5,MIN_PITCH=-.12,MAX_PITCH=1.15;
 /** What the camera meets in a world. `back` metres behind the player, looking down by `pitch`. */
@@ -27,7 +27,9 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
  onMove:(p:Point)=>void;onQuarter:(quarter:number,yaw:number)=>void;place?:Place;/** Another camera has the picture; forward follows that one. */above?:boolean;
 }){
  const {gl,camera,size}=useThree();
- const view=useRef({yaw:0,pitch:place.pitch,back:place.back,zoom:0,room:1,looked:-1e9,placed:false,quarter:0,told:0,behind:false,revision:worldInputRevision()});
+ // The picture is built again after another page was open: it looks where it looked before, and arrows and compass hear it.
+ const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,room:1,looked:-1e9,placed:false,quarter:quarterOf(yaw,0),told:0,behind:false,revision:worldInputRevision()});
+ useEffect(()=>{onQuarter(view.current.quarter,view.current.yaw)},[]);// eslint-disable-line react-hooks/exhaustive-deps -- once, when it stands
  const published=useRef({x:NaN,z:NaN,at:0}),sent=useRef(new WeakSet<Point>());
  const eye=useRef(new Vector3()),aim=useRef(new Vector3());
  // A position set from outside (Return to center, leaving a shared room) moves the walker there. In a world of its own the
@@ -74,7 +76,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
   if(!enabled||isWorldInputPaused())holds.current.clear();
   else for(const [name,h] of holds.current){
    if(h.until!==undefined&&now>h.until){holds.current.delete(name);continue}
-   x+=h.x;z+=h.z;
+   h.frames=(h.frames??0)+1;x+=h.x;z+=h.z;
   }
   m.view=v.yaw;const dir=cameraRelative(x,z,v.yaw);
   if(!isWorldInputPaused())advance(m,{...dir,run:run.current},delta);

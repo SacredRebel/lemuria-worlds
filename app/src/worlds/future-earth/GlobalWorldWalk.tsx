@@ -99,8 +99,6 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  const [sound,setSound]=useState(false);
  useEffect(()=>{if(!sound||!landscape||asleep)return;return startCourtyardSound(()=>Math.hypot(motion.current.x-sanctuaryBasin.x,motion.current.z-sanctuaryBasin.z))},[sound,landscape,asleep]);
  const [view,setView]=useState({quarter:0,heading:0});const quarter=smooth?view.quarter:0;
- // Back from a page with its own 3D the camera starts anew: the compass and the names of the arrows start with it.
- useEffect(()=>{if(stowed)setView({quarter:0,heading:0})},[stowed]);
  const movePlayer=(x:number,z:number,running=false)=>{if(isWorldInputPaused()||xr||activeActivity)return;mark('moved');setWorldAction('Idle');if(smooth){setPosition(addStep(motion.current,x,z));return}setPosition(p=>sanctuary
   ?moveInSanctuary(p,x,z,running?1.65:1)
   :moveInWorld(p,x,z))};
