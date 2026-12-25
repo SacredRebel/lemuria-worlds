@@ -255,14 +255,14 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const pastNow=useRef(past);pastNow.current=past;
  const setPlot=useCallback((plot:Plot)=>{setPast(pastNow.current=remember(pastNow.current,latest.current.plot));change(e=>({...e,plot}))},[change]);
  const undo=useCallback((way:'back'|'ahead')=>{const r=stepPlot(pastNow.current,latest.current.plot,way);if(!r){say(way==='back'?'Nothing to undo.':'Nothing to redo.');return}setPast(pastNow.current=r.past);change(e=>({...e,plot:r.plot}));say(way==='back'?'Undone.':'Redone.');save()},[change,save,say]);
- const enterTide=tides.enter;
+ const enterTide=tides.enter,tidesNow=useRef(tides);tidesNow.current=tides;
  const use=useCallback(()=>{
   const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');
   if(t.kind==='animal'){const s=sim.current,b=s.walker.body,a=s.animal;
    if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam);if(h)s.ride=h;else say('No room to get off here.');return}
    if(!a)return;if(t.act==='ride'){s.ride=getOn(a,b);s.crouch=false;setCrouch(false);say(touch?'Push the stick to ride, all the way to gallop.':keyName(keys.forward)+' to ride, '+keyName(keys.sprint)+' to gallop, '+keyName(keys.use)+' to get off.');return}
    s.greet=a.id;s.kitAct={act:'wave',actId:(s.kitAct?.actId??0)+1};say('The '+a.name+' looks up at you.');return}
-  if(t.kind==='tide'){const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
+  if(t.kind==='tide'){if(tidesNow.current.justCame())return;const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
   if(live&&liveWorld){
    if(t.kind==='live'){void live.run('step',()=>live.client.step(t.activity,t.step)).then(()=>{const a=ACTIVITIES.find(q=>q.id===t.activity),s=live.snap.shared,k=a?.steps.find(q=>q.step===t.step);if(a&&s&&k&&liveStepDone(s,a,k)){const p=liveProgress(s,a);if(!p.complete)say('Done: '+k.label+'. '+p.done+' of '+p.of+'.')}});return}
    if(t.kind==='shared'){void live.run('tend',()=>live.client.tend(t.bed,seed)).then(()=>{if(live.snap.peers.length)taleNow.current.send({kind:'with',what:'bed'});const b=live.snap.shared?.beds.find(q=>q.bed===t.bed);if(b&&isSpecies(b.crop))say(species(b.crop).name+(b.care?', tended '+b.care+(b.care===1?' time.':' times.'):' planted for everyone.'))});return}
@@ -407,7 +407,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // ---- The one game menu: this world's pages are rows of its parts ----
  const hud=()=>desk?.menu.current?.show('hud'),go2=(x:number,z:number,name:string,to?:{x:number;z:number})=>{travel(x,z,name,to);hud()};
- useWorldSide(earthSide({playing,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,move,keys,comfort,change,tale,earth,hud,travel,
+ useWorldSide(earthSide({playing,riding:mounted,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,move,keys,comfort,change,tale,earth,hud,travel,
   lead:tides.goal&&!meet?{icon:'worlds',name:tides.goal.label,line:distance(where,tides.goal)}:lead?{icon:'journey',name:lead.title,line:[leadStep?.text+(leadStep&&leadStep.need>1?' · '+taleCount(earth.tale,tale.world,lead,leadStep)+' of '+leadStep.need:''),goal&&distance(where,goal)].filter(Boolean).join(' · ')}:mission?{icon:'leaf',name:mission.title,line:[step?.text,goal&&distance(where,goal)].filter(Boolean).join(' · ')}:null,
   goal:meet??goal??null,shoot:()=>void shot.current?.().catch(()=>say('This browser could not save the picture.')),film:()=>{setDirecting(true);goView('free')},together:live?()=>{hud();live.show()}:undefined,close:()=>{if(!sheet)return false;setSheet(null);return true},over:()=>void askInGame({name:'Start over?',text:'This replaces your garden, sanctuary and '+(onAccount?'unfinished steps. Finished quests and missions stay on your account.':'quests here.'),yes:'Start over',no:'Keep my game',icon:'leaf',careful:true}).then(ok=>{if(ok){hud();begin(true)}}),openVr:()=>{hud();setSheet('vr')},mini:c=>drawMini(c,ground,where,report.yaw,goal??null),
   sheets:{map:<div className="earth earth-sheet earth-in"><MapSheet tale={tale} ground={ground} earth={earth} at={where} yaw={report.yaw} goal={goal} travel={go2} fly={()=>{goView('flyover');hud()}}/></div>,pack:<div className="earth earth-sheet earth-in"><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></div>,gathered:<div className="earth earth-sheet earth-in"><TalePack game={tale}/></div>,
@@ -452,7 +452,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
     <p className="earth-status" data-testid="earth-save" data-saved={saved?'yes':'no'} hidden={!opened.newer&&!elsewhere&&saved!==false}>{opened.newer?'Not saving: this device has a newer save':elsewhere?'Not saving: open in another tab':saved===false?'Not saved: storage unavailable':'Saved on this device'}</p>
    </div>
    <Suspense fallback={null}><Sound ground={ground} channels={channels} volume={playing&&!pausedNow&&!resting?comfort.volume:0}/></Suspense>
-   {!cinema&&!bare&&<TideCard tides={tides}/>}
+   {!cinema&&!bare&&<TideCard tides={tides} useKey={touch?null:keyName(keys.use)}/>}
    <div className="earth-bottom">
     {report.house&&<p className="earth-place" data-testid="earth-room">{report.room??houseName(report.house)}{report.house.ix.levels[report.level]&&report.level>0?' · upstairs':''}</p>}
     {near==='garden'&&!mounted&&!report.house&&!bare&&<p className="earth-place">Garden day {earth.garden.day} · water {earth.garden.stores.water} · compost {earth.garden.stores.compost} · mulch {earth.garden.stores.mulch} · harvest {earth.garden.stores.harvest}{bed!==null?' · '+soilLine(earth.garden.beds[bed]):''}</p>}

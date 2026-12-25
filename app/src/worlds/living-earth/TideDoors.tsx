@@ -22,19 +22,20 @@ export function useTides(o:{at:P;walking:boolean;live:Live|null;tabs:boolean;/**
  useEffect(()=>{if(!calling){called.current=null;return}if(called.current===calling.id)return;called.current=calling.id;const s=doorState(calling,done),c=callAt(calling);if(s==='open')say('The tide door hums. Skysea is asking for you: '+c.title+'.')},[calling,done,say]);
  useEffect(()=>{if(way&&here?.id===way)setWay(null);if(!here)setHidden(null)},[here,way]);
  const latest=useRef(o);latest.current=o;
+ const since=useRef(0),up=here&&hidden!==here.id?here.id:null;useEffect(()=>{since.current=up?performance.now():0},[up]);
  const enter=useCallback((d:Door)=>{const s=doorState(d,done),c=callAt(d);if(s==='waiting'){latest.current.say(`This door wakes once ${c.after} other calls are answered.`);return}latest.current.save();go('/worlds/skysea?call='+d.id,{state:{through:{door:d.id,tabs:latest.current.tabs}}})},[done,go]);
  /** The door someone has just come out of, once. */
  const takeBack=useCallback(()=>{if(!back||returned.current)return null;returned.current=true;go(pathname,{replace:true,state:null});const d=doorFor(back.door)!;return{...outOf(d),tabs:back.tabs,line:back.answered?'Back in Lemuria. Answered: '+callAt(doorFor(back.answered)!).title+'. '+callAt(doorFor(back.answered)!).learned:'Back in Lemuria.'}},[back,go,pathname]);
  const shown=here&&hidden!==here.id?here:null,wayTo=doorFor(way);
- return{done,here,shown,peers,enter,takeBack,coming:Boolean(back)&&!returned.current,hide:()=>setHidden(here?.id??null),show:(id:CallId)=>setWay(id),
+ return{done,here,shown,/** The use key was meant for something else when the door's card has only just come up. */justCame:()=>since.current>0&&performance.now()-since.current<700,peers,enter,takeBack,coming:Boolean(back)&&!returned.current,hide:()=>setHidden(here?.id??null),show:(id:CallId)=>setWay(id),
   goal:wayTo?{x:wayTo.x,z:wayTo.z,label:'Tide door: '+callAt(wayTo).title}:null,
   target:here?{kind:'tide' as const,id:here.id,label:doorState(here,done)==='waiting'?'Listen at the door':'Enter Skysea',detail:callAt(here).title+(doorState(here,done)==='answered'?' · answered':'')}:null};
 }
-export function TideCard({tides}:{tides:Tides}){
+export function TideCard({tides,useKey}:{tides:Tides;/** What to press, where there are keys. */useKey?:string|null}){
  const d=tides.shown;if(!d)return null;const c=callAt(d),s=doorState(d,tides.done),same=tides.peers.filter(p=>p.call?.id===c.id);
  return<section className="earth-tide" aria-label={'Tide door: '+c.title} data-testid="tide-card"><p className="earth-dim">A call from Skysea{s==='answered'?' · answered':''}</p><h2>{c.title}</h2><p>{c.why}</p>
   {tides.peers.length>0&&<p data-testid="tide-peers">{same.length?same.map(p=>p.name).join(', ')+(same.length===1?' is':' are')+' answering this now. Go in and help.':tides.peers.map(p=>p.name).join(', ')+(tides.peers.length===1?' is':' are')+' in Skysea now.'}</p>}
-  {s==='waiting'?<p>This door wakes once {c.after} other calls are answered.</p>:<div className="earth-row"><button type="button" className="earth-main" onClick={()=>tides.enter(d)}>{s==='answered'?'Go in again':'Enter the mission'}</button><button type="button" onClick={tides.hide}>Not now</button></div>}
+  {s==='waiting'?<p>This door wakes once {c.after} other calls are answered.</p>:<div className="earth-row"><button type="button" className="earth-main" onClick={()=>tides.enter(d)}>{useKey&&<kbd aria-hidden="true">{useKey}</kbd>}{s==='answered'?'Go in again':'Enter the mission'}</button><button type="button" onClick={tides.hide}>Not now</button></div>}
  </section>;
 }
 /** For the Journal: every call, whether it is answered, and the way there. */

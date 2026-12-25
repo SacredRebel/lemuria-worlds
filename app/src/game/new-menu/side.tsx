@@ -12,7 +12,7 @@ export type Row={id:string;icon?:string;face?:string;name:string;line?:string;gr
 export type Wheel={label:string;notes:{name:string;icon:string;on?:boolean;next?:boolean}[]};
 export type Option={type:'pick'|'range'|'text'|'do'|'key';id?:string;icon:string;name:string;line?:string;value?:unknown;options?:{id:string;name:string}[];set?:(v:never)=>void;run?:()=>void;href?:string;target?:string;redraw?:boolean};
 export type Options={rows:Option[];hint?:string;reset?:()=>void};
-export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[];/** A page to read lies under the menu, not a land. */sheet?:boolean};
+export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[];/** A page to read lies under the menu, not a land. */sheet?:boolean;/** Thumb buttons that do nothing just now (no jumping on a horse): they step aside. */idle?:string[]};
 export type View={icon:string;name:string};
 export type Move={id:string;icon:string;name:string};
 export type Side={
