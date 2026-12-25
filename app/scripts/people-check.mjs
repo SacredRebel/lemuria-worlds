@@ -4,6 +4,7 @@
 //   node scripts/people-check.mjs --film                       records the course, one exact frame at a time (needs ffmpeg)
 // This is a software-drawn browser on a computer. It is not a phone or a headset, and its frame rate says nothing about theirs.
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {createServer} from 'node:http';import {existsSync,mkdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs';import {extname,join,normalize,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {chromium} from 'playwright';
+import * as ui from './menu-kit.mjs';
 const app=fileURLToPath(new URL('..',import.meta.url)),dist=process.env.DIST||join(app,'dist'),out=process.env.OUT||join(app,'test-results/people');mkdirSync(out,{recursive:true});
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.wasm':'application/wasm','.ktx2':'image/ktx2'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
@@ -30,7 +31,7 @@ const parts={
  },
  async world(){
   const p=await open({viewport:{width:1100,height:660}},'coral','/worlds/living-earth');
-  await step('the land opens with the chosen person',async()=>{await p.getByRole('button',{name:'Start Game',exact:true}).click({timeout:60000*slow});await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__life?.state()==='ready',null,{timeout:120000*slow,polling:200});await p.screenshot({path:join(out,'land.png')})});
+  await step('the land opens with the chosen person',async()=>{await ui.ready(p);await p.locator('main.earth[data-playing]').waitFor({state:'attached',timeout:60000*slow});if(await p.getByTestId('tale-intro').count())await p.getByRole('button',{name:'Skip the prologue'}).click();await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__life?.state()==='ready',null,{timeout:120000*slow,polling:200});await p.screenshot({path:join(out,'land.png')})});
   await step('villagers stand and walk on the ground',async()=>{const s=(await p.evaluate(()=>window.__life.sample())).filter(a=>a.kind==='human'&&a.visible);assert.ok(s.length>=4,'villagers '+s.length);for(const a of s)assert.ok(Math.abs(a.y-a.ground)<.02&&Math.abs(a.feet-a.ground)<.35,JSON.stringify(a))});
   await step('walking up to a villager starts a written talk',async()=>{const end=Date.now()+75000*slow,v={x:550,y:300};let down=false;for(;;){const s=await p.evaluate(()=>{const s=window.__livingEarth,n=window.__life.near().map(q=>({...q,d:Math.hypot(q.x-s.x,q.z-s.z)})).sort((a,b)=>a.d-b.d)[0];return{x:s.x,z:s.z,yaw:s.yaw,n,talk:window.__life.talk()}});
     if(s.talk)break;assert.ok(Date.now()<end,'no villager reached: '+JSON.stringify(s));const want=Math.atan2(s.x-s.n.x,s.z-s.n.z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want));if(Math.abs(off)>.12){const px=Math.max(-420,Math.min(420,off/.0044));await p.mouse.move(v.x,v.y);await p.mouse.down();await p.mouse.move(v.x+px,v.y);await p.mouse.up()}
