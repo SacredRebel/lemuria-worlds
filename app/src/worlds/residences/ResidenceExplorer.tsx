@@ -17,7 +17,7 @@ import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {alongView, turn, useMouseLook} from '../../game/mouse-look';
 import {floorAt} from '../../game/place-interactions';
-import {chooseView, drawn, GHOST_OPACITY, occluder, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
+import {chooseView, drawn, GHOST_OPACITY, occluder, openYaw, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
 import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, standBeside, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type Vec3, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
@@ -229,10 +229,12 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
   const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>());
   const target = useRef(new Vector3(0, 0, 12));
-  // A guide shows the way from above; the first step or look of one's own comes back to the own eyes, facing where the body faces.
+  // A guide shows the way from above; the first step or look of one's own comes back to the own eyes: into the room, or where the body faces outdoors.
   const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes === 'own'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
   useEffect(() => { led.current = false; own.current = eyes === 'own'; }, [eyes]);
-  const mine = () => { if (!led.current) return; led.current = false; own.current = eyes === 'own'; if (own.current) gaze.current = {yaw: body.current.yaw + Math.PI, pitch: -.08}; };
+  const mine = () => { if (!led.current) return; led.current = false; own.current = eyes === 'own'; if (!own.current) return;
+    const b = body.current, r = where.current.room, indoors = !!r && !['court', 'terrace'].includes(r.use);
+    gaze.current = {yaw: indoors ? openYaw(occ.current, [b.x, b.y + EYE, b.z]) : b.yaw + Math.PI, pitch: -.08}; };
   const lead = () => { led.current = true; own.current = false; };
   useMouseLook(stage, (dx, dy) => { if (isWorldInputPaused()) return false; if (dx || dy) mine(); if (!own.current) return false; turn(gaze.current, dx, dy); return true; });
   /** Along the view. From above the camera picks its own side of the house: forward is up the screen, and stays so until the key is let go. */

@@ -30,10 +30,12 @@ export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Poin
   room.current=c.first||was<0?free:Math.max(was+(free-was)*(1-Math.exp(-(free<was?16:3)*dt)),was-6*dt);
   const distance=room.current;
   const t=(performance.now()-c.jump)/1000;
+  // Never into the head: with a wall or a pillar right behind, the camera rises and looks over the player.
+  const over=c.first?0:Math.max(0,1.7-distance)*1.1;
   const eye=(c.first?1.55:1.8+distance*.28)-(c.crouch ? .32 : 0)+(c.reduced?0:lift(t)*.65);
-  const pitch=c.pitch-(c.first?0:Math.atan2(eye-1.25,distance+2));
-  camera.position.set(p.x+x*distance,eye,p.z+z*distance);
-  camera.lookAt(camera.position.x-x,eye+Math.tan(pitch),camera.position.z-z);
+  const pitch=c.pitch-(c.first?0:Math.atan2(eye-1.25,distance+2)+over*.12);
+  camera.position.set(p.x+x*distance,eye+over,p.z+z*distance);
+  camera.lookAt(camera.position.x-x,eye+over+Math.tan(pitch),camera.position.z-z);
  });
  return null;
 }
