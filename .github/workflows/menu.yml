@@ -20,6 +20,7 @@ jobs:
         include:
           - {part: speech, size: all, script: speech-check}
           - {part: panels, size: all, script: panels-check}
+          - {part: first look, size: all, script: first-look-check}
           - {part: links, size: all, script: links-check}
           - {part: welcome, size: all, script: welcome-check}
           - {part: worlds-panels, size: all, script: worlds-check}
