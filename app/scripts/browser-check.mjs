@@ -789,6 +789,7 @@ try {
       assert.ok(await page.getByLabel('Lemurian linen · ' + id).isChecked());
       await observeStudio(model);
       await page.getByRole('link', {name: 'Walk into the Sanctuary'}).click();
+      await page.locator('.nm-menu').getByRole('option', {name: /^Go to .*Sanctuary/}).click(); // asked first, as from every open page of the menu
       await page.waitForURL('**/sanctuary');
       await arrived(page);
       const worldCanvas = await observeAvatar(page, model);
