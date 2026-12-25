@@ -43,6 +43,7 @@ import {DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,
 import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
 import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
+import {ON_FOOT,standBy} from './arrive';
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {filmingAllowed} from './film-hook';
 import {allowFullPictures} from '../../avatar-pack/full-pictures';
@@ -371,7 +372,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const [asked]=useSearchParams(),linked=useMemo(()=>world.buildings.find(b=>b.id===asked.get('place'))??null,[asked,world]);
  const visit=()=>{if(linked){const at=toWorld({x:0,z:linked.d/2+9},linked);travel(at.x,at.z,linked.name,linked);setView('third')}else if(asked.get('place')==='village')travel(14,-21,'Lemuria Village',{x:0,z:0})};// the village stop, as on the map
  // A place asked for while the player is already here (Places, On the land): the address alone moved nobody.
- useEffect(()=>{if(!playing||resting)return;const id=takeWish();if(id)change(e=>practise(e,id))},[playing,resting,change]);
+ useEffect(()=>{if(!playing||resting)return;const id=takeWish();if(id){change(e=>practise(e,id));toGoal.current=true}},[playing,resting,change]);
  const spot=useLocation(),came=useRef(spot.key);useEffect(()=>{if(came.current===spot.key)return;came.current=spot.key;if(playing&&asked.get('place'))visit()},[spot.key]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each address
  const begin=(fresh:boolean)=>{
   if(fresh){stood.current=null;latest.current=addMarks({...freshEarth(),comfort,keys:earth.keys},onAccount?marksOf(latest.current):{});setPast(pastNow.current=noPast());setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
@@ -380,7 +381,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // ---- Live: where this player is, for everyone else ----
  useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait]}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you')})},[live,playing,resting]);
- const travelNow=useRef(travel);travelNow.current=travel;
+ const travelNow=useRef(travel),toGoal=useRef(false);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);
  // The game goes on where this player was, or begins at the village: no card in between. Only a save that needs a word first
@@ -395,6 +396,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const jobs=useMemo(()=>liveWorld?ACTIVITIES.flatMap(a=>a.steps.filter(k=>k.place===EARTH&&!liveStepDone(liveWorld,a,k))):[],[liveWorld]);
 
  const mission=current(earth.progress,earth.followed),step=nextStep(earth.progress,mission),asked1=useMemo(()=>whereIs(step?.where??null,world,{x:Math.round(report.x/12)*12,z:Math.round(report.z/12)*12},earth.areas,channels),[step,world,report.x,report.z,earth.areas,channels]),lead=tale.quest,leadStep=tale.next,storyAt=useMemo(()=>leadStep?tale.where({x:Math.round(report.x/12)*12,z:Math.round(report.z/12)*12})??whereIs(leadStep.where,world,{x:Math.round(report.x/12)*12,z:Math.round(report.z/12)*12},earth.areas,channels):null,[leadStep,earth.tale,world,report.x,report.z,earth.areas,channels]),goal=tides.goal??(lead?storyAt:asked1);// eslint-disable-line react-hooks/exhaustive-deps -- `tale` is new each render; its state is earth.tale
+ // Following a quest also brings the player to it: far away a few steps in front, near by a turn towards it. The goal is known once the choice is in the state.
+ useEffect(()=>{if(!toGoal.current||!playing)return;toGoal.current=false;if(!goal)return;const b=sim.current.walker.body;
+  if(Math.hypot(goal.x-b.x,goal.z-b.z)>ON_FOOT){const s=standBy(goal,b,ground);travelNow.current(s.x,s.z,goal.label,s.to)}else{sim.current.yaw=Math.atan2(b.x-goal.x,b.z-goal.z);b.yaw=sim.current.yaw+Math.PI}});
  const farmPlot=report.house?null:(world.farm??[]).find(q=>Math.hypot(q.x-where.x,q.z-where.z)<q.r+3)?.id??null;
  const near=inGarden(world,where)?'garden' as const:inPlot(world,where,1)?'sanctuary' as const:channels.near(where.x,where.z)<8?'channel' as const:null;
  const tip=guideLine({learned:earth.learned,inside:report.room&&report.house?'the '+report.room:null,near:report.house?null:near,project:target?.kind==='work'?advice(earth.civic,earth.garden):null,progress:earth.progress,followed:earth.followed,steep:!report.house&&report.steep>.6,dryBeds:earth.garden.beds.filter(b=>b.crop&&b.water<.3).length,ripeBeds:earth.garden.beds.filter(ripe).length,pieces:plot.items.length,view,touch}),line=lead&&tip.topic==='explore'&&!(!report.house&&report.steep>.6)?{topic:tip.topic,text:lead.why}:tip;
@@ -410,7 +414,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // ---- The one game menu: this world's pages are rows of its parts ----
  const hud=()=>desk?.menu.current?.show('hud'),go2=(x:number,z:number,name:string,to?:{x:number;z:number})=>{travel(x,z,name,to);hud()};
- useWorldSide(earthSide({playing,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,hold:(a,down)=>{const h=sim.current.held;if(down)h.add(a);else h.delete(a)},running,crouched,riding:mounted,move,keys,comfort,change,tale,earth,hud,travel,
+ useWorldSide(earthSide({playing,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,hold:(a,down)=>{const h=sim.current.held;if(down)h.add(a);else h.delete(a)},running,crouched,riding:mounted,move,keys,comfort,change,tale,earth,hud,travel,toGoal:()=>{toGoal.current=true;hud()},
   lead:tides.goal&&!meet?{icon:'worlds',name:tides.goal.label,line:distance(where,tides.goal)}:lead?{icon:'journey',name:lead.title,line:[leadStep?.text+(leadStep&&leadStep.need>1?' · '+taleCount(earth.tale,tale.world,lead,leadStep)+' of '+leadStep.need:''),goal&&distance(where,goal)].filter(Boolean).join(' · ')}:mission?{icon:'leaf',name:mission.title,line:[step?.text,goal&&distance(where,goal)].filter(Boolean).join(' · ')}:null,
   goal:meet??goal??null,shoot:()=>void shot.current?.().catch(()=>say('This browser could not save the picture.')),film:()=>{setDirecting(true);goView('free')},together:live?()=>{hud();live.show()}:undefined,close:()=>{if(!sheet)return false;setSheet(null);return true},over:()=>void askInGame({name:'Start over?',text:'This replaces your garden, sanctuary and '+(onAccount?'unfinished steps. Finished quests and missions stay on your account.':'quests here.'),yes:'Start over',no:'Keep my game',icon:'leaf',careful:true}).then(ok=>{if(ok){hud();begin(true)}}),openVr:()=>{hud();setSheet('vr')},mini:c=>drawMini(c,ground,where,report.yaw,goal??null),
   sheets:{map:<div className="earth earth-sheet earth-in"><MapSheet tale={tale} ground={ground} earth={earth} at={where} yaw={report.yaw} goal={goal} travel={go2} fly={()=>{goView('flyover');hud()}}/></div>,pack:<div className="earth earth-sheet earth-in"><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></div>,gathered:<div className="earth earth-sheet earth-in"><TalePack game={tale}/></div>,

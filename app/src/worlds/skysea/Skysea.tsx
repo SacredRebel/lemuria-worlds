@@ -32,7 +32,7 @@ export default function Skysea(){
  useEffect(()=>{if(!game||!live||!inside)return;game.setCompany(liveCompany(live,{yaw:()=>game.S.yaw,pull:at=>game.arrive(at.x,at.z)}));return()=>game.setCompany(null)},[game,live,inside]);
  useEffect(()=>{if(!game||!live||!arrival)return;const a=live.takeArrival(SKYSEA);if(!a)return;const way=Math.random()*Math.PI*2;game.arrive(a.x+Math.sin(way)*2.4,a.z+Math.cos(way)*2.4)},[game,live,arrival]);
  // The one game menu: no title of its own, the calls and finds are rows of the Journey.
- useWorldSide(skySide(game,()=>live?.show(),!!start.current.through));useEffect(()=>{if(game&&game.S.mode==='title')game.act('start')},[game]);
+ useWorldSide(skySide(game,live?()=>live.show():null,!!start.current.through));useEffect(()=>{if(game&&game.S.mode==='title')game.act('start')},[game]);
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">Skysea could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/>{game&&<WalkStick disabled={resting} onMove={v=>game.walk(v.x,v.z,runs(v))}/>}</>;
 }
