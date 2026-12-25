@@ -9,7 +9,7 @@ import * as ui from './menu-kit.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url)),dist=resolve(root,'dist-phone'),out=join(root,'test-results/browser');
 mkdirSync(out,{recursive:true});
 const base='http://localhost:4181',host='https://playground.example';
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+const types={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 const server=createServer((req,res)=>{let file=resolve(dist,'.'+new URL(req.url,base).pathname);if(!file.startsWith(dist+sep)||!existsSync(file)||statSync(file).isDirectory()){if(extname(new URL(req.url,base).pathname)){res.writeHead(404);res.end();return}file=join(dist,'index.html')}res.writeHead(200,{'content-type':types[extname(file)]??'application/octet-stream'});res.end(readFileSync(file))});
 await new Promise(r=>server.listen(4181,r));
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});

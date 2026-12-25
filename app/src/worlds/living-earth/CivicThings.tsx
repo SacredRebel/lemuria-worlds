@@ -1,5 +1,6 @@
 // The community's projects on the land. One mesh each, rebuilt only when a stage or a season of growth changes.
 import {signPlace} from './sign-place';
+import {Paving} from './Paving';
 import {memo,useEffect,useMemo} from 'react';
 import {Html} from '@react-three/drei';
 import {stageOf,strength,workOf,type Civic,type WorkId} from './civic';
@@ -13,7 +14,7 @@ function Site({site,y,stage,grown,near}:{site:CivicSite;y:number;stage:number;gr
 }
 function Commons({site,y,parts,near,open}:{site:CivicSite;y:number;parts:number;near:boolean;open:boolean}){
  const shape=useMemo(()=>commonsGeometry(parts),[parts]);useEffect(()=>()=>shape.dispose(),[shape]);
- return<group position={[site.x,y,site.z]} rotation={[0,site.yaw,0]}><mesh geometry={shape} castShadow receiveShadow><meshLambertMaterial vertexColors flatShading/></mesh>
+ return<group position={[site.x,y,site.z]} rotation={[0,site.yaw,0]}><mesh geometry={shape} castShadow receiveShadow><meshLambertMaterial vertexColors flatShading/></mesh><Paving y={.147} radius={4.94}/>
   {near&&parts<8&&<Html position={[0,3.6,0]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>The commons</strong><span>{open?parts+' of 8 parts · take turns':'Raised together: start a shared session'}</span></div></Html>}</group>;
 }
 /** `at` moves in coarse steps, so walking does not redraw the village. */

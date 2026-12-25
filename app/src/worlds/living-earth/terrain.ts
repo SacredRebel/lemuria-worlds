@@ -27,6 +27,7 @@ export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend
  /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number;/** Level but not trodden bare: the meadow grows on. */green?:boolean};
 
 export const earthRoot='/worlds/living-earth/';
+export const kitRoot='/worlds/earth-kit/'; // finished files kept in the repository; the folder above is made at build
 const finite=(...v:unknown[])=>v.every(n=>typeof n==='number'&&Number.isFinite(n));
 
 /** Refuses a world file this build cannot walk on; a missing file is served as HTML by static hosts. */

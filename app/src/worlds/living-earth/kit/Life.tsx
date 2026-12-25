@@ -26,6 +26,7 @@ import {toLocal,type Ground} from '../terrain';
 import type {House} from '../world-walk';
 import {inGarden,inPlot} from '../interact';
 import {navGeometry} from './navmesh';
+import type {Ways} from './ways';
 import {quality} from './quality';
 import {reached,separation,steer,walkOn} from './walkers';
 import {FEET,lift,press} from '../nature/feet';
@@ -45,11 +46,11 @@ type Soul={who:PersonBody;name:string;trade:Trade;task:Task;seat:number;met:numb
 type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer|null;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
  x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number;stuck?:number;
  species?:Species;/** The horse to ride. */horse?:Horse;/** Seconds since the player greeted it; below zero it has not begun to eat. */greeted?:number|null};
-type LifeReport={state:string;tris:number;groups:number;pois:number;agents:Agent[]};
-declare global{interface Window{__life?:{/** For checks: sets an animal down here, standing. */put:(species:string,x:number,z:number)=>void;ground:(x:number,z:number)=>number;/** Each hoof of the ridden horse above the ground under it, in metres. */hooves:()=>number[];near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{tris:number;groups:number;pois:number};sample:()=>{kind:string;species?:string;yaw:number;bob?:number;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
+type LifeReport={state:string;/** Milliseconds Recast took for the finer ways; 0 while everyone walks on the quick mesh. */fine:number;tris:number;groups:number;pois:number;agents:Agent[]};
+declare global{interface Window{__life?:{/** For checks: sets an animal down here, standing. */put:(species:string,x:number,z:number)=>void;ground:(x:number,z:number)=>number;/** Each hoof of the ridden horse above the ground under it, in metres. */hooves:()=>number[];near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{fine:number;/** The way they would walk from one place to another. */way:(a:{x:number;z:number},b:{x:number;z:number})=>Vector3[]|null;places:{x:number;z:number}[];tris:number;groups:number;pois:number};sample:()=>{kind:string;species?:string;yaw:number;bob?:number;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
 
 /** three-pathfinding's typings say getRandomNode returns a Node; its code returns that node's centroid. */
-const randomNear=(pf:Pathfinding,group:number,near:Vector3,range:number)=>pf.getRandomNode(ZONE,group,near,range) as unknown as Vector3;
+const randomNear=(pf:Ways,group:number,near:Vector3,range:number)=>pf.getRandomNode(ZONE,group,near,range) as unknown as Vector3;
 const rand=(a:number,b:number)=>a+Math.random()*(b-a);
 const turn=(from:number,to:number,k:number)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k;
 function play(a:Agent,name:keyof Agent['acts']){if(a.horse){if(name!=='walk')a.horse.rest=name==='eat'?'Eating':name==='idle2'?'Idle_2':'Idle';return}
@@ -73,12 +74,12 @@ function fitted(scene:Object3D,height:number,shadow:boolean){
 export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** Hour of the game's day, 0..24. */hour:()=>number;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
  const hours=useRef(hour);hours.current=hour;const size=useThree(q=>q.size);
  const seats=useRef<{x:number;z:number;face:number;by:Agent|null}[]>([]),[stools,setStools]=useState<{x:number;y:number;z:number}[]>([]),[chat,setChat]=useState<{a:Agent;text:string;open:boolean}|null>(null),talkTo=useRef<{a:Agent;text:string;open:boolean}|null>(null);
- const camera=useThree(s=>s.camera),gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),warm=useRef(false),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',tris:0,groups:0,pois:0,agents:[]});
- const nav=useRef<{pf:Pathfinding;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
+ const camera=useThree(s=>s.camera),gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),warm=useRef(false),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',fine:0,tris:0,groups:0,pois:0,agents:[]});
+ const nav=useRef<{pf:Ways;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
 
  useEffect(()=>{
   let live=true,quietSince=0,lastHouses=-1,timer=0;const L=life.current,owned:GLTF[]=[];
-  window.__life={hooves:()=>L.agents.find(a=>a.horse)?.horse!.hooves().map(v=>v.y-ground.height(v.x,v.z))??[],ground:(x,z)=>ground.height(x,z),put:(s,x,z)=>{const a=L.agents.find(q=>q.species===s);if(a){a.x=x;a.z=z;a.state='pause';a.wait=20;a.greeted=null;play(a,'idle')}},near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({tris:L.tris,groups:L.groups,pois:L.pois}),
+  window.__life={hooves:()=>L.agents.find(a=>a.horse)?.horse!.hooves().map(v=>v.y-ground.height(v.x,v.z))??[],ground:(x,z)=>ground.height(x,z),put:(s,x,z)=>{const a=L.agents.find(q=>q.species===s);if(a){a.x=x;a.z=z;a.state='pause';a.wait=20;a.greeted=null;play(a,'idle')}},near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({fine:L.fine,way:(a,b)=>nav.current?.pf.findPath(new Vector3(a.x,ground.height(a.x,a.z),a.z),new Vector3(b.x,ground.height(b.x,b.z),b.z),ZONE,nav.current.group)??null,places:nav.current?.pois.map(q=>({x:q.x,z:q.z}))??[],tris:L.tris,groups:L.groups,pois:L.pois}),
    sample:()=>L.agents.map(a=>{
     // the lowest point of the skinned body as the clip poses it now: the soles / hooves
     let feet=Infinity;a.root.updateMatrixWorld(true);a.root.traverse(o=>{if(o instanceof SkinnedMesh){o.computeBoundingBox();feet=Math.min(feet,o.boundingBox!.clone().applyMatrix4(o.matrixWorld).min.y)}});
@@ -94,6 +95,11 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    return false;
   };
   free.current=(x,z)=>Math.abs(x-CENTRE.x)<HALF&&Math.abs(z-CENTRE.z)<HALF&&!blocked(x,z);
+  // Everyone sets off on the quick mesh above; Recast's finer one takes over a moment later, off the main path of loading.
+  const finer=()=>{const start=async()=>{if(!live)return;const{recastWays}=await import('./ways');if(!live)return;const t0=performance.now(),geo=navGeometry({cx:CENTRE.x,cz:CENTRE.z,half:HALF,cell:1,height:(x,z)=>ground.height(x,z),blocked});await new Promise(r=>setTimeout(r));/* a picture in between */const w=await recastWays(geo,new Vector3(CENTRE.x,ground.height(CENTRE.x,CENTRE.z),CENTRE.z));geo.dispose();
+    if(!w)return;if(!live||!nav.current)return w.free();fine?.free();fine=w;nav.current={...nav.current,pf:w,group:0};L.fine=Math.round(performance.now()-t0);console.info(`Life: finer ways from Recast, ${L.fine} ms`)};
+   void start().catch(e=>console.warn('Life: the finer ways did not come,',e instanceof Error?e.message:e))};
+  let fine:(Ways&{free():void})|null=null;
   const build=()=>{
    const t0=performance.now(),geo=navGeometry({cx:CENTRE.x,cz:CENTRE.z,half:HALF,cell:CELL,height:(x,z)=>ground.height(x,z),blocked});
    const pf=new Pathfinding(),zone=Pathfinding.createZone(geo);pf.setZoneData(ZONE,zone);
@@ -103,7 +109,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    const count=new Map<number,number>(),groupOf=spots.map(s=>{const g=pf.getGroup(ZONE,new Vector3(s.x,ground.height(s.x,s.z),s.z));if(g!==null)count.set(g,(count.get(g)??0)+1);return g});
    const group=[...count.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]??0;
    const pois=spots.filter((_,i)=>groupOf[i]===group).map(s=>pf.getClosestNode(new Vector3(s.x,ground.height(s.x,s.z),s.z),ZONE,group).centroid.clone());
-   nav.current={pf,group,pois};L.tris=geo.index!.count/3;L.groups=zone.groups.length;L.pois=pois.length;geo.dispose();
+   nav.current={pf,group,pois};L.tris=geo.index!.count/3;L.groups=zone.groups.length;L.pois=pois.length;geo.dispose();finer();
    console.info(`Life: navmesh ${L.tris} triangles, ${L.groups} groups, ${pois.length} places, ${Math.round(performance.now()-t0)} ms`);
   };
   const add=(kind:Agent['kind'],root:Group,mixer:AnimationMixer|null,acts:Agent['acts'],speed:number,home:{x:number;z:number},range:number,soul?:Soul)=>{
@@ -153,7 +159,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
   };
   wait();
   const s0=sim.current;
-  return()=>{live=false;window.clearTimeout(timer);delete window.__life;s0.ride=s0.animal=null;
+  return()=>{live=false;fine?.free();window.clearTimeout(timer);delete window.__life;s0.ride=s0.animal=null;
    const skeletons=new Set<Skeleton>();
    // Leaving the land, React has already taken every body out of its group by now: `root.children[0]` would be undefined.
    for(const a of L.agents){if(a.soul){a.soul.who.dispose();continue}a.mixer!.stopAllAction();a.mixer!.uncacheRoot(a.body);for(const s of a.skeletons)skeletons.add(s);a.horse?.dispose();a.root.removeFromParent()}

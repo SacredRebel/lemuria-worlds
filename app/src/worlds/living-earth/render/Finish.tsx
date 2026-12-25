@@ -58,10 +58,12 @@ const Haze=forwardRef<AirEffect,{sun:Sun;steps:number}>(function Haze({sun,steps
 });
 type AO={configuration:{transparencyAware:boolean};autoDetectTransparency:boolean};
 export default function Finish({sun,profile}:{sun:Sun;profile:Profile}){
- const ao=useRef<AO|null>(null);
+ const ao=useRef<AO|null>(null),all=useRef<{setSize(w:number,h:number):void}|null>(null),size=useThree(s=>s.size),dpr=useThree(s=>s.viewport.dpr);
+ // The composer follows the window by itself, but not a change of sharpness: without this one buffer keeps its old size and everybody has a dark, larger double.
+ useEffect(()=>{all.current?.setSize(size.width,size.height)},[size,dpr]);
  // Its search for see-through things draws the scene twice more. Glass and water keep the shade of what is behind them.
  useEffect(()=>{if(ao.current){ao.current.autoDetectTransparency=false;ao.current.configuration.transparencyAware=false}},[profile]);
- return<EffectComposer multisampling={profile.samples} enableNormalPass={false}>
+ return<EffectComposer ref={all as never} multisampling={profile.samples} enableNormalPass={false}>
   {profile.ao==='off'?<></>:<N8AO ref={ao as never} aoRadius={1.7} distanceFalloff={1} intensity={2.4} quality={profile.ao==='full'?'high':'low'} halfRes={profile.ao==='half'} depthAwareUpsampling/>}
   {off('haze')?<></>:<Haze sun={sun} steps={profile.contact}/>}
   {profile.bloom?<Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={.4} intensity={.22} radius={.72}/>:<></>}
