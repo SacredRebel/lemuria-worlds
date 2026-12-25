@@ -36,7 +36,7 @@ function tint(g:Ground,c:Channels,x:number,z:number,steep:number,detail:boolean)
  // Under the plants: shade and dry twigs below brush, leaf litter below oaks, pale dust between sagebrush.
  const k=countryAt(siteOf(g,c,x,z),x,z);over(BRUSH,Math.min(.9,k.chaparral*(detail?.85:1)+k.scrub*(detail?.4:.6)));over(DUST,k.scrub*.45+k.rock*.3);over(LITTER,(k.oak*.5+k.riparian*.4)*(.6+.4*patch(x,z,14,31)));
  over(EARTH,Math.min(.8,Math.max(0,patch(x,z,46,2)-.62)*1.6)*(1-.8*k.chaparral));over(STONE,Math.min(1,Math.max(0,steep-.72)*2.2));
- if(detail){damp=Math.min(1.6,damp+Math.max(0,1-c.near(x,z)/24)*1.1);let w=0;for(const p of g.pads)if(!p.green)w=Math.max(w,padWeight(p,x,z));over(PATH,w*.38);grit=w*.62;
+ if(detail){damp=Math.min(1.6,damp+Math.max(0,1-c.near(x,z)/24)*1.1);let w=0;for(const p of g.padsAt(x,z)??[])if(!p.green)w=Math.max(w,padWeight(p,x,z));over(PATH,w*.38);grit=w*.62;
   // Beside the pond the ground is bare wet silt, then a green rim that never dries.
   const s=toShore(g,x,z,16);if(s<16){damp=Math.min(1.6,damp+(1-s/16)*1.2);over(SILT,depthAt(g,x,z)>0?1:Math.max(0,1-s/3.2)*.9)}}
  return[r,q,b,grass,damp,flowerPatch(x,z)*Math.max(0,1-steep*1.6),Math.min(1,Math.max(0,steep-.8)*1.8),grit,Math.min(1,k.oak*.85+k.riparian*.75+k.chaparral*.3)];
@@ -195,8 +195,13 @@ function Brush({budget,ground,channels,where,material,parts,leaf,detail,real}:{r
  return<><primitive object={far.mesh}/>{near.map(q=><primitive key={q.kind+q.which} object={q.m}/>)}</>;
 }
 
+/** Remembers what it worked out for a point: neighbouring cells ask for the same edges. */
+function once<T>(work:(x:number,z:number,steep:number)=>T){const known=new Map<number,Map<number,T>>();return(x:number,z:number,steep=0)=>{let row=known.get(x);if(!row)known.set(x,row=new Map());let v=row.get(z);if(v===undefined)row.set(z,v=work(x,z,steep));return v}}
+
 /** Metres from the middle of a tile's bounding sphere to its highest point. */
 const topOf=(g:BufferGeometry)=>{if(g.userData.top===undefined){g.computeBoundingBox();g.userData.top=g.boundingBox!.max.y-g.boundingSphere!.center.y}return g.userData.top as number};
+/** Milliseconds of one frame given to drawing the next tile, or a quarter of the frame where frames are long. */
+const BITE=6;
 type Tile={key:string;ground:BufferGeometry;channel:BufferGeometry|null;plants:Plant[];origin:{x:number;z:number}};
 /** `near`: detailed ground; `plants`: full plants; `reach` and `woods`: how far and how many distant crowns. */
 export type Detail={near:number;plants:number;density:number;meadow:MeadowDetail;reach:number;woods:number;/** Brush: whole plants of one kind and shape, out to `bushReach`; then outlines, out to `brush`. */bushes:number;bushReach:number;brush:number;outlines:number;shadows:boolean;/** Metres at which a tree first loses leaves, and loses most of them. */fine:readonly number[]};
@@ -219,25 +224,29 @@ export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=
  const[tiles,setTiles]=useState<Tile[]>([]),kept=useRef(new Map<string,Tile>()),busy=useRef(new Set<string>()),clock=useRef(1),fails=useRef(0),waitUntil=useRef(0),live=useRef(true),[spot,setSpot]=useState({x:0,z:0});
  const far=useMemo(()=>{const{world:w}=ground,s=w.tile.cells*w.grid.cell,out:{key:string;geometry:BufferGeometry;x:number;z:number}[]=[];
   for(let k=0;k<w.tile.rows;k++)for(let i=0;i<w.tile.cols;i++){const x=w.grid.x0+i*s,z=w.grid.z0+k*s;out.push({key:i+'-'+k,x,z,geometry:sheet(x,z,w.grid.cell*w.overview.step,w.tile.cells/w.overview.step,(a,b)=>ground.far(a,b),(a,b,st)=>tint(ground,channels,a,b,st*1.15,false),()=>false,14)})}return out},[ground,channels]);
- useEffect(()=>{live.current=true;const own=kept.current,going=busy.current;return()=>{live.current=false;for(const t of own.values()){t.ground.dispose();t.channel?.dispose()}own.clear();going.clear()}},[ground]);
+ useEffect(()=>{live.current=true;const own=kept.current,going=busy.current;return()=>{live.current=false;for(const t of own.values()){t.ground.dispose();t.channel?.dispose()}own.clear();going.clear();queue.current=[]}},[ground]);
  useEffect(()=>()=>far.forEach(t=>t.geometry.dispose()),[far]);
- const pads=useMemo(()=>{const w=ground.world,out:{x:number;z:number;key:string}[]=[],c=w.grid.cell;for(const p of ground.pads)for(let x=Math.floor((p.x-40-w.grid.x0)/c);x<=(p.x+40-w.grid.x0)/c;x++)for(let z=Math.floor((p.z-40-w.grid.z0)/c);z<=(p.z+40-w.grid.z0)/c;z++){const a=w.grid.x0+x*c,b=w.grid.z0+z*c;if(ground.fine(a+c/2,b+c/2)&&!out.some(q=>q.x===a&&q.z===b))out.push({x:a,z:b,key:ground.key(a+c/2,b+c/2)})}return out},[ground]);
- const build=(key:string):Tile=>{
+ const pads=useMemo(()=>{const w=ground.world,out:{x:number;z:number;key:string}[]=[],seen=new Set<number>(),c=w.grid.cell;for(const p of ground.pads)for(let x=Math.floor((p.x-40-w.grid.x0)/c);x<=(p.x+40-w.grid.x0)/c;x++)for(let z=Math.floor((p.z-40-w.grid.z0)/c);z<=(p.z+40-w.grid.z0)/c;z++){const cell=x*65536+z;if(seen.has(cell))continue;seen.add(cell);const a=w.grid.x0+x*c,b=w.grid.z0+z*c;if(ground.fine(a+c/2,b+c/2))out.push({x:a,z:b,key:ground.key(a+c/2,b+c/2)})}return out},[ground]);
+ /** One tile, a piece at a time: it hands back after every few cells, and gives the tile at the end. */
+ const build=function*(key:string):Generator<void,Tile>{
   const o=ground.tileOrigin(key),n=ground.world.tile.cells,col=(x:number,z:number,s:number)=>tint(ground,channels,x,z,s,true);
-  const base=sheet(o.x,o.z,5,n,(x,z)=>{const a=Math.min(x,o.x+n*5-.001),b=Math.min(z,o.z+n*5-.001);return ground.ready(a,b)?ground.natural(a,b):ground.far(a,b)},col,(x,z)=>ground.fine(x,z),5);
+  const base=sheet(o.x,o.z,5,n,(x,z)=>{const a=Math.min(x,o.x+n*5-.001),b=Math.min(z,o.z+n*5-.001);return ground.inside(a,b)?ground.natural(a,b):ground.far(a,b)},col,(x,z)=>ground.fine(x,z),5);
   const cells=pads.filter(p=>p.key===key);let whole=base;
-  if(cells.length){const all=cells.map(p=>{const q=sheet(p.x,p.z,1,5,(x,z)=>ground.height(x,z),col,()=>false,0);q.translate(p.x-o.x,0,p.z-o.z);return q});whole=mergeGeometries([base,...all])!;whole.computeBoundingSphere();base.dispose();all.forEach(q=>q.dispose())}
-  return{key,ground:whole,channel:ribbons(ground,channels,key),plants:plantsIn(ground,channels,key,detail.density),origin:o};
+  yield;if(cells.length){const all:BufferGeometry[]=[],level=once((x,z)=>ground.height(x,z)),shade=once(col);for(const p of cells){const q=sheet(p.x,p.z,1,5,level,shade,()=>false,0);q.translate(p.x-o.x,0,p.z-o.z);all.push(q);yield}whole=mergeGeometries([base,...all])!;whole.computeBoundingSphere();base.dispose();all.forEach(q=>q.dispose())}
+  yield;return{key,ground:whole,channel:ribbons(ground,channels,key),plants:plantsIn(ground,channels,key,detail.density),origin:o};
  };
+ // The tile under the player is drawn at once, for nobody arrives before it; the ones around it follow in small bites of a frame.
+ const queue=useRef<{key:string;data:Uint16Array;work:Generator<void,Tile>}[]>([]),stand=(key:string,data:Uint16Array,tile:Tile)=>{busy.current.delete(key);ground.add(key,data);kept.current.set(key,tile);publish()};
  /** Trees of the tiles close enough to walk under. */
  const around=()=>{const p=where();return[...kept.current.values()].filter(t=>p.x>t.origin.x-20&&p.x<t.origin.x+340&&p.z>t.origin.z-20&&p.z<t.origin.z+340).flatMap(t=>t.plants)};
  useFrame((_,dt)=>{
   strip.color.setScalar(1-.45*air.wet.value);
+  const under=ground.key(where().x,where().z),next=queue.current.find(q=>q.key===under)??queue.current[0];if(next&&kept.current.size){const until=performance.now()+Math.max(BITE,dt*250);let r=next.work.next();while(!r.done&&performance.now()<until)r=next.work.next();if(r.done){queue.current.splice(queue.current.indexOf(next),1);stand(next.key,next.data,r.value)}}
   clock.current+=dt;if(clock.current<.3)return;clock.current=0;
   const p=where(),want=wantedTiles(ground.world,p.x,p.z,detail.near),keep=new Set(wantedTiles(ground.world,p.x,p.z,detail.near+160));let changed=false;
   for(const[key,t]of kept.current)if(!keep.has(key)){kept.current.delete(key);ground.drop(key);changed=true;window.setTimeout(()=>{t.ground.dispose();t.channel?.dispose()},400)}
   if(performance.now()>waitUntil.current)for(const key of want){if(kept.current.has(key)||busy.current.has(key)||busy.current.size>=4)continue;busy.current.add(key);
-   loadTile(key).then(data=>{busy.current.delete(key);if(!live.current)return;ground.add(key,data);kept.current.set(key,build(key));fails.current=0;onError(false);publish()},()=>{busy.current.delete(key);if(!live.current)return;waitUntil.current=performance.now()+Math.min(15000,1000*2**fails.current++);if(fails.current>1)onError(true)})}
+   loadTile(key).then(data=>{busy.current.delete(key);if(!live.current)return;fails.current=0;onError(false);busy.current.add(key);ground.add(key,data,false);const work=build(key);if(key!==wantedTiles(ground.world,where().x,where().z,1)[0]){queue.current.push({key,data,work});return}let r=work.next();while(!r.done)r=work.next();stand(key,data,r.value)},()=>{busy.current.delete(key);if(!live.current)return;waitUntil.current=performance.now()+Math.min(15000,1000*2**fails.current++);if(fails.current>1)onError(true)})}
   if(changed)publish();
   if(Math.hypot(p.x-spot.x,p.z-spot.z)>40)setSpot({x:p.x,z:p.z});
  });

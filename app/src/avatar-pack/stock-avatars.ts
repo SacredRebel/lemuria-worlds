@@ -12,7 +12,7 @@ export async function downloadStockAvatar(id:string,signal?:AbortSignal,onPercen
  const get=async(url:string,packed=false)=>{
   const bytes=new Uint8Array(a.size);let offset=0;
   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:limit.signal});if(!r.ok||!r.body)throw Error('Stock model is unavailable.');
-  const reader=(packed?r.body.pipeThrough(new DecompressionStream('gzip') as unknown as TransformStream<Uint8Array<ArrayBuffer>,Uint8Array<ArrayBuffer>>):r.body).getReader();
+  const reader=(packed?r.body.pipeThrough(new DecompressionStream('gzip') as unknown as TransformStream<Uint8Array,Uint8Array>):r.body).getReader();
   try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.length>a.size){await reader.cancel();throw Error('Model size mismatch.')}bytes.set(value,offset);offset+=value.length;onPercent?.(Math.floor(offset*100/a.size))}}finally{reader.releaseLock()}
   if(offset!==a.size)throw Error('Model size mismatch.');
   const prefix=new TextEncoder().encode('blob '+a.size+'\0'),blob=new Uint8Array(prefix.length+bytes.length);blob.set(prefix);blob.set(bytes,prefix.length);

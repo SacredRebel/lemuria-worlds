@@ -2,6 +2,19 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-25 — `worlds/W6-phone`: "Go" goes, Back goes back, the first open is shorter (Lane 4 → Mark, architect)
+
+- **"Go" on a quest or a practice** travels when its place is more than 30 m away and stands you in front of it, facing it; nearer, it turns you towards it (`arrive.ts`, `toGoal` in `LivingEarth.tsx`). Places, people and buildings did this already. A step without a place only closes the menu, as before.
+- **Android's back button** closes the sheet, then the menu, then leaves (`new-menu/back-step.ts`, `hookBack` in `GameShell.tsx`): one history entry for each open layer. A talk and a "won" card are layers too.
+- **First open on a phone** (390×664, processor 4× slower, 10 Mbit, 60 ms; three runs each): from the tap on Begin to walking 19.0 / 21.5 / 25.1 s before, 12.4 / 12.6 / 10.2 s now.
+  - `Land.tsx`: the cells under buildings are looked up in a set, not by going through the list for each one. Neighbouring cells share their edges. Only the pads that reach a point are asked (`padsAt`).
+  - `scatter.ts`: `Channels.near` keeps the lines around a 40 m square laid out flat. Same distances, tested against the plain sum.
+  - The tile under the player is built at once, the others a few milliseconds per frame. `Ground.add(key, data, false)` knows a tile's heights before it is drawn; nobody walks there until it is.
+  - `scenes.ts`, `fetchAhead`: the code of Living Earth comes while the start sign is read, not when the device saves data.
+  - `motion-kit.ts`: sitting, talking and the four dances (3.3 MB) are fetched the first time they are used.
+  - Left as they are: the portal's own 1.5 s, the character (4.5 MB), the three village models in full detail (1.6 MB), the graphics programs (about 0.5 s).
+- **A talk on a small phone**: one or two answers are always whole, the words scroll (`menu.css`; the fingerprint is renewed, **the map needs the same file**).
+
 ## 2026-12-25 — `worlds/W5-console-look`: what the test players found (Lane 4 → Mark, architect)
 
 - **Messages while walking** stand under the compass, on a phone under the quest, never over the person in front of you. A place's name comes first, the message after it (`menu.mjs`, `say` and `arrive`).
@@ -24,7 +37,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Spring**: its solid is 1.95 m now, as wide as the stones. **Animals** walk off when people talk within 5.5 m (`GIVE_WAY` in `kit/Life.tsx`).
 - **Residences**: a light from below stands for sunlit ground, so eaves and tree undersides are no longer black. The "black wedge" at Cloister Cluster was the dark underside of a gable, not crossing roofs; no model was changed.
 - **Worlds page**: Residences, Masterworks and Sacred Collection have an arch. They have no picture yet, so they wear a flower in their own colours; a `picture` replaces it.
-- **To the map**: the link carries `enter=1`, and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). Reading them is the map's side.
+- **To the map**: the link carries `walk=1` (agreed with the map; its branch map/M6-in-game reads it), and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). The map sends the same three back and `arriving` in GameShell keeps them.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 

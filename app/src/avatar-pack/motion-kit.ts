@@ -9,7 +9,9 @@ import type {Seat} from './saddle';
 export type KitMove = keyof typeof manifest.moves;
 export const kitMoves = Object.keys(manifest.moves) as KitMove[];
 /** Conversation, work, sitting and in-between moves: loaded when a body first needs them, not with the walk and the run. */
-export const KIT_LATER = new Set<KitMove>(['listen', 'nod', 'laugh', 'shrug', 'think', 'talkWarm', 'talkLively', 'clap', 'cheer', 'lookAround', 'drink', 'work', 'sitDown', 'standUp', 'sitLook']);
+export const KIT_LATER = new Set<KitMove>(['listen', 'nod', 'laugh', 'shrug', 'think', 'talkWarm', 'talkLively', 'clap', 'cheer', 'lookAround', 'drink', 'work', 'sitDown', 'standUp', 'sitLook',
+  // The six largest, 3.3 MB together: they stood between arriving and walking on a phone.
+  'sit', 'talk', 'dance1', 'dance2', 'dance3', 'dance4']);
 export const kitCore = kitMoves.filter((m) => !KIT_LATER.has(m));
 
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
