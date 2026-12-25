@@ -25,6 +25,7 @@
 .nm-read :is(.pt-28, .pt-24, .pt-20) { padding: 0; }
 .nm-read p { margin: 0 0 10px; }
 .nm-read :is(select, input, textarea, img, video, table, pre) { max-width: 100%; }
+.nm-read label > select { min-width: 0; }
 .nm-read .small { font-size: 13px; color: #cfd8c8; }
 .nm-read ul.plain { margin: 0; padding: 0; list-style: none; }
 .nm-read ul.plain li { padding: 7px 0 7px 22px; border-bottom: 1px solid rgba(236, 208, 143, .16); position: relative; }

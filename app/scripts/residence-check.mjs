@@ -172,7 +172,8 @@ try {
         const journey = await page.getByTestId('residence-journey').getByRole('link').allInnerTexts();
         await page.getByTestId('residence-journey').getByRole('link', {name: 'Black Mountain twin'}).click();
         await page.waitForURL('**/worlds/black-mountain', {timeout: 30000});
-        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click();   // the proposal's own page is a row of the map
+        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click(); await page.getByRole('option', {name: 'Go to Founders Collection'}).click(); // another place asks first
+          // the proposal's own page is a row of the map
         await page.getByTestId('residence-collection').waitFor({timeout: 30000});
         results.journey = {links: journey, roundTrip: 'collection → Black Mountain twin → collection'};
       } catch (e) {
