@@ -77,6 +77,8 @@ async function panel(page, crosswalk) {
     name: window.__lemuriaMenu.root.querySelector('#detail h2')?.textContent, back: el.querySelector('[data-testid=twin-return]')?.getAttribute('href')?.split('#')[0], // the character card follows the #
     chapter: el.querySelector('[data-testid=twin-lesson-chapter]')?.textContent ?? null, box: (({left, right, top, bottom}) => ({left, right, top, bottom}))(el.getBoundingClientRect()), vw: innerWidth}));
 }
+/** A way out of the menu's page says where it goes and asks first; the visitor says yes. */
+const yes = (page, to) => page.locator('.nm-menu').getByRole('option', {name: 'Go to ' + to}).click({timeout: 60000});
 const inViewport = (p) => p.box.left >= 0 && p.box.right <= p.vw + 0.5;
 
 async function journey(label, contextOptions) {
@@ -114,7 +116,7 @@ async function journey(label, contextOptions) {
   if (!inViewport(p)) errors.push(label + ' arrival panel off screen');
 
   // 2. Into the building it crosswalks to, and through its front door.
-  await row(page, 'map', 'study', 'from-map'); await page.getByTestId('twin-enter-building').click();
+  await row(page, 'map', 'study', 'from-map'); await page.getByTestId('twin-enter-building').click(); await yes(page, 'Lemuria Village');
   await page.waitForURL(/\/worlds\/village\?building=farm-stand/, {timeout: 30000});
   await page.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000});
   await ui.walking(page); await go(page, 'map', 'travel', 'enter');
