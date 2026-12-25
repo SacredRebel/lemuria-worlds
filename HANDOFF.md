@@ -19,6 +19,7 @@ Look and paths only: no rule, quest, lesson, save or word of the game changed. N
 - **One message at a time**: `say()` in `LivingEarth.tsx` now stands on the menu's line and waits while somebody talks, a sheet is open or a quest ends. The old `.earth-toast` stays in the page for the checks, not shown; the menu's line has its own `role="status"`. A new quest says its name; the next step slides in.
 - **Nothing throws the player out**: `new-menu/way.ts` decides for every link. A page opens over the world, a world through the portal, an outside address asks once (`askInGame` in `new-menu/side.tsx`). Use `useWay()` instead of `navigate()` to another world, and `askInGame()` instead of `window.confirm()`.
 - **Needed in your two checks** (not edited here): `getByRole('button', {name: 'Skip the prologue'})` is `getByRole('option', …)` now, twice in `living-earth-check.mjs`, once in `walker-check.mjs`. Until then they stop at the prologue.
+- **Sanctuary**: the visitor arrives with their back to the camera, looking where forward leads. On an upright phone the lens is wider and Move stands in the free corner, so the whole person is seen; held sideways, Turn stands beside the menu's buttons.
 - New checks: `check:speech`, `check:panels`, `check:links`, `check:worlds`. `tale-check.mjs story` also fails when two messages stand at once; `RESUME=1` goes on after the last finished quest.
 
 ## 2026-12-24 — `worlds/W2-controls-rest` (from cd197db): one way to walk, the rest (W2 → Mark)

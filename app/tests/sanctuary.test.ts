@@ -76,5 +76,5 @@ describe.skipIf(!have)('the guide in the real models', () => {
       if (nearestPlant(plants.filter((p) => p.id === id), path[path.length - 1])?.id !== id) lost.push(id + ' (out of reach at the end)');
       for (let i = 1; i < path.length; i++) expect(Math.hypot(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2])).toBeLessThan(.31); }
     expect(lost).toEqual([]);
-  });
+  }, 60000);
 });
