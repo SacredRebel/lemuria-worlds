@@ -42,10 +42,12 @@ export function worldSolids(spots:readonly WorldSpot[]):Solid[]{
 
 class Quiet extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?null:this.props.children}}
 function Model({url,finish,spot}:{url:string;finish:Finish|null;spot:WorldSpot}){
- const {scene}=useGLTF(url,true,true,sizedPictures) as unknown as {scene:Group},y=spot.pad+LIFT;
+ const {scene}=useGLTF(url,true,true,sizedPictures) as unknown as {scene:Group},y=spot.pad+LIFT,grown=finish!==null;
  const {o,set}=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});
   // The gallery's ball trees and bare green floor give way to the land's own trees, shrubs and meadow, in the same places.
-  const plants=replant(c,new Matrix4().makeTranslation(spot.x,y,spot.z),Math.round(spot.x*7+spot.z)),lawn=lawnOf(c,{x:spot.x,y,z:spot.z},KEEP);return{o:c,set:{plants,lawn,x:spot.x,z:spot.z}}},[scene,spot,y]);
+  // On Low they stay as the model has them: whole trees there cost a slow computer a third of its speed in the village.
+  if(!grown)return{o:c,set:null};
+  const plants=replant(c,new Matrix4().makeTranslation(spot.x,y,spot.z),Math.round(spot.x*7+spot.z)),lawn=lawnOf(c,{x:spot.x,y,z:spot.z},KEEP);return{o:c,set:{plants,lawn,x:spot.x,z:spot.z}}},[scene,spot,y,grown]);
  useEffect(()=>{settle(url,set);return()=>settle(url,null)},[url,set]);
  useFinish(o,url,finish,false);useEffect(()=>()=>{useGLTF.clear(url);o.traverse(m=>{if(m instanceof Mesh)(m.geometry as BufferGeometry).dispose()})},[url,o]);return<primitive object={o} dispose={null}/>}
 

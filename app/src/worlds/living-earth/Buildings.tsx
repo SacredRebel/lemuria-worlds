@@ -71,7 +71,7 @@ function Far({at,full,where,low,finish}:{at:Placed;full:{current:boolean};where:
  return<primitive object={o} dispose={null}/>;
 }
 function Near({at,full,where,walker,others,onReady,onGone,shadow,finish}:{finish:Finish|null;at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;others?:Shared['others'];onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
- const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near',at),doors=useRef<Group>(null);useFinish(o,modelUrl(at),finish,true,doors);
+ const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near',shadow?at:undefined/* slow computers keep the model's own simple vines */),doors=useRef<Group>(null);useFinish(o,modelUrl(at),finish,true,doors);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix));shut.delete(at.id);full.current=true;return()=>{full.current=false;shut.set(at.id,at);onGone?.(at.id)}},[ix,at,onReady,onGone,full]);
  useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
  useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);o.visible=d<REACH.swap;if(doors.current)doors.current.visible=d<45});
