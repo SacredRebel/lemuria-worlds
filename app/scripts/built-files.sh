@@ -25,4 +25,7 @@ need menu/start.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light
+# The Temple of Resonance campus is fetched at a pinned commit; Living Earth places it.
+need worlds/resonance/l72-06-grand-temple.glb
+need worlds/resonance/l72-06-grand-temple.light
 test "$missing" = 0 && echo 'Every file that production needs is there'

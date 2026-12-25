@@ -5,6 +5,7 @@ import {KEEPS,PEOPLE,SITES,TAKES,TONES,type Item,type PersonId,type SiteId} from
 import {LESSONS,type LessonId} from '../src/worlds/living-earth/tale/lessons';
 import {isOpen,nextOf,openQuests,questsDone,QUESTS,tell} from '../src/worlds/living-earth/tale/quests';
 import {callParty,CHOICES,COSTS,freshTale,give,LINES,make,mend,recipe,siteStage,take,type Done,type MadeId,type Tale,type TaleEvent,type World} from '../src/worlds/living-earth/tale/tale';
+import {RANG,SEATS,SIGHTS} from '../src/worlds/living-earth/tale/arrival';
 import {nodeOf,opening,optionsOf} from '../src/worlds/living-earth/tale/talk';
 export function bot(pick:number):{tale:Tale;world:World;stuck:string|null;log:string[]}{
  let t=freshTale(),w:World={learned:['move','look'],areas:[],seen:[],day:1,hour:10,garden:freshGarden()};const log:string[]=[];
@@ -31,13 +32,16 @@ export function bot(pick:number):{tale:Tale;world:World;stuck:string|null;log:st
    else if(id==='song'){t={...t,song:TONES.map(x=>x.id)};send({kind:'song'})}else if(id==='dusk')w={...w,hour:18};else if(id==='evening'){t={...t,choice:{...t.choice,promise:CHOICES.promise[pick].id}};send({kind:'evening'})}
    else if(id==='party'||id==='more'){w={...w,day:w.day+1};const at=SITES.find(x=>siteStage(t,x.id)<3);if(at){const r=callParty(t,at.id,w.day);t=r.tale;const m=mend(t,at.id,w.day);t=m.tale;if(m.ok){send({kind:'party',site:at.id});send(m.event!)}}}
    else if(id==='wave')send({kind:'with',what:'wave'});else if(id==='beds')send({kind:'with',what:'bed'});else if(id==='raise')send({kind:'raise'});
+   else if(id.startsWith('see-'))t={...t,sights:SIGHTS.map(k=>k.id).filter(k=>t.sights.includes(k)||s.where!.slice(6).split(',').includes(k))};else if(id.startsWith('play-'))t={...t,rang:RANG.filter(k=>t.rang.includes(k)||s.where!.slice(6).split(',').includes(k)||(id==='play-echo'&&k==='echo'))};
+   else if(id==='sit-with')send({kind:'sit',seat:'temple',with:true});else if(id.startsWith('sit-')){const at=s.where!.slice(5).split(',')[0];t={...t,sat:SEATS.map(k=>k.id).filter(k=>k===at||t.sat.includes(k))};send({kind:'sit',seat:at,with:false})}
+   else if(id==='restore')for(let k=0;k<3;k++)send({kind:'plot',plot:'restore',act:'clear',spot:k});else if(id==='place')for(let k=0;k<3;k++)send({kind:'place'});
    else for(const e of ENTER)send({kind:'enter',...e});
   }
   send(null);if(questsDone(t)===QUESTS.length)break;
   still=JSON.stringify([t,w.areas,w.seen,w.hour])===before?still+1:0;if(still>3)return{tale:t,world:w,stuck:openQuests(t).map(q=>q.id+': '+nextOf(t,w,q)?.id).join(', '),log};
  }
  // What is left for a completed game: the places, days and things no quest insists on.
- for(const s of SITES)for(let i=0;i<4&&siteStage(t,s.id)<3;i++)fix(s.id);t={...t,found:KEEPS.map(k=>k.id),lessons:LESSONS.map(l=>l.id),parties:Math.max(3,t.parties)};w={...w,garden:{...w.garden,beds:w.garden.beds.map(b=>({...b,crop:'clover' as const}))}};
+ for(const s of SITES)for(let i=0;i<4&&siteStage(t,s.id)<3;i++)fix(s.id);t={...t,found:KEEPS.map(k=>k.id),sights:SIGHTS.map(s=>s.id),lessons:LESSONS.map(l=>l.id),parties:Math.max(3,t.parties)};w={...w,garden:{...w.garden,beds:w.garden.beds.map(b=>({...b,crop:'clover' as const}))}};
  return{tale:t,world:w,stuck:questsDone(t)===QUESTS.length?null:'ran out of turns',log};
 }
 const ENTER=[['b115','village-03-shop-row','village'],['b116','village-03-shop-row','village'],['s-l63-ce-05','l63-ce-05-library-rotunda','sacred'],['s-l63-ag-05','l63-ag-05-food-forest-field-station','sacred'],['resort-l63-wr-01-thermal-bath-house','l63-wr-01-thermal-bath-house','resort'],['b001','residence-06-stone-tower','residences'],['b004','residence-09-earth-berm','residences'],['s-l63-sg-01','l63-sg-01-octave-hearth-house','sacred'],['s-l63-ce-06','l63-ce-06-community-kitchen-and-food-hall','sacred']].map(([place,model,folder])=>({place,model,folder}));

@@ -1,4 +1,4 @@
-// The eight people of the story. Bodies are the game's own licensed ones, moved by the motion kit; they load only when
+// The people of the story. Bodies are the game's own licensed ones, moved by the motion kit; they load only when
 // the player comes near, and a plain figure stands in until then or if a body cannot load.
 import {memo,useEffect,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -11,7 +11,7 @@ import {fetchLook} from '../../../avatar-pack/wardrobe';
 import {loadKitClips} from '../../../avatar-pack/motion-kit';
 import type {Ground} from '../terrain';
 import {quality} from '../kit/quality';
-import {COMMONS,PEOPLE,site,type Body,type P,type Person,type PersonId} from './places';
+import {COMMONS,NEIGHBOURS,PEOPLE,site,type Body,type P,type Person,type PersonId} from './places';
 import {helpers,type Tale} from './tale';
 const SEX:Record<Body,'masculine'|'feminine'>={aarav:'masculine',ananya:'feminine',feminine:'feminine',masculine:'masculine'};
 type Clip='idle'|'walk'|'talk'|'wave';type Loaded={gltf:GLTF;clips:Awaited<ReturnType<typeof loadKitClips>>};
@@ -28,7 +28,7 @@ function scarf(own:Object3D,colour:string){let neck:Object3D|null=null;own.trave
 export function standing(t:Tale,day:number,evening:boolean):Record<PersonId,P&{face:P|null}>{
  const out=Object.fromEntries(PEOPLE.map(p=>[p.id,{...p.at,face:null}])) as Record<PersonId,P&{face:P|null}>;
  if(t.party?.day===day){const s=site(t.party.site);helpers(t).forEach((id,i)=>{const a=i*2.1+.6;out[id]={x:s.x+Math.cos(a)*3.3,z:s.z+Math.sin(a)*3.3,face:s}})}
- if(evening)PEOPLE.forEach((p,i)=>{const a=(i+.5)*Math.PI/4+.4;out[p.id]={x:COMMONS.x+Math.cos(a)*2.7,z:COMMONS.z+Math.sin(a)*2.7,face:COMMONS}});
+ if(evening)NEIGHBOURS.forEach((p,i)=>{const a=(i+.5)*Math.PI/4+.4;out[p.id]={x:COMMONS.x+Math.cos(a)*2.7,z:COMMONS.z+Math.sin(a)*2.7,face:COMMONS}});
  return out;
 }
 function Figure({p,spot,ground,me,talking,wants,met}:{p:Person;spot:P&{face:P|null};ground:Ground;me:{readonly current:P};talking:boolean;wants:boolean;met:boolean}){

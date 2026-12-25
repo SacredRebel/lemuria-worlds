@@ -54,6 +54,13 @@ step('Resort and healing center', () => node('resort-generator.mjs'));
 }
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
+// The Temple of Resonance campus (L72-06): twelve concept buildings, pinned by commit and hash. Before the room light, which reads them.
+if (!process.argv.includes('--worlds')) {
+  const t = Date.now(); process.stdout.write('Temple of Resonance campus … ');
+  const {importResonanceCampus} = await import('./import-resonance-campus.mjs');
+  await importResonanceCampus({out: join(out, 'worlds/resonance'), cache: join(cache, 'l72-06')});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
 // Material library as KTX2 texture arrays, and the stored light of every walk-in building. Both keep what has not changed.
 step('Material library', () => node('build-surfaces.mjs'));
 step('Room light', () => node('build-room-light.mjs'));

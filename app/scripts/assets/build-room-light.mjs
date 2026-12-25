@@ -5,14 +5,14 @@
 //   4 bytes sky (how much, and its lean along x, y, z) and 4 bytes bounced colour. About one point every 0.9 m.
 import {mkdirSync,readdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';import {join,dirname} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import {availableParallelism} from 'node:os';import {Worker,isMainThread,parentPort} from 'node:worker_threads';
 import {BufferAttribute,BufferGeometry,DoubleSide,Ray,Vector3} from 'three';import {MeshBVH} from 'three-mesh-bvh';
-const here=fileURLToPath(import.meta.url),root=join(dirname(here),'../../../assets/export/worlds'),FOLDERS=['village','residences','sacred','drawn','resort'],CELL=.9,RAYS=72,BOUNCES=3;
+const here=fileURLToPath(import.meta.url),root=join(dirname(here),'../../../assets/export/worlds'),FOLDERS=['village','residences','sacred','drawn','resort','resonance'],CELL=.9,RAYS=72,BOUNCES=3;
 /** Light passes these, or they are too fine to matter. */
 const OPEN=/glass|water|leaf|chaparral|reed|bloom|lavender|lamp|ember/;
 export function readTriangles(bytes){
  const b=Buffer.from(bytes),n=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+n)),bin=b.subarray(28+n),P=[],C=[];
  const read=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],T={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array}[a.componentType],k={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],o=(v.byteOffset??0)+(a.byteOffset??0),step=v.byteStride??k*T.BYTES_PER_ELEMENT;
   if(step===k*T.BYTES_PER_ELEMENT)return new T(Uint8Array.from(bin.subarray(o,o+a.count*step)).buffer);const out=new T(a.count*k);for(let i=0;i<a.count;i++)out.set(new T(Uint8Array.from(bin.subarray(o+i*step,o+i*step+k*T.BYTES_PER_ELEMENT)).buffer),i*k);return out};
- for(const m of j.meshes)for(const p of m.primitives){const mat=j.materials[p.material];if(OPEN.test(mat.name))continue;const pos=read(p.attributes.POSITION),ix=p.indices===undefined?null:read(p.indices),c=mat.pbrMetallicRoughness?.baseColorFactor??[.6,.6,.6,1],count=ix?ix.length:pos.length/3;for(let i=0;i<count;i++){const v=ix?ix[i]:i;P.push(pos[v*3],pos[v*3+1],pos[v*3+2]);if(i%3===0)C.push(c[0],c[1],c[2])}}
+ for(const m of j.meshes)for(const p of m.primitives){const mat=j.materials[p.material];if(OPEN.test(mat.name))continue;const pos=read(p.attributes.POSITION),ix=p.indices===undefined?null:read(p.indices),/* a surface with a picture is white here: stand in for pale stone and wood */c=mat.pbrMetallicRoughness?.baseColorTexture?[.5,.45,.38]:mat.pbrMetallicRoughness?.baseColorFactor??[.6,.6,.6,1],count=ix?ix.length:pos.length/3;for(let i=0;i<count;i++){const v=ix?ix[i]:i;P.push(pos[v*3],pos[v*3+1],pos[v*3+2]);if(i%3===0)C.push(c[0],c[1],c[2])}}
  return{P:new Float32Array(P),C:new Float32Array(C)};
 }
 const dirs=n=>Array.from({length:n},(_,i)=>{const y=1-(i+.5)*2/n,r=Math.sqrt(1-y*y),a=i*2.399963;return new Vector3(Math.cos(a)*r,y,Math.sin(a)*r)});

@@ -11,10 +11,11 @@ import {readEarth} from '../../worlds/living-earth/save';
 import {accountSaveLine,type AccountSave} from '../../plugs/account-save';
 import {CHAPTERS,MISSIONS,current,missionDone,stepDone} from '../../worlds/living-earth/missions';
 import {DESTINATIONS,KEEPS,PEOPLE,TONES,person,type PersonId,type Tone} from '../../worlds/living-earth/tale/places';
-import {LINE_INFO,QUESTS,isOpen,leading,met} from '../../worlds/living-earth/tale/quests';
+import {LINE_INFO,NEVER,QUESTS,isOpen,leading,met} from '../../worlds/living-earth/tale/quests';
 import {CHOICES,TONE_AT,finished,freshTale,trust,type Quest,type Tale,type World} from '../../worlds/living-earth/tale/tale';
 import {DEEDS,deedDone,rank} from '../../worlds/living-earth/tale/deeds';
 import {LESSONS} from '../../worlds/living-earth/tale/lessons';
+import {SECRET} from '../../worlds/living-earth/tale/arrival';
 import {worldOf} from '../../worlds/living-earth/tale/useTale';
 import {PAGES} from '../dashboard/pages';
 import {KINDS,Massing,STANDING,type PlaceItem} from '../dashboard/PlacesPanel';
@@ -26,7 +27,7 @@ const CommunityPage=lazy(()=>import('../../pages/CommunityPage')),ActivityStudio
 export const PIC='/menu/';
 export const NOTE_ICON:Record<Tone,string>={soil:'leaf',table:'fire',hand:'wave',water:'water',breath:'line',mind:'book',shelter:'home'};
 const BODY={aarav:'aarav',ananya:'ananya',feminine:'lemurian-linen-feminine',masculine:'lemurian-linen-masculine'} as const;
-const LINE_ICON:Record<string,string>={story:'journey',village:'home',garden:'leaf',water:'water',makers:'wave',learning:'book',wellness:'line',homes:'home',far:'hill',commons:'fire',together:'people'};
+const LINE_ICON:Record<string,string>={story:'journey',village:'home',garden:'leaf',water:'water',makers:'wave',learning:'book',wellness:'line',homes:'home',far:'hill',commons:'fire',together:'people',arrival:'journey',temple:'sound'};
 export const face=(id:PersonId)=>PIC+'face-'+BODY[person(id).body]+'.webp';
 export const pageOf=(id:string):ReactNode=>{const p=PAGES.find(q=>q.id===id);return p?.Content?<>{p.about&&<p className="small">{p.about}</p>}<p.Content/></>:null};
 
@@ -42,7 +43,7 @@ export function storyRows(t:Tale,w:World|null,go:{follow?:(q:Quest)=>void;play:(
  const world=w??EMPTY,lead=leading(t),out:Row[]=[];
  for(const line of Object.keys(LINE_INFO) as (keyof typeof LINE_INFO)[]){const list=QUESTS.filter(q=>q.line===line),n=finished(t,line),open=isOpen(t,line);if(!list.length)continue;
   // A chapter that has not opened yet is one quiet line: what it needs, never what it holds.
-  if(!open){out.push({id:'line-'+line,icon:LINE_ICON[line],name:LINE_INFO[line].title,line:'Later',later:true,group:LINE_INFO[line].title,tale:{role:LINE_INFO[line].who?'With '+person(LINE_INFO[line].who!).name:undefined,steps:['Finish '+LINE_INFO[line].after+(LINE_INFO[line].after===1?' quest':' quests')+' of the story'+(LINE_INFO[line].who?', or meet '+person(LINE_INFO[line].who!).name:'')],wheel:wheelOf(t)}});continue}
+  if(!open){out.push({id:'line-'+line,icon:LINE_ICON[line],name:LINE_INFO[line].title,line:'Later',later:true,group:LINE_INFO[line].title,tale:{role:LINE_INFO[line].who?'With '+person(LINE_INFO[line].who!).name:undefined,steps:[LINE_INFO[line].after>=NEVER?'Meet '+person(LINE_INFO[line].who!).name:'Finish '+LINE_INFO[line].after+(LINE_INFO[line].after===1?' quest':' quests')+' of the story'+(LINE_INFO[line].who?', or meet '+person(LINE_INFO[line].who!).name:'')],wheel:wheelOf(t)}});continue}
   list.forEach((q,i)=>{const done=i<n,now=i===n,later=i>n,steps=now?q.steps.map(s=>({name:s.text,done:Boolean(w)&&met(t,world,q,s)})):q.steps.map(s=>({name:s.text,done}));const next=now?steps.findIndex(s=>!s.done):-1;
    out.push({id:q.id,icon:done?'check':LINE_ICON[line],name:q.title,line:done?'Done':now?steps[next]?.name??'With '+person(q.by).name:'Later',later,group:LINE_INFO[line].title,text:later?'Comes after '+list[i-1].title+'.':q.why,
     tale:{steps:later?undefined:steps.map((s,k)=>({...s,now:k===next})),learn:done?q.learned:later?undefined:'With '+person(q.by).name,wheel:line==='story'?wheelOf(t,q):undefined,medal:line==='story'?undefined:{icon:LINE_ICON[line],of:list.length,got:Math.min(n,list.length)}},
@@ -55,7 +56,7 @@ export function peopleRows(t:Tale,go:{meet:(id:PersonId)=>void}):Row[]{
   return{id:p.id,face:face(p.id),name:p.name,line:p.role+(known?' · '+(trust(t,p.id)>=6?'Old friend':trust(t,p.id)>=2?'Friend':'Neighbour'):''),group:'In the story',text:p.about,tale:{role:p.role,steps:[{name:'You find '+p.name+' at '+p.place,done:known},...(tone?[{name:'Keeps the note '+tone.name+': '+tone.means,done:finished(t,'story')>=TONE_AT[tone.id]}]:[])],learn:q?'Their chapter: '+q.title:undefined,figure:PIC+'person-'+p.body+'.webp'},acts:[{icon:'foot',gold:true,name:'Go and say hello',run:()=>go.meet(p.id)}],main:{name:'Go and say hello',run:()=>go.meet(p.id)}}});
 }
 export function foundRows(t:Tale,go:(line:string)=>void):Row[]{
- return DESTINATIONS.map(d=>{const all=d.keeps.map(k=>KEEPS.find(q=>q.id===k)!),got=all.filter(k=>t.found.includes(k.id));
+ return DESTINATIONS.filter(d=>!SECRET.includes(d.line)||t.sights.includes(d.line)).map(d=>{const all=d.keeps.map(k=>KEEPS.find(q=>q.id===k)!),got=all.filter(k=>t.found.includes(k.id));
   return{id:d.line,icon:got.length===all.length&&all.length?'check':LINE_ICON[d.line]??'home',name:d.name,line:all.length?got.length+' of '+all.length+' found':'Quiet places, nothing hidden',text:d.about,tale:{finds:all.map(k=>t.found.includes(k.id)?{got:true,name:k.name}:{name:'Still hidden'}),learn:got.length?got.at(-1)!.name+': '+got.at(-1)!.lore:d.todo,medal:{icon:LINE_ICON[d.line]??'home',of:Math.max(1,all.length),got:got.length}},acts:[{icon:'foot',gold:true,name:'Go there',run:()=>go(d.line)}],main:{name:'Go there',run:()=>go(d.line)}}});
 }
 export function doneRows(t:Tale,w:World|null):Row[]{

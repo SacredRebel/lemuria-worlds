@@ -4,13 +4,14 @@ import {DESTINATIONS,person,type PersonId} from './places';
 import {CHOICES,siteStage,trust,type ChoiceId,type Tale,type World} from './tale';
 import {finished} from './tale';
 import {countOf,met,openQuests,ready} from './quests';
+import {ARRIVAL_NODES,HOSTS} from './arrival-talk';
 export type Ctx={t:Tale;w:World};
 export type Option={text:string;to?:string;choose?:[ChoiceId,string];trust?:number;open?:'party'|'gift';if?:(c:Ctx)=>boolean};
 export type Node={say:string|((c:Ctx)=>string);options?:readonly Option[]};
 const bye=(...t:string[]):Option[]=>t.map(text=>({text}));
 const chose=(c:ChoiceId,v:string)=>(x:Ctx)=>x.t.choice[c]===v;
 
-export const NODES:Record<string,Node>={
+export const NODES:Record<string,Node>={...ARRIVAL_NODES,
  // ---- Oriel ----
  'o-hello':{say:'There you are. I had three guesses about what you would be carrying, and I was wrong three times. You have nothing at all. Perfect.',options:[{text:'Should I have brought something?',to:'o-1a'},{text:'Who are you?',to:'o-1b'},{text:'What is this place?',to:'o-1c'}]},
  'o-1a':{say:'People who arrive with a plan spend a month taking it home again. Sit with an empty pair of hands for a day. They fill up.',options:[{text:'With what?',to:'o-2'}]},
@@ -144,7 +145,7 @@ export const NODES:Record<string,Node>={
 };
 
 /** How each person answers "How are things?", from what has happened so far. */
-const news:Record<PersonId,(c:Ctx)=>string>={
+const news:Record<PersonId,(c:Ctx)=>string>={ilan:()=>HOSTS.ilan.news,nerin:()=>HOSTS.nerin.news,cass:()=>HOSTS.cass.news,
  oriel:c=>finished(c.t,'story')>=12?(chose('promise','listen')(c)?'We ask the land first now. It is slower. I have never slept better.':chose('promise','table')(c)?'There is always one more chair. Wren had to build a shed for them.':'We mend before we make. My coat has outlived two fashions.'):finished(c.t,'story')>=6?(chose('dry','creek')(c)?'The creek kept talking through the dry week. I have been taking notes.':chose('dry','soil')(c)?'The beds came through the dry week green. Idris mentions it hourly.':'Nobody went thirsty. I notice we are all a little gentler with the tap.'):'Quiet. But a listening sort of quiet, since you came.',
  idris:c=>siteStage(c.t,'bank')>=3?'The bank is holding, and I am sleeping through the rain.':c.w.garden.beds.filter(b=>b.crop).length>=4?'More than half the beds are planted. I counted. I always count.':'Too much bare soil. But then I would say that at a wedding.',
  wren:c=>c.t.gifts>=5?'People keep turning up here holding things you made. I have run out of shelf.':chose('oak','leave')(c)?'The roof drips in B flat. I have written a part for it.':'Hungry people, good bread. Ask me again after lunch.',
@@ -155,9 +156,9 @@ const news:Record<PersonId,(c:Ctx)=>string>={
  anouk:c=>c.t.pavilion?'Someone was asleep in your pavilion this afternoon. That is the only prize I believe in.':'I have drawn eleven kinds of shade today and none of them would stay still.'};
 const nearBy=(id:PersonId)=>DESTINATIONS.filter(d=>d.who===id).map(d=>d.about).join(' ');
 
-/** The conversation that fits right now: a quest that is waiting for this person, else ordinary talk. */
+/** The conversation that fits right now: a quest that is waiting for this person, the one the player follows first, else ordinary talk. */
 export function opening(id:PersonId,c:Ctx):string{
- for(const q of openQuests(c.t))for(const s of q.steps)if(s.talk?.who===id&&!met(c.t,c.w,q,s)&&ready(c.t,c.w,q,s))return s.talk.node;
+ for(const q of openQuests(c.t).sort((a,b)=>+(b.line===c.t.follow)-+(a.line===c.t.follow)))for(const s of q.steps)if(s.talk?.who===id&&!met(c.t,c.w,q,s)&&ready(c.t,c.w,q,s))return s.talk.node;
  return'hub-'+id;
 }
 export function nodeOf(name:string,c:Ctx):Node{
@@ -169,7 +170,7 @@ export function nodeOf(name:string,c:Ctx):Node{
 }
 export const said=(n:Node,c:Ctx)=>typeof n.say==='function'?n.say(c):n.say;
 export const optionsOf=(n:Node,c:Ctx)=>(n.options??[{text:'Goodbye.'}]).filter(o=>!o.if||o.if(c));
-export const THANKS:Record<PersonId,string>={oriel:'For me? Nobody… sit down, sit down. Let me tell you about my mother.',idris:'Hm. Good hands. Do not tell anyone I said so.',wren:'Oh, you made it yourself! It is a bit crooked. I love it.',kofi:'Look at that join. No, do not explain it, let me look.',tamsin:'… Thank you. (They mean it.)',sol:'How kind. I shall do absolutely nothing with it, very happily.',maren:'How does it work? Wait, let me guess.',anouk:'The proportions are wrong in exactly the right way.'};
+export const THANKS:Record<PersonId,string>={ilan:HOSTS.ilan.thanks,nerin:HOSTS.nerin.thanks,cass:HOSTS.cass.thanks,oriel:'For me? Nobody… sit down, sit down. Let me tell you about my mother.',idris:'Hm. Good hands. Do not tell anyone I said so.',wren:'Oh, you made it yourself! It is a bit crooked. I love it.',kofi:'Look at that join. No, do not explain it, let me look.',tamsin:'… Thank you. (They mean it.)',sol:'How kind. I shall do absolutely nothing with it, very happily.',maren:'How does it work? Wait, let me guess.',anouk:'The proportions are wrong in exactly the right way.'};
 /** The words spoken in the circle on the last evening, in the light of what the player chose. */
 export function eveningLines(t:Tale):{who:PersonId;text:string}[]{
  return[{who:'oriel',text:'A long time ago, in a story, there was a land that listened. I have told it so often that I forgot to do it.'},

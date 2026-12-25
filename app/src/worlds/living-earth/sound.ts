@@ -12,7 +12,7 @@ export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:
 export type Area='open'|'village'|'residences'|'sacred';
 /** The folder of the nearest building within 40 m of its walls; open land otherwise. Pure. */
 export function areaAt(buildings:readonly{folder:string;x:number;z:number;w:number;d:number}[],x:number,z:number):Area{
- let best:Area='open',near=40;for(const b of buildings){const gap=Math.hypot(b.x-x,b.z-z)-Math.max(b.w,b.d)/2;if(gap<near&&b.folder!=='drawn'&&b.folder!=='resort'){near=gap;best=b.folder as Area}}return best;
+ let best:Area='open',near=40;for(const b of buildings){const gap=Math.hypot(b.x-x,b.z-z)-Math.max(b.w,b.d)/2;if(gap<near&&b.folder!=='drawn'&&b.folder!=='resort'){near=gap;best=b.folder==='resonance'?'sacred':b.folder as Area}}return best;
 }
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 /** How loud each layer should be, before volume. Pure, so it can be tested without speakers. */

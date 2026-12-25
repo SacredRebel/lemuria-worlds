@@ -42,7 +42,7 @@ describe('quests',()=>{
   t={...t,sites:{yard:3}};const q=QUESTS.find(q=>q.id==='good-tools')!;expect(met(t,w,q,q.steps.find(s=>s.id==='mend-yard')!)).toBe(true);
  });
  it('opens a destination by story or by meeting its person, and Together never takes the lead',()=>{
-  const t=freshTale();expect(openQuests(t).map(q=>q.line)).toEqual(['story']);expect(isOpen({...t,met:['sol']},'wellness')).toBe(true);
+  const t=freshTale();expect(openQuests(t).map(q=>q.line)).toEqual(['story','arrival']);expect(leading(t)?.line).toBe('story');expect(isOpen(t,'temple')).toBe(false);expect(isOpen({...t,met:['nerin']},'temple')).toBe(true);expect(isOpen({...t,met:['sol']},'wellness')).toBe(true);
   const all:Tale={...t,quests:Object.fromEntries(LINES.filter(l=>l!=='together').map(l=>[l,lineQuests(l).length]))};expect(leading(all)).toBeNull();expect(leading({...all,follow:'together'})?.line).toBe('together');
  });
 });
@@ -110,7 +110,7 @@ describe('the save',()=>{
  it('carries quests and choices to another device, whole, and never to another account',()=>{
   const done=bot(2),here=memory(),there=memory();writeEarth(here,'ana',{...freshEarth(),tale:done.tale});const marks=deviceMarks(here,'ana');
   expect(readEarth(here,'ben').earth).toBeNull();expect(deviceMarks(here,'ben')).toEqual({});
-  expect(addToEarth(there,'ana',marks)).toBe(true);const e=readEarth(there,'ana').earth!;expect(questsDone(e.tale)).toBe(QUESTS.length);expect(e.tale.choice).toEqual(done.tale.choice);expect(e.tale.sites.spring).toBe(3);expect(e.tale.met).toHaveLength(8);expect(e.tale.pavilion).not.toBeNull();expect(addMarks(e,marks)).toBe(e);
+  expect(addToEarth(there,'ana',marks)).toBe(true);const e=readEarth(there,'ana').earth!;expect(questsDone(e.tale)).toBe(QUESTS.length);expect(e.tale.choice).toEqual(done.tale.choice);expect(e.tale.sites.spring).toBe(3);expect(e.tale.met).toHaveLength(PEOPLE.length);expect(e.tale.pavilion).not.toBeNull();expect(addMarks(e,marks)).toBe(e);
   expect(questsDone(dropMarks(e).tale)).toBe(0);
  });
  it('fits the account contract: at most 64 activities, rounds up to 50',()=>{

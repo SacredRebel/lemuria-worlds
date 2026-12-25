@@ -2,7 +2,7 @@
 // trees, water, doors and the other game grounds (tests/living-earth-tale.test.ts checks it against the real land file).
 // Everything here is part of a game on a concept plan: nothing is built, planned or restored on the real land.
 export type P={x:number;z:number};
-export type PersonId='oriel'|'idris'|'wren'|'kofi'|'tamsin'|'sol'|'maren'|'anouk';
+export type PersonId='oriel'|'idris'|'wren'|'kofi'|'tamsin'|'sol'|'maren'|'anouk'|'ilan'|'nerin'|'cass';
 export type Tone='soil'|'table'|'hand'|'water'|'breath'|'mind'|'shelter';
 export type Body='aarav'|'ananya'|'feminine'|'masculine';
 export type Person={id:PersonId;name:string;role:string;about:string;tone:Tone|null;at:P;place:string;body:Body;height:number;colour:string};
@@ -15,7 +15,13 @@ export const PEOPLE:readonly Person[]=[
  {id:'sol',name:'Sol',role:'Host of quiet places',about:'Looks after the halls where nothing has to be achieved.',tone:'breath',at:{x:-127,z:-146.5},place:'the Movement Hall',body:'masculine',height:1.76,colour:'#e0a23a'},
  {id:'maren',name:'Maren',role:'Teacher',about:'Learns out loud, so others can join in.',tone:'mind',at:{x:-1549.5,z:599.5},place:'the Learning Commons',body:'ananya',height:1.72,colour:'#4a5a9c'},
  {id:'anouk',name:'Anouk',role:'Architect',about:'Draws the shade before drawing the wall.',tone:'shelter',at:{x:159.5,z:45},place:'the Library Rotunda',body:'feminine',height:1.66,colour:'#9a87c9'},
+ // Hosts of the first chapter (arrival.ts). They keep no note and have no place in the last evening's circle.
+ {id:'ilan',name:'Ilan',role:'Keeper of the gate',about:'Looks after a gateway that has no door, and a flask that is never empty.',tone:null,at:{x:241,z:-186},place:'the main gateway',body:'aarav',height:1.75,colour:'#b8653f'},
+ {id:'nerin',name:'Nerin',role:'Keeper of the temple',about:'Sweeps first, and answers questions afterwards.',tone:null,at:{x:553,z:716.5},place:'the Temple of Resonance',body:'ananya',height:1.7,colour:'#5f8f8a'},
+ {id:'cass',name:'Cass',role:'Studio director',about:'Can hear a zip being closed three rooms away.',tone:null,at:{x:-746,z:42},place:'Majestic Studios',body:'masculine',height:1.79,colour:'#7a5aa0'},
 ];
+/** The eight neighbours of the story: they keep the notes and sit in the circle on the last evening. */
+export const NEIGHBOURS=PEOPLE.slice(0,8);
 export const person=(id:PersonId)=>PEOPLE.find(p=>p.id===id)!;
 export const TONES:readonly{id:Tone;name:string;pitch:number;colour:string;who:PersonId;means:string}[]=[
  {id:'soil',name:'Soil',pitch:196,colour:'#8a7046',who:'idris',means:'what holds us up'},{id:'table',name:'Table',pitch:220,colour:'#c4704a',who:'wren',means:'what we share'},
@@ -74,7 +80,7 @@ export const PAD={x:202.5,z:47,r:4.6};
 export const COMMONS={x:28,z:16};
 
 /** The destination guide. `stands` is what the place is in this game and nothing more. */
-export type LineId='story'|'village'|'garden'|'water'|'makers'|'learning'|'wellness'|'homes'|'far'|'commons'|'together';
+export type LineId='story'|'village'|'garden'|'water'|'makers'|'learning'|'wellness'|'homes'|'far'|'commons'|'together'|'arrival'|'temple';
 export const DESTINATIONS:readonly{line:LineId;name:string;about:string;todo:string;who:PersonId;at:P;to:P;sites:readonly SiteId[];keeps:readonly KeepId[]}[]=[
  {line:'village',name:'Lemuria Village',about:'The arrival village: shops with studios above, a farm stand and a square that everybody crosses.',todo:'Meet Oriel and Wren, explore the shops, raise community projects.',who:'wren',at:{x:14,z:-21},to:{x:0,z:0},sites:['spring','creekside'],keeps:['bell','ribbon','thimble','cup','spoon']},
  {line:'garden',name:'The garden',about:'Eight beds, a compost heap and a bench where tomorrow comes sooner.',todo:'Plant, water, mulch and harvest; mend the bank below.',who:'idris',at:{x:15,z:-33.5},to:{x:26,z:-46},sites:['bank'],keeps:[]},
@@ -85,4 +91,6 @@ export const DESTINATIONS:readonly{line:LineId;name:string;about:string;todo:str
  {line:'homes',name:'Founders homes and the Rotunda',about:'Ten concept homes on a hillside, a round library and a house with eight sides.',todo:'Walk the rooms, study light, then design a pavilion and see it stand.',who:'anouk',at:{x:155,z:49},to:{x:155,z:30},sites:['terrace'],keeps:['bookmark','compass','key','tile']},
  {line:'far',name:'The far land',about:'The conservation area, the bird hide and everything the paths have not reached.',todo:'Walk far, disturb little, notice a lot.',who:'oriel',at:{x:-1115,z:-205},to:{x:-1120,z:-210},sites:['refuge'],keeps:['lens']},
  {line:'commons',name:'The commons and food hall',about:'Where neighbours turn up with tools, bread and opinions.',todo:'Call a mending day, set the long table, share what grew.',who:'wren',at:{x:20,z:9},to:COMMONS,sites:['court'],keeps:['ladle','feather']},
+ {line:'arrival',name:'The main gateway',about:'Where a visit begins: a car park by the road, a gateway without a door and somebody with a flask of tea.',todo:'Meet Ilan and walk in. The first chapter, Arrival in Lemuria, starts here.',who:'ilan',at:{x:249,z:-197.5},to:{x:231,z:-184},sites:[],keeps:[]},
+ {line:'temple',name:'Temple of Resonance',about:'A round temple of listening with seven chambers and three courts on the hill around it. A concept on a candidate site.',todo:'Play the gongs and bowls, sit in the circle, and learn all seven rooms.',who:'nerin',at:{x:547.5,z:717},to:{x:547.5,z:742.5},sites:[],keeps:[]},
 ];

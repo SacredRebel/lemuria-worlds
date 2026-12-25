@@ -5,8 +5,10 @@ import type {Garden} from '../garden';
 import {isKeep,ITEMS,PEOPLE,SITES,TAKES,TONES,type Item,type KeepId,type LineId,type PersonId,type SiteId,type SiteKind,type Tone} from './places';
 import {readPavilion,type Pavilion} from './pavilion';
 import {LESSONS,type LessonId} from './lessons';
+import {RANG,SEATS,SIGHTS,TOUR} from './arrival';
+import type {PlotId} from '../nature/plots';
 
-export const LINES:readonly LineId[]=['story','village','garden','water','makers','learning','wellness','homes','far','commons','together'];
+export const LINES:readonly LineId[]=['story','village','garden','water','makers','learning','wellness','homes','far','commons','together','arrival','temple'];
 export type MadeId='tea'|'basket'|'lantern'|'seedball'|'birdbox'|'tile';
 export const RECIPES:readonly{id:MadeId;name:string;many:string;needs:Partial<Record<Item,number>>;note:string}[]=[
  {id:'tea',name:'Herb tea',many:'cups of herb tea',needs:{herb:2},note:'A warm drink and a reason to sit down.'},{id:'basket',name:'Reed basket',many:'reed baskets',needs:{reed:3},note:'Start with a cross, then go round until it argues back.'},
@@ -19,16 +21,17 @@ export const CHOICES:Record<ChoiceId,readonly{id:string;label:string}[]>={
  oak:[{id:'leave',label:'The oak stays where it fell'},{id:'share',label:'Half for the roof, half for the owls'},{id:'beam',label:'The oak becomes the roof'}],
  promise:[{id:'listen',label:'We will ask the land first'},{id:'table',label:'There will always be one more chair'},{id:'mend',label:'We will mend before we make'}]};
 export type Tale={intro:boolean;follow:string;quests:Partial<Record<LineId,number>>;steps:Record<string,string[]>;choice:Partial<Record<ChoiceId,string>>;met:PersonId[];trust:Partial<Record<PersonId,number>>;sites:Partial<Record<SiteId,number>>;
- pack:Record<Item,number>;made:Record<MadeId,number>;taken:{day:number;ids:string[]};found:KeepId[];lessons:LessonId[];song:Tone[];pavilion:Pavilion|null;party:{day:number;site:SiteId}|null;parties:number;gifts:number};
+ pack:Record<Item,number>;made:Record<MadeId,number>;taken:{day:number;ids:string[]};found:KeepId[];lessons:LessonId[];song:Tone[];pavilion:Pavilion|null;party:{day:number;site:SiteId}|null;parties:number;gifts:number;
+ /** The first chapter: places found, things played, seats sat in, and the next stop of a guided visit (0 when there is none). */sights:string[];rang:string[];sat:string[];tour:number};
 export const PACK_MOST=12,TRUST_MOST=9;
 const zero=<K extends string>(ids:readonly K[])=>Object.fromEntries(ids.map(i=>[i,0])) as Record<K,number>;
-export const freshTale=():Tale=>({intro:false,follow:'story',quests:{},steps:{},choice:{},met:[],trust:{},sites:{},pack:zero(ITEMS.map(i=>i.id)),made:zero(RECIPES.map(r=>r.id)),taken:{day:0,ids:[]},found:[],lessons:[],song:[],pavilion:null,party:null,parties:0,gifts:0});
+export const freshTale=():Tale=>({intro:false,follow:'story',quests:{},steps:{},choice:{},met:[],trust:{},sites:{},pack:zero(ITEMS.map(i=>i.id)),made:zero(RECIPES.map(r=>r.id)),taken:{day:0,ids:[]},found:[],lessons:[],song:[],pavilion:null,party:null,parties:0,gifts:0,sights:[],rang:[],sat:[],tour:0});
 
 /** What the rules can see of the rest of the game. */
 export type World={learned:readonly string[];areas:readonly string[];seen:readonly string[];day:number;hour:number;garden:Garden};
 export type TaleEvent=Doing
  |{kind:'talk';who:PersonId;node:string}|{kind:'at';place:string}|{kind:'mend';site:SiteId;stage:number}|{kind:'take';item:Item}|{kind:'make';id:MadeId}|{kind:'give';who:PersonId;id:MadeId}
- |{kind:'lesson';id:LessonId}|{kind:'keep';id:KeepId}|{kind:'song'}|{kind:'design'}|{kind:'party';site:SiteId}|{kind:'evening'}|{kind:'with';what:'wave'|'bed'};
+ |{kind:'lesson';id:LessonId}|{kind:'keep';id:KeepId}|{kind:'song'}|{kind:'design'}|{kind:'party';site:SiteId}|{kind:'evening'}|{kind:'with';what:'wave'|'bed'}|{kind:'sit';seat:string;/** Another traveller sat there too. */with:boolean}|{kind:'plot';plot:PlotId;act:string;spot:number};
 export type TaleStep={id:string;text:string;need:number;where:string|null;/** Counts something the player did while this quest is open. */on?:(e:TaleEvent)=>string|null;/** Counts something that stays true, so work done early is never asked for twice. */have?:(t:Tale,w:World)=>number;/** Waits for the steps before it. */last?:boolean;talk?:{who:PersonId;node:string}};
 export type Quest={id:string;line:LineId;title:string;by:PersonId;why:string;steps:TaleStep[];learned:string};
 
@@ -106,10 +109,11 @@ export function readTale(v:unknown,quests:readonly Quest[],started:boolean):Tale
  for(const l of LINES){const all=quests.filter(q=>q.line===l),n=Math.min(all.length,done[l]??0);if(n)done[l]=n;else delete done[l];const q=all[n];if(!q)continue;
   for(const st of q.steps){const key=q.id+'.'+st.id;if(!own(s,key)||!Array.isArray(s[key]))continue;const have=[...new Set((s[key] as unknown[]).filter((x):x is string=>typeof x==='string'&&/^[\p{L}\p{N}][\p{L}\p{N} '’&,.()/:°-]{0,63}$/u.test(x)))].slice(0,st.need);if(have.length)steps[key]=have}}
  const site=SITES.find(q=>q.id===p.site);
- return{intro:t.intro===true,follow:t.follow==='genesis'||LINES.includes(t.follow as LineId)?t.follow as string:'story',quests:done,steps,
+ return{intro:t.intro===true,follow:t.follow==='genesis'||t.follow==='free'||LINES.includes(t.follow as LineId)?t.follow as string:'story',quests:done,steps,
   choice:Object.fromEntries((Object.keys(CHOICES) as ChoiceId[]).filter(i=>own(c,i)&&CHOICES[i].some(o=>o.id===c[i])).map(i=>[i,c[i]])),
   met:some(t.met,PEOPLE.map(q=>q.id)),trust:counts(t.trust,PEOPLE.map(q=>q.id),TRUST_MOST,false),sites:counts(t.sites,SITES.map(q=>q.id),3,false),
   pack:counts(t.pack,ITEMS.map(q=>q.id),PACK_MOST,true) as Tale['pack'],made:counts(t.made,RECIPES.map(q=>q.id),PACK_MOST,true) as Tale['made'],
   taken:{day:int(k.day,99999),ids:some(k.ids,TAKES.map(q=>q.id))},found:Array.isArray(t.found)?[...new Set(t.found.filter(isKeep))]:[],lessons:some(t.lessons,LESSONS.map(q=>q.id)),
-  song:Array.isArray(t.song)&&t.song.length===7&&new Set(t.song).size===7&&t.song.every(x=>TONES.some(q=>q.id===x))?t.song as Tone[]:[],pavilion:readPavilion(t.pavilion),party:site&&int(p.day,99999)?{day:int(p.day,99999),site:site.id}:null,parties:int(t.parties,999),gifts:int(t.gifts,9999)};
+  song:Array.isArray(t.song)&&t.song.length===7&&new Set(t.song).size===7&&t.song.every(x=>TONES.some(q=>q.id===x))?t.song as Tone[]:[],pavilion:readPavilion(t.pavilion),party:site&&int(p.day,99999)?{day:int(p.day,99999),site:site.id}:null,parties:int(t.parties,999),gifts:int(t.gifts,9999),
+  sights:some(t.sights,SIGHTS.map(q=>q.id)),rang:some(t.rang,RANG),sat:some(t.sat,SEATS.map(q=>q.id)),tour:int(t.tour,TOUR.length)};
 }

@@ -4,7 +4,7 @@
 import type {Water} from './water';
 import type {FarmSite} from './nature/plots';
 /** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
-export const FOLDERS=['village','residences','sacred','drawn','resort'] as const;
+export const FOLDERS=['village','residences','sacred','drawn','resort','resonance'] as const;
 export type Folder=typeof FOLDERS[number];
 /** `recorded`: the model's generator records this map building. `concept`: our own labelled placement on a box or site
  * the map shows. It is not approved, surveyed or permitted. */

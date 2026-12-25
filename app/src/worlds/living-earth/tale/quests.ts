@@ -4,6 +4,7 @@
 import type {LineId,PersonId,SiteId,KeepId} from './places';
 import {finished,siteStage,type Quest,type Tale,type TaleEvent,type TaleStep,type World,type MadeId} from './tale';
 import type {LessonId} from './lessons';
+import {ARRIVAL_QUESTS,TOGETHER_SIT} from './arrival-quests';
 
 export const STORY='The Listening Land';
 const talk=(who:PersonId,node:string,text:string,last=true):TaleStep=>({id:'talk-'+node,text,need:1,where:'who:'+who,last,talk:{who,node},on:e=>e.kind==='talk'&&e.node===node?'said':null});
@@ -123,11 +124,16 @@ export const QUESTS:readonly Quest[]=[
   {id:'wave',text:'Wave while another traveller is here',need:1,where:null,on:e=>e.kind==='with'&&e.what==='wave'?'waved':null},{id:'beds',text:'Tend the shared row together, three times',need:3,where:'garden',on:e=>e.kind==='with'&&e.what==='bed'?'each':null}]},
  {id:'raise-the-frame',line:'together',title:'Raise the commons',by:'wren',why:'Eight parts, and nobody may set two in a row.',learned:'Taking turns is a way of holding something up.',steps:[
   {id:'raise',text:'Raise the whole commons frame with another traveller',need:1,where:'commons',on:e=>e.kind==='raise'?'raised':null}]},
+ TOGETHER_SIT,
+ ...ARRIVAL_QUESTS,
 ];
 
 export const lineQuests=(l:LineId)=>QUESTS.filter(q=>q.line===l);
+/** A line that no amount of story opens: only meeting its person does. */
+export const NEVER=99;
 export const LINE_INFO:Record<LineId,{title:string;/** Story quests after which the line opens by itself; meeting its person opens it too. */after:number;who:PersonId|null}>={
- story:{title:STORY,after:0,who:null},village:{title:'Lemuria Village',after:3,who:'wren'},garden:{title:'The garden',after:2,who:'idris'},water:{title:'The Lake and its water',after:5,who:'tamsin'},makers:{title:'The Makers’ Barn',after:4,who:'kofi'},learning:{title:'Learning Commons and studios',after:8,who:'maren'},wellness:{title:'The quiet halls',after:7,who:'sol'},homes:{title:'Homes and shelter',after:9,who:'anouk'},far:{title:'The far land',after:1,who:null},commons:{title:'The commons',after:3,who:'wren'},together:{title:'Together (needs another traveller)',after:1,who:null}};
+ story:{title:STORY,after:0,who:null},village:{title:'Lemuria Village',after:3,who:'wren'},garden:{title:'The garden',after:2,who:'idris'},water:{title:'The Lake and its water',after:5,who:'tamsin'},makers:{title:'The Makers’ Barn',after:4,who:'kofi'},learning:{title:'Learning Commons and studios',after:8,who:'maren'},wellness:{title:'The quiet halls',after:7,who:'sol'},homes:{title:'Homes and shelter',after:9,who:'anouk'},far:{title:'The far land',after:1,who:null},commons:{title:'The commons',after:3,who:'wren'},together:{title:'Together (needs another traveller)',after:1,who:null},
+ arrival:{title:'Arrival in Lemuria',after:0,who:'ilan'},temple:{title:'The Temple of Resonance',after:NEVER,who:'nerin'}};
 export const isOpen=(t:Tale,l:LineId)=>finished(t,'story')>=LINE_INFO[l].after||Boolean(LINE_INFO[l].who&&t.met.includes(LINE_INFO[l].who!));
 export const questOf=(t:Tale,l:LineId):Quest|null=>lineQuests(l)[finished(t,l)]??null;
 export const openQuests=(t:Tale)=>(Object.keys(LINE_INFO) as LineId[]).filter(l=>isOpen(t,l)).map(l=>questOf(t,l)).filter((q):q is Quest=>q!==null);
@@ -155,15 +161,16 @@ export function tell(t:Tale,w:World,e:TaleEvent|null):Told{
  }
  return{tale:n,stepped,done};
 }
-/** The quest on screen: the line the player follows, else the story, else whatever is open. Together never leads. */
-export function leading(t:Tale):Quest|null{const all=openQuests(t);return all.find(q=>q.line===t.follow)??all.find(q=>q.line==='story')??all.find(q=>q.line!=='together')??null}
+/** The quest on screen, unless the player explores freely: the line the player follows, else the story, else whatever is open. Together never leads. */
+export function leading(t:Tale):Quest|null{if(t.follow==='free')return null;const all=openQuests(t);return all.find(q=>q.line===t.follow)??all.find(q=>q.line==='story')??all.find(q=>q.line!=='together')??null}
 
 /** What finished quests say about the world, so progress that arrives from another device is whole. */
 export function fillIn(t:Tale):Tale{
- const met=new Set(t.met),sites={...t.sites},lessons=new Set(t.lessons),found=new Set(t.found);let song=t.song,pavilion=t.pavilion;
+ const met=new Set(t.met),sites={...t.sites},lessons=new Set(t.lessons),found=new Set(t.found),sights=new Set(t.sights),rang=new Set(t.rang),sat=new Set(t.sat);let song=t.song,pavilion=t.pavilion;
  for(const l of Object.keys(LINE_INFO) as LineId[])for(const q of lineQuests(l).slice(0,finished(t,l)))for(const s of q.steps){
   if(s.talk)met.add(s.talk.who);if(s.id.startsWith('mend-')){const k=s.id.slice(5) as SiteId;sites[k]=Math.max(sites[k]??0,s.need)}if(s.id.startsWith('learn-'))lessons.add(s.id.slice(6) as LessonId);
+  const from=(k:string)=>s.where?.startsWith(k+':')&&s.id!=='sit-with'?s.where.slice(k.length+1).split(',').slice(0,s.need):[];from('sight').forEach(i=>sights.add(i));from('thing').forEach(i=>rang.add(i));from('seat').forEach(i=>sat.add(i));if(s.id==='play-echo')rang.add('echo');
   if(s.where?.startsWith('keep:'))for(const k of s.where.slice(5).split(','))found.add(k as KeepId);
   if(s.id==='song'&&!song.length)song=['soil','table','hand','water','breath','mind','shelter'];if(s.id==='design'&&!pavilion)pavilion={plan:'square',wall:'timber',roof:'gable',face:'south',open:2,trim:'teal'}}
- return{...t,met:[...met],sites,lessons:[...lessons],found:[...found],song,pavilion};
+ return{...t,met:[...met],sites,lessons:[...lessons],found:[...found],sights:[...sights],rang:[...rang],sat:[...sat],song,pavilion};
 }

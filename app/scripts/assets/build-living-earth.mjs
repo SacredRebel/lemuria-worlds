@@ -187,6 +187,17 @@ export async function buildLivingEarth({cache, out}) {
   const farm = farmSites({height, channels, near: point('H'), keep: [point('G'), point('R')],
     footprints: [...footprints, ...[...placed, ...yard, ...resort].map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))],
     taken: [...shown, ...civic, ...'ABCDEFHIJKLMNOPQ'.split('').map((l) => ({...point(l), r: 5})), {x: bank.x, z: bank.z, r: 20}, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
+  // The Temple of Resonance campus (L72-06) comes last of all, on the candidate sites its own study found (sites-l72.json, the same
+  // rows as the map's `s-l72-` placements). The approved position is still open; a building that does not fit its site is left out and says why.
+  const campus = JSON.parse(readFileSync(join(out, 'worlds/resonance/manifest.json'), 'utf8')).sites;
+  for (const m of models('resonance')) {
+    const s = campus.find((q) => q.model === m.id), x = s && X(s.x), z = s && Z(s.y), q = size(m);
+    const other = s && [...shown, ...civic, ...farm].find((o) => Math.hypot(o.x - x, o.z - z) < o.r + Math.hypot(q.w, q.d) / 2);
+    const why = !s ? 'its study has no site for it' : other ? 'meets ' + (other.id ?? 'a clearing') : put(m, s.id, m.name, s.territory, s); if (why) drop(m.id, why); else placed[placed.length - 1].district = 'Temple of Resonance';
+  }
+  // The campus stands closer together than anything else here: a slope ends before it reaches a neighbour's floor.
+  const hill = placed.filter((b) => b.folder === 'resonance'), gap = (b, o) => Math.hypot(Math.max(0, Math.abs(b.x - o.x) - b.w / 2 - 4 - o.w / 2), Math.max(0, Math.abs(b.z - o.z) - b.d / 2 - 4.5 - o.d / 2));
+  for (const b of hill) b.blend = Math.min(b.blend, Math.floor(Math.min(...hill.filter((o) => o !== b).map((o) => gap(b, o))) * 10 - 1) / 10);
   const world = {
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}},

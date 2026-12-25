@@ -21,7 +21,7 @@ describe('Library',()=>{
  });
  it('keeps land records private: no coordinates or parcels',()=>expect(JSON.stringify(REGISTER)).not.toMatch(/"(lat|lon|lng|x|y|z|apn|parcel|parcel_id)":|\b\d{3}-0-\d{3}-\d{3}\b/i));
  it('links each model to its walk and to the land',()=>{
-  for(const m of REGISTER.models){expect(m.family in FAMILIES).toBe(true);expect(walkPath(m)).toMatch(/^\/worlds\/(residences|village|drawn|sacred|resort)\?(residence|building)=[a-z0-9-]+$/)}
+  for(const m of REGISTER.models){expect(m.family in FAMILIES).toBe(true);expect(walkPath(m)).toMatch(/^\/worlds\/(residences|village|drawn|sacred|resort)\?(residence|building)=[a-z0-9-]+$|^\/worlds\/living-earth\?place=s-l72-[a-z-]+$/)}
   expect(landPath({placed:[]})).toBeNull();expect(landPath({placed:[{record:'b003',basis:'concept'}]})).toBe('/worlds/living-earth?place=b003');expect(pick('nope')).toBeNull();
  });
  it('searches by words, area and model',()=>{expect(find({text:'',area:'',built:false})).toHaveLength(ROWS.length);expect(find({text:'b001',area:'',built:false})[0].id).toBe('b001');expect(find({text:'',area:'A',built:true}).every(r=>r.area==='A'&&r.model)).toBe(true);expect(find({text:'zzzz',area:'',built:false})).toEqual([])});
