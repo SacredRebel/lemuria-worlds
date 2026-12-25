@@ -6,6 +6,7 @@ import {existsSync,mkdirSync,readFileSync,statSync} from 'node:fs';
 import {extname,join,normalize,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY='1'; // this check holds the scripts back, and until they come Chromium never calls the fonts ready
 const app=fileURLToPath(new URL('..',import.meta.url)),dist=normalize(process.env.DIST??join(app,'dist')),out=process.env.OUT??join(app,'test-results/first-look');mkdirSync(out,{recursive:true});
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
@@ -40,5 +41,5 @@ for(const[name,o,touch]of[['phone',phone,true],['computer',desk,false]])try{
  const{c,p,gate}=await slow(name,o),mid=o.viewport.width/2;
  for(const[by,want]of[[-80,1],[-200,1],[200,-1],[-300,1]]){const a=await chosen(p);await stroke(p,touch,mid-by/2,by);const got=await chosen(p)-a;console.log(name,'a stroke of',by,'px turned',got);if(got!==want)bad.push(`${name}: a stroke of ${by} px turned ${got} cards, not ${want}`);const part=await p.evaluate(()=>window.__lemuriaMenu.part);if(part!=='circle'){bad.push(name+': a stroke opened '+part);await p.evaluate(()=>window.__lemuriaMenu.show('circle'))}}
  gate.body.resolve();await c.close();
-}catch(e){bad.push(name+' stopped: '+e.message.split('\n')[0])}
+}catch(e){bad.push(name+' stopped: '+e.message.split('\n').slice(0,8).join(' | '))}
 await browser.close();server.close();for(const b of bad)console.log('  '+b);if(bad.length)process.exitCode=1;else console.log('First look passed.');

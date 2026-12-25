@@ -105,7 +105,7 @@ try {
   });
   await step('Living Earth: story quests and choices reach a second device, and never another account', async () => {
     const made = await build({entryPoints: [join(app, 'src/worlds/living-earth/save.ts')], bundle: true, format: 'esm', write: false}), {freshEarth} = await import('data:text/javascript;base64,' + Buffer.from(made.outputFiles[0].text).toString('base64')), fresh = freshEarth();
-    const quests = {story: 5, garden: 1}, choice = {dry: 'tank'}, held = {['lemuria:living-earth:v1:' + A]: {...fresh, where: {x: 14, z: -21, yaw: 0}, tale: {...fresh.tale, intro: true, quests, choice}}}, land = {width: 1024, height: 600};
+    const {position, orientation} = rows[A].save, quests = {story: 5, garden: 1}, choice = {dry: 'tank'}, held = {['lemuria:living-earth:v1:' + A]: {...fresh, where: {x: 14, z: -21, yaw: 0}, tale: {...fresh.tale, intro: true, quests, choice}}}, land = {width: 1024, height: 600};
     const tale = (d, uid) => d.page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null')?.tale ?? null, 'lemuria:living-earth:v1:' + uid);
     const one = await device('quests, first device', A, land, false, '/worlds/living-earth', 0, held); await playing(one.page);
     for (let i = 0; i < 90 * patience && !JSON.stringify(rows[A].save).includes('earth-tale-choice-dry'); i++) await one.page.waitForTimeout(500);
@@ -114,7 +114,7 @@ try {
     const got = await tale(two, A); assert.equal(got.quests.story, 5); assert.equal(got.quests.garden, 1); assert.equal(got.choice.dry, 'tank'); await two.page.screenshot({timeout: 90000, path: join(out, 'account-save-quests.png')}); await two.c.close();
     // The same browser, now signed in as someone else: the first person's save is still on the device, and stays theirs.
     const other = await device('quests, other account', B, land, false, '/worlds/living-earth', 0, held); await playing(other.page); await other.page.waitForTimeout(6000);
-    assert.deepEqual((await tale(other, B))?.quests ?? {}, {}); assert.deepEqual((await tale(other, A)).quests, quests); await other.c.close(); delete rows[B];
+    assert.deepEqual((await tale(other, B))?.quests ?? {}, {}); assert.deepEqual((await tale(other, A)).quests, quests); await other.c.close(); delete rows[B]; rows[A] = {...rows[A], revision: rows[A].revision + 1, save: {...rows[A].save, position, orientation}};   // the next steps look for the player where they stood before
   });
   // L65: building the land can freeze a slow device for longer than the start card waits. The answer is already there
   // when it wakes, so a new game must not be offered first: one tap would replace the player's place on the account.

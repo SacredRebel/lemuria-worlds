@@ -95,8 +95,8 @@ const about = async (page) => { await row(page, 'map', 'study', 'about-building'
 /** Sideways, in the page itself too: it scrolls inside the game screen. */
 const sideways = (page) => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.nm-page')].map((e) => e.scrollWidth - e.clientWidth)));
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
-// Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63, and the bird hide, a small dark box with a slit to look out, 0.70-0.75.
-const MAX_DOMINANT = 0.78, MIN_COLOURS = 8, FEW = 0.65, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS && px.dominant > FEW; // upright on a phone the view now fills the whole screen: a terrace is sky, wall and lawn, few colours but no single surface
+// Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63, and the bird hide, a small dark box with a slit to look out, 0.70-0.75; a turf roof over a lawn, seen from behind, 0.55-0.66 by the light, a hall with tables the colour of its floor 0.71-0.79.
+const MAX_DOMINANT = 0.8, MIN_COLOURS = 8, FEW = 0.7, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS && px.dominant > FEW; // upright on a phone the view now fills the whole screen: a terrace is sky, wall and lawn, few colours but no single surface
 async function fps(page, ms = 2500) {
   return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
 }

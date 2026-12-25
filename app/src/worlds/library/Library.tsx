@@ -69,7 +69,7 @@ const said=(t:string)=>t.replace(/\s*\([^)]*\.mjs\)/g,'').replace(/;\s*see \S+\.
 export function Turntable({m,quiet=false,waiting}:{m:Model;quiet?:boolean;waiting?:ReactNode}){
  const [state,setState]=useState<'loading'|'ready'|'failed'>('loading'),[turn,setTurn]=useState(()=>!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
  useEffect(()=>setState('loading'),[m.id]);
- return<div className="relative h-[46vh] min-h-64 overflow-hidden rounded-2xl border border-white/15 bg-[#cfdcd6]" data-testid="library-view" data-state={state}>
+ return<div onWheelCapture={e=>{if(!e.ctrlKey)e.stopPropagation();}} className="relative h-[46vh] min-h-64 overflow-hidden rounded-2xl border border-white/15 bg-[#cfdcd6]" data-testid="library-view" data-state={state}>
   <WorldCanvasBoundary><Canvas dpr={[1,1.5]} camera={{fov:38,near:.5,far:600,position:[30,16,34]}}>
    <color attach="background" args={['#cfdcd6']}/><hemisphereLight args={['#f2f6f4','#a89b78',2.2]}/><directionalLight position={[30,42,22]} intensity={2.4} color="#fff1d8"/>
    <mesh rotation-x={-Math.PI/2} position-y={-.06}><circleGeometry args={[140,48]}/><meshLambertMaterial color="#a9b389"/></mesh>
