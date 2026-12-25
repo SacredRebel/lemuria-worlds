@@ -106,7 +106,7 @@ import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
-import {hearKey,useDesk,useWorldSide} from '../../game/new-menu/side';
+import {hearKey,slideIn,useDesk,useWorldSide} from '../../game/new-menu/side';
 import {clearKeys,drawMini,earthSide} from './EarthSide';
 import './living-earth.css';
 
@@ -199,7 +199,6 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(!playing)return;const t=window.setInterval(()=>save(),5000),hide=()=>{if(document.visibilityState==='hidden')save()};document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',save);return()=>{window.clearInterval(t);document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',save);save()}},[playing,save]);
  // Anything chosen in a menu is saved as soon as the menu closes.
  useEffect(()=>{if(playing&&!sheet&&!resting&&dirty.current&&sim.current.arrived)save()},[playing,sheet,resting,save]);
- useEffect(()=>{if(!toast)return;const t=window.setTimeout(()=>setToast(null),5200);return()=>window.clearTimeout(t)},[toast]);
 
  // A garden day is a day for the whole community.
  const newDay=useCallback((e:Earth):Earth=>{const n=e.garden.day===e.civic.day?e:{...e,civic:catchUp(e.civic,e.garden)};return n.farm.day<n.garden.day?{...n,farm:stepFarm(n.farm,n.garden.day,suitNow.current)}:n},[]);
@@ -412,13 +411,23 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    journal:<div className="earth earth-sheet earth-in"><Journal wait={until=>{change(e=>({...e,seconds:e.seconds+((until-hourOf(e.seconds)+24)%24)/24*SUN_SECONDS}));hud();say(until<20?'You rest until dusk.':'You rest until dark.')}} earth={earth} leading={lead===null} follow={id=>change(e=>({...e,followed:id,tale:{...e.tale,follow:'genesis'}}))} answer={right=>{if(right)did({kind:'answer',id:QUESTION.id})}}/><TideJournal tides={tides} close={hud}/></div>,
    together:<div className="earth earth-sheet earth-in"><p>Two tabs of this browser can share this land, wave, tend one row of eight shared beds, work one set of regenerative plots, stand under the same sky and weather, and raise the commons frame by taking turns. What the village builds and your journal are your own. Nothing leaves this device, and your own garden and missions stay yours.</p><button type="button" className="earth-main" onClick={()=>together(shared===null)}>{shared===null?'Start same-browser session':'Leave session'}</button><p role="status" data-testid="earth-peers">{shared===null?'Playing alone.':peers.length?peers.length+(peers.length===1?' other traveller':' other travellers')+' here now.':'Waiting. Open Living Earth in another tab and start a session there too.'}</p>{shared!==null&&<p data-testid="earth-parts">Commons frame: {parts.length} of {PARTS} parts raised.</p>}<p className="earth-dim">{onlineStatusText(import.meta.env.VITE_SOCIAL_WORLD_BETA,Boolean(backend),signedIn)}</p></div>,
    settings:<div className="earth earth-sheet earth-in"><Settings scope={scope} signedIn={signedIn} earth={earth} change={change} view={view} setView={v=>{goView(v);hud()}} lock={()=>{hud();viewport.current?.requestPointerLock?.()}} load={e=>{latest.current=e;setEarth(e);if(e.where&&ground.inside(e.where.x,e.where.z))go2(e.where.x,e.where.z,'your saved place');save()}} say={say}/></div>,vr:null}}));
+ // One thing at a time: what the world says stands on the menu's one line, and waits while somebody talks, a sheet is open or a quest ends.
+ const waits=Boolean(desk?.menu.current)&&(sheet!==null||next!==null);
+ useEffect(()=>{if(!toast||waits)return;const m=desk?.menu.current;if(m){m.say(toast.text,5200);slideIn(m,'.say','translate(-50%,-8px)','translateX(-50%)',reduced)}const t=window.setTimeout(()=>setToast(null),5200);return()=>window.clearTimeout(t)},[toast,waits,desk,reduced]);
+ useEffect(()=>{if(waits||resting)desk?.menu.current?.say('',0)},[waits,resting,desk]);
+ // A quest begins (chosen in the Journey, or somebody met): its name once. After a finished quest the gold ring has already named the next one.
+ const questNow=lead?.id??(mission?.id??''),questWas=useRef(earth.tale.intro?questNow:'');
+ useEffect(()=>{if(!playing||!report.arrived||!earth.tale.intro||questNow===questWas.current)return;questWas.current=questNow;const title=lead?.title??mission?.title;if(title&&!next)say('New quest: '+title+'.')},[questNow,playing,report.arrived,earth.tale.intro,next]);// eslint-disable-line react-hooks/exhaustive-deps -- only a new quest
+ // The goal at the top left slides in when the next step takes its place.
+ const goalNow=lead?lead.id+leadStep?.id:mission?mission.id+step?.id:'';
+ useEffect(()=>{const m=desk?.menu.current;if(m&&goalNow)slideIn(m,'.goal','translateX(-16px)','none',reduced,100)},[goalNow,desk,reduced]);
  // The Higher Self's tips and a quest's hint are said once each, on the menu's own line; Settings, Comfort switches them off.
- const spoken=comfort.guide&&playing&&report.arrived&&!cinema&&!bare&&!sheet?(lead&&tale.hint())||line.text+(lesson&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''):'',heardTip=useRef('');
+ const spoken=comfort.guide&&!toast&&!next&&!resting&&playing&&report.arrived&&!cinema&&!bare&&!sheet?(lead&&tale.hint())||line.text+(lesson&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''):'',heardTip=useRef('');
  useEffect(()=>{const m=desk?.menu.current;if(!m||!spoken||spoken===heardTip.current)return;const t=window.setTimeout(()=>{heardTip.current=spoken;m.say(spoken,7000)},900);return()=>window.clearTimeout(t)},[spoken,desk]);
  // A finished quest lights its note; a place or a room says its name once.
  useEffect(()=>{const m=desk?.menu.current;/* Somebody may still be talking, or a page may be open: the quest's end waits until the player stands on the land. */if(!m||!next||sheet||tale.sheet||resting)return;const n=linesDone(earth.tale,'story');void m.won({name:next.done,text:[next.learned,next.note,next.title?'Next: '+next.title+'.':'The land is yours to wander.'].filter(Boolean).join(' '),notes:Math.min(7,n),now:next.story?Math.max(0,Math.min(6,n-1)):undefined,icon:'journey',button:'Walk on',then:()=>setNext(null)})},[next,desk,sheet,Boolean(tale.sheet),resting]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each finished quest
  const roomNow=playing&&report.house&&report.room?report.room:'',placeNow=playing&&report.arrived&&!report.house?DESTINATIONS.find(d=>Math.hypot(d.to.x-where.x,d.to.z-where.z)<34)?.name??'':'',named=useRef('');
- useEffect(()=>{const m=desk?.menu.current,name=roomNow||placeNow;if(!m||!name||name===named.current)return;named.current=name;m.arrive(name,roomNow&&report.house?houseName(report.house):'Living Earth. Proposal')},[roomNow,placeNow,desk]);// eslint-disable-line react-hooks/exhaustive-deps -- only a new name
+ useEffect(()=>{const m=desk?.menu.current,name=roomNow||placeNow;if(!m||!name||next||sheet||resting||name===named.current)return;named.current=name;m.arrive(name,roomNow&&report.house?houseName(report.house):'Living Earth. Proposal')},[roomNow,placeNow,desk,next,sheet,resting]);// eslint-disable-line react-hooks/exhaustive-deps -- only a new name
 
  const speaking=Boolean(desk?.menu.current&&sheet==='tale'&&tale.sheet&&isSpeech(tale.sheet));
  return<main className="earth" data-playing={playing||undefined} data-speaking={speaking||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-film={directing||undefined} data-use={target?.kind} data-use-ok={target?(target.kind!=='place'||target.ok?'yes':'no'):undefined}>

@@ -43,6 +43,8 @@ export function useWorldSide(side:Side){
  useEffect(()=>{if(desk&&here&&desk.menu.current?.open)desk.paint.current?.()});
  return desk;
 }
+/** A short word or a new goal on the menu's own screen comes in: transform and opacity only, once, and not at all with less motion. */
+export const slideIn=(m:Menu,what:string,from:string,to:string,still:boolean,delay=0)=>{if(!still)m.root.querySelector(what)?.animate([{opacity:0,transform:from},{opacity:1,transform:to}],{duration:240,delay,fill:'backwards',easing:'cubic-bezier(.2,.8,.25,1)'})};
 /** From a row or a page of the menu back to the land, and then do it: only once the world is really awake again, which takes a slow device a moment. */
 export const goLand=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.show('hud');let n=0;const t=window.setInterval(()=>{if(document.documentElement.classList.contains('menu-open')&&n++<200)return;window.clearInterval(t);f()},25)};
 // A page that waits for a key (Living Earth's own key list) hears it before the menu does: this listener is there first.
