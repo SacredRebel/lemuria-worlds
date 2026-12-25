@@ -15,7 +15,7 @@ import type {View} from './view';
 type At={x:number;z:number};
 /** The five views of the menu, and which of this world's cameras each one is. */
 const VIEW:[View,string,string][]=[['third','character','Behind'],['far','people','Further back'],['first','eye','Your eyes'],['drone','map','From above'],['free','wing','Free fly']];
-const ACT_ICON:Record<string,string>={tide:'worlds',tale:'talk',bed:'leaf',plot:'leaf',station:'water',work:'build',place:'build',remove:'out',read:'book',photo:'picture',raise:'people',shared:'leaf',live:'people'};
+const ACT_ICON:Record<string,string>={tide:'worlds',tale:'talk',bed:'leaf',plot:'leaf',station:'water',work:'build',place:'build',remove:'out',read:'book',photo:'picture',raise:'people',shared:'leaf',live:'people',animal:'foot'};
 export type EarthParts={
  playing:boolean;arriving:string|null;/** The tide door's own card stands on the screen and asks the same thing. */tide:boolean;view:View;yaw:number;at:At;target:Target|null;use:()=>void;goView:(v:View)=>void;act:(a:Action)=>void;move:(m:KitMove)=>void;shoot:()=>void;
  lead:{icon:string;name:string;line:string}|null;goal:(At&{label:string})|null;keys:Keys;comfort:Comfort;change:(f:(e:Earth)=>Earth)=>void;tale:TaleGame;earth:Earth;hud:()=>void;

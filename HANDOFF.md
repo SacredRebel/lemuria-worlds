@@ -2,6 +2,19 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/W2-controls-rest` (from cd197db): one way to walk, the rest (W2 → Mark)
+
+- **Living Earth, stopping.** Measured on the body itself, every frame, at 60 fps: after a jog it slid .50 m, after a sprint .95 m; now .20 and .34. Your code, three numbers: `movement.ts` BRAKE 36 → 60, `KitPlay.tsx` drag from `stopDrag`, and the body halts when a menu opens or closes. A key held while a text field takes the focus no longer walks on (it went 3 m).
+- **Two old faults found on the way:** a slow frame could swallow a jump, and an animal noticed wiped out the answer to what the player had just done.
+- **Living Earth, animals.** E greets the dog, cow, goat and donkey (it turns to the player, looks, then grazes) and rides the horse: walk 1.6, trot 4.4, gallop 9.5 m/s, E gets off beside it. The horse is yours from the Black Mountain map (`horse-ridden.glb`, commit 03316c4, taken by `build-life-kit.mjs` with its hash and licence); the old one stays as the fallback and lends its grazing. New files: `kit/ride.ts` (rules, tested), `kit/horse.ts`, `avatar-pack/saddle.ts` (the seat, for any kit body). Animals now lie along a slope and keep out of the beds and the plot. Touched in yours: `Life.tsx`, `KitPlay.tsx`, `HumanModel.tsx`. In a shared room others see the rider move, but not the horse under them: the live messages have no field for it.
+- **"Your eyes" looked backwards.** The first-person view in Living Earth was turned by 180 degrees with up and down swapped, so W walked backwards. `KitPlay.tsx`, one line; `npm run check:ride` holds it.
+- **Courtyard.** The view no longer swings round behind a walking player; it comes round only when "Behind" is chosen, and "Look around freely" leaves it. A held key walks at once (it waited 0.2 s) and stops when let go; a tap is still one whole step, along the view. A freeze of the picture is no longer made up for in one leap, and the camera comes nearer past columns at 6 m/s at most. Houses keep their own start and stop numbers.
+- **The other walking worlds.** The Sanctuary village, the Seven Worlds, the regions of Future Earth (alone) and the Builder's walk go forward where the view looks, by key, arrow button, stick and gamepad, and stop within 0.1 m of a walk. The Seven Worlds, Future Earth and the Builder use the courtyard's walker (`CourtyardWalker`, with a `place` for what the camera meets; keys and arrow buttons in `game/walk-hands.ts`); each keeps its own distance. Online rooms keep their whole steps, because the server checks them.
+- **Village.** The body is drawn where the player stands (it trailed 0.3 m behind and slid on), the camera follows it every frame and comes nearer past walls without a jump, "From above" opens above the roofs and forward follows it.
+- **Builder's walk.** Opens behind the player; C or the button gives back the view from above. The Move buttons follow the view.
+- **Skysea is as you made it.** C already changes its view through the menu; V still does.
+- `npm run check:stop` measures the stopping in Living Earth, `npm run check:ride` the animals, `npm run check:walk` the other walking worlds. Key table for every world: `docs/W2-CONTROLS-TABLE.md`.
+
 ## 2026-12-24 — `worlds/L70-07-live`: playing together, L70-07 (Mark's Claude)
 
 - **A bug on `main` this fixes:** a walkable page (a house, the Sanctuary) opened over the land could not be walked. The menu pause froze the page as well as the land, so Enter said "Walking to inside the front door…" for ever. `walksItself` in `app/src/game/world-rest.ts` keeps input for those pages.

@@ -1,7 +1,7 @@
 // Third-person movement on real ground: quick to answer, honest about slopes. Pure functions, fixed slices, so the
 // same input gives the same path at 5 or 120 frames a second. Buildings hand over to residence-walk.ts (world-walk.ts).
 export const SPEED={crouch:1.6,walk:2.2,jog:4.4,sprint:7.4};
-export const ACCEL=30,BRAKE=36,AIR=9,GRAVITY=18,JUMP=6.1;
+export const ACCEL=30,BRAKE=60,AIR=9,GRAVITY=18,JUMP=6.1;
 /** Forgiveness: a jump still counts just after leaving an edge, or pressed just before landing. */
 export const COYOTE=.12,BUFFER=.14;
 /** Rise over run. Above CLIMB nobody walks up; above SLIDE the ground carries the player down. */
