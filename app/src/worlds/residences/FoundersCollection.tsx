@@ -13,6 +13,7 @@ import {usePlaceDiscovery} from '../../game/usePlaceDiscovery';
 import {doorways, roomInsight, waysOut, type Doorway} from '../../game/place-interactions';
 import {fieldNoteTopics} from '../../game/game-start';
 import {campaignActivities} from '../../game/sanctuary-campaign';
+import {nothingComing} from '../../game/new-menu/loaded';
 
 /** The field note a room's idea belongs to, and the journey lesson that unlocks it (game-start.ts). */
 const fieldNote = (topic: string) => { const t = fieldNoteTopics.find(([id]) => id === topic); return t ? {title: t[1], lesson: campaignActivities.find((a) => a.id === t[2])?.title ?? ''} : null; };
@@ -132,7 +133,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   const way = useWay(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => way('/sanctuary?resume=village');
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
   const [eyes, setEyes] = useState<Eyes>('own');
-  useWorldSide({name: r.name, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),
+  useWorldSide({name: r.name, drawn: nothingComing, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),
     hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
       act: status.inside && !place.next && out ? {icon: 'out', name: 'Nearest way out', run: () => send('room', doorwayGoal(out))} : place.next && !status.guiding ? {icon: 'foot', name: (status.inside ? 'Next room: ' : 'Go in: ') + place.next.name, run: () => send('room', place.next!)} : null,
       extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : []}),

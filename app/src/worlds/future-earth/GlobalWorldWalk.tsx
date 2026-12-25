@@ -49,6 +49,7 @@ import {moveInWorld,nearest,type Portal} from './global-world';
 import {WorldXR,type WorldXRMode} from '../../shared/spatial/WorldXR';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,MapPin} from 'lucide-react';
 import {WorldSocialPanel} from '../../multiplayer/WorldSocialPanel';
+import {nothingComing} from '../../game/new-menu/loaded';
 const steps=[['Move north',0,-1,ArrowUp],['Move west',-1,0,ArrowLeft],['Move south',0,1,ArrowDown],['Move east',1,0,ArrowRight]] as const;
 type WorldWalkProps = {portals:Portal[];color:string;onDiscover:(p:Portal)=>void;room?:string;sanctuary?:boolean;startShared?:boolean;onExit?:()=>void;asleep?:boolean;/** Fully hidden by a page with its own 3D: keep the player's place, free the graphics memory. */stowed?:boolean;keysOff?:boolean;/** For the one game menu: the name of this place and the pages it brings along. */place?:string;rows?:Side['rows']};
 
@@ -185,7 +186,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  // The courtyard hands over what stays on the screen, and its two drawers are rows of the Journey.
  const goal=sanctuary?nextPracticeGoal(campaign,journeyContext):null,goalAt=goal?goal.target??(goal.portalId?portals.find(p=>p.id===goal.portalId):undefined):undefined;
  const showRow=(part:string,tab:string,id:string)=>(window as unknown as {__lemuriaMenu?:{show:(p:string,t?:string,i?:string)=>void}}).__lemuriaMenu?.show(part,tab,id);
- useWorldSide({name:place??'Courtyard of the Sanctuary',
+ useWorldSide({name:place??'Courtyard of the Sanctuary',drawn:nothingComing,
   hud:()=>({goal:!goal?{icon:'worlds',name:place??'Lemuria',line:close?close.title:'Walk up to a golden gate'}:goal?{icon:goal.kind==='garden'?'leaf':goal.kind==='gate'?'worlds':'journey',name:goal.title,line:goalAt?directionTo(actual.x,actual.z,goalAt)+' · '+Math.round(Math.hypot(goalAt.x-actual.x,goalAt.z-actual.z))+' m':goal.detail.length<80?goal.detail:'Chapter '+goal.chapter+' · '+goal.chapterTitle}:null,heading:smooth?(view.heading%360+360)%360:0,marks:goalAt?[{icon:'journey',at:bearing(actual,goalAt)??0,goal:true}]:[],
    act:sanctuary&&nearbyPlot&&garden[nearbyPlot.id]<2?{icon:garden[nearbyPlot.id]?'water':'leaf',name:garden[nearbyPlot.id]?'Water the '+nearbyPlot.id+' plot':'Plant a seed in the '+nearbyPlot.id+' plot',run:interact}:close?{icon:'worlds',name:close.title,run:interact}:null,extra:[...(sanctuary&&!saved?[{icon:'lock',name:'Your progress is not being saved on this device',live:true}]:[]),...(follow?[]:[{icon:'eye',name:'Drag to look around',live:true}]),...(shared?[{icon:'people',name:world.status,live:true}]:[])]}),
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Look around freely'}],view:()=>follow?0:1,setView:i=>{mark('camera');setFollow(i===0)},

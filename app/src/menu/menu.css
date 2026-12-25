@@ -1456,6 +1456,18 @@ button.key {
   text-align: left;
   gap: 14px;
 }
+.goal {
+  position: relative;
+}
+.goal .gleam {
+  position: absolute;
+  left: 48px;
+  right: 0;
+  bottom: -7px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  transform-origin: left;
+}
 .goal .ic {
   width: 34px;
   height: 34px;
@@ -1570,6 +1582,12 @@ button.key {
   bottom: 92px;
   left: 50%;
   transform: translateX(-50%);
+}
+.prompt:disabled {
+  padding-left: 16px;
+  color: inherit;
+  cursor: default;
+  opacity: 0.86;
 }
 .prompt .ic,
 .open .ic {
@@ -2380,6 +2398,13 @@ a.btn {
 }
 .compass span.mk {
   top: 4px;
+}
+.compass [data-behind] {
+  display: flex;
+  align-items: center;
+}
+.compass [data-behind] .ic:is(:first-child:not(:last-child), :last-child:not(:first-child)) {
+  flex: none;
 }
 .compass .goal-mk .ic {
   width: 24px;

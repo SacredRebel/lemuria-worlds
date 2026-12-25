@@ -4,7 +4,7 @@ import {addToDevice,adoptStart,clearDevice,deviceSave} from '../src/game/account
 import {campaignKey} from '../src/game/sanctuary-campaign';
 import {readStart,writeStart} from '../src/game/start-game';
 import {parseSave} from '../src/shared/game-save';
-import {balanced,built,catchUp,choose,flows,freshCivic,homes,nextCivicDay,readCivic,room,shareIn,strength,WORKS,workOn,type Civic} from '../src/worlds/living-earth/civic';
+import {balanced,built,catchUp,choose,flows,freshCivic,homes,nextCivicDay,readCivic,room,shareIn,strength,WORKS,settling,workOn,type Civic} from '../src/worlds/living-earth/civic';
 import {commonsGeometry,workGeometry,workSolids} from '../src/worlds/living-earth/civic-models';
 import {canRaise,COOP,mergeParts,PARTS,parse,Session,validParts} from '../src/worlds/living-earth/coop';
 import {freshGarden,gather,nextDay,type Garden} from '../src/worlds/living-earth/garden';
@@ -28,7 +28,7 @@ describe('the simulated community',()=>{
  });
  it('can be brought into balance',()=>{let ok=false,{c,g}=builtUp(12);for(let i=0;i<20&&!ok;i++){({c,g}=days(1,c,g));ok=balanced(c)}expect(ok).toBe(true)});
  it('takes three visits on three days, and materials where it says so',()=>{
-  const g=freshGarden(),r=workOn(freshCivic(),g,'rain-tanks');expect(r.ok&&r.stage).toBe(1);expect(workOn(r.civic,g,'rain-tanks').ok).toBe(false);
+  const g=freshGarden(),r=workOn(freshCivic(),g,'rain-tanks');expect(r.ok&&r.stage).toBe(1);expect(workOn(r.civic,g,'rain-tanks').ok).toBe(false);expect(settling(r.civic,g,'rain-tanks')).toBe(true);expect(settling(r.civic,nextDay(g),'rain-tanks')).toBe(false);
   const g2=nextDay(g),two=workOn(r.civic,g2,'rain-tanks');expect(two.stage).toBe(2);const three=workOn(two.civic,nextDay(g2),'rain-tanks');expect(built(three.civic,'rain-tanks')).toBe(true);expect(workOn(three.civic,nextDay(nextDay(g2)),'rain-tanks').ok).toBe(false);
   const bare={...g,stores:{...g.stores,mulch:0}};expect(workOn(freshCivic(),bare,'food-forest').text).toMatch(/mulch/);expect(workOn(freshCivic(),g,'food-forest').garden.stores.mulch).toBe(g.stores.mulch-1);
  });

@@ -35,6 +35,7 @@ import {ctrlTap,stepRate,stopDrag} from './kit/feel-math';
 import {Steady} from './kit/steady';
 import {lean,RIDE,rider,stepRide,tiltOf} from './kit/ride';
 import Feel from './kit/Feel';
+import {surfaceAt} from './kit/surface';
 import Fade from './kit/Fade';
 
 /** Capsule: half height, radius and the float under it (ecctrl keeps the capsule hovering by a spring). */
@@ -315,7 +316,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    </Ecctrl>
   </Physics>
   <Fade on={()=>walking(shown.current)&&shown.current!=='first'} head={()=>{const b=sim.current.walker.body,o=sim.current.talk;if(o)return{x:o.x,y:ground.height(o.x,o.z)+o.tall*.9,z:o.z};return{x:b.x,y:b.y+1.45+RIDE.eye*up.current,z:b.z}}}/>
-  <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside}/>
+  <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside} under={(x,y,z)=>surfaceAt(ground,null,x,y,z)}/>
   <group ref={body}><Character act={act} appearance={self} motion={motion} kit={drive} animated sense={sense} bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
  </>;
 }

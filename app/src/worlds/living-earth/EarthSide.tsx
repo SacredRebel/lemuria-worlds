@@ -23,15 +23,17 @@ export type EarthParts={
  sheets:Record<'map'|'pack'|'gathered'|'community'|'lab'|'guide'|'journal'|'together'|'settings'|'vr',ReactNode>;openVr:()=>void;over:()=>void};
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void,line?:string):Option=>({type:'pick',icon,name,line,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
 
+/** Follow one practice mission; the story waits meanwhile. */
+export const practise=(e:Earth,id:string):Earth=>({...e,followed:id,tale:{...e.tale,follow:'genesis'}});
 export function earthSide(p:EarthParts):Side{
  const {comfort,tale,earth,travel,sheets}=p,set=(c:Partial<Comfort>)=>p.change(e=>({...e,comfort:{...e.comfort,...c}})),std=freshComfort(),back=<T extends unknown[]>(f:(...a:T)=>void)=>(...a:T)=>{f(...a);p.hud()};
  const line=(id:string)=>{const d=DESTINATIONS.find(q=>q.line===id);if(d)back(travel)(d.at.x,d.at.z,d.name,d.to)};
  const meet=(id:Parameters<typeof person>[0])=>{const q=person(id);back(travel)(q.at.x+2.2,q.at.z+2.2,q.name,q.at)};
  const row=(id:string,icon:string,name:string,line:string,slot:ReactNode,more?:Partial<Row>):Row=>({id,icon,name,line,slot,...more});
  return{
-  name:'Living Earth',
+  name:'Living Earth',drawn:()=>!p.arriving,
   hud:()=>{if(!p.playing)return{};const heading=((-p.yaw*180/Math.PI)%360+360)%360,to=p.goal?bearing(p.at,p.goal):null,t=p.target;let act:Act|null=null;
-   if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic'&&!(t.kind==='tide'&&p.tide))act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:p.use};
+   if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic'&&!(t.kind==='tide'&&p.tide))act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:'later'in t&&t.later||t.kind==='plot'&&!t.act?undefined:p.use};
    return{goal:p.arriving?{icon:'journey',name:p.arriving}:p.lead,heading,idle:p.riding?['jump','crouch']:[],marks:to===null?[]:[{icon:p.lead?.icon??'journey',at:to,goal:true}],act,
     extra:[...(p.view==='free'?[{icon:'picture',name:'Save picture',run:p.shoot},{live:true,name:'Free fly. Choose another View to come down.'}]:[]),...(p.view==='cinematic'?[{icon:'foot',name:'End the film walk',run:()=>p.goView('third')}]:[])]}},
   views:VIEW.map(([,icon,name])=>({icon,name})),view:()=>VIEW.findIndex(v=>v[0]===p.view),setView:i=>p.goView(VIEW[i][0]),ownCamera:()=>p.view==='flyover'||p.view==='cinematic',
@@ -45,7 +47,7 @@ export function earthSide(p:EarthParts):Side{
    'map/study':[{id:'note',icon:'note',name:'Take a field note',line:'Slope and water where you stand',text:earth.notes.length?'Your last notes: '+earth.notes.slice(-3).join(' · '):'A note holds the slope and the water where you stand.',acts:[{icon:'note',gold:true,name:'Take a note here',run:()=>{p.hud();p.act('note')}}],main:{name:'Take a note here',run:()=>{p.hud();p.act('note')}}},row('lab','study','Field lab','Soil, plants and water at this spot',sheets.lab),row('higher','spark','Higher Self','Your guide on the land',sheets.guide)],
    'journey/story':storyRows(tale.tale,tale.world,{play:p.hud,follow:q=>{tale.put(t=>({...t,follow:q.line}));p.hud()}}),
    'journey/people':[...peopleRows(tale.tale,{meet}),row('works','build','What the village builds','Work together, decide together',sheets.community,{group:'Community'}),{id:'together',icon:'people',name:'Play together',line:'Two windows, or a live room',group:'Community',slot:sheets.together,acts:p.together?[{icon:'people',name:'Who is here',run:p.together}]:undefined}],
-   'journey/missions':missionRows(earth.progress,earth.followed,p.hud),
+   'journey/missions':missionRows(earth.progress,earth.followed,id=>{p.change(e=>practise(e,id));p.hud()}),
    'journey/found':foundRows(tale.tale,line),
    'journey/done':[...doneRows(tale.tale,tale.world),row('genesis','leaf','Field journal of Living Earth','Practice, wildlife, notes and tides',sheets.journal)],
    'character/pack':[row('gathered','leaf','Gathered and made','What you carry, tools and recipes',sheets.gathered),row('pieces','home','Garden and sanctuary','Seeds, pieces, name and colours',sheets.pack)],

@@ -17,7 +17,7 @@ export type View={icon:string;name:string};
 export type Move={id:string;icon:string;name:string};
 export type Side={
  /** The world's name, for the arrival and the way back. */
- name:string;hud?:()=>Hud;views?:View[];view?:()=>number;setView?:(i:number)=>void;ownCamera?:()=>boolean;escape?:()=>boolean;
+ name:string;/** Its first real picture stands: until then the portal's own picture stays. A world without this is there once it has handed itself over. */drawn?:()=>boolean;hud?:()=>Hud;views?:View[];view?:()=>number;setView?:(i:number)=>void;ownCamera?:()=>boolean;escape?:()=>boolean;
  moves?:Move[];move?:(id:string)=>void;thumbs?:{id:string;icon:string;name:string;short?:string}[];thumb?:(id:string,down:boolean)=>void;
  /** The names of this world's own controller buttons, where they differ from the menu's. A world without this has its hand on RB. */
  pad?:Record<string,string>;
@@ -60,6 +60,10 @@ export function useWorldSide(side:Side){
 }
 /** A short word or a new goal on the menu's own screen comes in: transform and opacity only, once, and not at all with less motion. */
 export const slideIn=(m:Menu,what:string,from:string,to:string,still:boolean,delay=0)=>{if(!still)m.root.querySelector(what)?.animate([{opacity:0,transform:from},{opacity:1,transform:to}],{duration:240,delay,fill:'backwards',easing:'cubic-bezier(.2,.8,.25,1)'})};
+/** A step is done: the quest's mark draws itself and a gold line runs under its name. Short, at the edge of the screen; with less motion it only lights up. */
+export const gleam=(m:Menu,still:boolean)=>{const g=m.root.querySelector<HTMLElement>('.goal');if(!g||g.hidden)return;const line=document.createElement('i');line.className='gleam';g.append(line);
+ const a=line.animate(still?[{opacity:0},{opacity:1},{opacity:0}]:[{opacity:1,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)',offset:.6},{opacity:0,transform:'scaleX(1)'}],{duration:480,easing:'cubic-bezier(.2,.8,.25,1)'});a.onfinish=a.oncancel=()=>line.remove();
+ if(!still)g.querySelectorAll('.gic :is(path,circle,line,polyline,rect,ellipse)').forEach(p=>{p.setAttribute('pathLength','1');p.animate([{strokeDasharray:'1 1',strokeDashoffset:1},{strokeDasharray:'1 1',strokeDashoffset:0}],{duration:420,easing:'ease-out'})})};
 /** From a row or a page of the menu back to the land, and then do it: only once the world is really awake again, which takes a slow device a moment. */
 export const goLand=(f:()=>void)=>()=>{(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu?.show('hud');let n=0;const t=window.setInterval(()=>{if(document.documentElement.classList.contains('menu-open')&&n++<200)return;window.clearInterval(t);f()},25)};
 // A page that waits for a key (Living Earth's own key list) hears it before the menu does: this listener is there first.

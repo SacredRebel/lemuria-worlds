@@ -6,10 +6,10 @@ type Settings=Skysea['save']['settings'];
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void):Option=>({type:'pick',icon,name,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
 export function skySide(g:Skysea|null,company:()=>void):Side{
  const deg=(x:number,z:number)=>(Math.atan2(x,-z)*180/Math.PI+360)%360,go=goLand;
- if(!g)return{name:'Skysea',hud:()=>({goal:{icon:'water',name:'Skysea',line:'The sea is rising'}})};
+ if(!g)return{name:'Skysea',drawn:()=>false,hud:()=>({goal:{icon:'water',name:'Skysea',line:'The sea is rising'}})};
  const d=g.desk,s=g.save.settings,std=freshSave().settings,tune=(p:Partial<Settings>)=>d.tune(p);
  return{
-  name:'Skysea',
+  name:'Skysea',drawn:()=>!document.querySelector('.sky-load'),
   hud:()=>{const t=d.goal(),offer=d.offer(),left=d.finds().filter(f=>!f.got).length;
    return{goal:t?{icon:'journey',name:t.name,line:[t.text,t.of>1?t.done+' of '+t.of:'',t.to?Math.round(t.to.d)+' m':''].filter(Boolean).join(' · ')}:{icon:'water',name:'Look around',line:left?left+' of 12 things to find':'Everything is found'},
     idle:g.S.mode==='ride'?['call']:[],heading:deg(Math.sin(g.S.yaw),Math.cos(g.S.yaw)),marks:t?.to?[{icon:'journey',at:deg(t.to.x-g.me.x,t.to.z-g.me.z),goal:true}]:[],act:offer?{icon:/ride|mount|get on|off/i.test(offer)?'horse':'wave',name:offer,run:()=>g.act('use')}:null,

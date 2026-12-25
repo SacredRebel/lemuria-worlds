@@ -4,6 +4,7 @@ import type {ReactNode} from 'react';
 import {bearing} from '../../game/start-game';
 import {goLand,type Option,type Row,type Side} from '../../game/new-menu/side';
 import type {controls} from './explore';
+import {nothingComing} from '../../game/new-menu/loaded';
 type At={x:number;z:number};type Place=At&{label:string};
 export type SanctuaryParts={m:{bounds?:unknown};places:Place[];districts:readonly (Place&{id:string})[];seen:string[];destination?:Place;at:At;c:ReturnType<typeof controls>;explore:boolean;overview:boolean;guiding:boolean;note:string;running:boolean;social:boolean;
  seat:{label:string;action:string}|null|undefined;near:{id:string;title:string}|null|undefined;sheets:Record<'circle'|'journey'|'village'|'comfort'|'links',ReactNode>;
@@ -13,10 +14,10 @@ export function sanctuarySide(p:SanctuaryParts):Side{
  const menu=()=>(window as unknown as {__lemuriaMenu?:{show:(p:string,t?:string,i?:string)=>void}}).__lemuriaMenu,go=goLand,far=(q:At)=>Math.round(Math.hypot(q.x-p.at.x,q.z-p.at.z)),{c}=p,to=p.destination;
  const walk=(q:Place)=>({icon:'foot',gold:true,name:'Walk me there',run:go(()=>p.guideTo(q))});
  return{
-  name:'Lemurian Sanctuary',
+  name:'Lemurian Sanctuary',drawn:nothingComing,
   hud:()=>({goal:p.guiding?{icon:'foot',name:'The guide walks you',line:p.note.replace(/^Walking to /,'To ').replace(/…$/,'')}:to?{icon:'journey',name:to.label,line:'Next in the village · '+far(to)+' m'}:{icon:'sacred',name:'Lemurian Sanctuary',line:'All tasks of the village are done'},
    heading:p.explore?((-c.yaw*180/Math.PI)%360+360)%360:336,marks:to?[{icon:'journey',at:bearing(p.at,to)??0,goal:true}]:[],
-   act:p.social?null:p.seat?{icon:'sit',name:(p.seat.action==='Sit'?'Sit at ':'Meditate at ')+p.seat.label,run:p.rest}:to&&Math.hypot(to.x-p.at.x,to.z-p.at.z)<2?{icon:'leaf',name:'Look after '+to.label,run:()=>menu()?.show('journey','missions','village')}:p.near?{icon:'study',name:p.near.title,run:()=>menu()?.show('journey','missions','sanctuary-links')}:null,
+   act:p.social?null:p.seat?{icon:'sit',name:(p.seat.action==='Sit'?'Sit at ':'Meditate at ')+p.seat.label,run:p.rest}:to&&Math.hypot(to.x-p.at.x,to.z-p.at.z)<2?{icon:'leaf',name:'Look after '+to.label,run:()=>{menu()?.show('journey','missions','village');/* open at the task itself, once its page is really drawn there */let n=0,seen=0;const t=window.setInterval(()=>{const h=document.getElementById('village-stewardship');if(h?.getClientRects().length){h.tabIndex=-1;h.scrollIntoView({block:'start'});h.focus({preventScroll:true});seen++}if(seen>3||n++>40)window.clearInterval(t)},50)}}:p.near?{icon:'study',name:p.near.title,run:()=>menu()?.show('journey','missions','sanctuary-links')}:null,
    extra:p.guiding?[{icon:'out',name:'Stop the guide',run:p.stopGuide}]:to&&!p.social?[{icon:'foot',name:'Guide me there',run:()=>p.guideTo(to)}]:[]}),
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'},{icon:'map',name:'From above'}],view:()=>p.overview?2:c.first?1:0,setView:p.view,
   moves:[{id:'Wave',icon:'wave',name:'Wave'},{id:'HeartGreeting',icon:'heart',name:'Heart greeting'},{id:'sit',icon:'sit',name:'Meditation'}],move:id=>{if(id==='sit')p.meditate();else p.gesture(id as 'Wave')},

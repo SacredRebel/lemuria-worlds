@@ -6,28 +6,32 @@ import {useEffect, useMemo} from 'react';
 import {useFrame, useThree} from '@react-three/fiber';
 import {BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector3, type PerspectiveCamera} from 'three';
 import {onKit} from './events';
+import type {Surface} from './surface';
 import {quality} from './quality';
 import {landTrauma, shake, TRAUMA_DECAY} from './feel-math';
 
 const N = 72;
 const VERT = `attribute float aLife;attribute float aSize;uniform float uPx;varying float vA;
-void main(){vA=aLife;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aLife>0.?aSize*(1.6-aLife*.6)*uPx/max(.1,-mv.z):0.;gl_Position=projectionMatrix*mv;}`;
-const FRAG = `uniform vec3 uColor;varying float vA;
-void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(uColor,smoothstep(.5,.05,d)*min(1.,vA*1.6)*.72);
+void main(){vA=aLife;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aLife>0.?min(aSize*(1.6-aLife*.6)*uPx/max(.1,-mv.z),uPx*.09):0.;gl_Position=projectionMatrix*mv;}`;
+const FRAG = `uniform vec3 uColor;uniform float uFaint;varying float vA;
+void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float soft=1.-smoothstep(0.,.5,d);gl_FragColor=vec4(uColor,soft*soft*min(1.,vA*1.6)*uFaint);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
 
 declare global { interface Window { __kitFeel?: {live: number; trauma: number; fov: number; shake: number; counts: Record<string, number>; lastImpact: number} } }
 
-export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: () => boolean}) {
+/** Dust takes the colour of the ground it comes from: grass gives a little earth, gravel and rock their own. */
+const DUST: Record<Surface, string> = {grass: '#6f6847', earth: '#94795a', leaves: '#6b583c', gravel: '#a3957a', rock: '#8f887a', wood: '#8a7a63', water: '#9fb0ad'};
+
+export default function Feel({reduced, dusty, under}: {reduced: () => boolean; dusty: () => boolean; under: (x: number, y: number, z: number) => Surface}) {
   const camera = useThree(s => s.camera) as PerspectiveCamera, size = useThree(s => s.size), dpr = useThree(s => s.viewport.dpr);
   // Two pools: dust in the land's colour, and gold motes for a mission step done.
-  const pools = useMemo(() => [new Color(.9, .84, .74), new Color(1, .8, .36)].map(colour => {
+  const pools = useMemo(() => [new Color(.9, .84, .74), new Color(1, .8, .36)].map((colour, k) => {
     const pos = new Float32Array(N * 3), life = new Float32Array(N), sz = new Float32Array(N);
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('aLife', new BufferAttribute(life, 1)); g.setAttribute('aSize', new BufferAttribute(sz, 1));
-    const m = new ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, uniforms: {uPx: {value: 600}, uColor: {value: colour}}});
+    const m = new ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, uniforms: {uPx: {value: 600}, uColor: {value: colour}, uFaint: {value: k ? .72 : .3}}});
     const pts = new Points(g, m); pts.frustumCulled = false; pts.renderOrder = 2;
     return {pts, g, m, pos, life, sz, vel: new Float32Array(N * 3), span: new Float32Array(N), next: 0, live: 0};
   }), []);
@@ -50,6 +54,8 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
       }
       pool.live = N;
     };
+    // shortcut: one colour for the whole pool, so dust still in the air turns with the next step; a colour per mote if that ever shows.
+    const ground = (e: {x: number; y: number; z: number}) => { const s = under(e.x, e.y, e.z); if (s === 'water') return false; (pool.m.uniforms.uColor.value as Color).set(DUST[s]); return true; };
     const last = {x: 0, z: 0};
     const off = onKit(e => {
       probe.counts[e.type] = (probe.counts[e.type] ?? 0) + 1;
@@ -58,16 +64,16 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
       const low = quality() === 'low';
       if (e.type === 'step') {
         const dx = e.x - last.x, dz = e.z - last.z, d = Math.hypot(dx, dz); last.x = e.x; last.z = e.z;
-        if (e.speed > 4 && dusty()) puff(e.x, e.y, e.z, e.speed > 6 ? (low ? 2 : 4) : (low ? 1 : 2), .45, .55, .6, e.speed > 6 ? .55 : .4, d > .1 && d < 6 ? dx / d : 0, d > .1 && d < 6 ? dz / d : 0);
+        if (e.speed > 4 && dusty() && ground(e)) puff(e.x, e.y, e.z, e.speed > 6 ? (low ? 2 : 4) : (low ? 1 : 2), .4, .3, .55, e.speed > 6 ? .3 : .22, d > .1 && d < 6 ? dx / d : 0, d > .1 && d < 6 ? dz / d : 0);
       }
       if (e.type === 'reward') puff(e.x, e.y + .7, e.z, Math.round((e.big ? 30 : 18) * (low ? .6 : 1)), .55, 1.5, e.big ? 1.6 : 1.2, .38, 0, 0, gold);
       if (e.type === 'land' && e.impact > 2.5) {
         st.trauma = Math.min(1, st.trauma + landTrauma(e.impact)); rumble(e.impact * .06, e.impact * .1, 110);
-        if (dusty()) puff(e.x, e.y, e.z, Math.round(Math.min(22, Math.max(8, e.impact * 1.3)) * (low ? .5 : 1)), 1.4 + e.impact * .14, .5, .9, .45 + Math.min(.45, e.impact * .03));
+        if (dusty() && ground(e)) puff(e.x, e.y, e.z, Math.round(Math.min(22, Math.max(8, e.impact * 1.3)) * (low ? .5 : 1)), 1.4 + e.impact * .14, .35, .8, .28 + Math.min(.22, e.impact * .02));
       }
     });
     return () => { off(); if (window.__kitFeel === probe) delete window.__kitFeel; };
-  }, [pool, gold, st, probe, reduced, dusty]);
+  }, [pool, gold, st, probe, reduced, dusty, under]);
   useEffect(() => () => { for (const p of pools) { p.g.dispose(); p.m.dispose(); } }, [pools]);
 
   // Before anything moves the camera this frame: take last frame's shake off, so the rig never builds on it.

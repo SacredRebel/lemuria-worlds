@@ -26,6 +26,10 @@ const built=(id:WorkId)=>(d:Doing)=>d.kind==='work'&&d.id===id?'stage-'+d.stage:
 const raise=(id:WorkId,text:string):Step=>({id,text:text+', one stage a day',need:3,count:built(id),where:'work:'+id});
 const put=(...ids:string[])=>(d:Doing)=>d.kind==='place'&&(!ids.length||ids.includes(d.piece))?d.piece:null;
 
+/** A practice chosen outside Living Earth: it leads the way once the player stands on the land. */
+let wish:string|null=null;
+export const wishMission=(id:string)=>{wish=id};
+export const takeWish=()=>{const w=wish;wish=null;return w};
 export const MISSIONS:readonly Mission[]=[
  {id:'three-doors',chapter:1,theme:'Architecture',title:'Three open doors',why:'See how three buildings welcome people in different ways.',learned:'A good entrance tells you where you are and where to go next.',steps:[
   {id:'stand',text:'Walk into the Farm Stand',need:1,count:d=>d.kind==='enter'&&d.model==='village-01-farm-stand'?'in':null,where:'b029'},

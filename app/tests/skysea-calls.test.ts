@@ -1,6 +1,6 @@
 import {existsSync,readFileSync} from 'node:fs';
 import {describe,expect,it,vi} from 'vitest';
-import {bitsOf,CALLS,callOf,FLAME_OUT,fullMask,isOpen,readRun,Run,runTag,type Actor,type Event,type View} from '../src/worlds/skysea/calls';
+import {bitsOf,CALLS,callOf,FLAME_OUT,fullMask,isOpen,readRun,Run,runOf,runTag,withoutRun,withRun,type Actor,type Event,type View} from '../src/worlds/skysea/calls';
 import {CALL_IDS,EDGE,freshSave,Land,readSave} from '../src/worlds/skysea/plan';
 import {buildPlaces} from '../src/worlds/skysea/places';
 import {plantTrees} from '../src/worlds/skysea/plan';
@@ -27,6 +27,9 @@ describe('The calls',()=>{
  it('keep the order of the save, and two wait for others',()=>{
   expect(CALLS.map(c=>c.id)).toEqual([...CALL_IDS]);const gate=callOf('gate')!;expect(isOpen(gate,['lamps','bell'])).toBe(false);expect(isOpen(gate,['lamps','bell','herd'])).toBe(true);expect(CALLS.filter(c=>isOpen(c,[]))).toHaveLength(6);expect(isOpen(callOf('dawn')!,['lamps','bell','meadow','gallop','herd'])).toBe(false);expect(isOpen(callOf('dawn')!,['lamps','bell','meadow','gallop','herd','shell'])).toBe(true);
  });
+ it('goes on after a reload where it stopped, each call by itself, until it is answered',()=>{const lamps=callOf('lamps')!,bell=callOf('bell')!;let runs=withRun([],{call:lamps,mask:3});runs=withRun(runs,{call:bell,mask:1});runs=withRun(runs,{call:lamps,mask:7});
+  const back=readSave(JSON.stringify({...freshSave(),runs})).runs;expect(readRun(back.at(-1))?.call.id).toBe('lamps');expect(new Run(lamps,runOf(back,'lamps')).count).toEqual({done:3,of:5});expect(runOf(back,'bell')).toBe(1);expect(runOf(withoutRun(back,'lamps'),'lamps')).toBe(0);
+  expect(readSave(JSON.stringify({runs:['x','lamps:zz',4,'lamps:3']})).runs).toEqual(['lamps:3']);expect(readSave('{}').runs).toEqual([])});
  it('fit the number that is sent to others',()=>{for(const c of CALLS){expect(c.steps.reduce((n,s)=>n+bitsOf(s),0)).toBeLessThanOrEqual(16);const tag=runTag(c.id,fullMask(c));expect(readRun(tag)).toEqual({call:c,mask:fullMask(c)});expect('skysea:'+tag).toMatch(/^[a-z0-9:-]{1,64}$/)}});
  it('refuse a tag that is not a call',()=>{for(const t of[null,3,'','lamps','lamps:','lamps:fffff','nobody:1','lamps:ffff','LAMPS:1'])expect(readRun(t)).toBeNull()});
  it('stand on open ground: nothing asked for is inside a tree, a wall or the mist',()=>{

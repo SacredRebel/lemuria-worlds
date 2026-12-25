@@ -23,7 +23,6 @@
 .earth-bottom{position:absolute;z-index:4;left:50%;bottom:14px;display:grid;gap:8px;justify-items:center;width:min(620px,calc(100% - 620px));min-width:320px;transform:translateX(-50%);pointer-events:none}.earth-bottom>*{pointer-events:auto}
 .earth-place{padding:3px 12px;border-radius:999px;background:var(--glass);text-align:center;font-size:.95em}
 .earth-list small,.earth-choices small{display:block;opacity:.85}
-.earth-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border-radius:14px;background:var(--glass)}.earth-tools button,.earth-tools select{min-height:36px;padding:4px 10px}
 .earth-toast{position:absolute;z-index:5;top:82px;left:50%;max-width:min(460px,calc(100% - 32px));padding:10px 18px;transform:translateX(-50%);border:1px solid var(--line);border-radius:12px;background:var(--glass);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}.earth-toast[data-on]{opacity:1}
 
 .earth-touch{position:absolute;z-index:4;inset:auto 14px 16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.earth-touch>*{pointer-events:auto}.earth-touch button{display:grid;place-items:center;width:66px;height:52px;padding:0;background:var(--glass);font-size:13px;touch-action:manipulation}
@@ -50,7 +49,7 @@ div:has(>:is(.earth-sign,.earth-peer)),div:has(>div>:is(.earth-sign,.earth-peer)
  .earth-start{inset:auto 0 0;width:100%;max-height:88%;padding:16px;transform:none;border-radius:18px 18px 0 0}.earth-start>h2{font-size:1.6em}
  .earth-top{left:12px;width:calc(100% - 78px);transform:none}
 .earth-bottom{bottom:142px;min-width:0}.earth:not(:has(.earth-touch)) .earth-bottom{bottom:12px}
-.earth-tools{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none}.earth-tools>*{flex:none}.earth-toast{top:272px}
+.earth-toast{top:272px}
 }
 @media (max-height:520px){.earth-start{max-height:100%}}
 @media (prefers-reduced-motion:reduce){.earth-toast{transition:none}}

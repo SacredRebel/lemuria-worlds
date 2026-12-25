@@ -91,11 +91,13 @@ export function catchUp(c:Civic,g:Garden):Civic{
 const HAVE:Record<Material,string>={basket:'a harvest basket',compost:'compost',mulch:'mulch'};
 export const cost=(id:WorkId,stage:number)=>stage<3?workOf(id).uses[stage]:null;
 export type Worked={civic:Civic;garden:Garden;ok:boolean;text:string;stage:number};
+/** This place was worked on today and rests until tomorrow. */
+export const settling=(c:Civic,g:Pick<Garden,'day'>,id:WorkId)=>{const b=c.works[id];return Boolean(b&&b.day>=g.day)};
 /** One stage of work. Each stage needs a day to settle before the next, so work is shared between sites. */
 export function workOn(c:Civic,g:Garden,id:WorkId):Worked{
  const w=workOf(id),b=c.works[id],stage=b?.stage??0,no=(text:string):Worked=>({civic:c,garden:g,ok:false,text,stage});
  if(stage>=3)return no(w.name+(w.grows&&strength(c,id)<1?' are planted and still growing.':' is finished. ')+w.why);
- if(b&&b.day>=g.day)return no('That needs until tomorrow to settle. Work elsewhere, or rest at the garden bench.');
+ if(settling(c,g,id))return no('That needs until tomorrow to settle. Work elsewhere, or rest at the garden bench.');
  const m=w.uses[stage],key=m==='basket'?'harvest':m;
  if(key&&g.stores[key]<1)return no('This step needs '+HAVE[m!]+(m==='basket'?' from the garden.':' from the heap.'));
  const garden=key?{...g,stores:{...g.stores,[key]:g.stores[key]-1}}:g,to=(stage+1) as 1|2|3;

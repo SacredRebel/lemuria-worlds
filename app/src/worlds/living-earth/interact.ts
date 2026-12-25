@@ -1,6 +1,6 @@
 // What the player can use from where they stand, and where the compass should point. Pure.
 import {bedSpots,species,STATIONS,stage,suggestTool,TOOLS,work,type Garden,type SpeciesId,type StationId,type Tool} from './garden';
-import {stageOf,strength,workOf,type Civic,type WorkId} from './civic';
+import {settling,stageOf,strength,workOf,type Civic,type WorkId} from './civic';
 import {canRaise,PARTS} from './coop';
 import {canPlace,cellOf,itemAt,piece,SIDE,span,type Item,type PieceId,type Plot} from './plot';
 import type {Area,EarthWorld} from './terrain';
@@ -13,7 +13,7 @@ export type Target=TaleTarget
  |{kind:'plot';k:number;act:Act|null;ok:boolean;label:string;detail:string}
  |{kind:'bed';bed:number;tool:Tool;label:string;detail:string}|{kind:'station';id:StationId;label:string;detail:string}
  |{kind:'place';item:Item;ok:boolean;label:string;detail:string}|{kind:'remove';index:number;label:string;detail:string}
- |{kind:'work';id:WorkId;label:string;detail:string}|{kind:'raise';ok:boolean;label:string;detail:string}
+ |{kind:'work';id:WorkId;label:string;detail:string;/** The last stage settles until tomorrow: the sign says so, and offers no key. */later?:boolean}|{kind:'raise';ok:boolean;label:string;detail:string}
  |{kind:'shared';bed:number;label:string;detail:string}|{kind:'photo';label:string;detail:string}|{kind:'read';area:Area;label:string;detail:string}|{kind:'tide';id:string;label:string;detail:string}|{kind:'live';activity:string;step:string;label:string;detail:string};
 type P={x:number;z:number};
 const within=(p:P,q:P,r:number)=>Math.hypot(p.x-q.x,p.z-q.z)<=r;
@@ -50,7 +50,7 @@ export function findTarget(s:{world:EarthWorld;at:P;yaw:number;garden:Garden;plo
   const r=act==='water'&&f.tank<1?{ok:false}:workPatch(p,plot,act,f.pick(k));return{kind:'plot',k,act,ok:r.ok,label:ACT_NAMES[act]+(act==='plant'?' '+crop(f.pick(k)).name.toLowerCase():act==='harvest'&&p.crop?' '+crop(p.crop).name.toLowerCase():''),detail:where+(r.ok?'':' · not possible now')}}
  const site=(s.world.civic??[]).filter(q=>within(s.at,q,q.r+2.5)).sort((a,b)=>Math.hypot(a.x-s.at.x,a.z-s.at.z)-Math.hypot(b.x-s.at.x,b.z-s.at.z))[0];
  if(site?.id==='commons'){const f=s.frame;if(f&&f.parts.length<PARTS){const ok=f.others>0&&canRaise(f.parts,f.me);return{kind:'raise',ok,label:'Raise part '+(f.parts.length+1)+' of '+PARTS,detail:!f.others?'Needs another traveller here':ok?'Your turn':'Their turn: you set the last part'}}}
- else if(site&&s.civic){const id=site.id as WorkId,w=workOf(id),n=stageOf(s.civic,id);return{kind:'work',id,label:n<3?w.stages[n]:w.name,detail:n<3?w.name+' · stage '+(n+1)+' of 3'+(w.uses[n]?' · uses 1 '+(w.uses[n]==='basket'?'harvest basket':w.uses[n]):''):w.grows&&strength(s.civic,id)<1?'Planted and growing':'Finished'}}
+ else if(site&&s.civic){const id=site.id as WorkId,w=workOf(id),n=stageOf(s.civic,id);if(n>0&&n<3&&settling(s.civic,s.garden,id))return{kind:'work',id,label:w.stages[n]+' tomorrow',detail:w.name+' · stage '+(n+1)+' of 3 · today’s work settles',later:true};return{kind:'work',id,label:n<3?w.stages[n]:w.name,detail:n<3?w.name+' · stage '+(n+1)+' of 3'+(w.uses[n]?' · uses 1 '+(w.uses[n]==='basket'?'harvest basket':w.uses[n]):''):w.grows&&strength(s.civic,id)<1?'Planted and growing':'Finished'}}
  const a=s.world.areas.find(q=>within(s.at,q,4));
  return a?{kind:'read',area:a,label:'Read the marker',detail:a.name}:null;
 }

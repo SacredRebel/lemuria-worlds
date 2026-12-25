@@ -28,6 +28,7 @@ import {holdWorld,WorldRest,type Held} from '../world-rest';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {LivePanel} from '../../multiplayer/live/LivePanel';
 import {askPictures,watchPictures} from '../../avatar-pack/person-picture';
+import {wishMission} from '../../worlds/living-earth/missions';
 import {NEIGHBOUR_LOOKS} from '../../worlds/living-earth/tale/looks';
 import {accountRows,doneRows,foundRows,learnRows,missionRows,peopleRows,PIC,placeRow,storyRows,studyRows,togetherRows,useLooks,useStory} from './base-rows';
 import {OPENS,wayOf} from './way';
@@ -86,8 +87,10 @@ export default function GameShell(){
  const [shelf,setShelf]=useState<Shelf>({}),[broken,setBroken]=useState(false),[find,setFind]=useState({q:'',kind:'',most:24}),[comfort,setComfort]=useState(readComfort),[clip,setClip]=useState<PilotClip>('Idle'),[doing,setDoing]=useState<string|null>(null),turn=useRef(0);
  const go=useCallback((to:string,name:string,picture?:string,state?:unknown)=>{const m=menu.current;if(!m)return navigate(to,{state});const was=side.current;
   void m.portal({name,picture:picture?PIC+picture+'.webp':null,line:picture?'The portal opens':'One moment',wait:picture?1500:300,until:async()=>{navigate(to,{state});m.begun=true;m.show('hud');
-   // Stay until the new place is really there: it has handed itself over, or its own page stands.
-   for(let i=0;i<100;i++){await pause(120);if(side.current&&side.current!==was)break;if(i>8&&document.querySelector('.nm-scene:not([data-rest]) main,.nm-scene:not([data-rest]) canvas'))break}}})},[navigate]);
+   // Stay until the new place is really there: a world has drawn its first real picture, a page stands, or something went wrong and says so.
+   for(let i=0,seen=0;i<375&&seen<3;i++){await pause(120);const now=side.current,s=now!==was?now:null;
+    if(document.querySelector('.nm-scene:not([data-rest]) [role=alert]')||i>8&&!s&&document.querySelector('.nm-page:not([data-rest])')&&!document.querySelector('.nm-page .nm-wait')||i>25&&now&&!s)break;
+    seen=s&&(s.drawn?.()??true)?seen+1:0}}})},[navigate]);
  const enter=useCallback((id:string)=>{const w=WORLDS.find(x=>x.id===id);if(id==='build')return go('/builder','Build your own',undefined);if(!w)return;
   if(id==='black-mountain'){const map=mapAddress('',characterEntryHash(cardForMap(card,model)));void menu.current?.portal({name:w.name,picture:PIC+PICTURE[id]+'.webp',until:async()=>{window.location.href=map;await pause(8000)}});return}
   if(held?.id===id||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model]);
@@ -120,7 +123,7 @@ export default function GameShell(){
    case'journey/people':return[...(own.length?own:peopleRows(tale,{meet:earth})),{id:'live',icon:'people',name:others?.inside?others.snap.shared?.title??'Your shared world':'Play together online',line:others?.inside?(others.snap.peers.length+1)+' here now':others?'Friends, invitations and shared worlds':'Not open yet',group:'Here now',slot:others?<LivePanel live={others}/>:<p>{why}</p>},...togetherRows()];
    case'journey/found':return own.length?own:foundRows(tale,earth);
    case'journey/done':return own.length?own:doneRows(tale,world);
-   case'journey/missions':return[...own,...(practice?missionRows(practice.progress as never,null,earth):missionRows({} as never,null,earth).slice(0,2))];
+   case'journey/missions':return own.length?own:[...(practice?missionRows(practice.progress as never,null,id=>{wishMission(id);earth()}):missionRows({} as never,null,earth).slice(0,2))];
    case'journey/learn':return[...own,...learnRows(tale)];
    case'character/look':return[...looks.rows,...own];
    case'character/pack':return own;
