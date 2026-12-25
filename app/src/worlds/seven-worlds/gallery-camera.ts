@@ -32,4 +32,4 @@ export function armRoom(a:Arm,p:Point,offset:Point,colliders:readonly Collider[]
  return a.room;
 }
 /** Close to a wall the camera rises, so it looks down past the shoulder instead of into the hair. Metres. */
-export const armRise=(metres:number)=>{const k=Math.max(0,Math.min(1,(2.6-metres)/2.2));return k*k*(3-2*k)*.8};
+export const armRise=(metres:number)=>{const k=Math.max(0,Math.min(1,(2.6-metres)/2.2));return k*k*(3-2*k)*1.3};
