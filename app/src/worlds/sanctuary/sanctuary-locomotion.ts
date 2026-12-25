@@ -8,10 +8,14 @@ export const WALK_SPEED = 2.2;   // m/s, an unhurried human walk
 export const RUN_SPEED = 4.6;    // m/s, a light jog
 export const ACCELERATION = 9;   // m/s^2 when speeding up or turning
 export const DECELERATION = 14;  // m/s^2 when releasing input: stops within ~0.2 m from a walk
+/** Out of doors a body starts and stops faster than among furniture: it stands within 0.07 m of a walk, 0.3 m of a run. */
+export const OUTDOORS: Pace = {accelerate: 14, brake: 36};
+const INDOORS: Pace = {accelerate: ACCELERATION, brake: DECELERATION};
 export const MAX_STEP = 0.1;     // s; a stall longer than MAX_FRAME (tab switch, GC pause) advances only this much, never teleports
 export const MAX_FRAME = 2.5;    // s; longer frames are a stall and advance only MAX_STEP (the scene also resets its clock when the tab hides or loses focus)
 export const SLICE = 1 / 30;     // s; slow frames (3-5 fps phones, software rendering) are integrated in slices this long
 
+export type Pace = {accelerate: number; brake: number};
 export type Gait = 'idle' | 'walk' | 'run';
 export type MoveInput = {x: number; z: number; run: boolean};
 export type Locomotion = {position: Point; velocity: Point; gait: Gait};
@@ -25,15 +29,15 @@ export function gaitFor(speed: number): Gait {
 
 /** Advances by dt seconds of real time. Slow frames are integrated in SLICE steps so walking speed does not
  * depend on frame rate; a stall longer than MAX_FRAME is clamped to MAX_STEP so the explorer never jumps. */
-export function stepLocomotion(m: SanctuaryManifest, s: Locomotion, input: MoveInput, dt: number): Locomotion {
+export function stepLocomotion(m: SanctuaryManifest, s: Locomotion, input: MoveInput, dt: number, pace: Pace = INDOORS): Locomotion {
   const d = Number.isFinite(dt) ? Math.max(dt, 0) : 0;
   let left = d > MAX_FRAME ? MAX_STEP : d, state = s;
-  if (left <= SLICE) return stepOnce(m, s, input, left);
-  while (left > 1e-9) { const t = Math.min(left, SLICE); state = stepOnce(m, state, input, t); left -= t; }
+  if (left <= SLICE) return stepOnce(m, s, input, left, pace);
+  while (left > 1e-9) { const t = Math.min(left, SLICE); state = stepOnce(m, state, input, t, pace); left -= t; }
   return state;
 }
 
-function stepOnce(m: SanctuaryManifest, s: Locomotion, input: MoveInput, t: number): Locomotion {
+function stepOnce(m: SanctuaryManifest, s: Locomotion, input: MoveInput, t: number, pace: Pace): Locomotion {
   let ix = Number.isFinite(input.x) ? input.x : 0, iz = Number.isFinite(input.z) ? input.z : 0;
   const length = Math.hypot(ix, iz);
   if (length > 1) { ix /= length; iz /= length; }
@@ -41,7 +45,7 @@ function stepOnce(m: SanctuaryManifest, s: Locomotion, input: MoveInput, t: numb
   const top = (input.run ? RUN_SPEED : WALK_SPEED) * strength;
   const desired = strength > 0 ? {x: ix / Math.max(strength, 1e-9) * top, z: iz / Math.max(strength, 1e-9) * top} : {x: 0, z: 0};
   const dx = desired.x - s.velocity.x, dz = desired.z - s.velocity.z, change = Math.hypot(dx, dz);
-  const limit = (strength > 0 ? ACCELERATION : DECELERATION) * t;
+  const limit = (strength > 0 ? pace.accelerate : pace.brake) * t;
   const k = change > limit && change > 0 ? limit / change : 1;
   let velocity = {x: s.velocity.x + dx * k, z: s.velocity.z + dz * k};
   if (Math.hypot(velocity.x, velocity.z) < 0.02 && strength === 0) velocity = {x: 0, z: 0};

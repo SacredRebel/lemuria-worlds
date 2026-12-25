@@ -1,7 +1,7 @@
 // Solo walking and the chase camera for the Sanctuary courtyard. Pure maths: no React, no three.js.
 // Angles in radians. Camera yaw 0 looks north (-z) from behind the player; body yaw follows atan2(x, z).
 import type {Collider,Point} from './sanctuary';
-import {ACCELERATION,DECELERATION,RUN_SPEED,SLICE,WALK_SPEED,MAX_FRAME,MAX_STEP} from './sanctuary-locomotion';
+import {OUTDOORS,RUN_SPEED,SLICE,WALK_SPEED,MAX_FRAME,MAX_STEP} from './sanctuary-locomotion';
 import {plots} from '../../game/garden-challenge';
 import {sanctuaryBasin} from './sanctuary-movement';
 
@@ -9,8 +9,10 @@ import {sanctuaryBasin} from './sanctuary-movement';
 export const courtyardGatePlaces:readonly Point[]=[{x:-5,z:-4},{x:5,z:-4},{x:-5,z:4},{x:5,z:4}];
 export const TEMPLE:Point={x:0,z:-4.8};
 export const BODY=.28;
-/** A press shorter than this is one whole step of 1 unit; longer keeps walking. */
-export const HOLD_MS=200;
+/** A press shorter than this is one whole step of 1 unit; anything longer stops when it is let go. */
+export const HOLD_MS=120;
+/** The most a single slow frame moves: 4 frames a second keep their pace, a longer freeze is not made up for in one leap. */
+const CATCH_UP=.25;
 const TAP_SPEED=3.4,LIMIT={x:8,z:7};
 const ring=[[2.34,.97],[.97,2.34]].flatMap(([x,z])=>[-1,1].flatMap(a=>[-1,1].map(b=>({x:x*a,z:z*b}))));
 /** Tall things: they stop the body and shorten the camera. */
@@ -71,8 +73,11 @@ export function resolve(p:Point,solids:readonly Collider[]=solidColliders):Point
  }
  return {x:Math.max(-LIMIT.x,Math.min(LIMIT.x,x)),z:Math.max(-LIMIT.z,Math.min(LIMIT.z,z))};
 }
-export type Motion={x:number;y:number;z:number;vx:number;vz:number;yaw:number;speed:number;path:Point[];stuck:number;/** Replaces the fixed solids, e.g. with people standing about. */solids?:readonly Collider[]};
-export const restingMotion=(p:Point):Motion=>{const q=resolve(p);return {...q,y:groundHeight(q),vx:0,vz:0,yaw:Math.PI,speed:0,path:[],stuck:0}};
+export type Motion={x:number;y:number;z:number;vx:number;vz:number;yaw:number;speed:number;path:Point[];stuck:number;/** Replaces the fixed solids, e.g. with people standing about. */solids?:readonly Collider[];/** A place of its own on flat ground: how far a body gets from one point towards another. */go?:Go;/** Where the camera looks, as a yaw. */view?:number};
+export type Go=(from:Point,to:Point)=>Point;
+const reach=(m:Motion,from:Point,to:Point)=>m.go?m.go(from,to):resolve(to,m.solids);
+const ground=(m:Motion)=>m.go?0:groundHeight(m);
+export const restingMotion=(p:Point,go?:Go):Motion=>{const q=go?p:resolve(p);return {x:q.x,z:q.z,y:go?0:groundHeight(q),vx:0,vz:0,yaw:Math.PI,speed:0,path:[],stuck:0,...(go?{go}:{})}};
 export const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 /** Turns a stick or pad direction (z -1 = forward) into world space for a camera at this yaw. */
 export const cameraRelative=(x:number,z:number,yaw:number):Point=>({x:x*Math.cos(yaw)+z*Math.sin(yaw),z:-x*Math.sin(yaw)+z*Math.cos(yaw)});
@@ -81,13 +86,17 @@ export function quarterOf(yaw:number,current:number):number{
  return Math.abs(wrap(yaw-current*Math.PI/2))<Math.PI*.3?current:((Math.round(yaw/(Math.PI/2))%4)+4)%4;
 }
 /** One whole step in a compass direction, added after any steps still being walked. Returns where it ends. */
-export function addStep(m:Motion,x:number,z:number):Point{
- const from=m.path[m.path.length-1]??m;
- const to=resolve({x:from.x+x,z:from.z+z},m.solids);m.path.push(to);return to;
+export function addStep(m:Motion,x:number,z:number,from:Point=m.path[m.path.length-1]??m):Point{
+ const to=reach(m,from,{x:from.x+x,z:from.z+z});m.path.push(to);return to;
+}
+/** A direction is let go. Held, the body stops; only tapped, it finishes one whole step from where the tap began. */
+export function letGo(m:Motion,h:{x:number;z:number;since:number;from:Point},now:number):Point|null{
+ if(now-h.since>=HOLD_MS)return null;
+ const d=cameraRelative(h.x,h.z,m.view??0);return addStep(m,d.x,d.z,h.from);
 }
 /** Advances the walker by real time; slow frames are cut into slices, a stall never teleports. Mutates `m`. */
 export function advance(m:Motion,input:{x:number;z:number;run:boolean},dt:number){
- let left=Number.isFinite(dt)&&dt>0?(dt>MAX_FRAME?MAX_STEP:dt):0;
+ let left=Number.isFinite(dt)&&dt>0?(dt>MAX_FRAME?MAX_STEP:Math.min(dt,CATCH_UP)):0;
  while(left>1e-9){const t=Math.min(left,SLICE);slice(m,input,t);left-=t}
 }
 function slice(m:Motion,input:{x:number;z:number;run:boolean},t:number){
@@ -97,23 +106,18 @@ function slice(m:Motion,input:{x:number;z:number;run:boolean},t:number){
   const top=(input.run?RUN_SPEED:WALK_SPEED)*Math.min(1,length);dx=input.x/length*top;dz=input.z/length*top;
  }else if(m.path.length){
   const to=m.path[0],d=Math.hypot(to.x-m.x,to.z-m.z);
-  if(d<=Math.max(.015,m.speed*t)){m.x=to.x;m.z=to.z;m.path.shift();m.stuck=0;const q=resolve(m);m.x=q.x;m.z=q.z;if(!m.path.length){m.vx=m.vz=m.speed=0;return}}
-  else{const top=Math.min(m.path.length>2?RUN_SPEED:TAP_SPEED,m.path.length>1?RUN_SPEED:Math.sqrt(2*DECELERATION*d));dx=(to.x-m.x)/d*top;dz=(to.z-m.z)/d*top}
+  if(d<=Math.max(.015,m.speed*t)){m.path.shift();m.stuck=0;const q=reach(m,m,to);m.x=q.x;m.z=q.z;if(!m.path.length){m.vx=m.vz=m.speed=0;return}}
+  else{const top=Math.min(m.path.length>2?RUN_SPEED:TAP_SPEED,m.path.length>1?RUN_SPEED:Math.sqrt(2*OUTDOORS.brake*d));dx=(to.x-m.x)/d*top;dz=(to.z-m.z)/d*top}
  }
- const ex=dx-m.vx,ez=dz-m.vz,change=Math.hypot(ex,ez),limit=(dx||dz?ACCELERATION*(m.path.length?2:1):DECELERATION)*t,k=change>limit?limit/change:1;
+ const ex=dx-m.vx,ez=dz-m.vz,change=Math.hypot(ex,ez),limit=(dx||dz?OUTDOORS.accelerate*(m.path.length?2:1):OUTDOORS.brake)*t,k=change>limit?limit/change:1;
  m.vx+=ex*k;m.vz+=ez*k;
- const want={x:m.x+m.vx*t,z:m.z+m.vz*t},got=resolve(want,m.solids);
+ const want={x:m.x+m.vx*t,z:m.z+m.vz*t},got=reach(m,m,want);
  // What a wall takes away is taken from the speed too, so feet do not run on the spot.
  if(Math.hypot(got.x-want.x,got.z-want.z)>1e-5){m.vx=(got.x-m.x)/t;m.vz=(got.z-m.z)/t}
  m.x=got.x;m.z=got.z;m.speed=Math.hypot(m.vx,m.vz);
  if(m.path.length){m.stuck=m.speed<.25?m.stuck+t:0;if(m.stuck>.35){m.path.length=0;m.stuck=0}}
  if(m.speed>.2)m.yaw+=wrap(Math.atan2(m.vx,m.vz)-m.yaw)*(1-Math.exp(-11*t));
- m.y+=(groundHeight(m)-m.y)*(1-Math.exp(-14*t));
+ m.y+=(ground(m)-m.y)*(1-Math.exp(-14*t));
 }
-/** Eases the camera round behind a walking player. Walking towards the camera leaves it where it is. */
-export function trailBehind(yaw:number,m:{vx:number;vz:number},dt:number,rate=1.1):number{
- const off=wrap(Math.atan2(-m.vx,-m.vz)-yaw);
- if(Math.abs(off)>2.3)return yaw;
- const turn=off*(1-Math.exp(-rate*dt)),cap=.9*dt;
- return wrap(yaw+Math.max(-cap,Math.min(cap,turn)));
-}
+/** The view comes round behind the player: only ever because that view was chosen. */
+export function comeBehind(yaw:number,m:{yaw:number},dt:number):number{return wrap(yaw+wrap(m.yaw+Math.PI-yaw)*(1-Math.exp(-9*dt)))}
