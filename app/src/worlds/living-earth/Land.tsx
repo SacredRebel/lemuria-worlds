@@ -241,10 +241,11 @@ export function LandView({ground,channels,where,detail,onTiles,onError,air,maps=
  const around=()=>{const p=where();return[...kept.current.values()].filter(t=>p.x>t.origin.x-20&&p.x<t.origin.x+340&&p.z>t.origin.z-20&&p.z<t.origin.z+340).flatMap(t=>t.plants)};
  useFrame((_,dt)=>{
   strip.color.setScalar(1-.45*air.wet.value);
-  const under=ground.key(where().x,where().z),next=queue.current.find(q=>q.key===under)??queue.current[0];if(next&&kept.current.size){const until=performance.now()+Math.max(BITE,dt*250);let r=next.work.next();while(!r.done&&performance.now()<until)r=next.work.next();if(r.done){queue.current.splice(queue.current.indexOf(next),1);stand(next.key,next.data,r.value)}}
+  const under=ground.key(where().x,where().z),next=queue.current.find(q=>q.key===under)??queue.current[0];if(next&&(kept.current.size||busy.current.size===queue.current.length)){/* before the first tile stands only while nothing else is on its way: a player moved to a saved place meanwhile would wait for ever */const until=performance.now()+Math.max(BITE,dt*250);let r=next.work.next();while(!r.done&&performance.now()<until)r=next.work.next();if(r.done){queue.current.splice(queue.current.indexOf(next),1);stand(next.key,next.data,r.value)}}
   clock.current+=dt;if(clock.current<.3)return;clock.current=0;
   const p=where(),want=wantedTiles(ground.world,p.x,p.z,detail.near),keep=new Set(wantedTiles(ground.world,p.x,p.z,detail.near+160));let changed=false;
   for(const[key,t]of kept.current)if(!keep.has(key)){kept.current.delete(key);ground.drop(key);changed=true;window.setTimeout(()=>{t.ground.dispose();t.channel?.dispose()},400)}
+  queue.current=queue.current.filter(q=>{if(keep.has(q.key))return true;busy.current.delete(q.key);ground.drop(q.key);return false});
   if(performance.now()>waitUntil.current)for(const key of want){if(kept.current.has(key)||busy.current.has(key)||busy.current.size>=4)continue;busy.current.add(key);
    loadTile(key).then(data=>{busy.current.delete(key);if(!live.current)return;fails.current=0;onError(false);busy.current.add(key);ground.add(key,data,false);const work=build(key);if(key!==wantedTiles(ground.world,where().x,where().z,1)[0]){queue.current.push({key,data,work});return}let r=work.next();while(!r.done)r=work.next();stand(key,data,r.value)},()=>{busy.current.delete(key);if(!live.current)return;waitUntil.current=performance.now()+Math.min(15000,1000*2**fails.current++);if(fails.current>1)onError(true)})}
   if(changed)publish();
