@@ -64,7 +64,8 @@ const courtyard = async (page) => { await page.locator('.world-hud-canvas canvas
 const playing = async (page) => {
   await page.waitForFunction(() => window.__lemuriaMenu && document.querySelector('main.earth[data-playing]'), null, {timeout: 90000 * patience, polling: 200}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + (await page.locator('.earth-start').innerText({timeout: 2000}).catch(() => 'nothing')).replace(/\s+/g, ' ').slice(-600)); });
   if (await page.getByTestId('tale-intro').count()) { await page.getByRole('button', {name: 'Skip the prologue'}).click({timeout: 60000 * patience}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 30000 * patience}); }
-  await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience, polling: 200}); return page.evaluate(() => window.__livingEarth);
+  // Read in the same moment: when the body takes over from the plain walker, or a slow device is given the lighter land, the page has none for a picture.
+  return (await page.waitForFunction(() => window.__livingEarth?.arrived && window.__livingEarth, null, {timeout: 90000 * patience, polling: 200})).jsonValue();
 };
 // What the card offered while the account was asked; the game begins by itself once it answers, so mostly nothing. Plain
 // 'Start Game' never. The start that warns only if the account truly was late: ten seconds after the card appeared, with
