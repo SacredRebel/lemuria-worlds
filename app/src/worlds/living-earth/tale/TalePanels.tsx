@@ -1,5 +1,6 @@
 // The story's sheets: prologue, conversations, lessons, the design table, the song and the last evening; and the
 // story's part of the pack and the map. Plain buttons throughout, so keyboard, touch, gamepad and readers all work.
+import {fill,Ico} from '../../../game/new-menu/look';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {DESTINATIONS,ITEMS,person,SITES,TONES,type PersonId,type Tone} from './places';
 import {FACES,freshPavilion,PLANS,readings,ROOFS,TRIMS,verdict,WALLS,type Pavilion} from './pavilion';
@@ -14,13 +15,14 @@ import './tale.css';
 type P={game:TaleGame;volume:number;reduced:boolean};
 /** What people say is a strip along the bottom, drawn by the game menu; everything with things to press and move is a panel. */
 export const isSpeech=(s:TaleSheet)=>s.kind==='intro'||s.kind==='talk'||s.kind==='gift'||s.kind==='evening';
+export const sheetIcon=(s:TaleSheet)=>({lesson:'lesson',design:'build',song:'sound',party:'people'} as Record<string,string>)[s.kind]??'talk';
 export function sheetTitle(s:TaleSheet){return s.kind==='intro'?STORY:s.kind==='talk'||s.kind==='gift'?person(s.who).name:s.kind==='party'?'A mending day':s.kind==='lesson'?lesson(s.id).title:s.kind==='design'?'Drawing board':s.kind==='song'?'The seven notes':'The evening at the commons'}
 export function TaleSheetView({game,sheet,volume,reduced}:P&{sheet:TaleSheet}){
  const p={game,volume,reduced};
  return sheet.kind==='intro'?<Intro {...p}/>:sheet.kind==='talk'?<Talk key={sheet.at} {...p} s={sheet}/>:sheet.kind==='gift'?<Gift {...p} who={sheet.who}/>:sheet.kind==='party'?<Party {...p}/>:sheet.kind==='lesson'?<LessonView key={sheet.id} {...p} l={lesson(sheet.id)}/>:sheet.kind==='design'?<Design {...p}/>:sheet.kind==='song'?<Song {...p}/>:<Evening {...p}/>;
 }
 /** The first thing to press takes the focus, so Enter, or A on a gamepad, always goes on. */
-function Go({children,on,first,testid}:{children:ReactNode;on:()=>void;first?:boolean;testid?:string}){const b=useRef<HTMLButtonElement>(null);useEffect(()=>{if(first)b.current?.focus({preventScroll:true})},[first]);return<button ref={b} type="button" className="earth-main" data-testid={testid} onClick={on}>{children}</button>}
+function Go({children,on,first,testid}:{children:ReactNode;on:()=>void;first?:boolean;testid?:string}){const b=useRef<HTMLButtonElement>(null);useEffect(()=>{if(first){b.current?.focus({preventScroll:true});b.current?.scrollIntoView({block:'nearest'})}},[first]);return<button ref={b} type="button" className="earth-main" data-testid={testid} onClick={on}>{children}</button>}
 
 const PAGES=[
  ['They say there was once a land that listened first and built second. Before anyone moved a stone, they sat with the hill for a year.','People came to it with nothing much. They kept a spring in the middle, and the spring kept a song: seven notes, one for each thing a village needs.'],
@@ -45,7 +47,7 @@ function LessonView({game,l,volume,reduced}:P&{l:Lesson}){
  const [done,setDone]=useState(false),win=()=>{setDone(true);game.learnt(l.id)};
  return<div data-testid="tale-lesson" data-lesson={l.id}><p className="earth-dim">{l.place}</p><p>{l.intro}</p>{l.quiet&&<p className="earth-note">{QUIET}</p>}
   {l.type==='order'?<Order l={l} win={win} done={done}/>:l.type==='quiz'?<Quiz l={l} win={win}/>:l.type==='mix'?<Mix l={l} win={win}/>:l.type==='breath'?<Breath win={win} reduced={reduced} done={done}/>:l.type==='tones'?<Bars win={win} volume={volume}/>:<Tiles win={win}/>}
-  {done&&<><p role="status" className="tale-learned" data-testid="tale-learned">{l.learned}</p><Go first on={game.close}>Back to the land</Go></>}</div>;
+  {done&&<><p role="status" className="tale-learned" data-testid="tale-learned"><Ico name="check"/>{l.learned}</p><Go first on={game.close}>Back to the land</Go></>}</div>;
 }
 function Order({l,win,done}:{l:Extract<Lesson,{type:'order'}>;win:()=>void;done:boolean}){
  const mix=useMemo(()=>shuffled(l.items.length),[l]),[n,setN]=useState(0),[msg,setMsg]=useState('');
@@ -58,7 +60,7 @@ function Quiz({l,win}:{l:Extract<Lesson,{type:'quiz'}>;win:()=>void}){
 }
 function Mix({l,win}:{l:Extract<Lesson,{type:'mix'}>;win:()=>void}){
  const [v,setV]=useState(()=>l.parts.map(p=>p.start)),[msg,setMsg]=useState('');
- return<><p><b>{l.ask}</b></p>{l.parts.map((p,i)=><label key={p.label} className="tale-slide">{p.label} <output>{v[i]}</output><input type="range" min={0} max={100} step={1} value={v[i]} onChange={e=>setV(v.map((x,k)=>k===i?Number(e.target.value):x))}/></label>)}<Go on={()=>{const r=pressMix(l,v);setMsg(r.text);if(r.ok)win()}}>Try it</Go><p role="status">{msg}</p></>;
+ return<><p><b>{l.ask}</b></p>{l.parts.map((p,i)=><label key={p.label} className="tale-slide">{p.label} <output>{v[i]}</output><input type="range" style={fill(v[i],0,100)} min={0} max={100} step={1} value={v[i]} onChange={e=>setV(v.map((x,k)=>k===i?Number(e.target.value):x))}/></label>)}<Go on={()=>{const r=pressMix(l,v);setMsg(r.text);if(r.ok)win()}}>Try it</Go><p role="status">{msg}</p></>;
 }
 const BREATHS=4,PHASES=[['Grow',4],['Wait',2],['Shrink',5],['Rest',1]] as const,ROUND=12;
 function Breath({win,reduced,done}:{win:()=>void;reduced:boolean;done:boolean}){

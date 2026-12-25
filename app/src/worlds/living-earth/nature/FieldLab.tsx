@@ -1,5 +1,6 @@
 // The field lab: what the ground under your feet would carry and why, how the plots are doing, and three small models of
 // water, energy and living land. Every number that goes into a model is listed with where it comes from.
+import {fill} from '../../../game/new-menu/look';
 import {useMemo,useState,type ReactNode} from 'react';
 import {BIOME_NAMES,readSite,SOILS,SOURCES,type Site} from './ecology';
 import {CARES,COVERS,energyAssumptions,energyYear,LAB_NOTE,landAssumptions,landYears,RAIN_YEARS,SOIL_GROUPS,waterAssumptions,waterYear,type Assumption,type Care,type Cover,type EnergyIn,type Soil,type WaterIn,type Year} from './models';
@@ -26,7 +27,7 @@ function Line({label,values}:{label:string;values:readonly number[]}){
 }
 const Assumed=({list}:{list:readonly Assumption[]})=><details className="earth-assumed" open><summary>What this assumes ({list.filter(a=>a.basis==='assumed').length} of {list.length} are assumptions)</summary><ul>{list.map(a=><li key={a.id} data-basis={a.basis}><b>{a.label}:</b> {a.value} <small><em>{BASIS[a.basis]}.</em> {a.from}.</small></li>)}</ul></details>;
 function Pick<T extends string>({label,value,of,set}:{label:string;value:T;of:readonly(readonly[T,string])[];set:(v:T)=>void}){return<label>{label} <select value={value} onChange={e=>set(e.target.value as T)}>{of.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
-const Slide=({label,value,min,max,step,unit,set}:{label:string;value:number;min:number;max:number;step:number;unit:string;set:(v:number)=>void})=><label>{label} <input type="range" min={min} max={max} step={step} value={value} onChange={e=>set(Number(e.target.value))}/> <small>{value.toLocaleString('en-US')} {unit}</small></label>;
+const Slide=({label,value,min,max,step,unit,set}:{label:string;value:number;min:number;max:number;step:number;unit:string;set:(v:number)=>void})=><label>{label} <input type="range" style={fill(value,min,max)} min={min} max={max} step={step} value={value} onChange={e=>set(Number(e.target.value))}/> <small>{value.toLocaleString('en-US')} {unit}</small></label>;
 const Facts=({of}:{of:readonly(readonly[string,string])[]})=><dl className="earth-facts">{of.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 const YEARS=(Object.keys(RAIN_YEARS) as Year[]).map(k=>[k,RAIN_YEARS[k].label] as const);
 
