@@ -2517,13 +2517,20 @@ a.btn {
 :has(> #over > .talk, > #over > .won) .hud {
   opacity: 0;
 }
+:has(> #over > .talk, > #over > .won) #hud :is(button, a) {
+  pointer-events: none;
+}
 /* a place's name first, the message under it */
 :has(.arrive) > .say {
   top: 37%;
 }
 @media (max-width: 760px) {
+  /* --under: where the quest ends, however long it is */
+  .arrive {
+    top: max(17%, var(--under, 0px) + 8px);
+  }
   :has(.arrive) > .say {
-    top: 31%;
+    top: max(31%, var(--under, 0px) + 136px);
   }
   .talk {
     display: block;
@@ -2857,6 +2864,10 @@ a.btn {
     align-self: center;
     width: 84px;
     margin: 0 0 0 4px;
+  }
+  /* and comes into view with the first of them */
+  [data-s='journey'] .grp + .row {
+    scroll-margin-left: 92px;
   }
   /* between the walking thumb on the left and the buttons on the right */
   .prompt {
