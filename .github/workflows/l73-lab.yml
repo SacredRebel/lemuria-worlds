@@ -40,3 +40,24 @@ jobs:
       - run: |
           for round in 1 2; do for v in before after; do echo "== ${{ matrix.detail }} $v $round"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v --detail ${{ matrix.detail }} --shots terrain,vista,water,architecture,meadow,character 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done
       - run: for v in before after; do for f in $(find pic-$v -name '*.jpg' -o -name '*.png' -o -name '*.webp' | head -8); do python3 -m pip install -q --break-system-packages pillow; python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((900,900));b=io.BytesIO();i.save(b,'JPEG',quality=70);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done
+  checks:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: {run: ['people-check.mjs course', 'people-check.mjs world phone', 'tale-check.mjs near saves phone gamepad']}
+    env: {VITE_SOCIAL_WORLD_BETA: 'false'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - run: npm ci --prefix app
+      - uses: actions/download-artifact@v4
+        with: {name: after}
+      - run: tar xf after.tar && mv after/dist app/dist && mkdir -p assets && mv after/assets/export assets/export
+      - run: npm install --no-save --package-lock=false playwright@1.51.1 && npx playwright install --with-deps chromium
+        working-directory: app
+      - run: node scripts/${{ matrix.run }}
+        working-directory: app
