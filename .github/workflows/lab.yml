@@ -1,0 +1,28 @@
+name: lab
+on: {push: {branches: ['duet/G5-lab']}}
+concurrency: {group: g5-lab-2, cancel-in-progress: true}
+permissions: {contents: read}
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy: {fail-fast: false, matrix: {run: ['node scripts/ride-check.mjs', 'node scripts/people-check.mjs course world phone']}}
+    env: {VITE_PLAYGROUND_ORIGIN: "${{ contains(matrix.run,'phone') && 'https://playground.example' || '' }}"}
+    defaults: {run: {working-directory: app}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci
+      - run: npm run assets
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: ${{ matrix.run }}
+      - if: always()
+        run: |
+          python3 -m pip install -q --break-system-packages pillow; for f in $(find test-results -name '*.png' | head -24); do python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((640,640));b=io.BytesIO();i.save(b,'JPEG',quality=65);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$(basename $f)"; done
