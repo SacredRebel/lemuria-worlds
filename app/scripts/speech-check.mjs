@@ -36,7 +36,7 @@ async function size(name,viewport,touch){
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
  const shot=k=>p.screenshot({path:join(out,`${name}-${k}.png`)}),url=p.url(),look=async(k,alone)=>{for(const w of await p.evaluate(measure))if(!alone||!w.startsWith('the world'))bad.push(`${name} ${k}: ${w}`)};
  await p.getByTestId('tale-intro').waitFor();await p.waitForTimeout(500);await shot('prologue');
- if(old)await p.getByRole('button',{name:'Skip the prologue'}).click();
+ if(old)await p.getByRole('button',{name:'Skip the prologue'}).or(p.getByRole('option',{name:'Skip the prologue'})).click();
  else for(let i=0;i<3;i++){await look('prologue '+(i+1));touch?await p.getByTestId('tale-intro').getByRole('option').first().tap():await p.keyboard.press('Enter');await p.waitForTimeout(250)}
  await p.getByTestId('tale-intro').waitFor({state:'detached'});await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=1,null,{timeout:60000});
  const meet=async q=>{for(let i=0;i<4;i++){await p.evaluate(([q,a])=>{const s=window.__kitTest.sim.current,x=q.x+Math.sin(a)*1.5,z=q.z+Math.cos(a)*1.5,face=Math.atan2(q.x-x,q.z-z);s.yaw=face+Math.PI;s.goto={x,z,yaw:face};s.arrived=false},[q.at,i*1.6]);await p.waitForFunction(()=>window.__livingEarth.arrived,null,{timeout:30000});if(await ui.offered(p,new RegExp('Talk to '+q.name),2500).then(()=>true,()=>false))return}throw Error('nobody to talk to at '+q.name+': "'+await ui.offer(p)+'"')};
