@@ -7,12 +7,12 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    strategy: {fail-fast: false, matrix: {include: [{name: before, ref: 1f87e6f4746fdd2fac8cca3066e5d44422fb793f}, {name: after, ref: ''}]}}
+    strategy: {fail-fast: false, matrix: {include: [{name: before, ref: 1f87e6f4746fdd2fac8cca3066e5d44422fb793f}, {name: marks, ref: b00d71d8d1a79f5a8a4c8f5752b6a59d828d7616}, {name: after, ref: ''}]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 0}
       - if: matrix.ref != ''
-        run: git checkout -q ${{ matrix.ref }}
+        run: H=$(git rev-parse HEAD) && git checkout -q ${{ matrix.ref }} && git checkout -q $H -- app/src/worlds/living-earth/film-hook.ts   # the same film clock on both sides, so both show the land when it has settled
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
       - uses: actions/setup-python@v5
@@ -26,17 +26,17 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy: {fail-fast: false, matrix: {d: [light, rich]}}
+    strategy: {fail-fast: false, matrix: {d: [light, rich, light-b, rich-b]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - uses: actions/download-artifact@v4
-      - run: for v in before after; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
-      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before after; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: for v in before after marks; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
+      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before after marks; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - run: |
-          case ${{ matrix.d }} in light) O="none none grass houses plants,brush,woods"; S="terrain,architecture,character meadow vista";; *) O="none grass plants,brush,woods floor cast-plants none"; S="terrain architecture";; esac
-          for off in $O; do for s in $S; do for v in before after; do echo "== ${{ matrix.d }} $v-$off 1"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v-$off --detail ${{ matrix.d }} --off $off --shots $s 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done; done
+          case ${{ matrix.d }} in light) D=light; S="architecture character terrain"; V="before after marks";; light-b) D=light; S="meadow vista water"; V="before after marks";; rich) D=rich; S="architecture terrain"; V="before after";; *) D=rich; S="character meadow vista water"; V="before after";; esac
+          for r in 1 2 3; do for s in $S; do for v in $V; do echo "== $D $v-none $r"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v-none --detail $D --shots $s 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done; done
       - run: |
-          python3 -m pip install -q --break-system-packages pillow; for v in before after; do for f in $(find pic-$v-none -name '*.png'); do python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((900,900));b=io.BytesIO();i.save(b,'JPEG',quality=70);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done
+          python3 -m pip install -q --break-system-packages pillow; for v in before after marks; do for f in $(find pic-$v-none -name '*.png' 2>/dev/null); do python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((900,900));b=io.BytesIO();i.save(b,'JPEG',quality=70);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done
