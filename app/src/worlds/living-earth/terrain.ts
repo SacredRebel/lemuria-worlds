@@ -69,19 +69,21 @@ const PAD_CELL=32;
 
 export class Ground{
  readonly pads:Pad[];
- private tiles=new Map<string,Uint16Array>();
+ private tiles=new Map<string,Uint16Array>();private drafts=new Map<string,Uint16Array>();
  private byCell=new Map<string,Pad[]>();
  constructor(readonly world:EarthWorld,private overview:Uint16Array){
   const o=world.overview;if(overview.length!==o.cols*o.rows)throw Error('The land overview is incomplete.');
   this.pads=padsFor(world);
   for(const p of this.pads){const r=p.reach!;for(let i=Math.floor((p.x-r)/PAD_CELL);i<=Math.floor((p.x+r)/PAD_CELL);i++)for(let k=Math.floor((p.z-r)/PAD_CELL);k<=Math.floor((p.z+r)/PAD_CELL);k++){const key=i+','+k,at=this.byCell.get(key);if(at)at.push(p);else this.byCell.set(key,[p])}}
  }
- private padsAt(x:number,z:number){return this.byCell.get(Math.floor(x/PAD_CELL)+','+Math.floor(z/PAD_CELL))}
+ /** Every pad that can change the ground at a point (padWeight is 0 for all others). */
+ padsAt(x:number,z:number){return this.byCell.get(Math.floor(x/PAD_CELL)+','+Math.floor(z/PAD_CELL))}
  key(x:number,z:number){const{grid:g,tile:t}=this.world,s=g.cell*t.cells;return Math.floor((x-g.x0)/s)+'-'+Math.floor((z-g.z0)/s)}
  has(key:string){return this.tiles.has(key)}
  get loaded(){return this.tiles.size}
- add(key:string,data:Uint16Array){const n=this.world.tile.cells+1;if(data.length!==n*n)throw Error('Land tile '+key+' is incomplete.');this.tiles.set(key,data)}
- drop(key:string){this.tiles.delete(key)}
+ /** `drawn` false: its heights are known, but nobody walks there until it is drawn as well. */
+ add(key:string,data:Uint16Array,drawn=true){const n=this.world.tile.cells+1;if(data.length!==n*n)throw Error('Land tile '+key+' is incomplete.');this.drafts.delete(key);(drawn?this.tiles:this.drafts).set(key,data)}
+ drop(key:string){this.tiles.delete(key);this.drafts.delete(key)}
  /** Inside the mapped land, one step in from its edge. */
  inside(x:number,z:number,edge=12){const g=this.world.grid;return x>g.x0+edge&&z>g.z0+edge&&x<g.x0+(g.cols-1)*g.cell-edge&&z<g.z0+(g.rows-1)*g.cell-edge}
  /** Whether the detailed ground here has arrived. Nobody walks on ground that has not. */
@@ -97,7 +99,7 @@ export class Ground{
  }
  /** Recorded ground, before any building pad. */
  natural(x:number,z:number){
-  const data=this.tiles.get(this.key(x,z));if(!data)return this.far(x,z);
+  const at=this.key(x,z),data=this.tiles.get(at)??this.drafts.get(at);if(!data)return this.far(x,z);
   const{grid:g,tile:t}=this.world,s=t.cells*g.cell,n=t.cells+1;
   const c=((x-g.x0)%s)/g.cell,r=((z-g.z0)%s)/g.cell,i=Math.min(t.cells-1,Math.floor(c)),k=Math.min(t.cells-1,Math.floor(r)),q=k*n+i;
   return this.surface(data[q],data[q+1],data[q+n],data[q+n+1],c-i,r-k);

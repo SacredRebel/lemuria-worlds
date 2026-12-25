@@ -24,7 +24,7 @@ import {KINDS,useAll} from '../dashboard/PlacesPanel';
 import {placeFor} from '../dashboard/places';
 import {portalDestinations} from '../portal-destinations';
 import {enterPlan,writeStart} from '../start-game';
-import {GlobalWorldWalk,SCENES} from '../scenes';
+import {GlobalWorldWalk,SCENES,fetchAhead} from '../scenes';
 import {holdWorld,WorldRest,type Held} from '../world-rest';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {LivePanel} from '../../multiplayer/live/LivePanel';
@@ -206,6 +206,8 @@ export default function GameShell(){
   };
   let drawing:HTMLCanvasElement|null=null,drawn=0;
   void createMenu({host:div,game,style:styles}).then(m=>{if(gone){m.stop();return}made=m;menu.current=m;(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu=m;m.comfort(live.current.comfort);setReady(true);unhook=hookBack(m);
+   // The start sign is read for a few seconds: the first world's code comes meanwhile, unless the player asked their device to save data.
+   const first=enterPlan(localStorage,live.current.scope).id;if(!m.begun&&!(navigator as {connection?:{saveData?:boolean}}).connection?.saveData)window.setTimeout(()=>{if(!gone)fetchAhead(first)},1200);
    let held=false;const step=(t:number)=>{frame=requestAnimationFrame(step);m.tick(t);
     // A world without its own controller hand: RB presses the hand button, as its label says.
     if(m.part==='hud'&&!side.current?.pad&&!document.hidden){const on=[...(navigator.getGamepads?.()??[])].some(p=>p?.connected&&p.buttons[5]?.pressed);if(on&&!held&&!m.over)(m.root.querySelector('.prompt:not([hidden])') as HTMLElement|null)?.click();held=on}

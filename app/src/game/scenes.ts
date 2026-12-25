@@ -3,3 +3,5 @@ import {lazy,type ComponentType} from 'react';
 import type {HeldWorld} from './world-rest';
 export const GlobalWorldWalk=lazy(()=>import('../worlds/future-earth/GlobalWorldWalk').then(m=>({default:m.GlobalWorldWalk})));
 export const SCENES:Record<HeldWorld,ComponentType>={'living-earth':lazy(()=>import('../worlds/living-earth/LivingEarth')),skysea:lazy(()=>import('../worlds/skysea/Skysea'))};
+/** The code of a world before anyone goes there; the same files the way in asks for. A failed fetch is asked again on the way in. */
+export const fetchAhead=(id:string)=>{if(id==='living-earth')void Promise.all([import('../worlds/living-earth/LivingEarth'),import('../worlds/living-earth/KitPlay')]).catch(()=>{})};
