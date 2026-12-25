@@ -73,7 +73,7 @@ function fitted(scene:Object3D,height:number,shadow:boolean){
 export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** Hour of the game's day, 0..24. */hour:()=>number;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
  const hours=useRef(hour);hours.current=hour;const size=useThree(q=>q.size);
  const seats=useRef<{x:number;z:number;face:number;by:Agent|null}[]>([]),[stools,setStools]=useState<{x:number;y:number;z:number}[]>([]),[chat,setChat]=useState<{a:Agent;text:string;open:boolean}|null>(null),talkTo=useRef<{a:Agent;text:string;open:boolean}|null>(null);
- const camera=useThree(s=>s.camera),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',tris:0,groups:0,pois:0,agents:[]});
+ const camera=useThree(s=>s.camera),gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),warm=useRef(false),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',tris:0,groups:0,pois:0,agents:[]});
  const nav=useRef<{pf:Pathfinding;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
 
  useEffect(()=>{
@@ -229,6 +229,8 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    stand(a,ground);if(a.horse){const gone=Math.hypot(a.x-x0,a.z-z0);a.horse.hold(null);a.horse.move(gone,a.state==='walk'?a.speed:0,dt)}else a.mixer!.update(dt);
    const me=bodies.find(b=>b.a===a);if(me){me.x=a.x;me.z=a.z}
   }
+  // The reins' shader is made while the player stands by the horse, not in the moment of mounting.
+  if(best?.ride&&!warm.current){warm.current=true;void gl.compileAsync(L.agents[best.id].horse!.root,camera,scene).catch(()=>undefined)}
   S.animal=best;
 
   /** One villager, one frame: where they are going, what they are at, whom they look at. */
