@@ -34,6 +34,7 @@ import {addMarks,dropMarks,marksOf} from './account';
 import {advice,balanced,catchUp,choose,shareIn,workOn,WORKS,type ChoiceId,type Choices,type WorkId} from './civic';
 import {CivicThings} from './CivicThings';
 import {commonsSolids,workSolids} from './civic-models';
+import {people} from '../../avatar-pack/people';
 import {hourOf,SUN_SECONDS} from './climate';
 import {Community} from './Community';
 import {browserTransport,farmOn,PARTS,Session,type Peer,type SharedBed,type SharedPatch} from './coop';
@@ -43,6 +44,7 @@ import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {AREA_REACH,degrees,findTarget,inGarden,inPlot,noteTopics,whereIs,type Target} from './interact';
 import {filmingAllowed} from './film-hook';
+import {allowFullPictures} from '../../avatar-pack/full-pictures';
 import {type Detail,LandView,LIGHT,RICH,ULTRA} from './Land';
 import {Adaptive} from './render/Adaptive';
 import {Daylight,newSun} from './render/Daylight';
@@ -76,7 +78,7 @@ import {DestinationGuide,isSpeech,sheetIcon,sheetTitle,TalePack,TaleSheetView} f
 import {TalePeople} from './tale/TalePeople';
 import {TaleThings} from './tale/TaleThings';
 import {taleSolids} from './tale/models';
-import {DESTINATIONS,PEOPLE,SITES} from './tale/places';
+import {COMMONS,DESTINATIONS,PEOPLE,SITES} from './tale/places';
 import {countOf as taleCount,leading,nextOf as taleNext,QUESTS,questsDone} from './tale/quests';
 import {finished as linesDone} from './tale/tale';
 import {usePadMenu} from './tale/pad-menu';
@@ -136,7 +138,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
  const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<Toast|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
- const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[,setCrouch]=useState(false),[,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)'));
+ const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[crouched,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)'));
  const [parts,setParts]=useState<string[]>([]),[past,setPast]=useState(noPast),account=useAccountSave(),[brought,setBrought]=useState(false),onAccount=signedIn&&account.state!=='off'&&account.state!=='unavailable';
  const [peers,setPeers]=useState<Peer[]>([]),[shared,setShared]=useState<SharedBed[]|null>(null),[sharedFarm,setSharedFarm]=useState<ReadonlyMap<number,SharedPatch>|null>(null),session=useRef<Session|null>(null);
  // In a live world the shared ground and beds come from the server; the player's own sanctuary waits untouched.
@@ -220,6 +222,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    setNext({done:q.title,learned:q.learned,title:n?.title??null,step:taleNext(e.tale,w,n)?.text??null,note,story:true});save();if(owner.current&&!opened.newer)try{keepCheckpoint(localStorage,scope,q.title,{...e,where:stood.current??e.where})}catch{/* storage blocked */}}});
  told2.current=tale;const taleNow=useRef(tale);taleNow.current=tale;
  useEffect(()=>{if(sheet==='tale'||!tale.sheet)return;if(tale.sheet.kind==='intro')tale.put(t=>({...t,intro:true}));tale.setSheet(null)},[sheet,tale]);
+ // The last evening: look at the circle, not at whatever was last looked at.
+ const evening=tale.sheet?.kind==='evening';useEffect(()=>{if(!evening)return;const s=sim.current,b=s.walker.body;s.yaw=Math.atan2(b.x-COMMONS.x,b.z-COMMONS.z);s.pitch=-.5;s.zoom=8;return()=>{s.pitch=-.16;s.zoom=4.6}},[evening]);
  usePadMenu(playing&&sheet!==null&&sheet!=='vr',()=>setSheet(null));
 
  // Finished missions and building stages from another device; and a journey started over elsewhere.
@@ -289,7 +293,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(!r.notes.includes(line))change(e=>({...e,notes:[...e.notes,line].slice(-40)}));say('Field note: '+line+'.');for(const topic of found)did({kind:'note',topic});
  },[change,channels,did,ground,say]);
  /** Plays a one-off move on the body (the kit walker reads it; the classic walker ignores it). */
- const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1}},[]);
+ const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1};live?.showGesture(m)},[live]);
  const act=useCallback((a:Action)=>{
   if(a==='journal'||a==='map'||a==='pack'||a==='guide'||a==='emote'){const [part,tab,id]=a==='journal'?['journey','story']:a==='map'?['map','places']:a==='pack'?['character','pack']:a==='emote'?['character','moves']:['map','study','higher'];desk?.menu.current?.show(part,tab,id);return}
   if(a==='jump'){sim.current.jump=true;return}
@@ -324,12 +328,11 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
  // ---- Mouse and touch look ----
- const pointer=useRef<{id:number;x:number;y:number}|null>(null),tap=useRef<{x:number;y:number;t:number}|null>(null);
+ const pointer=useRef<{id:number;x:number;y:number}|null>(null);
  const look=(dx:number,dy:number,k:number)=>{sim.current.look.x+=dx*k;sim.current.look.y+=dy*k};
  const viewPointer={
-  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&e.pointerType==='mouse'&&(e.target as HTMLElement).tagName==='CANVAS')tap.current={x:e.clientX,y:e.clientY,t:performance.now()};if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){if(targetNow.current&&!sim.current.ride)act('use');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
+  onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{if(playing&&!sheet&&e.button===0&&document.pointerLockElement===e.currentTarget){if(targetNow.current&&!sim.current.ride)act('use');return}if(!playing||pointer.current||(e.target as HTMLElement).tagName!=='CANVAS')return;if(e.pointerType==='touch')setTouch(true);(document.activeElement as HTMLElement|null)?.blur?.();pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)},
   onPointerMove:(e:ReactPointerEvent<HTMLDivElement>)=>{if(document.pointerLockElement===e.currentTarget){look(e.movementX,e.movementY,.0024);return}const p=pointer.current;if(!p||p.id!==e.pointerId)return;look(e.clientX-p.x,e.clientY-p.y,e.pointerType==='touch'?.0062:.0044);p.x=e.clientX;p.y=e.clientY},
-  onPointerUp:(e:ReactPointerEvent<HTMLDivElement>)=>{const t=tap.current;tap.current=null;if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<5&&performance.now()-t.t<260&&targetNow.current&&targetNow.current.kind!=='remove'&&!sim.current.ride)act('use')},
   onLostPointerCapture:(e:ReactPointerEvent<HTMLDivElement>)=>{if(pointer.current?.id===e.pointerId)pointer.current=null},
   onWheel:(e:{deltaY:number})=>{if(playing&&!sheet)sim.current.zoom=Math.max(2.4,Math.min(9,sim.current.zoom*Math.exp(e.deltaY*.001)))},
  };
@@ -401,7 +404,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
 
  // ---- The one game menu: this world's pages are rows of its parts ----
  const hud=()=>desk?.menu.current?.show('hud'),go2=(x:number,z:number,name:string,to?:{x:number;z:number})=>{travel(x,z,name,to);hud()};
- useWorldSide(earthSide({playing,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,move,keys,comfort,change,tale,earth,hud,travel,
+ useWorldSide(earthSide({playing,tide:Boolean(tides.shown),arriving:playing&&!report.arrived?landLate?'The land is slow to arrive':'Arriving':null,view,yaw:report.yaw,at:where,target,use,goView,act,hold:(a,down)=>{const h=sim.current.held;if(down)h.add(a);else h.delete(a)},running,crouched,riding:mounted,move,keys,comfort,change,tale,earth,hud,travel,
   lead:tides.goal&&!meet?{icon:'worlds',name:tides.goal.label,line:distance(where,tides.goal)}:lead?{icon:'journey',name:lead.title,line:[leadStep?.text+(leadStep&&leadStep.need>1?' · '+taleCount(earth.tale,tale.world,lead,leadStep)+' of '+leadStep.need:''),goal&&distance(where,goal)].filter(Boolean).join(' · ')}:mission?{icon:'leaf',name:mission.title,line:[step?.text,goal&&distance(where,goal)].filter(Boolean).join(' · ')}:null,
   goal:meet??goal??null,shoot:()=>void shot.current?.().catch(()=>say('This browser could not save the picture.')),film:()=>{setDirecting(true);goView('free')},together:live?()=>{hud();live.show()}:undefined,close:()=>{if(!sheet)return false;setSheet(null);return true},over:()=>void askInGame({name:'Start over?',text:'This replaces your garden, sanctuary and '+(onAccount?'unfinished steps. Finished quests and missions stay on your account.':'quests here.'),yes:'Start over',no:'Keep my game',icon:'leaf',careful:true}).then(ok=>{if(ok){hud();begin(true)}}),openVr:()=>{hud();setSheet('vr')},mini:c=>drawMini(c,ground,where,report.yaw,goal??null),
   sheets:{map:<div className="earth earth-sheet earth-in"><MapSheet tale={tale} ground={ground} earth={earth} at={where} yaw={report.yaw} goal={goal} travel={go2} fly={()=>{goView('flyover');hud()}}/></div>,pack:<div className="earth earth-sheet earth-in"><Pack setPlot={setPlot} say={say} earth={earth} change={change} did={did} seed={seed} setSeed={setSeed} pick={piecePick} setPick={setPiece}/></div>,gathered:<div className="earth earth-sheet earth-in"><TalePack game={tale}/></div>,
@@ -430,7 +433,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{const m=desk?.menu.current,name=roomNow||placeNow;if(!m||!name||next||sheet||resting||name===named.current)return;named.current=name;m.arrive(name,roomNow&&report.house?houseName(report.house):'Living Earth. Proposal')},[roomNow,placeNow,desk,next,sheet,resting]);// eslint-disable-line react-hooks/exhaustive-deps -- only a new name
 
  const speaking=Boolean(desk?.menu.current&&sheet==='tale'&&tale.sheet&&isSpeech(tale.sheet));
- return<main className="earth" data-playing={playing||undefined} data-speaking={speaking||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-film={directing||undefined} data-use={target?.kind} data-use-ok={target?(target.kind!=='place'||target.ok?'yes':'no'):undefined}>
+ return<main className="earth" data-playing={playing||undefined} data-speaking={speaking||undefined} data-view={view} data-large={comfort.largeText||undefined} data-contrast={comfort.contrast||undefined} data-cinema={cinema||undefined} data-film={directing||undefined} data-tale={sheet==='tale'?tale.sheet?.kind:undefined} data-use={target?.kind} data-use-ok={target?(target.kind!=='place'||target.ok?'yes':'no'):undefined}>
   <h1 className="sr-only">Living Earth</h1>
   <div ref={viewport} className="earth-view" tabIndex={-1} data-testid="earth-view" {...viewPointer}>
    <WorldCanvasBoundary><Canvas frameloop={resting?'never':'always'} shadows={detail.shadows} dpr={dpr} camera={{fov:62,near:.12,far:9000,position:[0,40,60]}} gl={{antialias:HEADSET,stencil:false,powerPreference:'high-performance'}} onCreated={({gl})=>setRenderer(gl)}><SteadyClock/>
@@ -445,7 +448,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    <div className="earth-top">
     <p className="earth-status" data-testid="earth-save" data-saved={saved?'yes':'no'} hidden={!opened.newer&&!elsewhere&&saved!==false}>{opened.newer?'Not saving: this device has a newer save':elsewhere?'Not saving: open in another tab':saved===false?'Not saved: storage unavailable':'Saved on this device'}</p>
    </div>
-   <Suspense fallback={null}><Sound ground={ground} volume={playing&&!pausedNow&&!resting?comfort.volume:0}/></Suspense>
+   <Suspense fallback={null}><Sound ground={ground} channels={channels} volume={playing&&!pausedNow&&!resting?comfort.volume:0}/></Suspense>
    {!cinema&&!bare&&<TideCard tides={tides}/>}
    <div className="earth-bottom">
     {report.house&&<p className="earth-place" data-testid="earth-room">{report.room??houseName(report.house)}{report.house.ix.levels[report.level]&&report.level>0?' · upstairs':''}</p>}
@@ -499,6 +502,7 @@ function Scene(p:SceneProps){
   const c=q.channels.near(b.x,b.z)<34?q.channels.nearest(b.x,b.z):null,s=toShore(q.ground,b.x,b.z,30);let shoreAt:{x:number;z:number}|null=null;if(s>0&&s<30)for(let i=0;i<12&&!shoreAt;i++){const x=b.x+Math.cos(i*.5236)*(s+2),z=b.z+Math.sin(i*.5236)*(s+2);if(toShore(q.ground,x,z,30)<=0)shoreAt={x,z}}
   const w=shoreAt??c;return{trees:Math.min(1,trees.length/9),litter:litterAt(trees,b.x,b.z),treeAt:tree?{x:tree.x,y:tree.y+tree.size*.7,z:tree.z}:null,waterAt:w?{x:w.x,y:q.ground.height(w.x,w.z),z:w.z}:null}},[]);
  useEffect(()=>{const go=()=>sound.start();window.addEventListener('pointerdown',go);window.addEventListener('keydown',go);const t=window.setInterval(()=>{const q=now.current,b=where();walked.current+=q.at.speed*.1;camera.getWorldDirection(face);sound.update({...air.now,height:Number.isFinite(b.y)?b.y:q.ground.height(b.x,b.z),indoors:Boolean(q.at.house),gait:q.at.gait,speed:q.at.speed,moved:walked.current,channel:q.channels.near(b.x,b.z),...around(b),ears:{x:camera.position.x,y:camera.position.y,z:camera.position.z,fx:face.x,fy:face.y,fz:face.z},animals:animals.current,shore:toShore(q.ground,b.x,b.z,30),surface:q.at.house?'floor':depthAt(q.ground,b.x,b.z)>.03?'water':'grass',ownSteps:kitSound.steps,area:areaAt(q.ground.world.buildings,b.x,b.z)})},100);(window as unknown as{__earthSound?:unknown}).__earthSound=sound;return()=>{window.removeEventListener('pointerdown',go);window.removeEventListener('keydown',go);window.clearInterval(t);sound.dispose()}},[sound,air,where,around,camera,face]);
+ const fullSkins=p.profile.maps>0,screen=useThree(s=>s.gl);useEffect(()=>{allowFullPictures(fullSkins?screen:null);return()=>allowFullPictures(null)},[fullSkins,screen]);
  useEffect(()=>sound.setVolume(p.volume),[sound,p.volume]);
  return<>
   <fog attach="fog" args={['#c5d6d8',900,7000]}/>
@@ -512,9 +516,9 @@ function Scene(p:SceneProps){
   {!off('houses')&&<MVillage buildings={p.ground.world.buildings} where={where} walker={walker} others={company} onReady={p.onHouse} onGone={p.onGone} onFail={p.onMissing} shadow={p.detail.shadows} finish={finish}/>}
   <Suspense fallback={null}><ConceptWorlds world={p.ground.world} where={where} onSolids={p.onPlaceSolids} finish={finish}/></Suspense>
   <TaleThings ground={p.ground} tale={p.tale.state} day={p.garden.day} evening={p.tale.evening} at={spot}/>
-  <TalePeople ground={p.ground} tale={p.tale.state} day={p.garden.day} evening={p.tale.evening} at={spot} me={standHere} talking={p.tale.talking} wants={p.tale.wants}/>
+  <TalePeople ground={p.ground} tale={p.tale.state} evening={p.tale.evening} at={spot} me={standHere} talking={p.tale.talking} wants={p.tale.wants}/>
   <CivicThings ground={p.ground} civic={p.civic} parts={p.parts} open={p.shared!==null&&!p.live?.inside} at={spot}/>
-  <Farm ground={p.ground} patches={p.farm} air={air} where={where} shadow={p.detail.shadows} label={!p.filming}/>
+  <Farm maps={p.profile.maps} ground={p.ground} patches={p.farm} air={air} where={where} shadow={p.detail.shadows} label={!p.filming}/>
   <MGarden spot={p.ground.world.grounds.garden} garden={p.garden} active={p.bed}/>
   <MPlot spot={p.ground.world.grounds.sanctuary} plot={p.plot} ghost={p.ghost}/>
   {p.shared&&<SharedBeds spot={p.ground.world.grounds.garden} beds={p.shared}/>}
@@ -526,7 +530,7 @@ function Scene(p:SceneProps){
   {p.meet&&<Meet at={p.meet} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
   <Look sim={p.sim} ground={p.ground} profile={p.profile} sun={sun}/>
-  {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
+  {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life hour={()=>climate().hour} ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
  </>;
 }
 
@@ -575,7 +579,7 @@ function MapSheet({tale,ground,earth,at,yaw,goal,travel,fly}:{tale:TaleGame;grou
  const [show,setShow]=useState({guide:true,who:true,site:true,area:true,place:false}),[picked,setPicked]=useState<Pin|null>(null),t=earth.tale;
  const all:Pin[]=[...areas.map(a=>({id:a.id,x:a.x,z:a.z,label:a.name,kind:earth.areas.includes(a.id)?'found' as const:'area' as const})),...(w.waters??[]).map(q=>({id:q.id,x:q.bank.x,z:q.bank.z,label:q.name,kind:'place' as const})),...showPlaces(w).map(q=>({id:q.id,x:q.to.x,z:q.to.z,label:q.label,kind:'place' as const})),...(w.farm??[]).map(q=>({id:'farm-'+q.id,x:q.x,z:q.z,label:PLOT_NAMES[q.id],kind:'place' as const})),
   ...SITES.map(s=>({id:s.id,x:s.x,z:s.z,label:s.name+' · '+((t.sites[s.id]??0)>=3?'mended':(t.sites[s.id]??0)+' of 3'),kind:'site' as const})),...PEOPLE.filter(q=>t.met.includes(q.id)).map(q=>({id:q.id,x:q.at.x,z:q.at.z,label:q.name+', '+q.role.toLowerCase(),kind:'who' as const})),...DESTINATIONS.map(d=>({id:d.line,x:d.at.x,z:d.at.z,label:d.name,kind:'guide' as const}))];
- const pins=useMemo<Pin[]>(()=>[...all.filter(p=>show[p.kind==='found'?'area':p.kind as keyof typeof show]),...(goal?[{id:'goal',x:goal.x,z:goal.z,label:'Next: '+goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}],[show,t,goal,at.x,at.z,earth.areas]);// eslint-disable-line react-hooks/exhaustive-deps -- `all` follows these
+ const pins=useMemo<Pin[]>(()=>[...all.filter(p=>show[p.kind==='found'?'area':p.kind as keyof typeof show]),...(w.farm??[]).map(q=>({id:'farm-'+q.id,x:q.x,z:q.z,label:PLOT_NAMES[q.id],kind:'place' as const})),...(goal?[{id:'goal',x:goal.x,z:goal.z,label:'Next: '+goal.label,kind:'goal' as const}]:[]),{id:'you',x:at.x,z:at.z,label:'You',kind:'you'}],[show,t,goal,at.x,at.z,earth.areas]);// eslint-disable-line react-hooks/exhaustive-deps -- `all` follows these
  const near=(p:Pin)=>[...DESTINATIONS].sort((a,b)=>Math.hypot(a.at.x-p.x,a.at.z-p.z)-Math.hypot(b.at.x-p.x,b.at.z-p.z))[0],go=(p:Pin)=>{const a=areas.find(q=>q.id===p.id&&(p.kind==='found')),l=places.find(q=>q.id===p.id&&p.kind==='place'),d=p.kind==='guide'?DESTINATIONS.find(q=>q.line===p.id)!:near(p);if(a)travel(a.x+5,a.z+5,a.name,a);else if(l)travel(l.x,l.z,l.label,l.to);else travel(d.at.x,d.at.z,d.name,p.kind==='guide'?d.to:p)};
  return<><EarthMap ground={ground} pins={pins} yaw={yaw} pick={setPicked}/>
   <div className="earth-picked" aria-live="polite">{picked?<><span><b>{picked.label}</b><small className="earth-dim"> {distance(at,picked)} {cardinal(bearing(at,picked)??0)}</small></span>{picked.kind==='area'?<small>Walk there first</small>:<button type="button" data-testid="earth-pick-go" onClick={()=>go(picked)}>{picked.kind==='guide'||picked.kind==='place'||picked.kind==='found'?'Go here':'Go to '+near(picked).name}</button>}</>:<span className="earth-dim">Choose a mark to see what it is. Drag to move the map.</span>}</div>

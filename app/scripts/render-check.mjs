@@ -19,6 +19,9 @@ export const SHOTS={
  interior:{eye:[2.5,2.9,33],look:[-9,2.6,28],on:true,fov:68,hour:10},
  character:{eye:[-3.2,1.5,-12.2],look:[-6,1.05,-16.4],fov:35,hour:9.6,player:[-6,-16.4,.6]},
  night:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:22.5},
+ meadow:{eye:[-52,1.15,-96],look:[-70,.5,-124],fov:50,hour:17},
+ wall:{eye:[4.5,1.65,8.5],look:[8,1.5,16],fov:50,hour:10.2,player:[-14,2,0]},
+ masonry:{eye:[659,1.7,-79],look:[661.5,1.5,-92],fov:45,hour:16.8,player:[640,-60,0]},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
@@ -61,7 +64,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
   const row=await p.evaluate(async()=>{const f=window.__livingEarthFilm,k=(x,z,lx,lz)=>({eye:{x,y:f.height(x,z)+14,z},look:{x:lx,y:f.height(lx,lz)+4,z:lz},fov:55,hour:10});
    f.place(-700,900,0);await f.settle(100);if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'flight',keys:[{at:0,...k(-700,900,-500,750)},{at:12,...k(600,-60,800,-210)}]})))throw Error('The flight was refused');
    f.seek(0);for(let i=0;i<8;i++)await f.step(.1);const ms=[];for(let i=0;i<240;i++){f.seek(i/20);const a=performance.now();await f.step(.05);ms.push(performance.now()-a);await new Promise(r=>setTimeout(r,8))}
-   const o=[...ms].sort((a,b)=>a-b),mid=o[120],net=performance.getEntriesByType('resource');return{medianMs:Math.round(mid),p95Ms:Math.round(o[228]),worstMs:Math.round(o[239]),stalls:ms.filter(v=>v>mid+100).length,stallMs:Math.round(ms.reduce((t,v)=>t+Math.max(0,v-mid-100),0)),files:net.length,loadedMB:+(net.reduce((t,r)=>t+r.decodedBodySize,0)/1e6).toFixed(1),info:f.info?.()}}).catch(e=>({error:e.message}));
+   const o=[...ms].sort((a,b)=>a-b),mid=o[120],net=performance.getEntriesByType('resource');return{medianMs:Math.round(mid),p95Ms:Math.round(o[228]),worstMs:Math.round(o[239]),stalls:ms.filter(v=>v>mid+100).length,stallMs:Math.round(ms.reduce((t,v)=>t+Math.max(0,v-mid-100),0)),files:net.length,heaviest:net.map(r=>[new URL(r.name).pathname,Math.round(r.decodedBodySize/1e3)]).sort((a,b)=>b[1]-a[1]).slice(0,14),loadedMB:+(net.reduce((t,r)=>t+r.decodedBodySize,0)/1e6).toFixed(1),info:f.info?.()}}).catch(e=>({error:e.message}));
   console.log(JSON.stringify({detail,flight:row,visitsMs:load}));rows.push({detail,flight:row});await ctx.close();return;
  }
  for(const name of String(arg('shots',Object.keys(SHOTS).join())).split(',')){

@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import manifest from '../src/avatar-pack/data/motion-kit.v1.json';
-import {CHILD, KIT_LOCO, KIT_PACE, closeLoop, kitBoneName, kitMoves, locoWeights} from '../src/avatar-pack/motion-kit';
+import {CHILD, KIT_LOCO, KIT_PACE, paceOf, closeLoop, kitBoneName, kitMoves, locoWeights} from '../src/avatar-pack/motion-kit';
 
 type Clip = {sha256: string; size: number};
 type Move = {rig: string; masculine: Clip; feminine: Clip};
@@ -17,9 +17,9 @@ describe('motion kit', () => {
     expect(CHILD('Spine2')).toBe('Neck');
     expect(CHILD('Head')).toBeUndefined();
   });
-  it('has a pinned, hashed manifest for all 23 moves', () => {
+  it('has a pinned, hashed manifest for all 43 moves', () => {
     expect(manifest.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(kitMoves).toHaveLength(23);
+    expect(kitMoves).toHaveLength(43);
     for (const m of Object.values(manifest.moves) as Move[]) for (const s of ['masculine', 'feminine']) {
       expect(m[s as 'masculine'].sha256).toMatch(/^[0-9a-f]{64}$/); expect(m[s as 'masculine'].size).toBeGreaterThan(1000);
     }
@@ -29,6 +29,8 @@ describe('motion kit', () => {
     // Only sources that may be used on any body and passed on: Ready Player Me's library allows neither.
     expect(manifest.license).toMatch(/^MIT/); expect(manifest.quaternius.license).toMatch(/^CC0/); expect(JSON.stringify(manifest)).not.toMatch(/readyplayer|mixamo/i);
     for (const m of ['walk', 'jog', 'run'] as const) for (const s of ['masculine', 'feminine'] as const) expect(Math.abs(manifest.moves[m][s].pace / KIT_PACE[m]! - 1)).toBeLessThan(.06);
+    // The two casts stroll at different paces, so each body's clip is timed by its own.
+    expect(paceOf('stroll', 'masculine')).toBeCloseTo(.69, 1); expect(paceOf('stroll', 'feminine')).toBeCloseTo(.93, 1); expect(paceOf('wave', 'feminine')).toBeUndefined();
     expect(manifest.rest.masculine.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
   it('blends locomotion by speed: two neighbours, weights sum to 1', () => {

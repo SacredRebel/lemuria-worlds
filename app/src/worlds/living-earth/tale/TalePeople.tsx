@@ -25,9 +25,9 @@ function body(id:Body){let p=shelf.get(id);if(!p){p=(async()=>{const file=id==='
 function scarf(own:Object3D,colour:string){let neck:Object3D|null=null;own.traverse(o=>{if(!neck&&/neck/i.test(o.name))neck=o});if(!neck)return;const n=neck as Object3D;own.updateMatrixWorld(true);
  const at=n.getWorldPosition(new Vector3()),m=new Mesh(new TorusGeometry(.085,.042,8,18),new MeshStandardMaterial({color:colour,roughness:.9}));m.name='scarf';m.position.copy(at).add(new Vector3(0,.015,.012));m.rotation.x=Math.PI/2-.18;m.scale.set(1,1.1,1.25);m.updateMatrixWorld(true);n.attach(m)}
 /** Where everyone stands now: at home, round a mending day, or in the circle on the last evening. */
-export function standing(t:Tale,day:number,evening:boolean):Record<PersonId,P&{face:P|null}>{
+export function standing(t:Tale,evening:boolean):Record<PersonId,P&{face:P|null}>{
  const out=Object.fromEntries(PEOPLE.map(p=>[p.id,{...p.at,face:null}])) as Record<PersonId,P&{face:P|null}>;
- if(t.party?.day===day){const s=site(t.party.site);helpers(t).forEach((id,i)=>{const a=i*2.1+.6;out[id]={x:s.x+Math.cos(a)*3.3,z:s.z+Math.sin(a)*3.3,face:s}})}
+ if(t.party){const s=site(t.party.site);helpers(t).forEach((id,i)=>{const a=i*2.1+.6;out[id]={x:s.x+Math.cos(a)*3.3,z:s.z+Math.sin(a)*3.3,face:s}})}
  if(evening)PEOPLE.forEach((p,i)=>{const a=(i+.5)*Math.PI/4+.4;out[p.id]={x:COMMONS.x+Math.cos(a)*2.7,z:COMMONS.z+Math.sin(a)*2.7,face:COMMONS}});
  return out;
 }
@@ -46,7 +46,7 @@ function Figure({p,spot,ground,me,talking,wants,met}:{p:Person;spot:P&{face:P|nu
   {wants&&<mesh position={[0,2.55,0]} rotation={[Math.PI,0,0]}><coneGeometry args={[.11,.24,4]}/><meshBasicMaterial color="#ffd873"/></mesh>}
   {near&&!talking&&<Html position={[0,2.2,0]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{met?p.name:'Someone new'}</strong><span>{p.role}</span></div></Html>}</group>;
 }
-export const TalePeople=memo(function TalePeople({ground,tale,day,evening,at,me,talking,wants}:{ground:Ground;tale:Tale;day:number;evening:boolean;at:P;me:{readonly current:P};talking:PersonId|null;wants:string}){
- const spots=standing(tale,day,evening);
+export const TalePeople=memo(function TalePeople({ground,tale,evening,at,me,talking,wants}:{ground:Ground;tale:Tale;evening:boolean;at:P;me:{readonly current:P};talking:PersonId|null;wants:string}){
+ const spots=standing(tale,evening);
  return<>{PEOPLE.map(p=>{const s=spots[p.id];return Math.hypot(s.x-at.x,s.z-at.z)<115?<Figure key={p.id} p={p} spot={s} ground={ground} me={me} talking={talking===p.id} wants={wants.split(' ').includes(p.id)} met={tale.met.includes(p.id)}/>:null})}</>;
-},(a,b)=>a.at===b.at&&a.evening===b.evening&&a.day===b.day&&a.talking===b.talking&&a.wants===b.wants&&a.tale.party===b.tale.party&&a.tale.met===b.tale.met&&a.ground===b.ground);
+},(a,b)=>a.at===b.at&&a.evening===b.evening&&a.talking===b.talking&&a.wants===b.wants&&a.tale.party===b.tale.party&&a.tale.met===b.tale.met&&a.ground===b.ground);
