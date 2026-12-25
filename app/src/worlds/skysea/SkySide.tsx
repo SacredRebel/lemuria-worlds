@@ -4,7 +4,7 @@ import type {Skysea} from './game';
 import {freshSave} from './plan';
 type Settings=Skysea['save']['settings'];
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void):Option=>({type:'pick',icon,name,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
-export function skySide(g:Skysea|null,company:()=>void):Side{
+export function skySide(g:Skysea|null,company:()=>void,village=false):Side{
  const deg=(x:number,z:number)=>(Math.atan2(x,-z)*180/Math.PI+360)%360,go=goLand;
  if(!g)return{name:'Skysea',drawn:()=>false,hud:()=>({goal:{icon:'water',name:'Skysea',line:'The sea is rising'}})};
  const d=g.desk,s=g.save.settings,std=freshSave().settings,tune=(p:Partial<Settings>)=>d.tune(p);
@@ -17,8 +17,8 @@ export function skySide(g:Skysea|null,company:()=>void):Side{
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},
   moves:[{id:'call',icon:'horse',name:'Call the stag'},{id:'rest',icon:'sun',name:'Rest and let time pass'}],move:id=>g.act(id),
   thumbs:[{id:'jump',icon:'jump',name:'Leap'},{id:'run',icon:'run',name:'Run'},{id:'call',icon:'horse',name:'Call the stag',short:'Call'}],thumb:(id,down)=>{if(down)g.act(id)},
-  get rows():Side['rows']{return{
-   'map/travel':d.leave?[{id:'sky-home',icon:'out',name:'Back to Lemuria',line:'Through the door you came by',text:'You leave Skysea. What you found and answered stays with you.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(d.leave)}],main:{name:'Go back',run:go(d.leave)}}]:[],
+  get rows():Side['rows']{const name=village?'Back to the village':'Back to Lemuria',home:Row[]=d.leave?[{id:'sky-home',icon:'out',name,line:village?'Through the door you came by':'To the start',group:'Skysea',text:'You leave Skysea. What you found and answered stays with you.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(d.leave)}],main:{name:'Go back',run:go(d.leave)}}]:[];return{
+   'map/places':home,'map/travel':home,
    'journey/missions':d.calls().map((c):Row=>({id:'call-'+c.id,icon:c.done?'check':'water',name:c.title,line:c.now?'You are answering this now':c.done?'Answered':c.open?'A call to answer':'Opens after '+c.after+' others',later:!c.open,group:'Calls of Skysea',text:c.why,
     tale:{steps:c.open?c.steps.map(t=>({name:t,done:c.done})):undefined,learn:c.done?c.learned:undefined,hint:'Calls are play. They give no points, tokens or rewards.'},
     acts:c.now?[{icon:'out',name:'Set it down',run:go(d.setDown)}]:c.open?[{icon:'foot',gold:true,name:c.done?'Answer again':'Answer it',run:go(()=>g.take(c.id))}]:[],main:c.open&&!c.now?{name:'Answer it',run:go(()=>g.take(c.id))}:undefined})),

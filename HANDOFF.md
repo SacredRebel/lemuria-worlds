@@ -17,6 +17,14 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Skysea has a body** in the Behind view: `walker` from `crowd.ts`, the one other travellers already have. The way a walker faces is `S.facing`; `S.turn` belongs to the stag, whose ride wrote over it, so others also saw a walker turned the wrong way.
 - **Signs over things** (`sign-place.ts`) never rise into the strip of the compass and the messages.
 - **Houses on a phone** walk with the shared round `Stick`; `residence-check.mjs` pushes it instead of the old arrow button.
+- **The tools for garden, plots and sanctuary pieces** are one bar, `HandBar.tsx`, in the game's look and only while you stand at a bed. A native select stays under the stepper for keyboard, screen readers and your checks.
+- **Things that wait for tomorrow** (`later` in `interact.ts` and `tale/reach.ts`) say so and offer no key. The menu shows a prompt without `run` as a plain sign.
+- **Messages** never lie over an open page of the menu; what was on its way is said afterwards. **The compass** keeps the goal at its end with an arrow when it is behind you.
+- **A finished step** gleams at the quest line (`gleam` in `side.tsx`), at `reward` in Living Earth and at `step`/`done` in Skysea.
+- **Spring**: its solid is 1.95 m now, as wide as the stones. **Animals** walk off when people talk within 5.5 m (`GIVE_WAY` in `kit/Life.tsx`).
+- **Residences**: a light from below stands for sunlit ground, so eaves and tree undersides are no longer black. The "black wedge" at Cloister Cluster was the dark underside of a gable, not crossing roofs; no model was changed.
+- **Worlds page**: Residences, Masterworks and Sacred Collection have an arch. They have no picture yet, so they wear a flower in their own colours; a `picture` replaces it.
+- **To the map**: the link carries `enter=1`, and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). Reading them is the map's side.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 

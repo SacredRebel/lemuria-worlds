@@ -65,7 +65,7 @@ export function Card({r, n, onOpen, cfg = RESIDENCES}: {r: ResidenceSummary; n: 
     <p className="mt-2 flex-1 text-sm leading-relaxed text-[#d9d1bf]">{r.idea}</p>
     <div className="mt-3"><Swatches items={r.materials}/></div>
     <ul className="mt-3 flex flex-wrap gap-1.5 text-[12px] text-[#cfe9e2]" aria-label="Key facts">
-      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.roomNames?.length ?? r.rooms} spaces</li>
+      <li className="rounded-full bg-[#14463e] px-2 py-1">{r.roomNames?.length ?? r.rooms} {(r.roomNames?.length ?? r.rooms) === 1 ? 'space' : 'spaces'}</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.floors === 2 ? 'Two levels' : 'One level'}</li>
       <li className="rounded-full bg-[#14463e] px-2 py-1">{r.doorways ?? r.doors} {(r.doorways ?? r.doors) === 1 ? 'doorway' : 'doorways'}</li>
       {r.twin && <li className="rounded-full bg-[#3a2f14] px-2 py-1 text-[#eacc88]">{PHASE[r.twin.phase] ?? r.twin.phase} · proposal</li>}

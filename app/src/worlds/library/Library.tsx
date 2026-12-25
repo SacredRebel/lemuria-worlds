@@ -73,16 +73,16 @@ export function Turntable({m,quiet=false,waiting}:{m:Model;quiet?:boolean;waitin
   <WorldCanvasBoundary><Canvas dpr={[1,1.5]} camera={{fov:38,near:.5,far:600,position:[30,16,34]}}>
    <color attach="background" args={['#cfdcd6']}/><hemisphereLight args={['#f2f6f4','#a89b78',2.2]}/><directionalLight position={[30,42,22]} intensity={2.4} color="#fff1d8"/>
    <mesh rotation-x={-Math.PI/2} position-y={-.06}><circleGeometry args={[140,48]}/><meshLambertMaterial color="#a9b389"/></mesh>
-   <Missing key={m.id} fail={()=>setState('failed')}><Suspense fallback={null}><Shown url={m.model} turn={turn} ready={()=>setState('ready')}/></Suspense></Missing>
+   <Missing key={m.id} fail={()=>setState('failed')}><Suspense fallback={null}><Shown url={m.model} turn={turn} near={quiet?.68:.92} ready={()=>setState('ready')}/></Suspense></Missing>
   </Canvas></WorldCanvasBoundary>
-  {state!=='ready'&&waiting&&<div className="absolute inset-0 grid place-items-center bg-[#0d2f2a]">{waiting}</div>}{state!=='ready'&&!quiet&&<p role="status" className="absolute inset-x-0 top-1/2 text-center text-sm font-semibold text-[#0b2a25]">{state==='loading'?'Loading '+m.name+'…':'This model did not load. Choose another, or try again later.'}</p>}
+  {state!=='ready'&&waiting&&<div className="absolute inset-0 grid place-items-center bg-[#0d2f2a]">{waiting}{state==='loading'&&<p role="status" className="absolute inset-x-0 bottom-2 m-0 text-center text-sm">The house is coming. This is its size.</p>}</div>}{state!=='ready'&&!quiet&&<p role="status" className="absolute inset-x-0 top-1/2 text-center text-sm font-semibold text-[#0b2a25]">{state==='loading'?'Loading '+m.name+'…':'This model did not load. Choose another, or try again later.'}</p>}
   <button type="button" onClick={()=>setTurn(v=>!v)} className={'absolute bottom-3 right-3 min-h-11 rounded-xl bg-[#0a2420] px-3 text-sm '+ring}>{turn?'Stop turning':'Turn'}</button>
  </div>;
 }
-function Shown({url,turn,ready}:{url:string;turn:boolean;ready:()=>void}){
+function Shown({url,turn,near,ready}:{url:string;/** How close the building is drawn. */near:number;turn:boolean;ready:()=>void}){
  const {scene}=useGLTF(url,true,true,sizedPictures),camera=useThree(s=>s.camera) as PerspectiveCamera,size=useThree(s=>s.size),object=useMemo(()=>scene.clone(true),[scene]);
  const [middle,reach]=useMemo(()=>{const b=new Box3().setFromObject(object),c=b.getCenter(new Vector3());return[c,b.getSize(new Vector3()).length()/2] as const},[object]);
- useEffect(()=>{const half=Math.min(camera.fov/2,Math.atan(Math.tan(camera.fov*Math.PI/360)*size.width/size.height)*180/Math.PI),d=reach/Math.sin(half*Math.PI/180)*.92;camera.position.set(middle.x+d*.58,middle.y+d*.36,middle.z+d*.73);camera.lookAt(middle);ready()},[object,size.width,size.height]);// eslint-disable-line react-hooks/exhaustive-deps -- reframe for a new building or window only
+ useEffect(()=>{const half=Math.min(camera.fov/2,Math.atan(Math.tan(camera.fov*Math.PI/360)*size.width/size.height)*180/Math.PI),d=reach/Math.sin(half*Math.PI/180)*near;camera.position.set(middle.x+d*.58,middle.y+d*.36,middle.z+d*.73);camera.lookAt(middle);ready()},[object,size.width,size.height]);// eslint-disable-line react-hooks/exhaustive-deps -- reframe for a new building or window only
  return<><primitive object={object}/><OrbitControls target={middle} autoRotate={turn} autoRotateSpeed={.7} enablePan={false} minDistance={4} maxDistance={reach*5} maxPolarAngle={1.5}/></>;
 }
 

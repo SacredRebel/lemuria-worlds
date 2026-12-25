@@ -193,7 +193,7 @@
 .whole-view { position: fixed; inset: 0; z-index: 1; background: #10211e; }
 .nm-page:has(.whole-view) { overflow: hidden; }
 /* A page of cards ends above the Menu button, so the button never lies on a card. */
-:root .nm-page:not(:has(.whole-view, .whole-screen, .gallery-world, canvas)) { border-bottom: 84px solid #0b2a25; padding-bottom: 24px; }
+:root .nm-page:not(:has(.whole-view, .whole-screen, .gallery-world, canvas)), :root .nm-page:is([data-place='builder'], [data-place='build-future-earth']) { border-bottom: 84px solid #0b2a25; padding-bottom: 24px; }
 :root .whole-view [aria-label='Walk'] { left: 24px; bottom: 34px; }
 
 /* ---- pages with their own long list: the same letters, lines and corners as the menu ---- */
@@ -210,6 +210,15 @@
 @media (max-width: 760px) { .nm-page { padding-bottom: 190px; } }
 :root .game-page.lost { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; font-family: 'Manrope Variable', Manrope, sans-serif; }
 :root .game-page.lost .lm-title { font: 600 34px/1.1 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+
+/* the world builder's templates: cards that show the layout from above */
+.nm-page .template-card { display: grid; grid-template-columns: 104px 1fr; grid-template-rows: auto 1fr auto; column-gap: 14px; }
+.nm-page .template-card > :not(svg) { grid-column: 2; min-width: 0; }
+.nm-page .template-card > button { justify-self: start; height: auto; white-space: normal; text-align: left; }
+.template-plan { grid-row: 1 / 4; width: 104px; height: 104px; align-self: center; fill: none; stroke: currentColor; stroke-width: .35; }
+.template-plan > circle { stroke: rgba(236, 208, 143, .45); fill: rgba(95, 140, 100, .16); }
+.template-plan path { opacity: .35; }
+.template-plan g circle { fill: currentColor; fill-opacity: .28; }
 
 /* ---- the game's own pages ---- */
 .game-page { display: grid; gap: 12px; align-content: start; padding: 12px 16px 20px; }
