@@ -23,9 +23,11 @@ export default function AvatarStudio() {
   const look = pendingLook ?? acceptedLook ?? (hasSavedLook() ? readLook() : null);
   const [clip, setClip] = useState<PilotClip>('Idle');
   const [notice, setNotice] = useState('');
-  const selection = useRef(0);
+  const selection = useRef(0), stage = useRef<HTMLDivElement>(null);
   useSyncExternalStore(watchPersonLook, readPersonLook);
   const [course, setCourse] = useState(() => new URLSearchParams(window.location.search).has('course'));
+  // The wheel belongs to the page this stands in; with Ctrl, or two fingers, it brings the character closer.
+  useEffect(() => { const s = stage.current; if (!s) return; const on = (e: WheelEvent) => { if (!e.ctrlKey) e.stopPropagation(); }; s.addEventListener('wheel', on, true); return () => s.removeEventListener('wheel', on, true); }, [course]);
   const person = personOf(model?.stockId), dressed: PersonLook = person ? lookFor(person.id) : readPersonLook() ?? defaultLook(people[0].id);
   const shown = model ? avatarClips.filter((c) => !person || model.animations.includes(c)) : avatarClips;
   useEffect(() => { if (person && !model?.animations.includes(clip)) setClip('Idle'); }, [person, model, clip]);
@@ -46,7 +48,7 @@ export default function AvatarStudio() {
         <p className="mt-1 max-w-3xl text-sm">Natural linen on Playground's portable human body, or one of ten people with captured movement and a speaking face. Choose who to be, dress them, then try the movement course.</p>
       </header>
       <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        {course ? <Suspense fallback={<p role="status">Opening the course…</p>}><MovementCourse look={dressed}/></Suspense> : <div className="h-[62dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#e9e2cf]" data-testid="avatar-stage">
+        {course ? <Suspense fallback={<p role="status">Opening the course…</p>}><MovementCourse look={dressed}/></Suspense> : <div ref={stage} className="h-[62dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#e9e2cf]" data-testid="avatar-stage">
           <Canvas camera={{position: [0, 1.5, 3.4], fov: 38}} shadows dpr={[1, 1.75]}>
             <hemisphereLight args={['#fff7e6', '#6b5a3c', 0.9]}/>
             <directionalLight position={[3, 5, 3]} intensity={1.6} castShadow/>

@@ -90,7 +90,12 @@
 :root .earth-sheet .tale-learned { display: flex; gap: 12px; align-items: flex-start; }
 :root .earth-sheet :is(.earth-skills li, .tale-deeds li, .tale-items li) { border: 1px solid rgba(236, 208, 143, .16); border-radius: 4px; background: rgba(8, 29, 27, .5); }
 :root .earth-sheet p { margin: 0 0 10px; }
-.nm-read .earth.earth-in > div { padding: 0; }
+/* Only the card scrolls. A page inside it that holds on to the wheel or the finger, with nothing of its own to scroll, stops the whole card. */
+:root .nm-read .earth.earth-in > div { padding: 0; overflow: visible; }
+:root .nm-read :is(.earth, .live, main, main *) { overscroll-behavior: auto; }
+/* The character to look at: across turns it, up and down moves the page; two fingers come closer. */
+.nm-read [data-testid=avatar-stage] { height: min(46vh, 340px); min-height: 0; }
+.nm-read [data-testid=avatar-stage] * { touch-action: pan-y !important; }
 :root .earth-sheet label:has(> [type=range]) { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 10px 0; }
 :root .earth-sheet label > [type=range] { grid-row: 2; grid-column: 1 / -1; width: 100%; }
 :root .earth-sheet .earth-missions summary { list-style: none; display: flex; justify-content: space-between; gap: 12px; }

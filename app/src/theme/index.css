@@ -167,6 +167,10 @@
   .arrival-line { bottom: calc(108px + env(safe-area-inset-bottom)); }
   :has(> body .nm-screen[data-part='circle']) .arrival-line { bottom: calc(50px + env(safe-area-inset-bottom)); }
   /* on the land it stands between the small map and the menu button */
+  /* In the menu it lay over the cards and "Try again" caught the finger that scrolls them: it stands above the person there, and
+     waits while a card fills the top of the screen (it is back under Character, Settings, at the start and on the land). */
+  :has(> body .nm-screen:is([data-part='character'], [data-part='settings'])) .arrival-line { inset: calc(10px + env(safe-area-inset-top)) 0 auto; }
+  :has(> body .nm-screen:is([data-part='map'], [data-part='journey'], [data-part='worlds'])) .arrival-line { visibility: hidden; }
   :has(> body .nm-screen[data-part='hud']):not([data-speaking]) .arrival-line { bottom: calc(18px + env(safe-area-inset-bottom)); }
   :has(> body .nm-screen[data-part='hud']):not([data-speaking]) .arrival-line p { max-width: 128px; padding: 6px 8px; font-size: 13px; }
 }
