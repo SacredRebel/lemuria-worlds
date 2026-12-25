@@ -2,6 +2,21 @@
 
 Read from the code at e9c9ee8 (22 Dec 2026). Speeds in metres a second, distances in metres. "Forward" says what W does.
 
+## Done on 24 December 2026
+
+Forward goes where the view looks and only the player turns the view, in every world. Measured in Edge (`npm run check:walk`, `check:stop`, `check:ride`):
+
+| Place | Walk / run | After letting go: walk / run | Camera |
+|---|---|---|---|
+| Living Earth | 4.4 / 7.4 | 0.24 / 0.37 m | as before; horse walk 1.6, trot 4.4, gallop 9.5 |
+| Courtyard | 2.2 / 4.6 | 0.05 / 0.3 m | 4.3 back |
+| Sanctuary village | 2.2 / 4.6 | 0.05 / 0.3 m | 4 back, your eyes, from above |
+| Seven Worlds | 2.2 / 4.6 | 0.04 / 0.25 m | 13.8 or 5.9 back, around the world |
+| Future Earth, alone | 2.2 / 4.6 | 0.05 / 0.26 m | 4.3 back |
+| Builder walk | 2.2 / 4.6 | 0.08 / 0.33 m | 5.5 back, or from above |
+
+Keys: W A S D or arrows, Shift runs, E uses, C changes the view, drag to look. A tap is one 1 m step. Online rooms keep their steps. What follows is how it was before, and the plan.
+
 ## Today
 
 | Place | Forward | Walk / normal / run | Jump | Camera: back, height, side, field of view | Touch | Gamepad | Use |

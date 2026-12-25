@@ -22,6 +22,23 @@ export type Locomotion = {position: Point; velocity: Point; gait: Gait};
 
 export const restingLocomotion = (position: Point): Locomotion => ({position, velocity: {x: 0, z: 0}, gait: 'idle'});
 
+/** The body as it is drawn: exactly where the player stands, plus a gap that closes when they were sent somewhere (a seat, a return). */
+export type VillageBody = {x: number; y: number; z: number; yaw: number; speed: number; gapX: number; gapZ: number};
+export const restingBody = (p: Point): VillageBody => ({x: p.x, y: 0, z: p.z, yaw: 0, speed: 0, gapX: 0, gapZ: 0});
+export function moveBody(b: VillageBody, to: Point) { b.gapX = b.x - to.x; b.gapZ = b.z - to.z; }
+export function carryBody(b: VillageBody, s: Locomotion, dt: number) {
+  const t = Math.min(Math.max(dt, 0), MAX_STEP), left = Math.exp(-9 * t), pace = Math.hypot(s.velocity.x, s.velocity.z);
+  b.gapX *= left; b.gapZ *= left;
+  const gap = Math.hypot(b.gapX, b.gapZ);
+  if (gap < 0.01) b.gapX = b.gapZ = 0;
+  b.x = s.position.x + b.gapX; b.z = s.position.z + b.gapZ;
+  b.speed = pace > 0.12 ? pace : gap > 0.035 ? Math.min(RUN_SPEED, gap * 9) : 0;
+  if (b.speed > 0) {
+    const turn = (pace > 0.12 ? Math.atan2(s.velocity.x, s.velocity.z) : Math.atan2(-b.gapX, -b.gapZ)) - b.yaw;
+    b.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-14 * t));
+  }
+}
+
 export function gaitFor(speed: number): Gait {
   if (speed < 0.15) return 'idle';
   return speed > (WALK_SPEED + RUN_SPEED) / 2 ? 'run' : 'walk';

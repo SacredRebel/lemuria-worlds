@@ -75,6 +75,12 @@ export function resolve(p:Point,solids:readonly Collider[]=solidColliders):Point
 }
 export type Motion={x:number;y:number;z:number;vx:number;vz:number;yaw:number;speed:number;path:Point[];stuck:number;/** Replaces the fixed solids, e.g. with people standing about. */solids?:readonly Collider[];/** A place of its own on flat ground: how far a body gets from one point towards another. */go?:Go;/** Where the camera looks, as a yaw. */view?:number};
 export type Go=(from:Point,to:Point)=>Point;
+/** A world's own step (which stays put when something is in the way) as a walk that slides along walls. */
+export const sliding=(step:(p:Point,x:number,z:number)=>Point):Go=>(from,to)=>{
+ const x=to.x-from.x,z=to.z-from.z,still=(q:Point)=>q.x===from.x&&q.z===from.z;
+ const both=step(from,x,z);if(!still(both))return both;
+ const side=step(from,x,0);return still(side)?step(from,0,z):side;
+};
 const reach=(m:Motion,from:Point,to:Point)=>m.go?m.go(from,to):resolve(to,m.solids);
 const ground=(m:Motion)=>m.go?0:groundHeight(m);
 export const restingMotion=(p:Point,go?:Go):Motion=>{const q=go?p:resolve(p);return {x:q.x,z:q.z,y:go?0:groundHeight(q),vx:0,vz:0,yaw:Math.PI,speed:0,path:[],stuck:0,...(go?{go}:{})}};
