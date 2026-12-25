@@ -17,14 +17,15 @@ function saveLearned(ids: string[]) {
 }
 
 export default function RegenerativeBridge() {
-  const [params, setParams] = useSearchParams();
-  const worldId = worldPaths.some((p) => p.worldId === params.get('world')) ? params.get('world')! : worldPaths[0].worldId;
+  // The address may name a world; the choice itself stays on this page. In the address it moved the game behind the menu.
+  const [params] = useSearchParams(), [chosen, setChosen] = useState(params.get('world'));
+  const worldId = worldPaths.some((p) => p.worldId === chosen) ? chosen! : worldPaths[0].worldId;
   const path = worldPaths.find((p) => p.worldId === worldId)!;
   const activity = activityFor(path)!;
   const [learned, setLearned] = useState<string[]>(readLearned);
   const [play, setPlay] = useState<PlayState>(startActivity);
   const [playing, setPlaying] = useState(false);
-  function choose(id: string) { setParams({world: id}); setPlay(startActivity()); setPlaying(false); }
+  function choose(id: string) { setChosen(id); setPlay(startActivity()); setPlaying(false); }
   function onPlay(s: PlayState) {
     setPlay(s);
     if (s.complete && !learned.includes(activity.id)) { const next = [...learned, activity.id]; setLearned(next); saveLearned(next); }

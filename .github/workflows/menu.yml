@@ -23,6 +23,7 @@ jobs:
           - {part: first look, size: all, script: first-look-check}
           - {part: cards, size: all, script: cards-check}
           - {part: views, size: all, script: views-check}
+          - {part: settings, size: all, script: settings-check}
           - {part: links, size: all, script: links-check}
           - {part: welcome, size: all, script: welcome-check}
           - {part: worlds-panels, size: all, script: worlds-check}

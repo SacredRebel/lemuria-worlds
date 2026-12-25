@@ -1347,11 +1347,14 @@ button.key {
 .list,
 .tale,
 .set,
-.goal,
 .card,
 .info,
 .soon {
   zoom: var(--tz, 1);
+}
+/* a land can ask for larger words on the screen while walking (--tl) */
+.goal {
+  zoom: calc(var(--tz, 1) * var(--tl, 1));
 }
 /* settings */
 .behind {
@@ -1728,6 +1731,9 @@ button.key {
     overflow-x: auto;
     margin-bottom: 10px;
     scrollbar-width: none;
+  }
+  .sub.on {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
   }
   .sub button {
     flex: none;

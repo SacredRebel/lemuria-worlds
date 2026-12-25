@@ -38,7 +38,7 @@ import Fade from './kit/Fade';
 
 /** Capsule: half height, radius and the float under it (ecctrl keeps the capsule hovering by a spring). */
 const CH=.5,CR=.3,FLOAT=.2,FEET=CH+CR+FLOAT;
-/** Mark's paces (movement.ts SPEED): jog by default, Z walks, Shift sprints, C crouches. */
+/** Mark's paces (movement.ts SPEED): jog by default, V walks, Shift sprints, Z crouches. */
 const PACE={crouch:1.6,walk:2.2,jog:4.4,sprint:7.4};
 /** The ground patch under the player: 96 m square, a sample every 2 m, moved in 16 m steps. */
 const PATCH=96,SAMPLE=2,STEP=16;

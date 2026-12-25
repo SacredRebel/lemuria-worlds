@@ -6,7 +6,7 @@ import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {Component,lazy,memo,Suspense,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {Vector3,type WebGLRenderer} from 'three';
-import {Link,useSearchParams} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {Redo2,Undo2,Hand,X} from 'lucide-react';
 import {useHigherSelf} from '../../avatar-pack/useHigherSelf';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
@@ -109,7 +109,7 @@ import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
 import {askInGame,hearKey,slideIn,useDesk,useWorldSide} from '../../game/new-menu/side';
-import {clearKeys,drawMini,earthSide} from './EarthSide';
+import {drawMini,earthSide} from './EarthSide';
 import './living-earth.css';
 
 const LIVE_ACT:Record<Report['gait'],Act>={idle:'idle',crouch:'crouch',walk:'walk',jog:'run',sprint:'run',jump:'air',fall:'air',slide:'walk'};
@@ -148,7 +148,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const [farmAct,setFarmAct]=useState<PlotAct|null>(null),[picks,setPicks]=useState<Record<PlotId,string>>({orchard:'olive',field:'fava',forest:'comfrey',herbs:'lavender',restore:'n-sage'});
  const suitOf=useMemo<Suit>(()=>{const site=farmSite(world,'restore'),known=new Map<string,number>();return(id,i)=>{const wild=cropOf(id).wild;if(!wild||!site)return 1;let v=known.get(id+i);if(v===undefined){const o=SPOTS.restore[i];known.set(id+i,v=.4+.6*Math.min(1,suits(wild,siteOf(ground,channels,site.x+o.x,site.z+o.z))*1.6))}return v}},[world,ground,channels]),suitNow=useRef(suitOf);suitNow.current=suitOf;
  const plot=livePlot??earth.plot,bedsShown=liveBeds??shared;
- const comfort=earth.comfort,reduced=comfort.reduced||media('(prefers-reduced-motion: reduce)'),desk=useDesk(),keys=useMemo(()=>clearKeys(keysFrom(earth.keys)),[earth.keys]);
+ const comfort=earth.comfort,reduced=comfort.reduced||media('(prefers-reduced-motion: reduce)'),desk=useDesk(),keys=useMemo(()=>keysFrom(earth.keys),[earth.keys]);
  // Low / High (saved as 'light' / 'rich'). Automatic is Low on phones, small or four-core machines and PCs without a graphics card,
  // and wherever High turns out too slow; a choice made by hand is always kept.
  const[tooSlow,setTooSlow]=useState(false),q=comfort.detail==='auto'?tooSlow?'low':autoQuality():comfort.detail==='light'?'low':'high',filmed=filmingAllowed(window.location);
@@ -286,7 +286,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   save();
  },[change,did,enterTide,keys,learn,live,liveWorld,newDay,picks,save,say,seed,setPlot,touch]);
 
- const goView=useCallback((v:View)=>{setView(v);if(v==='third'||v==='first'||v==='cinematic')change(e=>({...e,view:v}));say(VIEW_NAMES[v]+(v==='flyover'?'. Press Change view to land.':v==='free'?'. Move to fly the camera; Change view to finish.':''))},[change,say]);
+ const goView=useCallback((v:View)=>{setView(v);if(v!=='flyover'&&v!=='free')change(e=>({...e,view:v}));if(!desk?.menu.current?.open)say(VIEW_NAMES[v]+(v==='flyover'?'. Choose another View to land.':v==='free'?'. Move to fly the camera; choose another View to come down.':''))},[change,desk,say]);
  const note=useCallback(()=>{const r=latest.current,b=sim.current.walker.body,g=ground.slope(b.x,b.z),steep=Math.hypot(g.x,g.z),found=sim.current.walker.inside?[]:noteTopics(steep,channels.near(b.x,b.z));
   const line='Slope about '+degrees(steep)+'°'+(found.includes('channel')?', beside a drainage line':'')+(found.includes('gentle')?', gentle ground':found.includes('steep')?', steep ground':'');
   if(sim.current.walker.inside){say('Field notes are for outdoors.');return}
@@ -311,7 +311,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  // ---- Keyboard ----
  const keysNow=useRef(keys);keysNow.current=keys;
  useWorldInput(()=>{sim.current.held.clear();sim.current.stick={x:0,z:0}},()=>true);
- useEffect(()=>{if(resting)return;
+ useEffect(()=>{if(resting)return;let duck=0,slow=0;
   const s=sim.current,busy=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,select,textarea,[contenteditable]'));
   const down=(e:KeyboardEvent)=>{
    if(e.key==='Escape'&&document.querySelector('.earth-shade .earth-sheet')){e.preventDefault();setSheet(null);return}
@@ -319,10 +319,11 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    if(dialogs().some(d=>!d.classList.contains('earth-sheet')&&!d.closest('.earth-vr')))return;
    if(document.querySelector('.earth-shade .earth-sheet'))return;
    if((e.code==='Space')&&e.target instanceof HTMLElement&&e.target.closest('button,a'))return;
-   e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)act(a)}else if(!HELD.includes(a))act(a);setTouch(false)};
+   e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)act(a)}else if(!HELD.includes(a))act(a);if(a==='crouch')duck=s.crouch?e.timeStamp:0;slow=a==='walk'?e.timeStamp:0;/* when the key moved, not when a busy device got round to it */setTouch(false)};
   // Escape frees the mouse and closes sheets; while playing it never leaves the game. The bar's own keys do that.
   const stay=(e:KeyboardEvent)=>{if(e.key==='Escape'&&playing&&!dialogs().length)e.preventDefault()};window.addEventListener('keydown',stay,true);
-  const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(a)s.held.delete(a)},clear=()=>{s.held.clear();s.stick={x:0,z:0}},typing=(e:Event)=>{if(busy(e.target))clear()};
+  // Crouch: a tap stays down until the next one, a held key only while it is held. V changed the view until 25 December 2026: a short tap of it still does.
+  const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(!a)return;s.held.delete(a);const now=e.timeStamp;if(a==='crouch'){if(duck&&now-duck>350&&s.crouch)act(a);duck=0}if(a==='walk'){if(e.code==='KeyV'&&slow&&now-slow<250&&!s.held.size)act('view');slow=0}},clear=()=>{s.held.clear();s.stick={x:0,z:0}},typing=(e:Event)=>{if(busy(e.target))clear()};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);window.addEventListener('focusin',typing);return()=>{window.removeEventListener('focusin',typing);window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
  },[act,playing,resting]);
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
@@ -367,6 +368,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  // ?place=<building id> arrives in front of that building. Only ids in the land file count; anything else is ignored.
  const [asked]=useSearchParams(),linked=useMemo(()=>world.buildings.find(b=>b.id===asked.get('place'))??null,[asked,world]);
  const visit=()=>{if(linked){const at=toWorld({x:0,z:linked.d/2+9},linked);travel(at.x,at.z,linked.name,linked);setView('third')}else if(asked.get('place')==='village')travel(14,-21,'Lemuria Village',{x:0,z:0})};// the village stop, as on the map
+ // A place asked for while the player is already here (Places, On the land): the address alone moved nobody.
+ const spot=useLocation(),came=useRef(spot.key);useEffect(()=>{if(came.current===spot.key)return;came.current=spot.key;if(playing&&asked.get('place'))visit()},[spot.key]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each address
  const begin=(fresh:boolean)=>{
   if(fresh){stood.current=null;latest.current=addMarks({...freshEarth(),comfort,keys:earth.keys},onAccount?marksOf(latest.current):{});setPast(pastNow.current=noPast());setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
   try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});visit();if(!latest.current.tale.intro&&latest.current.tale.follow!=='genesis'&&!live?.arrival)taleNow.current.open({kind:'intro'});
@@ -620,7 +623,7 @@ function Settings({scope,signedIn,earth,change,view,setView,lock,load,say}:{scop
   <label>Look speed <input type="range" style={fill(c.sensitivity,.3,2.5)} min={.3} max={2.5} step={.1} value={c.sensitivity} onChange={e=>set({sensitivity:Number(e.target.value)})}/></label>
   <label>Sound <input type="range" style={fill(c.volume,0,1)} min={0} max={1} step={.05} value={c.volume} onChange={e=>set({volume:Number(e.target.value)})}/> <small>{c.volume?Math.round(c.volume*100)+"%":"off"}</small></label>
   <label>Detail <select value={c.detail} onChange={e=>set({detail:e.target.value as Comfort['detail']})}><option value="auto">Automatic</option><option value="ultra">Ultra (needs a strong graphics card)</option><option value="rich">High</option><option value="light">Low</option></select></label>
-  {check('invert','Invert up and down')}{check('indoorFirst','First person indoors')}{check('hold','Hold to sprint (off: press once)')}{check('reduced','Reduce motion')}{check('largeText','Larger text')}{check('contrast','Stronger contrast')}
+  {check('invert','Invert up and down')}{check('indoorFirst','Your eyes indoors')}{check('hold','Hold to run (off: press once)')}{check('reduced','Reduce motion')}{check('largeText','Larger text')}{check('contrast','Stronger contrast')}
   <h3>Keys</h3><p className="earth-dim">Arrow keys always move. Choose a key to change it; two actions swap if they clash.</p><ul className="earth-list">{ACTIONS.map(a=><li key={a.id}><span>{a.label}</span><button type="button" aria-label={'Change key for '+a.label} onClick={()=>setWait(a.id)}>{wait===a.id?'Press a key…':keyName(keys[a.id])}</button></li>)}</ul><p role="status">{msg}</p><button type="button" onClick={()=>change(e=>({...e,keys:{}}))}>Restore keys</button>
   <h3>Gamepad</h3><ul>{PAD_HELP.map(([a,b])=><li key={a}>{a}: {b}</li>)}</ul>
   <h3>Your save</h3><p className="earth-dim">Kept on this device, separately for each account. A backup file lets you keep or move it.</p><div className="earth-row"><button type="button" onClick={()=>void exportEarth(earth).then(t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='living-earth-backup.json';a.click();window.setTimeout(()=>URL.revokeObjectURL(a.href),4000)}).catch(()=>setMsg('This browser could not make a backup.'))}>Download backup</button>

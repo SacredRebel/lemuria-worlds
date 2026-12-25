@@ -94,8 +94,8 @@
 :root .nm-read .earth.earth-in > div { padding: 0; overflow: visible; }
 :root .nm-read :is(.earth, .live, main, main *) { overscroll-behavior: auto; }
 /* The character to look at: across turns it, up and down moves the page; two fingers come closer. */
-.nm-read [data-testid=avatar-stage] { height: min(46vh, 340px); min-height: 0; }
-.nm-read [data-testid=avatar-stage] * { touch-action: pan-y !important; }
+.nm-read [data-testid=avatar-stage], .nm-read [data-testid=library-view] { height: min(46vh, 340px); min-height: 0; }
+.nm-read :is([data-testid=avatar-stage], [data-testid=library-view]) * { touch-action: pan-y !important; }
 :root .earth-sheet label:has(> [type=range]) { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 10px 0; }
 :root .earth-sheet label > [type=range] { grid-row: 2; grid-column: 1 / -1; width: 100%; }
 :root .earth-sheet .earth-missions summary { list-style: none; display: flex; justify-content: space-between; gap: 12px; }
@@ -122,6 +122,25 @@
   :root .nm-world .earth-shade .earth-sheet { width: 100%; max-height: 72vh; border-width: 1px 0 0; }
 }
 
+/* The film panel: the menu's panel, buttons and sliders. */
+:root .earth .earth-cinema:not([data-tucked]) { border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: rgba(7, 27, 25, .94); color: #f8f2e2; font-size: 15px; }
+:root .earth .earth-cinema h2 { font: 600 20px/1.2 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: #ecd08f; }
+:root .earth .earth-cinema :is(button, .earth-file) { min-height: 44px; border: 1px solid rgba(236, 208, 143, .34); border-radius: 3px; background: rgba(8, 29, 27, .6); color: #f8f2e2; }
+:root .earth .earth-cinema button:disabled { opacity: 1; border-style: dashed; color: #9fb0a5; }
+:root .earth .earth-cinema :is(.earth-cinema-key, .earth-main):not(:disabled) { border-color: #ecd08f; background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; font-weight: 700; }
+:root .earth .earth-cinema input[type=number] { min-height: 44px; border: 1px solid rgba(236, 208, 143, .34); border-radius: 3px; background: rgba(8, 29, 27, .6); color: #f8f2e2; }
+:root .earth .earth-cinema input[type=range] { appearance: none; -webkit-appearance: none; height: 44px; background: linear-gradient(90deg, #ecd08f var(--v, 0%), rgba(248, 242, 226, .28) 0) center/100% 3px no-repeat; }
+:root .earth .earth-cinema input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; background: #ecd08f; border: 3px solid #0a2522; outline: 1px solid #ecd08f; transform: rotate(45deg); }
+:root .earth .earth-cinema input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #0a2522; border-radius: 0; outline: 1px solid #ecd08f; background: #ecd08f; transform: rotate(45deg); }
+/* The older pages inside a card: one frame, square corners, and as many columns as the card has room for. */
+:root .nm-read :is(.lemuria-portal-hero, fieldset, [class*='rounded-2xl'], [class*='rounded-xl'], [class*='rounded-lg']) { border-radius: 4px; }
+:root .nm-read .lemuria-portal-hero { padding: 0 0 14px; border: 0; border-bottom: 1px solid rgba(236, 208, 143, .34); background: none; box-shadow: none; }
+:root .nm-read .lemuria-portal-hero a { border-radius: 3px; }
+:root .nm-read fieldset { border-color: rgba(236, 208, 143, .34); background: rgba(8, 29, 27, .5); }
+:root .nm-read .grid:is([class*='sm:grid-cols'], [class*='md:grid-cols'], [class*='lg:grid-cols']) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+/* On a house's card. */
+.nm-read .place-facts [data-testid=library-view] { height: 200px; border-radius: 4px; margin-bottom: 10px; }
+
 /* ---- the courtyard and the Seven Worlds ---- */
 :root .immersive-world .world-hud-movement { left: 14px; right: auto; width: auto; bottom: 246px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 :root .immersive-world .world-hud-movement button { border: 1px solid rgba(236, 208, 143, .4); border-radius: 0; background: rgba(9, 34, 30, .72); }
@@ -141,8 +160,9 @@
 /* ---- a building or a space one walks through: it fills the screen, the page around it steps back ---- */
 .whole-view { position: fixed; inset: 0; z-index: 1; background: #10211e; }
 .nm-page:has(.whole-view) { overflow: hidden; }
-:root .whole-view [aria-label='Walk'] { left: 14px; right: auto; bottom: 24px; }
-:root .whole-view [aria-label='Walk'] button { border-radius: 0; border: 1px solid rgba(236, 208, 143, .4); background: rgba(9, 34, 30, .72); }
+/* A page of cards ends above the Menu button, so the button never lies on a card. */
+:root .nm-page:not(:has(.whole-view, .whole-screen, .gallery-world, canvas)) { border-bottom: 84px solid #0b2a25; padding-bottom: 24px; }
+:root .whole-view [aria-label='Walk'] { left: 24px; bottom: 34px; }
 
 /* ---- pages with their own long list: the same letters, lines and corners as the menu ---- */
 .nm-page { background: radial-gradient(120% 80% at 70% 0, #12403a, #0b2a25 60%); color: #f1e9d5; font-size: 15px; }

@@ -5,7 +5,7 @@ import type {House,Inside} from './world-walk';
 
 export const VIEWS=['third','far','first','drone','cinematic','flyover','free'] as const;
 export type View=typeof VIEWS[number];
-export const VIEW_NAMES:Record<View,string>={third:'Over the shoulder',far:'Third person, far',first:'First person',drone:'Drone overview',cinematic:'Cinematic walk',flyover:'Flyover',free:'Photo camera'};
+export const VIEW_NAMES:Record<View,string>={third:'Behind',far:'Further back',first:'Your eyes',drone:'From above',cinematic:'Cinematic walk',flyover:'Flyover',free:'Free fly'};
 /** The camera button steps through the four walking views; cinematic, flyover and photo camera are chosen from the menu. */
 export const nextView=(v:View):View=>v==='third'?'far':v==='far'?'first':v==='first'?'drone':'third';
 export type V3={x:number;y:number;z:number};

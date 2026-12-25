@@ -45,7 +45,7 @@ class Player{
   try{for(;;){if(await this.card())await up();const s=await this.st(),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps)))return s;if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
    const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want));if(Math.abs(off)>.08){if(Math.abs(off)>.6||d<4)await up();await this.face(x,z)}
    if(d<best-.3){best=d;since=Date.now()}else if(Date.now()-since>3500){await up();const k=side++%2?'KeyA':'KeyD';await p.keyboard.down(k);await p.keyboard.down('KeyW');await p.waitForTimeout(700+300*side);await p.keyboard.up('KeyW');await p.keyboard.up(k);best=1e9;since=Date.now();continue}
-   if(d<2.4){await up();await p.keyboard.down('KeyZ');await p.keyboard.down('KeyW');await p.waitForTimeout(Math.max(120,Math.min(500,d*260)));await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(90)}
+   if(d<2.4){await up();await p.keyboard.down('KeyV');await p.keyboard.down('KeyW');await p.waitForTimeout(Math.max(120,Math.min(500,d*260)));await p.keyboard.up('KeyW');await p.keyboard.up('KeyV');await p.waitForTimeout(90)}
    else{if(!down){await p.keyboard.down('KeyW');down=true}if(d>16&&!run){await p.keyboard.down('ShiftLeft');run=true}else if(d<9&&run){await p.keyboard.up('ShiftLeft');run=false}await p.waitForTimeout(100)}}}
   finally{await up()}
  }

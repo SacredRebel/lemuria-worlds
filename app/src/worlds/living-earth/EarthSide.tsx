@@ -5,8 +5,8 @@ import type {ReactNode} from 'react';
 import {doneRows,foundRows,missionRows,peopleRows,storyRows} from '../../game/new-menu/base-rows';
 import type {Act,Option,Row,Side} from '../../game/new-menu/side';
 import type {Target} from './interact';
-import {ACTIONS,keyName,type Action,type Keys} from './input';
-import type {Comfort,Earth} from './save';
+import {ACTIONS,allowedKey,keyName,rebind,type Action,type Keys} from './input';
+import {freshComfort,type Comfort,type Earth} from './save';
 import type {KitMove} from '../../avatar-pack/motion-kit';
 import {DESTINATIONS,person} from './tale/places';
 import type {TaleGame} from './tale/useTale';
@@ -24,7 +24,7 @@ export type EarthParts={
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void,line?:string):Option=>({type:'pick',icon,name,line,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
 
 export function earthSide(p:EarthParts):Side{
- const {comfort,tale,earth,travel,sheets}=p,set=(c:Partial<Comfort>)=>p.change(e=>({...e,comfort:{...e.comfort,...c}})),back=<T extends unknown[]>(f:(...a:T)=>void)=>(...a:T)=>{f(...a);p.hud()};
+ const {comfort,tale,earth,travel,sheets}=p,set=(c:Partial<Comfort>)=>p.change(e=>({...e,comfort:{...e.comfort,...c}})),std=freshComfort(),back=<T extends unknown[]>(f:(...a:T)=>void)=>(...a:T)=>{f(...a);p.hud()};
  const line=(id:string)=>{const d=DESTINATIONS.find(q=>q.line===id);if(d)back(travel)(d.at.x,d.at.z,d.name,d.to)};
  const meet=(id:Parameters<typeof person>[0])=>{const q=person(id);back(travel)(q.at.x+2.2,q.at.z+2.2,q.name,q.at)};
  const row=(id:string,icon:string,name:string,line:string,slot:ReactNode,more?:Partial<Row>):Row=>({id,icon,name,line,slot,...more});
@@ -33,7 +33,7 @@ export function earthSide(p:EarthParts):Side{
   hud:()=>{if(!p.playing)return{};const heading=((-p.yaw*180/Math.PI)%360+360)%360,to=p.goal?bearing(p.at,p.goal):null,t=p.target;let act:Act|null=null;
    if(p.view==='flyover')act={icon:'foot',name:'Land and walk',run:()=>p.goView('third')};else if(t&&p.view!=='cinematic'&&!(t.kind==='tide'&&p.tide))act={icon:ACT_ICON[t.kind]??'wave',name:t.label+(t.detail?' · '+t.detail:''),run:p.use};
    return{goal:p.arriving?{icon:'journey',name:p.arriving}:p.lead,heading,marks:to===null?[]:[{icon:p.lead?.icon??'journey',at:to,goal:true}],act,
-    extra:[...(p.view==='free'?[{icon:'picture',name:'Save picture',run:p.shoot},{live:true,name:'Free fly. Change the view to come down.'}]:[]),...(p.view==='cinematic'?[{icon:'foot',name:'End the film walk',run:()=>p.goView('third')}]:[])]}},
+    extra:[...(p.view==='free'?[{icon:'picture',name:'Save picture',run:p.shoot},{live:true,name:'Free fly. Choose another View to come down.'}]:[]),...(p.view==='cinematic'?[{icon:'foot',name:'End the film walk',run:()=>p.goView('third')}]:[])]}},
   views:VIEW.map(([,icon,name])=>({icon,name})),view:()=>VIEW.findIndex(v=>v[0]===p.view),setView:i=>p.goView(VIEW[i][0]),ownCamera:()=>p.view==='flyover'||p.view==='cinematic',
   pad:{jump:'A',use:'X',camera:'Y',sprint:'RT'},
   moves:[{id:'wave',icon:'wave',name:'Wave'},{id:'sit',icon:'sit',name:'Sit down'},{id:'dance',icon:'dance',name:'Sway'},{id:'dance2',icon:'dance',name:'Groove'},{id:'dance3',icon:'dance',name:'Playful'},{id:'dance4',icon:'dance',name:'Bold'},{id:'talk',icon:'talk',name:'Talk'},{id:'nod',icon:'talk',name:'Nod'},{id:'laugh',icon:'talk',name:'Laugh'},{id:'shrug',icon:'wave',name:'Shrug'},{id:'clap',icon:'wave',name:'Clap'},{id:'cheer',icon:'wave',name:'Cheer'}],
@@ -52,12 +52,13 @@ export function earthSide(p:EarthParts):Side{
    'settings/account':[row('save','lock','Your Living Earth save','Backup, checkpoints, every key',sheets.settings,{group:'Living Earth'}),{id:'over',icon:'leaf',name:'Start over',line:'A new game in Living Earth',group:'Living Earth',text:'Your garden, your sanctuary and unfinished steps begin again. You are asked once more before anything goes.',acts:[{icon:'leaf',name:'Start over',run:p.over}]}],
   }},
   get options():Side['options']{return{
-   'settings/graphics':{hint:'Automatic lowers the picture when this device falls behind.',rows:[{type:'pick',icon:'gem',name:'Quality',value:comfort.detail,options:[{id:'auto',name:'Automatic'},{id:'light',name:'Low'},{id:'rich',name:'High'},{id:'ultra',name:'Ultra'}],set:((v:Comfort['detail'])=>set({detail:v})) as never}]},
-   'settings/camera':{rows:[{type:'pick',icon:'eye',name:'View',value:p.view,options:VIEW.map(([id,,name])=>({id,name})),set:((v:View)=>p.goView(v)) as never},{type:'range',icon:'journey',name:'Look speed',value:Math.round((comfort.sensitivity-.3)/2.2*100),set:((v:number)=>set({sensitivity:Math.round((.3+v/100*2.2)*10)/10})) as never},onOff('line','Reverse up and down',comfort.invert,invert=>set({invert})),onOff('home','Your eyes indoors',comfort.indoorFirst,indoorFirst=>set({indoorFirst}))],reset:()=>set({sensitivity:1,invert:false})},
-   'settings/controls':{hint:'These keys belong to Living Earth. You change them under Account, Your Living Earth save.',rows:[...ACTIONS.filter(a=>!['journal','map','pack','guide','view'].includes(a.id)).map(a=>({type:'text' as const,icon:'keys',name:a.label,value:keyName(p.keys[a.id])})),onOff('wing','Hold to run',comfort.hold,hold=>set({hold}))]},
-   'settings/sound':{rows:[{type:'range',icon:'sound',name:'Everything',value:Math.round(comfort.volume*100),set:((v:number)=>set({volume:v/100})) as never}]},
-   'settings/comfort':{rows:[onOff('spark','Tips from your Higher Self',comfort.guide,guide=>set({guide})),onOff('sit','Calm camera',comfort.reduced,reduced=>set({reduced})),onOff('text','Larger words on the land',comfort.largeText,largeText=>set({largeText})),{type:'do',icon:'eye',name:'Virtual reality',line:'This land in a headset. Not yet tried on a real one',value:'Open',run:p.openVr}]},
+   'settings/graphics':{hint:'Automatic lowers the picture when this device falls behind.',rows:[{type:'pick',icon:'gem',name:'Quality',value:comfort.detail,options:[{id:'auto',name:'Automatic'},{id:'light',name:'Low'},{id:'rich',name:'High'},{id:'ultra',name:'Ultra'}],set:((v:Comfort['detail'])=>set({detail:v})) as never}],reset:()=>set({detail:std.detail})},
+   'settings/camera':{rows:[{type:'pick',icon:'eye',name:'View',value:p.view,options:VIEW.map(([id,,name])=>({id,name})),set:((v:View)=>p.goView(v)) as never},{type:'range',icon:'journey',name:'Look speed',value:Math.round((comfort.sensitivity-.3)/2.2*100),set:((v:number)=>set({sensitivity:Math.round((.3+v/100*2.2)*10)/10})) as never},onOff('line','Reverse up and down',comfort.invert,invert=>set({invert})),onOff('home','Your eyes indoors',comfort.indoorFirst,indoorFirst=>set({indoorFirst}))],reset:()=>{set({sensitivity:std.sensitivity,invert:std.invert,indoorFirst:std.indoorFirst});p.goView('third')}},
+   'settings/controls':{hint:'These keys belong to Living Earth. Choose one, then press the new key. C, R and Tab stay with the menu.',rows:[...ACTIONS.filter(a=>!['journal','map','pack','guide','view'].includes(a.id)).map(a=>({type:'key' as const,id:a.id,icon:'keys',name:a.label,value:keyName(p.keys[a.id])})),onOff('wing','Hold to run',comfort.hold,hold=>set({hold}))],reset:()=>p.change(e=>({...e,keys:{},comfort:{...e.comfort,hold:std.hold}}))},
+   'settings/sound':{rows:[{type:'range',icon:'sound',name:'Everything',value:Math.round(comfort.volume*100),set:((v:number)=>set({volume:v/100})) as never}],reset:()=>set({volume:std.volume})},
+   'settings/comfort':{rows:[onOff('spark','Tips from your Higher Self',comfort.guide,guide=>set({guide})),onOff('sit','Calm camera',comfort.reduced,reduced=>set({reduced}),'The view in this land glides and sways less'),onOff('text','Larger words on the land',comfort.largeText,largeText=>set({largeText}),'Signs, names and your task while you walk'),{type:'do',icon:'eye',name:'Virtual reality',line:'This land in a headset. Not yet tried on a real one',value:'Open',run:p.openVr}],reset:()=>set({guide:std.guide,reduced:std.reduced,largeText:std.largeText})},
   }},
+  setKey:(id,code)=>{if(!allowedKey(code))return false;const n=rebind(p.keys,id as Action,code);if(!n)return false;p.change(e=>({...e,keys:n}));return true},largeWords:comfort.largeText,rimRuns:true,
   escape:p.close,
  };
 }
@@ -71,6 +72,3 @@ export function drawMini(c:HTMLCanvasElement,ground:{height:(x:number,z:number)=
  if(goal){let [a,d]=P(goal.x,goal.z);const k=Math.hypot(a-c.width/2,d-c.height/2),R=c.width/2-14;if(k>R){a=c.width/2+(a-c.width/2)/k*R;d=c.height/2+(d-c.height/2)/k*R}x.fillStyle='#ffd34a';x.beginPath();x.arc(a,d,7,0,7);x.fill()}
  x.save();x.translate(c.width/2,c.height/2);x.rotate(-yaw);x.fillStyle='#fff';x.strokeStyle='rgba(6,24,22,.8)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,-13);x.lineTo(9,10);x.lineTo(0,5);x.lineTo(-9,10);x.closePath();x.stroke();x.fill();x.restore();
 }
-/** The menu keeps C for the camera, R for the rest and Tab for itself in every world: an action that sat there moves to a free key. */
-const KEPT=['KeyC','KeyR','Tab'],FREE=['KeyX','KeyG','KeyU','KeyO','KeyL'];
-export function clearKeys(k:Keys):Keys{const out={...k},used=new Set(Object.values(k));for(const a of Object.keys(out) as Action[])if(KEPT.includes(out[a])){const n=FREE.find(c=>!used.has(c));if(n){used.add(n);out[a]=n}}return out}

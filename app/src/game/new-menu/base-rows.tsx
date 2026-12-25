@@ -1,7 +1,8 @@
 // Everything the menu shows that does not belong to one world: the collection of buildings, the story and the practice as
 // the device keeps them, the people, learning, building and the account. Each page of the old dashboard is one row here,
 // with its own content unchanged (dashboard/pages.tsx and the lazily opened pages). Nothing is invented or estimated.
-import {lazy,useMemo,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useMemo,useState,type ReactNode} from 'react';
+import {REGISTER} from '../../worlds/library/library';
 import {useIdentity} from '../../plugs/identity';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {useChosenCharacter,cardForMap,noteBody} from '../../avatar-pack/chosen-character';
@@ -22,8 +23,9 @@ import {KINDS,Massing,STANDING,type PlaceItem} from '../dashboard/PlacesPanel';
 import {AccountLinks,PlaygroundLink} from '../../plugs/playground-links';
 import {playgroundHome} from '../../plugs/missions';
 import type {Row,Spot,Wheel} from './side';
+import type {Shelf} from '../../worlds/library/Library.tsx';
 
-const CommunityPage=lazy(()=>import('../../pages/CommunityPage')),ActivityStudio=lazy(()=>import('../ActivityStudio')),RegenerativeBridge=lazy(()=>import('../RegenerativeBridge')),AvatarStudio=lazy(()=>import('../../avatar-pack/AvatarStudio')),Journal=lazy(()=>import('../dashboard/Journal')),AccountPage=lazy(()=>import('../../pages/SignIn').then(m=>({default:m.AccountPage})));
+const Library=lazy(()=>import('../../worlds/library/Library.tsx')),Turntable=lazy(()=>import('../../worlds/library/Library.tsx').then(m=>({default:m.Turntable}))),CommunityPage=lazy(()=>import('../../pages/CommunityPage')),ActivityStudio=lazy(()=>import('../ActivityStudio')),RegenerativeBridge=lazy(()=>import('../RegenerativeBridge')),AvatarStudio=lazy(()=>import('../../avatar-pack/AvatarStudio')),Journal=lazy(()=>import('../dashboard/Journal')),AccountPage=lazy(()=>import('../../pages/SignIn').then(m=>({default:m.AccountPage})));
 export const PIC='/menu/';
 export const NOTE_ICON:Record<Tone,string>={soil:'leaf',table:'fire',hand:'wave',water:'water',breath:'line',mind:'book',shelter:'home'};
 const BODY={aarav:'aarav',ananya:'ananya',feminine:'lemurian-linen-feminine',masculine:'lemurian-linen-masculine'} as const;
@@ -74,15 +76,22 @@ export function missionRows(progress:Parameters<typeof missionDone>[0],followed:
   ...MISSIONS.map(m=>{const done=missionDone(progress,m),n=m.steps.filter(s=>stepDone(progress,m,s)).length;return{id:m.id,icon:done?'check':m===now?'foot':'leaf',name:m.title,line:done?'Done':n+' of '+m.steps.length+' steps',group:CHAPTERS[m.chapter].title,text:m.why,tale:{steps:m.steps.map(s=>({name:s.text,done:stepDone(progress,m,s)})),learn:done?m.learned:undefined,hint:'Practice in Living Earth. It gives no verified XP.',medal:{icon:'leaf',of:m.steps.length,got:n}},acts:done?[]:[{icon:'foot',gold:true,name:'Practise it',run:play}]}})];
 }
 const LESSON_LIST=(t:Tale)=><ul className="plain">{LESSONS.map(l=><li key={l.id} data-done={t.lessons.includes(l.id)||undefined}>{l.title}{t.lessons.includes(l.id)?' · done':''}</li>)}</ul>;
-export function learnRows(t:Tale):Row[]{return[{id:'lessons',icon:'book',name:'Lessons of the land',line:t.lessons.length+' of '+LESSONS.length+' done',text:'Short lessons that the neighbours give you in Living Earth, each at its own place.',slot:LESSON_LIST(t)},{id:'activities',icon:'gem',name:'Games to learn with',line:'The Regeneration Game Studio',slot:<ActivityStudio/>},{id:'academy',icon:'study',name:'Academy',line:'Courses and practice',slot:pageOf('academy')},{id:'regenerate',icon:'leaf',name:'Regenerate',line:'From practice to real places',slot:<RegenerativeBridge/>}]}
+export function learnRows(t:Tale):Row[]{return[{id:'lessons',icon:'book',name:'Lessons of the land',line:t.lessons.length+' of '+LESSONS.length+' done',text:'Short lessons that the neighbours give you in Living Earth, each at its own place.',slot:LESSON_LIST(t)},{id:'activities',icon:'gem',name:'Games to learn with',line:'Short games about the land',slot:<ActivityStudio/>},{id:'academy',icon:'study',name:'Academy',line:'Courses and practice',slot:pageOf('academy')},{id:'regenerate',icon:'leaf',name:'Regenerate',line:'From practice to real places',slot:<RegenerativeBridge/>}]}
 export const togetherRows=():Row[]=>[{id:'community',icon:'people',name:'The Lemuria community',line:'Membership and events',group:'Community',slot:<CommunityPage/>},{id:'members',icon:'character',name:'Members',line:'Who belongs to Lemuria',group:'Community',slot:pageOf('members')},{id:'communities',icon:'worlds',name:'Other communities',line:'And your messages',group:'Community',slot:pageOf('communities')}];
-export const studyRows=(open:(path:string)=>void):Row[]=>[{id:'about',icon:'map',name:'About Lemuria Worlds',slot:pageOf('about')},{id:'land',icon:'hill',name:'The land and its phases',line:'A proposal, not acquired',slot:pageOf('land'),acts:[{icon:'home',name:'Phases and buildings',run:()=>open('/worlds/black-mountain')}]},{id:'library',icon:'book',name:'Every model and its source',line:'The full register',text:'Each building with its model, its author and its licence, and the communities this land would belong to.',acts:[{icon:'book',gold:true,name:'Open the register',run:()=>open('/worlds/library?view=register')},{icon:'people',name:'The communities',run:()=>open('/worlds/library?view=network')}]}];
+export const studyRows=(open:(path:string)=>void,shelf:Shelf,put:(s:Shelf)=>void):Row[]=>[{id:'about',icon:'map',name:'About Lemuria Worlds',slot:pageOf('about')},{id:'land',icon:'hill',name:'The land and its phases',line:'A proposal, not acquired',slot:pageOf('land'),acts:[{icon:'home',name:'Phases and buildings',run:()=>open('/worlds/black-mountain')}]},{id:'library',icon:'book',name:'Every model and its source',line:'The full register',slot:<><p className="small">Each building with its model, its author and its licence, and the communities this land would belong to.</p><Library shelf={shelf} put={put}/></>,acts:[{icon:'book',gold:true,name:'Open the register',run:()=>put({view:'register'})},{icon:'people',name:'The communities',run:()=>put({view:'network'})}]}];
 
+/** The house itself, as the library shows it; its drawn size stands until the model is here, and where there is none.
+ *  It waits a moment first, so going down the list does not load every house on the way. */
+function HouseView({item}:{item:PlaceItem}){
+ const m=REGISTER.models.find(q=>q.id===item.id),[at,setAt]=useState('');
+ useEffect(()=>{const t=window.setTimeout(()=>setAt(item.id),500);return()=>window.clearTimeout(t)},[item.id]);
+ return m&&at===item.id?<Suspense fallback={<Massing item={item}/>}><Turntable m={m} quiet waiting={<Massing item={item}/>}/></Suspense>:<Massing item={item}/>;
+}
 const KIND_ICON:Record<string,string>={residences:'home',estates:'home',village:'home',resort:'water',sacred:'sacred',masterworks:'gem',drawn:'line'};
-export function placeRow(i:PlaceItem,open:(path:string)=>void):Row{const kind=KINDS.find(k=>k.id===i.kind)!,round=(n:number)=>Math.round(n*10)/10;
+export function placeRow(i:PlaceItem,open:(path:string)=>void,travel:(path:string)=>void,source:(id:string)=>void):Row{const kind=KINDS.find(k=>k.id===i.kind)!,round=(n:number)=>Math.round(n*10)/10;
  return{id:i.id,icon:KIND_ICON[i.kind]??'home',name:i.name,line:kind.label,text:i.line,nums:[...(i.size.length>=2?[[round(i.size[0])+' × '+round(i.size[1])+' m','footprint'] as [string,string]]:[]),[String(i.levels),i.levels===1?'level':'levels'],...(i.rooms.length?[[String(i.rooms.length),i.rooms.length===1?'room':'rooms'] as [string,string]]:[])],
-  slot:<div className="place-facts"><Massing item={i}/>{i.rooms.length>0&&<p><b>Rooms</b> {i.rooms.join(', ')}</p>}{i.materials.length>0&&<p><b>Materials</b> {i.materials.join(', ')}</p>}<p className="small">{STANDING}</p></div>,
-  acts:[{icon:'worlds',gold:true,name:'Go inside',run:()=>open(i.walk)},...(i.land?[{icon:'map',name:'On the land',run:()=>open(i.land!)}]:[]),{icon:'book',name:'Model and source',run:()=>open('/worlds/library?building='+encodeURIComponent(i.id))}],main:{name:'Go inside',run:()=>open(i.walk)}};
+  slot:<div className="place-facts"><HouseView item={i}/>{i.rooms.length>0&&<p><b>Rooms</b> {i.rooms.join(', ')}</p>}{i.materials.length>0&&<p><b>Materials</b> {i.materials.join(', ')}</p>}<p className="small">{STANDING}</p></div>,
+  acts:[{icon:'worlds',gold:true,name:'Go inside',run:()=>open(i.walk)},...(i.land?[{icon:'map',name:'On the land',run:()=>travel(i.land!)}]:[]),{icon:'book',name:'Model and source',run:()=>source(i.id)}],main:{name:'Go inside',run:()=>open(i.walk)}};
 }
 
 /** The looks: one entry in a list each, so a better character replaces one line. */
