@@ -1,6 +1,7 @@
 // The seven concept worlds (Seven Worlds page) and the concept yard, as places on the land: each world stands in its own
 // level clearing (world.json `worlds`), built from the same models the Seven Worlds page composes (base, detail, landmark).
 // Fetched only within reach and let go further out, like the buildings. None of them is part of the Black Mountain plan.
+import {signPlace} from './sign-place';
 import {sizedPictures} from '../../game/pictures';
 import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -58,14 +59,14 @@ function World({spot,where,finish}:{spot:WorldSpot;where:()=>P;finish:Finish|nul
  const layers=[w.model,detailUrl(w.id),'/worlds/landmarks/'+w.id+'.glb'].filter((u):u is string=>Boolean(u));
  return<group position={[spot.x,spot.pad+LIFT,spot.z]}>
   {layers.map(u=><Quiet key={u}><Suspense fallback={null}><Model url={u} finish={finish} spot={spot}/></Suspense></Quiet>)}
-  {sign&&<Html position={[w.spawn.x,2.6,w.spawn.z]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{w.title}</strong><span>Concept world · a story place, not part of the land plan</span></div></Html>}
+  {sign&&<Html position={[w.spawn.x,2.6,w.spawn.z]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>{w.title}</strong><span>Concept world · a story place, not part of the land plan</span></div></Html>}
  </group>;
 }
 
 function YardSign({at,where}:{at:{x:number;z:number;y:number};where:()=>P}){
  const [near,setNear]=useState(false);
  useFrame(()=>{const p=where(),n=Math.hypot(p.x-at.x,p.z-at.z)<60;if(n!==near)setNear(n)});
- return near?<Html position={[at.x,at.y+2.4,at.z]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>Concept yard</strong><span>Drawn buildings the map has no site for yet · concept only</span></div></Html>:null;
+ return near?<Html position={[at.x,at.y+2.4,at.z]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>Concept yard</strong><span>Drawn buildings the map has no site for yet · concept only</span></div></Html>:null;
 }
 
 export default function ConceptWorlds({world,where,onSolids,finish=null}:{finish?:Finish|null;world:EarthWorld;where:()=>P;onSolids:(s:Solid[])=>void}){

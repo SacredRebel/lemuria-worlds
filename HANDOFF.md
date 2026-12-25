@@ -2,6 +2,30 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-25 — `worlds/W5-console-look`: what the test players found (Lane 4 → Mark, architect)
+
+- **Messages while walking** stand under the compass, on a phone under the quest, never over the person in front of you. A place's name comes first, the message after it (`menu.mjs`, `say` and `arrive`).
+- **Tide doors call only once The quiet spring is done** (`calls` in `useTides`). Before that a door is quiet but still opens; whoever stands beside one when the quest ends hears it then.
+- **`skysea/door.ts`** has a new surface: duskier coral, uneven pearl, darker water with light inside. Places, size, pearls and the golden rim of an answered door are as they were. Still two draws a door and no lights.
+- **Jump, Run, Crouch** (Leap, Run, Call in Skysea) have their own signs and a small name. The shared menu has two new icons, `jump` and `crouch`; a thumb may bring a `short` name.
+- **Start**: green from the first paint, one stroke turns one card, also with the mouse.
+- New: `npm run check:first-look`. `check:speech` now also clicks the hidden quest on a computer, and checks the messages and the door.
+- **Keys of Living Earth** follow `docs/W2-CONTROLS-TABLE.md` now: Z crouches, V held walks slowly, a short V still goes round the views. A player's own saved keys stay. **Needed in your check** (not edited here): `living-earth-check.mjs` line 94 presses KeyX for crouch, now KeyZ; lines 78 and 80 hold KeyZ for walking slowly, now KeyV.
+- **Settings**: the chosen View is saved, Back to standard stands on every tab and shows the new values at once, keys can be changed under Controls as well as in the save page, and on a phone Controls says what the thumbs do. New: `npm run check:settings`.
+- **The Library, the register and a house's model** open inside the menu (`studyRows`, `Library.tsx` with `shelf`/`put`); the page `/worlds/library` is still there. A button to another world asks first.
+- **Words**: file names and makers' notes moved off the players' lines into folds called "For makers". Nothing was removed.
+- **Skysea has a body** in the Behind view: `walker` from `crowd.ts`, the one other travellers already have. The way a walker faces is `S.facing`; `S.turn` belongs to the stag, whose ride wrote over it, so others also saw a walker turned the wrong way.
+- **Signs over things** (`sign-place.ts`) never rise into the strip of the compass and the messages.
+- **Houses on a phone** walk with the shared round `Stick`; `residence-check.mjs` pushes it instead of the old arrow button.
+- **The tools for garden, plots and sanctuary pieces** are one bar, `HandBar.tsx`, in the game's look and only while you stand at a bed. A native select stays under the stepper for keyboard, screen readers and your checks.
+- **Things that wait for tomorrow** (`later` in `interact.ts` and `tale/reach.ts`) say so and offer no key. The menu shows a prompt without `run` as a plain sign.
+- **Messages** never lie over an open page of the menu; what was on its way is said afterwards. **The compass** keeps the goal at its end with an arrow when it is behind you.
+- **A finished step** gleams at the quest line (`gleam` in `side.tsx`), at `reward` in Living Earth and at `step`/`done` in Skysea.
+- **Spring**: its solid is 1.95 m now, as wide as the stones. **Animals** walk off when people talk within 5.5 m (`GIVE_WAY` in `kit/Life.tsx`).
+- **Residences**: a light from below stands for sunlit ground, so eaves and tree undersides are no longer black. The "black wedge" at Cloister Cluster was the dark underside of a gable, not crossing roofs; no model was changed.
+- **Worlds page**: Residences, Masterworks and Sacred Collection have an arch. They have no picture yet, so they wear a flower in their own colours; a `picture` replaces it.
+- **To the map**: the link carries `enter=1`, and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). Reading them is the map's side.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.

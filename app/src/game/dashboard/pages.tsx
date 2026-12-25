@@ -35,7 +35,7 @@ function Membership(){
   {c.loading?<p role="status">Checking Playground…</p>
    :c.membership==='member'?<><p role="status">You are a member of Lemuria on Playground.</p><Button variant="outline" size="sm" disabled={c.busy} onClick={()=>void c.leave()}>Leave Lemuria</Button></>
    :c.membership==='not-member'?<><p role="status">You are not a member yet.</p><Button size="sm" disabled={c.busy} onClick={()=>void c.join()}>Join Lemuria on Playground</Button></>
-   :<p role="status">{c.membership==='not-verified'?'Lemuria is not yet a verified community on Playground, so membership is not open.':c.membership==='signed-out'?'Sign in to see whether you are a member.':c.membership==='unconfigured'?'This deployment is not connected to Playground yet.':'Membership could not be confirmed right now.'}</p>}
+   :<p role="status">{c.membership==='not-verified'?'Lemuria is not yet a verified community on Playground, so membership is not open.':c.membership==='signed-out'?'Sign in to see whether you are a member.':c.membership==='unconfigured'?'Membership is not open here yet. Every world works without it.':'Membership could not be confirmed right now.'}</p>}
   {c.notice&&<p role="status">{c.notice}</p>}
   {c.membership==='signed-out'&&<Go to="/sign-in?next=/portal">Sign in with Playground</Go>}
  </Card>;
@@ -62,7 +62,7 @@ function Communities(){
 
 function Academy(){
  return <>
-  <Card title="Activities you can play now"><ul className="dash-list">{activities.map(a=><li key={a.id}><strong>{a.title}</strong></li>)}</ul><Go to="/activities">Open the Regeneration Game Studio</Go></Card>
+  <Card title="Activities you can play now"><ul className="dash-list">{activities.map(a=><li key={a.id}><strong>{a.title}</strong></li>)}</ul><Go to="/activities">Open the games to learn with</Go></Card>
   <Card title="Courses"><Planned>Courses and learning paths, with progress verified on Playground.</Planned></Card>
  </>;
 }

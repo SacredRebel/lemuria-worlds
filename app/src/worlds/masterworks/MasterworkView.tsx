@@ -29,6 +29,7 @@ import type {Keeper} from './useKept';
 import {useLive, useLiveState} from '../../multiplayer/live/LiveProvider';
 import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {housePlace} from '../../multiplayer/live/places';
+import {nothingComing} from '../../game/new-menu/loaded';
 
 type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
 type Guide = {to: string; path: P3[]; at: number; look: P3; end: number};
@@ -268,7 +269,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const use = () => { const plant = hand(); if (shown.current.sit) sitDown(false); else if (plant) mark(space.slug, {plant}); };
   // The one game menu: the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
   const tour = () => { const w = walker.current; w.guide = null; w.sit = false; w.tour = w.tour === null ? 0 : null; }, again = () => { if (loaded) begin(loaded.info, loaded.grid); };
-  useWorldSide({name: space.name,
+  useWorldSide({name: space.name, drawn: nothingComing,
     hud: () => { const hud = shown.current; return {goal: hud.guide ? {icon: 'foot', name: hud.guide, line: 'Walking there. Move to take over'} : quiet ? {icon: 'sacred', name: space.name, line: 'Quiet'} : !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},
       heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
       extra: loaded && !xr ? [...(hud.guide ? [{icon: 'out', name: 'Stop walking', run: stopGuide}] : []), ...(breath ? [{icon: 'out', name: 'Stop breathing', run: endBreath}] : []), ...(hud.sit ? [{icon: 'foot', name: KEYED ? 'E  Stand up' : 'Stand up', run: use}] : []), {icon: hud.tour ? 'out' : 'play', name: hud.tour ? 'Stop the tour' : 'Guided tour', run: tour}] : []}; },

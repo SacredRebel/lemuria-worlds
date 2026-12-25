@@ -11,7 +11,7 @@ export const DRAWN=7;
 const CLOAKS=['#2f7f80','#8a4b6d','#4a5f9c','#b0673a','#5d7a3c','#7a5aa0','#a83f4d'];
 export const cloakOf=(id:string)=>{let h=7;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return CLOAKS[h%CLOAKS.length]};
 const cloth1=litMaterial(),cloth2=litMaterial({side:THREE.DoubleSide});
-function walker(cloth:string){
+export function walker(cloth:string){
  const root=new THREE.Group(),dark=col(cloth).multiplyScalar(.7),legs=[1,-1].map(s=>{const g=new THREE.Group();g.position.set(.1*s,.82,0);g.add(new THREE.Mesh(loft([[0,.05,0],[0,-.4,0],[0,-.74,0],[0,-.79,.1]],[.085,.065,.05,.04],{sides:8,steps:9,paint:(t)=>col(t>.5?'#6b3f33':'#e8d9bd')}),cloth1));root.add(g);return g});
  const body=new THREE.Mesh(join([
   loft([[0,.42,-.04],[0,.8,0],[0,1.15,.01],[0,1.38,.02],[0,1.46,.03]],[[.3,.26],[.24,.19],[.22,.14],[.13,.1],[.06,.06]],{sides:16,steps:16,up:[0,0,-1],paint:(t,a)=>col(cloth).lerp(dark,.5+.5*Math.sin(a*5+t*3))}),

@@ -768,7 +768,7 @@ try {
       await observeAvatar(page, model, 150000, FIGURE);
       assert.match(await status.textContent(), /13 clips/);
       for (const clip of clips) {
-        const button = ui.page(page).getByRole('button', {name: clip, exact: true});
+        const button = ui.page(page).getByRole('button', {name: clip === 'HeartGreeting' ? 'Heart greeting' : clip, exact: true});
         // A blink lasts 0.3 s: at five pictures a second it can pass between two of them. Then it is asked for again.
         for (let left = 5; ; left--) {
           await button.click();

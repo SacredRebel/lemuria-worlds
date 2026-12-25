@@ -172,7 +172,8 @@ try {
         const journey = await page.getByTestId('residence-journey').getByRole('link').allInnerTexts();
         await page.getByTestId('residence-journey').getByRole('link', {name: 'Black Mountain twin'}).click();
         await page.waitForURL('**/worlds/black-mountain', {timeout: 30000});
-        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click();   // the proposal's own page is a row of the map
+        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click(); await page.getByRole('option', {name: 'Go to Founders Collection'}).click(); // another place asks first
+          // the proposal's own page is a row of the map
         await page.getByTestId('residence-collection').waitFor({timeout: 30000});
         results.journey = {links: journey, roundTrip: 'collection → Black Mountain twin → collection'};
       } catch (e) {
@@ -202,13 +203,13 @@ try {
       const fwd = page.getByRole('group', {name: 'Move stick', exact: true});
       // A phone user must not have to scroll away from the 3D view to find the pad: opening a residence brings it on screen.
       const shown = await fwd.boundingBox(), vh = page.viewportSize().height;
-      if (!shown || shown.y < 0 || shown.y + shown.height > vh) errors.push(`390 px: the walk pad is off screen when a residence opens (top ${shown?.y?.toFixed(0)} of ${vh})`);
+      if (!shown || shown.y < 0 || shown.y + shown.height > vh) errors.push(`390 px: the walking stick is off screen when a residence opens (top ${shown?.y?.toFixed(0)} of ${vh})`);
       await fwd.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
       const box = await fwd.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 50, {steps: 3}); await page.waitForTimeout(2500); await page.mouse.up();
       const after = await state(page);
       results.touch = {before, after, moved: +(before.z - after.z).toFixed(2)};
-      if (!(before.z - after.z > 0.5)) errors.push('390 px: the touch pad did not walk the traveller forward');
+      if (!(before.z - after.z > 0.5)) errors.push('390 px: the walking stick did not walk the traveller forward');
       await page.screenshot({path: join(out, `${tag}-residences-long-bench-walk.png`)});
     }
     if (tag === 'desktop' && first) {

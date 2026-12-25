@@ -12,6 +12,7 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {Pathfinding} from 'three-pathfinding';
 import {people,personOf,tones,type PersonLook} from '../../../avatar-pack/people';
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
+import {NEIGHBOUR_LOOKS} from '../tale/looks';
 import {mouthAt,speak,type Said} from '../../../avatar-pack/lip-sync';
 import type {KitMove} from '../../../avatar-pack/motion-kit';
 import {posedBox} from '../../../avatar-pack/posed-box';
@@ -55,6 +56,8 @@ function play(a:Agent,name:keyof Agent['acts']){if(a.horse){if(name!=='walk')a.h
  if(a.soul){a.soul.who.play(name==='idle'||name==='walk'?null:name as KitMove);return}const next=a.acts[name]??a.acts.idle;if(!next||next===a.now)return;const t=a.kind==='animal'&&(next===a.acts.eat||a.now===a.acts.eat)?.9:.35;// a head goes down to graze slowly
  next.reset().setEffectiveWeight(1).fadeIn(t).play();a.now?.fadeOut(t);a.now=next}
 const clipName=(a:Agent)=>a.horse?a.horse.clip:a.soul?a.soul.who.showing:a.now?.getClip().name??'';
+/** How far an animal stays from two people who talk, in metres. */
+const GIVE_WAY=5.5;
 /** Body radius for keeping apart: a person, else the animal's size. */
 const radius=(a:Agent)=>a.kind==='human'?.4:Math.max(.35,(a.root.userData.h as number??1)*.45);
 export {separation,steer} from './walkers';
@@ -128,9 +131,9 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    // seats: four free places round the square, each sitter facing it
    const spots:typeof seats.current=[];for(let i=0;i<24&&spots.length<4;i++){const t=i/24*Math.PI*2*5,x=CENTRE.x+Math.sin(t)*(7+i%4),z=CENTRE.z+Math.cos(t)*(7+i%4);if(free.current(x,z)&&spots.every(q=>Math.hypot(q.x-x,q.z-z)>2.2))spots.push({x,z,face:Math.atan2(CENTRE.x-x,CENTRE.z-z),by:null})}
    seats.current=spots;setStools(spots.map(q=>({x:q.x,y:ground.height(q.x,q.z),z:q.z})));
-   const mine=readBody(),folk=people.filter(q=>q.id!==mine);// nobody meets their own double
+   const mine=readBody(),taken=new Set(NEIGHBOUR_LOOKS.map(l=>l.id)),folk=people.filter(q=>q.id!==mine).sort((a,b)=>Number(taken.has(a.id))-Number(taken.has(b.id)));// nobody meets their own double, and a neighbour's face comes last, in other colours
    for(let i=0;i<cast.humans;i++){
-    const p=folk[i*7%folk.length],again=i>=folk.length,wear=(list:readonly string[],k:number)=>list[(i*7+k)%list.length];
+    const p=folk[i%folk.length],again=i>=folk.length||taken.has(p.id),wear=(list:readonly string[],k:number)=>list[(i*7+k)%list.length];
     const look:PersonLook={id:p.id,height:Math.round(p.height*rand(.97,1.03)*100)/100,build:Math.round(rand(-.35,.55)*100)/100,skin:again?wear(tones.skin,1):null,hair:again?wear(tones.hair,2):null,top:again||i%3===1?wear(tones.cloth,3):null,bottom:again?wear(tones.cloth,5):null};
     let who:PersonBody;try{who=await PersonBody.make(look,shadow)}catch(e){console.warn('Life: a villager could not load',e);continue}
     if(!live){who.dispose();return}
@@ -194,7 +197,12 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
      if(a.state==='walk'){a.state='pause';a.face=a.yaw;play(a,'idle');a.wait=2}a.wait=Math.max(a.wait,1.2)}
     if(S.greet===L.agents.indexOf(a)){S.greet=null;a.greeted=0;a.state='pause';a.wait=11;play(a,'idle')}
    }
-   if(a.state==='walk'){
+   const T=S.talk,off=T?Math.hypot(a.x-T.x,a.z-T.z):9;
+   if(T&&off<GIVE_WAY){// somebody is talking here: it wanders off a few steps and grazes there
+    const push={x:(a.x-T.x)/(off||1),z:(a.z-T.z)/(off||1)},nx=a.x+push.x*a.speed*dt,nz=a.z+push.z*a.speed*dt,go=free.current(nx,nz);if(go){a.x=nx;a.z=nz;a.yaw=turn(a.yaw,Math.atan2(push.x,push.z),1-Math.exp(-5*dt))}
+    a.greeted=undefined;a.state=go?'walk':'pause';a.path=[];a.at=0;a.face=a.yaw;a.wait=rand(4,9);play(a,go?'walk':'idle');
+   }else if(a.state==='walk'&&!a.path.length){a.state='pause';play(a,'eat')}
+   else if(a.state==='walk'){
     {
      const t=a.path[a.at],dx=t.x-a.x,dz=t.z-a.z,len=Math.hypot(dx,dz),step=a.speed*dt;
      const push=separation(a.x,a.z,radius(a),bodies.filter(b=>b.a!==a),1.2),h=steer(dx,dz,push);

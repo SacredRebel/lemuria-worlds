@@ -265,6 +265,7 @@ svg {
   position: fixed;
   left: 48px;
   bottom: 26px;
+  pointer-events: none;
   font-size: 13px;
   color: var(--gold);
 }
@@ -649,8 +650,13 @@ svg {
 }
 .brand p {
   color: var(--gold);
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 650;
   margin-top: 4px;
+  text-shadow:
+    0 1px 2px #061816,
+    0 0 10px rgba(6, 24, 22, 0.9),
+    0 0 22px rgba(6, 24, 22, 0.8);
 }
 .brand h1 span {
   display: inline-block;
@@ -1341,11 +1347,14 @@ button.key {
 .list,
 .tale,
 .set,
-.goal,
 .card,
 .info,
 .soon {
   zoom: var(--tz, 1);
+}
+/* a land can ask for larger words on the screen while walking (--tl) */
+.goal {
+  zoom: calc(var(--tz, 1) * var(--tl, 1));
 }
 /* settings */
 .behind {
@@ -1446,6 +1455,18 @@ button.key {
   display: flex;
   text-align: left;
   gap: 14px;
+}
+.goal {
+  position: relative;
+}
+.goal .gleam {
+  position: absolute;
+  left: 48px;
+  right: 0;
+  bottom: -7px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  transform-origin: left;
 }
 .goal .ic {
   width: 34px;
@@ -1561,6 +1582,12 @@ button.key {
   bottom: 92px;
   left: 50%;
   transform: translateX(-50%);
+}
+.prompt:disabled {
+  padding-left: 16px;
+  color: inherit;
+  cursor: default;
+  opacity: 0.86;
 }
 .prompt .ic,
 .open .ic {
@@ -1723,6 +1750,9 @@ button.key {
     margin-bottom: 10px;
     scrollbar-width: none;
   }
+  .sub.on {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+  }
   .sub button {
     flex: none;
     min-height: 44px;
@@ -1749,6 +1779,11 @@ button.key {
   [data-s='journey'] .row {
     flex: none;
     width: 252px;
+  }
+  /* faces are known at a glance: narrow enough that the next one shows */
+  [data-s='journey'] .row:has(.face) {
+    width: auto;
+    padding-right: 34px;
   }
   .medal {
     position: static;
@@ -2271,8 +2306,12 @@ a {
   scrollbar-width: thin;
   scrollbar-color: var(--gold) transparent;
 }
+.reads,
+.rest {
+  display: contents;
+}
 /* words under a page that scrolls stand clear of it */
-.read + p {
+.rest > p:first-child {
   margin: 0;
   padding-top: 12px;
   border-top: 1px solid var(--line);
@@ -2359,6 +2398,13 @@ a.btn {
 }
 .compass span.mk {
   top: 4px;
+}
+.compass [data-behind] {
+  display: flex;
+  align-items: center;
+}
+.compass [data-behind] .ic:is(:first-child:not(:last-child), :last-child:not(:first-child)) {
+  flex: none;
 }
 .compass .goal-mk .ic {
   width: 24px;
@@ -2485,6 +2531,16 @@ a.btn {
   font: 500 14px var(--sans);
   color: var(--dim);
 }
+.talk .leave {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
 .talk > p {
   max-width: 34em;
   margin: 14px 0 0;
@@ -2589,6 +2645,25 @@ a.btn {
     width: auto;
     max-height: 44vh;
   }
+  /* a small card scrolls as one: its words and buttons first, then its page, never a strip of a page between them */
+  .s.map ~ #detail .reads {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) transparent;
+  }
+  .s.map ~ #detail .read {
+    flex: none;
+    overflow: visible;
+  }
+  .s.map ~ #detail .rest {
+    display: block;
+    order: -1;
+    padding-bottom: 10px;
+  }
   .nopic {
     width: 96px;
     height: 74px;
@@ -2652,8 +2727,8 @@ a.btn {
 .figure {
   position: absolute;
   right: 1vw;
-  bottom: -34px;
-  height: calc(100% + 60px);
+  bottom: 28px;
+  height: calc(100% - 68px);
   aspect-ratio: 0.8;
   animation: gf 0.28s ease both;
 }
@@ -2730,6 +2805,16 @@ a.btn {
   }
 }
 @media (min-width: 761px) {
+  /* a long list of steps scrolls inside the screen */
+  .tale {
+    max-height: calc(100% - 92px);
+    margin-left: -8px;
+    padding: 0 8px 22px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) transparent;
+    pointer-events: auto;
+  }
   .list,
   .set {
     padding-bottom: 22px;
@@ -2821,6 +2906,7 @@ a.btn {
 .home {
   display: none;
 }
+.arc,
 .arc > button {
   touch-action: pan-y;
 }
@@ -2894,7 +2980,7 @@ a.btn {
 }
 /* fingers need no key names */
 @media (pointer: coarse) {
-  :is(#top, #foot, #hud .open, #hud .prompt, #hud .views) .key {
+  :is(#top, #foot, .talk .leave, #hud .open, #hud .prompt, #hud .views) .key {
     display: none;
   }
 }
@@ -3091,6 +3177,30 @@ a.btn {
 :is(.row, .t, .sub button, .open, .prompt, .mini, .opt button, .views button, .thumbs button):active {
   scale: 0.97;
 }
+
+/* What is said while you walk stands high, under the compass, clear of the person in front of you and their name; on a phone under the quest. */
+[data-s='hud'] > .say {
+  top: 84px;
+  width: max-content;
+  max-width: min(520px, 44vw);
+}
+/* The thumb's buttons: a sign and its small name. */
+.thumbs button {
+  align-content: center;
+  gap: 1px;
+  width: 62px;
+  height: 62px;
+  font: 600 13px/1 var(--sans);
+}
+.thumbs .ic {
+  width: 26px;
+  height: 26px;
+}
+@media (max-height: 500px) and (min-width: 761px) {
+  [data-s='hud'] > .say {
+    top: 66px;
+  }
+}
 /* ---- walking on a phone: the land first ----
    Upper left the next thing to do, upper right the way into the menu with the map under it, lower left the walking stick,
    lower right what the other thumb does. Small round buttons, the middle stays free. */
@@ -3219,10 +3329,11 @@ a.btn {
 }
 @media (max-width: 760px) {
   /* what the world says stands under the next thing to do, never over the body */
-  .say,
+  [data-s='hud'] > .say,
   :has(.arrive) > .say {
     left: calc(14px + env(safe-area-inset-left));
-    top: calc(78px + env(safe-area-inset-top));
+    width: auto;
+    top: max(calc(78px + env(safe-area-inset-top)), var(--under, 0px) + 10px);
     transform: none;
     max-width: calc(100vw - 136px);
     padding: 8px 13px;
@@ -3690,6 +3801,8 @@ a.btn {
   /* one clear press for the door or the arch in the middle */
   [data-s='worlds'] #foot {
     display: flex;
+    left: 0;
+    right: 0;
     justify-content: center;
     bottom: calc(var(--bar) + 26px);
     padding: 0;
@@ -3716,9 +3829,6 @@ a.btn {
 }
 
 /* ---- the right thumb: one arc of round buttons, and the thing in front of you in gold right above them ---- */
-.thumbs small {
-  display: none;
-}
 @media (max-width: 760px) {
   .thumbs button {
     place-content: center;
@@ -3754,13 +3864,12 @@ a.btn {
     width: 24px;
     height: 24px;
   }
-  .thumbs small {
-    display: block;
+  .thumbs span {
     font: 600 13px/1 var(--sans);
     letter-spacing: -0.03em;
     color: var(--ink);
   }
-  .thumbs button[aria-pressed='true'] small {
+  .thumbs button[aria-pressed='true'] span {
     color: inherit;
   }
   .thumbs button:active {
@@ -3812,7 +3921,9 @@ a.btn {
     flex: 0 1 auto;
     display: grid;
     gap: 6px;
-    width: auto;
+    align-self: stretch;
+    width: 100%;
+    margin: 0;
     padding: 0;
     overflow: hidden auto;
   }
@@ -3841,5 +3952,14 @@ a.btn {
   .open.two > .ic {
     flex: none;
     margin-left: 11px;
+  }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .door {
+    height: min(360px, 47dvh);
+  }
+  .inside {
+    bottom: calc(var(--bar) + 86px);
+    gap: 6px 16px;
   }
 }

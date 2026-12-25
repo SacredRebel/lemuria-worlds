@@ -14,10 +14,11 @@ import {personOf} from './people';
 /**
  * Loads the person's Playground character: the real human (Aarav or Ananya) from the pinned, hash-checked address,
  * dyed with their colours. Nothing chosen: Aarav. A linen look picked in Worlds still wins over the default.
- * The block figure stays on screen while a body downloads or when it fails, and when the person chose the figure.
+ * The block figure stands only when a body could not be fetched, or when the person chose the figure. While one downloads
+ * nobody stands there: the body fades in when it is ready.
  */
 export function LemurianAvatarBootstrap() {
-  const {model, loading, loadLook, loadOwn, importStock, clear} = useHumanAvatar();
+  const {model, loading, loadLook, loadOwn, importStock, clear, setAwaited} = useHumanAvatar();
   const own = useOwn();
   const {session, loading:identityLoading} = useIdentity();
   const uid = session?.user.id ?? null;
@@ -56,15 +57,17 @@ export function LemurianAvatarBootstrap() {
     if (identityLoading || loading) return;
     const key = want + '|' + (uid ?? '');
     // From their own character to another pick: the menu has loaded that pick itself, the simple figure included.
-    const picked = wasOwn.current && !own.worn && own.id; wasOwn.current = own.worn; if (picked) { tried.current = key; return; }
-    if (want === 'figure') { if (model) act.current.clear(); tried.current = key; return; }
+    const picked = wasOwn.current && !own.worn && own.id; wasOwn.current = own.worn; if (picked) { tried.current = key; setAwaited(false); return; }
+    if (want === 'figure') { if (model) act.current.clear(); tried.current = key; setAwaited(false); return; }
     const have = model?.stockId ?? (model?.lookId ? 'look:' + model.lookId : model?.own ? 'own:' + model.own : null);
     if (have === want || tried.current === key) return;
     tried.current = key; // one try per choice; a failed download leaves the block figure, never a retry loop
-    if (own.worn) void act.current.loadOwn();
-    else if (want.startsWith('look:')) void act.current.loadLook(want.slice(5) as ReturnType<typeof readLook>, false);
-    else void act.current.importStock(want);
-  }, [want, own.worn, own.id, uid, model, loading, identityLoading]);
+    setAwaited(true);
+    const come: Promise<unknown> = own.worn ? act.current.loadOwn()
+      : want.startsWith('look:') ? act.current.loadLook(want.slice(5) as ReturnType<typeof readLook>, false)
+      : act.current.importStock(want);
+    void come.finally(() => { if (tried.current === key) setAwaited(false); });
+  }, [setAwaited, want, own.worn, own.id, uid, model, loading, identityLoading]);
 
   // Colours: Playground's dye on the stock body. A failed mask download leaves the natural colours.
   const colors = card?.colors ?? null;

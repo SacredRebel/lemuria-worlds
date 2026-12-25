@@ -3,7 +3,7 @@
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
-import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode, type PointerEvent as ReactPointerEvent} from 'react';
+import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode} from 'react';
 import {WorldRest} from '../../game/world-rest';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -19,7 +19,7 @@ import {WalkStick} from '../../game/WalkStick';
 import {comeRound, runs} from '../../game/walk-thumb';
 import {alongView, turn, useMouseLook} from '../../game/mouse-look';
 import {floorAt} from '../../game/place-interactions';
-import {chooseView, drawn, GHOST_OPACITY, occluder, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
+import {chooseView, drawn, GHOST_OPACITY, occluder, openYaw, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
 import {heightAt, readInteraction, roomAt, residenceWorld, restingWalk, standBeside, startGuide, stepGuided, stepResidence, type Guide, type Place, type ResidenceInteraction, type ResidenceRoom, type ResidenceWorld, type Vec3, type WalkState} from './residence-walk';
 
 export const residenceRoot = '/worlds/residences/';
@@ -29,8 +29,8 @@ const TURN: Record<string, number> = {Comma: 1, Period: -1};
 const RUN = new Set(['ShiftLeft', 'ShiftRight']);
 /** How the building is seen: with the player's own eyes (behind them outside, through their eyes inside), or from above with the roof cut away. */
 export type Eyes = 'own' | 'above';
-/** The light of the sky, and in a room with its roof on: as eyes that have got used to it. */
-const DAY = 1.05, INDOORS = 3, SOIL = '#5d4e36', LIME = '#b9a88c';
+/** The light of the sky and what sunlit ground throws back under a roof, and in a room with its roof on: as eyes that have got used to it. */
+const DAY = 1.45, INDOORS = 3, SOIL = '#b3a982', LIME = '#b9a88c';
 const EYE = 1.62, BACK = 4.2, SIDE = .42, WHOLE: Presentation = {section: null, ghostFoliage: false, interior: false}, soil = new Color(SOIL), lime = new Color(LIME);
 
 export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string; x?: number; z?: number};
@@ -232,10 +232,12 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
   const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
   const target = useRef(new Vector3(0, 0, 12));
-  // A guide shows the way from above; the first step or look of one's own comes back to the own eyes, facing where the body faces.
+  // A guide shows the way from above; the first step or look of one's own comes back to the own eyes: into the room, or where the body faces outdoors.
   const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes === 'own'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
   useEffect(() => { led.current = false; own.current = eyes === 'own'; }, [eyes]);
-  const mine = () => { if (!led.current) return; led.current = false; own.current = eyes === 'own'; if (own.current) gaze.current = {yaw: body.current.yaw + Math.PI, pitch: -.08}; };
+  const mine = () => { if (!led.current) return; led.current = false; own.current = eyes === 'own'; if (!own.current) return;
+    const b = body.current, r = where.current.room, indoors = !!r && !['court', 'terrace'].includes(r.use);
+    gaze.current = {yaw: indoors ? openYaw(occ.current, [b.x, b.y + EYE, b.z]) : b.yaw + Math.PI, pitch: -.08}; };
   const lead = () => { led.current = true; own.current = false; };
   useMouseLook(stage, (dx, dy) => { if (isWorldInputPaused()) return false; if (dx || dy) mine(); if (!own.current) return false; turn(gaze.current, dx, dy); return true; });
   /** Along the view. From above the camera picks its own side of the house: forward is up the screen, and stays so until the key is let go. */
@@ -303,11 +305,6 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- `mine` reads refs
   // A key held while a menu opens is let go there: nobody walks on by themselves afterwards.
   useEffect(() => { if (resting) { held.current.clear(); input.current = {x: 0, z: 0, run: false}; } }, [resting]);
-  const pad = (x: number, z: number) => ({
-    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } input.current = {...input.current, x, z}; mine(); },
-    onPointerUp: () => { input.current = {...input.current, x: 0, z: 0}; }, onPointerCancel: () => { input.current = {...input.current, x: 0, z: 0}; },
-    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
-  });
   const commit = useMemo(() => (s: WalkState) => setShown(s), []);
   /** Where the feet are this very frame (the page itself hears of it 30 times a second). */
   const feet = (): Vec3 => { const s = state.current, q = s.loco.position; return [q.x, ix ? s.y ?? heightAt(ix, s.level, q) : 0, q.z]; };
@@ -321,6 +318,8 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
       <Canvas frameloop={resting ? 'never' : 'always'} shadows dpr={pixels.dpr} camera={{position: [6, 7, 22], fov: 50, near: 0.2, far: 220}} gl={{antialias: true}} onCreated={({gl}) => { gl.localClippingEnabled = true; }} data-testid="residence-canvas"><SteadyClock/>{pixels.steady}
         <color attach="background" args={['#cfe2dc']}/><fog attach="fog" args={['#cfe2dc', 45, 140]}/>
         <hemisphereLight ref={sky} args={['#eef8f3', SOIL, DAY]}/>
+        {/* sunlit ground lights what looks down: eaves, soffits, the undersides of the trees */}
+        <directionalLight position={[0, -20, 0]} intensity={2.6} color={SOIL}/>
         <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow><circleGeometry args={[90, 64]}/><meshStandardMaterial color="#7b8752" roughness={1}/></mesh>
         <Suspense fallback={null}>
@@ -340,11 +339,5 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
     </Boundary>
     <span className="sr-only" aria-live="polite">{name}{room ? ': ' + room.name : ''}</span>
     <WalkStick disabled={resting} onMove={(v) => { side.current = v.x; input.current = {...input.current, ...v, run: runs(v)}; if (v.x || v.z) mine(); }}/>
-    <div className="walk-steps" role="group" aria-label="Walk">
-      <span/><button type="button" aria-label="Walk forward" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, -1)}>▲</button><span/>
-      <button type="button" aria-label="Walk left" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(-1, 0)}>◀</button>
-      <button type="button" aria-label="Walk back" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, 1)}>▼</button>
-      <button type="button" aria-label="Walk right" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(1, 0)}>▶</button>
-    </div>
   </div>;
 }

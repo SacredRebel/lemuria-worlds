@@ -16,14 +16,14 @@ import {pilotClipsFor} from './person-clips';
 type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string;lookId?:LookId;/** The id of a partner's sealed character (welcome.ts). */own?:string};
 /** The stock body on its way (or the one that did not make it). */
 type Arrival={id:string;percent:number;failed:boolean};
-type State={arrival:Arrival|null;model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId,remember?:boolean)=>Promise<boolean>;loadOwn:()=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
+type State={/** The player's own body is still being looked for or fetched: the simple figure does not stand in meanwhile. */awaited:boolean;setAwaited:(on:boolean)=>void;arrival:Arrival|null;model:Model|null;loading:boolean;error:string;importModel:(file:File)=>Promise<void>;loadLook:(id:LookId,remember?:boolean)=>Promise<boolean>;loadOwn:()=>Promise<boolean>;importStock:(id:string)=>Promise<void>;clear:()=>void;previewAction:PilotClip;setPreviewAction:(action:PilotClip)=>void;stockPreset:StockPreset|null;setStockPreset:(preset:StockPreset)=>void};
 const Context=createContext<State|undefined>(undefined);
 function disposeModel(m:Model|null){if(!m)return;const textures=new Set<Texture>();m.gltf.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(mat))if(value&&typeof value==='object'&&'isTexture'in value&&value.isTexture)textures.add(value as Texture);mat.dispose()}}});textures.forEach(t=>t.dispose())}
 export function HumanAvatarProvider({children}:{children:ReactNode}){
  const {session}=useIdentity();const uid=session?.user.id??null;
  const [model,setModel]=useState<Model|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
  const [stockPreset,setPreset]=useState<StockPreset|null>(null);
- const [arrival,setArrival]=useState<Arrival|null>(null);
+ const [arrival,setArrival]=useState<Arrival|null>(null),[awaited,setAwaited]=useState(true);
  function setStockPreset(preset:StockPreset){const next=parseStockPreset(preset);if(model?.stockId!==next.stockId||owner.current!==uid)throw Error('Load the matching stock avatar first');setPreset(next)}
  const [previewAction,setPreviewAction]=useState<PilotClip>('Idle');
  const generation=useRef(0),previous=useRef<Model|null>(null),owner=useRef(uid),download=useRef<AbortController|null>(null);
@@ -71,6 +71,6 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
   }catch(e){disposeModel(candidate);if(request===generation.current)setError(e instanceof Error?e.message:'Could not load 3D model.');return false}
   finally{if(request===generation.current)setLoading(false)}
  }
- return <Context.Provider value={{arrival,model:owner.current===uid?model:null,loading,error,importModel,loadLook,loadOwn,importStock,clear,previewAction,setPreviewAction,stockPreset:owner.current===uid?stockPreset:null,setStockPreset}}>{children}</Context.Provider>
+ return <Context.Provider value={{awaited,setAwaited,arrival,model:owner.current===uid?model:null,loading,error,importModel,loadLook,loadOwn,importStock,clear,previewAction,setPreviewAction,stockPreset:owner.current===uid?stockPreset:null,setStockPreset}}>{children}</Context.Provider>
 }
 export function useHumanAvatar(){const c=useContext(Context);if(!c)throw Error('HumanAvatarProvider missing');return c}
