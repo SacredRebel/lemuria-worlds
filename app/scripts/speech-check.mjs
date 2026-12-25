@@ -23,6 +23,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 
 /** The strip slides in; on a machine that draws once a second it is measured only when it stands. */
 const settled=()=>Promise.all((window.__lemuriaMenu.root.querySelector('.talk')?.getAnimations({subtree:true})??[]).filter(a=>a.effect.getComputedTiming().endTime!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>{});
+/** Pictures are for people to look at: one that a slow machine cannot finish leaves a line and decides nothing. */
+const photo=(p,file)=>p.screenshot({path:join(out,file+'.png'),timeout:60000}).catch(e=>console.log('no picture of '+file+': '+e.message.split('\n')[0]));
 /** What is wrong with the strip as it stands. */
 const measure=()=>{const root=window.__lemuriaMenu.root,box=root.querySelector('.talk'),out=[];if(!box)return['no strip'];
  const parts=[...box.querySelectorAll('h1,h2,h3,p,small,[data-pick],b,img')].filter(e=>e.getClientRects().length),name=e=>(e.tagName+' '+e.textContent.trim().slice(0,30));
@@ -34,9 +36,9 @@ const measure=()=>{const root=window.__lemuriaMenu.root,box=root.querySelector('
 const rate=p=>p.evaluate(()=>new Promise(k=>{let n=0;const t0=performance.now(),f=()=>{n++;const t=performance.now()-t0;t<4000?requestAnimationFrame(f):k(Math.round(n/t*10000)/10)};requestAnimationFrame(f)}));
 
 async function size(name,viewport,touch){
- const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>bad.push(name+': '+e.message));await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
+ const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>bad.push(name+': '+e.message));await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
- const shot=k=>p.screenshot({path:join(out,`${name}-${k}.png`)}),url=p.url(),look=async(k,alone)=>{await p.evaluate(settled);for(const w of await p.evaluate(measure))if(!alone||!w.startsWith('the world'))bad.push(`${name} ${k}: ${w}`)};
+ const shot=k=>photo(p,`${name}-${k}`),url=p.url(),look=async(k,alone)=>{await p.evaluate(settled);for(const w of await p.evaluate(measure))if(!alone||!w.startsWith('the world'))bad.push(`${name} ${k}: ${w}`)};
  await p.getByTestId('tale-intro').waitFor();await p.waitForTimeout(500);await shot('prologue');
  if(old)await p.getByRole('button',{name:'Skip the prologue'}).or(p.getByRole('option',{name:'Skip the prologue'})).click();
  else for(let i=0;i<3;i++){await look('prologue '+(i+1));touch?await p.getByTestId('tale-intro').getByRole('option').first().tap():await p.keyboard.press('Enter');await p.waitForTimeout(250)}
@@ -52,5 +54,5 @@ async function size(name,viewport,touch){
  await p.evaluate(()=>window.__lemuriaMenu.closeOver());
  await p.waitForTimeout(1500);console.log(name,'pictures a second: land',await rate(p));console.log(`ok ${name}: ${PEOPLE.length} neighbours, ${pages} pages of words, ${every.length} pages measured`);await c.close()}
 const sizes={computer:[{width:1366,height:768},false],phone:[{width:390,height:844},true],side:[{width:844,height:390},true]};
-for(const[k,v]of Object.entries(sizes))if(!process.argv[2]||process.argv[2]===k)await size(k,...v).catch(async e=>{bad.push(k+' stopped: '+e.message.split('\n')[0]+' '+(e.stack.match(/speech-check.mjs:\d+:\d+/)??''));for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:join(out,k+'-FAIL.png')})});
+for(const[k,v]of Object.entries(sizes))if(!process.argv[2]||process.argv[2]===k)await size(k,...v).catch(async e=>{bad.push(k+' stopped: '+e.message.split('\n')[0]+' '+(e.stack.match(/speech-check.mjs:\d+:\d+/)??''));for(const c of browser.contexts())for(const p of c.pages())await photo(p,k+'-FAIL')});
 await browser.close();server.close();for(const b of new Set(bad))console.log('  '+b);if(bad.length)process.exitCode=1;else console.log('Conversations passed.');
