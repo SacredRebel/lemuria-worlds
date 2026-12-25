@@ -3466,6 +3466,10 @@ a.btn {
     color: var(--dim);
     pointer-events: none;
   }
+  :is([data-s='map'], [data-s='character']) #chip:not(:empty) {
+    padding-top: 14px;
+    background: linear-gradient(rgba(7, 27, 25, 0), rgba(7, 27, 25, 0.97) 42%);
+  }
 
   /* a page */
   .s:not(.full, .map),
@@ -3617,7 +3621,8 @@ a.btn {
     display: grid;
     place-items: center;
     width: 100%;
-    height: 26px;
+    height: 44px;
+    margin: 0 0 -12px;
     touch-action: none;
   }
   .grow i,
@@ -3640,7 +3645,8 @@ a.btn {
   /* the person above, what can be changed below */
   [data-s='character'] .s.low {
     top: 50%;
-    padding-top: 12px !important;
+    bottom: var(--bar);
+    padding: 12px 16px 40px !important;
     border-radius: 26px 26px 0 0;
     border-top: 1px solid var(--line);
     background: rgba(7, 27, 25, 0.95);
@@ -3720,8 +3726,8 @@ a.btn {
     position: absolute;
     right: 12px;
     top: 9px;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
   .sheet :is(.lift, .card, .info, .tale, .soon) {
     position: static !important;

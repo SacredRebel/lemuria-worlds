@@ -46,7 +46,9 @@ const parts = {
   async round() {
     for (const path of ['/sanctuary', '/worlds?world=living-gardens', '/worlds/living-earth', '/worlds/skysea']) {
       const p = await open(path), views = () => p.evaluate(() => [...window.__lemuriaMenu.root.querySelectorAll('.views [data-look]:not(.cb)')].map((e) => [e.textContent.trim(), e.getAttribute('aria-pressed')])), n = (await views()).length, seen = [];
-      for (let i = 0; i <= n; i++) { await p.keyboard.press('c'); await p.waitForTimeout(900); seen.push((await views()).find((v) => v[1] === 'true')?.[0] ?? 'none'); }
+      const now = async () => (await views()).find((v) => v[1] === 'true')?.[0] ?? 'none';
+      // the sign follows with the next picture, and this computer may draw less than one a second
+      for (let i = 0, was = await now(); i <= n; i++) { await p.keyboard.press('c'); await p.waitForTimeout(300); for (let k = 0; k < 40 && await now() === was; k++) await p.waitForTimeout(200); seen.push(was = await now()); }
       say(`${path}: C goes ${seen.join(' > ')}`); if (new Set(seen.slice(0, n)).size !== n || seen[n] !== seen[0]) faults.push(`${path}: C does not go round (${seen.join(' > ')})`); await p.context().close();
     }
   },
