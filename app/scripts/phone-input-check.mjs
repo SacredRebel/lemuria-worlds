@@ -19,7 +19,7 @@ try{
 const stock=JSON.parse(readFileSync(join(root,'src/avatar-pack/data/stock-human-avatars.v1.json'),'utf8')).assets;
 const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body+' stock body is registered');return asset.name.replace(/\.glb$/i,'-pilot.glb')};
  for(const [width,height,tag,body] of [[1366,900,'desktop','aarav'],[390,844,'mobile-390','ananya']]){
-  // The step buttons stand there for fingers only; a computer walks with its keys.
+  // The walking stick stands there for fingers only; a computer walks with its keys.
   const phone=width<500,device={viewport:{width,height},...(phone?{hasTouch:true,isMobile:true,deviceScaleFactor:1}:{})},page=await browser.newPage(device);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const card={v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
   const fragment=Buffer.from(JSON.stringify(card)).toString('base64url');
@@ -35,9 +35,9 @@ const pilotOf=body=>{const asset=stock.find(a=>a.id===body);assert.ok(asset,body
   await ui.ready(frame);await ui.walking(frame);
   const canvas=frame.locator('.world-hud-canvas canvas');
   await frame.waitForFunction(name=>document.querySelector('.world-hud-canvas canvas')?.dataset.renderedAvatar===name,pilotOf(body),{timeout:210000});
-  /** One step north, the way this device walks: a tap on the button, or a quick press of W. */
-  const pad=frame.locator('button[aria-label="HUD: Move north"]'),north=()=>phone?pad.click():frame.evaluate(()=>{for(const t of['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(t,{key:'w',code:'KeyW',bubbles:true}))});
-  assert.equal(await pad.isVisible(),phone,'the step buttons are for touch');
+  /** One step north, the way this device walks: the single step kept for switches and screen readers, or a quick press of W. */
+  const pad=frame.locator('button[aria-label="HUD: Move north"]'),north=()=>phone?pad.evaluate(b=>b.click()):frame.evaluate(()=>{for(const t of['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(t,{key:'w',code:'KeyW',bubbles:true}))});
+  assert.equal(await frame.locator('.walk-zone').isVisible(),phone,'the walking stick is for touch');
   const coords=()=>canvas.evaluate(c=>[Number(c.dataset.renderedX),Number(c.dataset.renderedZ)]);
   const send=async(seq,paused,session='visit-1')=>page.evaluate(({seq,paused,session,base})=>document.querySelector('iframe').contentWindow.postMessage({protocol:'playground.world-input.v1',kind:'set',session,seq,paused},base),{seq,paused,session,base});
   const ack=async(seq,paused)=>page.waitForFunction(({seq,paused})=>window.acks.some(m=>m.kind==='ack'&&m.seq===seq&&m.paused===paused),{seq,paused},{timeout: 45000});

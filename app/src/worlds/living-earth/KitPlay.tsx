@@ -34,7 +34,7 @@ import type {Report,Shown,Sim,Tuning} from './Play';
 import {emitKit} from './kit/events';
 import {ctrlTap,stepRate,stopDrag} from './kit/feel-math';
 import {Steady} from './kit/steady';
-import {lean,RIDE,rider,stepRide,tiltOf} from './kit/ride';
+import {comeBehind,lean,RIDE,rider,stepRide,tiltOf} from './kit/ride';
 import Feel from './kit/Feel';
 import {surfaceAt} from './kit/surface';
 import Fade from './kit/Fade';
@@ -121,7 +121,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   return()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('pointerdown',spoil);window.removeEventListener('blur',spoil)}},[onAction,tuning]);
  // Test hook (only with ?kittest): lift the body to drop it from a height.
  useEffect(()=>{if(!new URLSearchParams(location.search).has('kittest'))return;(window as unknown as {__kitTest?:object}).__kitTest={drop:(h:number)=>{const r=rb.current;if(!r)return;const p=r.translation();r.setTranslation({x:p.x,y:p.y+h,z:p.z},true);r.setLinvel({x:0,y:0,z:0},true)},rb,sim,camera};return()=>{delete (window as unknown as {__kitTest?:object}).__kitTest}},[camera,sim]);
- useEffect(()=>{const c=controls.current;if(!c)return;c.colliderMeshes=[camGround];
+ useEffect(()=>{const c=controls.current;if(!c)return;
   // Look stays Mark's (drag, pointer lock, pad, sensitivity, invert); the rig only follows, eases and avoids the ground.
   c.mouseButtons.left=c.mouseButtons.right=c.mouseButtons.middle=c.mouseButtons.wheel=0;c.touches.one=c.touches.two=c.touches.three=0;c.smoothTime=.12;c.draggingSmoothTime=.08},[camGround]);
 
@@ -141,7 +141,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    sprint=sprint||k.has('sprint')||s.sprintOn||Boolean(pad?.sprint);slow=slow||k.has('walk')||Boolean(pad?.walk);
    let lx=s.look.x,ly=s.look.y;if(pad){const l=padLook(pad.look,dt,rim.current);rim.current=l.rim;lx+=l.x;ly+=l.y}else rim.current=0;
    if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0;looked.current=performance.now()}
-   if(s.stick.x||s.stick.z){s.yaw-=comeRound(s.stick.x,dt);if(t.view!=='first'&&performance.now()-looked.current>LEVEL_AFTER)s.pitch=level(s.pitch,-.16,dt)}
+   if(s.stick.x||s.stick.z){s.yaw-=comeRound(s.stick.x,dt);if(s.ride&&!t.reduced&&performance.now()-looked.current>LEVEL_AFTER)s.yaw+=comeBehind(s.ride,s.yaw,s.stick,dt);if(t.view!=='first'&&performance.now()-looked.current>LEVEL_AFTER)s.pitch=level(s.pitch,-.16,dt)}
   }
   s.look.x=s.look.y=0;
   // Water slows everybody: no running in it, and out of depth no jumping or ducking either (the same rule as Play.tsx).
@@ -231,11 +231,12 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   // Camera
   const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),view:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;shown.current=view;let filmHour:number|null=null;if(view!=='free')s.free=null;
   const c=controls.current,cam=camera as PerspectiveCamera,low=s.crouch?.5:0;let fov=62;
-  if(c)c.enabled=walking(view);
+  // Our own boom already keeps clear of the ground; only the view from above needs the camera library's rays at it.
+  if(c){c.enabled=walking(view);c.colliderMeshes=view==='drone'&&!s.walker.inside?[camGround]:[]}
   if(walking(view)&&c){
    // A little lead toward where the body is going and a soft vertical follow (landings don't jolt); none when motion is reduced.
    const calm=t.reduced||view==='first',k=calm?0:.07,ld=lead.current;ld.x+=(b.vx*k-ld.x)*damp(3,dt);ld.z+=(b.vz*k-ld.z)*damp(3,dt);
-   const eye=b.y+1.58-low+RIDE.eye*up.current,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(b.grounded?12:5,dt);
+   const eye=b.y+1.58-low+RIDE.eye*up.current,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(s.ride?8:b.grounded?12:5,dt);
    // The drone cannot look through a roof: indoors it holds the far view's boom instead.
    const rig=RIG[view==='drone'&&s.walker.inside?'far':view],head={x:b.x+ld.x,y:pivotY.current,z:b.z+ld.z};
    // Inside a building the boom is Mark's (walls and ceilings); outside camera-controls keeps it off the ground.

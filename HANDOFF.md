@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-25 — `worlds/W8-tools`: the horse no longer crashes to a stop (Lane 4 → Mark, architect)
+
+- **The jolt was real.** At a gallop a stone or a tree took the horse from 9.5 m/s to nothing in one picture, and there it stayed. Now it looks ahead and goes round, on the side it already leans to; where there is no way round it brakes in time (`stepRide` in `kit/ride.ts`). What is solid is asked the same way as before (`roam`).
+- **Turning** starts and ends softly, and the view comes round behind the horse by itself while the thumb points ahead (`comeBehind`; not with reduced motion, not just after the player looked around). The numbers in `RIDE` were tried in Godot 4.7: `turn` 2.4, `wide` 1.5, `soft` 10, `behind` .8. Slowing uphill is as it was.
+- **`KitPlay.tsx`**, small: the line for `comeBehind`; the camera's height follows more softly on a horse; the camera library's own rays at the ground are only used in the view from above, because `boom` already keeps clear of it.
+- **`kit/Life.tsx`, `kit/horse.ts`**: the reins' shader is made while the player stands beside the horse, not in the moment of mounting, and `Fade.tsx` leaves the reins alone.
+- **Not touched, but the largest pieces of the first ten seconds:** building the ground (`sheet` in `Land.tsx`), the player's body (`buildHumanPilot`) and the dust on the start sign (`dustTick`).
+
 ## 2026-12-25 — `worlds/W6-phone`: "Go" goes, Back goes back, the first open is shorter (Lane 4 → Mark, architect)
 
 - **"Go" on a quest or a practice** travels when its place is more than 30 m away and stands you in front of it, facing it; nearer, it turns you towards it (`arrive.ts`, `toGoal` in `LivingEarth.tsx`). Places, people and buildings did this already. A step without a place only closes the menu, as before.
