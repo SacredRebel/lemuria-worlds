@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,type MutableRefObject,type PointerEvent,type ReactNode} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {Vector3,type Group} from 'three';
+import {Vector3,type Group,type PerspectiveCamera} from 'three';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import type {Point,SanctuaryManifest} from './sanctuary';
 import {controls,lift,stick} from './explore';
@@ -19,11 +19,14 @@ export function FromAbove({to}:{to:MutableRefObject<number>}){
 export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Point|null>;m:SanctuaryManifest;c:Controls}){
  const room=useRef(-1);
  const blockers=useMemo(()=>[...m.colliders,...m.cameraOccluders??[]],[m]);
+ // Where trees or walls hold the camera close, a wider lens gives an upright phone the room it has no width for.
+ const lens=useThree(s=>s.camera) as PerspectiveCamera,upright=useThree(s=>s.size.width<s.size.height);
+ useEffect(()=>{const was=lens.fov;lens.fov=upright?72:was;lens.updateProjectionMatrix();return()=>{lens.fov=was;lens.updateProjectionMatrix()}},[lens,upright]);
  useFrame(({camera},delta)=>{
-  const p=at.current??start,dt=Math.min(delta,.1);
+  const p=at.current??start,dt=Math.min(delta,.1),back=upright?5:4;// an upright phone is narrow: further back, so the land shows beside the body
   const x=Math.sin(c.yaw),z=Math.cos(c.yaw);
   // Nearer quickly but never in a jump when something stands in between, back again slowly.
-  const free=c.first?0:4*cameraClearance(p,{x:4*x,z:4*z},blockers),was=room.current;
+  const free=c.first?0:back*cameraClearance(p,{x:back*x,z:back*z},blockers),was=room.current;
   room.current=c.first||was<0?free:Math.max(was+(free-was)*(1-Math.exp(-(free<was?16:3)*dt)),was-6*dt);
   const distance=room.current;
   const t=(performance.now()-c.jump)/1000;

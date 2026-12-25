@@ -129,7 +129,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
  // Locomotion: keyboard (Shift runs), the thumbs' stick, Run toggle and guided walking all feed one
  // frame-rate independent integrator. React state commits at most ~30 times a second; the avatar smooths between.
- const [drawn]=useState(()=>restingBody(p)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:0,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed}}}));
+ const [drawn]=useState(()=>restingBody(p,c.yaw)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:0,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed}}}));
  const loco=useRef<Locomotion>(restingLocomotion(p)),committed=useRef<Point>(p),walked=useRef(new WeakSet<Point>());
  const runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
