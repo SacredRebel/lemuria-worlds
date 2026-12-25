@@ -17,7 +17,7 @@ jobs:
           mkdir -p out/fuller out/dense && tar xf was/fuller.tar -C was && rm was/fuller.tar && rm -rf assets/export && mv was/fuller/assets/export assets/export && rm -rf was
           node -e "const f=require('fs'),z=require('zlib');for(const n of['aarav','ananya'])f.writeFileSync('assets/export/assets/avatars/'+n+'.glbz',z.gzipSync(f.readFileSync('assets/export/assets/avatars/'+n+'.glb'),{level:9}))"
           npm ci --prefix app
-          sed -i 's/   frame:async(dt/   scene:()=>get().scene,camera:()=>get().camera,\\n   frame:async(dt/' app/src/worlds/living-earth/film-hook.ts
+          sed -i 's/   frame:async(dt/   scene:()=>get().scene,camera:()=>get().camera,\n   frame:async(dt/' app/src/worlds/living-earth/film-hook.ts
           (cd app && npm run build && mv dist ../out/fuller/dist)
           sed -i 's/thin:1.7,fine:false,from:0,farThin:.9,low:true}/thin:1.8,fine:false,from:4,farThin:.9}/' app/src/worlds/living-earth/Land.tsx; git diff --stat
           (cd app && npm run build && mv dist ../out/dense/dist)
