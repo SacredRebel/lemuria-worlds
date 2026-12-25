@@ -31,8 +31,8 @@ const b = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || un
 for (const size of pick(SIZES)) for (const land of pick(LAND)) {
   const c = await b.newContext({...SIZES[size], serviceWorkers: 'block'}), p = await c.newPage(), touch = size === 'phone', cdp = await c.newCDPSession(p); let cards = 0, scrolled = 0; const errors = [];
   p.on('pageerror', (e) => errors.push(e.message)); await p.route(/^https:\/\//, (r) => r.abort()); await p.addInitScript(() => localStorage.setItem('lemuria-look-v1', 'feminine'));
-  /** Until the card has moved and come to rest, or 1.5 s: a slow machine scrolls late. */
-  const moved = async (was) => { await p.waitForTimeout(120); for (let i = 0, last = was; i < 14; i++) { const y = (await p.evaluate(END))?.y; if (y !== was && y === last) return; last = y; await p.waitForTimeout(100); } };
+  /** Until the card has moved and come to rest, or 5 s: a slow machine scrolls late. */
+  const moved = async (was) => { await p.waitForTimeout(120); for (let i = 0, last = was; i < 48; i++) { const y = (await p.evaluate(END))?.y; if (y !== was && y === last) return; last = y; await p.waitForTimeout(100); } };
   /** One push further down, as a hand makes it, a third of a second long: from `from` upwards by the finger, or the wheel over the middle of the card. */
   const push = async (e, from, by) => { if (!touch) { await p.mouse.move(e.x, from); await p.mouse.wheel(0, by); return moved(e.y); }
     const at = (y) => [{x: e.x, y}]; await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: at(from)}); for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: at(from - by * i / 8)}); await p.waitForTimeout(35); } await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await p.waitForTimeout(160); };
