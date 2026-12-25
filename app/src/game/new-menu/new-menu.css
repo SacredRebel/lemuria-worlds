@@ -146,6 +146,8 @@
   .earth-pick select { min-width: 0; width: 20px; }
   :root .earth .earth-tools .earth-pick button { flex: 0 0 30px; min-width: 30px; }
 }
+/* A small window: one row still, so the sign with the use key never lies on the tools. */
+@media (min-width: 901px) and (max-width: 1100px) { .earth-tools { gap: 2px; } :root .earth .earth-tools button { min-width: 44px; padding: 2px 3px; font-size: 12px; } .earth-pick:has(> div) label, .earth-pick > div { min-width: 124px; max-width: 124px; } :root .earth .earth-tools .earth-pick button { min-width: 30px; } }
 @media (max-width: 900px) and (orientation: landscape) { :root .nm-world .earth-bottom:has(.earth-tools) { left: 286px; right: 158px; bottom: 2px; } .earth-pick { flex-basis: 104px; } }
 @media (max-width: 640px) { :root .nm-world .earth-start { bottom: 84px; max-height: calc(100% - 100px); } }
 @media (max-width: 760px) {
