@@ -9,8 +9,10 @@ import type {Ground} from '../terrain';
 import {FEET,press,pressed} from './feet';
 import {replanted,type Lawn} from './replant';
 import {growth,inView,isFlower,MEADOW,meadowShape,SQUARE,type Growth,type MeadowKind} from './meadow';
-/** `reach`: metres of single blades. `far`: metres of the coarser meadow behind them. `thin`: how much wider plants stand. */
-export type MeadowDetail={reach:number;far:number;flowers:number;thin:number;fine:boolean};
+/** `reach`: metres of single blades. `far`: metres of the coarser meadow behind them, which begins at `from` (else where single blades end).
+ *  `thin`: how much wider plants stand; `farThin`: the same for the coarser meadow. */
+export type MeadowDetail={reach:number;far:number;flowers:number;thin:number;fine:boolean;from?:number;farThin?:number};
+const thinOf=(d:MeadowDetail,k:MeadowKind)=>k==='far'?d.farThin??d.thin:d.thin;
 /** Metres past which a square of grass is drawn with plain blades. */
 const PLAIN=8;
 const MOST:Record<MeadowKind,number>={carpet:14,bunch:1.7,oat:1.1,far:.95,poppy:2,lupine:1,goldfields:2.4};
@@ -51,9 +53,9 @@ function material(air:Air,petals:boolean,season:string,lit:number,rim:Vector4,bu
 /** Where grass is worth growing: around the player, or before the lens when that is elsewhere (a film shot, the flyover). */
 const middle=(where:()=>{x:number;z:number},c:Camera,d:Vector3)=>{const p=where();if(Math.hypot(p.x-c.position.x,p.z-c.position.z)<9)return{x:c.position.x,z:c.position.z};const l=Math.hypot(d.x,d.z)||1;return{x:c.position.x+d.x/l*4,z:c.position.z+d.z/l*4}};
 export function Meadow({ground,channels,where,detail,air,season,lit,budget}:{ground:Ground;channels:Channels;where:()=>{x:number;y?:number;z:number};detail:MeadowDetail;air:Air;/** The colour of grass through the year, as shader text. */season:string;lit:number;budget:MutableRefObject<number>}){
- const share=useMemo(()=>({value:1}),[]),set=useMemo(()=>MEADOW.map(kind=>{const flower=isFlower(kind),reach=flower?detail.flowers:kind==='far'?detail.far:kind==='carpet'?detail.reach:detail.reach*1.25,rim=new Vector4(0,0,kind==='far'?detail.reach*.95:0,reach),
+ const share=useMemo(()=>({value:1}),[]),set=useMemo(()=>MEADOW.map(kind=>{const flower=isFlower(kind),reach=flower?detail.flowers:kind==='far'?detail.far:kind==='carpet'?detail.reach:detail.reach*1.25,rim=new Vector4(0,0,kind==='far'?detail.from??detail.reach*.95:0,reach),
   // Room for the squares in view, not for the whole ring.
-  most=Math.ceil(MOST[kind]*Math.PI*(reach+SQUARE*.7)**2*.62/detail.thin**2)+400,paint=material(air,flower,season,lit,rim,share),made=(plain:boolean)=>{const m=new InstancedMesh(meadowShape(kind,detail.fine,plain),paint,most);
+  most=Math.ceil(MOST[kind]*Math.PI*(reach+SQUARE*.7)**2*.62/thinOf(detail,kind)**2)+400,paint=material(air,flower,season,lit,rim,share),made=(plain:boolean)=>{const m=new InstancedMesh(meadowShape(kind,detail.fine,plain),paint,most);
   m.instanceColor=new InstancedBufferAttribute(new Float32Array(most*3),3);m.count=0;m.frustumCulled=false;m.receiveShadow=true;/* Blades are too fine to tell in a rippled mirror and would cost as much again. */m.userData.notMirrored=true;return m};
   return{kind,reach,rim,most,/** Close by, and past PLAIN metres. */drawn:detail.fine&&(kind==='carpet'||kind==='bunch'||kind==='oat')?[made(false),made(true)]:[made(false)],squares:new Map<string,Growth>()}}),[detail,air,season,lit,share]);
  useEffect(()=>()=>set.forEach(({drawn})=>drawn.forEach(m=>{m.geometry.dispose();(m.material as MeshLambertMaterial).dispose();m.dispose()})),[set]);
@@ -69,7 +71,7 @@ export function Meadow({ground,channels,where,detail,air,season,lit,budget}:{gro
   if(models.current!==replanted.version){const now=new Map([...replanted.sets.values()].filter(v=>v.lawn).map(v=>[v.lawn!,v]));for(const l of new Set([...now.keys(),...lawns.current])){if(now.has(l)&&lawns.current.has(l))continue;const r=l.n*.2;for(const s of set)for(const key of s.squares.keys()){const[i,k]=key.split(',').map(Number);if((i+1)*SQUARE>l.x&&i*SQUARE<l.x+r&&(k+1)*SQUARE>l.z&&k*SQUARE<l.z+r)s.squares.delete(key)}}models.current=replanted.version;lawns.current=new Set(now.keys());built.current++}
   const seen=set.map(s=>isFlower(s.kind)&&air.bloom.value<.01?[]:inView(eye,s.reach));
   for(let q=0;q<set.length&&!late;q++)for(const[i,k]of seen[q]){const key=i+','+k;if(set[q].squares.has(key))continue;if(!film&&performance.now()-t0>2.5){late=true;break}
-   if(![0,1].every(a=>[0,1].every(b=>ground.ready((i+a)*SQUARE,(k+b)*SQUARE))))continue;set[q].squares.set(key,growth(ground,channels,set[q].kind,i,k,detail.thin));built.current++}
+   if(![0,1].every(a=>[0,1].every(b=>ground.ready((i+a)*SQUARE,(k+b)*SQUARE))))continue;set[q].squares.set(key,growth(ground,channels,set[q].kind,i,k,thinOf(detail,set[q].kind)));built.current++}
   const l=last.current;if(l.built===built.current&&l.above===above&&Math.hypot(p.x-l.x,p.z-l.z)<1.5&&dx*l.dx+dz*l.dz>.985&&Math.abs(half-l.wide)<.05)return;
   last.current={x:p.x,z:p.z,dx,dz,wide:half,built:built.current,above};
   set.forEach((s,q)=>{s.drawn.forEach((m,which)=>{let n=0;const place=m.instanceMatrix.array as Float32Array,hue=m.instanceColor!.array as Float32Array;
