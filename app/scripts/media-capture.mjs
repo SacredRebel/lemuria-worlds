@@ -168,9 +168,9 @@ try {
   const masterwork = async (p, slug) => { await p.goto(base + '/worlds/masterworks?space=' + slug, {waitUntil: 'networkidle', timeout: 60000}); await p.waitForFunction((s) => window.__lemuriaMasterwork?.slug === s && window.__lemuriaMasterwork.ready, slug, {timeout: 90000}); await p.waitForTimeout(1200); };
   for (const [slug, room] of [['temple-of-sound', 'Hall of listening'], ['water-garden', 'Water pavilion'], ['botanical-labyrinth', 'Living arbour']]) await attempt('masterwork ' + slug, async () => {
     await masterwork(page, slug);
-    await page.getByRole('group', {name: 'Places inside'}).getByRole('button', {name: room}).click();
+    await row(page, 'places', 'room-' + room); await page.evaluate(() => window.__lemuriaMenu.root.querySelector('#foot [data-enter]').click()); await ui.walking(page);
     await page.waitForFunction((r) => window.__lemuriaMasterwork.room === r, room, {timeout: 30000});
-    await page.getByTestId('masterwork-breathe').click();
+    await row(page, 'study', 'explore'); await page.getByTestId('masterwork-breathe').click(); await ui.walking(page);
     await page.waitForFunction(() => window.__lemuriaMasterwork.breath > .7, null, {timeout: 30000});
     await still(page.getByTestId('masterwork-stage'), 'desktop-masterwork-' + slug + '-breathing', {route: '/worlds/masterworks?space=' + slug, viewport: '1440x810', shows: room + ' (concept, not built), with the optional breathing rhythm'});
   });
@@ -242,7 +242,7 @@ try {
   });
   await film('film-masterwork-guided-walk', 'Meditation Pavilions (concept): the guide walks to the next place not found yet', async (p) => {
     await masterwork(p, 'meditation-pavilions');
-    await p.getByTestId('masterwork-guide').click();
+    await row(p, 'study', 'explore'); await p.getByTestId('masterwork-guide').click(); await ui.walking(p);
     await p.waitForFunction(() => window.__lemuriaMasterwork.guide, null, {timeout: 20000});
     await p.waitForFunction(() => window.__lemuriaMasterwork.guide === null, null, {timeout: 90000});
     await p.waitForTimeout(1000);
