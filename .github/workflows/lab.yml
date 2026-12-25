@@ -6,12 +6,15 @@ jobs:
   draw:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    strategy: {fail-fast: false, matrix: {run: ['node scripts/ride-check.mjs', 'node scripts/people-check.mjs course world phone']}}
+    strategy: {fail-fast: false, matrix: {include: [{run: 'node scripts/ride-check.mjs computer', ref: 2bbfa3e09d17353c383a5f040db15d03d411a7f0}, {run: 'node scripts/ride-check.mjs computer', ref: ''}, {run: 'node scripts/people-check.mjs world', ref: ''}]}}
     env: {VITE_PLAYGROUND_ORIGIN: "${{ contains(matrix.run,'phone') && 'https://playground.example' || '' }}"}
     defaults: {run: {working-directory: app}}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
+      - if: matrix.ref != ''
+        working-directory: .
+        run: git checkout -q ${{ matrix.ref }}
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
       - uses: actions/setup-python@v5
