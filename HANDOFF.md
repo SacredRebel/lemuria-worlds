@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-25 — `worlds/L74-05-landscape-engine` (from `duet/G-land` ef60b60): a district between village, lake and sanctuary (L74-05 → Paul, Mark)
+
+- **What is new in Living Earth**: footpaths laid into the recorded ground, five timber bridges over drainage lines, a lake lookout, dry-stone walls, lanterns, finger posts, a botanical garden of ten native beds, shore and creek stones, and the recorded roads and tracks. How it works: `docs/design/LIVING-EARTH.md`.
+- **Nothing recorded moved.** `ground.natural` is the elevation as before; no building, clearing or temple was moved or added. Paths keep 200 m from the ceremonial proposal. All new parts are labelled a concept.
+- **Other lanes**: use `ground.land(x, z)` for things that stand on the ground, `ground.height(x, z)` for feet (it includes bridge decks). `world.json` has a new optional `ways`; without it everything works as before.
+- **For Paul to decide: OpenStreetMap.** The road lines are ODbL 1.0, from `circulation.geojson` of the spatial pack. The credit is under the map and in `assets/LICENSES.md`. If you do not want ODbL data in the build, set `recorded: []` in `build-living-earth.mjs`; nothing else depends on it.
+- **A trap found**: `kit/Fade.tsx` wraps materials in one function, so three.js takes two plain materials without `customProgramCacheKey` for the same shader. It turned the ground on Low black until both got a name. Give every new material with `onBeforeCompile` its own key.
+- **Also fixed**: `scripts/nature-film.mjs` waited for a start button that the game no longer has.
+- **Before merging**: `npm run assets` must run again, because `world.json` changed. Checks: `npm run check:living-earth ways` walks a bridge and the lookout. Not measured on a real phone or graphics card.
+- Optional: `node scripts/export-unreal.mjs <new folder>`. Not tried in Unreal itself.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.

@@ -69,7 +69,8 @@ function groundMaterial(air:Air,paint:Paint){
  vec3 land=diffuseColor.rgb+grass*vCover.x*(1.-worn)+vec3(.24,.19,.12)*vCover.x*worn;land=mix(land,vec3(.3,.28,.24)*(.75+.5*fine),creek);land=mix(land,vec3(.42,.36,.26),max(walk,rut));land=mix(land,vec3(.13,.13,.125),road);
  diffuseColor.rgb=land*(.7+.24*mid+.36*fine)*(1.-.26*uWet);}`).replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.directDiffuse+=diffuseColor.rgb*lampsAt(vWorld,vec3(0.,1.,0.))*.9;');
  };
- return m;
+ // A name of its own: kit/Fade.tsx wraps materials in one and the same function, so without it another plain one could lend the ground its shader.
+ m.customProgramCacheKey=()=>'earth-ground-plain';return m;
 }
 function geometry(position:number[],colour:number[],index:number[],normal?:number[]){
  const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(position),3));g.setAttribute('color',new BufferAttribute(new Float32Array(colour),3));

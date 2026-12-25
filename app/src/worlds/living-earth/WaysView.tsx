@@ -23,7 +23,7 @@ type P={x:number;z:number};
 const REACH={high:{built:640,lamps:260},low:{built:240,lamps:90},words:16} as const;
 
 /** Slow computers get the same shapes with a plain surface. */
-function plain(g:Group){g.traverse(o=>{if(o instanceof Mesh){const m=o.material as MeshStandardMaterial;o.material=new MeshLambertMaterial({color:m.color,vertexColors:true});m.dispose();o.castShadow=false}});return g}
+function plain(g:Group){g.traverse(o=>{if(o instanceof Mesh){const m=o.material as MeshStandardMaterial;const low=new MeshLambertMaterial({color:m.color,vertexColors:true});low.customProgramCacheKey=()=>'earth-ways-plain';o.material=low;m.dispose();o.castShadow=false}});return g}
 const drop=(g:Group)=>g.traverse(o=>{if(o instanceof Mesh){(o.geometry as BufferGeometry).dispose();(o.material as Material).dispose()}});
 
 /** One built piece, only drawn within reach. */
