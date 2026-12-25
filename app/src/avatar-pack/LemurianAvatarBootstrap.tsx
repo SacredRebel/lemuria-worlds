@@ -9,6 +9,7 @@ import {useCharacterRevision} from '../plugs/playground-links';
 import {linenOf, setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
 import {dyeFor} from './dye';
 import {personOf} from './people';
+import {useOwn} from './welcome';
 
 /**
  * Loads the person's Playground character: the real human (Aarav or Ananya) from the pinned, hash-checked address,
@@ -16,7 +17,8 @@ import {personOf} from './people';
  * The block figure stays on screen while a body downloads or when it fails, and when the person chose the figure.
  */
 export function LemurianAvatarBootstrap() {
-  const {model, loading, loadLook, importStock, clear} = useHumanAvatar();
+  const {model, loading, loadLook, loadOwn, importStock, clear} = useHumanAvatar();
+  const own = useOwn();
   const {session, loading:identityLoading} = useIdentity();
   const uid = session?.user.id ?? null;
   const revision = useCharacterRevision();
@@ -24,8 +26,8 @@ export function LemurianAvatarBootstrap() {
   const location = useLocation();
   const navigate = useNavigate();
   const tried = useRef('');
-  const act = useRef({loadLook, importStock, clear});
-  act.current = {loadLook, importStock, clear};
+  const act = useRef({loadLook, loadOwn, importStock, clear});
+  act.current = {loadLook, loadOwn, importStock, clear};
 
   // The #character= card from Playground's /enter: kept for this tab, then removed from the address. `handed` stays on the
   // page's own entry, so the menu, which may arrive later on a slow line, still knows this player has chosen and came to play.
@@ -48,17 +50,21 @@ export function LemurianAvatarBootstrap() {
   }, [uid, revision]);
 
   const linen = linenOf(card);
-  const want = linen ? 'look:' + linen : card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : readBody() ?? 'aarav');
+  const want = own.worn ? 'own:' + own.id : linen ? 'look:' + linen : card?.body === 'figure' ? 'figure' : card?.body ?? (hasSavedLook() ? 'look:' + readLook() : readBody() ?? 'aarav');
+  const wasOwn = useRef(false);
   useEffect(() => {
     if (identityLoading || loading) return;
     const key = want + '|' + (uid ?? '');
+    // From their own character to another pick: the menu has loaded that pick itself, the simple figure included.
+    const picked = wasOwn.current && !own.worn && own.id; wasOwn.current = own.worn; if (picked) { tried.current = key; return; }
     if (want === 'figure') { if (model) act.current.clear(); tried.current = key; return; }
-    const have = model?.stockId ?? (model?.lookId ? 'look:' + model.lookId : null);
+    const have = model?.stockId ?? (model?.lookId ? 'look:' + model.lookId : model?.own ? 'own:' + model.own : null);
     if (have === want || tried.current === key) return;
     tried.current = key; // one try per choice; a failed download leaves the block figure, never a retry loop
-    if (want.startsWith('look:')) void act.current.loadLook(want.slice(5) as ReturnType<typeof readLook>, false);
+    if (own.worn) void act.current.loadOwn();
+    else if (want.startsWith('look:')) void act.current.loadLook(want.slice(5) as ReturnType<typeof readLook>, false);
     else void act.current.importStock(want);
-  }, [want, uid, model, loading, identityLoading]);
+  }, [want, own.worn, own.id, uid, model, loading, identityLoading]);
 
   // Colours: Playground's dye on the stock body. A failed mask download leaves the natural colours.
   const colors = card?.colors ?? null;

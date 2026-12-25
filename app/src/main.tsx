@@ -1,3 +1,4 @@
+import './avatar-pack/welcome' // first: it takes a private key out of the address
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './theme/index.css'

@@ -21,6 +21,7 @@ jobs:
           - {part: speech, size: all, script: speech-check}
           - {part: panels, size: all, script: panels-check}
           - {part: links, size: all, script: links-check}
+          - {part: welcome, size: all, script: welcome-check}
           - {part: worlds-panels, size: all, script: worlds-check}
     runs-on: ubuntu-24.04
     timeout-minutes: 60

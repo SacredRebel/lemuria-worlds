@@ -7,6 +7,7 @@ import {forgetBody,hasSavedLook,readBody,readLook,saveBody,saveLook,isLook,type 
 import {naturalColors} from './dye';
 import {personOf} from './people';
 import {parseCharacterCard,type CharacterCard} from '../plugs/character-entry';
+import {wearOwn} from './welcome';
 
 const KEY='lemuria-character-entry-v1';
 let entry:CharacterCard|null=(()=>{try{return parseCharacterCard(JSON.parse(sessionStorage.getItem(KEY)??'null'))}catch{return null}})();
@@ -22,7 +23,7 @@ export function noteBody(id:string|undefined){if(id==='aarav'||id==='ananya'){sa
 /** The player picked a linen look. */
 export function noteLook(id:LookId){saveLook(id);repick({body:id==='feminine'?'ananya':'aarav',outfit:'lemurian-linen-'+id})}
 /** The newest pick also replaces the body on this tab's handed-over card, or a reload would bring the older one back. */
-function repick(pick:Pick<CharacterCard,'body'|'outfit'>){if(entry)setEntryCard({...entry,...pick});else emit()}
+function repick(pick:Pick<CharacterCard,'body'|'outfit'>){wearOwn(false);if(entry)setEntryCard({...entry,...pick});else emit()}
 /** The character on screen as a card, for a page on another site (the Black Mountain map), so the map never shows someone else.
  *  `shown` is the loaded body; before one is loaded: the card, else the pick kept on this device, else Aarav. A linen look
  *  travels as `outfit`. An imported model of one's own cannot travel: the card or the pick goes in its place. */

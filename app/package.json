@@ -36,6 +36,7 @@
     "check:tale": "node scripts/tale-check.mjs",
     "check:residences": "node scripts/residence-check.mjs",
     "check:people": "node scripts/people-check.mjs",
+    "check:welcome": "node scripts/welcome-check.mjs",
     "check:masterworks": "node scripts/masterworks-check.mjs"
   },
   "dependencies": {
