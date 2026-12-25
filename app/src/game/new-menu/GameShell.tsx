@@ -183,6 +183,9 @@ export default function GameShell(){
    ()=>{if(!gone)setBroken(true)});
   return()=>{gone=true;cancelAnimationFrame(frame);made?.stop();menu.current=null;div.remove()}},[]);
 
+ // The one line belongs to walking: over the open menu it lay on the signs and took their taps.
+ useEffect(()=>{const line=open&&menu.current?.root.querySelector<HTMLElement>('.say');if(line)line.hidden=true},[open]);
+
  // Coming from the map, a line says where the way back is.
  const told=useRef('');useEffect(()=>{if(!ready||!visit?.fresh||told.current===visit.building)return;told.current=visit.building;menu.current?.say?.('From the map: '+visit.name+'. The way back is in the menu, under Map')},[ready,visit]);
 

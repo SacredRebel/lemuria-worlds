@@ -34,6 +34,12 @@ describe('courtyard walking',()=>{
   const side=restingMotion({x:0,z:0});side.view=Math.PI/2;letGo(side,{x:0,z:-1,since:0,from:{x:0,z:0}},HOLD_MS-1);run(side,rest,2);expect(side.x).toBeCloseTo(-1,5);expect(side.z).toBeCloseTo(0,5);
   letGo(side,{x:0,z:-1,since:0,from:{x:0,z:0}},HOLD_MS);expect(side.path).toHaveLength(0);
  });
+ it('makes a quick tap one whole step on a slow computer too, where it outlasts HOLD_MS',()=>{
+  for(const frames of[1,2,3]){const m=restingMotion({x:0,z:0});run(m,{x:0,z:-1,run:false},.2,5);
+   letGo(m,{x:0,z:-1,since:0,from:{x:0,z:0},frames},700);run(m,rest,2,5);expect(m.z).toBeCloseTo(-1,5)}
+  const held=run(restingMotion({x:0,z:0}),{x:0,z:-1,run:false},1,60),far=held.z;letGo(held,{x:0,z:-1,since:0,from:{x:0,z:0},frames:3},1000);run(held,rest,1);
+  expect(held.z,'never walks back').toBeLessThanOrEqual(far);expect(far-held.z).toBeLessThan(.12);
+ });
  it('walks a place of its own by that place\'s rules, on flat ground',()=>{
   const m=restingMotion({x:0,z:-4.8},(p,q)=>({x:Math.max(-20,Math.min(20,q.x)),z:q.z}));expect(m).toMatchObject({x:0,y:0,z:-4.8});
   run(m,{x:1,z:0,run:true},8);expect(m.x).toBeCloseTo(20,3);expect(m.y).toBe(0);

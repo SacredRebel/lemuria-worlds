@@ -6,6 +6,8 @@ import {Component, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import MasterworkView from './MasterworkView';
 import {resolveSpace, ROOT, type Manifest, type Space} from './spaces';
+import {explored, PLANTS} from './sanctuary';
+import {useKept} from './useKept';
 
 const link = 'inline-flex min-h-11 items-center rounded-xl border border-[#d8b36a]/50 px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#3fd0c0]';
 class Boundary extends Component<{children: ReactNode}, {failed: boolean}> {
@@ -25,7 +27,8 @@ function Detail({s}: {s: Space}) {
 export default function Masterworks() {
   const [m, setM] = useState<Manifest | null>(null), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0), [params, setParams] = useSearchParams(), asked = params.get('space');
   useEffect(() => { let live = true; setFailed(false); fetch(ROOT + 'manifest.json', attempt ? {cache: 'reload'} : undefined).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((v: Manifest) => { if (live) setM(v); }).catch(() => { if (live) setFailed(true); }); return () => { live = false; }; }, [attempt]);
-  const slug = useMemo(() => (m ? resolveSpace(asked, m.spaces) : null), [m, asked]), s = m?.spaces.find((q) => q.slug === slug) ?? null;
+  const slug = useMemo(() => (m ? resolveSpace(asked, m.spaces) : null), [m, asked]), s = m?.spaces.find((q) => q.slug === slug) ?? null, keeper = useKept(m?.spaces);
+  const full = (q: Space) => { const e = explored(keeper.kept, q); return e.of > 0 && e.found === e.of; };
   const open = (to: string | null) => { const n = new URLSearchParams(params); if (to) n.set('space', to); else n.delete('space'); setParams(n); window.scrollTo({top: 0}); };
   return <main className="min-h-screen bg-[#0a2420] text-[#f3ead6]"><div className="mx-auto max-w-7xl px-4 pb-24 pt-24">
     <header className="mb-6"><p className="text-xs text-[#eacc88]">Black Mountain Ranch proposal · concept designs</p>
@@ -36,9 +39,9 @@ export default function Masterworks() {
     {failed && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eacc88]/40 p-4"><span>The collection did not load. Check your connection and try again.</span><button type="button" className={link} onClick={() => setAttempt((n) => n + 1)}>Try again</button></div>}
     {!m && !failed && <p role="status" className="text-sm text-[#b7c9c3]">Loading the collection…</p>}
     {m && asked && !slug && <p role="status" className="mb-4 rounded-xl border border-[#eacc88]/40 p-3 text-sm">That link was not recognised, so here is the whole collection.</p>}
-    {s && <><Boundary key={s.slug}><MasterworkView space={s} about={<Detail s={s}/>} onReturn={() => open(null)}/></Boundary></>}
-    {m && !s && <><ul aria-label="Masterworks" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{m.spaces.map((q) => <li key={q.slug}><button type="button" data-testid={'masterwork-card-' + q.slug} onClick={() => open(q.slug)} className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#d8b36a]/30 text-left outline-none hover:border-[#d8b36a] focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">
-        <img src={`${ROOT}${q.slug}-section.svg`} alt="" loading="lazy" className="h-44 w-full bg-[#fbf8f1] object-cover object-top"/><span className="p-4"><span className="block font-serif text-xl">{q.name}</span>{q.placed === false && <span className="mt-1 block text-xs text-[#eacc88]">Concept, not placed</span>}<span className="mt-1 block text-sm leading-relaxed text-[#d9d2bf]">{q.idea}</span></span></button></li>)}</ul>
+    {s && <><Boundary key={s.slug}><MasterworkView space={s} keeper={keeper} about={<Detail s={s}/>} onReturn={() => open(null)}/></Boundary></>}
+    {m && !s && <><p className="mb-4 text-sm text-[#d9d2bf]" data-testid="masterworks-progress">{m.spaces.filter(full).length} of {m.spaces.length} spaces fully explored · {keeper.kept.plants.length} of {Object.keys(PLANTS).length} plants noticed</p><ul aria-label="Masterworks" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{m.spaces.map((q) => <li key={q.slug}><button type="button" data-testid={'masterwork-card-' + q.slug} onClick={() => open(q.slug)} className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#d8b36a]/30 text-left outline-none hover:border-[#d8b36a] focus-visible:ring-2 focus-visible:ring-[#3fd0c0]">
+        <img src={`${ROOT}${q.slug}-section.svg`} alt="" loading="lazy" className="h-44 w-full bg-[#fbf8f1] object-cover object-top"/><span className="p-4"><span className="block font-serif text-xl">{q.name}</span>{full(q) && <span className="block text-xs text-[#eacc88]">Explored</span>}{q.placed === false && <span className="mt-1 block text-xs text-[#eacc88]">Concept, not placed</span>}<span className="mt-1 block text-sm leading-relaxed text-[#d9d2bf]">{q.idea}</span></span></button></li>)}</ul>
       <section aria-label="Held for consultation" className="mt-8 rounded-2xl border border-[#eacc88]/40 p-4"><h2 className="font-serif text-xl">Held for consultation</h2><p className="mt-1 text-sm text-[#d9d2bf]">These two places are named in the vision. Nothing is designed or shown until the nations concerned have been asked and have agreed in writing.</p><ul className="mt-3 space-y-2 text-sm">{m.held.map((h) => <li key={h.id}><b>{h.name}.</b> {h.why}</li>)}</ul></section></>}
   </div></main>;
 }

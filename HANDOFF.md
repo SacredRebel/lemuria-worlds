@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/W2-green` (from bbed83e): three faults the checks found (W2 → Mark)
+
+- **Courtyard, a tap on a slow computer.** There a quick tap lasts longer than 0.12 s, so it counted as a held key and moved a third of a step. Fewer than four pictures drawn now also makes it a tap: one whole step.
+- **Courtyard, coming back from another page.** The picture was built again looking north while the arrows and the compass kept the old view, so "west" could walk east. The view now comes back as it was left.
+- **Masterworks, walking.** Your lines "Walking there", "Look closer" and "Stand up" were there but came late on a slow computer: the menu read them only after React's next turn. It now reads them at once. **E did nothing in the masterworks**, although the screen showed it: it now looks closer at the plant, or stands up when sitting. The check presses the real key.
+- **Living Earth on a phone, a tap that did nothing.** A walking tip stayed up over the opened menu, lay on the world's sign and took the tap. The line now goes when the menu opens, and tips wait until you walk again.
+- **Temple of Resonance has no planting in its model.** Its page leaves the planting part and the plant count out; the test names it as the one place without plants, every other place must still have some. No text and no model was changed.
+
 ## 2026-12-24 — `worlds/W3-game-interface` (from `duet/G-land` with W2): the interface as one game (W3 → Mark, architect)
 
 Look and paths only: no rule, quest, lesson, save or word of the game changed. No new package, no download. `src/menu/` untouched.
@@ -26,6 +34,15 @@ Look and paths only: no rule, quest, lesson, save or word of the game changed. N
 - **Skysea is as you made it.** C already changes its view through the menu; V still does.
 - `npm run check:stop` measures the stopping in Living Earth, `npm run check:ride` the animals, `npm run check:walk` the other walking worlds. Key table for every world: `docs/W2-CONTROLS-TABLE.md`.
 
+## 2026-12-24 — `worlds/L72-07-sanctuary-activities` (from `main` 5c1a3e4, no PR opened): sanctuary activities in the masterworks, and the media job repaired (L72-07 → Paul, L01, L09)
+
+- **New on `/worlds/masterworks?space=<slug>`, in the one existing canvas:** a guide that walks to the nearest place or plant not found yet, planting to look at, an optional breathing rhythm, sitting, a private note, volume and a quiet mode. Code: `sanctuary.ts` (rules), `useKept.ts` (saving), `SanctuaryPanel.tsx` (buttons), all in `app/src/worlds/masterworks/`. The models and the two held places are unchanged.
+- **L71-06 is not in this branch.** `L71-06-Immersive-Game-Pack.zip` is not in this repository or in the project Drive as far as search shows. Its 18 modules were not recreated. Whoever holds the original chat needs to supply the file. L71-01 stays on `l71-01/resonance-walkable-v02`: its `stage.mjs` starts its own renderer, and Paul decides on that integration.
+- **L01 (saves):** `shared/game-save.ts`, `account-save.tsx` and `account-progress.ts` are unchanged. The account gets one place record, `masterworks`, listing fully explored spaces and noticed plants. It is one record because a save holds 64 places and the land's buildings use most of them. Rooms found and notes stay on the device under `lemuria:masterworks:v1:<scope>`. Notes are never sent. **Please decide:** should `clearDevice` also remove that key when a game is cleared on another device? Today it does not.
+- **L09 (VR and transitions):** `WorldXR` and the comfort code are unchanged. Entering VR stops the guide and stands the traveller up. The breathing light shows in VR, but the panel's buttons cannot be reached there. `VR preview` is under 44 px tall; that button is in `WorldXR`. Someone who came from the map inside the game gets "Back to the map" to `/portal/map`, and a reload or return puts them back where they stood.
+- **Together:** uses the existing Live session, so it stays closed until `community/live-acceptance.json` is accepted, and the page says so. `placeRoute` now knows `house:masterwork-<slug>`. **To check on Playground:** that the server accepts these place names. The shared breathing rhythm only follows each device's clock and sends nothing.
+- **Media job:** the portal step looked for a screen that no longer exists, then left its window drawing. Every later capture ran 3 to 8 times slower, which explains the timeouts after it. Windows are now always closed, the portal step uses the current arrival screen, and a missing capture makes the step fail. The job still never blocks a merge. One step can be run alone: `node scripts/media-capture.mjs portal`.
+- **Not checked:** a real phone, a headset, the sound by ear, two signed-in people.
 ## 2026-12-24 — `worlds/L70-07-live`: playing together, L70-07 (Mark's Claude)
 
 - **A bug on `main` this fixes:** a walkable page (a house, the Sanctuary) opened over the land could not be walked. The menu pause froze the page as well as the land, so Enter said "Walking to inside the front door…" for ever. `walksItself` in `app/src/game/world-rest.ts` keeps input for those pages.
