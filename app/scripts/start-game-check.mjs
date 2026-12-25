@@ -42,7 +42,8 @@ const go = async (page, part, tab, id) => { await row(page, part, tab, id); awai
 /** The goal at the top left says this. */
 const goal = (page, words, ms = 60000) => page.waitForFunction(([s, f]) => { const m = window.__lemuriaMenu, g = m?.part === 'hud' && m.root.querySelector('.goal'); return g && !g.hidden && new RegExp(s, f).test(g.textContent); }, [words.source, words.flags], {timeout: ms}).catch(async () => { throw Error('expected the goal ' + words + ', saw "' + await ui.goal(page).catch(() => '') + '"'); });
 const campaign = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null'));
-const earth = (page) => page.evaluate(() => { const s = window.__livingEarth; return {x: s.x, z: s.z, moved: s.moved}; });
+// A computer that cannot keep up gets the lighter land after about ten seconds: the picture is built again, and for a moment nothing is reported.
+const earth = async (page) => { await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000}); return page.evaluate(() => { const s = window.__livingEarth; return s && {x: s.x, z: s.z, moved: s.moved}; }).then((s) => s ?? earth(page)); };
 const KEYS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
 
 for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag: 'phone-375', viewport: {width: 375, height: 812}, hasTouch: true, isMobile: true}]) {
@@ -124,8 +125,8 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       const before = (await earth(page)).moved;
       if (touch) { const box = await page.getByLabel('Move stick', {exact: true}).boundingBox(); await page.mouse.move(box.x + 12, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + 8); }
       else await page.keyboard.down('KeyW');
-      try { await page.waitForFunction((m) => window.__livingEarth.moved > m + 1, before, {timeout: 60000}); } finally { if (touch) await page.mouse.up(); else await page.keyboard.up('KeyW'); }
-      await page.waitForFunction(() => window.__livingEarth.speed < .1, null, {timeout: 30000});
+      try { await page.waitForFunction((m) => window.__livingEarth?.moved > m + 1, before, {timeout: 60000}); } finally { if (touch) await page.mouse.up(); else await page.keyboard.up('KeyW'); }
+      await page.waitForFunction(() => window.__livingEarth?.speed < .1, null, {timeout: 30000});
     });
     await step('the menu opens over the same land and closes at the same place', async () => {
       await page.evaluate(() => { document.querySelector('.earth-view canvas').firstVisit = true; });
