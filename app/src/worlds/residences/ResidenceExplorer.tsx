@@ -15,6 +15,8 @@ import {housePlace} from '../../multiplayer/live/places';
 import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
+import {WalkStick} from '../../game/WalkStick';
+import {comeRound, runs} from '../../game/walk-thumb';
 import {alongView, turn, useMouseLook} from '../../game/mouse-look';
 import {floorAt} from '../../game/place-interactions';
 import {chooseView, drawn, GHOST_OPACITY, occluder, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
@@ -114,8 +116,8 @@ function House({url, view, group, occ, onReady}: {url: string; view: Presentatio
  * the preferred offset while the traveller is in clear sight past every drawn triangle, otherwise an alternative
  * offset, then the section cut, then ghosted foliage. Every few frames an independent three.js ray against the drawn
  * meshes checks that the traveller really is in view, for acceptance (`window.__lemuriaResidence.view`). */
-function Follow({own, sky, feet, gaze, held, body, above, target, ix, where, view, setView, house, occ, report}: {
-  own: MutableRefObject<boolean>; sky: MutableRefObject<HemisphereLight | null>; feet: () => Vec3; gaze: MutableRefObject<{yaw: number; pitch: number}>; held: MutableRefObject<Set<string>>; body: MutableRefObject<Group | null>; above: MutableRefObject<number>;
+function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, where, view, setView, house, occ, report}: {
+  side: MutableRefObject<number>; own: MutableRefObject<boolean>; sky: MutableRefObject<HemisphereLight | null>; feet: () => Vec3; gaze: MutableRefObject<{yaw: number; pitch: number}>; held: MutableRefObject<Set<string>>; body: MutableRefObject<Group | null>; above: MutableRefObject<number>;
   target: MutableRefObject<Vector3>; ix: ResidenceInteraction | null; where: MutableRefObject<{level: number; room: ResidenceRoom | null}>;
   view: Presentation; setView: (v: Presentation) => void; house: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; report: MutableRefObject<ResidenceView>;
 }) {
@@ -128,6 +130,7 @@ function Follow({own, sky, feet, gaze, held, body, above, target, ix, where, vie
   const ownView = (camera: PerspectiveCamera, dt: number) => {
     const [x, y, z] = feet(), g = gaze.current, room = where.current.room, indoors = !!room && !['court', 'terrace'].includes(room.use);
     if (!isWorldInputPaused()) for (const k of held.current) g.yaw += (TURN[k] ?? 0) * 1.6 * dt;
+    if (!isWorldInputPaused()) g.yaw -= comeRound(side.current, dt);
     floor.current = Math.abs(y - floor.current) < 1.5 ? floor.current + (y - floor.current) * (1 - Math.exp(-14 * dt)) : y;   // stairs are a slope for the eyes
     const cp = Math.cos(g.pitch), dx = -Math.sin(g.yaw) * cp, dy = Math.sin(g.pitch), dz = -Math.cos(g.yaw) * cp, head = floor.current + EYE;
     const at = (b: number): Vec3 => { const s = SIDE * b / BACK; return [x - dx * b + Math.cos(g.yaw) * s, Math.max(floor.current + .25, head - dy * b), z - dz * b - Math.sin(g.yaw) * s]; };
@@ -227,7 +230,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   const opened = useMemo(() => (next: ResidenceInteraction, walk: Float32Array | null) => { setMesh(walk); setIx(next); }, []);
   useEffect(() => { if (ix) { onRooms?.(ix.rooms); onInteraction?.(ix); } }, [ix, onRooms, onInteraction]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
-  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>());
+  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
   const target = useRef(new Vector3(0, 0, 12));
   // A guide shows the way from above; the first step or look of one's own comes back to the own eyes, facing where the body faces.
   const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes === 'own'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
@@ -331,12 +334,13 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
             <group ref={figure}><Character appearance={value} motion={body} act={acting} animated/></group>
             {together && <><Ears yaw={ears} target={target} own={own} gaze={gaze}/><RemotePlayers live={live!} place={housePlace(id)} hide={(h) => !!view.section && h > view.section.y - 0.3}/></>}
           </>}
-          <Follow own={own} sky={sky} feet={feet} gaze={gaze} held={held} body={figure} above={above} target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
+          <Follow side={side} own={own} sky={sky} feet={feet} gaze={gaze} held={held} body={figure} above={above} target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
         </Suspense>
       </Canvas>
     </Boundary>
     <span className="sr-only" aria-live="polite">{name}{room ? ': ' + room.name : ''}</span>
-    <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 md:hidden" role="group" aria-label="Walk">
+    <WalkStick disabled={resting} onMove={(v) => { side.current = v.x; input.current = {...input.current, ...v, run: runs(v)}; if (v.x || v.z) mine(); }}/>
+    <div className="walk-steps" role="group" aria-label="Walk">
       <span/><button type="button" aria-label="Walk forward" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, -1)}>▲</button><span/>
       <button type="button" aria-label="Walk left" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(-1, 0)}>◀</button>
       <button type="button" aria-label="Walk back" className="h-12 w-12 rounded-xl bg-[#0f3b33]/85 text-[#f3ead6]" {...pad(0, 1)}>▼</button>

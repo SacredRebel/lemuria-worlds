@@ -9,6 +9,7 @@ import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {CameraControls} from '@react-three/drei';
 import {CylinderCollider,HeightfieldCollider,Physics,RigidBody,type RapierRigidBody} from '@react-three/rapier';
+import {comeRound,level,LEVEL_AFTER} from '../../game/walk-thumb';
 import Ecctrl,{useJoystickControls} from 'ecctrl';
 import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
@@ -96,7 +97,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false),wet=useRef(false);
  const [,wake]=useState(0);
  const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
- const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState;
+ const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState,looked=useRef(-1e9);
  const q=useMemo(()=>new Quaternion(),[]),v=useMemo(()=>new Vector3(),[]);
 
  // ecctrl listens for gamepads itself; Mark's reader (input.ts) owns them, so tell ecctrl each pad has gone.
@@ -129,7 +130,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    if(!mx&&!mz&&pad){mx=pad.move.x;mz=pad.move.z;const n=Math.hypot(mx,mz);if(n>0&&n<.55)slow=true}
    sprint=sprint||(t.hold?k.has('sprint'):s.sprintOn)||Boolean(pad?.sprint);slow=slow||k.has('walk')||Boolean(pad?.walk);
    let lx=s.look.x,ly=s.look.y;if(pad){lx+=pad.look.x*2.6*dt;ly+=pad.look.z*2*dt}
-   if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
+   if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0;looked.current=performance.now()}
+   if(s.stick.x||s.stick.z){s.yaw-=comeRound(s.stick.x,dt);if(t.view!=='first'&&performance.now()-looked.current>LEVEL_AFTER)s.pitch=level(s.pitch,-.16,dt)}
   }
   s.look.x=s.look.y=0;
   // Water slows everybody: no running in it, and out of depth no jumping or ducking either (the same rule as Play.tsx).

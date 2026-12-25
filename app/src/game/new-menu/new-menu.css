@@ -112,24 +112,13 @@
 @media (max-width: 900px) { :root .nm-world .earth-bottom { width: calc(100% - 24px); bottom: 262px; } }
 @media (max-width: 640px) { :root .nm-world .earth-start { bottom: 84px; max-height: calc(100% - 100px); } }
 @media (max-width: 760px) {
-  :root .nm-world .earth-touch { bottom: 172px; }
   :root .nm-world .earth-shade { padding: 0; }
   :root .nm-world .earth-shade .earth-sheet { width: 100%; max-height: 72vh; border-width: 1px 0 0; }
 }
 
 /* ---- the courtyard and the Seven Worlds ---- */
-:root .immersive-world .world-hud-movement { left: 14px; right: auto; width: auto; bottom: 246px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-:root .immersive-world .world-hud-movement button { border: 1px solid rgba(236, 208, 143, .4); border-radius: 0; background: rgba(9, 34, 30, .72); }
 :root .immersive-world .world-hud-feedback { bottom: auto; top: 24%; border-radius: 2px; background: rgba(9, 34, 30, .86); }
-@media (pointer: fine) { :root :is(.immersive-world .world-hud-movement, .gallery-pad) { display: none; } }
-.nm-page:has(.gallery-world) { padding: 0; overflow: hidden; }
 .gallery-world, .gallery-view { position: absolute; inset: 0; }
-.gallery-pad { position: absolute; left: 14px; bottom: 178px; display: grid; grid-template-columns: repeat(3, 48px); gap: 4px; }
-.gallery-pad button { width: 48px; height: 48px; border: 1px solid rgba(236, 208, 143, .4); background: rgba(9, 34, 30, .72); color: #f8f2e2; font-size: 19px; }
-.gallery-pad button:first-child { grid-column: 2; }
-.gallery-pad button:nth-child(2) { grid-area: 2 / 1; }
-.gallery-pad button:nth-child(3) { grid-area: 2 / 2; }
-.gallery-pad button:nth-child(4) { grid-area: 2 / 3; }
 .nm-page:has(.whole-screen) { padding: 0; overflow: hidden; }
 .whole-screen, .whole-screen > .immersive-world { position: absolute; inset: 0; height: 100%; }
 
@@ -161,7 +150,6 @@
 /* the film desk has its own buttons, and "Hide interface" hides everything: the menu's own signs step aside */
 .nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth[data-film]) .nm-menu { --beside: hidden; --open: hidden; }
 /* on a phone the Sanctuary has a second stick under the right thumb: the round buttons stand above it */
-.nm-screen[data-scene='sanctuary'] .nm-menu { --thumbs-lift: 84px; }
 .nm-read .guest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* ---- the other worlds' panels and pages: the same glass, gold line, rows, buttons and marks as Living Earth's sheets ---- */

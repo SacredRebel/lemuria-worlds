@@ -177,9 +177,9 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await page.waitForURL((u) => u.searchParams.get('depth') === 'world', {timeout: 60000});
       await page.locator('.world-hud-canvas canvas').waitFor({timeout: 120000}); await land(page); await goal(page, /Take your first steps/);
       if (touch) {
-        const covered = await page.locator('.world-hud-movement button').evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(), y = [r.top + 3, r.top + r.height / 2, r.bottom - 3]; return y.some((v) => !b.contains(document.elementFromPoint(r.left + r.width / 2, v))); }).map((b) => b.getAttribute('aria-label') || b.textContent));
-        assert.deepEqual(covered, [], 'the walking arrows are covered');
-        await page.getByRole('button', {name: 'HUD: Move south'}).tap();
+        const covered = await page.locator('.walk-ring').evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(), y = [r.top + 3, r.top + r.height / 2, r.bottom - 3]; return y.some((v) => !b.contains(document.elementFromPoint(r.left + r.width / 2, v))); }).map((b) => b.getAttribute('aria-label') || b.textContent));
+        assert.deepEqual(covered, [], 'the walking stick is covered');
+        { const b = await page.getByLabel('Move stick', {exact: true}).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 40, {steps: 3}); await page.waitForTimeout(500); await page.mouse.up(); }
       } else await page.keyboard.press('ArrowDown');
       await goal(page, /Try the camera/);
       if (touch) { await ui.view(page, 1); await ui.view(page, 0); } else { await page.keyboard.press('KeyC'); await page.keyboard.press('KeyC'); }
@@ -210,7 +210,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
         if (!way) { await page.waitForTimeout(400); continue; }
         // The arrows follow the camera: each knows which way it leads now, and the keys lead the same ways.
         const arrow = page.locator(`.world-hud-movement button[aria-label="HUD: Move ${way}"]`);
-        if (touch) await arrow.tap(); else await page.keyboard.press(KEYS[await arrow.evaluate((b) => [...b.parentNode.children].indexOf(b))]);
+        if (touch) await arrow.evaluate((b) => b.click()); else await page.keyboard.press(KEYS[await arrow.evaluate((b) => [...b.parentNode.children].indexOf(b))]);
         // One whole step, drawn and finished before the next is asked for: on a slow computer the steps would pile up and lead past the
         // plot. Time alone cannot tell that: three pictures must show the body in one place (`renderedAt` changes with every picture).
         const at = await page.evaluate(() => new Promise((done) => { const d = document.querySelector('.world-hud-canvas canvas').dataset, t0 = performance.now(); let was = '', since = t0, picture = d.renderedAt, still = 0;

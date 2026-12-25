@@ -73,6 +73,12 @@ async function observeClip(page, model, clip, which = SCENE, timeout = 90000) {
 const escaped = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A click by the page itself, for a button that the mouse's screen does not show (the walking arrows are for thumbs). */
 const press = locator => locator.evaluate(e => e.click());
+/** The thumb on the walking stick, pulled by so many pixels for a moment. */
+async function push(page, dx, dy, ms = 500) {
+  const b = await page.getByRole('group', {name: 'Move stick', exact: true}).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  try { await page.mouse.move(x + dx, y + dy, {steps: 3}); await page.waitForTimeout(ms); } finally { await page.mouse.up(); }
+}
 /** Back on the land with the world awake: the menu is closed and no longer holds the world's input. */
 async function land(page) {
   await ui.walk(page);
@@ -719,7 +725,7 @@ try {
       const card = m.locator('.nm-menu .goal');
       const box = await card.boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844, 'The goal must stay on screen at 390 px');
-      await m.getByRole('button', {name: 'HUD: Move west', exact: true}).tap();
+      await push(m, -40, 0);
       await waitQuest(m, 'Try the camera');
       await checkOverflow(m, 'mobile journey');
       await m.screenshot({path: join(out, 'mobile-390-journey-hud.png')});

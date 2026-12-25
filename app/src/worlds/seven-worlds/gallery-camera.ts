@@ -13,3 +13,23 @@ export function cameraClearance(origin:Point,offset:Point,colliders:readonly Col
  }
  return 1;
 }
+
+/** The camera's arm in every walked world: how much of it is free now (0…1), eased. */
+export type Arm={room:number;x:number;z:number;vx:number;vz:number};
+export const newArm=():Arm=>({room:-1,x:NaN,z:NaN,vx:0,vz:0});
+const AHEAD=.4,PULL=26;
+/** `now` can be told by the caller when more than walls shortens the arm. */
+export function armRoom(a:Arm,p:Point,offset:Point,colliders:readonly Collider[],dt:number,padding=.18,limit=1){
+ const length=Math.hypot(offset.x,offset.z)||1,jumped=!(Math.hypot(p.x-a.x,p.z-a.z)<2);
+ if(jumped)a.vx=a.vz=0;else if(dt>0){const k=1-Math.exp(-10*dt);a.vx+=((p.x-a.x)/dt-a.vx)*k;a.vz+=((p.z-a.z)/dt-a.vz)*k}
+ a.x=p.x;a.z=p.z;
+ const now=Math.min(limit,cameraClearance(p,offset,colliders,padding));
+ if(a.room<0||jumped)return a.room=now;
+ // Where the walk leads in a moment: the arm is already shorter when the wall arrives, so nothing jumps.
+ const soon=Math.min(now,cameraClearance({x:p.x+a.vx*AHEAD*.5,z:p.z+a.vz*AHEAD*.5},offset,colliders,padding),cameraClearance({x:p.x+a.vx*AHEAD,z:p.z+a.vz*AHEAD},offset,colliders,padding));
+ if(a.room>now)a.room=Math.max(now,Math.max(a.room+(now-a.room)*(1-Math.exp(-30*dt)),a.room-PULL/length*dt));
+ else a.room+=(soon-a.room)*(1-Math.exp(-(soon<a.room?9:2.5)*dt));
+ return a.room;
+}
+/** Close to a wall the camera rises, so it looks down past the shoulder instead of into the hair. Metres. */
+export const armRise=(metres:number)=>{const k=Math.max(0,Math.min(1,(2.6-metres)/2.2));return k*k*(3-2*k)*.8};

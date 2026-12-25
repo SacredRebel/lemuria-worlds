@@ -1,6 +1,8 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
 // The optional activities (sanctuary.ts, SanctuaryPanel.tsx) act on this one walker in this one canvas.
+import {WalkStick} from '../../game/WalkStick';
+import {comeRound} from '../../game/walk-thumb';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
@@ -133,7 +135,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
       if (ray.current) { ray.current.visible = !!a; if (a) { ray.current.position.copy(a.from); ray.current.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), a.dir); } }
     } else {
       if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
-      const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt;
+      const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt - comeRound(w.pad[0], dt);
       if (fx || sx) { w.tour = null; w.guide = null; w.sit = false; }
       if (w.tour !== null) {
         w.tour = Math.min(1, w.tour + dt / (info.tour.length * 7)); const [p, l] = tourAt(info.tour, w.tour); r.position.set(p[0], 0, p[2]); r.rotation.y = 0; c.position.set(0, p[1], 0); c.lookAt(l[0], l[1], l[2]);
@@ -166,14 +168,6 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
 }
 
 const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', Comma: 'tl', Period: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
-
-function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: RefObject<HTMLDivElement>}) {
-  const [k, setK] = useState<[number, number]>([0, 0]), id = useRef<number | null>(null);
-  const move = (e: React.PointerEvent<HTMLDivElement>) => { if (id.current !== e.pointerId) return; const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left - b.width / 2) / 44, y = (e.clientY - b.top - b.height / 2) / 44, n = Math.max(1, Math.hypot(x, y)); walker.current.pad = [x / n, -y / n]; setK([x / n, y / n]); };
-  const end = () => { id.current = null; walker.current.pad = [0, 0]; setK([0, 0]); stage.current?.focus({preventScroll: true}); };
-  return <div role="group" aria-label="Walk pad" data-testid="walk-pad" className="absolute bottom-3 left-3 hidden h-28 w-28 touch-none rounded-full border border-white/40 bg-black/30 [@media(pointer:coarse)]:block" onPointerDown={(e) => { e.stopPropagation(); id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-    <span aria-hidden className="absolute left-1/2 top-1/2 h-11 w-11 rounded-full bg-[#ffd98a]/80" style={{transform: `translate(calc(-50% + ${k[0] * 34}px), calc(-50% + ${k[1] * 34}px))`}}/></div>;
-}
 
 const AT = 'lemuria:masterwork-at', QUIET = 'lemuria:quiet:v1', calmNow = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Where this tab last stood in a space: leaving for the map, a panel or a reload and coming back does not start the walk again. */
@@ -299,7 +293,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
       </Canvas>
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
       {breath && <BreathLine run={breath} onDone={endBreath}/>}
-      <Joystick walker={walker} stage={stage}/>
+      <WalkStick disabled={resting} onMove={(v) => { walker.current.pad = [v.x, -v.z]; }}/>
     </div>
   </>;
   return view;
