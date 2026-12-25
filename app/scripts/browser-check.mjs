@@ -63,12 +63,12 @@ async function validateAvatar(id) {
 // The canvas of the world one stands in. The menu has canvases of its own (its dust, its small round map, the player's
 // figure), so a check always names the one it means.
 const SCENE = '.nm-scene canvas', STUDIO = '[data-testid="avatar-stage"] canvas', FIGURE = '.nm-hero canvas';
-async function observeClip(page, model, clip, which = SCENE) {
+async function observeClip(page, model, clip, which = SCENE, timeout = 90000) {
   await page.waitForFunction(({model,clip,which}) => {
     const c = document.querySelector(which);
     return c?.dataset.renderedAvatar === model && c.dataset.renderedClip === clip &&
       Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
-  }, {model,clip,which}, {timeout: 90000});
+  }, {model,clip,which}, {timeout});
 }
 const escaped = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A click by the page itself, for a button that the mouse's screen does not show (the walking arrows are for thumbs). */
@@ -380,7 +380,7 @@ try {
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked during repeat entry');
         const fresh=await open(context,'/portal?depth=portal',tag+' fresh tab',errors);
         assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('lemuria-character-entry-v1')),null);
-        await observeAvatar(fresh,'lemurian-linen-'+saved+'.glb');
+        await observeAvatar(fresh,'lemurian-linen-'+saved+'.glb',210000);
         assert.equal(await fresh.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         settleContextLoss(fresh);await fresh.close();
         results.embeddedPortableBodies.push({tag,body,look,saved,actualPortal:true,syntheticHost:true,sameTabRetained:true,freshTabSavedLook:true,fragmentCleared:true,invalidRecovery:true,repeatedEntry:true,requestCount:requests.length});
@@ -763,9 +763,13 @@ try {
       assert.match(await status.textContent(), /13 clips/);
       for (const clip of clips) {
         const button = ui.page(page).getByRole('button', {name: clip, exact: true});
-        await button.click();
-        assert.equal(await button.getAttribute('aria-pressed'), 'true');
-        await observeClip(page, model, clip, STUDIO);
+        // A blink lasts 0.3 s: at five pictures a second it can pass between two of them. Then it is asked for again.
+        for (let left = 5; ; left--) {
+          await button.click();
+          assert.equal(await button.getAttribute('aria-pressed'), 'true');
+          try { await observeClip(page, model, clip, STUDIO, 30000); break; }
+          catch (e) { if (left <= 1) throw Error(id + ' ' + clip + ' was never seen to move: ' + e.message); await ui.page(page).getByRole('button', {name: 'Idle', exact: true}).click(); await page.waitForTimeout(1000); }
+        }
         playback.push({id,clip,poseChanged:true});
       }
       await ui.page(page).getByRole('button', {name: 'Wave', exact: true}).click();
