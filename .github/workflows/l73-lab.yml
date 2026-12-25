@@ -1,13 +1,29 @@
-# Finds what makes High heavier in Mark's console look: the same views with one part switched off at a time. Prints only; nothing is deployed.
+# High in Mark's console look: today, the look as it was measured before, and the same look with the savings. Prints only; nothing is deployed.
 name: l73-lab2
 on: {push: {branches: ['duet/L73-lab2']}}
-concurrency: {group: l73-lab2, cancel-in-progress: true}
+concurrency: {group: "l73-lab2-${{ github.sha }}", cancel-in-progress: true}
 permissions: {contents: read, actions: read}
 jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci --prefix app && cd app && npm run assets && sh scripts/built-files.sh && npm run build
+      - run: mkdir -p out/saved/assets && mv app/dist out/saved/dist && mv assets/export out/saved/assets/export && tar cf saved.tar -C out saved
+      - uses: actions/upload-artifact@v4
+        with: {name: saved, path: saved.tar, retention-days: 2, compression-level: 1}
   parts:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy: {fail-fast: false, matrix: {s: [vista, meadow, character]}}
+    strategy: {fail-fast: false, matrix: {s: [architecture, character, meadow, terrain, vista, water]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -15,7 +31,11 @@ jobs:
         with: {node-version: 22}
       - uses: actions/download-artifact@v4
         with: {run-id: 51707332298, github-token: '${{ github.token }}'}
-      - run: for v in before after; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
-      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before after; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with: {name: saved, path: saved}
+      - run: for v in before after saved; do tar xf $v/$v.tar -C . --one-top-level=set; rm $v/$v.tar; mkdir -p set/$v/app/scripts; cp app/scripts/render-check.mjs set/$v/app/scripts/; cp app/package.json set/$v/app/; mv set/$v/dist set/$v/app/dist; done
+      - run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && for v in before after saved; do ln -s "$RUNNER_TEMP/pw/node_modules" set/$v/app/node_modules; done && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - run: |
-          for o in none grass plants brush woods land floor grass,plants,brush,woods; do for v in before after; do echo "== rich $v-$o 1"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v --detail rich --shots ${{ matrix.s }} $([ $o = none ] || echo --off $o) 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done
+          for r in 1 2 3; do for v in before after saved; do echo "== rich $v-none $r"; (cd set/$v/app && node scripts/render-check.mjs --out $GITHUB_WORKSPACE/pic-$v --detail rich --shots ${{ matrix.s }} 2>&1 | cut -c1-900) || echo "RUN FAILED"; done; done
+      - run: |
+          python3 -m pip install -q --break-system-packages pillow; for v in before after saved; do for f in $(find pic-$v -name '*.png' 2>/dev/null); do python3 -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((1280,1280));b=io.BytesIO();i.save(b,'JPEG',quality=78);print('PICTURE',sys.argv[2],base64.b64encode(b.getvalue()).decode())" "$f" "$v-$(basename $f)"; done; done
