@@ -65,12 +65,13 @@ function blade(s:Shape,x:number,z:number,yaw:number,tall:number,lean:number,wide
  for(let i=0;i<segs;i++){const t=i/segs,u=(i+1)/segs,a=at(t),b=at(u),p=w(t),q=w(u),A=[a[0]-ex*p,a[1],a[2]-ez*p],B=[a[0]+ex*p,a[1],a[2]+ez*p],C=[b[0]+ex*q,b[1],b[2]+ez*q],D=[b[0]-ex*q,b[1],b[2]-ez*q],ca=[l(t),dry*(.4+.6*t),0],cb=[l(u),dry*(.4+.6*u)+u*u*.22,0],k=1-t**1.6,m=1-u**1.6,ea=[-ex*k,-ez*k],eb=[ex*k,ez*k],ec=[ex*m,ez*m],ed=[-ex*m,-ez*m];
   s.tri(A,B,C,n,[ca,ca,cb],[ea,eb,ec],rank);if(m>.001)s.tri(A,C,D,n,[ca,cb,cb],[ea,ec,ed],rank)}
 }
-export function meadowShape(kind:MeadowKind,fine:boolean):BufferGeometry{
- const s=new Shape(),h=(i:number,q:number)=>hash(i,q,300+MEADOW.indexOf(kind)),segs=fine?3:1;
- if(kind==='carpet'){const n=fine?22:16;for(let i=0;i<n;i++){const a=h(i,1)*6.283,r=.2*Math.sqrt(h(i,2)),t=.09+.17*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,h(i,4)*6.283,t,t*(.25+.65*h(i,5)),.0085+.004*h(i,6),fine?2:1,h(i,7)>.74?.85:h(i,7)*.25,i/n)}}
+/** `plain`: the same blades in the same places, each a single triangle, for where a bend can no longer be seen. */
+export function meadowShape(kind:MeadowKind,fine:boolean,plain=false):BufferGeometry{
+ const s=new Shape(),h=(i:number,q:number)=>hash(i,q,300+MEADOW.indexOf(kind)),segs=fine&&!plain?3:1,two=fine&&!plain?2:1;
+ if(kind==='carpet'){const n=fine?22:16;for(let i=0;i<n;i++){const a=h(i,1)*6.283,r=.2*Math.sqrt(h(i,2)),t=.09+.17*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,h(i,4)*6.283,t,t*(.25+.65*h(i,5)),.0085+.004*h(i,6),two,h(i,7)>.74?.85:h(i,7)*.25,i/n)}}
  else if(kind==='bunch'){const n=fine?34:14;for(let i=0;i<n;i++){const a=i*2.4,r=.05*Math.sqrt(h(i,2)),t=.24+.3*h(i,3);blade(s,Math.cos(a)*r,Math.sin(a)*r,a+(h(i,4)-.5)*.9,t,t*(.2+.75*h(i,5)),.0075+.003*h(i,6),segs,h(i,7)>.6?.9:h(i,7)*.4,i/n)}}
  else if(kind==='oat'){const n=fine?7:4;for(let i=0;i<n;i++){const a=i*2.4+h(i,1),r=.03+.13*h(i,2),x=Math.cos(a)*r,z=Math.sin(a)*r,yaw=h(i,4)*6.283,t=.58+.38*h(i,3),lean=t*(.1+.24*h(i,5)),dx=Math.cos(yaw),dz=Math.sin(yaw);blade(s,x,z,yaw,t,lean,.0062,segs,.75,i/n);
-   for(let b=0;b<2;b++)blade(s,x,z,yaw+2+b*2.3+h(i,8+b),t*(.42+.15*h(i,10+b)),t*.3,.009,fine?2:1,.55,.35+i/n*.65);
+   for(let b=0;b<2;b++)blade(s,x,z,yaw+2+b*2.3+h(i,8+b),t*(.42+.15*h(i,10+b)),t*.3,.009,two,.55,.35+i/n*.65);
    // Seed hangs from the last third of the stem, all to the side it leans.
    const m=fine?9:4;for(let j=0;j<m;j++){const u=.66+.34*j/(m-1),y=t*(u-.28*(lean/t)**2*u*u),px=x+dx*lean*u*u,pz=z+dz*lean*u*u,o=(h(i*17+j,12)-.35)*.055*(1.25-u*.6),sx=dx*o-dz*(h(i*17+j,13)-.5)*.05,sz=dz*o+dx*(h(i*17+j,13)-.5)*.05,l=.021+.008*h(i*17+j,14);s.tri([px+sx*.4,y,pz+sz*.4],[px+sx-dz*.0045,y-l*.6,pz+sz+dx*.0045],[px+sx*1.2,y-l*1.5,pz+sz*1.2],[dx*.3,.9,dz*.3],[[1.15,1,1],[1.3,1,1],[1.45,1,1]],[[0,0],[-dz*.6,dx*.6],[0,0]],i/n)}}}
  else if(kind==='far'){ // Two crossed fans of broad blades: at thirty metres one stands for five.
