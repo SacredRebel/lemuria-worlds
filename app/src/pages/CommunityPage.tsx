@@ -38,13 +38,13 @@ export default function CommunityPage() {
       </header>
 
       <Section title="Your Playground account" icon={<ShieldCheck className="h-5 w-5"/>}>
-        {c.membership === 'unconfigured' ? <Empty>Sign in with Playground is not configured for this deployment yet. Every world still works solo.</Empty>
+        {c.membership === 'unconfigured' ? <Empty>Signing in with Playground is not open here yet. Every world works without it.</Empty>
           : signedIn ? <p className="text-sm">Signed in as {profile?.display_name || 'a Playground traveler'}. <AccountLinks className="underline mr-3"/></p>
           : <p className="text-sm"><Link className="underline" to="/sign-in?next=/community">Sign in with Playground</Link> to see your membership and verified progress.</p>}
         {c.errors.length > 0 && <p role="alert" className="text-xs text-muted-foreground">{c.errors.join(' · ')}. Solo exploration still works.</p>}
       </Section>
 
-      <Section title="Portable character card" icon={<IdCard className="h-5 w-5"/>}>
+      <Section title="Your character card" icon={<IdCard className="h-5 w-5"/>}>
         {c.card ? <div className="flex items-center gap-3">
           <span aria-hidden className="flex h-12 w-12 shrink-0 overflow-hidden rounded-full border">{[c.card.skin, c.card.outfit, c.card.hair].map((color, i) => <span key={i} className="h-full flex-1" style={{background: color}}/>)}</span>
           <p className="text-sm"><strong className="block">{c.card.name}</strong>{pathLabel(c.card.path)} · from your Playground Higher Self</p>
@@ -56,9 +56,9 @@ export default function CommunityPage() {
         {c.loading ? <p role="status" className="text-sm">Checking Playground…</p>
           : c.membership === 'member' ? <><p role="status" className="text-sm">You are a member of Lemuria on Playground.</p><Button variant="outline" size="sm" disabled={c.busy} onClick={() => void c.leave()}>Leave Lemuria</Button></>
           : c.membership === 'not-member' ? <><p role="status" className="text-sm">Lemuria is a verified community on Playground. You are not a member yet.</p><Button size="sm" disabled={c.busy} onClick={() => void c.join()}>Join Lemuria on Playground</Button></>
-          : c.membership === 'not-verified' ? <Empty>Lemuria is not yet a verified community on Playground, so membership is not open. Nothing here is inferred from signing in.</Empty>
+          : c.membership === 'not-verified' ? <Empty>Lemuria is not yet a verified community on Playground, so membership is not open. Signing in alone does not make you a member.</Empty>
           : c.membership === 'signed-out' ? <Empty>Sign in to see whether you are a member.</Empty>
-          : c.membership === 'unconfigured' ? <Empty>Membership is held on Playground. This deployment is not connected to it yet.</Empty>
+          : c.membership === 'unconfigured' ? <Empty>Membership is held on Playground, and this game is not connected to it yet.</Empty>
           : <Empty>Membership could not be confirmed right now.</Empty>}
         {c.notice && <p role="status" className="text-xs">{c.notice}</p>}
       </Section>
@@ -82,7 +82,7 @@ export default function CommunityPage() {
       </Section>
 
       <Section title="Community Circle" icon={<Compass className="h-5 w-5"/>}>
-        <p className="text-sm">Meet at the Community Circle in the Lemurian Sanctuary: see other travelers' looks and movement, chat and wave in the same-browser preview. Voice remains off outside isolated local testing.</p>
+        <p className="text-sm">Meet at the Community Circle in the Lemurian Sanctuary: see other travelers' looks and movement, chat and wave. For now you meet people who play in this same browser. Voice is off.</p>
         <p role="status" className="text-xs text-muted-foreground">{onlineRoomsStatus(signedIn)}</p>
         <Link className="underline" to="/sanctuary">Go to the Community Circle</Link>
       </Section>

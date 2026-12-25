@@ -35,7 +35,7 @@ export default function AvatarStudio() {
   const wear = (part: Partial<PersonLook>) => savePersonLook({...dressed, ...part});
   async function choose(id: LookId) {
     const request = ++selection.current;
-    setPendingLook(id); setNotice('Loading ' + id + ' look…');
+    setPendingLook(id); setNotice('Getting the ' + id + ' look…');
     const accepted = await loadLook(id);
     if (request !== selection.current) return;
     setPendingLook(null);
@@ -44,8 +44,8 @@ export default function AvatarStudio() {
   return <main className="min-h-screen bg-background">
     <div className="mx-auto max-w-6xl space-y-4 px-4 pb-24 pt-24">
       <header>
-        <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Lemuria avatar pack</p>
-        <p className="mt-1 max-w-3xl text-sm">Natural linen on Playground's portable human body, or one of ten people with captured movement and a speaking face. Choose who to be, dress them, then try the movement course.</p>
+        <p className="text-[12px] uppercase tracking-widest text-muted-foreground">Your character</p>
+        <p className="mt-1 max-w-3xl text-sm">Wear natural linen, or be one of ten people who move and speak like a person. Choose who to be, dress them, then try the movement course.</p>
       </header>
       <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         {course ? <Suspense fallback={<p role="status">Opening the course…</p>}><MovementCourse look={dressed}/></Suspense> : <div ref={stage} className="h-[62dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#e9e2cf]" data-testid="avatar-stage">
@@ -78,16 +78,16 @@ export default function AvatarStudio() {
             {lemurianLooks.map((l) => <label key={l.id} className="flex items-center gap-2 text-sm">
               <input type="radio" name="look" checked={look === l.id} onChange={() => void choose(l.id)}/>{l.label}
             </label>)}
-            <p role="status" className="text-xs text-muted-foreground">{loading ? 'Loading model…' : error || notice || (model ? 'Model ready' : 'Preparing your traveler…')}</p>
-            {model && !loading && <p data-testid="avatar-loaded-model" className="text-xs text-muted-foreground">{model.name} · {model.animations.length} clips</p>}
+            <p role="status" className="text-xs text-muted-foreground">{loading ? 'Getting dressed…' : error || notice || (model ? 'Ready' : 'Preparing your traveler…')}</p>
+            {model && !loading && <p data-testid="avatar-loaded-model" aria-hidden className="sr-only">{/* for the checks; a player has no use for a file name */}{model.name} · {model.animations.length} clips</p>}
           </fieldset>
           <fieldset className="rounded-xl border bg-card p-3">
             <legend className="px-1 text-sm font-medium">Movement</legend>
             <div className="flex flex-wrap gap-2">
-              {shown.map((c) => <Button key={c} size="sm" variant={clip === c ? 'default' : 'outline'} aria-pressed={clip === c} onClick={() => setClip(c as PilotClip)}>{c}</Button>)}
+              {shown.map((c) => <Button key={c} size="sm" variant={clip === c ? 'default' : 'outline'} aria-pressed={clip === c} onClick={() => setClip(c as PilotClip)}>{c === 'HeartGreeting' ? 'Heart greeting' : c}</Button>)}
             </div>
           </fieldset>
-          <p className="text-xs text-muted-foreground">Generic characters, not a likeness of any member. Body, face and rig: Microsoft Rocketbox (MIT). Linen and motion: original Lemuria work. Jewellery is waiting for the owner's redistribution approval.</p>
+          <p className="text-xs text-muted-foreground">These characters show nobody in particular. Their bodies and faces come from Microsoft Rocketbox (MIT licence); linen and movement are made for Lemuria. Jewellery comes once its owner agrees.</p>
           <Button asChild className="w-full"><Link to="/sanctuary">Walk into the Sanctuary</Link></Button>
         </aside>
       </section>
