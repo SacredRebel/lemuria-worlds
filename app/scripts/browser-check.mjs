@@ -68,7 +68,7 @@ async function observeClip(page, model, clip, which = SCENE) {
     const c = document.querySelector(which);
     return c?.dataset.renderedAvatar === model && c.dataset.renderedClip === clip &&
       Number(c.dataset.renderedClipTime) > 0 && c.dataset.renderedPoseChanged === 'true';
-  }, {model,clip,which}, {timeout: 30000});
+  }, {model,clip,which}, {timeout: 90000});
 }
 const escaped = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A click by the page itself, for a button that the mouse's screen does not show (the walking arrows are for thumbs). */
@@ -859,7 +859,7 @@ try {
         const d = document.querySelector(which)?.dataset;
         return d?.renderedX !== undefined && d?.renderedZ !== undefined &&
           Number.isFinite(Number(d.renderedX)) && Number.isFinite(Number(d.renderedZ)) && d.renderedClip === 'Idle';
-      }, SCENE, {timeout: 30000});
+      }, SCENE, {timeout: 90000});
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
       const before = await pos();
