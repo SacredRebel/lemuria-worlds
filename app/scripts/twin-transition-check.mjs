@@ -15,7 +15,7 @@ import * as ui from './menu-kit.mjs';
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
 mkdirSync(out, {recursive: true});
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.q2': 'application/octet-stream'};
+const types = {'.html': 'text/html', '.js': 'text/javascript','.wasm':'application/wasm', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.q2': 'application/octet-stream'};
 const port = 4176, base = 'http://localhost:' + port;
 const serve = (root, path, spa) => {
   let file = normalize(join(root, decodeURIComponent(path)));

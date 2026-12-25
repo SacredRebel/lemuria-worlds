@@ -53,6 +53,7 @@ import {Daylight,newSun} from './render/Daylight';
 import {drawnProfile,type Profile,type ProfileId} from './render/profiles';
 import {off} from './render/parts';
 import {Look} from './kit/Look';
+import {Light} from './kit/Light';
 import {emitKit,kitSound} from './kit/events';
 import {autoQuality,setQuality} from './kit/quality';
 import {Cinema} from './Cinema';
@@ -545,6 +546,7 @@ function Scene(p:SceneProps){
   {p.meet&&<Meet at={p.meet} ground={p.ground}/>}
   {p.peers.map(q=><PeerView key={q.id} peer={q} ground={p.ground}/>)}
   <Look sim={p.sim} ground={p.ground} profile={p.profile} sun={sun}/>
+  <KitGuard fallback={null}><Light reduced={p.reduced} linear={p.profile.physical}/></KitGuard>
   {!classicWalker()&&<KitGuard fallback={null}><Suspense fallback={null}><Life hour={()=>climate().hour} ground={p.ground} houses={p.houseList} solids={p.solids} sim={p.sim} shadow={p.detail.shadows}/></Suspense></KitGuard>}
  </>;
 }

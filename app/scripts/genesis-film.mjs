@@ -26,7 +26,7 @@ if (has('fresh')) rmSync(out, {recursive: true, force: true}); mkdirSync(out, {r
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], {stdio: ['ignore', 'inherit', 'inherit']});
 
 // ---- The game and the Earth page, served on this machine only ----
-const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png'};
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript','.wasm':'application/wasm', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png'};
 const mods = join(app, 'node_modules'), EARTH = {'/film/three.module.js': 'three/build/three.module.js', '/film/three.core.js': 'three/build/three.core.js', '/film/earth.jpg': 'three-globe/example/img/earth-blue-marble.jpg', '/film/water.png': 'three-globe/example/img/earth-water.png'};
 const server = createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/film/blank') { r.writeHead(200, {'content-type': 'text/html'}); return r.end('<!doctype html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/film/three.module.js"}}</script>'); }
