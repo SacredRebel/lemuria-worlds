@@ -10,6 +10,18 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Living Earth on a phone, a tap that did nothing.** A walking tip stayed up over the opened menu, lay on the world's sign and took the tap. The line now goes when the menu opens, and tips wait until you walk again.
 - **Temple of Resonance has plants.** Its nodes are numbered (sage-9), so the old test missed them; the page always read them by material. The test now reads them the same way (f5ef2bd). A space without any plant would leave the planting part out.
 
+## 2026-12-24 — `worlds/W3-game-interface` (from `duet/G-land` with W2): the interface as one game (W3 → Mark, architect)
+
+Look and paths only: no rule, quest, lesson, save or word of the game changed. No new package, no download. `src/menu/` untouched.
+
+- **Conversations** stand in the menu's strip (`tale/Speech.tsx`, `menu.talk`). Every answer is a `role="option"`, no longer a button.
+- **Sheets and pages** of Living Earth and of the other worlds: one block each in `new-menu/new-menu.css`. Icons come from `new-menu/look.tsx`.
+- **One message at a time**: `say()` in `LivingEarth.tsx` now stands on the menu's line and waits while somebody talks, a sheet is open or a quest ends. The old `.earth-toast` stays in the page for the checks, not shown; the menu's line has its own `role="status"`. A new quest says its name; the next step slides in.
+- **Nothing throws the player out**: `new-menu/way.ts` decides for every link. A page opens over the world, a world through the portal, an outside address asks once (`askInGame` in `new-menu/side.tsx`). Use `useWay()` instead of `navigate()` to another world, and `askInGame()` instead of `window.confirm()`.
+- **Needed in your two checks** (not edited here): `getByRole('button', {name: 'Skip the prologue'})` is `getByRole('option', …)` now, twice in `living-earth-check.mjs`, once in `walker-check.mjs`. Until then they stop at the prologue.
+- **Sanctuary**: the visitor arrives with their back to the camera, looking where forward leads. On an upright phone the lens is wider and Move stands in the free corner, so the whole person is seen; held sideways, Turn stands beside the menu's buttons.
+- New checks: `check:speech`, `check:panels`, `check:links`, `check:worlds`. `tale-check.mjs story` also fails when two messages stand at once; `RESUME=1` goes on after the last finished quest.
+
 ## 2026-12-24 — `worlds/W2-controls-rest` (from cd197db): one way to walk, the rest (W2 → Mark)
 
 - **Living Earth, stopping.** Measured on the body itself, every frame, at 60 fps: after a jog it slid .50 m, after a sprint .95 m; now .20 and .34. Your code, three numbers: `movement.ts` BRAKE 36 → 60, `KitPlay.tsx` drag from `stopDrag`, and the body halts when a menu opens or closes. A key held while a text field takes the focus no longer walks on (it went 3 m).

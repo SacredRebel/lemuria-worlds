@@ -22,7 +22,7 @@ async function size(name,viewport,touch){
  const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errors.push(name+': '+e.message));
  await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await p.addInitScript(watch);
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
- const intro=p.getByTestId('tale-intro');if(await intro.count()){await p.getByRole('button',{name:'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}
+ const intro=p.getByTestId('tale-intro');if(await intro.count()){await p.getByRole('option', {name: 'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}
  await p.waitForFunction(()=>{const s=window.__livingEarth;return s?.arrived&&s.kit&&s.grounded&&!s.carried},null,{timeout:40000}).catch(()=>console.log(name+': the physics walker never took over; measuring the land walker'));
  const last=()=>p.evaluate(()=>{const m=window.__marks.at(-1),L=window.__trail.filter(q=>q[0]>=m[0]),e=L.at(-1);let path=0,q=m;for(const n of L){path+=Math.hypot(n[1]-q[1],n[2]-q[2]);q=n}const rest=L.find((n,i)=>L.slice(i).every(o=>Math.hypot(o[1]-e[1],o[2]-e[2])<.01));return{metres:+path.toFixed(3),ms:Math.round((rest??e)[0]-m[0]),carried:window.__livingEarth.carried,fps:Math.round(window.__livingEarth.fps),speed:window.__livingEarth.speed}});
  const say=(k,v)=>{found[name+' '+k]=v;console.log(name,k,JSON.stringify(v))};

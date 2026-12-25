@@ -2,7 +2,7 @@
 name: menu
 on:
   push:
-    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/G-controls']
+    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/G-controls', 'duet/G-interface']
 permissions:
   contents: read
 concurrency:
@@ -16,6 +16,12 @@ jobs:
       matrix:
         part: [pages, hands, earth, lands, worlds]
         size: [1366x768, 375x812]
+        # conversations, sheets, links and the other worlds' panels: each script goes through its own sizes
+        include:
+          - {part: speech, size: all, script: speech-check}
+          - {part: panels, size: all, script: panels-check}
+          - {part: links, size: all, script: links-check}
+          - {part: worlds-panels, size: all, script: worlds-check}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -42,7 +48,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: The menu
-        run: node scripts/new-menu-check.mjs
+        run: node scripts/${{ matrix.script || 'new-menu-check' }}.mjs
         env:
           PART: ${{ matrix.part }}
           SIZE: ${{ matrix.size }}

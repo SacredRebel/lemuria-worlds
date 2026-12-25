@@ -45,7 +45,7 @@ const sky=worldAtmosphere('lemurian-sanctuary','day'),narrowScreen=typeof window
 import {addOnce,campaignKey,readCampaign,updateCampaign,villageDistricts} from '../../game/sanctuary-campaign';
 import {Away} from '../../theme/kit';
 import {WorldRest} from '../../game/world-rest';
-import {goLand,useWorldSide} from '../../game/new-menu/side';
+import {goLand,useWay,useWorldSide} from '../../game/new-menu/side';
 import {sanctuarySide} from './SanctuarySide';
 import {playgroundHome} from '../../plugs/missions';
 class SceneBoundary extends Component<{children:ReactNode;onRetry:()=>void},{failed:boolean}>{
@@ -72,7 +72,7 @@ const directions:Record<string,[number,number]>={ArrowUp:[0,-1],w:[0,-1],ArrowDo
 function Journey({m}:{m:SanctuaryManifest}){
  const resting=useContext(WorldRest);// a menu is open over the world
  const [sceneAttempt,setSceneAttempt]=useState(0);const retryScene=()=>{useGLTF.clear(sanctuaryRoot+'sanctuary.glb');setRenderer(null);setSceneAttempt(n=>n+1)};
- const [params]=useSearchParams();const {hash,pathname}=useLocation();const navigate=useNavigate();
+ const [params]=useSearchParams();const {hash,pathname}=useLocation();const navigate=useNavigate(),way=useWay();
  const pinned=m.districts?.find(d=>d.id===params.get('district'));
  const pinDistrict=(id:string)=>{const next=new URLSearchParams(params);next.set('district',id);navigate({pathname,search:next.toString(),hash},{replace:true,preventScrollReset:true})};
  // The walk fills the screen. AR and VR keep one sheet over it, always mounted: the headset draws its overlay in it.
@@ -129,7 +129,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
  // Locomotion: keyboard (Shift runs), the thumbs' stick, Run toggle and guided walking all feed one
  // frame-rate independent integrator. React state commits at most ~30 times a second; the avatar smooths between.
- const [drawn]=useState(()=>restingBody(p)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:0,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed}}}));
+ const [drawn]=useState(()=>restingBody(p,c.yaw)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:0,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed}}}));
  const loco=useRef<Locomotion>(restingLocomotion(p)),committed=useRef<Point>(p),walked=useRef(new WeakSet<Point>());
  const runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
@@ -196,7 +196,7 @@ function Journey({m}:{m:SanctuaryManifest}){
   try{
    sessionStorage.setItem(visitKey,JSON.stringify({world:m.id,x,z,yaw:c.yaw,place:places[placeIndex]?.label??'',time:Date.now()}));
   }catch{setGuideNote('Tab storage is unavailable. Stay here to keep your position.');return}
-  navigate('/worlds/village?from=sanctuary');
+  way('/worlds/village?from=sanctuary');
  };
  const restAt=(s:NonNullable<typeof seat>)=>{if(isWorldInputPaused())return;loco.current=restingLocomotion({x:s.x,z:s.z});committed.current={x:s.x,z:s.z};setP({x:s.x,z:s.z});shownGesture.cancel();setPose(s.action)};
  const gesture=(g:'Wave'|'HeartGreeting')=>{if(socialActive)world.gesture(g);setPose(null);shownGesture.ask(g)};

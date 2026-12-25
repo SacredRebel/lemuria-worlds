@@ -24,7 +24,8 @@ export const restingLocomotion = (position: Point): Locomotion => ({position, ve
 
 /** The body as it is drawn: exactly where the player stands, plus a gap that closes when they were sent somewhere (a seat, a return). */
 export type VillageBody = {x: number; y: number; z: number; yaw: number; speed: number; gapX: number; gapZ: number};
-export const restingBody = (p: Point): VillageBody => ({x: p.x, y: 0, z: p.z, yaw: 0, speed: 0, gapX: 0, gapZ: 0});
+/** Stands with its back to a camera that looks along `view`. */
+export const restingBody = (p: Point, view = 0): VillageBody => ({x: p.x, y: 0, z: p.z, yaw: view + Math.PI, speed: 0, gapX: 0, gapZ: 0});
 export function moveBody(b: VillageBody, to: Point) { b.gapX = b.x - to.x; b.gapZ = b.z - to.z; }
 export function carryBody(b: VillageBody, s: Locomotion, dt: number) {
   const t = Math.min(Math.max(dt, 0), MAX_STEP), left = Math.exp(-9 * t), pace = Math.hypot(s.velocity.x, s.velocity.z);

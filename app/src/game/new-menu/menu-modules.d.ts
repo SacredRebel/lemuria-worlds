@@ -9,3 +9,6 @@ declare module '*/menu/keys.mjs' {
   export const standard: () => Record<string, string>;
   export const nameOf: (code: string) => string;
 }
+declare module '*/menu/icons.mjs' {
+  export const ic: (name: string) => string;
+}

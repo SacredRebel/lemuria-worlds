@@ -34,7 +34,7 @@ async function walk(p,x,z,near,ms=90000){const end=Date.now()+ms,v=p.viewportSiz
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want));if(Math.abs(off)>.07){const px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(140)}
   if(!down){await p.keyboard.down('KeyW');down=true}await p.waitForTimeout(100)}}finally{if(down)await p.keyboard.up('KeyW')}}
 /** The game begins by itself; a first one on the story's prologue, a sheet that holds the keys until it is put away. */
-const start=async p=>{await until(p,()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'));if(await p.getByTestId('tale-intro').count()){await p.getByRole('button',{name:'Skip the prologue'}).click();await p.getByTestId('tale-intro').waitFor({state:'detached'})}await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=3);await closed(p)};
+const start=async p=>{await until(p,()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'));if(await p.getByTestId('tale-intro').count()){await p.getByRole('option', {name: 'Skip the prologue'}).click();await p.getByTestId('tale-intro').waitFor({state:'detached'})}await until(p,()=>window.__livingEarth?.arrived&&window.__livingEarth.houses>=3);await closed(p)};
 const shot=(p,n)=>p.screenshot({path:join(out,n+'.png')});
 const manual=p=>p.evaluate(()=>window.sky.manual());
 

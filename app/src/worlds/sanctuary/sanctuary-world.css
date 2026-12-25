@@ -19,5 +19,8 @@
 }
 @media(prefers-reduced-motion:reduce){.sanctuary-sheets{animation:none}}
 @media(pointer:fine){.sanctuary-sticks,.sanctuary-pad{display:none}}
-@media(max-width:760px){.sanctuary-sticks{bottom:178px}}
+/* Turn stands above the menu's buttons; Move has the free corner under the left thumb */
+@media(max-width:760px){.sanctuary-sticks{bottom:178px}.sanctuary-sticks>:first-child{position:relative;top:154px}}
+/* a phone held sideways: Turn beside those buttons, not under them */
+@media(max-height:500px) and (min-width:761px){.sanctuary-sticks{right:170px}}
 .nm-screen:has(.nm-scene:not([data-rest]) .sanctuary-sheets:not([hidden])) .nm-menu{--beside:hidden;--open:hidden}

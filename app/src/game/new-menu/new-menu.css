@@ -43,10 +43,69 @@
 :root .nm-world .earth-bottom { bottom: 150px; width: min(680px, calc(100% - 520px)); }
 :root .earth-place { border-radius: 2px; border: 1px solid var(--line); }
 :root .earth-tools { border-radius: 2px; border: 1px solid var(--line); }
-:root .earth-toast { top: 168px; border-radius: 2px; }
+/* what the world says stands on the menu's own line */
+:root .nm-world .earth-toast { display: none; }
 :root .nm-world .earth-shade { z-index: 70; align-items: flex-end; justify-content: center; padding: 0 16px 34px; background: linear-gradient(0deg, rgba(6, 24, 22, .8), transparent 62%); }
-:root .nm-world .earth-shade .earth-sheet { width: min(680px, 100%); height: auto; max-height: min(66vh, 620px); border: 1px solid #ecd08f; border-radius: 0; background: rgba(9, 34, 30, .95); box-shadow: 0 18px 60px rgba(0, 0, 0, .45); }
+:root .nm-world .earth-shade .earth-sheet { width: min(680px, 100%); height: auto; max-height: min(72vh, 640px); box-shadow: 0 18px 60px rgba(0, 0, 0, .45); }
 :root .earth-start { border-radius: 0; border-color: #ecd08f; background: rgba(9, 34, 30, .93); }
+/* Its sheets: the menu's panel, rows, buttons, slider and marks. */
+.nm-ico { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; color: #ecd08f; }
+.nm-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+:root .earth-sheet { font-size: 15px; line-height: 1.5; color: #f8f2e2; }
+:root .earth[data-large] .earth-sheet { font-size: 18px; }
+:root .earth-sheet :is(small, .earth-dim, .earth-skills li, .earth-facts dt, .tale-tones li, .earth-read) { font-size: max(13px, .9em); color: #c9d4c9; opacity: 1; }
+:root .earth-sheet :is(h3, legend) { margin: 20px 0 8px; font: 600 1.18em/1.2 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: #ecd08f; }
+:root .earth-sheet > header { gap: 12px; justify-content: flex-start; padding: 12px 12px 12px 22px; border-bottom: 1px solid rgba(236, 208, 143, .34); }
+:root .earth-sheet > header h2 { flex: 1; font-size: 24px; color: #ecd08f; }
+:root .earth-sheet > header button { border-color: transparent; background: none; color: #ecd08f; }
+:root .nm-world .earth-shade .earth-sheet { position: relative; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(180deg, rgba(14, 48, 43, .88), rgba(6, 24, 22, .92)); animation: earth-in .22s cubic-bezier(.2, .8, .25, 1) both; }
+/* the four gold corners of the menu's frame */
+:root .nm-world .earth-shade .earth-sheet::before { content: ''; position: absolute; inset: -5px; pointer-events: none; --g: linear-gradient(#ecd08f, #ecd08f) no-repeat; background: var(--g) 0 0/22px 1px, var(--g) 0 0/1px 22px, var(--g) 100% 0/22px 1px, var(--g) 100% 0/1px 22px, var(--g) 0 100%/22px 1px, var(--g) 0 100%/1px 22px, var(--g) 100% 100%/22px 1px, var(--g) 100% 100%/1px 22px; }
+@keyframes earth-in { from { opacity: 0; transform: translateY(12px); } }
+:root .earth-sheet button, :root .earth-sheet select, :root .earth-sheet input:not([type=checkbox], [type=range], [type=file]), :root .earth-file { min-height: 46px; padding: 8px 16px; border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: rgba(8, 29, 27, .6); font-weight: 600; transition: transform .15s cubic-bezier(.2, .8, .25, 1); }
+:root .earth-sheet button:active { transform: scale(.97); }
+@media (hover: hover) { :root .earth-sheet button:not(:disabled, [aria-pressed=true], .earth-main):hover { border-color: #ecd08f; background: rgba(236, 208, 143, .14); } }
+:root .earth-sheet .earth-main { min-height: 52px; margin-top: 12px; font-size: 1.1em; background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; }
+/* chosen: gold with the menu's diamond; not to be had yet: a broken line and a quiet voice; the wrong answer: clay, never gold */
+:root .earth-sheet button[aria-pressed=true] { background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; border-color: #ecd08f; }
+:root .earth-sheet button[aria-pressed=true] small { color: #29443d; }
+:root .earth-sheet :is(.earth-choices, .tale-stack) button { position: relative; padding-right: 40px; }
+:root .earth-sheet :is(.earth-choices, .tale-stack) button[aria-pressed=true]::after { content: ''; position: absolute; right: 17px; top: calc(50% - 5px); width: 10px; height: 10px; background: currentColor; transform: rotate(45deg); }
+:root .earth-sheet button:disabled:not([aria-pressed=true]) { opacity: 1; border-style: dashed; border-color: rgba(236, 208, 143, .22); background: none; color: #9fb0a5; cursor: default; }
+:root .earth-sheet button:disabled small { color: #9fb0a5; }
+:root .earth-sheet [aria-label=Answers] button[aria-pressed=true]:not([data-right=true]) { background: rgba(214, 120, 84, .2); color: #f8f2e2; border-color: #e39b78; }
+:root .earth-sheet [aria-label=Answers] button[aria-pressed=true]:not([data-right=true])::after { background: none; border: 1.5px solid #e39b78; }
+:root .earth-sheet label:has([type=checkbox]) { min-height: 44px; }
+:root .earth-sheet input[type=range] { appearance: none; -webkit-appearance: none; height: 44px; margin: 0; background: linear-gradient(90deg, #ecd08f var(--v, 0%), rgba(248, 242, 226, .28) 0) center/100% 3px no-repeat; cursor: pointer; touch-action: pan-y; }
+:root .earth-sheet input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; background: #ecd08f; border: 3px solid #0a2522; outline: 1px solid #ecd08f; transform: rotate(45deg); }
+:root .earth-sheet input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #0a2522; border-radius: 0; outline: 1px solid #ecd08f; background: #ecd08f; transform: rotate(45deg); }
+:root .earth-sheet :is(.earth-list, .tale-places) li, :root .earth-sheet .earth-missions > li, :root .earth-sheet .tale-meters li { border-color: rgba(236, 208, 143, .16); }
+:root .earth-sheet .earth-list li { min-height: 56px; }
+:root .earth-sheet ol { margin-left: 0; padding: 0; list-style: none; }
+:root .earth-sheet ol > li { position: relative; padding: 5px 0 5px 26px; }
+:root .earth-sheet ol > li::before { content: ''; position: absolute; left: 5px; top: 13px; width: 9px; height: 9px; border: 1.5px solid #ecd08f; transform: rotate(45deg); }
+:root .earth-sheet :is(ol [data-done], ol.tale-order > li) { opacity: 1; text-decoration: none; }
+:root .earth-sheet :is(ol > li[data-done], ol.tale-order > li)::before { background: #ecd08f; }
+:root .earth-sheet :is(.earth-note, .tale-learned) { border-left: 2px solid #ecd08f; background: linear-gradient(90deg, rgba(236, 208, 143, .16), transparent); }
+:root .earth-sheet .tale-learned { display: flex; gap: 12px; align-items: flex-start; }
+:root .earth-sheet :is(.earth-skills li, .tale-deeds li, .tale-items li) { border: 1px solid rgba(236, 208, 143, .16); border-radius: 4px; background: rgba(8, 29, 27, .5); }
+:root .earth-sheet p { margin: 0 0 10px; }
+.nm-read .earth.earth-in > div { padding: 0; }
+:root .earth-sheet label:has(> [type=range]) { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 10px 0; }
+:root .earth-sheet label > [type=range] { grid-row: 2; grid-column: 1 / -1; width: 100%; }
+:root .earth-sheet .earth-missions summary { list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+:root .earth-sheet .earth-missions summary::-webkit-details-marker { display: none; }
+:root .earth-sheet .earth-missions summary b { flex: 1; }
+:root .earth-sheet .earth-missions summary > span { color: #ecd08f; }
+:root .earth-sheet legend { padding-top: 14px; }
+:root .earth-sheet button[aria-pressed=true]:disabled { opacity: 1; }
+:root .earth-sheet .earth-main { scroll-margin-bottom: 24px; }
+:root .earth-sheet .tale-tiles { margin: 12px auto; }
+:root .earth:has(.earth-shade) :is(.earth-sign, .earth-touch) { visibility: hidden; }
+@media (max-height: 500px) { :root .nm-world .earth-shade { padding-bottom: 14px; } :root .nm-world .earth-shade .earth-sheet { max-height: calc(100vh - 28px); } :root .earth-sheet > header { padding-block: 4px; } }
+:root .earth-sheet .tale-tiles button { min-height: 0; padding: 0; border-radius: 2px; }
+:root .earth-sheet .tale-bars button { padding: 0; border-radius: 4px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { :root .nm-world .earth-shade .earth-sheet { animation: none; } :root .earth-sheet button { transition: none; } }
 .nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth-shade) .nm-menu { --beside: hidden; --open: hidden; }
 .nm-screen[data-part='hud']:has(.nm-world:not([data-rest]) .earth-start) .nm-menu { --beside: hidden; } /* the first card: only the way into the menu stays */
 .nm-read .earth.earth-in { position: static; width: auto; height: auto; overflow: visible; background: none; border: 0; display: block; }
@@ -104,3 +163,42 @@
 /* on a phone the Sanctuary has a second stick under the right thumb: the round buttons stand above it */
 .nm-screen[data-scene='sanctuary'] .nm-menu { --thumbs-lift: 84px; }
 .nm-read .guest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---- the other worlds' panels and pages: the same glass, gold line, rows, buttons and marks as Living Earth's sheets ---- */
+:root :is(.nm-page, .nm-read) :is(article, section, aside, details, figure, li, dl > div)[class*='rounded'] { border-radius: 4px; }
+:root :is(.nm-page, .nm-read) :is(article, section, aside, details)[class*='border'] { border-color: rgba(236, 208, 143, .34); background: linear-gradient(180deg, rgba(14, 48, 43, .88), rgba(6, 24, 22, .92)); color: #f8f2e2; }
+.nm-read :is(article, section, aside, details)[class*='border'] :is(article, section, aside, details)[class*='border'] { background: rgba(8, 29, 27, .5); border-color: rgba(236, 208, 143, .16); }
+:root :is(.nm-page, .nm-read) :is(h2, h3) { color: #ecd08f; }
+:root :is(.nm-page, .nm-read) :is(button, select, textarea, a[class*='min-h-11'], a[class*='rounded'][class*='border'], input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color])):not(.earth *, .live *, .dash-link, .lm-row, .lm-button, [role=switch], [role=checkbox], [class*='underline']) { min-height: 44px; border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background-color: rgba(8, 29, 27, .6); color: #f8f2e2; transition: transform .15s cubic-bezier(.2, .8, .25, 1); }
+:root :is(.nm-page, .nm-read) :is(button, a[class*='min-h-11'], a[class*='rounded'][class*='border']):active { transform: scale(.98); }
+:root:root:root :is(.nm-page, .nm-read) :is([class*='bg-primary'], [class*='from-[#d8b36a]'], [class*='bg-[#d8b36a]'], button[aria-pressed=true], button[aria-selected=true], button[aria-current]):is(button, a):not(.earth *, .live *, [class*='/10']) { background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; border-color: #ecd08f; }
+:root :is(.nm-page, .nm-read) button[aria-pressed=true]:not(.earth *, .live *) :is(small, span, p, b) { color: inherit; }
+:root :is(.nm-page, .nm-read) button:disabled:not(.earth *, .live *, [aria-pressed=true], [role=switch]) { opacity: 1; border-style: dashed; border-color: rgba(236, 208, 143, .22); background: none; color: #9fb0a5; }
+:root :is(.nm-page, .nm-read) :is(input, select, textarea):focus-visible { outline: 2px solid #3fd0c0; outline-offset: 2px; }
+:root :is(.nm-page, .nm-read) .text-muted-foreground { color: #c9d4c9; }
+:root :is(.nm-page, .nm-read) :is(.text-xs, [class*='text-[12px]'], [class*='text-[11px]'], [class*='text-[10px]']) { font-size: 13px; }
+:root .nm-read .lm-tabs { flex-wrap: wrap; overflow: visible; }
+:root .nm-read :is(button, a):not(.earth *, .live *) { height: auto; white-space: normal; }
+:root .nm-read [aria-label='Regeneration journey'] > div { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+:root :is(.nm-page, .nm-read) summary:not(.earth *, .live *) { min-height: 44px; align-content: center; }
+:root :is(.nm-page, .nm-read) :is(button, section > a, div > a)[class*='underline']:not(p *) { display: inline-flex; align-items: center; min-height: 44px; }
+.nm-read label:has([type=checkbox]):not(.earth *, .live *) { min-height: 44px; }
+:root .nm-read [type=range]:not(.earth *, .live *) { appearance: none; -webkit-appearance: none; height: 44px; background: linear-gradient(rgba(248, 242, 226, .28) 0 0) center/100% 3px no-repeat; cursor: pointer; touch-action: pan-y; }
+:root .nm-read [type=range]:not(.earth *, .live *)::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; background: #ecd08f; border: 3px solid #0a2522; outline: 1px solid #ecd08f; transform: rotate(45deg); }
+:root .nm-read [type=range]:not(.earth *, .live *)::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #0a2522; border-radius: 0; outline: 1px solid #ecd08f; background: #ecd08f; transform: rotate(45deg); }
+/* playing together: the same marks */
+:root .live { --glass: rgba(8, 29, 27, .84); }
+:root .live :is(button, input:not([type=checkbox], [type=radio], [type=range]), select, .live-card, .live-notes p, .live-bar, .live-quick) { border-radius: 4px; }
+:root .live :is(button, input:not([type=checkbox], [type=radio], [type=range]), select):not(.live-text, .live-person) { min-height: 44px; background-color: rgba(8, 29, 27, .6); transition: transform .15s cubic-bezier(.2, .8, .25, 1); }
+:root .live button:active { transform: scale(.97); }
+:root:root:root .live :is(.live-yes, button[aria-pressed=true], button[aria-selected=true]) { background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; border-color: #ecd08f; }
+:root:root:root .live :is(.live-end, .live-mic[data-muted]) { background: #a3402f; border-color: #a3402f; color: #fff; }
+:root .live button:disabled { opacity: 1; border-style: dashed; background: none; color: #9fb0a5; }
+:root .live :is(small, .live-dim, .live-voice, .live-tag, .live-bar em) { font-size: 13px; opacity: 1; }
+:root .live-page h3 { font: 600 1.18em/1.2 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: #ecd08f; }
+@media (prefers-reduced-motion: reduce) { :root :is(.nm-page, .nm-read, .live) :is(button, a) { transition: none; } }
+/* Skysea's card and hint: the same glass and gold line */
+:root .skysea .sky-card { border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: linear-gradient(180deg, rgba(14, 48, 43, .88), rgba(6, 24, 22, .92)); }
+:root .skysea .sky-hint { border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: rgba(8, 29, 27, .84); }
+:root .live { font-family: 'Manrope Variable', Manrope, sans-serif; }
+body:has(.live-card) .sky-hint { visibility: hidden; }

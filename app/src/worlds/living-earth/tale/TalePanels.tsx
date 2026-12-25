@@ -1,39 +1,44 @@
 // The story's sheets: prologue, conversations, lessons, the design table, the song and the last evening; and the
 // story's part of the pack and the map. Plain buttons throughout, so keyboard, touch, gamepad and readers all work.
+import {fill,Ico} from '../../../game/new-menu/look';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {DESTINATIONS,ITEMS,person,SITES,TONES,type PersonId,type Tone} from './places';
 import {FACES,freshPavilion,PLANS,readings,ROOFS,TRIMS,verdict,WALLS,type Pavilion} from './pavilion';
 import {lesson,mirrored,PATTERN,PATTERN_LEAST,pressMix,QUIET,shuffled,type Lesson} from './lessons';
 import {CHOICES,canMake,finished,hasTool,helpers,RECIPES,siteStage,toneList,TOOLS,trust} from './tale';
 import {lineQuests,STORY} from './quests';
-import {eveningLines,nodeOf,optionsOf,promiseLine,said} from './talk';
+import {Speech} from './Speech';
+import {eveningLines,nodeOf,optionsOf,promiseLine,said,type Option} from './talk';
 import {BEAT,playSong,playTone} from './tones';
 import type {TaleGame,TaleSheet} from './useTale';
 import './tale.css';
 type P={game:TaleGame;volume:number;reduced:boolean};
+/** What people say is a strip along the bottom, drawn by the game menu; everything with things to press and move is a panel. */
+export const isSpeech=(s:TaleSheet)=>s.kind==='intro'||s.kind==='talk'||s.kind==='gift'||s.kind==='evening';
+export const sheetIcon=(s:TaleSheet)=>({lesson:'lesson',design:'build',song:'sound',party:'people'} as Record<string,string>)[s.kind]??'talk';
 export function sheetTitle(s:TaleSheet){return s.kind==='intro'?STORY:s.kind==='talk'||s.kind==='gift'?person(s.who).name:s.kind==='party'?'A mending day':s.kind==='lesson'?lesson(s.id).title:s.kind==='design'?'Drawing board':s.kind==='song'?'The seven notes':'The evening at the commons'}
 export function TaleSheetView({game,sheet,volume,reduced}:P&{sheet:TaleSheet}){
  const p={game,volume,reduced};
  return sheet.kind==='intro'?<Intro {...p}/>:sheet.kind==='talk'?<Talk key={sheet.at} {...p} s={sheet}/>:sheet.kind==='gift'?<Gift {...p} who={sheet.who}/>:sheet.kind==='party'?<Party {...p}/>:sheet.kind==='lesson'?<LessonView key={sheet.id} {...p} l={lesson(sheet.id)}/>:sheet.kind==='design'?<Design {...p}/>:sheet.kind==='song'?<Song {...p}/>:<Evening {...p}/>;
 }
 /** The first thing to press takes the focus, so Enter, or A on a gamepad, always goes on. */
-function Go({children,on,first,testid}:{children:ReactNode;on:()=>void;first?:boolean;testid?:string}){const b=useRef<HTMLButtonElement>(null);useEffect(()=>{if(first)b.current?.focus({preventScroll:true})},[first]);return<button ref={b} type="button" className="earth-main" data-testid={testid} onClick={on}>{children}</button>}
+function Go({children,on,first,testid}:{children:ReactNode;on:()=>void;first?:boolean;testid?:string}){const b=useRef<HTMLButtonElement>(null);useEffect(()=>{if(first){b.current?.focus({preventScroll:true});b.current?.scrollIntoView({block:'nearest'})}},[first]);return<button ref={b} type="button" className="earth-main" data-testid={testid} onClick={on}>{children}</button>}
 
 const PAGES=[
  ['They say there was once a land that listened first and built second. Before anyone moved a stone, they sat with the hill for a year.','People came to it with nothing much. They kept a spring in the middle, and the spring kept a song: seven notes, one for each thing a village needs.'],
  ['Seven neighbours each looked after a note. Then came a busy year, and another. Nobody quarrelled. They only stopped asking each other how things were.','One morning the spring was quiet, and nobody could say since when.'],
  ['You arrive on an ordinary morning, with empty hands. There is a path, a garden, a smell of onions, and someone by the path who seems to have been expecting you.','There is no enemy here and no hurry. Walk, ask, mend, make, and see what comes back.']];
-function Intro({game}:P){const [n,setN]=useState(0),done=()=>{game.put(t=>({...t,intro:true}));game.close()};return<div className="tale-intro" data-testid="tale-intro"><p className="earth-dim">Prologue · {n+1} of {PAGES.length}</p>{PAGES[n].map(t=><p key={t}>{t}</p>)}
-  <Go key={n} first on={()=>n<PAGES.length-1?setN(n+1):done()}>{n<PAGES.length-1?'Go on':'Step onto the land'}</Go><button type="button" className="earth-link" onClick={done}>Skip the prologue</button>
-  <p className="earth-dim">An original story made up for this game. It is not history, not anyone’s tradition, and says nothing about the real land.</p></div>}
+function Intro({game}:P){const [n,setN]=useState(0),done=()=>{game.put(t=>({...t,intro:true}));game.close()};return<Speech id="tale-intro" close={done} name={STORY} role={'Prologue · '+(n+1)+' of '+PAGES.length} text={PAGES[n]}
+ note="An original story made up for this game. It is not history, not anyone’s tradition, and says nothing about the real land."
+ answers={[{icon:'foot',name:n<PAGES.length-1?'Go on':'Step onto the land',run:()=>n<PAGES.length-1?setN(n+1):done()},{icon:'out',name:'Skip the prologue',run:done}]}/>}
 
 function Talk({game,s}:P&{s:Extract<TaleSheet,{kind:'talk'}>}){
- const c={t:game.tale,w:game.world},p=person(s.who),first=useRef<HTMLButtonElement>(null);useEffect(()=>{first.current?.focus({preventScroll:true})},[]);
- const node=s.note?null:nodeOf(s.at,c),options=node?optionsOf(node,c):[{text:'You are welcome.'}];
- return<div className="tale-talk" data-testid="tale-talk" data-node={s.at} style={{['--who' as string]:p.colour}}><p className="earth-dim">{p.role} · {trust(c.t,p.id)>=6?'an old friend by now':trust(c.t,p.id)>=2?'a friend':'a neighbour'}</p><blockquote aria-live="polite">{s.note??said(node!,c)}</blockquote>
-  <div role="group" aria-label="Your answer">{options.map((o,i)=><button key={o.text} ref={i?undefined:first} type="button" onClick={()=>s.note?game.close():game.answer(s,o)}>{o.text}</button>)}</div>{node?.options?.some(o=>o.choose)&&<p className="earth-dim">This is remembered. There is no wrong answer.</p>}</div>;
+ const c={t:game.tale,w:game.world},p=person(s.who),node=s.note?null:nodeOf(s.at,c),options:Option[]=node?optionsOf(node,c):[{text:'You are welcome.'}];
+ return<Speech id="tale-talk" node={s.at} who={p.id} close={game.close} name={p.name} role={p.role+' · '+(trust(c.t,p.id)>=6?'an old friend by now':trust(c.t,p.id)>=2?'a friend':'a neighbour')} text={[s.note??said(node!,c)]}
+  note={node?.options?.some(o=>o.choose)?'This is remembered. There is no wrong answer.':undefined} answers={options.map(o=>({name:o.text,icon:o.open==='gift'?'gem':o.open==='party'?'people':undefined,run:()=>s.note?game.close():game.answer(s,o)}))}/>;
 }
-function Gift({game,who}:P&{who:PersonId}){const have=RECIPES.filter(r=>game.tale.made[r.id]>0);return<><p>What will you give {person(who).name}?</p><div className="earth-choices">{have.map(r=><button key={r.id} type="button" onClick={()=>game.gift(who,r.id)}><b>{r.name}</b><small>You have {game.tale.made[r.id]}</small></button>)}</div>{!have.length&&<p>You have nothing made yet. Your Pack shows what you can make.</p>}<button type="button" onClick={game.close}>Another time</button></>}
+function Gift({game,who}:P&{who:PersonId}){const have=RECIPES.filter(r=>game.tale.made[r.id]>0),p=person(who);return<Speech id="tale-gift" who={who} close={game.close} name={p.name} role={p.role} text={['What will you give '+p.name+'?',...(have.length?[]:['You have nothing made yet. Your Pack shows what you can make.'])]}
+ answers={[...have.map(r=>({icon:'gem',name:r.name,line:'You have '+game.tale.made[r.id],run:()=>game.gift(who,r.id)})),{icon:'out',name:'Another time',run:game.close}]}/>}
 function Party({game}:P){const h=helpers(game.tale),left=SITES.filter(s=>siteStage(game.tale,s.id)<3);return<><p>Choose a place. The neighbours who know you best bring the tools and materials. They will wait there for you, and you do the next stage together.</p><p>{h.length>1?'Coming: '+h.map(i=>person(i).name).join(', ')+'.':'Nobody knows you well enough yet. Bring two people something you made, or finish a quest for them.'}</p>
   <ul className="earth-list">{left.map(s=><li key={s.id}><span>{s.name}<small>Stage {siteStage(game.tale,s.id)+1} of 3</small></span><button type="button" disabled={h.length<2} onClick={()=>game.party(s.id)}>Meet here<span className="sr-only">: {s.name}</span></button></li>)}</ul>{!left.length&&<p>Every place is mended. Come and eat instead.</p>}</>}
 
@@ -42,7 +47,7 @@ function LessonView({game,l,volume,reduced}:P&{l:Lesson}){
  const [done,setDone]=useState(false),win=()=>{setDone(true);game.learnt(l.id)};
  return<div data-testid="tale-lesson" data-lesson={l.id}><p className="earth-dim">{l.place}</p><p>{l.intro}</p>{l.quiet&&<p className="earth-note">{QUIET}</p>}
   {l.type==='order'?<Order l={l} win={win} done={done}/>:l.type==='quiz'?<Quiz l={l} win={win}/>:l.type==='mix'?<Mix l={l} win={win}/>:l.type==='breath'?<Breath win={win} reduced={reduced} done={done}/>:l.type==='tones'?<Bars win={win} volume={volume}/>:<Tiles win={win}/>}
-  {done&&<><p role="status" className="tale-learned" data-testid="tale-learned">{l.learned}</p><Go first on={game.close}>Back to the land</Go></>}</div>;
+  {done&&<><p role="status" className="tale-learned" data-testid="tale-learned"><Ico name="check"/>{l.learned}</p><Go first on={game.close}>Back to the land</Go></>}</div>;
 }
 function Order({l,win,done}:{l:Extract<Lesson,{type:'order'}>;win:()=>void;done:boolean}){
  const mix=useMemo(()=>shuffled(l.items.length),[l]),[n,setN]=useState(0),[msg,setMsg]=useState('');
@@ -55,7 +60,7 @@ function Quiz({l,win}:{l:Extract<Lesson,{type:'quiz'}>;win:()=>void}){
 }
 function Mix({l,win}:{l:Extract<Lesson,{type:'mix'}>;win:()=>void}){
  const [v,setV]=useState(()=>l.parts.map(p=>p.start)),[msg,setMsg]=useState('');
- return<><p><b>{l.ask}</b></p>{l.parts.map((p,i)=><label key={p.label} className="tale-slide">{p.label} <output>{v[i]}</output><input type="range" min={0} max={100} step={1} value={v[i]} onChange={e=>setV(v.map((x,k)=>k===i?Number(e.target.value):x))}/></label>)}<Go on={()=>{const r=pressMix(l,v);setMsg(r.text);if(r.ok)win()}}>Try it</Go><p role="status">{msg}</p></>;
+ return<><p><b>{l.ask}</b></p>{l.parts.map((p,i)=><label key={p.label} className="tale-slide">{p.label} <output>{v[i]}</output><input type="range" style={fill(v[i],0,100)} min={0} max={100} step={1} value={v[i]} onChange={e=>setV(v.map((x,k)=>k===i?Number(e.target.value):x))}/></label>)}<Go on={()=>{const r=pressMix(l,v);setMsg(r.text);if(r.ok)win()}}>Try it</Go><p role="status">{msg}</p></>;
 }
 const BREATHS=4,PHASES=[['Grow',4],['Wait',2],['Shrink',5],['Rest',1]] as const,ROUND=12;
 function Breath({win,reduced,done}:{win:()=>void;reduced:boolean;done:boolean}){
@@ -89,12 +94,14 @@ function Song({game,volume}:P){
   {line.length===7&&<Go first on={()=>{game.put(t=>({...t,song:line}));playSong(line,volume);game.close();game.send({kind:'song'})}}>Give it to the spring</Go>}</div>;
 }
 function Evening({game,volume}:P){
- const lines=useMemo(()=>eveningLines(game.tale),[game.tale]),[n,setN]=useState(0),promise=game.tale.choice.promise,[sung,setSung]=useState(-1);
+ const lines=useMemo(()=>eveningLines(game.tale),[game.tale]),[n,setN]=useState(0),promise=game.tale.choice.promise,[sung,setSung]=useState(-1),it={id:'tale-evening',close:game.close,name:'The evening at the commons'};
  useEffect(()=>{if(sung<0||sung>=7)return;const t=window.setTimeout(()=>setSung(sung+1),BEAT*1000);return()=>window.clearTimeout(t)},[sung]);
- if(n<lines.length)return<div className="tale-talk" data-testid="tale-evening" style={{['--who' as string]:person(lines[n].who).colour}}><p className="earth-dim">{person(lines[n].who).name}</p><blockquote aria-live="polite">{lines[n].text}</blockquote><Go key={n} first on={()=>setN(n+1)}>{n===lines.length-1?'Play the song':'Listen'}</Go></div>;
- if(sung<7)return<div className="tale-talk" data-testid="tale-evening"><blockquote>{sung<0?'Everyone is quiet. Your hands know the order.':game.tale.song.slice(0,sung+1).map(i=>TONES.find(q=>q.id===i)!.name).join(' · ')}</blockquote><p className="earth-dim">{sung>=0&&'“'+TONES.find(q=>q.id===game.tale.song[Math.min(6,sung)])?.means+'”'}</p>{sung<0&&<Go first on={()=>{playSong(game.tale.song,volume);setSung(0)}}>Begin</Go>}</div>;
- return<div className="tale-talk" data-testid="tale-evening"><p>Nobody claps. Somewhere below the garden, the spring has gone on without you: the same seven notes, very low, round and round.</p>{!promise?<><blockquote>“One thing,” says Oriel, “so that it does not go quiet again. What do we promise?”</blockquote><div className="tale-stack" role="group" aria-label="The promise">{CHOICES.promise.map(o=><button key={o.id} type="button" onClick={()=>game.put(t=>({...t,choice:{...t.choice,promise:o.id}}))}>“{o.label}.”</button>)}</div></>
-  :<><blockquote>“{promiseLine(game.tale)}.” They say it together, not quite in time.</blockquote><p>The story ends here. The village does not: there are places to mend, people to know, and a song to change whenever you like.</p><Go first testid="tale-end" on={()=>{game.close();game.send({kind:'evening'})}}>Stay a while</Go></>}</div>;
+ if(n<lines.length){const p=person(lines[n].who);return<Speech {...it} who={p.id} name={p.name} role={p.role} text={[lines[n].text]} answers={[{icon:n===lines.length-1?'sound':'talk',name:n===lines.length-1?'Play the song':'Listen',run:()=>setN(n+1)}]}/>}
+ if(sung<0)return<Speech {...it} text={['Everyone is quiet. Your hands know the order.']} answers={[{icon:'sound',name:'Begin',run:()=>{playSong(game.tale.song,volume);setSung(0)}}]}/>;
+ if(sung<7)return<Speech {...it} text={[game.tale.song.slice(0,sung+1).map(i=>TONES.find(q=>q.id===i)!.name).join(' · ')]} note={'“'+TONES.find(q=>q.id===game.tale.song[Math.min(6,sung)])?.means+'”'} answers={[]}/>;
+ const after='Nobody claps. Somewhere below the garden, the spring has gone on without you: the same seven notes, very low, round and round.';
+ if(!promise)return<Speech {...it} node="promise" text={[after,'“One thing,” says Oriel, “so that it does not go quiet again. What do we promise?”']} answers={CHOICES.promise.map(o=>({icon:'gem',name:'“'+o.label+'.”',run:()=>game.put(t=>({...t,choice:{...t.choice,promise:o.id}}))}))}/>;
+ return<Speech {...it} node="end" text={[after,'“'+promiseLine(game.tale)+'.” They say it together, not quite in time.','The story ends here. The village does not: there are places to mend, people to know, and a song to change whenever you like.']} answers={[{icon:'foot',name:'Stay a while',run:()=>{game.close();game.send({kind:'evening'})}}]}/>;
 }
 
 // ---- Pack and map parts ----

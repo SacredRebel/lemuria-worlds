@@ -24,7 +24,7 @@ export function LiveProvider({children}:{children:ReactNode}){
  },[gate.open,uid,loading]);
  // Where everyone is drawn, for the browser checks. It belongs to the session: a world can come and go while another stays.
  useEffect(()=>{if(!live)return;window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
- useEffect(()=>{if(live)live.go=r=>navigate(r)},[live,navigate]);
+ useEffect(()=>{if(live)live.go=r=>{if(!live.way(r))navigate(r)}},[live,navigate]);
  useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:standIn(id)??'default';
   const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:lookFor(model.stockId),move:live.body?.move??null,n:live.body?.n??0}:null};tell();return watchPersonLook(tell)}},[live,model]);
  const value=useMemo(()=>({live,why:gate.why}),[live,gate.why]);

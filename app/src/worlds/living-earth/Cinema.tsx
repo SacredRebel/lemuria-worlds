@@ -1,5 +1,6 @@
 // The film panel: set camera keys in the real world, play them, and keep the result as a picture, a shot file or a
 // video. It docks at the edge and never pauses the game, so the camera can be flown while it is open.
+import {fill} from '../../game/new-menu/look';
 import {useEffect,useRef,useState,type MutableRefObject} from 'react';
 import {X} from 'lucide-react';
 import type {Report,Sim} from './Play';
@@ -53,10 +54,10 @@ export function Cinema({sim,report,canvas,picture,say,played,close}:{played:()=>
    <small>{Math.round(k.fov)}°{k.hour===undefined?'':' · '+clockText(k.hour)}</small>
    <button type="button" disabled={onFilm} aria-label={'Replace key '+(i+1)+' with this view'} onClick={()=>{const h=here();if(h)edit(moveKey(shot,i,h))}}>Replace</button><button type="button" aria-label={'Delete key '+(i+1)} onClick={()=>edit(removeKey(shot,i))}><X size={14}/></button></li>)}</ol>}
   <div className="earth-row"><button type="button" onClick={()=>playing?seek(t):play()} disabled={Boolean(wrong)}>{playing?'Pause':'Play'}</button>{onFilm&&<button type="button" onClick={leave}>Back to the camera</button>}<output data-testid="earth-film-time">{t.toFixed(1)} of {end.toFixed(1)} s</output></div>
-  <label>Position <input type="range" min={0} max={Math.max(.1,end)} step={.05} value={Math.min(t,end)} disabled={Boolean(wrong)} onChange={e=>seek(Number(e.target.value))}/></label>
-  <label>Lens <input type="range" min={LENS.min} max={LENS.max} step={1} value={lens} onChange={e=>setLens(Number(e.target.value))}/> {lens}°</label>
+  <label>Position <input type="range" style={fill(Math.min(t,end),0,Math.max(.1,end))} min={0} max={Math.max(.1,end)} step={.05} value={Math.min(t,end)} disabled={Boolean(wrong)} onChange={e=>seek(Number(e.target.value))}/></label>
+  <label>Lens <input type="range" style={fill(lens,LENS.min,LENS.max)} min={LENS.min} max={LENS.max} step={1} value={lens} onChange={e=>setLens(Number(e.target.value))}/> {lens}°</label>
   <label className="earth-check"><input type="checkbox" checked={sun!==null} onChange={e=>setSun(e.target.checked?hourNow??8:null)}/>Choose the time of day in new keys</label>
-  {sun!==null&&<label>Time <input type="range" min={0} max={23.75} step={.25} value={sun} onChange={e=>setSun(Number(e.target.value))}/> {clockText(sun)}</label>}
+  {sun!==null&&<label>Time <input type="range" style={fill(sun,0,23.75)} min={0} max={23.75} step={.25} value={sun} onChange={e=>setSun(Number(e.target.value))}/> {clockText(sun)}</label>}
   <label className="earth-check"><input type="checkbox" checked={bars} onChange={e=>setBars(e.target.checked)}/>Letterbox</label>
   <div className="earth-row"><button type="button" onClick={()=>setHidden(true)}>Hide interface</button><button type="button" onClick={()=>void picture()?.catch(()=>setMsg('This browser could not save the picture.'))}>Save picture</button>
    <button type="button" disabled={shot.keys.length<2} onClick={()=>save(new Blob([encodeShot(shot)],{type:'application/json'}),'living-earth-shot.json')}>Export shot</button><label className="earth-file">Import shot<input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)file(f)}}/></label></div>

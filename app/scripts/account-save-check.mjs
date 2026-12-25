@@ -63,7 +63,7 @@ const courtyard = async (page) => { await page.locator('.world-hud-canvas canvas
 /** Living Earth begins by itself; the story's prologue, which every new device shows once, is put away. */
 const playing = async (page) => {
   await page.waitForFunction(() => window.__lemuriaMenu && document.querySelector('main.earth[data-playing]'), null, {timeout: 90000 * patience, polling: 200}).catch(async (e) => { throw Error(String(e.message).split('\n')[0] + ' The card showed: ' + (await page.locator('.earth-start').innerText({timeout: 2000}).catch(() => 'nothing')).replace(/\s+/g, ' ').slice(-600)); });
-  if (await page.getByTestId('tale-intro').count()) { await page.getByRole('button', {name: 'Skip the prologue'}).click({timeout: 60000 * patience}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 30000 * patience}); }
+  if (await page.getByTestId('tale-intro').count()) { await page.getByRole('option', {name: 'Skip the prologue'}).click({timeout: 60000 * patience}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 30000 * patience}); }
   await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 90000 * patience, polling: 200}); return page.evaluate(() => window.__livingEarth);
 };
 // What the card offered while the account was asked; the game begins by itself once it answers, so mostly nothing. Plain

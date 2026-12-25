@@ -22,7 +22,7 @@ describe('one game screen',()=>{
    const line=shell.split('\n').find(l=>l.startsWith(' '+part+':[['))!;expect([...line.matchAll(/'([^']+)'\]/g)].map(m=>m[1]),part).toEqual(tabs)}
  });
  it('opens every old address of the game at its part of the menu',()=>{
-  const opens=/const OPENS:[^=]*=\{([\s\S]*?)\n\};/.exec(shell)![1],at=(path:string)=>{const id=placeFor(path)!.id;return new RegExp("(?:^|[\\s,{'])"+id+"'?:\\['(\\w+)'(?:,'(\\w+)')?").exec(opens)?.slice(1).filter(Boolean).join('/')};
+  const table=readFileSync(new URL('../src/game/new-menu/way.ts',import.meta.url),'utf8'),opens=/const OPENS:[^=]*=\{([\s\S]*?)\n\};/.exec(table)![1],at=(path:string)=>{const id=placeFor(path)!.id;return new RegExp("(?:^|[\\s,{'])"+id+"'?:\\['(\\w+)'(?:,'(\\w+)')?").exec(opens)?.slice(1).filter(Boolean).join('/')};
   const agreed:Record<string,string[]>={
    worlds:['/portal/map','/portal/worlds','/portal/world'],'map/study':['/portal/land','/portal/about'],'map/places':['/portal/buildings'],
    'journey/missions':['/portal/missions'],'journey/learn':['/portal/academy','/activities','/regenerate'],'journey/people':['/community'],

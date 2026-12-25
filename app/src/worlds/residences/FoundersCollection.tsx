@@ -1,9 +1,9 @@
 // Founders Collection: the ten conceptual founding residences of the Black Mountain Ranch proposal.
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
-import {goLand, useWorldSide, type Row} from '../../game/new-menu/side';
+import {goLand, useWay, useWorldSide, type Row} from '../../game/new-menu/side';
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Link, Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {Intro,Nearby} from '../Collection';
 import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus, type Eyes} from './ResidenceExplorer';
@@ -129,7 +129,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
     </aside>;
   // The house fills the screen; its rooms, its notes and the way back are rows of the menu.
-  const navigate = useNavigate(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => navigate('/sanctuary?resume=village');
+  const way = useWay(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => way('/sanctuary?resume=village');
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
   const [eyes, setEyes] = useState<Eyes>('own');
   useWorldSide({name: r.name, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),
