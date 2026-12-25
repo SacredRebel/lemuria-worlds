@@ -9,6 +9,8 @@ import {tabsCompany} from './company';
 import {fromDoor,type Through} from './tide-doors';
 import {startSkysea,type Skysea as Game} from './game';
 import {liveCompany} from './live-company';
+import {WalkStick} from '../../game/WalkStick';
+import {runs} from '../../game/walk-thumb';
 import {WorldRest} from '../../game/world-rest';
 import {gleam,useWorldSide} from '../../game/new-menu/side';
 import {skySide} from './SkySide';
@@ -20,7 +22,7 @@ export default function Skysea(){
  const start=useRef<{through:Through|null;call:ReturnType<typeof callOf>;why:string}>();start.current??={through:fromDoor(state),call:callOf(asked.get('call')),why};
  useEffect(()=>{
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{through,call,why}=start.current!;
-  startSkysea(el,{call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
+  startSkysea(el,{ownStick:false,call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
    stepped:()=>{const m=(window as unknown as {__lemuriaMenu?:Parameters<typeof gleam>[0]}).__lemuriaMenu;if(m)gleam(m,matchMedia('(prefers-reduced-motion:reduce)').matches)},
    onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go(answered?'/worlds/living-earth':'/',answered?{state:{tide:{door:answered,answered,tabs:false}}}:undefined)})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{skysea?:Game}).skysea=q;if(through?.tabs)q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
@@ -32,5 +34,5 @@ export default function Skysea(){
  // The one game menu: no title of its own, the calls and finds are rows of the Journey.
  useWorldSide(skySide(game,()=>live?.show(),!!start.current.through));useEffect(()=>{if(game&&game.S.mode==='title')game.act('start')},[game]);
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
- return <>{failed&&<p role="alert" className="p-6">Skysea could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/></>;
+ return <>{failed&&<p role="alert" className="p-6">Skysea could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/>{game&&<WalkStick disabled={resting} onMove={v=>game.walk(v.x,v.z,runs(v))}/>}</>;
 }

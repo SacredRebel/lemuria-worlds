@@ -21,3 +21,4 @@
 @media(max-height:460px){.coarse .sky-card{bottom:74px}}
 .skysea:has(.sky-card:not([hidden])) .sky-words{bottom:44%}
 @media(max-width:640px){.coarse:has(.sky-card:not([hidden])) .sky-words{bottom:56%}}
+@media(max-width:760px){.sky-hint{left:14px;top:calc(120px + env(safe-area-inset-top));transform:none;text-align:left;border-radius:16px;font-size:14px;max-width:calc(100% - 136px)}}

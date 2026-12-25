@@ -12,8 +12,8 @@ export function skySide(g:Skysea|null,company:()=>void,village=false):Side{
   name:'Skysea',drawn:()=>!document.querySelector('.sky-load'),
   hud:()=>{const t=d.goal(),offer=d.offer(),left=d.finds().filter(f=>!f.got).length;
    return{goal:t?{icon:'journey',name:t.name,line:[t.text,t.of>1?t.done+' of '+t.of:'',t.to?Math.round(t.to.d)+' m':''].filter(Boolean).join(' · ')}:{icon:'water',name:'Look around',line:left?left+' of 12 things to find':'Everything is found'},
-    idle:g.S.mode==='ride'?['call']:[],heading:deg(Math.sin(g.S.yaw),Math.cos(g.S.yaw)),marks:t?.to?[{icon:'journey',at:deg(t.to.x-g.me.x,t.to.z-g.me.z),goal:true}]:[],act:offer?{icon:/ride|mount|get on|off/i.test(offer)?'horse':'wave',name:offer,run:()=>g.act('use')}:null,
-    extra:d.card()?[]:[...(g.S.mode==='foot'?[{icon:'horse',name:'Call the stag',run:()=>g.act('call')}]:[]),{icon:'sun',name:g.S.rest?'Wake up':'Let time pass',on:g.S.rest,run:()=>g.act('rest')}]}},
+    idle:g.S.mode==='ride'?['call']:[],hands:{run:{on:g.running()}},heading:deg(Math.sin(g.S.yaw),Math.cos(g.S.yaw)),marks:t?.to?[{icon:'journey',at:deg(t.to.x-g.me.x,t.to.z-g.me.z),goal:true}]:[],act:offer?{icon:/ride|mount|get on|off/i.test(offer)?'horse':'wave',name:offer,run:()=>g.act('use')}:null,
+    extra:d.card()?[]:[...(g.S.mode==='foot'&&!matchMedia('(pointer:coarse)').matches?[{icon:'horse',name:'Call the stag',run:()=>g.act('call')}]:[]),{icon:'sun',name:g.S.rest?'Wake up':'Let time pass',on:g.S.rest,run:()=>g.act('rest')}]}},
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},
   moves:[{id:'call',icon:'horse',name:'Call the stag'},{id:'rest',icon:'sun',name:'Rest and let time pass'}],move:id=>g.act(id),
   thumbs:[{id:'jump',icon:'jump',name:'Leap'},{id:'run',icon:'run',name:'Run'},{id:'call',icon:'horse',name:'Call the stag',short:'Call'}],thumb:(id,down)=>{if(down)g.act(id)},
