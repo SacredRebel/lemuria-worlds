@@ -30,8 +30,8 @@ const RUN = new Set(['ShiftLeft', 'ShiftRight']);
 /** How the building is seen: with the player's own eyes (behind them outside, through their eyes inside), or from above with the roof cut away. */
 export type Eyes = 'own' | 'above';
 /** The light of the sky and what sunlit ground throws back under a roof, and in a room with its roof on: as eyes that have got used to it. */
-const DAY = 1.45, INDOORS = 3, SOIL = '#b3a982', LIME = '#b9a88c';
-const EYE = 1.62, BACK = 4.2, SIDE = .42, WHOLE: Presentation = {section: null, ghostFoliage: false, interior: false}, soil = new Color(SOIL), lime = new Color(LIME);
+const DAY = 1.05, OUTSIDE = 1.45, INDOORS = 3, SOIL = '#5d4e36', SUNLIT = '#b3a982', LIME = '#b9a88c'; // DAY and SOIL: seen from above; the others: at the walker's height
+const EYE = 1.62, BACK = 4.2, SIDE = .42, WHOLE: Presentation = {section: null, ghostFoliage: false, interior: false}, soil = new Color(SOIL), sunlit = new Color(SUNLIT), lime = new Color(LIME);
 
 export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string; x?: number; z?: number};
 export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
@@ -139,7 +139,7 @@ function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, wher
     const c = at(boom.current); camera.position.set(...c); camera.lookAt(c[0] + dx, c[1] + dy, c[2] + dz);
     if (camera.fov !== 62) { camera.fov = 62; camera.near = .1; camera.updateProjectionMatrix(); }
     if (body.current) body.current.visible = boom.current > 1;
-    if (sky.current) { const k = 1 - Math.exp(-3 * dt); sky.current.intensity += ((indoors ? INDOORS : DAY) - sky.current.intensity) * k; sky.current.groundColor.lerp(indoors ? lime : soil, k); }
+    if (sky.current) { const k = 1 - Math.exp(-3 * dt); sky.current.intensity += ((indoors ? INDOORS : OUTSIDE) - sky.current.intensity) * k; sky.current.groundColor.lerp(indoors ? lime : sunlit, k); }
     if (viewKey(WHOLE) !== key) setView(WHOLE);
     rest.current = last.current.distanceToSquared(target.current) < 1e-6 ? rest.current + dt : 0; last.current.copy(target.current);
     frames.current++; first.current = true; choice.current = null;
@@ -319,7 +319,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
         <color attach="background" args={['#cfe2dc']}/><fog attach="fog" args={['#cfe2dc', 45, 140]}/>
         <hemisphereLight ref={sky} args={['#eef8f3', SOIL, DAY]}/>
         {/* sunlit ground lights what looks down: eaves, soffits, the undersides of the trees */}
-        <directionalLight position={[0, -20, 0]} intensity={2.6} color={SOIL}/>
+        <directionalLight position={[0, -20, 0]} intensity={2.6} color={SUNLIT}/>
         <directionalLight position={[16, 24, 12]} intensity={2.3} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004}/>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow><circleGeometry args={[90, 64]}/><meshStandardMaterial color="#7b8752" roughness={1}/></mesh>
         <Suspense fallback={null}>
