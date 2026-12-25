@@ -1,3 +1,4 @@
+import {gzipSync} from 'node:zlib';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {BODY_DOWNLOAD_LIMIT_MS, downloadStockAvatar, stockAvatars} from '../src/avatar-pack/stock-avatars';
 
@@ -8,7 +9,8 @@ describe('human body download on a slow line', () => {
     vi.useFakeTimers();
     const half = stockAvatars[0].size / 2;
     let signal!: AbortSignal;
-    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (url.endsWith('z')) return new Response(null, {status: 404}); // no packed copy: the file as it is
       signal = init.signal!;
       const body = new ReadableStream({start(c) {
         c.enqueue(new Uint8Array(half));
@@ -27,13 +29,22 @@ describe('human body download on a slow line', () => {
 });
 
 describe('where the body comes from', () => {
-  it('asks our own site first, then the pinned source, and accepts neither if the hash is wrong', async () => {
+  it('asks our own site first, packed and then as it is, then the pinned source, and accepts none if the hash is wrong', async () => {
     const asked: string[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(url);
       return new Response(new Uint8Array(stockAvatars[0].size));
     });
     await expect(downloadStockAvatar('aarav')).rejects.toThrow('integrity verification failed');
-    expect(asked).toEqual(['/assets/avatars/aarav.glb', stockAvatars[0].url]);
+    expect(asked).toEqual(['/assets/avatars/aarav.glbz', '/assets/avatars/aarav.glb', stockAvatars[0].url]);
+  });
+  it('unpacks the packed body and still checks it', async () => {
+    const asked: string[] = [], seen: number[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return url.endsWith('z') ? new Response(new Uint8Array(gzipSync(new Uint8Array(stockAvatars[0].size)))) : new Response(null, {status: 404});
+    });
+    await expect(downloadStockAvatar('aarav', undefined, p => seen.push(p))).rejects.toThrow('unavailable');
+    expect(seen.at(-1)).toBe(100); expect(asked).toHaveLength(3); // whole and unpacked, but not the right bytes: thrown away
   });
 });

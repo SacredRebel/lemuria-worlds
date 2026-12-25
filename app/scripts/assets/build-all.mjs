@@ -10,6 +10,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const app = join(here, '../..'), repo = join(app, '..'), out = join(repo, 'assets/export');
@@ -141,7 +142,8 @@ for (const a of stock.assets) {
 const {buildAvatars} = await import('./build-avatars.mjs');
 await buildAvatars({cache, out, app, repo});
 // Our own copy of the stock bodies (verified above): the app asks this site first, then the pinned address.
-for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name));
+// Beside each stands the same file packed (`.glbz`, gzip): 2 MB instead of 4.7, unpacked and hash-checked by stock-avatars.ts.
+for (const a of stock.assets) { copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name)); writeFileSync(join(out, 'assets/avatars', a.name + 'z'), gzipSync(readFileSync(join(cache, a.name)), {level: 9})); }
 
 // Body moves (Microsoft Rocketbox, MIT, and Quaternius, CC0) for the four humans, loaded on demand by motion-kit.ts.
 {

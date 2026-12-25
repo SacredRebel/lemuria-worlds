@@ -8,11 +8,11 @@ export async function downloadStockAvatar(id:string,signal?:AbortSignal,onPercen
  if(personOf(id))return downloadPerson(id,signal,onPercent);const a=stockAvatars.find(x=>x.id===id);if(!a)throw Error('Unknown stock character.');
  const limit=new AbortController();const stop=()=>limit.abort();signal?.addEventListener('abort',stop);if(signal?.aborted)stop();
  const timer=setTimeout(stop,BODY_DOWNLOAD_LIMIT_MS);
- // Both addresses face the same size and hash checks; whatever fails them is thrown away.
- const get=async(url:string)=>{
+ // Every address faces the same size and hash checks; whatever fails them is thrown away.
+ const get=async(url:string,packed=false)=>{
   const bytes=new Uint8Array(a.size);let offset=0;
   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:limit.signal});if(!r.ok||!r.body)throw Error('Stock model is unavailable.');
-  const reader=r.body.getReader();
+  const reader=(packed?r.body.pipeThrough(new DecompressionStream('gzip') as unknown as TransformStream<Uint8Array<ArrayBuffer>,Uint8Array<ArrayBuffer>>):r.body).getReader();
   try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.length>a.size){await reader.cancel();throw Error('Model size mismatch.')}bytes.set(value,offset);offset+=value.length;onPercent?.(Math.floor(offset*100/a.size))}}finally{reader.releaseLock()}
   if(offset!==a.size)throw Error('Model size mismatch.');
   const prefix=new TextEncoder().encode('blob '+a.size+'\0'),blob=new Uint8Array(prefix.length+bytes.length);blob.set(prefix);blob.set(bytes,prefix.length);
@@ -23,8 +23,11 @@ export async function downloadStockAvatar(id:string,signal?:AbortSignal,onPercen
  };
  let bytes:Uint8Array;
  try{
-  // Our own copy first; the pinned source if ours is missing or wrong.
-  try{bytes=await get('/assets/avatars/'+a.name)}catch(e){if(limit.signal.aborted)throw e;bytes=await get(a.url)}
+  // Our own copy first, packed to less than half its size (build-all.mjs) where the browser can unpack it; then the same file as it is;
+  // the pinned source if ours is missing or wrong.
+  const own='/assets/avatars/'+a.name,from:[string,boolean][]=[[own,false],[a.url,false]];if(typeof DecompressionStream==='function')from.unshift([own+'z',true]);
+  let body:Uint8Array|undefined;for(const[i,[url,packed]]of from.entries())try{body=await get(url,packed);break}catch(e){if(limit.signal.aborted||i===from.length-1)throw e}
+  bytes=body!
  }catch(e){throw limit.signal.aborted&&!signal?.aborted?Error('The character took too long to download'):e}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',stop)}
  const pilot=buildHumanPilot(bytes);
