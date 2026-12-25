@@ -18,7 +18,7 @@ export type Move={id:string;icon:string;name:string};
 export type Side={
  /** The world's name, for the arrival and the way back. */
  name:string;hud?:()=>Hud;views?:View[];view?:()=>number;setView?:(i:number)=>void;ownCamera?:()=>boolean;escape?:()=>boolean;
- moves?:Move[];move?:(id:string)=>void;thumbs?:{id:string;icon:string;name:string}[];thumb?:(id:string,down:boolean)=>void;
+ moves?:Move[];move?:(id:string)=>void;thumbs?:{id:string;icon:string;name:string;short?:string}[];thumb?:(id:string,down:boolean)=>void;
  /** The names of this world's own controller buttons, where they differ from the menu's. A world without this has its hand on RB. */
  pad?:Record<string,string>;
  /** The small round map: draws itself on a square canvas, about three times a second. */

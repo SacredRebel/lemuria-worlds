@@ -14,9 +14,9 @@ import type {Ground} from './terrain';
 const store=()=>{try{return localStorage}catch{return null}};
 type P={x:number;z:number};
 export type Tides=ReturnType<typeof useTides>;
-export function useTides(o:{at:P;walking:boolean;live:Live|null;tabs:boolean;say:(t:string)=>void;save:()=>void}){
+export function useTides(o:{at:P;walking:boolean;live:Live|null;tabs:boolean;/** The doors call only once the first quest is done. */calls:boolean;say:(t:string)=>void;save:()=>void}){
  const go=useNavigate(),{state,pathname}=useLocation(),[done]=useState(()=>answeredCalls(store())),[way,setWay]=useState<CallId|null>(null),[hidden,setHidden]=useState<CallId|null>(null);
- const [back]=useState(()=>backFrom(state)),returned=useRef(false),here=o.walking?doorNear(o.at):null,calling=o.walking?doorNear(o.at,CALLING):null,called=useRef<CallId|null>(null),{say}=o;
+ const [back]=useState(()=>backFrom(state)),returned=useRef(false),here=o.walking?doorNear(o.at):null,calling=o.walking&&o.calls?doorNear(o.at,CALLING):null,called=useRef<CallId|null>(null),{say}=o;
  /** Friends already in Skysea, and the call they are answering. */
  const peers=o.live?.inside?o.live.snap.peers.filter(p=>p.place===SKYSEA).map(p=>({name:p.name,call:p.run?readRun(p.run)?.call??null:null})):[];
  useEffect(()=>{if(!calling){called.current=null;return}if(called.current===calling.id)return;called.current=calling.id;const s=doorState(calling,done),c=callAt(calling);if(s==='open')say('The tide door hums. Skysea is asking for you: '+c.title+'.')},[calling,done,say]);

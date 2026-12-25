@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-25 — `worlds/W5-console-look`: what the test players found (Lane 4 → Mark, architect)
+
+- **Messages while walking** stand under the compass, on a phone under the quest, never over the person in front of you. A place's name comes first, the message after it (`menu.mjs`, `say` and `arrive`).
+- **Tide doors call only once The quiet spring is done** (`calls` in `useTides`). Before that a door is quiet but still opens; whoever stands beside one when the quest ends hears it then.
+- **`skysea/door.ts`** has a new surface: duskier coral, uneven pearl, darker water with light inside. Places, size, pearls and the golden rim of an answered door are as they were. Still two draws a door and no lights.
+- **Jump, Run, Crouch** (Leap, Run, Call in Skysea) have their own signs and a small name. The shared menu has two new icons, `jump` and `crouch`; a thumb may bring a `short` name.
+- **Start**: green from the first paint, one stroke turns one card, also with the mouse.
+- New: `npm run check:first-look`. `check:speech` now also clicks the hidden quest on a computer, and checks the messages and the door.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.

@@ -120,7 +120,7 @@ export async function createMenu({host, game, style = new URL('./menu.css', impo
 ${game.mini === false ? '' : `<button type="button" class="mini" data-go="map" aria-label="Open the map"><span class="p"></span><svg class="geo" viewBox="-50 -50 100 100" aria-hidden="true">${C(0, 0, 40, 0)}<g class="spin">${C(0, 0, 48, 0)}${ring(12, 0, 44).map((a, i) => C(a[0], a[1], 4, i)).join('')}</g></svg></button>`}
 ${!game.views?.length ? '' : `<div class="views" role="group" aria-label="Camera"><button type="button" class="cb" data-look="n">${key('camera')}${ic('eye')}View</button>${(game.views || []).map((v, i) => `<button type="button" data-look="${i}">${ic(v.icon)}<span>${esc(v.name)}</span></button>`).join('')}</div>`}
 <button type="button" class="open two" data-go="circle">${key('rest')}${ic('fire')}Rest</button><button type="button" class="open" data-go="map">${key('menu')}${ic('menu')}Menu</button>
-<div class="thumbs">${(game.thumbs || []).map(t => `<button type="button" data-thumb="${esc(t.id)}" aria-label="${esc(t.name)}">${ic(t.icon)}</button>`).join('')}</div>`; }
+<div class="thumbs">${(game.thumbs || []).map(t => `<button type="button" data-thumb="${esc(t.id)}" aria-label="${esc(t.name)}">${ic(t.icon)}<span>${esc(t.short || t.name)}</span></button>`).join('')}</div>`; }
   const syncViews = () => $$('.views [data-look]:not(.cb)').forEach((b, i) => b.setAttribute('aria-pressed', i === game.view?.()));
   let shown = {}; const set = (k, v, f) => { if (shown[k] !== v){ shown[k] = v; f(); } };
   const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -132,13 +132,19 @@ ${!game.views?.length ? '' : `<div class="views" role="group" aria-label="Camera
     set('band', h.heading == null, () => { $('.compass').hidden = h.heading == null; }); const hd = Math.round((h.heading || 0)*.5)*2; set('compass', hd+(h.marks || []).map(m => m.icon+Math.round(m.at/2)).join(), () => compass(hd, h.marks));
     const a = h.act; set('act', a ? a.name+by+label('use') : '', () => { const b = $('.prompt'); b.hidden = !a; if (a) b.innerHTML = `${key('use')}${ic(a.icon || 'worlds')}${esc(a.name)}`; });
     set('extra', JSON.stringify((h.extra || []).map(x => [x.name, x.on, x.live])), () => { const box = $('.extra'); box.innerHTML = (h.extra || []).map((x, i) => x.live ? `<p class="live" role="status">${esc(x.name)}</p>` : `<button type="button" class="btn" data-extra="${i}"${x.on != null ? ` aria-pressed="${!!x.on}"` : ''}>${x.icon ? ic(x.icon) : ''}${esc(x.name)}</button>`).join(''); });
-    if ($('.arrive')) set('under', shown.goal+shown.extra, () => root.style.setProperty('--under', $('.lead').getBoundingClientRect().bottom+'px'));   // on a phone the place's name stands below the quest
+    set('under', shown.goal+shown.extra, () => root.style.setProperty('--under', $('.lead').getBoundingClientRect().bottom+'px'));   // on a phone the place's name and the messages stand below the quest
     shown.x = h.extra; shown.a = a; set('view', game.view?.(), syncViews); }
   /** The place's name, once, when you arrive. */
-  function arrive(name, line){ const w = $('.where'); if (!w) return; w.innerHTML = `<div class="arrive"><svg class="geo draw" viewBox="-50 -50 100 100" aria-hidden="true">${seed(24)}</svg><h2>${esc(name)}</h2><hr>${line ? `<p>${esc(line)}</p>` : ''}</div>`; clearTimeout(arrive.t); arrive.t = setTimeout(() => { w.innerHTML = ''; }, 7200); }
+  function arrive(name, line){ const w = $('.where'); if (!w) return; const d = $('.say'); if (d && !d.hidden){ later.unshift([d.textContent, 4000]); d.hidden = true; } clearTimeout(say.next); say.next = later.length ? setTimeout(nextLine, 3400) : 0; arrive.at = performance.now(); w.innerHTML = `<div class="arrive"><svg class="geo draw" viewBox="-50 -50 100 100" aria-hidden="true">${seed(24)}</svg><h2>${esc(name)}</h2><hr>${line ? `<p>${esc(line)}</p>` : ''}</div>`; clearTimeout(arrive.t); arrive.t = setTimeout(() => { w.innerHTML = ''; }, 7200); }
   function tip(){ if (seenTip || !game.tip) return; seenTip = true; const t = game.tip(); if (!t) return; const d = document.createElement('div'); d.className = 'tip'; d.innerHTML = by === 'touch' || phone() ? `<span>${esc(t.touch)}</span>` : t.keys.map(([k, n]) => `<span><span class="key">${esc(k)}</span>${esc(n)}</span>`).join(''); $('#hud').append(d); setTimeout(() => d.remove(), 10500); }
-  /** One short line, then it goes. */
-  function say(text, ms = 4000){ let d = $('.say'); if (!d){ d = document.createElement('p'); d.className = 'say'; d.setAttribute('role', 'status'); root.append(d); } d.textContent = text; d.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { d.hidden = true; }, ms); }
+  /** One short line, then it goes. A place's name and a line never stand together: the line waits until the name has been read. */
+  const later = [];
+  function nextLine(){ say.next = 0; const l = later.shift(); if (!l) return; const w = $('.where'); if (w) w.innerHTML = ''; put(...l); if (later.length) say.next = setTimeout(nextLine, 2500); }
+  function say(text, ms = 4000){ const name = $('.arrive') ? Math.max(0, arrive.at+3400-performance.now()) : 0;
+    if (!text){ later.length = 0; clearTimeout(say.next); say.next = 0; const d = $('.say'); if (d) d.hidden = true; return; }
+    if (!name && !later.length){ const w = $('.where'); if (w) w.innerHTML = ''; return put(text, ms); }
+    if (!later.some(l => l[0] === text)) later.push([text, ms]); if (later.length > 3) later.shift(); if (!say.next) say.next = setTimeout(nextLine, name || 2500); }
+  function put(text, ms){ let d = $('.say'); if (!d){ d = document.createElement('p'); d.className = 'say'; d.setAttribute('role', 'status'); root.append(d); } d.textContent = text; d.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { d.hidden = true; }, ms); }
 
   // ---- the names on the land and the card's golden line follow the camera -------------------------------------------------------------------
   let lastMove = 0;

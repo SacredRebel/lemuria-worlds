@@ -236,7 +236,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(w||marked!==latest.current){change(()=>w?{...marked,where:w}:marked);setBrought(true);say(w?'Your account brought your place and progress from another device.':'Your account brought finished quests, missions and buildings from another device.')}
  },[account.revision,account.state,signedIn,scope,change,save,say]);
 
- const tides=useTides({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,say,save});
+ const tides=useTides({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,calls:linesDone(earth.tale,'story')>0,say,save});
  // ---- What the player does ----
  const sharedDay=shared===null?0:sharedSky(Date.now()).day,farmNow=useMemo<readonly Patch[]>(()=>sharedFarm?farmOn(sharedFarm,sharedDay,suitOf):earth.farm.patches,[sharedFarm,sharedDay,suitOf,earth.farm.patches]);
  const where={x:report.x,z:report.z},filming=view==='free'||view==='flyover';
@@ -416,7 +416,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    settings:<div className="earth earth-sheet earth-in"><Settings scope={scope} signedIn={signedIn} earth={earth} change={change} view={view} setView={v=>{goView(v);hud()}} lock={()=>{hud();viewport.current?.requestPointerLock?.()}} load={e=>{latest.current=e;setEarth(e);if(e.where&&ground.inside(e.where.x,e.where.z))go2(e.where.x,e.where.z,'your saved place');save()}} say={say}/></div>,vr:null}}));
  // One thing at a time: what the world says stands on the menu's one line, and waits while somebody talks, a sheet is open or a quest ends.
  const waits=Boolean(desk?.menu.current)&&(sheet!==null||next!==null);
- useEffect(()=>{if(!toast||waits)return;const m=desk?.menu.current;if(m){m.say(toast.text,5200);slideIn(m,'.say','translate(-50%,-8px)','translateX(-50%)',reduced)}const t=window.setTimeout(()=>setToast(null),5200);return()=>window.clearTimeout(t)},[toast,waits,desk,reduced]);
+ useEffect(()=>{if(!toast||waits)return;const m=desk?.menu.current;if(m){m.say(toast.text,5200);if(m.root.querySelector('.say:not([hidden])')?.textContent===toast.text)slideIn(m,'.say','translate(-50%,-8px)','translateX(-50%)',reduced)}const t=window.setTimeout(()=>setToast(null),5200);return()=>window.clearTimeout(t)},[toast,waits,desk,reduced]);
  useEffect(()=>{if(waits||resting)desk?.menu.current?.say('',0)},[waits,resting,desk]);
  // A quest begins (chosen in the Journey, or somebody met): its name once. After a finished quest the gold ring has already named the next one.
  const questNow=lead?.id??(mission?.id??''),questWas=useRef(earth.tale.intro?questNow:'');

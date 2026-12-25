@@ -3097,3 +3097,33 @@ a.btn {
 :is(.row, .t, .sub button, .open, .prompt, .mini, .opt button, .views button, .thumbs button):active {
   scale: 0.97;
 }
+
+/* What is said while you walk stands high, under the compass, clear of the person in front of you and their name; on a phone under the quest. */
+[data-s='hud'] > .say {
+  top: 84px;
+  width: max-content;
+  max-width: min(520px, 44vw);
+}
+/* The thumb's buttons: a sign and its small name. */
+.thumbs button {
+  align-content: center;
+  gap: 1px;
+  width: 62px !important;
+  height: 62px !important;
+  font: 600 13px/1 var(--sans);
+}
+.thumbs .ic {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 760px) {
+  [data-s='hud'] > .say {
+    top: max(96px, var(--under, 0px) + 10px);
+    max-width: 90vw;
+  }
+}
+@media (max-height: 500px) and (min-width: 761px) {
+  [data-s='hud'] > .say {
+    top: 66px;
+  }
+}
