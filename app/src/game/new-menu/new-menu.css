@@ -163,3 +163,42 @@
 /* on a phone the Sanctuary has a second stick under the right thumb: the round buttons stand above it */
 .nm-screen[data-scene='sanctuary'] .nm-menu { --thumbs-lift: 84px; }
 .nm-read .guest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---- the other worlds' panels and pages: the same glass, gold line, rows, buttons and marks as Living Earth's sheets ---- */
+:root :is(.nm-page, .nm-read) :is(article, section, aside, details, figure, li, dl > div)[class*='rounded'] { border-radius: 4px; }
+:root :is(.nm-page, .nm-read) :is(article, section, aside, details)[class*='border'] { border-color: rgba(236, 208, 143, .34); background: linear-gradient(180deg, rgba(14, 48, 43, .88), rgba(6, 24, 22, .92)); color: #f8f2e2; }
+.nm-read :is(article, section, aside, details)[class*='border'] :is(article, section, aside, details)[class*='border'] { background: rgba(8, 29, 27, .5); border-color: rgba(236, 208, 143, .16); }
+:root :is(.nm-page, .nm-read) :is(h2, h3) { color: #ecd08f; }
+:root :is(.nm-page, .nm-read) :is(button, select, textarea, a[class*='min-h-11'], a[class*='rounded'][class*='border'], input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color])):not(.earth *, .live *, .dash-link, .lm-row, .lm-button, [role=switch], [role=checkbox], [class*='underline']) { min-height: 44px; border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background-color: rgba(8, 29, 27, .6); color: #f8f2e2; transition: transform .15s cubic-bezier(.2, .8, .25, 1); }
+:root :is(.nm-page, .nm-read) :is(button, a[class*='min-h-11'], a[class*='rounded'][class*='border']):active { transform: scale(.98); }
+:root:root:root :is(.nm-page, .nm-read) :is([class*='bg-primary'], [class*='from-[#d8b36a]'], [class*='bg-[#d8b36a]'], button[aria-pressed=true], button[aria-selected=true], button[aria-current]):is(button, a):not(.earth *, .live *, [class*='/10']) { background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; border-color: #ecd08f; }
+:root :is(.nm-page, .nm-read) button[aria-pressed=true]:not(.earth *, .live *) :is(small, span, p, b) { color: inherit; }
+:root :is(.nm-page, .nm-read) button:disabled:not(.earth *, .live *, [aria-pressed=true], [role=switch]) { opacity: 1; border-style: dashed; border-color: rgba(236, 208, 143, .22); background: none; color: #9fb0a5; }
+:root :is(.nm-page, .nm-read) :is(input, select, textarea):focus-visible { outline: 2px solid #3fd0c0; outline-offset: 2px; }
+:root :is(.nm-page, .nm-read) .text-muted-foreground { color: #c9d4c9; }
+:root :is(.nm-page, .nm-read) :is(.text-xs, [class*='text-[12px]'], [class*='text-[11px]'], [class*='text-[10px]']) { font-size: 13px; }
+:root .nm-read .lm-tabs { flex-wrap: wrap; overflow: visible; }
+:root .nm-read :is(button, a):not(.earth *, .live *) { height: auto; white-space: normal; }
+:root .nm-read [aria-label='Regeneration journey'] > div { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+:root :is(.nm-page, .nm-read) summary:not(.earth *, .live *) { min-height: 44px; align-content: center; }
+:root :is(.nm-page, .nm-read) :is(button, section > a, div > a)[class*='underline']:not(p *) { display: inline-flex; align-items: center; min-height: 44px; }
+.nm-read label:has([type=checkbox]):not(.earth *, .live *) { min-height: 44px; }
+:root .nm-read [type=range]:not(.earth *, .live *) { appearance: none; -webkit-appearance: none; height: 44px; background: linear-gradient(rgba(248, 242, 226, .28) 0 0) center/100% 3px no-repeat; cursor: pointer; touch-action: pan-y; }
+:root .nm-read [type=range]:not(.earth *, .live *)::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; background: #ecd08f; border: 3px solid #0a2522; outline: 1px solid #ecd08f; transform: rotate(45deg); }
+:root .nm-read [type=range]:not(.earth *, .live *)::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #0a2522; border-radius: 0; outline: 1px solid #ecd08f; background: #ecd08f; transform: rotate(45deg); }
+/* playing together: the same marks */
+:root .live { --glass: rgba(8, 29, 27, .84); }
+:root .live :is(button, input:not([type=checkbox], [type=radio], [type=range]), select, .live-card, .live-notes p, .live-bar, .live-quick) { border-radius: 4px; }
+:root .live :is(button, input:not([type=checkbox], [type=radio], [type=range]), select):not(.live-text, .live-person) { min-height: 44px; background-color: rgba(8, 29, 27, .6); transition: transform .15s cubic-bezier(.2, .8, .25, 1); }
+:root .live button:active { transform: scale(.97); }
+:root:root:root .live :is(.live-yes, button[aria-pressed=true], button[aria-selected=true]) { background: linear-gradient(100deg, #efd592, #e9c882); color: #112b27; border-color: #ecd08f; }
+:root:root:root .live :is(.live-end, .live-mic[data-muted]) { background: #a3402f; border-color: #a3402f; color: #fff; }
+:root .live button:disabled { opacity: 1; border-style: dashed; background: none; color: #9fb0a5; }
+:root .live :is(small, .live-dim, .live-voice, .live-tag, .live-bar em) { font-size: 13px; opacity: 1; }
+:root .live-page h3 { font: 600 1.18em/1.2 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: #ecd08f; }
+@media (prefers-reduced-motion: reduce) { :root :is(.nm-page, .nm-read, .live) :is(button, a) { transition: none; } }
+/* Skysea's card and hint: the same glass and gold line */
+:root .skysea .sky-card { border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: linear-gradient(180deg, rgba(14, 48, 43, .88), rgba(6, 24, 22, .92)); }
+:root .skysea .sky-hint { border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: rgba(8, 29, 27, .84); }
+:root .live { font-family: 'Manrope Variable', Manrope, sans-serif; }
+body:has(.live-card) .sky-hint { visibility: hidden; }
