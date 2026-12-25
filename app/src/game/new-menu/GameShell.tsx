@@ -16,6 +16,7 @@ import type {PilotClip} from '../../avatar-pack/avatar-pilot.mjs';
 import {readEarth} from '../../worlds/living-earth/save';
 import styles from '../../menu/menu.css?url';
 import {createMenu} from '../../menu/menu.mjs';
+import {backStep} from './back-step';
 import {KEYS,PAD,nameOf,standard} from '../../menu/keys.mjs';
 import {bmrMapUrl,comfortFrom,mapAddress,withComfort} from '../dashboard/map-address';
 import {useMapVisit} from '../map-visit';
@@ -62,6 +63,15 @@ const readComfort=():Comfort=>{try{const v=JSON.parse(localStorage.getItem(COMFO
 const arriving=():Comfort=>{const kept=readComfort(),came=comfortFrom(window.location.search);if(!came)return kept;const all={...kept,...came},u=new URL(window.location.href);
  try{localStorage.setItem(COMFORT,JSON.stringify(all))}catch{return all}
  for(const k of ['text','calm','contrast'])u.searchParams.delete(k);window.history.replaceState(window.history.state,'',u);return all};
+/** The phone's back button closes what lies on top: a talk or a card, the sheet, the menu. */
+function hookBack(m:Menu){
+ const over=m.root.querySelector('#over')!,talk=()=>over.querySelector<HTMLElement>('.talk,.won'),
+  step=backStep({count:()=>(talk()?1:0)+(m.open&&(m.part!=='circle'||m.begun)?1:0)+(m.root.classList.contains('up')?1:0),
+   close:()=>{const t=talk();if(!t)return void m.back();const b=t.querySelector<HTMLElement>(t.matches('.won')?'.btn':'.leave');if(b)b.click();else window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',cancelable:true}))}},window);
+ const seen=new MutationObserver(()=>step.changed());seen.observe(m.root,{attributes:true,attributeFilter:['class','data-s']});seen.observe(over,{childList:true});
+ window.addEventListener('popstate',step.popped);step.changed();
+ return()=>{seen.disconnect();window.removeEventListener('popstate',step.popped)};
+}
 const asksCalm=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause=(ms:number)=>new Promise<void>(r=>window.setTimeout(r,ms));
 const three=(a:[string,string,string][])=>a.map(([id,icon,name])=>({id,icon,name}));
@@ -153,7 +163,7 @@ export default function GameShell(){
  const host=useRef<HTMLDivElement>(null);
  const paint=useRef<(()=>void)|null>(null);
  const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,paint,way:(to:string)=>live.current.way(to),changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();m?.root.style.setProperty('--tl',side.current?.largeWords?'1.2':'1');if(m?.open){if(m.part==='settings')m.values();else m.draw()}},60)}}},[]);
- useEffect(()=>{let gone=false,frame=0,made:Menu|null=null;const div=document.createElement('div');host.current!.append(div);
+ useEffect(()=>{let gone=false,frame=0,made:Menu|null=null,unhook=()=>{};const div=document.createElement('div');host.current!.append(div);
   // React keeps the pieces of the game's own pages as children of the outer element; the menu shows the one that is chosen.
   const L=()=>live.current,spotOf=(p:string,t?:string)=>(p+'/'+t) as Spot;
   const about=(r:Row|undefined)=>{if(!r)return null;const acts=(r.acts??[]).map((a:Act)=>({...a}));
@@ -195,14 +205,14 @@ export default function GameShell(){
    tip:()=>{try{if(localStorage.getItem('lemuria-menu-tip'))return null;localStorage.setItem('lemuria-menu-tip','1')}catch{return null}return side.current?.views?{touch:'Left thumb walks, right thumb looks',keys:[['W A S D','Walk'],['Mouse','Look'],['Shift','Run']]}:null},
   };
   let drawing:HTMLCanvasElement|null=null,drawn=0;
-  void createMenu({host:div,game,style:styles}).then(m=>{if(gone){m.stop();return}made=m;menu.current=m;(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu=m;m.comfort(live.current.comfort);setReady(true);
+  void createMenu({host:div,game,style:styles}).then(m=>{if(gone){m.stop();return}made=m;menu.current=m;(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu=m;m.comfort(live.current.comfort);setReady(true);unhook=hookBack(m);
    let held=false;const step=(t:number)=>{frame=requestAnimationFrame(step);m.tick(t);
     // A world without its own controller hand: RB presses the hand button, as its label says.
     if(m.part==='hud'&&!side.current?.pad&&!document.hidden){const on=[...(navigator.getGamepads?.()??[])].some(p=>p?.connected&&p.buttons[5]?.pressed);if(on&&!held&&!m.over)(m.root.querySelector('.prompt:not([hidden])') as HTMLElement|null)?.click();held=on}
     if(drawing&&m.part==='hud'&&t-drawn>330){drawn=t;side.current?.mini?.(drawing)}};frame=requestAnimationFrame(step)},
    // Without its style sheet the menu would be unreadable: say so, with a way to try again.
    ()=>{if(!gone)setBroken(true)});
-  return()=>{gone=true;cancelAnimationFrame(frame);made?.stop();menu.current=null;div.remove()}},[]);
+  return()=>{gone=true;unhook();cancelAnimationFrame(frame);made?.stop();menu.current=null;div.remove()}},[]);
 
  // The one line belongs to walking: over the open menu it lay on the signs and took their taps.
  useEffect(()=>{if(open)menu.current?.say?.('',0)},[open]);
