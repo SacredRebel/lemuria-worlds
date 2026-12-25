@@ -96,9 +96,12 @@ export function addStep(m:Motion,x:number,z:number,from:Point=m.path[m.path.leng
  const to=reach(m,from,{x:from.x+x,z:from.z+z});m.path.push(to);return to;
 }
 /** A direction is let go. Held, the body stops; only tapped, it finishes one whole step from where the tap began. */
-export function letGo(m:Motion,h:{x:number;z:number;since:number;from:Point},now:number):Point|null{
- if(now-h.since>=HOLD_MS)return null;
- const d=cameraRelative(h.x,h.z,m.view??0);return addStep(m,d.x,d.z,h.from);
+export function letGo(m:Motion,h:{x:number;z:number;since:number;from:Point;/** Pictures drawn meanwhile. */frames?:number},now:number):Point|null{
+ // A few pictures as well as time: on a slow computer a quick tap outlasts HOLD_MS.
+ if(now-h.since>=HOLD_MS&&(h.frames??4)>=4)return null;
+ const d=cameraRelative(h.x,h.z,m.view??0);
+ if((m.x-h.from.x)*d.x+(m.z-h.from.z)*d.z>=1)return null;// already a step further: never back
+ return addStep(m,d.x,d.z,h.from);
 }
 /** Advances the walker by real time; slow frames are cut into slices, a stall never teleports. Mutates `m`. */
 export function advance(m:Motion,input:{x:number;z:number;run:boolean},dt:number){

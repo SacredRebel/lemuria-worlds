@@ -35,16 +35,16 @@ export function SanctuaryPanel({space, keeper, plantsHere, plant, guide, sitting
   const [pace, setPace] = useState<Pace>('even'), [read, setRead] = useState<PlantId | null>(null), [said, setSaid] = useState('');
   return <div className="grid gap-3 lg:grid-cols-2">
     <Part title="Explore">
-      <p className="text-sm text-[#e4dccb]" data-testid="masterwork-progress">{ex.found} of {ex.of} places · {seen.length} of {plantsHere.length} plants noticed</p>
+      <p className="text-sm text-[#e4dccb]" data-testid="masterwork-progress">{ex.found} of {ex.of} places{plantsHere.length > 0 && ` · ${seen.length} of ${plantsHere.length} plants noticed`}</p>
       <div className="flex flex-wrap items-center gap-2"><button type="button" className={btn} data-testid="masterwork-guide" disabled={busy || (done && !guide)} aria-pressed={!!guide} onClick={() => { if (guide) onStopGuide(); else setSaid(onGuide()); }}>{guide ? 'Stop walking' : done ? 'Everything here is found' : 'Guide me to the next one'}</button><span role="status" className="text-xs text-[#b7c9c3]">{guide ? 'Walking to ' + guide + '. Move to take over.' : said}</span></div>
       {!keeper.saving && <p role="status" className="text-xs text-[#eacc88]">This browser is not saving. What you find lasts until you close the page.</p>}
     </Part>
-    <Part title="Planting">
+    {plantsHere.length > 0 && <Part title="Planting">
       <button type="button" className={btn} data-testid="masterwork-notice" disabled={!plant} onClick={() => { if (plant) { onNotice(plant); setRead(plant); } }}>{plant ? 'Look closer: ' + PLANTS[plant].name : 'Walk up to a bed to look closer'}</button>
       {read && <p role="status" className="text-sm leading-relaxed text-[#e4dccb]"><b>{PLANTS[read].name}.</b> {PLANTS[read].text}</p>}
       {seen.length > 0 && <div role="group" aria-label="Plants you noticed here" className="flex flex-wrap gap-2">{seen.map((p) => <button key={p} type="button" className={btn} aria-pressed={read === p} onClick={() => setRead(read === p ? null : p)}>{PLANTS[p].name}</button>)}</div>}
       <p className="text-xs text-[#b7c9c3]">Generic planting drawn for the concept. No species has been surveyed or chosen.</p>
-    </Part>
+    </Part>}
     <Part title="Breathe">
       <div role="group" aria-label="Pace" className="flex flex-wrap gap-2">{(Object.keys(PACES) as Pace[]).map((p) => <button key={p} type="button" className={btn} disabled={!!breath} aria-pressed={pace === p} onClick={() => setPace(p)}>{PACES[p].label} · {PACES[p].in} in, {PACES[p].out} out</button>)}</div>
       <div className="flex flex-wrap gap-2"><button type="button" className={btn} data-testid="masterwork-breathe" disabled={busy && !breath} aria-pressed={!!breath} onClick={() => (breath ? onStopBreath() : onBreathe(pace, false))}>{breath ? 'Stop' : 'Start breathing'}</button><button type="button" className={btn} data-testid="masterwork-sit" disabled={busy} aria-pressed={sitting} onClick={onSit}>{sitting ? 'Stand up' : 'Sit down'}</button></div>

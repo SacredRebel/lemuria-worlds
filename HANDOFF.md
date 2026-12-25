@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-24 — `worlds/W2-green` (from bbed83e): three faults the checks found (W2 → Mark)
+
+- **Courtyard, a tap on a slow computer.** There a quick tap lasts longer than 0.12 s, so it counted as a held key and moved a third of a step. Fewer than four pictures drawn now also makes it a tap: one whole step.
+- **Courtyard, coming back from another page.** The picture was built again looking north while the arrows and the compass kept the old view, so "west" could walk east. The view now comes back as it was left.
+- **Masterworks, walking.** Your lines "Walking there", "Look closer" and "Stand up" were there but came late on a slow computer: the menu read them only after React's next turn. It now reads them at once. **E did nothing in the masterworks**, although the screen showed it: it now looks closer at the plant, or stands up when sitting. The check presses the real key.
+- **Living Earth on a phone, a tap that did nothing.** A walking tip stayed up over the opened menu, lay on the world's sign and took the tap. The line now goes when the menu opens, and tips wait until you walk again.
+- **Temple of Resonance has no planting in its model.** Its page leaves the planting part and the plant count out; the test names it as the one place without plants, every other place must still have some. No text and no model was changed.
+
 ## 2026-12-24 — `worlds/W2-controls-rest` (from cd197db): one way to walk, the rest (W2 → Mark)
 
 - **Living Earth, stopping.** Measured on the body itself, every frame, at 60 fps: after a jog it slid .50 m, after a sprint .95 m; now .20 and .34. Your code, three numbers: `movement.ts` BRAKE 36 → 60, `KitPlay.tsx` drag from `stopDrag`, and the body halts when a menu opens or closes. A key held while a text field takes the focus no longer walks on (it went 3 m).
