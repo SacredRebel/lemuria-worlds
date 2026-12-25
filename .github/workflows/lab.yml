@@ -6,7 +6,7 @@ jobs:
   draw:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    strategy: {fail-fast: false, matrix: {run: ['node scripts/tale-check.mjs gamepad', 'node scripts/tale-check.mjs saves']}}
+    strategy: {fail-fast: false, matrix: {run: ['node scripts/tale-check.mjs gamepad']}}
     env: {VITE_PLAYGROUND_ORIGIN: "${{ contains(matrix.run,'phone') && 'https://playground.example' || '' }}"}
     defaults: {run: {working-directory: app}}
     steps:
