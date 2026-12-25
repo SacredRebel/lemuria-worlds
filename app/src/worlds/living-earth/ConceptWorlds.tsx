@@ -5,10 +5,11 @@ import {sizedPictures} from '../../game/pictures';
 import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html,useGLTF} from '@react-three/drei';
-import {BufferAttribute,Mesh,Vector3,type BufferGeometry,type Group} from 'three';
+import {BufferAttribute,Matrix4,Mesh,Vector3,type BufferGeometry,type Group} from 'three';
 import {sevenWorlds} from '../seven-worlds/seven-worlds';
 import {detailUrl} from '../seven-worlds/world-detail';
 import {useFinish,type Finish} from './Buildings';
+import {lawnOf,replant,settle} from './nature/replant';
 import type {Solid} from './movement';
 import type {EarthWorld} from './terrain';
 
@@ -40,7 +41,15 @@ export function worldSolids(spots:readonly WorldSpot[]):Solid[]{
 }
 
 class Quiet extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?null:this.props.children}}
-function Model({url,finish}:{url:string;finish:Finish|null}){const {scene}=useGLTF(url,true,true,sizedPictures) as unknown as {scene:Group};const o=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});return c},[scene]);useFinish(o,url,finish,false);useEffect(()=>()=>{useGLTF.clear(url)},[url]);return<primitive object={o} dispose={null}/>}
+function Model({url,finish,spot}:{url:string;finish:Finish|null;spot:WorldSpot}){
+ const {scene}=useGLTF(url,true,true,sizedPictures) as unknown as {scene:Group},y=spot.pad+LIFT,grown=finish!==null;
+ const {o,set}=useMemo(()=>{const c=scene.clone(true);c.updateMatrixWorld(true);c.traverse(m=>{if(m instanceof Mesh)m.geometry=trimmed(m.geometry,m,KEEP)});
+  // The gallery's ball trees and bare green floor give way to the land's own trees, shrubs and meadow, in the same places.
+  // On Low they stay as the model has them: whole trees there cost a slow computer a third of its speed in the village.
+  if(!grown)return{o:c,set:null};
+  const plants=replant(c,new Matrix4().makeTranslation(spot.x,y,spot.z),Math.round(spot.x*7+spot.z)),lawn=lawnOf(c,{x:spot.x,y,z:spot.z},KEEP);return{o:c,set:{plants,lawn,x:spot.x,z:spot.z}}},[scene,spot,y,grown]);
+ useEffect(()=>{settle(url,set);return()=>settle(url,null)},[url,set]);
+ useFinish(o,url,finish,false);useEffect(()=>()=>{useGLTF.clear(url);o.traverse(m=>{if(m instanceof Mesh)(m.geometry as BufferGeometry).dispose()})},[url,o]);return<primitive object={o} dispose={null}/>}
 
 function World({spot,where,finish}:{spot:WorldSpot;where:()=>P;finish:Finish|null}){
  const w=sevenWorlds.find(v=>v.id===spot.id),[sign,setSign]=useState(false),door=w?{x:spot.x+w.spawn.x,z:spot.z+w.spawn.z}:spot;
@@ -48,7 +57,7 @@ function World({spot,where,finish}:{spot:WorldSpot;where:()=>P;finish:Finish|nul
  if(!w)return null;
  const layers=[w.model,detailUrl(w.id),'/worlds/landmarks/'+w.id+'.glb'].filter((u):u is string=>Boolean(u));
  return<group position={[spot.x,spot.pad+LIFT,spot.z]}>
-  {layers.map(u=><Quiet key={u}><Suspense fallback={null}><Model url={u} finish={finish}/></Suspense></Quiet>)}
+  {layers.map(u=><Quiet key={u}><Suspense fallback={null}><Model url={u} finish={finish} spot={spot}/></Suspense></Quiet>)}
   {sign&&<Html position={[w.spawn.x,2.6,w.spawn.z]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{w.title}</strong><span>Concept world · a story place, not part of the land plan</span></div></Html>}
  </group>;
 }

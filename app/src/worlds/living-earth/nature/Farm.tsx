@@ -5,6 +5,8 @@ import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
 import {BufferAttribute,BufferGeometry,Color,CylinderGeometry,IcosahedronGeometry,InstancedMesh,Matrix4,MeshLambertMaterial,Quaternion,Euler,Vector3} from 'three';
 import type {Air} from '../air';
+import {useFoliage} from '../render/foliage';
+import {useLibrary} from '../render/library';
 import {brushShape,orchardShape,plantMaterial,sprayTexture} from '../flora';
 import type {Ground} from '../terrain';
 import {CROPS,EACH,PLOT_NAMES,PLOTS,SPOTS,type FarmSite,type Patch} from './plots';
@@ -17,10 +19,10 @@ const soilOf=(p:Patch)=>DRY.clone().lerp(ALIVE,p.life*.7).lerp(WET,p.water*.6).l
 /** What a drawing depends on, in steps coarse enough that a day's small changes rebuild nothing. */
 const sign=(l:readonly Patch[])=>l.map(p=>(p.crop??'-')+Math.round(p.growth*20)+'.'+Math.round(p.weeds*7)+'.'+Math.round(p.mulch*4)+'.'+Math.round(p.water*5)+'.'+Math.round(p.life*4)).join();
 
-function Crops({ground,sites,patches,air,shadow}:{ground:Ground;sites:readonly FarmSite[];patches:readonly Patch[];air:Air;shadow:boolean}){
- const spray=useMemo(()=>sprayTexture(),[]),leaf=useMemo(()=>plantMaterial(air,spray,'rush'),[air,spray]),dot=useMemo(()=>new MeshLambertMaterial(),[]);
- useEffect(()=>()=>{spray.dispose();leaf.dispose();dot.dispose()},[spray,leaf,dot]);
- const shapes=useMemo(()=>new Map<string,BufferGeometry>(),[shadow]);// eslint-disable-line react-hooks/exhaustive-deps -- a new detail level needs new shapes
+function Crops({ground,sites,patches,air,shadow,maps}:{maps:number;ground:Ground;sites:readonly FarmSite[];patches:readonly Patch[];air:Air;shadow:boolean}){
+ const lib=useLibrary(maps),cards=useFoliage(maps),real=Boolean(lib&&cards),spray=useMemo(()=>sprayTexture(),[]),leaf=useMemo(()=>lib&&cards?plantMaterial(air,cards.leather,'rush',lib):plantMaterial(air,spray,'rush'),[air,spray,lib,cards]),dot=useMemo(()=>new MeshLambertMaterial(),[]);
+ useEffect(()=>()=>{spray.dispose();dot.dispose()},[spray,dot]);useEffect(()=>()=>leaf.dispose(),[leaf]);
+ const shapes=useMemo(()=>new Map<string,BufferGeometry>(),[shadow,real]);// eslint-disable-line react-hooks/exhaustive-deps -- a new detail level needs new shapes
  useEffect(()=>()=>{shapes.forEach(g=>g.dispose());shapes.clear()},[shapes]);
  const ball=useMemo(()=>new IcosahedronGeometry(1,1),[]);useEffect(()=>()=>ball.dispose(),[ball]);
  const key=sign(patches)+sites.map(s=>s.id).join();
@@ -37,11 +39,11 @@ function Crops({ground,sites,patches,air,shadow}:{ground:Ground;sites:readonly F
     for(let d=0;d<(shadow?f.n:Math.ceil(f.n/2));d++){const g=(n:number)=>hash(k*131+j*17+d,n,1500),a=g(1)*6.283,u=look.shape==='tree'?-.35+1.1*g(2):.15+.8*g(2),r=Math.sqrt(Math.max(0,1-u*u))*look.wide*h*.5*(look.shape==='tuft'?.5:.98),mid=look.shape==='tree'?.64:.5,half=look.shape==='tree'?.34:.5;
      dots.push({m:new Matrix4().compose(new Vector3(x+Math.cos(a)*r,y+h*(mid+half*u),z+Math.sin(a)*r),new Quaternion(),new Vector3(f.r,f.r*.92,f.r)),c:new Color(f.colour).multiplyScalar(.85+.3*g(3))})}}}
   const out:InstancedMesh[]=[];
-  for(const[id,l]of put){let g=shapes.get(id);if(!g){const look=id==='weed'?{shape:'tuft' as const,wide:.8,leaf:['#5a6a2c','#a5a84a'] as const,dots:undefined}:lookOf(id),own=700+CROPS.findIndex(c0=>c0.id===id)*5;g=look.shape==='tree'?orchardShape(look,own,shadow):brushShape({form:look.shape,wide:look.wide,leaf:[...look.leaf]},own,shadow,id==='corn'?'broad':undefined);shapes.set(id,g)}
+  for(const[id,l]of put){let g=shapes.get(id);if(!g){const look=id==='weed'?{shape:'tuft' as const,wide:.8,leaf:['#5a6a2c','#a5a84a'] as const,dots:undefined}:lookOf(id),own=700+CROPS.findIndex(c0=>c0.id===id)*5;g=look.shape==='tree'?orchardShape(look,own,shadow,real):brushShape({form:look.shape,wide:look.wide,leaf:[...look.leaf]},own,shadow,id==='corn'?'broad':undefined,real);shapes.set(id,g)}
    const mesh=new InstancedMesh(g,leaf,l.at.length);l.at.forEach((a,i)=>{mesh.setMatrixAt(i,a);const t=.85+l.tone[i]*.3;mesh.setColorAt(i,c.setRGB(t*(.96+l.tone[i]*.08),t,t*.96))});mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.computeBoundingSphere();out.push(mesh)}
   if(dots.length){const mesh=new InstancedMesh(ball,dot,dots.length);dots.forEach((d,i)=>{mesh.setMatrixAt(i,d.m);mesh.setColorAt(i,d.c)});mesh.computeBoundingSphere();out.push(mesh)}
   return out;
- },[key,ground,leaf,dot,ball,shapes,shadow]);// eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for the patches and the sites
+ },[key,ground,leaf,dot,ball,shapes,shadow,real]);// eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for the patches and the sites
  useEffect(()=>()=>meshes.forEach(o=>o.dispose()),[meshes]);
  return<>{meshes.map((o,i)=><primitive key={i} object={o}/>)}</>;
 }
@@ -79,7 +81,7 @@ const Post=({at,h=1.1}:{at:[number,number,number];h?:number})=><mesh position={[
 /** What people use there: the rain tank and crates, compost bays, a log seat, a stone basin, marker stakes. */
 function Props({ground,site}:{ground:Ground;site:FarmSite}){
  const at=(x:number,z:number):[number,number,number]=>[site.x+x,ground.height(site.x+x,site.z+z),site.z+z];
- if(site.id==='orchard'){const t=at(-14.6,10.5);return<><mesh position={[t[0],t[1]+1.15,t[2]]} castShadow receiveShadow><cylinderGeometry args={[1.2,1.2,2.3,24]}/><meshLambertMaterial color="#5f8b86"/></mesh><mesh position={[t[0],t[1]+2.42,t[2]]} castShadow><coneGeometry args={[1.35,.34,24]}/><meshLambertMaterial color="#7a5b3c"/></mesh>{[0,1,2].map(i=>{const q=at(-12.2+i*.85,11.4+(i%2)*.3);return<mesh key={i} position={[q[0],q[1]+.19,q[2]]} rotation={[0,i*.5,0]} castShadow><boxGeometry args={[.62,.36,.42]}/><meshLambertMaterial color={WOOD}/></mesh>})}</>}
+ if(site.id==='orchard'){const t=at(-14.6,10.5);return<><mesh position={[t[0],t[1]+1.15,t[2]]} castShadow receiveShadow><cylinderGeometry args={[1.2,1.2,2.3,24]}/><meshLambertMaterial color="#66706a"/></mesh><mesh position={[t[0],t[1]+2.42,t[2]]} castShadow><coneGeometry args={[1.35,.34,24]}/><meshLambertMaterial color="#5c625e"/></mesh>{[0,1,2].map(i=>{const q=at(-12.2+i*.85,11.4+(i%2)*.3);return<mesh key={i} position={[q[0],q[1]+.19,q[2]]} rotation={[0,i*.5,0]} castShadow><boxGeometry args={[.62,.36,.42]}/><meshLambertMaterial color={WOOD}/></mesh>})}</>}
  if(site.id==='field')return<>{[-3,-1.4,.2].map((x,i)=>{const q=at(11.6,x);return<group key={i} position={q}><mesh position={[0,.4,-.7]} castShadow><boxGeometry args={[1.5,.8,.07]}/><meshLambertMaterial color={WOOD}/></mesh><mesh position={[.72,.4,0]} castShadow><boxGeometry args={[.07,.8,1.4]}/><meshLambertMaterial color={WOOD}/></mesh><mesh position={[0,.22,0]} scale={[.68,.2+.14*i,.6]} castShadow><icosahedronGeometry args={[1,1]}/><meshLambertMaterial color={i===2?'#6d5a33':'#4d3a27'} flatShading/></mesh></group>})}</>;
  if(site.id==='forest'){const q=at(0,0);return<><mesh position={[q[0],q[1]+.24,q[2]]} rotation={[0,.6,Math.PI/2]} castShadow receiveShadow><cylinderGeometry args={[.24,.28,2.4,10]}/><meshLambertMaterial color="#6f5b44"/></mesh><mesh position={[q[0]+.9,q[1]+.12,q[2]+1.3]} scale={[1,.5,1]} castShadow><dodecahedronGeometry args={[.4,0]}/><meshLambertMaterial color={STONE}/></mesh></>}
  if(site.id==='herbs'){const q=at(0,0);return<group position={q}><mesh position={[0,.35,0]} castShadow receiveShadow><cylinderGeometry args={[.3,.42,.7,12]}/><meshLambertMaterial color={STONE}/></mesh><mesh position={[0,.76,0]} castShadow><cylinderGeometry args={[.85,.5,.16,24]}/><meshLambertMaterial color="#b7ae9a"/></mesh><mesh position={[0,.845,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.74,24]}/><meshStandardMaterial color="#41767c" roughness={.12} metalness={.2}/></mesh></group>}
@@ -88,11 +90,11 @@ function Props({ground,site}:{ground:Ground;site:FarmSite}){
 function Sign({ground,site}:{ground:Ground;site:FarmSite}){const x=site.x,z=site.z+site.r-.6,y=ground.height(x,z);return<group position={[x,y,z]}><mesh position={[0,.6,0]} castShadow><cylinderGeometry args={[.05,.06,1.2,8]}/><meshLambertMaterial color={DARK}/></mesh><mesh position={[0,1.2,.03]} castShadow><boxGeometry args={[1.2,.42,.05]}/><meshLambertMaterial color={WOOD}/></mesh></group>}
 
 /** Plots appear when their ground has arrived and the eye is within 420 m; names from a few steps away. */
-export const Farm=memo(function Farm({ground,patches,air,where,shadow,label}:{ground:Ground;patches:readonly Patch[];air:Air;where:()=>{x:number;z:number};shadow:boolean;/** Names over the plots; off while filming. */label:boolean}){
+export const Farm=memo(function Farm({ground,patches,air,where,shadow,label,maps=0}:{maps?:number;ground:Ground;patches:readonly Patch[];air:Air;where:()=>{x:number;z:number};shadow:boolean;/** Names over the plots; off while filming. */label:boolean}){
  const[seen,setSeen]=useState(''),clock=useRef(1);
  useFrame((_,dt)=>{clock.current+=dt;if(clock.current<.35)return;clock.current=0;const p=where(),now=(ground.world.farm??[]).map(s=>{const d=Math.hypot(s.x-p.x,s.z-p.z);return d<420&&ground.ready(s.x,s.z)?d<s.r+14?'n':'y':'-'}).join('');if(now!==seen)setSeen(now)});
  const near=(ground.world.farm??[]).filter((_,i)=>seen[i]==='n').map(s=>s.id),shown=seen.replace(/n/g,'y'),sites=useMemo(()=>(ground.world.farm??[]).filter((_,i)=>shown[i]==='y'),[ground,shown]);if(!sites.length)return null;
- return<><Crops ground={ground} sites={sites} patches={patches} air={air} shadow={shadow}/>
+ return<><Crops ground={ground} sites={sites} patches={patches} air={air} shadow={shadow} maps={maps}/>
   {sites.map(s=><group key={s.id}><Beds ground={ground} site={s} patches={patches}/><Props ground={ground} site={s}/><Sign ground={ground} site={s}/>
    {label&&near.includes(s.id)&&<Html position={[s.x,ground.height(s.x,s.z+s.r-.6)+2,s.z+s.r-.6]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{PLOT_NAMES[s.id]}</strong><span>Concept in this game · simulation</span></div></Html>}</group>)}</>;
-},(a,b)=>a.where===b.where&&a.ground===b.ground&&a.air===b.air&&a.shadow===b.shadow&&a.label===b.label&&sign(a.patches)===sign(b.patches));
+},(a,b)=>a.where===b.where&&a.ground===b.ground&&a.air===b.air&&a.shadow===b.shadow&&a.maps===b.maps&&a.label===b.label&&sign(a.patches)===sign(b.patches));

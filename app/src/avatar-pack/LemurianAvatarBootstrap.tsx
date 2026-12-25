@@ -9,6 +9,7 @@ import {useCharacterRevision} from '../plugs/playground-links';
 import {linenOf, setAccountCard, setEntryCard, useChosenCharacter} from './chosen-character';
 import {dyeFor} from './dye';
 import {useOwn} from './welcome';
+import {personOf} from './people';
 
 /**
  * Loads the person's Playground character: the real human (Aarav or Ananya) from the pinned, hash-checked address,
@@ -68,7 +69,7 @@ export function LemurianAvatarBootstrap() {
   // Colours: Playground's dye on the stock body. A failed mask download leaves the natural colours.
   const colors = card?.colors ?? null;
   useEffect(() => {
-    if (!model?.stockId) return;
+    if (!model?.stockId || personOf(model.stockId)) return; // Lemuria's people carry their own colours (people.ts)
     let live = true;
     dyeFor(model.gltf.scene).then(d => { if (live) d.apply(colors); }, () => {});
     return () => { live = false; };

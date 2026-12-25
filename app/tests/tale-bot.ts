@@ -13,7 +13,7 @@ export function bot(pick:number):{tale:Tale;world:World;stuck:string|null;log:st
  const fetch=(i:Item,n:number)=>{for(let k=0;t.pack[i]<n&&k<40;k++){const s=TAKES.find(q=>q.item===i&&!(t.taken.day===w.day&&t.taken.ids.includes(q.id)));if(s)act(take(t,s.id,w.day));else w={...w,day:w.day+1}}};
  const craft=(id:MadeId)=>{for(const[i,n]of Object.entries(recipe(id).needs))fetch(i as Item,n!);return act(make(t,id))};
  const talk=(who:PersonId)=>{if(!t.met.includes(who))t={...t,met:[...t.met,who]};const c={t,w},entry=opening(who,c);let at=entry;for(let i=0;i<12;i++){const o=optionsOf(nodeOf(at,{t,w}),{t,w}),p=o.some(q=>q.choose)?o[pick]:o[i%o.length];if(p.choose)t={...t,choice:{...t.choice,[p.choose[0]]:p.choose[1]}};if(!p.to)break;at=p.to}send({kind:'talk',who,node:entry})};
- const fix=(id:SiteId)=>{const k=SITES.find(s=>s.id===id)!.kind;for(const[i,n]of Object.entries(COSTS[k][siteStage(t,id)]))fetch(i as Item,n!);return act(mend(t,id,w.day))};
+ const fix=(id:SiteId)=>{const k=SITES.find(s=>s.id===id)!.kind;for(const[i,n]of Object.entries(COSTS[k][siteStage(t,id)]))fetch(i as Item,n!);return act(mend(t,id))};
  let still=0;
  for(let turn=0;turn<2500;turn++){
   const before=JSON.stringify([t,w.areas,w.seen,w.hour]);
@@ -29,7 +29,7 @@ export function bot(pick:number):{tale:Tale;world:World;stuck:string|null;log:st
    else if(id==='share')send({kind:'share'});else if(id==='note'||id==='channel')send({kind:'note',topic:'channel'});else if(id==='seen')w={...w,seen:Array.from({length:8},(_,i)=>'kind-'+i)};
    else if(id==='refuge'||id==='areas')w={...w,areas:['area-r',...'abcdefg'.split('').map(x=>'area-'+x)]};else if(id==='design'||id==='redraw'){t={...t,pavilion:{plan:'round',wall:'earth',roof:'living',face:'south',open:2,trim:'gold'}};send({kind:'design'})}
    else if(id==='song'){t={...t,song:TONES.map(x=>x.id)};send({kind:'song'})}else if(id==='dusk')w={...w,hour:18};else if(id==='evening'){t={...t,choice:{...t.choice,promise:CHOICES.promise[pick].id}};send({kind:'evening'})}
-   else if(id==='party'||id==='more'){w={...w,day:w.day+1};const at=SITES.find(x=>siteStage(t,x.id)<3);if(at){const r=callParty(t,at.id,w.day);t=r.tale;const m=mend(t,at.id,w.day);t=m.tale;if(m.ok){send({kind:'party',site:at.id});send(m.event!)}}}
+   else if(id==='party'||id==='more'){w={...w,day:w.day+1};const at=SITES.find(x=>siteStage(t,x.id)<3);if(at){const r=callParty(t,at.id,w.day);t=r.tale;const m=mend(t,at.id);t=m.tale;if(m.ok){send({kind:'party',site:at.id});send(m.event!)}}}
    else if(id==='wave')send({kind:'with',what:'wave'});else if(id==='beds')send({kind:'with',what:'bed'});else if(id==='raise')send({kind:'raise'});
    else for(const e of ENTER)send({kind:'enter',...e});
   }

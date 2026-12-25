@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {rains} from '../src/worlds/living-earth/garden';
-import {ACT_NAMES,CROPS,cropsOf,dayOn,EACH,freshFarm,freshPatches,openFarm,openPatch,packFarm,packPatch,patchAt,PLACES,PLOTS,plotState,settled,SPOTS,spotOf,stepFarm,suggestAct,TANK,workFarm,workPatch,type FarmSite,type Patch} from '../src/worlds/living-earth/nature/plots';
+import {ACT_NAMES,CROPS,cropsOf,dayOn,EACH,freshFarm,freshPatches,onBed,openFarm,openPatch,packFarm,packPatch,patchAt,PLACES,PLOTS,plotState,settled,SPOTS,spotOf,stepFarm,suggestAct,TANK,workFarm,workPatch,type FarmSite,type Patch} from '../src/worlds/living-earth/nature/plots';
 import {CROP_LOOK,lookOf,stands,weedsOf} from '../src/worlds/living-earth/nature/crops';
 import {COOP,farmOn,mergeFarm,parse,Session,type SharedPatch,type Transport} from '../src/worlds/living-earth/coop';
 import {decodeEarth,encodeEarth,freshEarth,MAX_SAVE} from '../src/worlds/living-earth/save';
@@ -51,6 +51,7 @@ describe('regenerative plots',()=>{
  it('finds the patch in reach, and nothing between plots',()=>{
   const sites:FarmSite[]=[{id:'orchard',x:100,z:0,r:17,pad:0},{id:'field',x:0,z:0,r:14,pad:0}];expect(patchAt(sites,{x:100+SPOTS.orchard[2].x,z:SPOTS.orchard[2].z-.7},0)).toBe(2);expect(patchAt(sites,{x:8,z:SPOTS.field[3].z-.7},0)).toBe(EACH+3);expect(patchAt(sites,{x:50,z:0},0)).toBeNull();expect(patchAt(undefined,{x:0,z:0},0)).toBeNull();
  });
+ it('keeps wild grass off the beds and on everything between them',()=>{const farm:FarmSite[]=[{id:'field',x:50,z:0,r:14,pad:0}],o=SPOTS.field[2];expect(onBed({farm},50+o.x+5,o.z)).toBe(true);expect(onBed({farm},50+o.x,o.z+1.4)).toBe(false);expect(onBed({farm},500,0)).toBe(false);expect(onBed({},0,0)).toBe(false)});
  it('places plants and weeds the same way every time',()=>{expect(stands('field',9,20)).toEqual(stands('field',9,20));expect(weedsOf('restore',33,1).length).toBeGreaterThan(weedsOf('restore',33,.2).length);expect(plotState(freshPatches(),'restore').weeds).toBeGreaterThan(plotState(freshPatches(),'orchard').weeds)});
 });
 describe('saving the plots',()=>{

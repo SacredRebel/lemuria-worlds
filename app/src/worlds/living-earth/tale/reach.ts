@@ -13,7 +13,7 @@ export function taleTarget(t:Tale,w:World,at:P):TaleTarget|null{
  for(const s of SITES){const d=far(at,s),n=siteStage(t,s.id);if(d>(s.kind==='spring'?3.6:4.2))continue;
   if(s.id==='spring'&&waiting(t,w,'quiet-spring','listen'))add(d,'listen','Listen','The quiet spring');
   else if(s.id==='spring'&&n>=3)add(d+1,'song',t.song.length?'Play or change the song':'Put the seven notes in order','The spring');
-  else if(n<3)add(d,'site:'+s.id,verbOf(s.kind,n),s.name+' · stage '+(n+1)+' of 3'+(partyHere(t,s.id,w.day)?' · the neighbours are here':costLine(s.kind,n)?' · uses '+costLine(s.kind,n):''));
+  else if(n<3)add(d,'site:'+s.id,verbOf(s.kind,n),s.name+' · stage '+(n+1)+' of 3'+(partyHere(t,s.id)?' · the neighbours are here':costLine(s.kind,n)?' · uses '+costLine(s.kind,n):''));
   else add(d+2,'site:'+s.id,'Rest here a moment',s.name)}
  for(const k of KEEPS)if(!t.found.includes(k.id)){const d=far(at,k);if(d<2.4)add(d-1,'keep:'+k.id,'Pick up the '+k.name.toLowerCase(),'Keepsake')}
  for(const k of TAKES){const d=far(at,k);if(d<2.4)add(d,'take:'+k.id,takenToday(t,k.id,w.day)?'Resting until tomorrow':'Gather '+item(k.item).many,'You have '+t.pack[k.item])}

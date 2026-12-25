@@ -1,6 +1,7 @@
 // The feel layer on the kit walker: dust at the feet when running, a puff on landing, and a short trauma shake on hard
 // landings. It only listens to the walker's events (kit/events.ts), so it can be removed alone. One Points pool, no
 // allocation per frame; fewer puffs on Low; nothing at all when motion is reduced.
+import {rumble} from '../input';
 import {useEffect, useMemo} from 'react';
 import {useFrame, useThree} from '@react-three/fiber';
 import {BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector3, type PerspectiveCamera} from 'three';
@@ -61,7 +62,7 @@ export default function Feel({reduced, dusty}: {reduced: () => boolean; dusty: (
       }
       if (e.type === 'reward') puff(e.x, e.y + .7, e.z, Math.round((e.big ? 30 : 18) * (low ? .6 : 1)), .55, 1.5, e.big ? 1.6 : 1.2, .38, 0, 0, gold);
       if (e.type === 'land' && e.impact > 2.5) {
-        st.trauma = Math.min(1, st.trauma + landTrauma(e.impact));
+        st.trauma = Math.min(1, st.trauma + landTrauma(e.impact)); rumble(e.impact * .06, e.impact * .1, 110);
         if (dusty()) puff(e.x, e.y, e.z, Math.round(Math.min(22, Math.max(8, e.impact * 1.3)) * (low ? .5 : 1)), 1.4 + e.impact * .14, .5, .9, .45 + Math.min(.45, e.impact * .03));
       }
     });
