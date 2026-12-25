@@ -91,14 +91,17 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
   // playing one of those on its emptied mixer throws.
   const kitActs=kitMade&&kitMade.of===prepared?kitMade.acts:null;
   const kitPlay=useRef<{base:AnimationAction|null;act:AnimationAction|null;actId:number;w:Record<string,number>}>({base:null,act:null,actId:0,w:{}});
-  const wantKit=Boolean(kit);
+  // A world that only says where the body is and how fast (`motion`) gets the captured walk, jog and run as well; standing and
+  // gestures stay the model's own. Without this only the village walked well and every other world kept the stiff stock walk.
+  const auto=useRef<{base:string;act:string|null;actId:number;speed:number}>({base:'idle',act:null,actId:0,speed:0});
+  const own=!kit&&Boolean(motion)&&Boolean(prepared?.idle),wantKit=Boolean(kit)||own;
   useEffect(()=>{
     setKitMade(null);kitPlay.current={base:null,act:null,actId:kit?.current.actId??0,w:{}};
     if(!wantKit||!prepared||!model)return;let live=true;
-    loadKitClips(prepared.object,kitSexOf(model),undefined,model.gltf.scene).then(clips=>{if(!live)return;const m=new Map<string,AnimationAction>();for(const[k,clip]of Object.entries(clips))if(clip)m.set(k,prepared.mixer.clipAction(clip));setKitMade({of:prepared,acts:m})})
+    loadKitClips(prepared.object,kitSexOf(model),own?['walk','jog','run']:undefined,model.gltf.scene).then(clips=>{if(!live)return;const m=new Map<string,AnimationAction>();for(const[k,clip]of Object.entries(clips))if(clip)m.set(k,prepared.mixer.clipAction(clip));if(own){for(const[k,a]of prepared.actions)m.set('own:'+k,a);m.set('idle',prepared.idle!)}setKitMade({of:prepared,acts:m})})
       .catch(e=>console.warn('Motion kit unavailable; the body keeps its own moves.',e));
     return()=>{live=false};
-  },[wantKit,prepared,model]);// eslint-disable-line react-hooks/exhaustive-deps
+  },[wantKit,own,prepared,model]);// eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     active.current = null;
@@ -119,13 +122,13 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
   /** One frame of the kit: an act on top while it plays, else the ground/crouch moves blended by speed (idle-walk-jog-run on
    *  a 1D tree, each clip paced to its natural speed and phase-locked so the feet stay in step), else a one-off base (jump). */
   function kitStep(fallback:AnimationAction|null,dt:number){
-    const d=kit!.current,acts=kitActs!,k=kitPlay.current;
+    const d:{base:string;act:string|null;actId:number;speed:number}=kit?.current??auto.current,acts=kitActs!,k=kitPlay.current;
     const fam=d.base==='crouchIdle'||d.base==='crouchWalk'?'crouch':d.base==='idle'||d.base==='walk'||d.base==='jog'||d.base==='run'?'ground':null;
     const want=k.act||fam?null:acts.get(d.base)??acts.get('idle')??fallback;
     if(d.actId!==k.actId){k.actId=d.actId;const a=d.act?acts.get(d.act):undefined;
       if(a){const loop=/^(dance|sit|talk)/.test(d.act!);k.act?.fadeOut(.1);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.12).play();k.base?.fadeOut(.12);k.base=null;k.act=a}}
     if(k.act&&(d.act===null||(k.act.loop===LoopOnce&&k.act.time>=k.act.getClip().duration-.12))){k.act.fadeOut(.22);k.act=null}
-    if(want!==k.base){k.base?.fadeOut(.2);if(want){const once=/^jump/.test(want.getClip().name);want.reset().setLoop(once?LoopOnce:LoopRepeat,once?1:Infinity);want.clampWhenFinished=once;want.setEffectiveWeight(1).fadeIn(.2).play()}k.base=want}
+    if(want!==k.base){k.base?.fadeOut(.2);if(want){const once=/^(jump|own:(?!idle|walk|dance|run|meditation|speak))/.test(d.base);want.reset().setLoop(once?LoopOnce:LoopRepeat,once?1:Infinity);want.clampWhenFinished=once;want.setEffectiveWeight(1).fadeIn(.2).play()}k.base=want}
     // the blend tree: target weights by speed in the base's family, nothing while an act or a jump has the body
     const target=fam&&!k.act?locoWeights(KIT_LOCO[fam],fam==='ground'&&d.base==='idle'?0:d.speed>.1?d.speed:0):{};
     const rate=1-Math.exp(-12*dt);let lead:AnimationAction|null=null,lw=0;
@@ -173,7 +176,8 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
 
     const movement = running ? prepared.run ?? prepared.walk : prepared.walk;
     for(const m of prepared.morphs)if(m.mesh.morphTargetInfluences)m.mesh.morphTargetInfluences[m.index]=m.previous;
-    const kitOn=Boolean(kit&&kitActs);
+    const kitOn=Boolean(wantKit&&kitActs);
+    if(own){const stand='own:'+(LIVE_CLIP[act?.current??'']??worldAction).toLowerCase();auto.current.speed=live?.speed??0;auto.current.base=moving?'walk':stand!=='own:idle'&&kitActs?.has(stand)?stand:'idle'}
     // The body's own move started while the kit loaded; let it go, or it blends 50/50 with every kit clip.
     if(kitOn&&active.current){active.current.fadeOut(.2);active.current=null}
     const next = kitOn ? kitStep(prepared.idle,dt) : moving ? movement ?? prepared.idle : animated ? prepared.actions.get((LIVE_CLIP[act?.current??'']??worldAction).toLowerCase())??prepared.idle : prepared.actions.get(previewAction.toLowerCase())??prepared.idle;
@@ -206,7 +210,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
       const breath = Math.sin(clock.elapsedTime * 2.2) * 0.012;
       bone.quaternion.copy(rest).multiply(swing.setFromAxisAngle(pitch, breath + gait.current.stride * 0.12));
     }
-    if(!kitOn&&(prepared.angle||bend)){
+    if(!(kitOn&&kit)&&(prepared.angle||bend)){
       const target=prepared.joints.length===7?(bend?.()??0):0;
       const angle=MathUtils.damp(prepared.angle,target,25,dt);
       prepared.angle=angle<.001?0:angle;
@@ -218,7 +222,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     }
     if(kit?.current.seat)prepared.saddle?.sit(kit.current.seat,group);
     // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
-    const sample = observed.current, clip = next?.getClip().name ?? '';
+    const sample = observed.current, played = next?.getClip().name ?? '', clip = own ? ({walk:'Walk',jog:'Run',run:'Run'} as Record<string,string>)[played] ?? played : played;
     if (sample.clip !== clip) { sample.clip = clip; sample.pose = ''; sample.changed = false; }
     if (next && next.getEffectiveWeight() > .5 && !sample.changed) {
       const values = prepared.poseBones.flatMap(b => [...b.position.toArray(), ...b.quaternion.toArray(), ...b.scale.toArray()]);
