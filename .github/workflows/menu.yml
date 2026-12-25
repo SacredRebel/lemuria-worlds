@@ -2,7 +2,7 @@
 name: menu
 on:
   push:
-    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/L73-lab']
+    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over']
 permissions:
   contents: read
 concurrency:
