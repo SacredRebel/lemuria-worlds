@@ -211,10 +211,10 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
         // The arrows follow the camera: each knows which way it leads now, and the keys lead the same ways.
         const arrow = page.locator(`.world-hud-movement button[aria-label="HUD: Move ${way}"]`);
         if (touch) await arrow.tap(); else await page.keyboard.press(KEYS[await arrow.evaluate((b) => [...b.parentNode.children].indexOf(b))]);
-        // One whole step, finished before the next is asked for: on a slow computer the steps would pile up and lead past the plot.
-        await page.waitForTimeout(280);
-        const at = await page.evaluate(() => new Promise((done) => { const d = document.querySelector('.world-hud-canvas canvas').dataset, t0 = performance.now(); let was = '', since = t0;
-          const id = setInterval(() => { const now = d.renderedX + ' ' + d.renderedZ, t = performance.now(); if (now !== was) { was = now; since = t; } if (t - since > 900 || t - t0 > 15000) { clearInterval(id); done(now.split(' ').map((v) => Number(v).toFixed(1)).join(',')); } }, 60); }));
+        // One whole step, drawn and finished before the next is asked for: on a slow computer the steps would pile up and lead past the
+        // plot. Time alone cannot tell that: three pictures must show the body in one place (`renderedAt` changes with every picture).
+        const at = await page.evaluate(() => new Promise((done) => { const d = document.querySelector('.world-hud-canvas canvas').dataset, t0 = performance.now(); let was = '', since = t0, picture = d.renderedAt, still = 0;
+          const id = setInterval(() => { const now = d.renderedX + ' ' + d.renderedZ, t = performance.now(); if (d.renderedAt !== picture) { picture = d.renderedAt; still++; } if (now !== was) { was = now; since = t; still = 0; } if (still >= 3 && t - since > 900 || t - t0 > 30000) { clearInterval(id); done(now.split(' ').map((v) => Number(v).toFixed(1)).join(',')); } }, 60); }));
         trail.push(way[0] + ' ' + at);
       }
       const hand = async () => { if (touch) await press('#hud .prompt'); else await page.keyboard.press('KeyE'); };

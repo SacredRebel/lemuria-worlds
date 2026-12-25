@@ -484,8 +484,9 @@ try {
     const errors = [];
     let page;
     const steps = [];
-    const shot = async (name) => { await page.screenshot({path: join(out, 'desktop-journey-' + name + '.png')}); steps.push(name); };
-    const quest = (text) => waitQuest(page, text);
+    let doing = 'the arrival'; // where the journey was when it stopped
+    const shot = async (name) => { await page.screenshot({path: join(out, 'desktop-journey-' + name + '.png')}); steps.push(name); doing = 'after the picture ' + name; };
+    const quest = async (text) => { doing = 'the goal "' + text + '"'; await waitQuest(page, text); };
     const move = async (direction, times = 1) => { for (let i = 0; i < times; i++) await press(page.locator(`[aria-label="HUD: Move ${direction}"]:enabled`)); };
     /** A page of the menu, once the walk before it has ended. */
     const read = async (part, tab, id) => { if (await ui.at(page) === 'hud') await rested(page); return ui.open(page, part, tab, id); };
@@ -631,7 +632,12 @@ try {
       await (await objective()).getByRole('link', {name: 'Open the World Builder'}).click();
       await page.waitForURL('**/world-builder?quest=1');
       await page.getByRole('complementary', {name: 'Journey creation step'}).waitFor();
+      doing = 'the World Builder';
       await page.getByRole('button', {name: /^Start /}).first().click();
+      // The game asks before a new draft takes the place of the open one; its question lies over the page until it is answered.
+      const asked = page.getByRole('dialog').filter({hasText: 'Start a new draft?'});
+      await asked.getByRole('option', {name: 'Start a new draft'}).click();
+      await asked.waitFor({state: 'detached'});
       await page.getByRole('button', {name: 'Save on this device', exact: true}).click();
       await page.getByText('Saved on this device.', {exact: true}).waitFor();
       await shot('creation-saved');
@@ -670,6 +676,7 @@ try {
       await quest('Keep regenerating');
       await chapters(8);
       const board = await meeting();
+      doing = 'the way back at the end';
       await board.getByRole('button', {name: 'Real contribution', exact: true}).click();
       await board.getByLabel('Authorized missions status').waitFor();
       const back = board.getByRole('link', {name: 'Return to Playground', exact: true});
@@ -677,18 +684,22 @@ try {
       if (await back.count()) {
         href = await back.getAttribute('href');
         assert.ok(href && href.startsWith('https://'), 'Return must be an approved external origin');
+        // The game asks first and opens Playground in a tab of its own; the world stays where it is.
         await back.click();
-        await page.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+        const [tab] = await Promise.all([context.waitForEvent('page', {timeout: 30000}), page.getByRole('dialog').filter({hasText: 'in a new tab'}).getByRole('option', {name: /^Open /}).click()]);
+        await tab.waitForURL(u => u.href.startsWith(href), {timeout: 30000});
+        await tab.close();
       } else {
         await board.getByText(/Playground return is unavailable until its address is configured/).waitFor();
         await board.getByRole('link',{name:'Back to Lemuria',exact:true}).click();
-        await page.waitForURL(u=>u.pathname==='/');
-        await page.locator('.nm-menu main .sign').filter({hasText:'Continue'}).waitFor({state:'attached'}); // the start, with the world still waiting behind it
+        // The start comes over the same address, with the world still waiting behind it.
+        await page.waitForFunction(() => window.__lemuriaMenu.part === 'circle', null, {timeout: 30000});
+        await page.locator('.nm-menu main .sign').filter({hasText:'Continue'}).waitFor({state:'attached'});
       }
       await shot('return-to-playground');
       results.journey = {chapters: 8, steps, savedAndReloaded: 3, missionsStatus: missionText.trim(), returnHref: href, errors};
     } catch (e) {
-      results.errors.push('journey failed: ' + (e instanceof Error ? e.message : String(e)));
+      results.errors.push('journey failed at ' + doing + ': ' + (e instanceof Error ? e.message : String(e)));
       if (page) await page.screenshot({path: join(out, 'desktop-journey-failure.png')}).catch(() => {});
     } finally {
       if (page) settleContextLoss(page);
