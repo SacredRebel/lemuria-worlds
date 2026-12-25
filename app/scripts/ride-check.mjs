@@ -20,7 +20,7 @@ async function size(name,viewport,touch){
  const c=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errors.push(name+': '+e.message));
  await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await p.addInitScript(watch);
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
- const intro=p.getByTestId('tale-intro');if(await intro.count()){await p.getByRole('button',{name:'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}
+ const intro=p.getByTestId('tale-intro');if(await intro.count()){await p.getByRole('option', {name: 'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}
  await p.waitForFunction(()=>window.__livingEarth?.arrived&&window.__life?.state()==='ready',null,{timeout:90000});
  const say=(k,v)=>{found[name+' '+k]=v;console.log(name,k,JSON.stringify(v))},shot=k=>p.screenshot({path:join(out,`ride-${name}-${k}.png`)}),wait=ms=>p.waitForTimeout(ms);
  const beast=s=>p.evaluate(s=>window.__life.sample().find(a=>a.species===s),s);

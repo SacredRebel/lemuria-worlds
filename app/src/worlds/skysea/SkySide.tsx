@@ -1,5 +1,5 @@
 // Skysea in the one game menu (game/new-menu): its calls, its twelve finds, today's small things and its settings.
-import {goLand,type Option,type Row,type Side} from '../../game/new-menu/side';
+import {askInGame,goLand,type Option,type Row,type Side} from '../../game/new-menu/side';
 import type {Skysea} from './game';
 type Settings=Skysea['save']['settings'];
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void):Option=>({type:'pick',icon,name,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
@@ -24,7 +24,7 @@ export function skySide(g:Skysea|null,company:()=>void):Side{
    'journey/found':[{id:'sky-finds',icon:'water',name:'Skysea',line:d.finds().filter(f=>f.got).length+' of 12 found',text:'Twelve things to find, on the sand and in the sky.',tale:{finds:d.finds().map(f=>f.got?{got:true,name:f.text}:{name:'Still hidden'})}}],
    'journey/done':[{id:'today',icon:'sun',name:'Today in Skysea',line:'Three small things, new each day',text:'Missing one costs nothing.',tale:{steps:d.today().map(t=>({name:t.text+(t.of>1&&!t.done?' · '+t.got+' of '+t.of+(t.unit?' '+t.unit:''):''),done:t.done}))}}],
    'journey/people':[{id:'sky-together',icon:'people',name:'Together in Skysea',line:'Everyone of your shared world who comes through',group:'Community',text:d.here(),acts:[{icon:'people',name:'Who is here',run:go(company)},...(d.share?[{icon:'people',name:d.share.on()?'Stop sharing':'Share with another tab',run:go(()=>d.share!.set(!d.share!.on()))}]:[])]}],
-   'settings/account':[{id:'sky-forget',icon:'water',name:'Your Skysea save',line:g.save.found.length+' found, '+g.save.calls.length+' answered',group:'Skysea',text:'Forgetting makes the world new again on this device: every find and every answered call goes.',acts:[{icon:'out',name:'Forget everything done',run:go(()=>{if(window.confirm('Forget every find and every answered call of Skysea on this device?'))d.forget()})}]}]}},
+   'settings/account':[{id:'sky-forget',icon:'water',name:'Your Skysea save',line:g.save.found.length+' found, '+g.save.calls.length+' answered',group:'Skysea',text:'Forgetting makes the world new again on this device: every find and every answered call goes.',acts:[{icon:'out',name:'Forget everything done',run:()=>void askInGame({name:'Forget everything done',text:'Forget every find and every answered call of Skysea on this device?',yes:'Forget everything',no:'Keep them',icon:'out',careful:true}).then(ok=>{if(ok)go(()=>d.forget())()})}]}]}},
   get options():Side['options']{return{
    'settings/graphics':{rows:[{type:'pick',icon:'gem',name:'Quality',value:s.quality,options:[{id:'auto',name:'Automatic'},{id:'light',name:'Light'},{id:'full',name:'Full'}],set:((v:Settings['quality'])=>tune({quality:v})) as never},onOff('line','Frame rate',s.fps,fps=>tune({fps}))]},
    'settings/camera':{rows:[{type:'range',icon:'journey',name:'Look speed',value:Math.round((s.look-.3)/2.2*100),set:((v:number)=>tune({look:.3+v/100*2.2})) as never},onOff('line','Reverse up and down',s.invert,invert=>tune({invert}))],reset:()=>tune({look:1,invert:false})},

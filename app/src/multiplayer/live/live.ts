@@ -1,5 +1,6 @@
 // One player's whole live session: the connection, the voice and what they have chosen. It lives above the routes, so
 // walking from the open land into a house keeps the world, the conversation and the call.
+import {askInGame} from '../../game/new-menu/side';
 import {BLANK,LiveClient,MENU,type Ask,type EnterBy,type Snapshot} from './live-client';
 import {readPose,type Act,type Call,type Home,type Peer,type Pose,type Scope,type VoiceMode} from './protocol';
 import {placeRoute} from './places';
@@ -19,7 +20,7 @@ export type Scene={pose:()=>Pose;yaw:()=>number;room?:(q:{x:number;y:number;z:nu
 export type Tab='people'|'chat'|'voice'|'do'|'world';
 export class Live{
  client:LiveClient;voice:Voice;mode:VoiceMode='off';listening=false;home:Home|null=null;choices:Choices;notes:Note[]=[];arrival:Arrival|null=null;arriveBy:string|null=null;volumes=new Map<string,number>();
- open=false;tab:Tab='people';typing=false;read=0;busy='';version=0;go:(route:string)=>void=()=>{};
+ open=false;tab:Tab='people';typing=false;read=0;busy='';version=0;go:(route:string)=>void=()=>{};way:(route:string)=>boolean=()=>false;
  private listeners=new Set<()=>void>();private scene:Scene|null=null;private held=new Set<string>();private timers:number[]=[];private before:Before|null=null;private owed=false;private callWas:Call|null=null;private noteId=0;private known=new Map<string,string>();private lastPose=0;private seenChat=0;private waypointWas='';private doneWas:string|null=null;private readonly undo:(()=>void)[]=[];
  constructor(ask:Ask){
   try{this.choices=readChoices(localStorage.getItem(KEY))}catch{this.choices=CHOICES}
@@ -54,11 +55,11 @@ export class Live{
  async refresh(){try{this.home=await this.client.home();this.changed()}catch{/* shown when they act */}}
  // ---- Entering and leaving ----
  async join(by:EnterBy,near:string|null,takeover=false){
-  await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.join(by,near,true);return}throw e}
+  await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.join(by,near,true);return}throw e}
   this.arriveBy=near??'';this.open=false;this.changed();
  }
  async start(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false):Promise<void>{
-  await this.hush();try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(window.confirm('You are already in a shared world in another tab or on another device. Move here instead?'))return this.start(o,true);return}throw e}
+  await this.hush();try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.start(o,true);return}throw e}
   this.changed();void this.refresh();if(!this.scene)this.go('/worlds/living-earth');
  }
  async leave(){this.quiet();this.forget();await this.client.leave();void this.refresh()}

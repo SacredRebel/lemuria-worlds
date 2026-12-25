@@ -4,6 +4,8 @@
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {Route,Routes,useLocation,useNavigate,useOutlet,useSearchParams} from 'react-router-dom';
+import {playgroundHome} from '../../plugs/missions';
+import {leaveForPlayground} from '../../plugs/playground-links';
 import {useIdentity} from '../../plugs/identity';
 import {useAccountSave} from '../../plugs/account-save';
 import {setLocalWorldInputPaused} from '../../plugs/world-input';
@@ -15,7 +17,7 @@ import {readEarth} from '../../worlds/living-earth/save';
 import styles from '../../menu/menu.css?url';
 import {createMenu} from '../../menu/menu.mjs';
 import {KEYS,PAD,nameOf,standard} from '../../menu/keys.mjs';
-import {mapAddress} from '../dashboard/map-address';
+import {bmrMapUrl,mapAddress} from '../dashboard/map-address';
 import {useMapVisit} from '../map-visit';
 import {KINDS,useAll} from '../dashboard/PlacesPanel';
 import {placeFor} from '../dashboard/places';
@@ -26,7 +28,8 @@ import {holdWorld,WorldRest,type Held} from '../world-rest';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {LivePanel} from '../../multiplayer/live/LivePanel';
 import {accountRows,doneRows,foundRows,learnRows,missionRows,peopleRows,PIC,placeRow,storyRows,studyRows,togetherRows,useLooks,useStory} from './base-rows';
-import {DeskContext,HereContext,type Act,type Desk,type Menu,type Option,type Row,type Side,type Spot} from './side';
+import {OPENS,wayOf} from './way';
+import {askInGame,DeskContext,HereContext,type Act,type Desk,type Menu,type Option,type Row,type Side,type Spot} from './side';
 import '@fontsource-variable/manrope';
 import './new-menu.css';
 
@@ -34,15 +37,6 @@ const Hero=lazy(()=>import('./Hero'));
 
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
 const FULL=new Set(['sanctuary','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
-/** Where an old address of a menu page opens now. */
-const OPENS:Record<string,[string,string?,string?]>={
- map:['worlds',undefined,'black-mountain'],land:['map','study','land'],about:['map','study','about'],worlds:['worlds'],buildings:['map','places'],world:['worlds',undefined,'sanctuary'],
- missions:['journey','missions','real'],challenges:['journey','missions','challenges'],journey:['journey','done','progress'],
- community:['journey','people','community'],communities:['journey','people','communities'],members:['journey','people','members'],
- academy:['journey','learn','academy'],activities:['journey','learn','activities'],regenerate:['journey','learn','regenerate'],
- create:['worlds',undefined,'build'],avatar:['character','look','studio'],you:['character','look'],wallet:['settings','account','playground'],settings:['settings'],account:['settings','account','account'],
- steward:['settings','account','steward'],onboarding:['settings','account','onboarding'],'ar-vr':['settings','comfort'],
-};
 /** The arches. The first five and their colours are the map's own portals; Black Mountain is the way to that map. */
 const WORLDS=[
  {id:'living-earth',name:'Living Earth',line:'The living planet, walked on foot',colour:'#8fd18a',to:'/worlds/living-earth',inside:[['home','Village and farm'],['leaf','Your garden'],['people','Eight neighbours']]},
@@ -91,6 +85,18 @@ export default function GameShell(){
  const enter=useCallback((id:string)=>{const w=WORLDS.find(x=>x.id===id);if(id==='build')return go('/builder','Build your own',undefined);if(!w)return;
   if(id==='black-mountain'){const map=mapAddress('',characterEntryHash(cardForMap(card,model)));void menu.current?.portal({name:w.name,picture:PIC+PICTURE[id]+'.webp',until:async()=>{window.location.href=map;await pause(8000)}});return}
   if(held?.id===id||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model]);
+ // Nothing throws the player out: a page of the game opens over the running world, another world through the portal, an address outside
+ // asks first and opens beside the game. True when it took care of the address.
+ const way=useCallback((href:string)=>{const m=menu.current,w=wayOf(href,{origin:window.location.origin,pathname},{playground:playgroundHome,map:bmrMapUrl});if(!m||!w)return false;
+  if(w.kind==='menu'){if(!here)return false;m.show(...w.show);return true}
+  if(w.kind==='world'){if(w.id===held?.id&&w.to===held.location.pathname){m.show('hud');return true}go(w.to,w.name,PICTURE[w.id==='courtyard'?'sanctuary':w.id==='gallery'?'seven-worlds':w.id],{enter:'chosen'});return true}
+  if(w.kind==='map'){void m.portal({name:'Black Mountain',picture:PIC+PICTURE['black-mountain']+'.webp',until:async()=>{window.location.href=w.href;await pause(8000)}});return true}
+  if(w.kind==='sign-in'){void askInGame({name:'Sign in',text:'This opens the sign-in page.',yes:'Go to sign in',icon:'character'}).then(ok=>{if(ok)navigate(w.to)});return true}
+  void askInGame({name:w.name,text:'This opens '+w.name+' in a new tab. The game stays here as it is.',yes:'Open '+w.name,icon:'link'}).then(ok=>{if(!ok)return;if(w.name==='Playground')leaveForPlayground();const tab=window.open(w.url,'_blank');if(tab)tab.opener=null;else m.say('Your browser held the new tab back. Use a key, the mouse or a tap.')});return true},[pathname,here,held,go,navigate]);
+ useEffect(()=>{const click=(e:MouseEvent)=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||window.parent!==window)return;
+   const a=e.composedPath().find((n):n is HTMLAnchorElement=>n instanceof HTMLAnchorElement&&n.hasAttribute('href'));if(!a||a.hasAttribute('download')||a.rel==='ar'||!way(a.href))return;e.preventDefault()};
+  document.addEventListener('click',click,true);return()=>document.removeEventListener('click',click,true)},[way]);
+ useEffect(()=>{if(!others)return;others.way=way;return()=>{others.way=()=>false}},[others,way]);
  const earth=useCallback(()=>enter('living-earth'),[enter]),openPage=useCallback((p:string)=>go(p,placeFor(p.split('?')[0])?.label??'Lemuria Worlds'),[go]);
  const practice=useMemo(()=>{void round;try{return readEarth(localStorage,scope).earth}catch{return null}},[scope,round]);
 
@@ -122,11 +128,11 @@ export default function GameShell(){
  useEffect(()=>{try{localStorage.setItem(COMFORT,JSON.stringify(comfort))}catch{/* lasts for this visit */}menu.current?.comfort(comfort)},[comfort,ready]);
 
  // ---- the adapter: made once, always reading the newest picture of the game ---------------------------------------------------
- const latest={rows,base,looks,find,setFind,enter,openPage,go,scene,here,held,loading,account,tale,scope,navigate,comfort,clip,setClip,doing,setDoing,pathname,all};
+ const latest={rows,base,looks,find,setFind,enter,openPage,go,scene,here,held,loading,account,tale,scope,navigate,comfort,clip,setClip,doing,setDoing,pathname,all,way};
  const live=useRef(latest);live.current=latest;
  const host=useRef<HTMLDivElement>(null);
  const paint=useRef<(()=>void)|null>(null);
- const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,paint,changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();if(m?.open&&m.part!=='settings')m.draw()},60)}}},[]);
+ const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,paint,way:(to:string)=>live.current.way(to),changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();if(m?.open&&m.part!=='settings')m.draw()},60)}}},[]);
  useEffect(()=>{let gone=false,frame=0,made:Menu|null=null;const div=document.createElement('div');host.current!.append(div);
   // React keeps the pieces of the game's own pages as children of the outer element; the menu shows the one that is chosen.
   const L=()=>live.current,spotOf=(p:string,t?:string)=>(p+'/'+t) as Spot;
