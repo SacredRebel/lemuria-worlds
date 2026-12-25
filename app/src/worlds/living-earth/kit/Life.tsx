@@ -37,7 +37,7 @@ const ZONE='village',CENTRE={x:10,z:-15},HALF=100,CELL=2.5,WAKE=170,NEAR=80;
 const SPECIES={dog:{h:.85,speed:.85},cow:{h:1.48,speed:.7},horse:{h:2.02,speed:1.1},goat:{h:.92,speed:.65},donkey:{h:1.46,speed:.7}} as const;
 type Species=keyof typeof SPECIES;
 /** How many villagers and which animals. The first villagers are all different people, never the player's own; the rest are the same ten in other clothes. */
-const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},low:{humans:6,animals:['dog','cow','horse'] as Species[]}};
+const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},low:{humans:4,animals:['dog','cow','horse'] as Species[]}};
 /** Log seats round the square: metres from the centre, and which way the sitter faces. */
 const SEAT={h:.44,r:.24},TALK=2.6,HEAR=9;
 type Soul={who:PersonBody;name:string;trade:Trade;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
