@@ -27,5 +27,5 @@ function CelestialVisit({visit}:{visit:Visit}){
  },[go,store,account]);
  useWorldSide(celestialSide(game,()=>leave.current(),account));
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
- return <>{failed&&<p role="alert" className="p-6">The Celestial Kingdom could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/></>;
+ return <>{failed&&<p role="alert" className="p-6">The Celestial Kingdom could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0,'--shared-menu':'32px'} as React.CSSProperties/* the game's own Menu button stands under the thumb buttons */}/></>;
 }
