@@ -11,6 +11,8 @@
     "build:dream": "node scripts/build-dream.mjs",
     "check:dream": "node scripts/dream-check.mjs",
     "check:skysea": "node scripts/skysea-check.mjs",
+    "build:celestial": "node scripts/build-celestial.mjs",
+    "check:celestial": "node scripts/build-celestial.mjs --check && node scripts/celestial-check.mjs && node scripts/celestial-check.mjs --together",
     "check:skysea-calls": "node scripts/skysea-calls-check.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",

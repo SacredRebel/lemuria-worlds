@@ -1,0 +1,122 @@
+{
+ "alegreya-500.woff2": {
+  "sha256": "fc72dc42a44f87555b5e5adbc70866eb9731e1235b0efbae0425acdfa6d31bf7",
+  "url": "https://registry.npmjs.org/@fontsource/alegreya-sans/-/alegreya-sans-6.0.0.tgz"
+ },
+ "alegreya-700.woff2": {
+  "sha256": "a6577a2089eb3a1adad14b57087f815352a4ad907977a667ffc08769ac9a286b",
+  "url": "https://registry.npmjs.org/@fontsource/alegreya-sans/-/alegreya-sans-6.0.0.tgz"
+ },
+ "d3-celestial-license.txt": {
+  "sha256": "a8c79239001ad4bea243d1796b85084e1fc39309c5c5a663930a1b46320254c6",
+  "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/LICENSE"
+ },
+ "floor_diff_1k.jpg": {
+  "sha256": "436d823e566b7744dd5c969efff183de6eeee9cd94e843a0517b2a5425c50f11",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_mosaic_tiles/marble_mosaic_tiles_diff_1k.jpg"
+ },
+ "floor_diff_4k.jpg": {
+  "sha256": "36b89994fc81db86eea5173e9a5ec75de0d74258d68f08b0efb26325932ae0be",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_mosaic_tiles/marble_mosaic_tiles_diff_4k.jpg"
+ },
+ "floor_nor_1k.jpg": {
+  "sha256": "d62fdc3729d74a4a63183ee38fb343c73d1e5de739f28a6f10c09690c66c6237",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_mosaic_tiles/marble_mosaic_tiles_nor_gl_1k.jpg"
+ },
+ "floor_nor_4k.jpg": {
+  "sha256": "e10ff0bf605a150fe7e8ce164c02f8ab846c83c520fb6e76988f534aeffd3dda",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_mosaic_tiles/marble_mosaic_tiles_nor_gl_4k.jpg"
+ },
+ "floor_rough_1k.jpg": {
+  "sha256": "fefa595bddf4e7e83a4b26b850965950d5dfc1f405e7761c451b3d971e36498c",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_mosaic_tiles/marble_mosaic_tiles_rough_1k.jpg"
+ },
+ "floor_rough_4k.jpg": {
+  "sha256": "20793d61792d71a2d24fca2a3a1662e25e3056272f7ff900f850463bd1871247",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_mosaic_tiles/marble_mosaic_tiles_rough_4k.jpg"
+ },
+ "grass_diff_1k.jpg": {
+  "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg"
+ },
+ "grass_diff_4k.jpg": {
+  "sha256": "a8bca0397c9e21d3bd3fe133b7bf912c0a3a0f3ef791d5779cbfcb729db0998a",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grass_ground/grass_ground_diff_4k.jpg"
+ },
+ "grass_nor_1k.jpg": {
+  "sha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg"
+ },
+ "grass_nor_4k.jpg": {
+  "sha256": "f7c89e09273625a5b7b1acece98e339f7ea27ef34c45736e86008e6556d5dbad",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grass_ground/grass_ground_nor_gl_4k.jpg"
+ },
+ "grass_rough_1k.jpg": {
+  "sha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg"
+ },
+ "grass_rough_4k.jpg": {
+  "sha256": "e4a034efc4ba3c539982417256ed8d7bd5f22683a8f6ab239f0dc2777bdd3dd6",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grass_ground/grass_ground_rough_4k.jpg"
+ },
+ "marble_diff_1k.jpg": {
+  "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg"
+ },
+ "marble_diff_4k.jpg": {
+  "sha256": "3c7805a8988323b46d45d747530b659b4aa46e5bfa0b57c3d21083a403de229d",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_01/marble_01_diff_4k.jpg"
+ },
+ "marble_nor_1k.jpg": {
+  "sha256": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_nor_gl_1k.jpg"
+ },
+ "marble_nor_4k.jpg": {
+  "sha256": "ca7efbe72f13bf156545485762307e91d6077b06746dc7cc1742908cf9873cbd",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_01/marble_01_nor_gl_4k.jpg"
+ },
+ "marble_rough_1k.jpg": {
+  "sha256": "a3e9f373d22aebc449af73f6a18c9817e2146f17e567a083609ba8fbb62a72f5",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_rough_1k.jpg"
+ },
+ "marble_rough_4k.jpg": {
+  "sha256": "519e24e673323b0f09f6591e6339c95f9c6aedad3798e4a46d43b34bf335d649",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_01/marble_01_rough_4k.jpg"
+ },
+ "marcellus.woff2": {
+  "sha256": "12cb13cfecccc112cbfea843c3cc485bab95f9918340b8eddb0c546b98a9ee62",
+  "url": "https://registry.npmjs.org/@fontsource/marcellus/-/marcellus-6.0.0.tgz"
+ },
+ "moon.jpg": {
+  "sha256": "fcb0f1f5548e6e18d40063dd55c6aacd3daedf2407b181dab85b61e22bf9fe57",
+  "url": "https://raw.githubusercontent.com/mrdoob/three.js/r176/examples/textures/planets/moon_1024.jpg"
+ },
+ "rock_diff_1k.jpg": {
+  "sha256": "5c6858541108fc34e5726ecf4d8d942d6301155c489e7341619260f2909570c5",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_diff_1k.jpg"
+ },
+ "rock_diff_4k.jpg": {
+  "sha256": "234d1b7e9b9e62bdaf792d69ba883d0a51276678a6d2e9e2f498cdd737b3f044",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cliff_side/cliff_side_diff_4k.jpg"
+ },
+ "rock_nor_1k.jpg": {
+  "sha256": "28583860810a7d6d8ffddeaaff463408fc580338fd5a92c67b058207e75375a3",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_nor_gl_1k.jpg"
+ },
+ "rock_nor_4k.jpg": {
+  "sha256": "7d8d9a4f7c4ffe19a91e7ff34575688e7837413a834ee677726bea452995a5e1",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cliff_side/cliff_side_nor_gl_4k.jpg"
+ },
+ "rock_rough_1k.jpg": {
+  "sha256": "9d62079c5fc52d1a0dc659d2ad7f807e489dea18b5cb1a130bcea276fdc9f550",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_rough_1k.jpg"
+ },
+ "rock_rough_4k.jpg": {
+  "sha256": "8acb33d2527629d3489179ba5d99764e63a26e0e28321b75bb739db98a9163c0",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cliff_side/cliff_side_rough_4k.jpg"
+ },
+ "stars.6.json": {
+  "sha256": "0297b8fa3adfbce1dc26566f61c4abcc1df4f29c6a28729ca06b56d1c6d25602",
+  "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/stars.6.json"
+ }
+}

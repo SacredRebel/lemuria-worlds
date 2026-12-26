@@ -35,6 +35,7 @@ dist-live/
 *.tsbuildinfo
 dist-skysea/
 dist-dream/
+dist-celestial/
 assets/export/worlds/resort/
 assets/export/surfaces/
 assets/export/worlds/**/*.light
