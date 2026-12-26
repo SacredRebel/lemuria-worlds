@@ -1,6 +1,6 @@
 // L63-07 browser acceptance: plays Living Earth in the built app with real keys, mouse, touch and a scripted gamepad.
 // Everything beside the hand is reached through the one game menu (menu-kit.mjs), by its rows and by the world's own keys.
-// Ten parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, phone (390 px touch),
+// Eleven parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, ways (footpaths, bridge, lookout), phone (390 px touch),
 // gamepad, together (two tabs), genesis (homes on the land, a community project, film, library)
 // lake (the recorded pond: wading, swimming, fish)
 // and nature (the regenerative plots, the field lab, a storm; also at 390 px).
@@ -85,6 +85,17 @@ const travel=async(p,name)=>{await (await ui.open(p,'map','places','whole')).get
 const shot=(p,n)=>p.screenshot({path:join(out,'living-earth-'+n+'.png')});
 
 const parts={
+ /** The proposed footpaths (ways.ts): on foot over a real bridge and out on the lake lookout, held by its rail. */
+ async ways(browser,step,errors){
+  const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'ways'),trail=world.ways.paths.find(q=>q.id==='lake-trail').points,b=world.ways.bridges.map(b=>({...b,q:world.ways.paths[b.path].points})),pt=(q,i)=>q.slice(i*4,i*4+3);
+  await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
+  await step('out on the lake lookout, over the water, and its rail holds',async()=>{const l=b.find(q=>q.closed),[ax,az]=pt(l.q,l.from),[x,z,y]=pt(l.q,l.to),n=Math.hypot(x-ax,z-az),u=(x-ax)/n,v=(z-az)/n;await travel(p,'The Lake');await walk(p,[ax-u,az-v],.8);const s=await walk(p,[x-u*2.2,z-v*2.2],.8);assert.ok(Math.abs(s.y-y)<.2,'stands at '+s.y.toFixed(2)+', the boards are at '+y);await shot(p,'desktop-lookout');
+   await p.keyboard.down('KeyW');await p.waitForTimeout(2600*slow);await p.keyboard.up('KeyW');await frames(p,2);const e=await st(p),out=(e.x-ax)*u+(e.z-az)*v;assert.ok(out<n+.1&&Math.abs(e.y-y)<.25,'went '+out.toFixed(1)+' m along a deck of '+n.toFixed(1)+' m, at height '+e.y.toFixed(2))});
+  await step('over the bridge on the way to the village, dry and level',async()=>{const l=b.find(q=>!q.closed&&Math.hypot(q.q[q.from*4],q.q[q.from*4+1])<350),q=trail,from=l.from-5;
+   await p.goto(base+'/community');await p.evaluate(([x,z])=>{const k='lemuria:living-earth:v1:guest',s=JSON.parse(localStorage.getItem(k));s.where={x,z,yaw:0};localStorage.setItem(k,JSON.stringify(s))},pt(q,from));await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await playing(p);await until(p,()=>window.__livingEarth?.arrived,null,60000);await p.waitForTimeout(800);
+   let low=1e9;for(let i=l.from;i<=l.to+2;i++){const[x,z,y]=pt(q,i),s=await walk(p,[x,z],.8);if(i>l.from&&i<l.to)low=Math.min(low,s.y-y);if(i===l.from+2)await shot(p,'desktop-bridge')}assert.ok(low>-.25,'sank '+(-low).toFixed(2)+' m into the bridge')});
+  await c.close();
+ },
  async village(browser,step,errors){
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'village');
   await step('the game begins at once: no card in between, the prologue first',async()=>{await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await playing(p);assert.equal(await p.locator('.earth-start').count(),0);await p.getByTestId('tale-intro').waitFor();await shot(p,'desktop-start')});

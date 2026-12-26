@@ -75,7 +75,7 @@ describe.runIf(made)('places on the open land',()=>{
   const plain=new Ground(w,u16('overview.bin'));for(const p of plain.pads)p.reach=undefined;
   for(const b of w.buildings)for(let a=0;a<40;a++){const x=b.x+Math.cos(a*2.4)*a*1.5,z=b.z+Math.sin(a*2.4)*a*1.5;let top=0,sum=0,mix=0;
    for(const p of plain.pads){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),dx=x-p.x,dz=z-p.z,o=Math.hypot(Math.max(0,Math.abs(c*dx-s*dz)-p.hx),Math.max(0,Math.abs(s*dx+c*dz)-p.hz)),t=Math.max(0,1-o/p.blend),k=t*t*(3-2*t);if(k>0){top=Math.max(top,k);sum+=k;mix+=k*p.y}}
-   const n=g.natural(x,z);expect(g.height(x,z)).toBeCloseTo(top?n+(mix/sum-n)*top:n,6)}
+   const n=g.ways.land(x,z,g.natural(x,z));expect(g.land(x,z)).toBeCloseTo(top?n+(mix/sum-n)*top:n,6)}
  });
  it('lets a player walk through the front door into a room of every one',()=>{
   const g=ground(),land:Land={height:(x,z)=>g.height(x,z),slope:(x,z)=>g.slope(x,z),ready:(x,z)=>g.ready(x,z),solids:()=>houses.flatMap(h=>h.solids)};
