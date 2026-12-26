@@ -5,7 +5,7 @@ import type {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {dress,type Shared} from './look';
 import {FORMS,type PeopleId} from './story';
-export const MOVES=['idle','walk','run','talk','sit','wave','dance1'] as const;export type MoveName=typeof MOVES[number]|'meditate'|'fly';
+export const MOVES=['idle','walk','run','talk','sit','wave','dance1'] as const;export type MoveName=typeof MOVES[number]|'meditate'|'fly'|'leap';
 type Sex='masculine'|'feminine';type Kit={clips:Map<MoveName,THREE.AnimationClip>;pace:Map<string,number>};
 const V=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z);
 /** Takes the travel out of a clip and answers how fast it was, so that feet can be kept on the ground. */
@@ -25,7 +25,9 @@ export function makePeoples(loader:GLTFLoader,base:string,motion:string,shared:S
  const body=(p:PeopleId,lite:boolean)=>{const f='being-'+p+(lite?'-lite':'');let g=files.get(f);if(!g){g=loader.loadAsync(base+f+'.glb').then(q=>{q.scene.traverse(o=>{const m=o as THREE.SkinnedMesh;if(!m.isMesh)return;const a=m.geometry;a.setAttribute('aGlow',a.getAttribute('uv'));a.setAttribute('aSurf',a.getAttribute('uv1'));a.deleteAttribute('uv');a.deleteAttribute('uv1')});return q.scene});files.set(f,g)}return g};
  const kit=(x:Sex,rest:THREE.Object3D)=>{let k=kits.get(x);if(!k){k=(async()=>{const clips=new Map<MoveName,THREE.AnimationClip>(),pace=new Map<string,number>();await Promise.all(MOVES.map(async m=>{const c=(await loader.loadAsync(motion+x+'-'+m+'.glb')).animations[0];pace.set(m,plant(c));clips.set(m,c)}));
    const s=1;const sit=clone(rest);clips.set('meditate',pose(sit,'meditate',.17,[['Spine','Spine1',V(0,1,.05)],...([1,-1] as const).flatMap(k=>{const n=k>0?'Left':'Right';return[[n+'UpLeg',n+'Leg',V(.78*k*s,.1,.62)],[n+'Leg',n+'Foot',V(-.86*k,-.2,.3)],[n+'Arm',n+'ForeArm',V(.38*k,-.9,.12)],[n+'ForeArm',n+'Hand',V(.3*k,-.42,.85)]] as [string,string,THREE.Vector3][]})],['Spine1','Spine2']));
-   const fly=clone(rest);clips.set('fly',pose(fly,'fly',.9,([1,-1] as const).flatMap(k=>{const n=k>0?'Left':'Right';return[[n+'UpLeg',n+'Leg',V(.08*k,-1,-.12)],[n+'Leg',n+'Foot',V(.02*k,-1,-.4)],[n+'Arm',n+'ForeArm',V(.72*k,-.62,-.1)],[n+'ForeArm',n+'Hand',V(.55*k,-.75,.1)],[n+'Foot',n+'ToeBase',V(0,-1,.15)]] as [string,string,THREE.Vector3][]}),['Spine1']));return{clips,pace}})();kits.set(x,k)}return k};
+   const fly=clone(rest);clips.set('fly',pose(fly,'fly',.9,([1,-1] as const).flatMap(k=>{const n=k>0?'Left':'Right';return[[n+'UpLeg',n+'Leg',V(.08*k,-1,-.12)],[n+'Leg',n+'Foot',V(.02*k,-1,-.4)],[n+'Arm',n+'ForeArm',V(.72*k,-.62,-.1)],[n+'ForeArm',n+'Hand',V(.55*k,-.75,.1)],[n+'Foot',n+'ToeBase',V(0,-1,.15)]] as [string,string,THREE.Vector3][]}),['Spine1']));
+   // Off the ground: one knee leads, the feet point down, the hands go out a little. Landing is the way back out of it.
+   const leap=clone(rest);clips.set('leap',pose(leap,'leap',.93,([1,-1] as const).flatMap(k=>{const n=k>0?'Left':'Right';return[[n+'UpLeg',n+'Leg',k>0?V(.1,-.82,.56):V(-.1,-.97,.16)],[n+'Leg',n+'Foot',k>0?V(.02,-.92,-.34):V(-.02,-.8,-.58)],[n+'Arm',n+'ForeArm',V(.56*k,-.8,.02)],[n+'ForeArm',n+'Hand',V(.4*k,-.62,.5)],[n+'Foot',n+'ToeBase',V(0,-.62,.7)]] as [string,string,THREE.Vector3][]}),['Spine1']));return{clips,pace}})();kits.set(x,k)}return k};
  async function make(people:PeopleId,o:{lite?:boolean;dye?:string}={}):Promise<Being>{
   const form=FORMS[people],proto=await body(people,!!o.lite),k=await kit(form.sex,proto),inner=clone(proto) as THREE.Group,root=new THREE.Group(),lean=new THREE.Group();lean.add(inner);root.add(lean);root.scale.setScalar(form.tall);
   let skin!:THREE.SkinnedMesh;inner.traverse(q=>{if((q as THREE.SkinnedMesh).isSkinnedMesh)skin=q as THREE.SkinnedMesh});const dye={value:new THREE.Color(o.dye??'#ffffff')},clear=people==='crystal';
