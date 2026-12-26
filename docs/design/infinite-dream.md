@@ -22,6 +22,16 @@ A fictional visionary world: a floating hub and seven realms joined by gates. Th
 
 To add a realm, write a `RealmDef` (look, `build`) and list it in `realms/index.ts`. To add a mission, add a line to `missions.ts` whose `spots` names a list of places in the realm.
 
+## Inside Lemuria Worlds
+
+The realms, letters, cards, buttons and pages are the original's (`worlds/L75-03-infinite-dream`, bc21604), and stay so. What the app adds is what a player's hands need:
+
+- `InfiniteDream.tsx` puts the whole dream in a shadow root, so no rule of the app reaches its buttons, letters, sliders or cards. The font is the one thing the page itself has to know.
+- `leap.ts` is the jump of Living Earth (rise, hang, land, a short bend of the knees), on foot and on the unicorn. A stop on foot takes less than a tenth of a metre.
+- One menu: Tab, Esc and **Menu** open the dream's own pages. `Worlds`, `Sound` and `Controls` stand beside his five, made of his cards, sliders and lines. `Side.own` in `game/new-menu/side.tsx` is how a world with pages of its own says so. The shared menu, in his colours, only draws the portal and the page of shared worlds.
+- The place is kept in the same save as the keys (`at`), and used only inside the app.
+- The standalone build is the original with a jump, and on a touch screen with the two buttons for it. `Options.menu` is not set there, so the Menu button and the three added pages do not appear.
+
 ## Comfort
 
 - Nothing flashes: the music moves the light slowly. `check:dream` measures it as WCAG 2.3.1 describes, at full intensity and full music response, in the hub, the Fractal Kingdom, the temple and a passage. It samples a 16 x 9 grid, so it is a guard and not a certificate.
