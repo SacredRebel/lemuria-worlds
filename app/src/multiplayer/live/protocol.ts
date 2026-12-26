@@ -24,8 +24,8 @@ const obj=(v:unknown):v is R=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v)
 const num=(v:unknown,m:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=m,int=(v:unknown):v is number=>Number.isSafeInteger(v)&&(v as number)>=0;
 export const isId=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 export const isPlace=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9:-]{1,64}$/.test(v);
-/** Skysea says which call a player is answering in the tail of its place name. Everyone in Skysea is still in one place. */
-export function splitPlace(place:string):{place:string;run?:string}{return place.startsWith('skysea:')?{place:'skysea',run:place.slice(7)}:{place}}
+/** Skysea says which call a player is answering in the tail of its place name, and Lyra which of its worlds they are in. Everyone in one of them is still in one place. */
+export function splitPlace(place:string):{place:string;run?:string}{for(const world of['skysea','lyra'])if(place.startsWith(world+':'))return{place:world,run:place.slice(world.length+1)};return{place}}
 export const wirePlace=(p:Pick<Pose,'place'|'run'>)=>p.run?p.place+':'+p.run:p.place;
 const text=(v:unknown,m:number):v is string=>typeof v==='string'&&v.length>0&&(v.length<=m||[...v].length<=m),one=<T extends string>(v:unknown,all:readonly T[]):v is T=>all.includes(v as T);
 const keep=<T>(v:unknown,f:(x:unknown)=>T|null):T[]=>list(v).map(f).filter((x):x is Awaited<T>&T=>x!==null);

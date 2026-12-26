@@ -76,8 +76,8 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   writeFileSync(file, bytes);
 }
 
-// The pictures of the game menu and the village paving: from the map's public repository, pinned by commit and hash (menu.json, paving.json).
-for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving']]) {
+// The pictures of the game menu, the village paving and Lyra's models: from the map's public repository, pinned by commit and hash (menu.json, paving.json, lyra.json).
+for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'], ['lyra', 'worlds/lyra']]) {
   const menu = JSON.parse(readFileSync(new URL(list + '.json', import.meta.url), 'utf8')), dir = join(out, to), from = `https://raw.githubusercontent.com/${menu.repository}/${menu.commit}/${menu.folder}/`;
   mkdirSync(dir, {recursive: true});
   await Promise.all(Object.entries(menu.files).map(async ([name, hash]) => {

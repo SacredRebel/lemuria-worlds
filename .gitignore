@@ -26,6 +26,7 @@ assets/export/worlds/lemurian-sanctuary/manifest.json
 assets/export/quanta/
 assets/export/worlds/living-earth/
 assets/export/worlds/masterworks/
+assets/export/worlds/lyra/
 assets/export/worlds/estates/
 app/.cache/
 app/test-results/
@@ -38,3 +39,4 @@ assets/export/worlds/resort/
 assets/export/surfaces/
 assets/export/worlds/**/*.light
 assets/export/worlds/room-light.json
+__pycache__/
