@@ -28,11 +28,13 @@ export function stepRide(r:Ride,m:Move,dt:number,ok:Free,height:(x:number,z:numb
  // Looked up once a picture, not in every small step: a long picture is the last one to have time for it.
  const len=q.leaving?0:Math.min(1,Math.hypot(m.x,m.z)),blind=!len||!ok(q.x,q.z),far=.5+q.v*.25+q.v*q.v/RIDE.brake*.6+q.v*left;let to=Math.atan2(m.x,m.z),clear=Infinity;
  if(!blind){const side=near(q.yaw-to)<0?-1:1;for(const a of[0,.3,-.3,.6,-.6,.9,-.9])if(open(to+a*side,far)>=far){to+=a*side;break}clear=open(q.yaw,far);if(clear>=far)clear=Infinity}
+ // Getting on and off goes on by three small steps a picture at most: one that comes late makes it last longer, it never leaps.
+ let climb=3;
  while(left>1e-9){const h=Math.min(left,1/60);left-=h;
   if(q.leaving&&q.v===0){q.w=0;
    if(q.t===1){const foot=beside(q,ok);if(!foot){q.leaving=false;continue}q.foot=foot}
-   q.t=Math.max(0,q.t-h/RIDE.mount);if(q.t===0)return null;continue}
-  if(q.t<1){q.t=Math.min(1,q.t+h/RIDE.mount);continue}
+   if(!climb--)break;q.t=Math.max(0,q.t-h/RIDE.mount);if(q.t===0)return null;continue}
+  if(q.t<1){if(!climb--)break;q.t=Math.min(1,q.t+h/RIDE.mount);continue}
   let want=0,spin=0;
   if(len>0){
    const off=near(to-q.yaw),top=RIDE.turn+(RIDE.wide-RIDE.turn)*Math.min(1,q.v/RIDE.gallop);spin=Math.max(-top,Math.min(top,off*5));

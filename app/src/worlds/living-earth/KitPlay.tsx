@@ -51,6 +51,8 @@ const RIG:Record<'third'|'far'|'first'|'drone',{base:number;min:number;max:numbe
  third:{base:4.2,min:1.6,max:7,side:.45,polar:1.42},far:{base:8.7,min:4.5,max:16,side:0,polar:1.25},first:{base:1e-4,min:1e-4,max:1e-4,side:0,polar:1.57},drone:{base:37,min:24,max:70,side:0,polar:.42}};
 /** ecctrl's floating ray only sees colliders whose body carries userData (it filters on userData.excludeEcctrlRay). */
 const GROUND={ground:true};
+/** The most of a late picture that the camera makes up for while somebody gets on or off a horse, seconds. */
+const LATE=.05;
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 /** Coyote time: a jump still works this long after walking off an edge. */
 const COYOTE=.12,JUMP=6.1;
@@ -96,7 +98,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const [rev,setRev]=useState(0),tiles=useRef(ground.loaded);
  const camGround=useCameraGround(ground,at,rev);
  const rb=useRef<RapierRigidBody>(null),face=useRef<Group>(null),controls=useRef<CameraControls>(null),body=useRef<Group>(null);
- const rim=useRef(0),drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef<BodyMotion['current']>({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0),halts=useRef(worldInputRevision());
+ const rim=useRef(0),mounting=useRef(0),drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef<BodyMotion['current']>({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0),halts=useRef(worldInputRevision());
  // `kinematic`: the capsule is a kinematic body that Mark's walk carries along (indoors, or on slow frames); else physics moves it.
  const shown=useRef<Shown>('third');// the view drawn now, read by Fade
  const seat=useRef({k:0,hands:{left:new Vector3(),right:new Vector3()}}),up=useRef(0);// the saddle: how far in it, and how much higher the eyes are
@@ -121,9 +123,9 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   return()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('pointerdown',spoil);window.removeEventListener('blur',spoil)}},[onAction,tuning]);
  // Test hook (only with ?kittest): lift the body to drop it from a height.
  useEffect(()=>{if(!new URLSearchParams(location.search).has('kittest'))return;(window as unknown as {__kitTest?:object}).__kitTest={drop:(h:number)=>{const r=rb.current;if(!r)return;const p=r.translation();r.setTranslation({x:p.x,y:p.y+h,z:p.z},true);r.setLinvel({x:0,y:0,z:0},true)},rb,sim,camera};return()=>{delete (window as unknown as {__kitTest?:object}).__kitTest}},[camera,sim]);
- useEffect(()=>{const c=controls.current;if(!c)return;
+ useEffect(()=>{const c=controls.current;if(!c)return;const step=c.update.bind(c);c.update=dt=>step(mounting.current?Math.min(dt,LATE):dt);
   // Look stays Mark's (drag, pointer lock, pad, sensitivity, invert); the rig only follows, eases and avoids the ground.
-  c.mouseButtons.left=c.mouseButtons.right=c.mouseButtons.middle=c.mouseButtons.wheel=0;c.touches.one=c.touches.two=c.touches.three=0;c.smoothTime=.12;c.draggingSmoothTime=.08},[camGround]);
+  c.mouseButtons.left=c.mouseButtons.right=c.mouseButtons.middle=c.mouseButtons.wheel=0;c.touches.one=c.touches.two=c.touches.three=0;c.smoothTime=.12;c.draggingSmoothTime=.08},[]);
 
  // Input: Mark's keys, touch stick and pad, turned into ecctrl's joystick (direction, run) and its jump button.
  useFrame((_,raw)=>{
@@ -235,8 +237,10 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   if(c){c.enabled=walking(view);c.colliderMeshes=view==='drone'&&!s.walker.inside?[camGround]:[]}
   if(walking(view)&&c){
    // A little lead toward where the body is going and a soft vertical follow (landings don't jolt); none when motion is reduced.
-   const calm=t.reduced||view==='first',k=calm?0:.07,ld=lead.current;ld.x+=(b.vx*k-ld.x)*damp(3,dt);ld.z+=(b.vz*k-ld.z)*damp(3,dt);
-   const eye=b.y+1.58-low+RIDE.eye*up.current,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(s.ride?8:b.grounded?12:5,dt);
+   // While getting on or off, and just after, a picture that comes late does not make the camera leap to catch up.
+   mounting.current=s.ride&&(s.ride.t<1||s.ride.leaving)?.8:Math.max(0,mounting.current-dt);const soft=mounting.current?Math.min(dt,LATE):dt;
+   const calm=t.reduced||view==='first',k=calm?0:.07,ld=lead.current;ld.x+=(b.vx*k-ld.x)*damp(3,soft);ld.z+=(b.vz*k-ld.z)*damp(3,soft);
+   const eye=b.y+1.58-low+RIDE.eye*up.current,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(s.ride?8:b.grounded?12:5,soft);
    // The drone cannot look through a roof: indoors it holds the far view's boom instead.
    const rig=RIG[view==='drone'&&s.walker.inside?'far':view],head={x:b.x+ld.x,y:pivotY.current,z:b.z+ld.z};
    // Inside a building the boom is Mark's (walls and ceilings); outside camera-controls keeps it off the ground.

@@ -36,6 +36,10 @@ describe('riding',()=>{
   const right=on(),free=(x:number)=>x<=.1;let q:Ride|null=getOff(right,free),end=rider(right);while(q){end=rider(q);q=stepRide(q,still,1/60,free,flat)}expect(end.x).toBeLessThan(-1);
   expect(getOff(on(),(x,z)=>Math.hypot(x,z)<.5)).toBeNull();
  });
+ it('takes a moment longer over pictures that come late, getting on and off, instead of leaping',()=>{
+  for(const first of[getOn({id:2,x:0,z:0,yaw:0},{x:1.5,z:0,yaw:-1.5}),getOff(on(),open)!]){let r:Ride|null=first,was=rider(first),n=0;
+   for(;r&&n<14;n++){r=stepRide(r,still,.25,open,flat);if(!r)break;const q=rider(r);expect(Math.hypot(q.x-was.x,q.z-was.z,q.up-was.up)).toBeLessThan(.3);was=q}
+   if(first.leaving)expect(r).toBeNull();else expect(was.k).toBe(1)}});
  it('leans the rider with the horse, so the saddle stays under them uphill',()=>{const tilt={x:-.4,z:.15},yaw=1.1,want=new Vector3(0,.8,0).applyEuler(new Euler(tilt.x,yaw,tilt.z,'YXZ')),got=lean(tilt,yaw,.8);
   expect(got.x).toBeCloseTo(want.x);expect(got.y).toBeCloseTo(want.y);expect(got.z).toBeCloseTo(want.z)});
  it('lies on the slope it stands on',()=>{const up=lie((_x,z)=>z*.2,0,0,0,2.4,.8);expect(up.x).toBeCloseTo(-Math.atan(.2));expect(up.z).toBeCloseTo(0);const side=lie(x=>x*.2,0,0,0,2.4,.8);expect(side.z).toBeCloseTo(Math.atan(.2));expect(side.x).toBeCloseTo(0)});

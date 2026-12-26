@@ -144,6 +144,7 @@ describe.skipIf(!existsSync(glb('village-03-shop-row')))('Living Earth buildings
 });
 
 describe('Living Earth camera',()=>{
+ it('lengthens no further over a picture that came late',()=>expect(easeBoom(4.6,7.4,.25)-4.6).toBeLessThan(.6));
  it('shortens at once and lengthens gently',()=>{expect(easeBoom(4,1,.016)).toBe(1);const e=easeBoom(1,4,.016);expect(e).toBeGreaterThan(1);expect(e).toBeLessThan(1.3);expect(nextView('third')).toBe('far');expect(nextView('far')).toBe('first');expect(nextView('first')).toBe('drone');expect(nextView('drone')).toBe('third');expect(nextView('free')).toBe('third')});
  it('flies over the land and holds the photo camera near',()=>{
   const h=(x:number)=>x/10,pts=[{x:0,z:0},{x:900,z:0},{x:900,z:900}];for(let t=0;t<120;t+=1){const f=flyover(pts,t,h,70);expect(f.eye.y-h(f.eye.x)).toBeGreaterThan(55)}

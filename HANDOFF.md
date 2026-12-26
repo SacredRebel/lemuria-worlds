@@ -8,6 +8,12 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **The jump is the village's own**: `controls`, `bend` and `ExplorerBody`. Run stays on until it is pressed again, as there. In a shared room both step aside, because the server only knows whole steps.
 - New: `npm run check:thumbs` walks, runs, jumps and stops by touch at 390×664 in all three and reads the feet of the drawn figure.
 
+## 2026-12-25 — `worlds/W9-mount-camera`: the camera no longer leaps when getting on or off the horse (Lane 4 → Mark, architect)
+
+- **Cause:** when one picture came late (up to 0.25 s), the rider's climb, the camera's height, its distance and its own easing each made up for the whole gap at once. On a computer that keeps up there was never a jump.
+- **Now** getting on and off goes on by at most three small steps a picture (`stepRide`), so on a slow device it lasts a little longer. The camera makes up for 50 ms at most while mounting and 0.8 s after (`mounting` and `LATE` in `KitPlay.tsx`).
+- **`easeBoom`** (`view.ts`) has the same limit everywhere, on foot too: after a late picture the camera moves back out more slowly. Moving in, away from a wall, is as quick as before.
+
 ## 2026-12-25 — `worlds/W8-tools`: the horse no longer crashes to a stop (Lane 4 → Mark, architect)
 
 - **The jolt was real.** At a gallop a stone or a tree took the horse from 9.5 m/s to nothing in one picture, and there it stayed. Now it looks ahead and goes round, on the side it already leans to; where there is no way round it brakes in time (`stepRide` in `kit/ride.ts`). What is solid is asked the same way as before (`roam`).
