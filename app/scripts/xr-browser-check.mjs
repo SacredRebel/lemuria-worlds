@@ -98,7 +98,7 @@ async function enter(page, label) {
 }
 async function waitActive(page) {
   await page.waitForSelector('[data-xr-state="active"]', {timeout: 15000});
-  await page.waitForFunction(() => window.__xr.log.frames > 10, null, {timeout: 15000});
+  await page.waitForFunction(() => window.__xr.log.frames > 10, null, {timeout: 90000}); // as for Living Earth: a slow machine draws a picture every one or two seconds
 }
 async function exitXR(page, ms = 10000) {
   await page.getByRole('button', {name: 'Exit immersive mode'}).click();
