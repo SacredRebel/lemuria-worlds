@@ -12,24 +12,22 @@
 ],
 "jobs": [
 {
+"n": "forms",
+"b": "ours",
+"part": "forms",
+"size": "390x664",
+"forms": "lyran,pleiadian-man,dragon",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
 "n": "lyra ours pc",
 "b": "ours",
 "run": "lyra-look.mjs ours pc"
 },
 {
-"n": "lyra ours phone",
-"b": "ours",
-"run": "lyra-look.mjs ours phone"
-},
-{
 "n": "lyra orig pc",
 "b": "lyra-orig",
 "run": "lyra-look.mjs orig pc"
-},
-{
-"n": "lyra orig phone",
-"b": "lyra-orig",
-"run": "lyra-look.mjs orig phone"
 }
 ]
 }

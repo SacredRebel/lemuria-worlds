@@ -26,7 +26,7 @@ try{
  p=await start({done:22,step:0,settings:{calm:true}});await game(p);await calm(p,4000);await pic(p,n('later'));
  const tab=await p.evaluate(()=>{const g=window.__g;return g.place?1:0});void tab;
  for(const[name,x,y,z]of[['rings',0,.45,-182.5],['throne',112,.45,-150],['plaza',0,.12,-28],['bridge',0,1.8,36],['market',-58,.12,113],['observatory',190,9.45,-189],['below',-139,-14.98,-213],['sanctuary',0,16.3,-309]]){await p.evaluate(([x,y,z])=>{window.__g.close();window.__g.put({x,y,z},Math.PI)},[x,y,z]);await calm(p,2500);await pic(p,n('at-'+name));if(name==='rings'){await p.evaluate(()=>window.__g.act('use'));await calm(p,900);await pic(p,n('card-rings'));await p.evaluate(()=>window.__g.close())}}
- for(const r of['arcturus','pleiades','aerie','sirius','moon','sun']){await p.evaluate(async r=>{await window.__g.travel(r)},r);await calm(p,4500);await pic(p,n('realm-'+r));if(r==='arcturus'){await p.evaluate(()=>window.__g.put({x:-22,y:1.5,z:-20},0));await calm(p,2000);await p.evaluate(()=>window.__g.act('use'));await calm(p,900);await pic(p,n('card-bells'));await p.evaluate(()=>window.__g.close())}}
+ await p.evaluate(()=>{window.__g.save.done=31;window.__g.save.step=0});for(const r of['arcturus','pleiades','aerie','sirius','moon','sun']){await p.evaluate(async r=>{await window.__g.travel(r)},r);await calm(p,4500);await pic(p,n('realm-'+r));if(r==='arcturus'){await p.evaluate(()=>window.__g.put({x:-22,y:1.5,z:-20},0));await calm(p,2000);await p.evaluate(()=>window.__g.act('use'));await calm(p,900);await pic(p,n('card-bells'));await p.evaluate(()=>window.__g.close())}}
  await p.context().close();
 }catch(e){ok(false,'stopped: '+e.message.split('\n')[0]+' '+(e.stack??'').split('\n').slice(1,3).join('|'))}
 ok(true,'done');await done();
