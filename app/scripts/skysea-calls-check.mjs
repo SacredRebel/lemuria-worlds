@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {BOT} from './skysea-bot.mjs';
 import * as ui from './menu-kit.mjs';
-const app=fileURLToPath(new URL('..',import.meta.url)),dist=join(app,'dist'),out=join(app,'test-results/skysea');mkdirSync(out,{recursive:true});
+const app=fileURLToPath(new URL('..',import.meta.url)),dist=process.env.DIST??join(app,'dist'),out=join(app,'test-results/skysea');mkdirSync(out,{recursive:true});
 const types={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port,errors=[];
@@ -29,7 +29,8 @@ const covered=(p,sel)=>p.evaluate(s=>{const see=e=>{const r=e.getBoundingClientR
 
 /** Living Earth: real steering, the way a person does it. */
 const st=p=>p.evaluate(()=>window.__livingEarth);
-async function walk(p,x,z,near,ms=90000){const end=Date.now()+ms,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false;
+/** On a touch screen the first key only ends the thumb controls and is then let go of, so it is tapped once. */
+async function walk(p,x,z,near,ms=90000){await p.keyboard.press('KeyW');const end=Date.now()+ms,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false;
  try{for(;;){const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<near)return s;if(Date.now()>end)throw Error(`did not reach ${x},${z}: at ${s.x.toFixed(1)},${s.z.toFixed(1)}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want));if(Math.abs(off)>.07){const px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(140)}
   if(!down){await p.keyboard.down('KeyW');down=true}await p.waitForTimeout(100)}}finally{if(down)await p.keyboard.up('KeyW')}}
