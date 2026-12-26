@@ -478,7 +478,8 @@ def below():
     for t, hh in ((1.0, 0), (1.08, 3), (1.04, 7), (.85, 11), (.5, 13.4), (.1, 14.2)):
         a = -np.arange(n) / n * TAU; j = 1 + g.uniform(-.035, .035, n) if hh else np.ones(n); rows.append(np.column_stack([np.cos(a) * W * t * j, np.full(n, hh * 1.0), np.sin(a) * D * t * j]))
     cave = loft(rows, 'ground', True, (False, False)); cave.q = cave.q[:, ::-1]
-    keep = np.array([not (r < 2 and j in (0, 1, n - 1, n - 2)) for r in range(5) for j in range(n)]); cave = Part(cave.v, cave.q[keep], None, 'ground', True)  # the way in from the east; out.append(cave); fl = loft([np.column_stack([rows[0][:, 0] * k, np.zeros(n), rows[0][:, 2] * k]) for k in (1, .66, .33, .05)], 'floor', False, (False, True)); out.append(fl)
+    keep = np.array([not (r < 2 and j in (0, 1, n - 1, n - 2)) for r in range(5) for j in range(n)]); cave = Part(cave.v, cave.q[keep], None, 'ground', True)  # the way in from the east
+    out.append(cave); fl = loft([np.column_stack([rows[0][:, 0] * k, np.zeros(n), rows[0][:, 2] * k]) for k in (1, .66, .33, .05)], 'floor', False, (False, True)); out.append(fl)
     out += [lathe([(7.2, 0), (7.3, .5), (6.8, .5)], 40, 'smooth'), disc(6.9, 'crystal', 40, .32), cluster(9, 5.6, .8, 'crystal', 4).at(0, .2, 0)]
     for i in range(9):
         a = i / 9 * TAU + .35; x, z = math.cos(a) * 24.5, math.sin(a) * 17.5
@@ -513,7 +514,7 @@ def small_pyramid(half=4, h=5.5): return join([loft([ring(rect(2 * half, 2 * hal
 
 def sanctuary():
     """24 The hidden sanctuary in the northern cliffs: a rock-cut front, three rooms deep."""
-    out = [grid_box(30, .3, 14, 'floor', 3).at(0, 0, 7)]; y = .3
+    out = [grid_box(30, .3, 14, 'floor', 3).at(0, 0, 7), grid_box(3.6, .3, 2.6, 'floor', 3).at(0, 0, -1), grid_box(3.6, .3, 1.8, 'floor', 3).at(0, 0, -16)]; y = .3
     out.append(wall(-15, 0, 15, 0, 15, 2.4, 'stone', [(15, 3.4, 0, 5.2)], face=None, y=y)); out.append(cornice(rect(31, 2.6), 14.9, 1.3))
     for x in (-10.5, -5.4, 5.4, 10.5): out.append(sculpture('standing').at(x, y, 2.6, 0, 1.55))
     out += [room(0, -8.6, 14, 14, 7, 'sn', y=y, dw=3.4, dh=4.6), room(0, -20.6, 10, 9, 6, 's', y=y, dw=3.2, dh=4.2), winged_disc(2.6).at(0, 7.2, 1.4)]

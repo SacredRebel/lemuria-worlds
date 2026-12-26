@@ -12,6 +12,11 @@ SHOTS = {  # camera, look at, lens
     'axis': ((46, 26, 262), (-4, 16, 60), 30), 'over': ((250, 150, 250), (0, 0, -40), 32), 'plaza': ((18, 3.2, 2), (-2, 24, -110), 24), 'avenue': ((-5, 2.4, 190), (0, 14, 0), 28), 'river': ((-70, 9, 50), (30, 8, 10), 28),
     'hall': ((-9.5, 3.2, -150.5), (4, 6, -166), 20), 'starroom': ((0, 3, -182), (0, 5, -198), 20), 'suntemple': ((-60, 3.4, -36), (-74, 6, -39), 18), 'below': ((-125, -11.5, -214), (-160, -10, -217), 20), 'market': ((-80, 3, 121), (-40, 3, 119), 24), 'sanctuary': ((14, 24, -262), (0, 22, -292), 26), 'palace': ((60, 8, -150), (110, 9, -150), 28), 'council': ((97, 3.4, -146), (118, 5, -152), 18), 'library': ((-92, 3.4, -147), (-130, 5, -151), 20), 'resonance': ((-133, 3, -50), (-145, 4, -53), 17), 'pyramid': ((60, 22, -40), (0, 28, -160), 28)}
 
+WARM, COOL = (1, .72, .42), (.55, .75, 1)
+LAMPS = [(0, 9, -152, 1600, WARM), (0, 9, -168, 1600, WARM), (0, 5, -128, 300, WARM), (27, 6, -160, 700, WARM), (-27, 6, -160, 700, COOL), (0, 7, -188, 700, COOL), (0, 4.5, -197, 300, COOL), (0, 4, -100, 200, WARM),
+         (-150, -7, -216, 1500, (.5, .85, 1)), (-134, -9, -216, 500, WARM), (-105, -3, -216, 200, WARM), (0, 21, -300, 500, WARM), (0, 20, -314, 350, COOL), (112, 7, -150, 900, WARM), (112, 6, -128, 400, WARM), (112, 6, -172, 400, WARM),
+         (-110, 7, -150, 800, WARM), (-134, 6, -150, 400, COOL), (-140, 7, -52, 600, WARM), (140, 6, -48, 500, WARM), (-72, 7, -38, 400, WARM), (76, 7, -38, 400, COOL)]
+
 
 def world(raw):
     sc = bpy.context.scene; lib = {}
@@ -32,6 +37,8 @@ def world(raw):
     for x in k: w += [(x, -1.4, city.river(x) - 12.5), (x, -1.4, city.river(x) + 12.5)]
     r = to_object(Part(w, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(119)], None, 'glass'), 'River of Light'); wm = bpy.data.materials.new('river'); wm.use_nodes = True; b = wm.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.0, .13, .15, 1); b.inputs['Roughness'].default_value = .06; r.data.materials[0] = wm
     nn = wm.node_tree.nodes.new('ShaderNodeTexNoise'); nn.inputs['Scale'].default_value = 1.4; nn.inputs['Detail'].default_value = 5; bu = wm.node_tree.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .25; bu.inputs['Distance'].default_value = .2; tc = wm.node_tree.nodes.new('ShaderNodeNewGeometry'); wm.node_tree.links.new(tc.outputs['Position'], nn.inputs['Vector']); wm.node_tree.links.new(nn.outputs[0], bu.inputs['Height']); wm.node_tree.links.new(bu.outputs[0], b.inputs['Normal']); sc.collection.objects.link(r)
+    for x, y, z, e, c in LAMPS:
+        l = bpy.data.lights.new('lamp', 'POINT'); l.energy = e; l.color = c; l.shadow_soft_size = .5; o = bpy.data.objects.new('lamp', l); o.location = g((x, y, z)); cols['Great houses'].objects.link(o)
     sky(); return sc
 
 

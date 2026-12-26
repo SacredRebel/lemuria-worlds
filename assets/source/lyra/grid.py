@@ -40,7 +40,7 @@ def work(a):
     return out
 
 
-def make(parts, box, starts, top=130.0, bottom=-60.0, jobs=4):
+def make(parts, box, starts, top=130.0, bottom=-60.0, jobs=4, solid=None):
     """parts: [(Part, x, y, z, yaw, scale)]. Returns the reachable floors as {(j, i): [(y, bits)]}."""
     from concurrent.futures import ProcessPoolExecutor
     x0, z0, x1, z1 = box; nx, nz = int((x1 - x0) / CELL), int((z1 - z0) / CELL); V, T, n = [], [], 0
@@ -48,7 +48,8 @@ def make(parts, box, starts, top=130.0, bottom=-60.0, jobs=4):
     V, T = np.vstack(V), np.vstack(T); k = jobs * 3; sets = [list(range(a, nz, k)) for a in range(k)]
     with ProcessPoolExecutor(jobs) as ex: res = [h for r in ex.map(work, [(V, T, x0, z0, nx, nz, top, bottom, s) for s in sets]) for h in r]
     C = {}
-    for j, i, y, b in res: C.setdefault((j, i), []).append([y, b, 0])
+    for j, i, y, b in res:
+        if solid is None or not solid(x0 + (i + .5) * CELL, y, z0 + (j + .5) * CELL): C.setdefault((j, i), []).append([y, b, 0])
     def at(j, i, y): return min((f for f in C.get((j, i), ()) if abs(f[0] - y) <= STEP), key=lambda f: abs(f[0] - y), default=None)
     def way(j, i, f, dj, di):
         g = at(j + dj, i + di, f[0])
