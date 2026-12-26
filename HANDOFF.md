@@ -59,6 +59,14 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Worlds page**: Residences, Masterworks and Sacred Collection have an arch. They have no picture yet, so they wear a flower in their own colours; a `picture` replaces it.
 - **To the map**: the link carries `walk=1` (agreed with the map; its branch map/M6-in-game reads it), and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). The map sends the same three back and `arriving` in GameShell keeps them.
 
+## 2026-12-26 — `worlds/L75-03-infinite-dream` (from 06482d1): The Infinite Dream (L75-03 → Mark, architect)
+
+- **New world** at `/worlds/infinite-dream`: a hub, seven realms joined by gates, 29 missions, seven keys. A fictional fantasy place, with no substances, real traditions, points or money in it. Details: `docs/design/infinite-dream.md`.
+- **Outside its own folder** it touches one route in `App.tsx`, one entry in `game/dashboard/places.ts`, one arch in `new-menu/GameShell.tsx` (drawn with colour seeds, as no picture was made) and two `package.json` scripts. Nothing was added to dependencies.
+- **Yours to decide**: whether sign-in may return to this address (`RETURN_ROUTES`, left alone), an arch picture, and whether `check:dream` belongs in CI (about two minutes on software graphics).
+- **Not done**: online rooms (the partner is computer-led, or a second tab of the same browser), and no run on a real graphics card or phone. Frame rate is therefore unmeasured; the picture lowers its own quality when frames are slow.
+- 14 test files fail here with or without this branch, because the generated GLBs are not in a plain checkout.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.

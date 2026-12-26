@@ -8,6 +8,8 @@
     "build": "vite build",
     "build:site": "node scripts/assets/build-all.mjs --worlds && (node scripts/assets/build-all.mjs || echo 'Avatars skipped: needs python3 with numpy and pillow') && npm run build",
     "build:skysea": "node scripts/build-skysea.mjs",
+    "build:dream": "node scripts/build-dream.mjs",
+    "check:dream": "node scripts/dream-check.mjs",
     "check:skysea": "node scripts/skysea-check.mjs",
     "check:skysea-calls": "node scripts/skysea-calls-check.mjs",
     "build:dev": "vite build --mode development",
