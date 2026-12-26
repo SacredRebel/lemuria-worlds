@@ -2,6 +2,33 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26: `worlds/L74-06-arrival` (from `main` 06482d1, no PR opened): Arrival in Lemuria, the first playable chapter (L74-06 → Paul)
+
+**What it is.** One chapter in the existing Living Earth world, on the existing story engine, save, multiplayer session and menu. Nothing was replaced. `/worlds/living-earth` opens as before; after the prologue the player chooses the gateway, the village (The Listening Land, unchanged), a guide, their own way, or the air.
+
+**Implemented**
+- **25 new quests** (41 → 66): 15 in Arrival in Lemuria, 9 in The Temple of Resonance, 1 for two travellers. Data: `tale/arrival.ts`, `arrival-quests.ts`, `arrival-talk.ts`.
+- **The Temple of Resonance campus** (great temple, seven chambers, four courts and pavilions) stands on the land, fetched at build from `black-mountain-spatial` 06f2186 `docs/master-plan/l72-06` by hash. It uses that study's own candidate sites. No other place on the land moved.
+- Main gateway and path, three hosts (Ilan, Nerin, Cass), six playable instruments with one call-and-answer game, eleven places to sit, four hidden sanctuaries, 30 discoveries that open three pavilion colours, a 12-stop guided visit, free exploring without quests, return travel to what was found.
+- Two people sit together in the **same-browser** session (new `sit` message in `coop.ts`). The breathing follows each device's clock.
+- `check:` parts `arrival`, `temple`, `ways`, `sitting` in `scripts/tale-check.mjs`; `tests/living-earth-arrival.test.ts`. That script used to report a pass when a part stopped between two steps; it now fails.
+
+**Not in it**
+- *Closed:* sitting together between devices. Live rooms stay behind their gate, and the `sit` message is not in the live protocol.
+- *Demo or concept:* all buildings, people and gardens. The gateway is drawn for this game; the map holds only an arrival-lot point, no gateway design.
+- *Planned:* recorded ambience (sounds are synthesised), instruments and sitting in VR (the gong works there, the sheets need a screen), account sync of discoveries (finished quests sync; discoveries, instruments and seats of unfinished quests stay on the device and in the backup file).
+- *Signature Estate 1.2* is untouched at `/worlds/estates`. It has no approved place on the land, so the chapter visits the Founders homes and Octave Hearth instead.
+
+**The 163 buildings** (`assets/structures.v1.json`): 41 have a walk-in model, 44 are map boxes that a drawing may fit, 78 are map boxes only. None is approved.
+
+**Not found** in the repositories or by title in the project Drive: `L71-06-Immersive-Game-Pack.zip`, the L71-02 chamber models and the L71-03 craft library. Expected source: the original chats or the project Drive folder.
+
+**To integrate**
+1. `npm run assets && npm run build` in `app/`. The build now also needs `docs/master-plan/l72-06` at the pinned commit of `black-mountain-spatial`, which is public.
+2. It merges cleanly into `main` at 06482d1. It **conflicts with `worlds/W5-console-look`** in ten or more files (Living Earth, menu rows, story models and the two checks). Decide which goes first; the second one needs a careful merge by hand.
+3. Paul decides: the temple's place on the land (still a candidate), and whether discoveries join the account save.
+4. To undo: revert the branch. Older code ignores the new save fields, and drops them the next time it saves.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.
