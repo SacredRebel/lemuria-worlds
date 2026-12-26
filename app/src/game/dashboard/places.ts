@@ -15,12 +15,8 @@ const extra:Place[]=[
  {id:'sanctuary',path:'/sanctuary',label:'Sanctuary',Icon:Trees,size:'full'},
  {id:'living-earth',path:'/worlds/living-earth',label:'Living Earth',Icon:Sprout,size:'full',ownWorld:true},
  {id:'skysea',path:'/worlds/skysea',label:'Skysea',Icon:Waves,size:'full',ownWorld:true},
-<<<<<<< HEAD
  {id:'infinite-dream',path:'/worlds/infinite-dream',label:'The Infinite Dream',Icon:Sparkles,size:'full',ownWorld:true},
-||||||| 06482d19
-=======
  {id:'lyra',path:'/worlds/lyra',label:'Lyra',Icon:Pyramid,size:'full',ownWorld:true},
->>>>>>> origin/worlds/L75-10-lyra
  {id:'gallery',path:'/worlds',label:'Seven Worlds',Icon:Globe2,size:'wide',ownWorld:true},
  {id:'future-earth',path:'/worlds/future-earth',label:'Future Earth',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'black-mountain',path:'/worlds/black-mountain',label:'Black Mountain',Icon:Mountain,size:'wide',ownWorld:true},
