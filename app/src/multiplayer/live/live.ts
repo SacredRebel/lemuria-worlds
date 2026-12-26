@@ -53,7 +53,10 @@ export class Live{
  markRead(){const n=this.lastChat();if(n!==this.read){this.read=n;this.changed()}}
  /** Runs one request and says plainly what went wrong. */
  async run<T>(what:string,f:()=>Promise<T>):Promise<T|undefined>{if(this.busy===what)return;this.busy=what;this.changed();try{return await f()}catch(e){const m=e instanceof Error?e.message:'';this.say(offline(e)?'No connection. Try again in a moment.':/lemuria_live_v1|schema cache/.test(m)?'Playing together is not installed on this Playground yet.':m==='Slow down'?'One moment, then try again.':m?m+(/[.!?]$/.test(m)?'':'.'):'That did not work. Try again.');return undefined}finally{this.busy='';this.changed()}}
- async refresh(){try{this.home=await this.client.home();this.changed()}catch{/* shown when they act */}}
+ // Ignore stale home reads that began before a profile write, including the periodic refresh.
+ private homeRead=0;private homeWrites=0;
+ async refresh(){if(this.homeWrites)return;const read=++this.homeRead;try{const home=await this.client.home();if(read===this.homeRead&&!this.homeWrites){this.home=home;this.changed()}}catch{/* shown when they act */}}
+ async savePrefs(p:Parameters<LiveClient['prefs']>[0]){this.homeWrites++;++this.homeRead;try{const home=await this.client.prefs(p);this.home=home;this.changed();return home}finally{this.homeWrites--;if(!this.homeWrites)void this.refresh()}}
  // ---- Entering and leaving ----
  async join(by:EnterBy,near:string|null,takeover=false){
   await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.join(by,near,true);return}throw e}

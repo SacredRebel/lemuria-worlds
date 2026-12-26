@@ -30,10 +30,10 @@ function SkyseaVisit({scope,revision}:{scope:string;revision:number}){
  const start=useRef<{through:Through|null;call:ReturnType<typeof callOf>;why:string}>();start.current??={through:fromDoor(state),call:callOf(asked.get('call')),why};
  useEffect(()=>{
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{through,call,why}=start.current!;
-  startSkysea(el,{ownStick:false,storage:browserSkysea(scope),accountProgress:scope!=='guest',call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
+  startSkysea(el,{ownStick:false,storage:browserSkysea(scope),accountProgress:scope!=='guest',call:call?.id,tabs:scope!=='guest'||typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
    stepped:()=>{const m=(window as unknown as {__lemuriaMenu?:Parameters<typeof gleam>[0]}).__lemuriaMenu;if(m)gleam(m,matchMedia('(prefers-reduced-motion:reduce)').matches)},
    onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go(answered?'/worlds/living-earth':'/',answered?{state:{tide:{door:answered,answered,tabs:false}}}:undefined)})
-   .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{skysea?:Game}).skysea=q;if(through?.tabs)q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
+   .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{skysea?:Game}).skysea=q;if(scope==='guest'&&through?.tabs&&typeof BroadcastChannel!=='undefined')q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go,scope]);
  // In a shared world, everyone there who comes through is seen here. Outside one, tabs of this browser may share.

@@ -9,13 +9,13 @@ import {readRun} from '../skysea/calls';
 import {buildTideDoor} from '../skysea/door';
 import {answeredCalls,backFrom,callAt,CALLING,doorFor,doorNear,DOORS,doorState,nextDoor,outOf,todayInSkysea,type Door} from '../skysea/tide-doors';
 import type {CallId} from '../skysea/plan';
-import {browserSkysea} from '../skysea/account';
 import type {Ground} from './terrain';
 
+import {browserSkysea} from '../skysea/account';
 type P={x:number;z:number};
 export type Tides=ReturnType<typeof useTides>;
-export function useTides(o:{/** Whose progress the doors show. */scope:string;revision:number;at:P;walking:boolean;live:Live|null;tabs:boolean;/** The doors call only once the first quest is done. */calls:boolean;say:(t:string)=>void;save:()=>void}){
- const go=useNavigate(),{state,pathname}=useLocation(),done=useMemo(()=>answeredCalls(browserSkysea(o.scope)),[o.scope,o.revision]),[way,setWay]=useState<CallId|null>(null),[hidden,setHidden]=useState<CallId|null>(null);
+export function useTides(o:{scope:string;revision:number;at:P;walking:boolean;live:Live|null;tabs:boolean;/** The doors call only once the first quest is done. */calls:boolean;say:(t:string)=>void;save:()=>void}){
+ const go=useNavigate(),{state,pathname}=useLocation(),done=useMemo(()=>answeredCalls(browserSkysea(o.scope)),[o.scope,o.revision,state]),[way,setWay]=useState<CallId|null>(null),[hidden,setHidden]=useState<CallId|null>(null);
  const [back]=useState(()=>backFrom(state)),returned=useRef(false),here=o.walking?doorNear(o.at):null,calling=o.walking&&o.calls?doorNear(o.at,CALLING):null,called=useRef<CallId|null>(null),{say}=o;
  /** Friends already in Skysea, and the call they are answering. */
  const peers=o.live?.inside?o.live.snap.peers.filter(p=>p.place===SKYSEA).map(p=>({name:p.name,call:p.run?readRun(p.run)?.call??null:null})):[];
@@ -23,7 +23,7 @@ export function useTides(o:{/** Whose progress the doors show. */scope:string;re
  useEffect(()=>{if(way&&here?.id===way)setWay(null);if(!here)setHidden(null)},[here,way]);
  const latest=useRef(o);latest.current=o;
  const since=useRef(0),up=here&&hidden!==here.id?here.id:null;useEffect(()=>{since.current=up?performance.now():0},[up]);
- const enter=useCallback((d:Door)=>{const s=doorState(d,done),c=callAt(d);if(s==='waiting'){latest.current.say(`This door wakes once ${c.after} other calls are answered.`);return}latest.current.save();go('/worlds/skysea?call='+d.id,{state:{through:{door:d.id,tabs:latest.current.tabs}}})},[done,go]);
+ const enter=useCallback((d:Door)=>{const s=doorState(d,done),c=callAt(d);if(s==='waiting'){latest.current.say(`This door wakes once ${c.after} other calls are answered.`);return}latest.current.save();go('/worlds/skysea?call='+d.id,{state:{through:{door:d.id,tabs:latest.current.scope==='guest'&&latest.current.tabs}}})},[done,go]);
  /** The door someone has just come out of, once. */
  const takeBack=useCallback(()=>{if(!back||returned.current)return null;returned.current=true;go(pathname,{replace:true,state:null});const d=doorFor(back.door)!;return{...outOf(d),tabs:back.tabs,line:back.answered?'Back in Lemuria. Answered: '+callAt(doorFor(back.answered)!).title+'. '+callAt(doorFor(back.answered)!).learned:'Back in Lemuria.'}},[back,go,pathname]);
  const shown=here&&hidden!==here.id?here:null,wayTo=doorFor(way);
@@ -41,7 +41,7 @@ export function TideCard({tides,useKey}:{tides:Tides;/** What to press, where th
 /** For the Journal: every call, whether it is answered, and the way there. */
 export function TideJournal({tides,close}:{tides:Tides;close:()=>void}){
  const next=nextDoor(tides.done);
- return<><h3>Calls from Skysea</h3><p className="earth-dim">{DOORS.length} tide doors stand around the village. Each leads to one mission in Skysea, alone or together, and brings you back to the same spot. {tides.done.length} of {DOORS.length} answered. Completed calls can be kept in your account practice save; daily tasks stay on this device. Play only, no points or rewards.</p><p><Link to="/worlds/masterworks?space=temple-of-resonance">Visit the Temple of Resonance</Link> · virtual concept, not placed on the land.</p>
+ return<><h3>Calls from Skysea</h3><p className="earth-dim">{DOORS.length} tide doors stand around the village. Each leads to one mission in Skysea, alone or together, and brings you back to the same spot. {tides.done.length} of {DOORS.length} answered. Completed calls can be kept in your account practice save; no verified rewards.</p><p><Link to="/worlds/masterworks?space=temple-of-resonance">Visit the Temple of Resonance</Link> · virtual concept, not placed on the land.</p>
   <ul className="earth-list" data-testid="tide-journal">{DOORS.map(d=>{const c=callAt(d),s=doorState(d,tides.done);return<li key={d.id} data-state={s}><span><b>{s==='answered'?'✓ ':''}{c.title}</b><small>{s==='waiting'?'Wakes once '+c.after+' others are answered':d.near[0].toUpperCase()+d.near.slice(1)}{d===next?' · next':''}</small></span><button type="button" onClick={()=>{tides.show(d.id);close()}}>Show the way<span className="sr-only"> to {c.title}</span></button></li>})}</ul>
   <h4>Today in Skysea</h4><ul className="earth-list" data-testid="tide-today">{todayInSkysea(browserSkysea(tides.scope)).map(t=><li key={t.id}><span>{t.done?'✓ ':''}{t.text}</span></li>)}</ul></>;
 }

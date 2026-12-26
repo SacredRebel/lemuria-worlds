@@ -18,7 +18,7 @@ const Busy=({live,what,children,on,...p}:{live:Live;what:string;children:ReactNo
 
 function Name({live}:{live:Live}){
  const now=live.home?.me.name??'',[name,setName]=useState(now),was=useRef(now);useEffect(()=>{if(was.current!==now){was.current=now;setName(now)}},[now]);
- return<form className="live-row" onSubmit={e=>{e.preventDefault();void live.run('name',async()=>{live.home=await live.client.prefs({name});live.say(live.inside?'Saved. Others see it the next time you join.':'Others will see you as '+live.home.me.name+'.')})}}><label>Your name here<input value={name} maxLength={24} autoComplete="off" onChange={e=>setName(e.target.value)}/></label><button type="submit" disabled={!name.trim()||name===now}>Save</button></form>;
+ return<form className="live-row" onSubmit={e=>{e.preventDefault();void live.run('name',async()=>{const home=await live.savePrefs({name});live.say(live.inside?'Saved. Others see it the next time you join.':'Others will see you as '+home.me.name+'.')})}}><label>Your name here<input value={name} maxLength={24} autoComplete="off" onChange={e=>setName(e.target.value)}/></label><button type="submit" disabled={!name.trim()||name===now}>Save</button></form>;
 }
 function Friends({live}:{live:Live}){
  const friends=live.home?.friends??[];if(!friends.length)return<p className="live-dim">Friends you add while playing appear here, so you can join each other next time.</p>;
@@ -40,7 +40,7 @@ function Lobby({live}:{live:Live}){
    <button type="submit" className="live-yes live-wide" disabled={live.busy==='create'}>Start this world</button></form>
   <Privacy live={live}/></>;
 }
-function Privacy({live}:{live:Live}){const m=live.home?.me;if(!m)return null;const one=(k:'showOnline'|'allowJoin'|'allowInvites',l:string)=><label className="live-check"><input type="checkbox" checked={m[k]} onChange={e=>{const on=e.target.checked;void live.run('prefs',async()=>{live.home=await live.client.prefs({[k]:on})})}}/>{l}</label>;
+function Privacy({live}:{live:Live}){const m=live.home?.me;if(!m)return null;const one=(k:'showOnline'|'allowJoin'|'allowInvites',l:string)=><label className="live-check"><input type="checkbox" checked={m[k]} onChange={e=>{const on=e.target.checked;void live.run('prefs',async()=>{await live.savePrefs({[k]:on})})}}/>{l}</label>;
  return<><h3>Privacy</h3>{one('showOnline','Friends can see when I am online')}{one('allowJoin','Friends can join me')}{one('allowInvites','Friends can invite me')}<p className="live-dim">Others only ever see the name you choose here, never your email or account.</p></>}
 
 function People({live}:{live:Live}){
