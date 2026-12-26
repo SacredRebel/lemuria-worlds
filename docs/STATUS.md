@@ -4,6 +4,45 @@
 
 **Waiting for Paul:** `worlds/L64-genesis`, the Living Earth Genesis release candidate. What it holds, what to decide and how to undo it: HANDOFF.md, 22 December 2026.
 
+## Multiverse candidate L78-04 (26 December 2026), branch `worlds/L78-04-multiverse`, not merged, not deployed
+How it works: [design/MULTIVERSE.md](design/MULTIVERSE.md). Files by hash: `assets/realms.v1.json`.
+
+**No world is at 100 %.** ● shown by a check on this branch, ◐ there but partly, limited or not checked here, ○ missing. Everything was run on a computer without a graphics card.
+
+| | Black Mountain (Living Earth) | Sky Sea | Lyra | Infinite Dream | Celestial Kingdom | Maya: Lost Star Calendar |
+|---|---|---|---|---|---|---|
+| 1 Complete place | ● | ● | ◐ capital full, six other worlds small | ● hub and 7 realms | ● 13 islands | ● 18 zones |
+| 2 Own architecture | ◐ concept buildings | ● | ● | ● | ● | ● |
+| 3 Interiors | ● | ◐ few | ● 85 rooms in the capital | ◐ temple; most is open air | ◐ | ● temples, caves, city below |
+| 4 Vegetation | ● | ● | ◐ | ● | ● | ● |
+| 5 Water, air, light | ● | ● | ● | ● | ● | ● |
+| 6 Inhabitants | ● | ◐ animals, few travellers | ● | ◐ creatures | ◐ few people | ◐ five scholars |
+| 7 Things to use | ● | ● | ● | ● | ● | ● |
+| 8 Walking, collision | ● | ● | ● | ● every task reachable | ● | ● three spots where the bot leaned on a wall and still reached the switch |
+| 9 Sound, music | ◐ nobody has listened | ◐ same | ◐ same | ◐ same | ◐ same | ◐ same |
+| 10 Story played to its end | ● 12 of 12 quests | ● 8 of 8 calls | ● 35 of 35, placed at each goal instead of walking | ● 29 of 29 | ● 12 gates and the finale | ● 16 missions, on foot |
+| 11 In and back out | ● home of all gates | ● tide door | ● | ● | ● | ● |
+| 12 Kept, for each account | ● | ◐ tests; two real accounts not run here | ● two devices, two accounts | ● same | ● same | ◐ tests only |
+| 13 With others | ◐ Live not run here | ◐ Live not run here | ◐ Live not run here | ◐ tabs of one browser only | ◐ tabs only | ◐ tabs and a local relay only |
+| 14 Cheap to draw | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ |
+
+**Atlantis, Golden Kingdom of the Sun, Kingdom of Eternal Nature:** ○ throughout. No code, model or design of them was found in this repository's branches, `lemuria-life`, `Tools-skills` or the main branch of `black-mountain-spatial`. Each needs a batch of its own.
+
+**First private prototype:** Black Mountain, Sky Sea and Lyra. Lyra is the third because it is the only other world with Lemuria Live, and its story runs to the end.
+
+One picture, median, the setting each world chooses itself (`npm run measure:realms`):
+
+| World | 1280 x 720 | 390 x 844, touch | Loaded on opening |
+|---|---|---|---|
+| Living Earth | 420 calls, 0.38 M triangles | 209, 0.29 M | 30 MB, 33 on a phone |
+| Sky Sea | 149, 0.61 M | 100, 0.40 M | 8 MB |
+| Lyra | 435, 1.40 M | 220, 1.01 M | 31 MB |
+| Infinite Dream | 151, 1.61 M | 108, 0.99 M | 8 MB |
+| Celestial Kingdom | 237, 0.22 M | 204, 0.21 M | 19 MB |
+| Lost Star Calendar | 352, 0.97 M | 92, 0.30 M | 80 MB, 69 on a phone |
+
+**Before anyone calls it finished:** frames a second on a real phone and graphics card; two people in Lemuria Live; someone listening; a Maya reader for the Star Calendar's texts; a decision where 19 MB and 128 MB of Blender-built models are hosted (without them those two worlds are simply left out).
+
 ## Release history on `main`
 | Commit | What | Verification |
 |---|---|---|

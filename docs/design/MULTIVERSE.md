@@ -44,3 +44,4 @@ npm run check:gates                         # each gate: walk, enter, do somethi
 npm run assets:realms -- --check            # the files against assets/realms.v1.json
 ```
 In `check:gates` the walking, entering and re-entering are real key presses or touches; what is "done" inside is set by the script. Whole stories are played by each world's own check.
+`npm run check:passport` signs two made-up accounts in on two browsers: progress in the Dream, the Celestial Kingdom and Lyra reaches the second device of its owner and nobody else. It needs the build described at the top of `account-save-check.mjs`.

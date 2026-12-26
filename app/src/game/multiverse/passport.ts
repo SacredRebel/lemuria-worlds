@@ -30,16 +30,16 @@ function carry(store:Store,scope:string,p:Passport,marks:readonly string[]){
  * write into another account nor bring back what was cleared. A full account record loses nothing: the device keeps the save. */
 export function worldStore(store:Store|null,scope:string,p:Passport):WorldStore|null{
  if(!store)return null;
- const name=WORLD_KEYS[p.id],key=worldKey(p.id,scope),epoch=worldEpoch(store,p.id,scope),current=()=>worldEpoch(store,p.id,scope)===epoch,guest=scope==='guest',seen=new Set<string>();
- const known=(raw:string|null)=>{for(const m of p.marks(raw))seen.add(m);return raw};
+ const name=WORLD_KEYS[p.id],key=worldKey(p.id,scope),epoch=worldEpoch(store,p.id,scope),current=()=>worldEpoch(store,p.id,scope)===epoch,guest=scope==='guest',seen=new Set<string>();let read=false;
  return{
-  getItem(k){if(k!==name||!current())return null;const mine=store.getItem(key);return guest?mine:known(p.fold(mine,accountMarks(store,scope,p)))},
+  getItem(k){if(k!==name||!current())return null;const mine=store.getItem(key);if(guest)return mine;const brought=accountMarks(store,scope,p),save=p.fold(mine,brought);read=true;for(const m of [...brought,...p.marks(save)])seen.add(m);return save},
   setItem(k,raw){if(k!==name||!current())return;// A guest's finished things are noted too, so that the account's own question ("add what you played as a guest?") covers them.
    if(guest){store.setItem(key,raw);carry(store,scope,p,p.marks(raw));return}
-   const all=[...new Set([...p.marks(store.getItem(key)),...accountMarks(store,scope,p)])],save=p.fold(raw,all)??raw;for(const m of p.marks(raw))seen.add(m);store.setItem(key,save);carry(store,scope,p,p.marks(save))},
+   const all=[...new Set([...p.marks(store.getItem(key)),...accountMarks(store,scope,p)])],save=p.fold(raw,all)??raw;for(const m of p.marks(raw))seen.add(m);read=true;store.setItem(key,save);carry(store,scope,p,p.marks(save))},
   // Only a guest can start one world over by itself. An account's finished things are cleared by the account's own reset.
   removeItem(k){if(k===name&&current()&&guest)store.removeItem(key)},
-  behind(){if(guest||!current())return false;return accountMarks(store,scope,p).some(m=>!seen.has(m))},
+  // A world opens its save a while after its page: until then it cannot be behind, and saying so would start it again for ever.
+  behind(){if(guest||!read||!current())return false;return accountMarks(store,scope,p).some(m=>!seen.has(m))},
  };
 }
 export const rawSave=(p:Passport,scope:string):string|null=>{try{return worldStore(localStorage,scope,p)?.getItem(WORLD_KEYS[p.id])??null}catch{return null}};

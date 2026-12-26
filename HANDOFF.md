@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26 — `worlds/L78-04-multiverse` (main at cbe6fa8 and PR #39 at eab2874 merged in): five worlds, one passport (L78-04 → Paul, Mark, and L78-01)
+
+- **What it is**: Lyra (L75-10), the Dream, the Celestial Kingdom (L75-05) and the Lost Star Calendar (L75-02) each stand behind a gate in Living Earth, next to Sky Sea's tide doors, and lead back to that gate. Progress is kept for each account and travels between its devices through the existing practice save. No new renderer, server call or save format. Read `docs/design/MULTIVERSE.md`; what passes and what does not is in `docs/STATUS.md`.
+- **It contains PR #39.** Merging this brings all of #39 with it; merging #39 first is just as good. No pull request was opened, because the lane has one open.
+- **Shared files touched**: `LivingEarth.tsx` (about five lines: the gates' hook and view), `LyraGate.tsx`, `living-earth.css` (one line), `GameShell.tsx`, `scenes.ts`, `world-rest.ts`, `places.ts`, `account-progress.ts`, `vite.config.ts`. **L78-01**: your masterplan also changes `LivingEarth.tsx` and the ground; `tests/multiverse.test.ts` says at once if a building comes to stand on a gate.
+- **Found on main, not changed here**: on a touch screen that also has keys, the first key held down in Living Earth does nothing until it is pressed again (`setTouch(false)` in `LivingEarth.tsx` makes the key listeners start over, and that lets go of every key).
+- **To decide**: where the models of the Celestial Kingdom (19 MB) and the Star Calendar (128 MB) are hosted. CI does not build them; without them both worlds are left out and the rest works.
+- **Not run**: Lemuria Live with two accounts (no Docker here), any real phone or graphics card.
+
 ## 2026-12-26 — `worlds/L75-10-lyra` (main at cbe6fa8 merged in): Lyra, the rest of it (L75-10 → Mark; Paul for deploying)
 
 - **Main holds an early copy of Lyra** (99dfd03) with the round map, thumb controls and arrival made here since. This branch keeps all of that and adds what came later. Read `docs/design/lyra/README.md` first; it also says what is not done.

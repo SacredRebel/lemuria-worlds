@@ -1,6 +1,6 @@
 // Skysea calls, played in the built app: from Lemuria's village through a tide door, the call answered, and back out.
 // Real keys and real clicks throughout; inside Skysea the clock is stepped so six missions take a minute, not an hour.
-//   npm run build && node scripts/skysea-calls-check.mjs [doors|call-bell|together|phone ...]   (screenshots: test-results/skysea)
+//   npm run build && node scripts/skysea-calls-check.mjs [doors|call-bell|together|phone ...]   (screenshots: test-results/skysea; FILM=1 keeps video there)
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {existsSync,mkdirSync,readFileSync,statSync} from 'node:fs';
@@ -14,7 +14,7 @@ const types={'.html':'text/html','.js':'text/javascript','.wasm':'application/wa
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port,errors=[];
 const launch=()=>chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
-const context=async(b,o={})=>{const c=await b.newContext({viewport:{width:1100,height:680},deviceScaleFactor:1,...o});await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await c.addInitScript(BOT);return c};
+const context=async(b,o={})=>{const c=await b.newContext({...(process.env.FILM?{recordVideo:{dir:join(out,'film'),size:{width:960,height:600}}}:{}),viewport:{width:1100,height:680},deviceScaleFactor:1,...o});await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await c.addInitScript(BOT);return c};
 const page=async(c,tag)=>{const p=await c.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(tag+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|WebGL|GPU stall|context lost/i.test(m.text()))errors.push(tag+': '+m.text().slice(0,240))});return p};
 const until=(p,f,arg,ms=60000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
 /** The menu is closed and the player stands in the world. Looked at by the clock, so it also works on a tab that lies behind another. */
