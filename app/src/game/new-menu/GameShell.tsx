@@ -112,13 +112,13 @@ export default function GameShell(){
     seen=s&&(s.drawn?.()??true)?seen+1:0}}})},[navigate]);
  const enter=useCallback((id:string)=>{const w=WORLDS.find(x=>x.id===id);if(id==='build')return go('/builder','Build your own',undefined);if(!w)return;
   if(id==='black-mountain'){const map=withComfort(mapAddress('?walk=1',characterEntryHash(cardForMap(card,model))),comfort);void menu.current?.portal({name:w.name,picture:PIC+PICTURE[id]+'.webp',until:async()=>{window.location.href=map;await pause(8000)}});return}
-  if(held?.id===id||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model,comfort]);
+  if((held?.id===id&&held.here)||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model,comfort]);
  // Nothing throws the player out: a page of the game opens over the running world, another world through the portal, an address outside
  // asks first and opens beside the game. True when it took care of the address.
  const way=useCallback((href:string)=>{const m=menu.current,w=wayOf(href,{origin:window.location.origin,pathname},{playground:playgroundHome,map:bmrMapUrl});if(!m||!w)return false;
   if(w.kind==='menu'){if(!here)return false;m.show(...w.show);return true}
   if(w.kind==='world'&&w.id==='library'&&here){const q=new URL(w.to,window.location.origin).searchParams;setShelf({view:q.get('view'),building:q.get('building')});m.show('map','study','library');return true}
-  if(w.kind==='world'){if(w.id===held?.id&&w.to===held.location.pathname){m.show('hud');return true}
+  if(w.kind==='world'){if(w.id===held?.id&&held.here&&w.to===held.location.pathname){m.show('hud');return true}
    // From a page of the menu the way to another world says where it goes and asks, as the arches do; a door in the land has said it already.
    if(m.open&&w.id!==scene){void askInGame({name:w.name,text:w.to==='/worlds'?'This takes you to the Seven Worlds. You arrive in the first of them, the Lemurian Sanctuary; its map leads to the other six.':'This takes you to '+w.name+'. The way back is in the menu, under Worlds.',yes:'Go to '+w.name,icon:'worlds'}).then(ok=>{if(ok)go(w.to,w.name,PICTURE[w.id==='courtyard'?'sanctuary':w.id==='gallery'?'seven-worlds':w.id],{enter:'chosen'})});return true}
    go(w.to,w.name,PICTURE[w.id==='courtyard'?'sanctuary':w.id==='gallery'?'seven-worlds':w.id],{enter:'chosen'});return true}

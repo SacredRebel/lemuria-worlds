@@ -241,7 +241,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   if(w||marked!==latest.current){change(()=>w?{...marked,where:w}:marked);setBrought(true);say(w?'Your account brought your place and progress from another device.':'Your account brought finished quests, missions and buildings from another device.')}
  },[account.revision,account.state,signedIn,scope,change,save,say]);
 
- const tides=useTides({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,calls:linesDone(earth.tale,'story')>0,say,save});
+ const tides=useTides({scope,revision:account.revision,at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,calls:linesDone(earth.tale,'story')>0,say,save});
  const lyra=useLyraGate({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',tabs:shared!==null,save});
  // ---- What the player does ----
  const sharedDay=shared===null?0:sharedSky(Date.now()).day,farmNow=useMemo<readonly Patch[]>(()=>sharedFarm?farmOn(sharedFarm,sharedDay,suitOf):earth.farm.patches,[sharedFarm,sharedDay,suitOf,earth.farm.patches]);
