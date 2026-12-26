@@ -267,4 +267,7 @@ class Kit:
             for u,v in((a-t,a),(b,b+t)): s.chex([(u,ya),(v,ya),(v,yb),(u,yb)],min(za,zb)-.6,[za+h,za+h,zb+h,zb+h])
             if i!=1: s.paved(a,b,ya,yb,za+.0,'pave');s.cbox(a,b,ya,yb,za-.5,za)
         s.paved(a,b,y-3,y-1,door_z+.015,'pave');s.cbox(a,b,y-3,y-1,door_z-.5,door_z)   # threshold over the edge of the ground
+        Y2=y+run+2.5;q=door_z-drop;H=q+7;f=lambda x0,x1,z0,z1:s.quad((x1,Y2,z0),(x0,Y2,z0),(x0,Y2,z1),(x1,Y2,z1),'ashlar')          # doorway from the cave
+        f(a-3,a,q-.6,H);f(b,b+3,q-.6,H);f(a,b,q+h+.7,H);s.quad((b,Y2,q+h),(x+.4,Y2,q+h+.7),(b,Y2,q+h+.7),(b,Y2,q+h+.7),'ashlar',k=1);s.quad((a,Y2,q+h),(a,Y2,q+h+.7),(x-.4,Y2,q+h+.7),(x-.4,Y2,q+h+.7),'ashlar',k=1)
+        for u,v in((a-3,a),(b,b+3)): s.cbox(u,v,Y2-.4,Y2,q-.6,H)
         s.lamp((x,y+run*.45,door_z-drop*.45+2.2),'fire',7);s.lamp((x,y+run+1.5,door_z-drop+2.3),'fire',5)
