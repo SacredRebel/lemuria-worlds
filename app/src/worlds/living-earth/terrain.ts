@@ -24,9 +24,10 @@ export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:st
  /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];/** Plants round a model's buildings, by model, in the building's frame: kind, x, z, size (1 is the family's usual oak or shrub). */gardens?:Record<string,[kind:'oak'|'shrub'|'sage',x:number,z:number,size:number][]>;areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];/** The regenerative plots of the game (nature/plots.ts); older land files have none. */farm?:FarmSite[];grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
- /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number};
+ /** Worked out once by padsFor: no weight beyond `reach` of the middle, with 5 m to spare. */reach?:number;c?:number;s?:number;/** Level but not trodden bare: the meadow grows on. */green?:boolean};
 
 export const earthRoot='/worlds/living-earth/';
+export const kitRoot='/worlds/earth-kit/'; // finished files kept in the repository; the folder above is made at build
 const finite=(...v:unknown[])=>v.every(n=>typeof n==='number'&&Number.isFinite(n));
 
 /** Refuses a world file this build cannot walk on; a missing file is served as HTML by static hosts. */
@@ -55,7 +56,7 @@ export function padsFor(w:EarthWorld):Pad[]{
  const all:Pad[]=[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad,blend:b.blend??6})),
   ...[w.grounds.garden,w.grounds.sanctuary].map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7})),
   ...(w.civic??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:5}]),
-  ...(w.farm??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:6}]),
+  ...(w.farm??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:6,green:true}]),
   ...(w.worlds??[]).map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:8}))];
  return all.flatMap(p=>{
   // Same height and no gap, so the parts meet as one level floor.
@@ -69,19 +70,21 @@ const PAD_CELL=32;
 
 export class Ground{
  readonly pads:Pad[];
- private tiles=new Map<string,Uint16Array>();
+ private tiles=new Map<string,Uint16Array>();private drafts=new Map<string,Uint16Array>();
  private byCell=new Map<string,Pad[]>();
  constructor(readonly world:EarthWorld,private overview:Uint16Array){
   const o=world.overview;if(overview.length!==o.cols*o.rows)throw Error('The land overview is incomplete.');
   this.pads=padsFor(world);
   for(const p of this.pads){const r=p.reach!;for(let i=Math.floor((p.x-r)/PAD_CELL);i<=Math.floor((p.x+r)/PAD_CELL);i++)for(let k=Math.floor((p.z-r)/PAD_CELL);k<=Math.floor((p.z+r)/PAD_CELL);k++){const key=i+','+k,at=this.byCell.get(key);if(at)at.push(p);else this.byCell.set(key,[p])}}
  }
- private padsAt(x:number,z:number){return this.byCell.get(Math.floor(x/PAD_CELL)+','+Math.floor(z/PAD_CELL))}
+ /** Every pad that can change the ground at a point (padWeight is 0 for all others). */
+ padsAt(x:number,z:number){return this.byCell.get(Math.floor(x/PAD_CELL)+','+Math.floor(z/PAD_CELL))}
  key(x:number,z:number){const{grid:g,tile:t}=this.world,s=g.cell*t.cells;return Math.floor((x-g.x0)/s)+'-'+Math.floor((z-g.z0)/s)}
  has(key:string){return this.tiles.has(key)}
  get loaded(){return this.tiles.size}
- add(key:string,data:Uint16Array){const n=this.world.tile.cells+1;if(data.length!==n*n)throw Error('Land tile '+key+' is incomplete.');this.tiles.set(key,data)}
- drop(key:string){this.tiles.delete(key)}
+ /** `drawn` false: its heights are known, but nobody walks there until it is drawn as well. */
+ add(key:string,data:Uint16Array,drawn=true){const n=this.world.tile.cells+1;if(data.length!==n*n)throw Error('Land tile '+key+' is incomplete.');this.drafts.delete(key);(drawn?this.tiles:this.drafts).set(key,data)}
+ drop(key:string){this.tiles.delete(key);this.drafts.delete(key)}
  /** Inside the mapped land, one step in from its edge. */
  inside(x:number,z:number,edge=12){const g=this.world.grid;return x>g.x0+edge&&z>g.z0+edge&&x<g.x0+(g.cols-1)*g.cell-edge&&z<g.z0+(g.rows-1)*g.cell-edge}
  /** Whether the detailed ground here has arrived. Nobody walks on ground that has not. */
@@ -97,7 +100,7 @@ export class Ground{
  }
  /** Recorded ground, before any building pad. */
  natural(x:number,z:number){
-  const data=this.tiles.get(this.key(x,z));if(!data)return this.far(x,z);
+  const at=this.key(x,z),data=this.tiles.get(at)??this.drafts.get(at);if(!data)return this.far(x,z);
   const{grid:g,tile:t}=this.world,s=t.cells*g.cell,n=t.cells+1;
   const c=((x-g.x0)%s)/g.cell,r=((z-g.z0)%s)/g.cell,i=Math.min(t.cells-1,Math.floor(c)),k=Math.min(t.cells-1,Math.floor(r)),q=k*n+i;
   return this.surface(data[q],data[q+1],data[q+n],data[q+n+1],c-i,r-k);

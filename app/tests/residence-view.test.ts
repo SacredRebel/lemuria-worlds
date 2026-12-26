@@ -4,7 +4,7 @@ import {CONCEPTS, writeGlb} from '../scripts/assets/residence-family-generator.m
 // @ts-expect-error plain ES module build script
 import {parseGlb, materialTriangles} from '../scripts/assets/glb-audit.mjs';
 import {BODY, heightAt, readInteraction, residenceWorld, restingWalk, roomAt, walkRoute, type Place, type ResidenceInteraction, type Vec3, type WalkState} from '../src/worlds/residences/residence-walk';
-import {chest, chooseView, CUT_HEIGHT, drawn, drawnBox, houseRect, INSIDE_OFFSET, occluder, presentationFor, segmentHitsBox, sightBlocked, vinesOver, type ViewChoice} from '../src/worlds/residences/residence-view';
+import {chest, chooseView, CUT_HEIGHT, drawn, drawnBox, houseRect, INSIDE_OFFSET, occluder, openYaw, presentationFor, segmentHitsBox, sightBlocked, vinesOver, type ViewChoice} from '../src/worlds/residences/residence-view';
 
 // How each founding residence is framed while it is walked (V32 visual acceptance, PR #31 review of 10 Dec): the
 // section cut opens every interior room to the camera, foliage is never cut, and along every guided tour the
@@ -115,5 +115,21 @@ describe('camera sight while walking every residence', () => {
     expect(blocked, where.join('; ')).toBe(0);
     // The presentation changes when the traveller changes room or floor, not every few steps.
     expect(flips, `${h.c.id} presentation changes`).toBeLessThan(4 * (h.ix.rooms.length + 2));
+  });
+});
+
+describe('coming into a room', () => {
+  it('looks into the room, never at a wall or a window right ahead', () => {
+    const whole = {section: null, ghostFoliage: false, interior: false}, close: string[] = [];
+    for (const {c, ix, occ} of houses) {
+      const solid = occ.map((o) => o.material === 'glass' ? {...o, material: 'pane'} : o);
+      for (const r of ix.rooms) {
+        if (!r.spot || ['court', 'terrace'].includes(r.use)) continue;
+        const f = feetAt(ix, r.level, r.spot), eye: Vec3 = [f[0], f[1] + 1.62, f[2]], yaw = openYaw(occ, eye);
+        // Two metres of open floor ahead, or the longest way there is in a very small room.
+        if (sightBlocked(solid, whole, eye, [eye[0] - Math.sin(yaw) * 2, eye[1], eye[2] - Math.cos(yaw) * 2])) close.push(c.id + ' ' + r.name);
+      }
+    }
+    expect(close).toEqual([]);
   });
 });

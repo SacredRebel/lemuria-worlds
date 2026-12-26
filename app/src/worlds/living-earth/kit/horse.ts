@@ -25,7 +25,7 @@ export class Horse{
   // the reins: a light curve from the bit to the rider's hands, redrawn as the head nods
   const ix:number[]=[],at=new Float32Array(4*(N+1)*3),nor=new Float32Array(at.length);for(let r=0;r<2;r++)for(let i=0;i<N;i++){const k=(r*(N+1)+i)*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}for(let i=1;i<nor.length;i+=3)nor[i]=1;
   this.line.setAttribute('position',new BufferAttribute(at,3));this.line.setAttribute('normal',new BufferAttribute(nor,3));this.line.setIndex(ix);
-  this.reins=new Mesh(this.line,new MeshStandardMaterial({color:'#3b2315',roughness:.7,side:DoubleSide}));this.reins.frustumCulled=false;this.reins.visible=false;this.root.add(this.reins);
+  this.reins=new Mesh(this.line,new MeshStandardMaterial({color:'#3b2315',roughness:.7,side:DoubleSide,/* never in the way of the view: Fade.tsx leaves them alone */userData:{srFade:true}}));this.reins.frustumCulled=false;this.reins.visible=false;this.root.add(this.reins);
   this.move(0,0,0);
  }
  /** `gone` metres this frame at `v` m/s. */

@@ -6,7 +6,7 @@ import type {Earth} from '../save';
 import {person,TONES,type PersonId,type SiteId} from './places';
 import type {LessonId} from './lessons';
 import {leading,nextOf,questOf,ready,isOpen,openQuests,met,tell,LINE_INFO} from './quests';
-import {CHOICES,callParty,COSTS,give,make,mend,siteStage,take,TONE_AT,type ChoiceId,type Done,type MadeId,type Quest,type Tale,type TaleEvent,type World} from './tale';
+import {CHOICES,callParty,COSTS,give,make,mend,siteStage,partyHere,take,TONE_AT,type ChoiceId,type Done,type MadeId,type Quest,type Tale,type TaleEvent,type World} from './tale';
 import {missing,taleTarget,taleWhere} from './reach';
 import {SITES,site,item,KEEPS} from './places';
 import {nodeOf,opening,optionsOf,said,THANKS,type Option} from './talk';
@@ -46,7 +46,7 @@ export function useTale(io:Io){
   if(kind==='who')return talk(rest as PersonId);
   if(kind==='listen'){playTone('soil',g.volume,0,4);g.say('Mud, and wind in dry grass. And very low, if you are not imagining it, one note.');send({kind:'at',place:'spring'});return}
   if(kind==='take'){act(take(t,rest,w.day));return}
-  if(kind==='site'){const s=site(rest as SiteId);if(siteStage(t,s.id)>=3){g.say(s.done);return}const d=mend(t,s.id,w.day),party=Boolean(t.party&&t.party.site===s.id&&t.party.day===w.day);if(act(d)){playTone((['hand','soil','water'] as const)[siteStage(d.tale,s.id)-1],g.volume,.1);if(party)send({kind:'party',site:s.id})}return}
+  if(kind==='site'){const s=site(rest as SiteId);if(siteStage(t,s.id)>=3){g.say(s.done);return}const d=mend(t,s.id),party=partyHere(t,s.id);if(act(d)){playTone((['hand','soil','water'] as const)[siteStage(d.tale,s.id)-1],g.volume,.1);if(party)send({kind:'party',site:s.id})}return}
   if(kind==='keep'){const k=KEEPS.find(q=>q.id===rest);if(!k||t.found.includes(k.id))return;put(x=>({...x,found:[...x.found,k.id]}));g.say(k.name+'. '+k.lore);playTone('shelter',g.volume,0,2);g.stepped(false);send({kind:'keep',id:k.id});g.save();return}
   if(kind==='dusk'){g.change(e=>({...e,seconds:e.seconds+((18.2-hourOf(e.seconds)+24)%24)/24*SUN_SECONDS}));g.say('You sit with Wren and peel things until the light goes gold.');send(null);return}
   if(g.headset){g.say('This one needs the screen. Leave VR to try it.');return}
@@ -54,10 +54,10 @@ export function useTale(io:Io){
  },[act,open,put,send,talk]);
  // Some steps are met by the state of the world (a site mended, a place reached, the hour): look once a second.
  const slow=Math.floor(io.earth.seconds);useEffect(()=>{send(null)},[slow,send,io.earth.areas,io.earth.seen,io.earth.learned]);
- const quest=tale.follow==='genesis'?null:leading(tale),next=nextOf(tale,world,quest);
+ const quest=tale.follow==='genesis'?null:leading(tale),next=nextOf(tale,world,quest),waiting=tale.party?.site;
  return{tale,world,sheet,setSheet,open,close,send,act,put,use,answer,quest,next,
-  where:(p:{x:number;z:number})=>{if(!next)return null;const s=next.where?.startsWith('site:')?SITES.find(q=>'site:'+q.id===next.where):null,want=s?missing(tale,next.where,siteStage(tale,s.id)<3&&next.id!=='song'&&next.id!=='listen'?COSTS[s.kind][siteStage(tale,s.id)]:{}):null;return taleWhere(want&&!(tale.party?.site===s!.id&&tale.party.day===world.day)?want:next.where,tale,world.day,p)},
-  hint:()=>{const s=next?.where?.startsWith('site:')?SITES.find(q=>'site:'+q.id===next.where):null,n=s?siteStage(tale,s.id):3;if(!s||n>=3)return null;const m=missing(tale,next!.where,COSTS[s.kind][n]);return m?'Gather '+item(m.slice(5) as Parameters<typeof item>[0]).many+' first':null},
+  where:(p:{x:number;z:number})=>{if(!next)return null;const meet=waiting&&(next.id==='party'||next.id==='more')?SITES.find(q=>q.id===waiting):null;if(meet)return{x:meet.x,z:meet.z,label:meet.name};const s=next.where?.startsWith('site:')?SITES.find(q=>'site:'+q.id===next.where):null,want=s?missing(tale,next.where,siteStage(tale,s.id)<3&&next.id!=='song'&&next.id!=='listen'?COSTS[s.kind][siteStage(tale,s.id)]:{}):null;return taleWhere(want&&!partyHere(tale,s!.id)?want:next.where,tale,world.day,p)},
+  hint:()=>{if(waiting&&(next?.id==='party'||next?.id==='more'))return'The neighbours are waiting for you there';const s=next?.where?.startsWith('site:')?SITES.find(q=>'site:'+q.id===next.where):null,n=s?siteStage(tale,s.id):3;if(!s||n>=3)return null;const m=missing(tale,next!.where,COSTS[s.kind][n]);return m?'Gather '+item(m.slice(5) as Parameters<typeof item>[0]).many+' first':null},
   target:(p:{x:number;z:number})=>taleTarget(tale,world,p),
   /** Who has something to say for a quest: a small marker floats over them. */
   wants:openQuests(tale).flatMap(q=>q.steps.filter(s=>s.talk&&!met(tale,world,q,s)&&ready(tale,world,q,s)).slice(0,1).map(s=>s.talk!.who)).join(' '),

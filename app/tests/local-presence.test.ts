@@ -23,6 +23,10 @@ describe('local preview presence', () => {
     const now = 100_000;
     const peers = [peer({id: 'fresh-0001', seen: now - 1000}), peer({id: 'stale-0001', seen: now - STALE_MS}), peer({id: 'away-00001', seen: now - 30_000, away: true}), peer({id: 'gone-00001', seen: now - AWAY_MS, away: true})];
     expect(prunePeers(peers, now).map(p => p.id)).toEqual(['fresh-0001', 'away-00001']);
+    // Somebody in a call, or invited to one, is not dropped because their device stood still for eight seconds.
+    const still = [peer({id: 'caller-001', seen: now - 8000}), peer({id: 'other-0001', seen: now - 8000})];
+    expect(prunePeers(still, now, 'caller-001').map(p => p.id)).toEqual(['caller-001']);
+    expect(prunePeers([peer({id: 'caller-001', seen: now - AWAY_MS})], now, 'caller-001')).toEqual([]);
   });
 
   it('keeps a traveler whose clock reading is slightly ahead instead of dropping them', () => {

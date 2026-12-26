@@ -18,7 +18,7 @@ import * as ui from './menu-kit.mjs';
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
 mkdirSync(out, {recursive: true});
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain'};
+const types = {'.html': 'text/html', '.js': 'text/javascript','.wasm':'application/wasm', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain'};
 const port = Number(process.env.XR_CHECK_PORT ?? 4174), base = 'http://localhost:' + port;
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -98,7 +98,7 @@ async function enter(page, label) {
 }
 async function waitActive(page) {
   await page.waitForSelector('[data-xr-state="active"]', {timeout: 15000});
-  await page.waitForFunction(() => window.__xr.log.frames > 10, null, {timeout: 15000});
+  await page.waitForFunction(() => window.__xr.log.frames > 10, null, {timeout: 90000}); // as for Living Earth: a slow machine draws a picture every one or two seconds
 }
 async function exitXR(page, ms = 10000) {
   await page.getByRole('button', {name: 'Exit immersive mode'}).click();

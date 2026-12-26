@@ -23,7 +23,7 @@ export const onlineAcceptance = acceptance as Partial<Acceptance>;
 export function onlineStatusText(flag: string | undefined, configured: boolean, signedIn: boolean): string {
   if (!acceptancePassed(onlineAcceptance)) return 'Online rooms are off until shared security acceptance passes. Solo exploration and the same-browser preview work now.';
   if (flag !== 'true') return 'Online rooms are not enabled for this deployment.';
-  if (!configured) return 'Sign in with Playground is not configured for this deployment.';
+  if (!configured) return 'Meeting people on other devices is not open here yet.';
   if (!signedIn) return 'Sign in with Playground and receive room access to join online rooms.';
   return 'Online rooms available to members with room access.';
 }

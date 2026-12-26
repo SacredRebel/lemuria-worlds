@@ -10,6 +10,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const app = join(here, '../..'), repo = join(app, '..'), out = join(repo, 'assets/export');
@@ -75,9 +76,9 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   writeFileSync(file, bytes);
 }
 
-// The pictures of the game menu: the same files the map shows, from its public repository, pinned by commit and hash (menu.json).
-{
-  const menu = JSON.parse(readFileSync(new URL('menu.json', import.meta.url), 'utf8')), dir = join(out, 'menu'), from = `https://raw.githubusercontent.com/${menu.repository}/${menu.commit}/${menu.folder}/`;
+// The pictures of the game menu, the village paving, Lyra's models and the two newest signs: from the map's public repository, pinned by commit and hash (menu.json, paving.json, lyra.json, signs.json).
+for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'], ['lyra', 'worlds/lyra'], ['signs', 'menu']]) {
+  const menu = JSON.parse(readFileSync(new URL(list + '.json', import.meta.url), 'utf8')), dir = join(out, to), from = `https://raw.githubusercontent.com/${menu.repository}/${menu.commit}/${menu.folder}/`;
   mkdirSync(dir, {recursive: true});
   await Promise.all(Object.entries(menu.files).map(async ([name, hash]) => {
     const file = join(dir, name); if (existsSync(file) && sha(readFileSync(file)) === hash) return;
@@ -141,13 +142,22 @@ for (const a of stock.assets) {
 const {buildAvatars} = await import('./build-avatars.mjs');
 await buildAvatars({cache, out, app, repo});
 // Our own copy of the stock bodies (verified above): the app asks this site first, then the pinned address.
-for (const a of stock.assets) copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name));
+// Beside each stands the same file packed (`.glbz`, gzip): 2 MB instead of 4.7, unpacked and hash-checked by stock-avatars.ts.
+for (const a of stock.assets) { copyFileSync(join(cache, a.name), join(out, 'assets/avatars', a.name)); writeFileSync(join(out, 'assets/avatars', a.name + 'z'), gzipSync(readFileSync(join(cache, a.name)), {level: 9})); }
 
 // Body moves (Microsoft Rocketbox, MIT, and Quaternius, CC0) for the four humans, loaded on demand by motion-kit.ts.
 {
   const t = Date.now(); process.stdout.write('Motion kit … ');
   const {buildMotionKit} = await import('./build-motion-kit.mjs');
   await buildMotionKit({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
+// Lemuria's people (Microsoft Rocketbox, MIT): ten bodies with speaking faces and lighter copies for a distance (people.ts).
+{
+  const t = Date.now(); process.stdout.write('People … ');
+  const {buildPeople} = await import('./rocketbox-people.mjs');
+  await buildPeople({cache, out});
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 

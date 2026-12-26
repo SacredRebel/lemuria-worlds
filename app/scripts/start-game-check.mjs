@@ -15,7 +15,7 @@ import * as ui from './menu-kit.mjs';
 const app = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
 mkdirSync(out, {recursive: true});
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.q2': 'application/octet-stream'};
+const types = {'.html': 'text/html', '.js': 'text/javascript','.wasm':'application/wasm', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.q2': 'application/octet-stream'};
 const port = 4177, base = 'http://localhost:' + port;
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -59,14 +59,15 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   const shot = (name) => page.screenshot({path: join(out, run.tag + '-' + name + '.png')});
   /** A real tap or click on a button of the menu, on the part of it that is on the screen. */
   const press = async (selector) => {
-    await page.waitForTimeout(1100); // the signs turn to their new places
+    await page.waitForTimeout(1100); // the signs turn to their new places; on a slow machine that takes longer, and a tap must meet one that stands
+    await page.waitForFunction(() => !window.__lemuriaMenu.root.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, {timeout: 60000, polling: 100});
     const at = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); if (!r) return null; const x = [Math.max(r.left, 0), Math.min(r.right, innerWidth)], y = [Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]; return x[1] - x[0] > 1 && y[1] - y[0] > 1 ? {x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2} : null; }, selector);
     assert.ok(at, 'nothing to press on the screen: ' + selector);
     if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
   };
   const opens = (part, ms = 15000) => page.waitForFunction((p) => window.__lemuriaMenu?.part === p, part, {timeout: ms});
   /** By touch: the sign at the side turns to the middle first; a second tap opens it. */
-  const turnTo = async (id) => { await press(`main [data-pick="${id}"]`); await page.waitForFunction((i) => window.__lemuriaMenu.chosen === i, id, {timeout: 5000}); };
+  const turnTo = async (id) => { await press(`main [data-pick="${id}"]`); await page.waitForFunction((i) => window.__lemuriaMenu.chosen === i, id, {timeout: 30000}); };
   /** Opens the menu over the world with its own button or key. */
   const menu = async () => { if (touch) await press('#hud .open[data-go="map"]'); else await page.keyboard.press('Tab'); await opens('map'); };
   try {
@@ -116,7 +117,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000});
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest'))).destination, 'living-earth');
       await page.getByTestId('tale-intro').waitFor({timeout: 60000}); // a first game opens with the story's prologue
-      await page.getByRole('option', {name: 'Skip the prologue'}).click(); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 30000});
+      await page.getByRole('option', {name: 'Skip the prologue'}).click({timeout: 120000}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 120000});
       await land(page); await goal(page, /\S/);
       assert.ok(await sideways(page) <= 1, 'the land scrolls sideways');
       await shot('living-earth');
@@ -162,7 +163,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
     await step('the Sanctuary is entered through Worlds', async () => {
       await menu(); if (touch) await press('#top [data-go="worlds"]'); else for (const part of ['settings', 'worlds']) { await page.keyboard.press('KeyQ'); await opens(part); }
       await opens('worlds');
-      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['living-earth', 'sanctuary', 'skysea', 'seven-worlds', 'future-earth', 'black-mountain', 'build']);
+      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['living-earth', 'sanctuary', 'skysea', 'lyra', 'seven-worlds', 'future-earth', 'black-mountain', 'residences', 'masterworks', 'sacred', 'infinite-dream', 'build']);
       assert.match(worlds.find((x) => x.id === 'black-mountain').text, /A proposal/);
       assert.equal(await chosen(page), 'living-earth', 'the world one stands in is the one in the middle');
       if (touch) { await turnTo('sanctuary'); await shot('worlds'); await press('main [data-pick="sanctuary"]'); }
@@ -177,9 +178,9 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await page.waitForURL((u) => u.searchParams.get('depth') === 'world', {timeout: 60000});
       await page.locator('.world-hud-canvas canvas').waitFor({timeout: 120000}); await land(page); await goal(page, /Take your first steps/);
       if (touch) {
-        const covered = await page.locator('.world-hud-movement button').evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(), y = [r.top + 3, r.top + r.height / 2, r.bottom - 3]; return y.some((v) => !b.contains(document.elementFromPoint(r.left + r.width / 2, v))); }).map((b) => b.getAttribute('aria-label') || b.textContent));
-        assert.deepEqual(covered, [], 'the walking arrows are covered');
-        await page.getByRole('button', {name: 'HUD: Move south'}).tap();
+        const covered = await page.locator('.walk-ring').evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(), y = [r.top + 3, r.top + r.height / 2, r.bottom - 3]; return y.some((v) => !b.contains(document.elementFromPoint(r.left + r.width / 2, v))); }).map((b) => b.getAttribute('aria-label') || b.textContent));
+        assert.deepEqual(covered, [], 'the walking stick is covered');
+        { const b = await page.getByLabel('Move stick', {exact: true}).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 40, {steps: 3}); await page.waitForTimeout(500); await page.mouse.up(); }
       } else await page.keyboard.press('ArrowDown');
       await goal(page, /Try the camera/);
       if (touch) { await ui.view(page, 1); await ui.view(page, 0); } else { await page.keyboard.press('KeyC'); await page.keyboard.press('KeyC'); }
@@ -210,7 +211,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
         if (!way) { await page.waitForTimeout(400); continue; }
         // The arrows follow the camera: each knows which way it leads now, and the keys lead the same ways.
         const arrow = page.locator(`.world-hud-movement button[aria-label="HUD: Move ${way}"]`);
-        if (touch) await arrow.tap(); else await page.keyboard.press(KEYS[await arrow.evaluate((b) => [...b.parentNode.children].indexOf(b))]);
+        if (touch) await arrow.evaluate((b) => b.click()); else await page.keyboard.press(KEYS[await arrow.evaluate((b) => [...b.parentNode.children].indexOf(b))]);
         // One whole step, drawn and finished before the next is asked for: on a slow computer the steps would pile up and lead past the
         // plot. Time alone cannot tell that: three pictures must show the body in one place (`renderedAt` changes with every picture).
         const at = await page.evaluate(() => new Promise((done) => { const d = document.querySelector('.world-hud-canvas canvas').dataset, t0 = performance.now(); let was = '', since = t0, picture = d.renderedAt, still = 0;

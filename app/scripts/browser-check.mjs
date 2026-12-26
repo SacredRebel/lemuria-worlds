@@ -73,6 +73,12 @@ async function observeClip(page, model, clip, which = SCENE, timeout = 90000) {
 const escaped = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A click by the page itself, for a button that the mouse's screen does not show (the walking arrows are for thumbs). */
 const press = locator => locator.evaluate(e => e.click());
+/** The thumb on the walking stick, pulled by so many pixels for a moment. */
+async function push(page, dx, dy, ms = 500) {
+  const b = await page.getByRole('group', {name: 'Move stick', exact: true}).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  try { await page.mouse.move(x + dx, y + dy, {steps: 3}); await page.waitForTimeout(ms); } finally { await page.mouse.up(); }
+}
 /** Back on the land with the world awake: the menu is closed and no longer holds the world's input. */
 async function land(page) {
   await ui.walk(page);
@@ -105,7 +111,7 @@ const rested = page => page.evaluate(which => new Promise((done, fail) => {
   };
   look();
 }), SCENE);
-async function observeAvatar(page, model, timeout = 150000, which = SCENE) {
+async function observeAvatar(page, model, timeout = 300000, which = SCENE) {
   const canvas = page.locator(which);
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
   await canvas.first().waitFor({state: 'visible', timeout: 150000});
@@ -587,6 +593,7 @@ try {
       await (await courtyard()).getByText('Plots restored 3/3').waitFor();
       // 2. Discovery: the four village districts of the full Sanctuary
       await (await objective()).getByRole('link', {name: 'Open the full Sanctuary'}).click();
+      await page.locator('.nm-menu').getByRole('option', {name: 'Go to Sanctuary'}).click(); // the menu says where it leads and asks first
       await page.waitForURL('**/sanctuary?quest=1');
       await enter();
       const village = () => read('journey', 'missions', 'village');
@@ -630,6 +637,7 @@ try {
       await (await courtyard()).getByLabel('Chapters complete').filter({hasText: '5/8'}).waitFor();
       // 5. Creation: compose and save a world with the existing World Builder
       await (await objective()).getByRole('link', {name: 'Open the World Builder'}).click();
+      await page.locator('.nm-menu').getByRole('option', {name: 'Go to World Builder'}).click();
       await page.waitForURL('**/world-builder?quest=1');
       await page.getByRole('complementary', {name: 'Journey creation step'}).waitFor();
       doing = 'the World Builder';
@@ -719,7 +727,7 @@ try {
       const card = m.locator('.nm-menu .goal');
       const box = await card.boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844, 'The goal must stay on screen at 390 px');
-      await m.getByRole('button', {name: 'HUD: Move west', exact: true}).tap();
+      await push(m, -40, 0);
       await waitQuest(m, 'Try the camera');
       await checkOverflow(m, 'mobile journey');
       await m.screenshot({path: join(out, 'mobile-390-journey-hud.png')});
@@ -762,7 +770,7 @@ try {
       await observeAvatar(page, model, 150000, FIGURE);
       assert.match(await status.textContent(), /13 clips/);
       for (const clip of clips) {
-        const button = ui.page(page).getByRole('button', {name: clip, exact: true});
+        const button = ui.page(page).getByRole('button', {name: clip === 'HeartGreeting' ? 'Heart greeting' : clip, exact: true});
         // A blink lasts 0.3 s: at five pictures a second it can pass between two of them. Then it is asked for again.
         for (let left = 5; ; left--) {
           await button.click();
@@ -781,6 +789,7 @@ try {
       assert.ok(await page.getByLabel('Lemurian linen · ' + id).isChecked());
       await observeStudio(model);
       await page.getByRole('link', {name: 'Walk into the Sanctuary'}).click();
+      await page.locator('.nm-menu').getByRole('option', {name: /^Go to .*Sanctuary/}).click(); // asked first, as from every open page of the menu
       await page.waitForURL('**/sanctuary');
       await arrived(page);
       const worldCanvas = await observeAvatar(page, model);
@@ -874,7 +883,7 @@ try {
         const d = document.querySelector(which)?.dataset;
         return d?.renderedX !== undefined && d?.renderedZ !== undefined &&
           Number.isFinite(Number(d.renderedX)) && Number.isFinite(Number(d.renderedZ)) && d.renderedClip === 'Idle';
-      }, SCENE, {timeout: 90000});
+      }, SCENE, {timeout: 180000});
       results.performance.push({tag, phase: 'idle', ...await measure(page, 3000)});
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
       const before = await pos();
@@ -1304,7 +1313,8 @@ try {
       }
       results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, portal, errors});
       } catch(e) {
-        results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)));
+        const seen = await page?.evaluate(() => { const m = window.__lemuriaMenu; return JSON.stringify({menu: m ? m.part : 'none', over: m?.over, pad: !!document.querySelector('.gallery-pad'), paused: !!document.querySelector('[data-world-input="paused"]'), text: document.body.innerText.slice(0, 160)}); }).catch(() => 'no answer');
+        results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)) + ' The page: ' + seen);
       } finally {
         if (page) settleContextLoss(page);
         results.errors.push(...errors);

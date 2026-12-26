@@ -28,16 +28,18 @@ const SEED:Record<Kind,number>={oak:401,sycamore:402,'valley-oak':403,cottonwood
 const LEAF:Record<Kind,'oval'|'hand'|'lance'|'heart'>={oak:'oval','valley-oak':'oval',sycamore:'hand',cottonwood:'heart',willow:'lance',walnut:'lance'};
 
 /** One individual. `rich` keeps more sides, forks and leaves; the plain one has the same limbs. */
-export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
+export function growTree(kind:Kind,seed:number,rich:boolean,/** Scanned sprays: more of them, each smaller. */real=false):Grown{
  const h=HABIT[kind],out:Grown={position:[],normal:[],uv:[],color:[],leaf:[]},tips:{at:V;dir:V}[]=[];let n=0;const roll=()=>hash(seed*131+n++,SEED[kind],7);
  const put=(p:V,m:V,u:number,v:number,c:V,l:number)=>{out.position.push(...p);out.normal.push(...m);out.uv.push(u,v);out.color.push(...c);out.leaf.push(l)};
  /** A bent tube through points, each with its own radius. The frame is carried along, so the bark never twists. */
  const tube=(pts:V[],rad:number[],sides:number,lobes=0)=>{
   let side:V=unit(cross(unit(add(pts[1],pts[0],-1)),Math.abs(pts[1][1]-pts[0][1])>.8*len(add(pts[1],pts[0],-1))?[1,0,0]:[0,1,0]));
+  // Bark lies in tiles a sixth of a tree wide: whole ones around, so it closes on itself.
+  const around=Math.max(1,Math.round(rad[0]*6.283/.16));let run=0;const along=pts.map((p,i)=>i?run+=len(add(p,pts[i-1],-1))/.16:0);
   const rings=pts.map((p,i)=>{const d=unit(add(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)],-1));side=unit(add(side,d,-dot(side,d)));const up=cross(d,side);
    return Array.from({length:sides+1},(_,k)=>{const a=k%sides/sides*6.28318,c=Math.cos(a),s=Math.sin(a),m:V=[side[0]*c+up[0]*s,side[1]*c+up[1]*s,side[2]*c+up[2]*s],r=rad[i]*(1+(lobes&&i<2?.3*(1-i*.6)*Math.sin(a*lobes+seed):0));return{p:add(p,m,r),m}})});
   for(let i=0;i<rings.length-1;i++)for(let k=0;k<sides;k++){const a=rings[i][k],b=rings[i][k+1],c=rings[i+1][k],d=rings[i+1][k+1];
-   for(const q of[a,b,c,c,b,d])put(q.p,q.m,.5,.5,mix(h.bark[0],h.bark[1],Math.min(1,Math.max(0,.25+q.p[1]*.6+(q.m[1])*.25))),0)}
+   for(const[q,u,v]of[[a,k,i],[b,k+1,i],[c,k,i+1],[c,k,i+1],[b,k+1,i],[d,k+1,i+1]] as const)put(q.p,q.m,u/sides*around,along[v],mix(h.bark[0],h.bark[1],Math.min(1,Math.max(0,.25+q.p[1]*.6+(q.m[1])*.25))),0)}
  };
  const bend=(d:V,amount:number):V=>unit([d[0]+(roll()-.5)*amount*2,d[1]+(roll()-.5)*amount*1.2,d[2]+(roll()-.5)*amount*2]);
  const most=rich?2:1;
@@ -56,12 +58,12 @@ export function growTree(kind:Kind,seed:number,rich:boolean):Grown{
  for(let i=0;i<h.forks;i++){const a=a0+i/h.forks*6.283+(roll()-.5)*.8,k=.85+roll()*.4;limb(i%2?mix(mid,top,.72):top,unit([Math.cos(a)*h.spread,h.rise*k,Math.sin(a)*h.spread]),h.first*(.85+roll()*.35),h.girth*(.52+roll()*.14),0)}
  if(kind==='sycamore'||kind==='cottonwood')limb(top,unit([top[0]*.6,1.6,top[2]*.6]),h.first*1.35,h.girth*.66,0);
  // Leaves. Each spray hangs off a twig and faces out and up; those deep in the crown are dark, those on the rim catch the sky.
- const sprays=rich?h.sprays:h.sprays*2,size=h.card*(rich?1:1.25),C=h.crown;
+ const sprays=real?h.sprays*2:rich?h.sprays:h.sprays*2,size=h.card*(real?.74:rich?1:1.25),C=h.crown;
  const low=Math.min(...tips.map(t=>t.at[1])),high=Math.max(...tips.map(t=>t.at[1]));let cx=0,cz=0;for(const t of tips){cx+=t.at[0]/tips.length;cz+=t.at[2]/tips.length}
  // Deer and people keep the lowest leaves off: nothing hangs below the first fork.
  const least=h.trunk*1.05+size*1.75,headroom=(c:V):V=>[c[0],Math.max(least,c[1]),c[2]];
  for(const t of tips)for(let i=0;i<sprays;i++){
-  const o:V=[roll()-.5,roll()-.42,roll()-.5],c=headroom(add(t.at,o,size*(rich?1.7:2.3))),rim:V=unit([(c[0]-cx)/C.rx,(c[1]-C.y+C.ry*.35)/C.ry,(c[2]-cz)/C.rx]),depth=Math.min(1,Math.hypot((c[0]-cx)/C.rx,(c[1]-C.y)/C.ry,(c[2]-cz)/C.rx));
+  const o:V=[roll()-.5,roll()-.42,roll()-.5],c=headroom(add(t.at,o,size*(real?2.6:rich?1.7:2.3))),rim:V=unit([(c[0]-cx)/C.rx,(c[1]-C.y+C.ry*.35)/C.ry,(c[2]-cz)/C.rx]),depth=Math.min(1,Math.hypot((c[0]-cx)/C.rx,(c[1]-C.y)/C.ry,(c[2]-cz)/C.rx));
   const face=unit(add(add(rim,t.dir,.35),[roll()-.5,roll()-.4,roll()-.5],2.1)),u=unit(cross(face,[roll()-.5,.35,roll()-.5])),v=cross(face,u),w=size*(.74+.5*roll());
   const light=Math.min(1,Math.max(0,.1+.5*depth*depth+.34*(c[1]-low)/(high-low||1)+(roll()-.5)*.34)),col=mix(h.leaf[0],h.leaf[1],light),warm=(roll()-.5)*.14,tint:V=[col[0]*(1+warm),col[1],col[2]*(1-warm)];
   // Lit as a soft mass with some face of its own, so a crown reads round and still glitters.

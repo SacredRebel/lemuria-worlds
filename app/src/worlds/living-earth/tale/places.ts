@@ -5,16 +5,16 @@ export type P={x:number;z:number};
 export type PersonId='oriel'|'idris'|'wren'|'kofi'|'tamsin'|'sol'|'maren'|'anouk';
 export type Tone='soil'|'table'|'hand'|'water'|'breath'|'mind'|'shelter';
 export type Body='aarav'|'ananya'|'feminine'|'masculine';
-export type Person={id:PersonId;name:string;role:string;about:string;tone:Tone|null;at:P;place:string;body:Body;height:number;colour:string};
+export type Person={id:PersonId;name:string;role:string;about:string;tone:Tone|null;at:P;place:string;/** Which of Lemuria's people (avatar-pack/people.ts) this is: nobody shares a face. */look:string;/** Stands in where that body is not on this device. */body:Body;height:number;colour:string};
 export const PEOPLE:readonly Person[]=[
- {id:'oriel',name:'Oriel',role:'Storykeeper',about:'Keeps the village stories and asks more than they answer.',tone:null,at:{x:8,z:-14},place:'Lemuria Village',body:'ananya',height:1.68,colour:'#d3a94c'},
- {id:'idris',name:'Idris',role:'Gardener',about:'Patient with soil, impatient with straight lines.',tone:'soil',at:{x:11,z:-36},place:'the garden',body:'masculine',height:1.84,colour:'#7f9a4e'},
- {id:'wren',name:'Wren',role:'Cook and musician',about:'Believes most problems get smaller over soup.',tone:'table',at:{x:19,z:5},place:'the commons',body:'feminine',height:1.7,colour:'#c4704a'},
- {id:'kofi',name:'Kofi',role:'Maker',about:'Mends first, makes second, buys nothing in this story.',tone:'hand',at:{x:-1023,z:37.5},place:'the Makers’ Barn',body:'aarav',height:1.8,colour:'#a5794d'},
- {id:'tamsin',name:'Tamsin',role:'Water listener',about:'Can tell you where the rain went.',tone:'water',at:{x:-797,z:1031},place:'the Lake',body:'feminine',height:1.76,colour:'#2f8f86'},
- {id:'sol',name:'Sol',role:'Host of quiet places',about:'Looks after the halls where nothing has to be achieved.',tone:'breath',at:{x:-127,z:-146.5},place:'the Movement Hall',body:'masculine',height:1.76,colour:'#e0a23a'},
- {id:'maren',name:'Maren',role:'Teacher',about:'Learns out loud, so others can join in.',tone:'mind',at:{x:-1549.5,z:599.5},place:'the Learning Commons',body:'ananya',height:1.72,colour:'#4a5a9c'},
- {id:'anouk',name:'Anouk',role:'Architect',about:'Draws the shade before drawing the wall.',tone:'shelter',at:{x:159.5,z:45},place:'the Library Rotunda',body:'feminine',height:1.66,colour:'#9a87c9'},
+ {id:'oriel',name:'Oriel',role:'Storykeeper',about:'Keeps the village stories and asks more than they answer.',tone:null,at:{x:8,z:-14},place:'Lemuria Village',body:'ananya',look:'coral',height:1.68,colour:'#d3a94c'},
+ {id:'idris',name:'Idris',role:'Gardener',about:'Patient with soil, impatient with straight lines.',tone:'soil',at:{x:11,z:-36},place:'the garden',body:'masculine',look:'alder',height:1.84,colour:'#7f9a4e'},
+ {id:'wren',name:'Wren',role:'Cook and musician',about:'Believes most problems get smaller over soup.',tone:'table',at:{x:19,z:5},place:'the commons',body:'feminine',look:'wren',height:1.7,colour:'#c4704a'},
+ {id:'kofi',name:'Kofi',role:'Maker',about:'Mends first, makes second, buys nothing in this story.',tone:'hand',at:{x:-1023,z:37.5},place:'the Makers’ Barn',body:'aarav',look:'jasper',height:1.8,colour:'#a5794d'},
+ {id:'tamsin',name:'Tamsin',role:'Water listener',about:'Can tell you where the rain went.',tone:'water',at:{x:-797,z:1031},place:'the Lake',body:'feminine',look:'willow',height:1.76,colour:'#2f8f86'},
+ {id:'sol',name:'Sol',role:'Host of quiet places',about:'Looks after the halls where nothing has to be achieved.',tone:'breath',at:{x:-127,z:-146.5},place:'the Movement Hall',body:'masculine',look:'sol',height:1.76,colour:'#e0a23a'},
+ {id:'maren',name:'Maren',role:'Teacher',about:'Learns out loud, so others can join in.',tone:'mind',at:{x:-1549.5,z:599.5},place:'the Learning Commons',body:'ananya',look:'hazel',height:1.72,colour:'#4a5a9c'},
+ {id:'anouk',name:'Anouk',role:'Architect',about:'Draws the shade before drawing the wall.',tone:'shelter',at:{x:159.5,z:45},place:'the Library Rotunda',body:'feminine',look:'iris',height:1.66,colour:'#9a87c9'},
 ];
 export const person=(id:PersonId)=>PEOPLE.find(p=>p.id===id)!;
 export const TONES:readonly{id:Tone;name:string;pitch:number;colour:string;who:PersonId;means:string}[]=[

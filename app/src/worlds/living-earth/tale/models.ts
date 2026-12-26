@@ -72,7 +72,7 @@ export const BOARD={x:PAD.x-6.2,z:PAD.z+1};
 
 /** What blocks walking, in world metres. Mended places stay open to walk through; only stones and walls stop anyone. */
 export function taleSolids(t:Tale):Solid[]{
- const out:Solid[]=PEOPLE.map(p=>({...p.at,r:.42}));const spring=SITES[0];out.push({x:spring.x,z:spring.z,r:1.45},{...BOARD,r:.7});
+ const out:Solid[]=PEOPLE.map(p=>({...p.at,r:.42}));const spring=SITES[0];out.push({x:spring.x,z:spring.z,r:1.95},{...BOARD,r:.7});
  const p=t.pavilion;if(!p)return out;const{w,d}=SIZE[p.plan],a=YAW(p),put=(x:number,z:number,r:number)=>out.push({x:PAD.x+x*Math.cos(a)+z*Math.sin(a),z:PAD.z-x*Math.sin(a)+z*Math.cos(a),r}),open=openSides(p.open);
  const n=5;for(let i=0;i<=n;i++){const u=i/n-.5;if(p.plan==='round')continue;if(!open.includes(0))put(u*w,d/2,.42);if(!open.includes(2))put(u*w,-d/2,.42);if(!open.includes(1))put(w/2,u*d,.42);if(!open.includes(3))put(-w/2,u*d,.42)}
  if(p.plan==='round')for(let i=0;i<24;i++){const b=i/24*Math.PI*2,q=[1,0,3,2][Math.floor(((b+Math.PI/4)%(Math.PI*2))/(Math.PI/2))];if(!open.includes(q))put(Math.cos(b)*w*.47,Math.sin(b)*w*.47,.42)}

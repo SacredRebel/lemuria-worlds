@@ -1,5 +1,6 @@
 // The story's places in the land: what is being mended, what can be gathered, keepsakes, lessons and the pavilion.
 // Drawn only when near, one mesh each, and rebuilt only when something about it changes.
+import {signPlace} from '../sign-place';
 import {memo,useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
@@ -14,7 +15,7 @@ function Shape({make,deps,at,y,yaw=0}:{make:()=>BufferGeometry;deps:string;at:P;
  const g=useMemo(make,[deps]);// eslint-disable-line react-hooks/exhaustive-deps -- `deps` names everything the shape is made from
  useEffect(()=>()=>g.dispose(),[g]);return<mesh geometry={g} position={[at.x,y,at.z]} rotation={[0,yaw,0]} castShadow receiveShadow><meshLambertMaterial vertexColors flatShading/></mesh>;
 }
-const Sign=({at,y,title,text}:{at:P;y:number;title:string;text:string})=><Html position={[at.x,y,at.z]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{title}</strong><span>{text}</span></div></Html>;
+const Sign=({at,y,title,text}:{at:P;y:number;title:string;text:string})=><Html position={[at.x,y,at.z]} center zIndexRange={[4,0]} calculatePosition={signPlace}><div className="earth-sign"><strong>{title}</strong><span>{text}</span></div></Html>;
 function Place({s,n,ground,near}:{s:Site;n:number;ground:Ground;near:boolean}){const y=ground.height(s.x,s.z);return<><Shape at={s} y={y} deps={s.id+n} make={()=>siteGeometry(s.kind,n,(x,z)=>ground.height(s.x+x,s.z+z)-y)}/>{near&&<Sign at={s} y={y+2.5} title={s.name} text={n>=3?s.done:n?n+' of 3 stages mended':'Could be mended'}/>}</>}
 function Glint({at,y}:{at:P;y:number}){const g=useRef<Group>(null);useFrame(({clock})=>{if(g.current){g.current.rotation.y=clock.elapsedTime;g.current.position.y=y+.95+Math.sin(clock.elapsedTime*1.6)*.06}});return<group ref={g} position={[at.x,y,at.z]}><mesh><octahedronGeometry args={[.13,0]}/><meshBasicMaterial color="#ffe08a"/></mesh></group>}
 export const TaleThings=memo(function TaleThings({ground,tale,day,evening,at}:{ground:Ground;tale:Tale;day:number;evening:boolean;at:P}){

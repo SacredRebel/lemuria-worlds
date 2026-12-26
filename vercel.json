@@ -6,6 +6,10 @@
   "outputDirectory": "app/dist",
   "rewrites": [
     {
+      "source": "/welcome/:file([a-z0-9]{16}\\.bin)",
+      "destination": "https://black-mountain-spatial.vercel.app/twin/data/welcome/:file"
+    },
+    {
       "source": "/((?!.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }

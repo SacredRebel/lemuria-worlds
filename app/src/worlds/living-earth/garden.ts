@@ -98,7 +98,7 @@ export function tick(g:Garden,seconds:number):Garden{
  while(s>0){const left=DAY_SECONDS-n.clock;if(s<left)return{...n,clock:n.clock+s};s-=left;n=nextDay(n)}
  return n;
 }
-export const soilLine=(b:Bed)=>`Moisture ${Math.round(b.water*100)}% · soil life ${Math.round(b.life*100)}% · ${b.mulch>.2?'mulched':'bare'}`;
+export const soilLine=(b:Bed)=>`Moisture ${Math.round(b.water*100)}% · soil life ${Math.round(b.life*100)}% · ${b.mulch>.2?'mulched':'no mulch'}`;
 /** Bed centres around the practice ground, in metres from its middle: two rows of four. */
 export const bedSpots=Array.from({length:BEDS},(_,i)=>({x:-6+4*(i%4),z:i<4?-2.4:2.4}));
 export const STATIONS=[{id:'tank',label:'Rain tank',x:-10,z:0},{id:'heap',label:'Compost heap',x:10,z:-3},{id:'bench',label:'Garden bench',x:0,z:8},{id:'table',label:'Shared table',x:10,z:4}] as const;
