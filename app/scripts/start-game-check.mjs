@@ -59,14 +59,15 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   const shot = (name) => page.screenshot({path: join(out, run.tag + '-' + name + '.png')});
   /** A real tap or click on a button of the menu, on the part of it that is on the screen. */
   const press = async (selector) => {
-    await page.waitForTimeout(1100); // the signs turn to their new places
+    await page.waitForTimeout(1100); // the signs turn to their new places; on a slow machine that takes longer, and a tap must meet one that stands
+    await page.waitForFunction(() => !window.__lemuriaMenu.root.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, {timeout: 60000, polling: 100});
     const at = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); if (!r) return null; const x = [Math.max(r.left, 0), Math.min(r.right, innerWidth)], y = [Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]; return x[1] - x[0] > 1 && y[1] - y[0] > 1 ? {x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2} : null; }, selector);
     assert.ok(at, 'nothing to press on the screen: ' + selector);
     if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
   };
   const opens = (part, ms = 15000) => page.waitForFunction((p) => window.__lemuriaMenu?.part === p, part, {timeout: ms});
   /** By touch: the sign at the side turns to the middle first; a second tap opens it. */
-  const turnTo = async (id) => { await press(`main [data-pick="${id}"]`); await page.waitForFunction((i) => window.__lemuriaMenu.chosen === i, id, {timeout: 5000}); };
+  const turnTo = async (id) => { await press(`main [data-pick="${id}"]`); await page.waitForFunction((i) => window.__lemuriaMenu.chosen === i, id, {timeout: 30000}); };
   /** Opens the menu over the world with its own button or key. */
   const menu = async () => { if (touch) await press('#hud .open[data-go="map"]'); else await page.keyboard.press('Tab'); await opens('map'); };
   try {
