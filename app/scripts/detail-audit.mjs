@@ -32,6 +32,7 @@ export function judge(m,spec=SPEC,{maps=1024}={}){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const a=process.argv.slice(2),k=a.indexOf('--json'),out=k<0?null:a.splice(k,2)[1],W=join(repo,'assets/export/worlds'),from=a.length?a:['drawn','estates','masterworks','residences','resort','sacred','village','lemurian-sanctuary'].map(d=>join(W,d)).filter(existsSync);
+ if(out!==null&&!out?.endsWith('.json')){console.error('--json needs the name of a .json file to write');process.exit(2)}
  const files=from.flatMap(function f(p){p=resolve(p);return statSync(p).isDirectory()?readdirSync(p).sort().flatMap(n=>f(join(p,n))):p.endsWith('.glb')&&!/(-lod\d|-collision|-nav\w*|-unreal)\.glb$/.test(p)?[p]:[]}),rows=[];
  for(const f of files){try{const m=measure(readFileSync(f));rows.push({id:basename(f,'.glb'),triangles:m.triangles,size_m:m.size_m,doors:m.doors,...judge(m)})}catch(e){rows.push({id:basename(f,'.glb'),error:e.message,missing:['unreadable: '+e.message]})}}
  const n=s=>rows.filter(r=>r[s]).length,why={};for(const r of rows)for(const x of r.missing)why[x.replace(/\d+( mm| texels)/g,'N$1')]=(why[x.replace(/\d+( mm| texels)/g,'N$1')]??0)+1;
