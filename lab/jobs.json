@@ -8,9 +8,9 @@
 ],
 "jobs": [
 {
-"n": "forms",
+"n": "play lyra phone",
 "b": "ours",
-"part": "forms",
+"part": "lyra",
 "size": "390x664",
 "run": "../app/scripts/new-worlds-check.mjs"
 }
