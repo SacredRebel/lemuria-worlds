@@ -212,7 +212,7 @@ def library(d):
             k.box(x-2.5,x-2.38,yy-.64,yy,z,z+2.5,'wood');k.box(x+2.38,x+2.5,yy-.64,yy,z,z+2.5,'wood')
     k.box(-3.3,3.3,1.0,2.2,z,z+.86,'ashlar')
     for i in range(4): k.anchor(f'lib.slot{i+1}',(-2.4+i*1.6,.2,z))
-    k.anchor('npc.folio',(-3.9,-4.6,z),0);k.anchor('art.library',(-18,-11,z));k.anchor('lib.wall',(0,12.2,z));k.relief('tree',(0,13.55,z+1.9),2.5,2.5,.25);return k
+    k.anchor('npc.folio',(-3.9,-4.6,z),0);k.anchor('art.library',(-18,-11,z));k.anchor('lib.wall',(0,12.2,z));k.relief('tree',(-2.75,13.55,z+1.75),2.2,2.2,.25);return k
 
 def jaguar(d):
     k=kit('jaguar',d);z=0;w=1.9

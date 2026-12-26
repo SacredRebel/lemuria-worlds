@@ -66,7 +66,7 @@ Two travellers: open the page in two windows. Two computers: `HOST=0.0.0.0 npm r
 
 ### Checks
 
-`npx vitest run tests/star-calendar.test.ts`. With the built page, from `assets/source/star-calendar/tools` after `npm install`: `WORK=/tmp/star PLAY=.../dist-star-calendar node bot.mjs` plays the whole story on real collision, `coop.mjs` plays with two windows and with two browsers over the relay, `ui.mjs phone|desk` works the screen.
+`npx vitest run tests/star-calendar.test.ts`. With the built page, from `assets/source/star-calendar/tools` after `npm install`: `WORK=/tmp/star PLAY=.../dist-star-calendar node bot.mjs` plays the whole story on real collision, `coop.mjs` plays with two windows and with two browsers over the relay, `ui.mjs phone|desk` works the screen. `stairs.mjs` walks the three hidden stairs. `node faces.mjs OUT WAYS` finds walls that face away from the player.
 
 ## Putting it in the app (not done, needs a decision)
 

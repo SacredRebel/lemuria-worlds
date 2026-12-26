@@ -36,7 +36,7 @@ def rim():
         for i in range(n): a=i*math.tau/n;q=.35*math.sin(a*9)+.22*math.sin(a*17+1);V.append((math.cos(a)*(r+q),math.sin(a)*(r+q),h+(.12*math.sin(a*13+r) if 0>=h>-1 else 0)))
     for j in range(len(R)-1):
         for i in range(n): a=j*n+i;b=j*n+(i+1)%n;F.append((a,b,b+n,a+n))
-    k.tri_mesh(V,[f[::-1] for f in F] if False else F,'cave',uv=[(math.atan2(v[1],v[0])*r0/5,(math.hypot(v[0],v[1])*.9-v[2])/5) for v in V],col=True);k.col[-1]=(k.col[-1][0],np.concatenate([np.array(F)[:,:3],np.array(F)[:,[0,2,3]]]));return k
+    k.tri_mesh(V,[f[::-1] for f in F],'cave',uv=[(math.atan2(v[1],v[0])*r0/5,(math.hypot(v[0],v[1])*.9-v[2])/5) for v in V],col=True);k.col[-1]=(k.col[-1][0],np.concatenate([np.array(F)[:,:3],np.array(F)[:,[0,2,3]]]));return k
 def terrain():
     X,N,H=grid();n=X.shape[0];V=np.stack([X,N,H],-1).reshape(-1,3);i=(np.arange(n-1)[None,:]+np.arange(n-1)[:,None]*n).ravel();F=np.concatenate([np.stack([i,i+1,i+n+1],-1),np.stack([i,i+n+1,i+n],-1)]);c=V[F].mean(1);hole=in_hole(c[:,0],c[:,1]);return V,F[~hole],H
 if __name__=='__main__':
