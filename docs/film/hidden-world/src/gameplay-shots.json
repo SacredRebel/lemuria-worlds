@@ -1,0 +1,7 @@
+{"title":"Lemuria Living Earth gameplay","standing":"A proposal. Not surveyed, not georeferenced, not acquired, not entitled.","crossfade":0.5,"shots":[
+{"id":"g1-run","kind":"play","hud":true,"seconds":6,"caption":"","label":"","start":{"x":6,"z":-14,"yaw":0.5,"pitch":-0.16,"zoom":4.2},"moves":[{"at":0,"hold":["forward"]},{"at":1.2,"hold":["forward","sprint"]},{"at":3.2,"jump":true},{"at":6,"yaw":-0.3}]},
+{"id":"g2-village","kind":"play","hud":true,"seconds":5,"caption":"","label":"","start":{"x":-6,"z":-30,"yaw":3.3,"pitch":-0.1,"zoom":4.2},"moves":[{"at":0,"hold":["forward"]},{"at":5,"yaw":2.9}]},
+{"id":"g3-garden","kind":"play","hud":true,"seconds":5,"caption":"","label":"","start":{"x":26,"z":-36,"yaw":0,"pitch":-0.3,"zoom":4.4},"moves":[{"at":0,"hold":["forward"]},{"at":1.8,"hold":["use"]},{"at":3.0,"hold":[]},{"at":3.4,"hold":["use"]},{"at":4.4,"hold":[]},{"at":5,"yaw":0.25}]},
+{"id":"g4-estate","kind":"play","hud":true,"seconds":6,"caption":"","label":"","start":{"x":588,"z":-14,"yaw":0.27,"pitch":-0.12,"zoom":4.2},"moves":[{"at":0,"hold":["forward"]},{"at":6,"yaw":0.1}]},
+{"id":"g5-lake","kind":"play","hud":true,"seconds":5,"caption":"","label":"","start":{"x":-797,"z":1036,"yaw":-1.7,"pitch":-0.14,"zoom":4.6},"moves":[{"at":0,"hold":["forward"]},{"at":5,"yaw":-1.5}]}
+]}
