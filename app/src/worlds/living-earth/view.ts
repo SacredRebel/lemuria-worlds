@@ -33,8 +33,8 @@ export function boom(pivot:V3,dir:V3,want:number,height:(x:number,z:number)=>num
  }
  return clear;
 }
-/** The boom shortens at once and lengthens gently, so walls never flash and the view never pumps. */
-export const easeBoom=(now:number,clear:number,dt:number)=>clear<now?clear:now+(clear-now)*(1-Math.exp(-4*Math.max(0,dt)));
+/** The boom shortens at once and lengthens gently, so walls never flash and the view never pumps; a picture that comes late does not count for more than 50 ms. */
+export const easeBoom=(now:number,clear:number,dt:number)=>clear<now?clear:now+(clear-now)*(1-Math.exp(-4*Math.min(.05,Math.max(0,dt))));
 
 /** A slow aerial loop through real points, always at least `above` metres over the ground beneath it. */
 export function flyover(points:readonly{x:number;z:number}[],seconds:number,height:(x:number,z:number)=>number,above=70,speed=38){
