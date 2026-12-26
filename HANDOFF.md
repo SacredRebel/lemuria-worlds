@@ -2,6 +2,18 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26 — `worlds/L79-01-physical-detail`: surfaces that hold up at arm's length, and a written standard (Mark's Claude → Paul and the other render lanes)
+
+**Read first:** [`docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md`](docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md). The numbers are in `assets/physical-detail.v1.json`, and a test holds them equal to the code.
+
+- **A fault in `main`, fixed here:** relief on every building surface switched off wherever a pixel was finer than about 1 mm, so walls went flat as one walked up to them. The guard in `bendBy` (`render/library.ts`) was too large. It can be taken on its own: change `k>1e-12` to `k>1e-24` in both places.
+- **New `render/micro.ts`:** grain, pores, yarn, brush marks and rammed layers by formula, for 47 material names. No new pictures and no new downloads. High and above only.
+- **New `render/meso.ts`:** the moving doors get stiles, rails, panels, a lever and hinges (at most 900 triangles, still two draws). Sloped metal roofs get real standing seams.
+- **Colour:** pale stone loses its yellow and lilac blocks, because hue now comes from the material and the small picture gives only light and dark. Fieldstone looks greyer than before.
+- **Touches shared files:** `render/library.ts`, `render/wear.ts` (one export), `game/PlaceDoors.tsx`, `scripts/render-check.mjs` (four shots).
+- **To check on a real graphics card:** frame time close to a wall. It was measured here only without one, where timings are not reliable.
+- **Not in a pull request**, because the lane has one open already.
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.

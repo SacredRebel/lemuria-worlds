@@ -20,7 +20,7 @@ export function layRims(g:BufferGeometry):BufferGeometry{
 }
 
 /** Dirt, rubbed corners, and how round a corner is in metres. A material that is not listed stays as it is. */
-const WEAR:Record<string,readonly[dirt:number,rub:number,round:number]>={
+export const WEAR:Record<string,readonly[dirt:number,rub:number,round:number]>={
  plaster:[1,.55,.014],lime_plaster:[1,.55,.014],ivory:[.8,.4,.012],rammed_earth:[.8,.6,.022],limestone:[.85,.6,.012],stone:[.85,.6,.014],honed_sandstone:[.7,.4,.01],fieldstone:[.7,.5,.03],travertine:[.35,.25,.006],paper:[.2,.1,.003],
  timber:[.55,.8,.007],timber_light:[.55,.8,.007],cedar:[.6,.8,.007],oiled_cedar:[.4,.6,.007],weathered_cedar:[.9,1,.009],wood:[.6,.8,.007],oak_floor:[.25,.3,.003],charcoal:[.3,.7,.005],
  roof_metal:[.8,.6,.004],bronze:[.7,.8,.004],copper:[.7,.8,.004],
