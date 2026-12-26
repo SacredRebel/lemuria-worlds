@@ -1,0 +1,3 @@
+{"assets":"","builds":[{"name":"dream-orig","ref":"bc21604"},{"name":"lyra-orig","ref":"99dfd03"},{"name":"start","ref":"aeb22c7"}],
+"jobs":[{"n":"dream original pc","b":"dream-orig","run":"dream-look.mjs orig standalone pc","assets":false},{"n":"dream original phone","b":"dream-orig","run":"dream-look.mjs orig standalone phone","assets":false},
+{"n":"lyra original pc","b":"lyra-orig","run":"lyra-look.mjs orig pc"},{"n":"lyra original phone","b":"lyra-orig","run":"lyra-look.mjs orig phone"},{"n":"lyra start pc","b":"start","run":"lyra-look.mjs start pc"},{"n":"lyra start phone","b":"start","run":"lyra-look.mjs start phone"}]}

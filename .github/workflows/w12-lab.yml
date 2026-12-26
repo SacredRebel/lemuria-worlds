@@ -1,0 +1,74 @@
+# W12 lab: pictures and play tests of the two new worlds. Prints to its log only; nothing is deployed.
+name: w12-lab
+on: {push: {branches: ['duet/W12-lab']}}
+permissions: {contents: read, actions: read}
+concurrency: {group: w12-lab-${{ github.ref }}, cancel-in-progress: false}
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: {jobs: '${{ steps.p.outputs.jobs }}', builds: '${{ steps.p.outputs.builds }}', assets: '${{ steps.p.outputs.assets }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: p
+        run: |
+          echo "jobs=$(jq -c .jobs lab/jobs.json)" >> $GITHUB_OUTPUT
+          echo "builds=$(jq -c .builds lab/jobs.json)" >> $GITHUB_OUTPUT
+          echo "assets=$(jq -r .assets lab/jobs.json)" >> $GITHUB_OUTPUT
+  assets:
+    needs: plan
+    if: needs.plan.outputs.assets == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci --prefix app && npm run assets --prefix app && du -sh assets/export && tar cf assets.tar -C assets export
+      - uses: actions/upload-artifact@v4
+        with: {name: assets, path: assets.tar, retention-days: 14, compression-level: 1}
+  build:
+    needs: [plan, assets]
+    if: "!cancelled() && needs.assets.result != 'failure'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {b: '${{ fromJSON(needs.plan.outputs.builds) }}'}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0, ref: '${{ matrix.b.ref || github.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - run: |
+          npm ci --prefix app
+          cd app; if [ -f scripts/build-dream.mjs ]; then npm run build:dream; fi
+          sed -i 's#publicDir: .*#publicDir: false,#' vite.config.ts; npm run build; mkdir -p ../out; mv dist ../out/dist; [ -d dist-dream ] && mv dist-dream ../out/dream; cd ..; tar cf build.tar -C out .
+      - uses: actions/upload-artifact@v4
+        with: {name: 'build-${{ matrix.b.name }}', path: build.tar, retention-days: 5, compression-level: 1}
+  play:
+    needs: [plan, build]
+    if: "!cancelled() && needs.build.result != 'failure'"
+    name: ${{ matrix.j.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy: {fail-fast: false, matrix: {j: '${{ fromJSON(needs.plan.outputs.jobs) }}'}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/download-artifact@v4
+        with: {name: 'build-${{ matrix.j.b }}', path: b}
+      - if: matrix.j.assets != false && needs.plan.outputs.assets == ''
+        uses: actions/download-artifact@v4
+        with: {name: assets, path: a}
+      - if: matrix.j.assets != false && needs.plan.outputs.assets != ''
+        uses: actions/download-artifact@v4
+        with: {name: assets, path: a, run-id: '${{ needs.plan.outputs.assets }}', github-token: '${{ github.token }}'}
+      - run: |
+          mkdir -p set; tar xf b/build.tar -C set; [ -f a/assets.tar ] && tar xf a/assets.tar -C set; rm -rf a b
+          npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && ln -s "$RUNNER_TEMP/pw/node_modules" lab/node_modules && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: node lab/${{ matrix.j.run }}
