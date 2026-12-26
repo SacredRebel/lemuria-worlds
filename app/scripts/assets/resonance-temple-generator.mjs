@@ -9,6 +9,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
 import {buildCampus} from './resonance/campus.mjs';
+import {isMeditationCushion, cushionSurface} from './resonance/cushion-detail.mjs';
 
 export const SLUG = 'temple-of-resonance', PAD = 104, FLOOR = .02, DEEP = -6;
 /** The sunken court and the ramp down to it, as [x0, z0, x1, z1]: here open ground is not at 0. */
@@ -49,7 +50,7 @@ function star(from, to, points, inside, outside) {
   return [to, {f: (u, a) => { const k = (a / TAU * points) % 1; return 1 - (u - from) / (to - from) - Math.abs(k - .5) * 2; }, inside, outside, steps: 8, sectors: points * 12}];
 }
 
-export function buildTemple() {
+export function buildTemple({physicalDetail = true} = {}) {
   const c = buildCampus(), parts = new Map(), out = (mat) => { if (!parts.has(mat)) parts.set(mat, {p: [], n: []}); return parts.get(mat); };
   const put = (mat, g, m) => { const q = g.index ? g.toNonIndexed() : g.clone(); q.applyMatrix4(m); const to = out(mat); to.p.push(q.getAttribute('position').array); to.n.push(q.getAttribute('normal').array); };
   const up = V(0, 1, 0), at = new T.Matrix4(), turn = new T.Quaternion(), shapes = [];
@@ -60,6 +61,7 @@ export function buildTemple() {
     if (s.kind === 'box' && s.size[1] < .036 && s.size[2] < .07) { const y = s.p[1] < -1 ? DEEP : 0; if (pos.y - y < .04) pos.y = y + FLOOR + .003 - s.size[1] / 2; }
     if (s.kind === 'box') g = new T.BoxGeometry(...s.size);
     else if (s.kind === 'cyl' && s.size[0] === s.size[1] && s.size[0] > 5 && s.mat === 'ivory') g = new T.CylinderGeometry(s.size[0], s.size[1], s.size[2], 64, 1, true).toNonIndexed(); // a room's slab: only its rim, the floor lies on top
+    else if (physicalDetail && isMeditationCushion(s)) { const q = cushionSurface(); g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.position, 3)); g.setAttribute('normal', new T.BufferAttribute(q.normal, 3)); }
     else if (s.kind === 'cyl') { const [rt, rb, h, n] = s.size; g = rb < .06 ? new T.CylinderGeometry(rt, rb, h, 5, 1, true) : new T.CylinderGeometry(rt, rb, h, n); }
     else if (s.kind === 'sphere') { g = new T.SphereGeometry(1, 12, 8); g.scale(...s.size); }
     else if (s.kind === 'rod') { const a = V(...s.p), b = V(...s.b), d = b.clone().sub(a); g = new T.CylinderGeometry(s.size[0], s.size[0], d.length(), 6, 1, true); turn.setFromUnitVectors(up, d.normalize()); pos = a.add(b).multiplyScalar(.5); }
