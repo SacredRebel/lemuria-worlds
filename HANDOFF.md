@@ -2,6 +2,17 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26 — `worlds/L75-02-lost-star-calendar` (from 0711e41): The Lost Star Calendar (L75-02 → Mark, architect, Paul)
+
+An invented, Maya-inspired city to walk, with sixteen missions for one or two travellers. **Prototype: no route, no PR, not deployed.** Read `docs/design/star-calendar/README.md`, then `RESEARCH.md` (what is known, what is invented).
+
+- **New, on its own**: `app/src/worlds/star-calendar/`, `app/scripts/build-star-calendar.mjs`, `app/scripts/star-calendar-relay.mjs`, `app/tests/star-calendar.test.ts`, `assets/source/star-calendar/`. No existing world, page or rule changed.
+- **Packages**: `three-mesh-bvh` 0.7.8 was already installed through another package and is now named; `ws` is new, for the relay script only, never in the app.
+- **Assets** are built by `assets/source/star-calendar/build.sh` from pinned sources; none are committed and CI does not build them yet.
+- **Checks**: typecheck, lint (0 errors), 1,114 tests, production build. A bot played all sixteen missions on real collision to the open portal. Two windows, and two browsers over the relay, solved a shared mission.
+- **Not done**: route and door (four steps in the README), VR, speed on a real graphics card or phone, sound by ear, a Maya reader's review of the text.
+- **Decide**: where the models are built or hosted (about 100 MB, needs Blender's `bpy`), and what the "L75 Multiverse Engine" is. No repository this lane can read holds it, so the JSON manifests are this world's own proposal.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.
