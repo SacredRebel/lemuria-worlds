@@ -81,10 +81,15 @@ export function lampsOf(w:Ways,free:(x:number,z:number)=>boolean=()=>true):Lamp[
  const out:Lamp[]=[];
  w.paths.forEach((p,path)=>{const every=p.half>1.5&&p.points.length<400?17:p.half>1.2?27:19;let run=every*.5,side=1;const q=p.points;
   for(let i=4;i+4<q.length;i+=4){const dx=q[i]-q[i-4],dz=q[i+1]-q[i-3],l=Math.hypot(dx,dz);run+=l;if(run<every||l<.5||q[i+3]&DECK)continue;
-   const s=side>0?(q[i+3]&LEFT?-1:1):(q[i+3]&RIGHT?1:-1),o=p.half+.42,x=q[i]+dz/l*o*s,z=q[i+1]-dx/l*o*s;
+   // A wall reaches to the points beside it. Between two walls there is no room: the lantern waits for the next open place.
+   const walls=q[i-1]|q[i+3]|q[i+7],open=[side,-side].find(k=>!(walls&(k>0?LEFT:RIGHT)));if(open===undefined)continue;
+   const s=open,o=p.half+.42,x=q[i]+dz/l*o*s,z=q[i+1]-dx/l*o*s;
    if(w.edge(x,z)<.3||!free(x,z)||out.some(k=>Math.hypot(k.x-x,k.z-z)<9))continue;out.push({x,z,yaw:Math.atan2(-dz/l*s,dx/l*s),path});run=0;side=-side}});
  return out;
 }
+type Placed={ways:Ways;world:{buildings:readonly{x:number;z:number;w:number;d:number;yaw:number}[];grounds?:Record<string,{x:number;z:number;r?:number}>|null}};
+/** The lanterns that stand: none within 6 m of a building, so that doors and the way to them stay open, nor on the player's garden and sanctuary. */
+export const lampsOn=(g:Placed)=>lampsOf(g.ways,(x,z)=>!g.world.buildings.some(b=>{const c=Math.cos(b.yaw),s=Math.sin(b.yaw),dx=x-b.x,dz=z-b.z;return Math.abs(c*dx-s*dz)<b.w/2+6&&Math.abs(s*dx+c*dz)<b.d/2+6})&&!Object.values(g.world.grounds??{}).some(q=>Math.hypot(x-q.x,z-q.z)<(q.r??15)+2));
 
 /** Bytes that say how far each spot is from an edge: 128 on it, less inside, 16 a metre. Read smoothly they give edges finer than the picture's own dots. */
 const byte=(d:number)=>Math.max(0,Math.min(255,Math.round(128+d*16)));

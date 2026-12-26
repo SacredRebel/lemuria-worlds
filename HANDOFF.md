@@ -11,6 +11,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **A trap found**: `kit/Fade.tsx` wraps materials in one function, so three.js takes two plain materials without `customProgramCacheKey` for the same shader. It turned the ground on Low black until both got a name. Give every new material with `onBeforeCompile` its own key.
 - **Also fixed**: `scripts/nature-film.mjs` waited for a start button that the game no longer has.
 - **Before merging**: `npm run assets` must run again, because `world.json` changed. Checks: `npm run check:living-earth ways` walks a bridge and the lookout. Not measured on a real phone or graphics card.
+- **Two checks fail here with and without this branch**, on a computer without a graphics card: `garden` (waits for the bed) and `land` (changing a key). `sanctuary` passes with `CI=1` and ran out of time without it.
 - Optional: `node scripts/export-unreal.mjs <new folder>`. Not tried in Unreal itself.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)

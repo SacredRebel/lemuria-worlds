@@ -20,7 +20,7 @@ mkdirSync(out, {recursive: true});
 // GLTFExporter reads its own Blob through a browser's FileReader.
 globalThis.FileReader = class { readAsArrayBuffer(b) { b.arrayBuffer().then(r => { this.result = r; this.onloadend?.(); }); } readAsDataURL(b) { b.arrayBuffer().then(r => { this.result = 'data:' + b.type + ';base64,' + Buffer.from(r).toString('base64'); this.onloadend?.(); }); } };
 const code = await build({stdin: {contents: `export * as THREE from 'three';export {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js';export {Ground,readWorld} from './src/worlds/living-earth/terrain';
-export {Channels,plantsIn,brushIn} from './src/worlds/living-earth/scatter';export {lampsOf,LEFT,RIGHT} from './src/worlds/living-earth/ways';export {bridgeKit,wallKit,wallRuns,lanternKit,gardenKit} from './src/worlds/living-earth/ways-models';
+export {Channels,plantsIn,brushIn} from './src/worlds/living-earth/scatter';export {lampsOn,LEFT,RIGHT} from './src/worlds/living-earth/ways';export {bridgeKit,wallKit,wallRuns,lanternKit,gardenKit} from './src/worlds/living-earth/ways-models';
 export {gardenPlants} from './src/worlds/living-earth/nature/botanical';export {SPECIES_OF,PLANTS} from './src/worlds/living-earth/nature/species';export {floraSteps} from './src/worlds/living-earth/flora';`, resolveDir: app, loader: 'ts'}, resolveExtensions: ['.ts', '.tsx', '.mjs', '.js', '.json'], bundle: true, format: 'esm', write: false, logLevel: 'error'});
 const E = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64')), {THREE} = E;
 const u16 = f => { const b = readFileSync(join(src, f)); return new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
@@ -48,7 +48,7 @@ const put = (kind, p, y = p.y) => { rows.push([n++, kind, cm(p.x), cm(p.z), cm(y
 for (const key of keys) for (const p of [...E.plantsIn(ground, channels, key, 1), ...E.brushIn(ground, channels, key, 1)]) put(p.kind, p);
 const garden = world.ways?.botanical; if (garden) for (const p of E.gardenPlants(garden)) put(p.kind, p, garden.pad);
 writeFileSync(join(out, 'plants.csv'), rows.join('\n') + '\n');
-const lamps = E.lampsOf(ground.ways); writeFileSync(join(out, 'lanterns.csv'), ['Name,X,Y,Z,Yaw', ...lamps.map((l, i) => [i, cm(l.x), cm(l.z), cm(ground.land(l.x, l.z)), deg(l.yaw)].join())].join('\n') + '\n');
+const lamps = E.lampsOn(ground); writeFileSync(join(out, 'lanterns.csv'), ['Name,X,Y,Z,Yaw', ...lamps.map((l, i) => [i, cm(l.x), cm(l.z), cm(ground.land(l.x, l.z)), deg(l.yaw)].join())].join('\n') + '\n');
 const line = (p, step, y) => { const q = []; for (let i = 0; i < p.length; i += step) q.push([cm(p[i]), cm(p[i + 1]), cm(y(p, i))]); return q; };
 writeFileSync(join(out, 'splines.json'), JSON.stringify({units: 'centimetres', axes: 'X east, Y south, Z up', footpaths: world.ways.paths.map(p => ({id: p.id, name: p.name, width: cm(p.half * 2), standing: 'concept', points: line(p.points, 4, (q, i) => q[i + 2])})),
   recorded: world.ways.recorded.map((r, i) => ({id: 'recorded-' + i, kind: r.kind, width: cm(r.half * 2), standing: 'recorded on OpenStreetMap; access not verified', points: line(r.line, 2, (q, k) => ground.inside(q[k], q[k + 1], 0) ? ground.land(q[k], q[k + 1]) : 0)})),

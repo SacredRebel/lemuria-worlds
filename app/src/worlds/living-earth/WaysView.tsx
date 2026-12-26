@@ -14,7 +14,7 @@ import {SPECIES_OF} from './nature/species';
 import {glow} from './render/ways-paint';
 import type {Plant} from './scatter';
 import type {Ground} from './terrain';
-import {lampsOf,LEFT,RIGHT} from './ways';
+import {lampsOn,LEFT,RIGHT} from './ways';
 import {bridgeKit,gardenKit,Kit,lanternKit,signKit,wallKit,wallRuns} from './ways-models';
 import {depthAt,shore} from './water';
 
@@ -35,7 +35,7 @@ function Built({id,make,at,where,finish}:{id:string;make:()=>Kit;at:P;where:()=>
 
 /** All lanterns in a few draws. */
 function Lanterns({ground,air,where,finish}:{ground:Ground;air:Air;where:()=>P;finish:Finish|null}){
- const own=useMemo(()=>{const all=lampsOf(ground.ways),from=lanternKit().group(),root=new Group(),glass=new MeshBasicMaterial({color:'#ffc27a'}),m=new Matrix4();
+ const own=useMemo(()=>{const all=lampsOn(ground),from=lanternKit().group(),root=new Group(),glass=new MeshBasicMaterial({color:'#ffc27a'}),m=new Matrix4();
   const meshes=from.children.map(c=>{const s=c as Mesh,lamp=(s.material as Material).name==='lamp',q=new InstancedMesh(s.geometry as BufferGeometry,lamp?glass:s.material as Material,Math.max(1,all.length));q.count=0;q.frustumCulled=false;q.castShadow=false;q.receiveShadow=true;root.add(q);return q});
   return{all,root,meshes,glass,m,at:{x:1e9,z:1e9,n:-1}}},[ground]);
  useEffect(()=>()=>{own.meshes.forEach(q=>{q.geometry.dispose();(q.material as Material).dispose();q.dispose()});own.glass.dispose()},[own]);

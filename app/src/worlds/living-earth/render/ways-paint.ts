@@ -7,7 +7,7 @@ import {useFrame} from '@react-three/fiber';
 import {ClampToEdgeWrapping,DataTexture,LinearFilter,RGBAFormat,Vector3,Vector4,type IUniform} from 'three';
 import type {Air} from '../air';
 import type {Ground} from '../terrain';
-import {lampsOf,paintWays} from '../ways';
+import {lampsOn,paintWays} from '../ways';
 
 /** Metres a dot, dots a side, and how far the player goes before it is drawn afresh. */
 const DOT=1,SIDE=768,MOVE=96,FAR=4,LAMPS=10;
@@ -19,7 +19,7 @@ export const LANTERN=.82;
 export function useWaysPaint(ground:Ground,channels:readonly(readonly number[])[],air:Air,where:()=>{x:number;z:number},far:boolean):Paint{
  const own=useMemo(()=>{
   const g=ground.world.grid,near=picture(new Uint8Array(SIDE*SIDE*4).fill(255),SIDE,SIDE),w=far?Math.ceil(g.cols*g.cell/FAR):1,h=far?Math.ceil(g.rows*g.cell/FAR):1,all=picture(far?paintWays(ground.ways,channels,g.x0,g.z0,w,h,FAR):new Uint8Array(4).fill(255),w,h);
-  const lit:[number,number,number][]=lampsOf(ground.ways).map(l=>[l.x,ground.far(l.x,l.z),l.z]);
+  const lit:[number,number,number][]=lampsOn(ground).map(l=>[l.x,ground.far(l.x,l.z),l.z]);
   return{near,all,at:{x:1e9,z:1e9},clock:0,lamps:lit,uniforms:{uWays:{value:near},uWaysAll:{value:all},uWaysAt:{value:new Vector3(0,0,0)},uWaysBox:{value:new Vector4(g.x0,g.z0,far?1/(w*FAR):0,far?1/(h*FAR):0)},uLamps:{value:Array.from({length:LAMPS},()=>new Vector4())},uLampOn:{value:0}}};
  },[ground,channels,far]);
  useEffect(()=>()=>{own.near.dispose();own.all.dispose()},[own]);
