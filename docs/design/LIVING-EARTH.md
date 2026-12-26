@@ -75,7 +75,7 @@ On High and Ultra the ground, stones, bark, leaves and grass blades come from ph
 - **Every building is reached** by a path to its door, or, where no gentle path exists, in a named explorer. `masterplan.access` says which.
 - **In the game**: `masterplan/plan.ts` holds the rules, `route.ts` finds the way along the net, `models.ts` the shapes (near and far), `MasterplanView.tsx` draws what is near and gives walls, seats and towers their collision, `PlanSheet.tsx` is the menu page. `?off=plan` draws none of it.
 - **White Buffalo** keeps its own identity: the plan has no district, path, label or picture for it, and nothing new comes within 200 m of its middle. The build stops if anything does.
-- **To see it all**: `node scripts/masterplan-walk.mjs` walks 7.5 km from the gate to the Grand Portal in one take with the game's own walker (`--film` records it), `node scripts/masterplan-plans.mjs` draws the overview and the district plans, and `node scripts/nature-film.mjs --stills --shots ../docs/film/masterplan-shots.json` takes the pictures. Nothing they write is committed.
+- **To see it all**: `node scripts/masterplan-walk.mjs` walks 7.4 km from the gate to the Grand Portal in one take with the game's own walker (`--film` records it), `node scripts/masterplan-plans.mjs` draws the overview and the district plans, and `node scripts/nature-film.mjs --stills --shots ../docs/film/masterplan-shots.json` takes the pictures. Nothing they write is committed.
 
 ## Checks
 `tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in twelve parts; pass part names to run some of them.

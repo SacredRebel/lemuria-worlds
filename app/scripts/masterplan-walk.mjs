@@ -2,7 +2,8 @@
 // the gardens, the lake, the campus, the studios, the orchards and the resort to the Grand Portal, along paths only. Its body,
 // collision and ground are the game's; the script holds Forward and Run and turns the view, as a player would. Nothing is
 // skipped: the log holds every step, and the check fails on a jump of the body, a standstill, or a district not reached.
-// Usage: npm run build, then: node scripts/masterplan-walk.mjs [--film] [--rich] [--size 960x540] [--every 8] [--dist <folder>]
+// Usage: npm run build, then: node scripts/masterplan-walk.mjs [--film] [--rich] [--size 960x540] [--every 8] [--fps 24] [--until <district>] [--dist <folder>]
+// --every 1 --fps 20 records at true speed; --until stops at a district.
 // Output, never committed: test-results/masterplan/walk.json and, with --film, grand-walk.mp4 (one picture each `every` steps of .05 s).
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -15,10 +16,10 @@ import {build} from 'esbuild';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
 const args = process.argv.slice(2), has = (n) => args.includes('--' + n), arg = (n, or) => { const i = args.indexOf('--' + n); return i < 0 ? or : args[i + 1]; };
-const app = fileURLToPath(new URL('..', import.meta.url)), dist = resolve(arg('dist', join(app, 'dist'))), out = join(app, 'test-results/masterplan'), film = has('film'), [W, H] = arg('size', film ? '960x540' : '256x144').split('x').map(Number), EVERY = Number(arg('every', 8)), DT = .05; mkdirSync(out, {recursive: true});
-const world = JSON.parse(readFileSync(join(dist, 'worlds/living-earth/world.json'), 'utf8')), m = world.masterplan;
+const app = fileURLToPath(new URL('..', import.meta.url)), dist = resolve(arg('dist', join(app, 'dist'))), out = join(app, 'test-results/masterplan'), film = has('film'), [W, H] = arg('size', film ? '960x540' : '256x144').split('x').map(Number), EVERY = Number(arg('every', 8)), FPS = Number(arg('fps', 24)), DT = .05; mkdirSync(out, {recursive: true});
+const world = JSON.parse(readFileSync(join(dist, 'worlds/living-earth/world.json'), 'utf8')), m = world.masterplan, last = arg('until', m.walk.at(-1)), walk = m.walk.slice(0, m.walk.indexOf(last) + 1), tag = has('until') ? '-to-' + last : ''; assert.ok(walk.length, 'no such stop: ' + last);
 const code = await build({stdin: {contents: "export {Net} from './src/worlds/living-earth/masterplan/route'", resolveDir: app, loader: 'ts'}, bundle: true, format: 'esm', write: false}), {Net} = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
-const net = new Net(world), stops = m.walk.map((id) => m.districts.find((d) => d.id === id)), road = world.ways.paths.find((p) => p.id === 'arrival-road').points, start = {x: road[0], z: road[1]}, points = [start], marks = [];
+const net = new Net(world), stops = walk.map((id) => m.districts.find((d) => d.id === id)), road = world.ways.paths.find((p) => p.id === 'arrival-road').points, start = {x: road[0], z: road[1]}, points = [start], marks = [];
 { let at = start; for (const d of stops) { const leg = net.walk(at, d.at); assert.ok(leg, 'no path to ' + d.name); for (const q of leg.points) if (Math.hypot(q.x - points.at(-1).x, q.z - points.at(-1).z) > .6) points.push(q); marks.push({id: d.id, name: d.name, i: points.length - 1}); at = d.at; } }
 const metres = points.reduce((s, q, i) => i ? s + Math.hypot(q.x - points[i - 1].x, q.z - points[i - 1].z) : 0, 0);
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm'};
@@ -34,7 +35,7 @@ try {
   await p.goto(site + '/worlds/living-earth?film=1'); await p.addStyleTag({content: '.earth{position:fixed!important;inset:0!important;z-index:9999}.earth>:not(.earth-view){display:none!important}'});
   await p.waitForFunction(() => window.__livingEarthFilm, null, {timeout: 120000}); await p.waitForFunction((w) => document.querySelector('.earth canvas')?.clientWidth === w, W);
   const yaw = (a, b) => Math.atan2(a.x - b.x, a.z - b.z); await p.evaluate(async ([a, y, near]) => { const f = window.__livingEarthFilm; f.place(a.x, a.z, y); await f.run(.1, 4); await f.settle(near); }, [start, yaw(start, points[3]), has('rich') ? 600 : 200]); await calm(); await p.evaluate((near) => window.__livingEarthFilm.settle(near), has('rich') ? 600 : 200);
-  if (film) { tape = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', '24', '-i', '-', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, 'grand-walk.mp4')], {stdio: ['pipe', 'inherit', 'inherit']}); }
+  if (film) { tape = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, `grand-walk${tag}.mp4`)], {stdio: ['pipe', 'inherit', 'inherit']}); }
   let i = 1, turn = yaw(start, points[1]), me = await p.evaluate(() => window.__livingEarthFilm.me()), still = 0, walked = 0, steps = 0;
   while (i < points.length) {
     // Look a few metres ahead along the path, and turn no faster than a hand on a mouse.
@@ -46,7 +47,7 @@ try {
     if (d > .8) throw Error(`the body jumped ${d.toFixed(1)} m at ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`); still = d < .03 ? still + 1 : 0; me = r.me;
     if (still > 80) throw Error(`stands still at ${me.x.toFixed(1)}, ${me.z.toFixed(1)} on the way to ${points[i].x.toFixed(1)}, ${points[i].z.toFixed(1)}`); if (steps > metres / 2 / DT) throw Error('ran out of time');
   }
-  assert.deepEqual(reached.map((r) => r.id), m.walk); assert.deepEqual(errors, []);
+  assert.deepEqual(reached.map((r) => r.id), walk); assert.deepEqual(errors, []);
 } catch (e) { failed = e.message.split('\n')[0]; } finally { if (tape) { tape.stdin.end(); await new Promise((k) => tape.on('close', k)); } await browser.close(); server.close(); }
-writeFileSync(join(out, 'walk.json'), JSON.stringify({route: Math.round(metres), steps: log.length, step: DT, seconds: log.length * DT, frames, speed: film ? EVERY * DT * 24 : null, reached, failed, errors, body: log}));
+writeFileSync(join(out, `walk${tag}.json`), JSON.stringify({route: Math.round(metres), steps: log.length, step: DT, seconds: log.length * DT, frames, speed: film ? EVERY * DT * FPS : null, reached, failed, errors, body: log}));
 console.log(JSON.stringify({route: Math.round(metres), walked: log.length, gameSeconds: Math.round(log.length * DT), frames, took: Math.round((Date.now() - from) / 1000), failed, errors})); if (failed) process.exitCode = 1;
