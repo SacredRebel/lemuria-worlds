@@ -29,3 +29,8 @@
 /* Inside the app its own menu button sits in the bottom right corner. */
 .dream-host[data-page] .d-title{padding-bottom:clamp(90px,13vh,120px)}
 @media(pointer:coarse),(max-width:720px){.dream-host[data-page] .d-low{bottom:128px}}
+/* What Lemuria Worlds adds, in his own buttons: Run and Jump for the thumb, and the way into the menu. */
+.d-hand{display:none;position:absolute;right:18px;bottom:64px;gap:10px}.d-hand [aria-pressed=true]{background:#434794;border-color:#ffd995}.d-hand button{touch-action:manipulation}
+.dream-ui .d-menu{position:absolute;right:clamp(14px,2.2vw,30px);bottom:clamp(14px,3vh,30px)}
+@media(pointer:coarse),(max-width:720px){.d-hand{display:flex}.d-low{bottom:122px}.dream-host[data-page] .d-low{bottom:122px}}
+@media(max-width:720px){.dream-ui .d-menu{top:clamp(12px,2.2vh,26px);bottom:auto;right:clamp(14px,2.2vw,30px);font-size:13px;padding:0 12px}.dream-host[data-page] .d-bar{top:calc(clamp(12px,2.2vh,26px) + 50px)}.dream-host[data-page] .d-bar button:not(.d-home){display:none}}

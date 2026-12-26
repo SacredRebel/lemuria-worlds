@@ -8,7 +8,7 @@ import {isRealm,type RealmId} from './plan';
 import {DYES,isPeople,type PeopleId} from './story';
 export type Chamber='sun'|'moon';export type Tag={realm:RealmId;form:PeopleId;dye:number;chamber:Chamber|null};
 export const writeTag=(t:Tag)=>[t.realm,t.form,t.dye,...(t.chamber?[t.chamber]:[])].join(':');
-export function readTag(raw:unknown):Tag|null{if(typeof raw!=='string'||raw.length>48)return null;const p=raw.split(':');if(p.length<3||p.length>4)return null;const[r,f,d,c]=p,n=Number(d);return isRealm(r)&&isPeople(f)&&/^\d$/.test(d)&&n<DYES.length&&(c===undefined||c==='sun'||c==='moon')?{realm:r,form:f,dye:n,chamber:c??null}:null}
+export function readTag(raw:unknown):Tag|null{if(typeof raw!=='string'||raw.length>48)return null;const p=raw.split(':');if(p.length<3||p.length>4)return null;const[r,f,d,c]=p,n=Number(d);return isRealm(r)&&isPeople(f)&&/^\d$/.test(d)&&n<DYES.length&&(c===undefined||c==='sun'||c==='moon')?{realm:r,form:f,dye:n,chamber:(c as Chamber|undefined)??null}:null}
 export const MATE_ACTS=['idle','walk','run','air','sit','heart','wave','dance'] as const;export type MateAct=typeof MATE_ACTS[number];
 export type MatePose={x:number;y:number;z:number;yaw:number;speed:number;act:MateAct;tag:Tag};export type Mate=MatePose&{id:string;name:string};
 export type Company={kind:'tabs'|'live';/** Fastest the connection can follow, in metres a second. */pace:number;mates:()=>Mate[];move:(p:MatePose)=>void;gesture:(a:'heart'|'wave'|'dance')=>void;/** The player was moved, not walked. */leapt:()=>void;close:()=>void};
