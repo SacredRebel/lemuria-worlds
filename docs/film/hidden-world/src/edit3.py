@@ -28,7 +28,7 @@ def frame(i,k):
     if not os.path.exists(b): return (cv2.imread(a),False) if os.path.exists(a) else (None,False)
     A,Z=cv2.imread(a),cv2.imread(b); _dis=_dis or cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); ga,gz=[cv2.cvtColor(q,cv2.COLOR_BGR2GRAY) for q in(A,Z)]; f1,f2=_dis.calc(ga,gz,None),_dis.calc(gz,ga,None); h,w=ga.shape; X,Y=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32))
     p=cv2.remap(A,X-f1[...,0]*.5,Y-f1[...,1]*.5,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); q=cv2.remap(Z,X-f2[...,0]*.5,Y-f2[...,1]*.5,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); return cv2.addWeighted(p,.5,q,.5,0),False
-LIFT={'community':(1.28,1.05),'majestic':(1.25,1.06),'farm':(1.08,1.),'street':(1.12,1.02),'hall':(1.12,1.02)}   # gamma lift, warmth
+LIFT={'greatroom':(1.95,1.04),'dawn':(.8,1.04),'earth':(1.15,1.),'resonance':(1.12,1.),'community':(1.28,1.05),'majestic':(1.25,1.06),'farm':(1.08,1.),'street':(1.12,1.02),'hall':(1.12,1.02)}   # gamma lift, warmth
 _lut={}
 def grade(x,i=''):
     """Blender shots only: a light contrast curve, and a lift for the evening shots. Gameplay is never graded."""
@@ -51,7 +51,7 @@ WH=(255,252,244,255); SO=(255,252,244,215); GO=(240,206,140,255)
 VERT=False
 def titles(W,i):
     n,cl=T[i]
-    if VERT: return text(W,[(1920,2900,'m','Cormorant-600',250,WH,n,3),(1920,3230,'m','Inter-600',104,WH,cl.split('  ·  ')[0],1.5),(1920,3380,'m','Inter-600',104,WH,cl.split('  ·  ')[1],1.5)])
+    if VERT: return text(W,[(1920,4480,'m','Cormorant-600',340 if len(n)<22 else 270,WH,n,3),(1920,4920,'m','Inter-600',140,WH,cl.split('  ·  ')[0],1.5),(1920,5110,'m','Inter-600',140,WH,cl.split('  ·  ')[1],1.5)])
     return text(W,[(170,1810,'l','Cormorant-600',128,WH,n,2),(176,1972,'l','Inter-600',52,WH,cl,1.5)])
 LEGAL=['Every building shown is a proposal: not built, not approved, not surveyed.','The land is not acquired. No image here is a photograph of a real place','and none of it is gameplay. People are digital characters.']
 CRED=['Land: USGS 3DEP. Contains modified Copernicus Sentinel data 2024.','© OpenStreetMap contributors, Microsoft. Music and sound: original.','People: Microsoft Rocketbox (MIT). Plants, surfaces, skies: Poly Haven (CC0).']
@@ -93,7 +93,7 @@ def sound(ed,total):
     return soft,hit,amb,fx
 def wav(p,x,ch=2):
     import wave; x=np.clip(x,-1,1); f=wave.open(p,'wb'); f.setnchannels(ch); f.setsampwidth(3); f.setframerate(M.SR); q=(x.T*8388607).astype('<i4'); f.writeframes(q.reshape(-1,1).view(np.uint8).reshape(-1,4)[:,:3].tobytes()); f.close()
-PAN={'door':(.5,.5),'signature':(.5,.5),'healing':(.5,.5),'street':(.58,.5),'community':(.5,.5),'amphi':(.6,.62),'night':(.6,.6),'observatory':(.45,.5),'lake':(.5,.5),'resonance':(.68,.72),'plan':(.5,.5),'dawn':(.7,.7),'solar':(.72,.78),'earth':(.72,.72)}
+PAN={'door':(.5,.5),'signature':(.6,.55),'healing':(.5,.5),'street':(.58,.5),'community':(.5,.5),'amphi':(.6,.62),'night':(.6,.6),'observatory':(.45,.5),'lake':(.5,.5),'resonance':(.68,.72),'plan':(.62,.7),'dawn':(.7,.7),'solar':(.72,.78),'earth':(.72,.72)}
 def crop(x,i,u):
     a,b=PAN.get(i,(.5,.5)); h,w=x.shape[:2]; cw=h*9//16; c=int((a+(b-a)*u)*w-cw/2); c=max(0,min(w-cw,c)); return x[:,c:c+cw]
 def main():

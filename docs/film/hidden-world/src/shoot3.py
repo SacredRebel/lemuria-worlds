@@ -1,11 +1,17 @@
 """python shoot3.py SHOT [--size WxH] [--spp N] [--at .5] [--step n] [--offset n] [--out DIR] [--save FILE] : version 2 renderer; refuses shots whose cast fails the walk check."""
 import sys,os,json,time,argparse; sys.path.insert(0,'/home/user/film/src'); import bpy,numpy as np,shots_lib as L,real as V,world as w; from shots2 import S as S2,Lens,spline; from shots3 import S; OLD=('healing','community','signature','majestic','ridge','plan','sunset','farm','octave','oak','bath','water','sound','gathering')
 a=argparse.ArgumentParser(); a.add_argument('shot'); a.add_argument('--size',default='1920x1080'); a.add_argument('--spp',type=int,default=6); a.add_argument('--at'); a.add_argument('--step',type=int); a.add_argument('--offset',type=int,default=0); a.add_argument('--out',default='/home/user/film/renders/v3'); a.add_argument('--save'); a=a.parse_args(); os.makedirs('/tmp/x',exist_ok=True)
+def thin():
+    """Pull apart building panels that lie on top of each other (see thick.py); land, plants and people are left alone."""
+    import thick; B={x for q in V.SURF for x in q[0]}|{'glass','bronze','charcoal','rammed','sandstone','timber2','roofstone','dark'}; t=time.time(); k=0; n=0
+    for me in list(bpy.data.meshes):
+        if len(me.polygons)<400000 and any(m and V.base(m.name) in B for m in me.materials) and not any(m and m.name=='Ground' for m in me.materials): k+=thick.thicken(me); n+=1
+    print('thin panels',n,'meshes',k,'panels',round(time.time()-t,1),'s',flush=True)
 def mem(t):
     m=[l.split() for l in open('/proc/self/status') if l.startswith(('VmRSS','VmHWM'))]; print('MEM',t,*[f'{q[0]}{int(q[1])/1e6:.1f}G' for q in m],flush=True)
 for name in a.shot.split(','):
     t0=time.time(); s=S[name]; N=round(s['s']*24); d=f'{a.out}/{name}'; os.makedirs(d,exist_ok=True); bpy.ops.wm.open_mainfile(filepath='/home/user/film/master-l74.blend'); V._clip.clear(); V._who.clear(); V.CAST.clear(); V._mean.clear(); L._trees.clear(); L.T0=1; V.NF[0]=N
-    n=V.surfaces(); V.ground(); V.trees(); mem('trees'); K=[np.r_[e,l] for e,l in s['keys']()]; q=spline(K,.5); sk=dict(s['sky']); sk['compass']=(np.degrees(np.arctan2(q[0]-q[3],q[1]-q[4]))+sk.pop("behind")) if 'behind' in sk else sk['compass']; V.sky(**sk); sc=bpy.context.scene; W,H=map(int,a.size.split('x')); L.quality(W,H,a.spp); sc.render.fps=24; sc.frame_start,sc.frame_end=1,N; sc.cycles.transparent_max_bounces=12; sc.render.image_settings.quality=96
+    n=V.surfaces(); thin(); V.ground(); V.trees(); mem('trees'); K=[np.r_[e,l] for e,l in s['keys']()]; q=spline(K,.5); sk=dict(s['sky']); sk['compass']=(np.degrees(np.arctan2(q[0]-q[3],q[1]-q[4]))+sk.pop("behind")) if 'behind' in sk else sk['compass']; V.sky(**sk); sc=bpy.context.scene; W,H=map(int,a.size.split('x')); L.quality(W,H,a.spp); sc.render.fps=24; sc.frame_start,sc.frame_end=1,N; sc.cycles.transparent_max_bounces=12; sc.render.image_settings.quality=96
     pose=lambda u:spline(K,u); c=L.camera('CAM '+name,s['lens']); prev=None
     for i in range(N):
         q=pose(i/(N-1)); L.aim(c,q[:3],q[3:]); 

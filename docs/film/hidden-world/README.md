@@ -6,7 +6,7 @@ No film files, frames, models or textures are stored here (AGENTS.md rule 6).
 **Standing:** every building shown is a proposal. Not surveyed, not georeferenced, not acquired, not entitled, not built.
 The films are architectural visualization and conceptual cinematic, never gameplay, and say so on screen.
 
-**Status on 26 December 2026:** the edit, score and all shots are written; the picture is still rendering. `REFERENCE-BIBLE.md` lists each shot, the model behind it, and how many of its frames were done when this was pushed.
+**Status on 26 December 2026:** finished. All 23 new shots are rendered and the four versions are exported. `REFERENCE-BIBLE.md` lists each shot, the model behind it, and how many of its frames were rendered; the rest of a half-rate shot is filled in by optical flow. Picture is native 1920x1080; the 4K files are enlarged from it, with titles drawn at 4K. There is no 8K.
 
 | File | What it does |
 |---|---|
@@ -15,6 +15,7 @@ The films are architectural visualization and conceptual cinematic, never gamepl
 | `src/add_l72.py` | adds the twelve L72-06 buildings (Temple of Resonance, seven chambers, courts, pavilions) at their candidate sites |
 | `src/real.py`, `src/shots_lib.py` | surfaces, planting, wind, people, sky, light |
 | `src/shots2.py`, `src/shots3.py` | every shot: camera path, light, people |
+| `src/thick.py` | separates building panels stored in exactly the same place, which otherwise render solid black (affects several GLB models, the originals are unchanged) |
 | `src/shoot3.py SHOT`, `src/queue4.sh` | render with Blender Cycles; can be stopped and restarted |
 | `src/edit3.py film\|cut60\|teaser30\|vertical` | cut, titles, labels, score and sound |
 | `src/score.py` | the original music and place sounds, synthesised in code |
