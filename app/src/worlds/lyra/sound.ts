@@ -10,7 +10,7 @@ export const roomTone=(m:number)=>343/(2*m);
 export const fade=(w:number,d:number,h:number,soak=.06)=>Math.min(7,Math.max(.4,.161*w*d*h/((2*(w*d+w*h+d*h))*soak)));
 export type Sound=ReturnType<typeof createSound>;
 export function createSound(ctx:BaseAudioContext,volume:number,music:number){
- const G=(v:number,to?:AudioNode)=>{const g=ctx.createGain();g.gain.value=v;if(to)g.connect(to);return g},master=G(volume**1.6),limit=ctx.createDynamicsCompressor();limit.threshold.value=-12;master.connect(limit);limit.connect(ctx.destination);
+ const G=(v:number,to?:AudioNode|AudioParam)=>{const g=ctx.createGain();g.gain.value=v;if(to instanceof AudioParam)g.connect(to);else if(to)g.connect(to);return g},master=G(volume**1.6),limit=ctx.createDynamicsCompressor();limit.threshold.value=-12;master.connect(limit);limit.connect(ctx.destination);
  const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);{const d=noise.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.96*b+.04*w;d[i]=b*2.6+w*.1}}
  // One echo that changes with the room: two impulse halls, open air and stone, crossfaded.
  const hall=(sec:number,dark:number)=>{const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/n;l+=(Math.random()*2-1-l)*(1-dark*t);d[i]=l*Math.exp(-6.9*t)*(i<200?i/200:1)}}return b};

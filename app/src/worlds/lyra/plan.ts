@@ -54,7 +54,7 @@ export function rise(id:RealmId,x:number,z:number):number{
  if(id==='sirius'){// a causeway cross, a ring, and a stair of sand down into the bowl of the drowned library
   const ring=Math.abs(r-62),way=Math.min(Math.abs(x),ring),isle=Math.min(Math.hypot(x-62,z),Math.hypot(x+62,z));let h=-7+7*(1-smooth(4.5,8.5,way));h=Math.max(h,-7+8*(1-smooth(13,19,isle)),-7+7.4*(1-smooth(14,22,Math.hypot(x,z-42))));
   const d=lake(x,z);if(d<30)h=Math.min(h,-11+11*smooth(13,30,d));return h-smooth(92,112,r)*20}
- if(id==='moon'){let h=noise(x/30,z/30,8)*5+noise(x/7,z/7,9)*.7-2.4;for(const[a,b,c,d]of[[-40,-18,20,5],[44,8,15,4],[14,-62,26,8],[-62,44,14,4]] as const){const q=Math.hypot(x-a,z-b)/c;h+=q<1?-d*(1-q*q):d*.42*Math.exp(-((q-1)*4)**2)}return h*(1-flat)-smooth(104,124,r)*24}
+ if(id==='moon'){let h=noise(x/30,z/30,8)*5+noise(x/7,z/7,9)*.7-2.4;for(const[a,b,c,d]of[[-40,-18,20,5],[44,8,15,4],[14,-62,26,8],[-62,44,14,4]] as const){const q=Math.hypot(x-a,z-b)/c;h+=q<1?-d*(1-q*q)+d*.42*q**8:d*.42*Math.exp(-(((q-1)*4)**2))}return h*(1-flat)-smooth(104,124,r)*24}
  if(id==='sun'){const a=Math.atan2(x,z),spoke=Math.abs(Math.sin(a*3.5))*r;return r<27||(r<66&&spoke<4.2)||Math.abs(r-60)<7||Math.hypot(x,z-44)<11?0:-40}
  if(id==='aerie'){let h=-90;for(const i of ISLES){const d=Math.hypot(x-i.x,z-i.z);if(d<i.r)h=Math.max(h,i.y+(noise(x/8,z/8,6)-.5)*1.4*smooth(0,.6,1-d/i.r))}return h}
  return 0;

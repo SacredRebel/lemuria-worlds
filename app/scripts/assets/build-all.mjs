@@ -106,6 +106,14 @@ for (const [name, hash] of [['portal-sanctuary.webp', 'b8c47a568e58f5b38cbd84719
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// L75-10 Lyra: city, people and surfaces, pinned by commit and hash.
+{
+  const t = Date.now(); process.stdout.write('Lyra … ');
+  const {importLyra} = await import('./import-lyra.mjs');
+  await importLyra({out: join(out, 'worlds/lyra')});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
 {
   const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');

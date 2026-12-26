@@ -6,13 +6,13 @@ export type Mood={top:C;mid:C;low:C;nebula:C;stars:number;sun:readonly [number,n
  planets:readonly {at:readonly [number,number,number];r:number;c:C;d:C;ring?:boolean}[]};
 const P={violet:{at:[-900,900,-2600],r:.115,c:[.42,.35,1],d:[.07,.05,.3],ring:true},teal:{at:[1500,1250,-2400],r:.055,c:[.12,.75,.8],d:[.01,.12,.2]},moon:{at:[300,1500,-2600],r:.03,c:[.8,.76,.7],d:[.2,.18,.18]},gold:{at:[-1400,1000,-1800],r:.16,c:[1,.66,.3],d:[.35,.12,.05],ring:true}} as const;
 export const MOODS:Record<RealmId,Mood>={
- aurelia:{top:[.025,.07,.27],mid:[.14,.3,.55],low:[1,.62,.36],nebula:[.42,.16,.5],stars:.5,sun:[-.5,.55,.62],sunColour:[1,.83,.6],sunPower:4.2,ambient:1,fog:.0011,tint:{},planets:[P.violet,P.teal,P.moon]},
+ aurelia:{top:[.025,.07,.27],mid:[.34,.3,.52],low:[1.05,.6,.34],nebula:[.7,.25,.5],stars:.5,sun:[-.5,.55,.62],sunColour:[1,.83,.6],sunPower:4.2,ambient:1,fog:.0011,tint:{},planets:[P.violet,P.teal,P.moon]},
  arcturus:{top:[.012,.012,.09],mid:[.06,.05,.32],low:[.32,.3,.85],nebula:[.1,.35,.8],stars:1,sun:[-.4,.5,.6],sunColour:[.78,.82,1],sunPower:2.8,ambient:1,fog:.0045,tint:{stone:{c:[.16,.15,.42],rough:.35},smooth:{c:[.34,.36,.8],rough:.18},relief:{c:[.4,.42,.85],rough:.3},gold:{c:[.75,.82,1]},floor:{c:[.22,.24,.6],rough:.12},leaf:{c:[.12,.2,.6],glow:.25},wood:{c:[.12,.08,.3]},ground:{c:[.11,.1,.32],rough:.5}},planets:[P.gold,P.teal]},
  pleiades:{top:[.03,.16,.34],mid:[.2,.48,.6],low:[1,.74,.6],nebula:[.7,.25,.45],stars:.25,sun:[.55,.5,.45],sunColour:[1,.9,.7],sunPower:3.8,ambient:1.15,fog:.0042,tint:{ground:{c:[.09,.24,.07],rough:.95},plaster:{c:[.8,.6,.5]},leaf:{c:[.07,.3,.12]}},planets:[P.moon,{at:[-1300,900,-1500],r:.09,c:[.5,.85,.95],d:[.08,.2,.35]}]},
  aerie:{top:[.05,.17,.5],mid:[.25,.5,.85],low:[1,.86,.68],nebula:[.4,.4,.5],stars:.1,sun:[.6,.42,.3],sunColour:[1,.88,.66],sunPower:4.4,ambient:1.25,fog:.0028,tint:{ground:{c:[.13,.24,.08],rough:.95}},planets:[P.violet,P.moon]},
  sirius:{top:[.01,.05,.12],mid:[.03,.22,.34],low:[.3,.66,.66],nebula:[.05,.4,.45],stars:.7,sun:[-.35,.6,-.4],sunColour:[.82,.95,1],sunPower:3.1,ambient:1.1,fog:.0065,tint:{stone:{c:[.22,.36,.38]},smooth:{c:[.5,.68,.66]},relief:{c:[.55,.7,.66]},floor:{c:[.3,.5,.52],rough:.15},ground:{c:[.42,.44,.36],rough:.9},leaf:{c:[.03,.24,.2]}},planets:[P.violet,P.gold]},
- moon:{top:[.004,.005,.014],mid:[.012,.014,.035],low:[.05,.055,.1],nebula:[.12,.08,.25],stars:1.6,sun:[.7,.35,.35],sunColour:[1,.95,.88],sunPower:3.3,ambient:.75,fog:.0016,tint:{stone:{c:[.28,.27,.28]},smooth:{c:[.38,.37,.37]},relief:{c:[.4,.38,.36]},floor:{c:[.25,.25,.27]},gold:{c:[.55,.45,.32],rough:.6},ground:{c:[.2,.195,.2],rough:1},leaf:{c:[.1,.1,.1]}},planets:[{at:[-700,1000,-2000],r:.3,c:[1,.72,.36],d:[.2,.32,.38]}]},
- sun:{top:[.1,.06,.2],mid:[.7,.4,.34],low:[1.5,1,.55],nebula:[1.2,.6,.3],stars:.5,sun:[.05,.95,.1],sunColour:[1,.9,.7],sunPower:4.2,ambient:1.35,fog:.0022,tint:{stone:{c:[.85,.72,.5]},smooth:{c:[.95,.88,.74],rough:.3},floor:{c:[.95,.84,.62],rough:.12},ground:{c:[.95,.84,.62],rough:.2}},planets:[P.violet,P.teal,P.gold,P.moon,{at:[1700,600,1400],r:.09,c:[.4,.9,.5],d:[.05,.25,.12]},{at:[-1700,700,1300],r:.07,c:[.9,.9,1],d:[.3,.35,.6]}]},
+ moon:{top:[.004,.005,.014],mid:[.012,.014,.035],low:[.05,.055,.1],nebula:[.12,.08,.25],stars:1.6,sun:[.7,.35,.35],sunColour:[1,.95,.88],sunPower:3.8,ambient:1.2,fog:.0016,tint:{stone:{c:[.28,.27,.28]},smooth:{c:[.38,.37,.37]},relief:{c:[.4,.38,.36]},floor:{c:[.25,.25,.27]},gold:{c:[.55,.45,.32],rough:.6},ground:{c:[.2,.195,.2],rough:1},leaf:{c:[.1,.1,.1]}},planets:[{at:[-700,1000,-2000],r:.3,c:[1,.72,.36],d:[.2,.32,.38]}]},
+ sun:{top:[.035,.02,.12],mid:[.3,.13,.2],low:[1,.52,.24],nebula:[1,.45,.2],stars:.8,sun:[.05,.95,.1],sunColour:[1,.8,.52],sunPower:1.5,ambient:.6,fog:.0016,tint:{stone:{c:[.6,.48,.34]},smooth:{c:[.72,.62,.5],rough:.35},floor:{c:[.5,.4,.3],rough:.16},ground:{c:[.6,.5,.36],rough:.2}},planets:[P.violet,P.teal,P.gold,P.moon,{at:[1700,600,1400],r:.09,c:[.4,.9,.5],d:[.05,.25,.12]},{at:[-1700,700,1300],r:.07,c:[.9,.9,1],d:[.3,.35,.6]}]},
 };
 export const NOISE=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -25,7 +25,7 @@ export function makeSky(){
  const mat=new THREE.ShaderMaterial({uniforms,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:true,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
   fragmentShader:`uniform float uTime,uStars,uDim;uniform vec3 uTop,uMid,uLow,uNeb,uSun,uSunC;uniform vec4 uP[${n}];uniform vec3 uPC[${n}],uPD[${n}];uniform float uRing[${n}];varying vec3 vD;
 ${NOISE}
-void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uLow,uMid,smoothstep(-.02,.2,y));c=mix(c,uTop,smoothstep(.12,.62,y));
+void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uLow,uMid,smoothstep(0.,.34,y));c=mix(c,uTop,smoothstep(.2,.75,y));
 float nb=fbm3(d*2.3+vec3(0.,uTime*.0015,0.)),n2=fbm3(d*5.1+nb*2.);float cloud=smoothstep(.45,.82,nb*.75+n2*.35)*smoothstep(-.02,.3,y);c+=uNeb*cloud*(.35+.9*n2*n2);
 vec3 q=d*190.;vec3 id=floor(q);float r=h31(id);vec3 f=fract(q)-.5;float st=step(.985,r)*smoothstep(.34,.0,length(f));c+=st*uStars*smoothstep(.05,.45,y)*(.5+1.6*fract(r*917.))*mix(vec3(1.,.8,.6),vec3(.7,.85,1.),fract(r*331.));
 float s=max(0.,dot(d,uSun));c+=uSunC*(pow(s,900.)*22.+pow(s,60.)*.45+pow(s,7.)*.16);
@@ -47,7 +47,7 @@ export function roomMap(plan:Plan):THREE.DataTexture{
  for(const[a,b,c,f,g,h]of rooms)for(let j=Math.max(0,Math.floor((c-z0)*2));j<Math.min(nz,Math.ceil((h-z0)*2));j++)for(let i=Math.max(0,Math.floor((a-x0)*2));i<Math.min(nx,Math.ceil((f-x0)*2));i++){const k=(j*nx+i)*4,s=!d[k+1]||Math.abs(d[k]-e(b))<16?k:k+2;d[s]=d[s+1]?Math.min(d[s],e(b)):e(b);d[s+1]=Math.max(d[s+1],e(g))}
  const t=new THREE.DataTexture(d,nx,nz,THREE.RGBAFormat);t.needsUpdate=true;return t;
 }
-const LOOK:Record<string,{c:C;m:number;r:number;e?:number;tex?:[string,number,string?];a?:number}>={stone:{c:[.78,.58,.36],m:0,r:.88,tex:['ashlar',1,'ashlar-n']},smooth:{c:[.88,.76,.58],m:0,r:.62,tex:['sand',.5,'sand-n']},relief:{c:[.95,.78,.54],m:0,r:.72,tex:['relief',1,'relief-n']},gold:{c:[1,.68,.27],m:.95,r:.3},bronze:{c:[.46,.27,.13],m:1,r:.4},lapis:{c:[.03,.08,.36],m:.1,r:.22},turquoise:{c:[.04,.42,.43],m:.1,r:.26},crystal:{c:[.3,.8,1],m:.1,r:.06,e:.5,a:.82},violet:{c:[.42,.22,.95],m:.1,r:.08,e:.5,a:.86},glow:{c:[1,.76,.4],m:0,r:.5,e:3.2},floor:{c:[.8,.66,.48],m:0,r:.3,tex:['floor',1,'floor-n']},cloth:{c:[.7,.2,.12],m:0,r:.95},stars:{c:[1,1,1],m:.05,r:.6,e:.35,tex:['stars',1]},silver:{c:[.85,.88,.95],m:1,r:.22},dark:{c:[.12,.1,.1],m:0,r:.45},leaf:{c:[.09,.25,.06],m:0,r:.75},plaster:{c:[.88,.78,.63],m:0,r:.92,tex:['sand',.7]},wood:{c:[.27,.14,.065],m:0,r:.8},glass:{c:[.5,.85,.95],m:.2,r:.05,a:.35},ground:{c:[.55,.42,.26],m:0,r:.96,tex:['sand',.6,'sand-n']}};
+const LOOK:Record<string,{c:C;m:number;r:number;e?:number;tex?:[string,number,string?];a?:number}>={stone:{c:[.78,.58,.36],m:0,r:.88,tex:['ashlar',1,'ashlar-n']},smooth:{c:[.88,.76,.58],m:0,r:.62,tex:['sand',.5,'sand-n']},relief:{c:[.95,.78,.54],m:0,r:.72,tex:['relief',1,'relief-n']},gold:{c:[1,.68,.27],m:.95,r:.3},bronze:{c:[.46,.27,.13],m:1,r:.4},lapis:{c:[.05,.13,.5],m:.1,r:.22},turquoise:{c:[.04,.42,.43],m:.1,r:.26},crystal:{c:[.3,.8,1],m:.1,r:.06,e:.5,a:.82},violet:{c:[.42,.22,.95],m:.1,r:.08,e:.5,a:.86},glow:{c:[1,.76,.4],m:0,r:.5,e:3.2},floor:{c:[.8,.66,.48],m:0,r:.3,tex:['floor',1,'floor-n']},cloth:{c:[.7,.2,.12],m:0,r:.95},stars:{c:[1,1,1],m:.05,r:.6,e:.35,tex:['stars',1]},silver:{c:[.85,.88,.95],m:1,r:.22},dark:{c:[.12,.1,.1],m:0,r:.45},leaf:{c:[.09,.25,.06],m:0,r:.75},plaster:{c:[.88,.78,.63],m:0,r:.92,tex:['sand',.7]},wood:{c:[.27,.14,.065],m:0,r:.8},glass:{c:[.5,.85,.95],m:.2,r:.05,a:.35},ground:{c:[.55,.42,.26],m:0,r:.96,tex:['sand',.6,'sand-n']}};
 export type Shared={time:{value:number};near:{value:THREE.Vector3};wake:{value:number};rooms:{value:THREE.Texture|null};box:{value:THREE.Vector4};indoor:{value:number}};
 export const makeShared=():Shared=>({time:{value:0},near:{value:new THREE.Vector3()},wake:{value:0},rooms:{value:null},box:{value:new THREE.Vector4(0,0,1,1)},indoor:{value:0}});
 const ROOF=`uniform sampler2D uRooms;uniform vec4 uBox;uniform float uIndoor;varying vec3 vWorld;
@@ -56,18 +56,13 @@ float roof(){if(uIndoor<.5)return 0.;vec2 g=(vWorld.xz-uBox.xy)*2.-.5,i=floor(g)
 /** Adds what every surface shares: metres-true pictures, and rooms that are darker than the square outside. */
 export function dress(m:THREE.MeshStandardMaterial,s:Shared,o:{uv?:number;pulse?:boolean;leaf?:boolean}={}){
  m.onBeforeCompile=q=>{q.uniforms.uRooms=s.rooms;q.uniforms.uBox=s.box;q.uniforms.uIndoor=s.indoor;q.uniforms.uTime=s.time;q.uniforms.uNear=s.near;q.uniforms.uWake=s.wake;
-  q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWorld;uniform float uTime;').replace('#include <begin_vertex>',`#include <begin_vertex>
-${o.leaf?`{vec3 w0=(modelMatrix*
-#ifdef USE_INSTANCING
-instanceMatrix*
-#endif
-vec4(transformed,1.)).xyz;transformed.x+=sin(uTime*1.3+w0.x*.35+w0.z*.2)*.018*max(0.,w0.y)*(length(transformed.xz)*.2+.2);}`:''}`)
+  q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWorld;uniform float uTime;')
    .replace('#include <project_vertex>',`#include <project_vertex>
 {vec4 ww=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 ww=instanceMatrix*ww;
 #endif
-vWorld=(modelMatrix*ww).xyz;}`);
+vWorld=(modelMatrix*ww).xyz;${o.leaf?'mvPosition.xy+=vec2(sin(uTime*1.4+vWorld.x*.6+vWorld.z*.4+vWorld.y*.8),cos(uTime*1.1+vWorld.z*.7)*.5)*.045;gl_Position=projectionMatrix*mvPosition;':''}}`);
   q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\n'+ROOF+(o.pulse?'uniform float uTime,uWake;uniform vec3 uNear;':'')).replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\nfloat rf=roof();{vec3 warm=vec3(.95,.68,.42)*.34;irradiance=mix(irradiance,irradiance*.05+warm,rf);\n#if defined(USE_ENVMAP)\nradiance*=1.-.72*rf;iblIrradiance*=1.-.93*rf;\n#endif\n}');
   if(o.pulse)q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float d=length(vWorld-uNear);totalEmissiveRadiance*=.75+.25*sin(uTime*1.1+vWorld.y*.7+vWorld.x*.13)+1.5*exp(-d*d*.02)+uWake*3.*exp(-pow((d-uWake*0.-mod(uTime*18.,90.))*.12,2.));}');
  };m.customProgramCacheKey=()=>'lyra'+(o.pulse?'p':'')+(o.leaf?'l':'');return m;
@@ -75,7 +70,7 @@ vWorld=(modelMatrix*ww).xyz;}`);
 export type Surfaces={get:(name:string,mood:Mood)=>THREE.MeshStandardMaterial;tex:(name:string)=>THREE.Texture;dispose:()=>void};
 export function makeSurfaces(base:string,s:Shared,aniso:number):Surfaces{
  const tex=new Map<string,THREE.Texture>(),mats=new Map<string,THREE.MeshStandardMaterial>(),loader=new THREE.TextureLoader();
- const load=(n:string)=>{let t=tex.get(n);if(!t){t=loader.load(base+n+'.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;if(!n.endsWith('-n')&&n!=='land')t.colorSpace=THREE.SRGBColorSpace;tex.set(n,t)}return t},scaled=(n:string,k:number)=>{const id=n+'*'+k;let t=tex.get(id);if(!t){const b=load(n);t=b.clone();t.source=b.source;t.repeat.set(k*64,k*64);t.wrapS=t.wrapT=THREE.RepeatWrapping;tex.set(id,t)}return t};
+ const load=(n:string)=>{let t=tex.get(n);if(!t){t=loader.load(base+n+'.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;if(!n.endsWith('-n')&&n!=='land')t.colorSpace=THREE.SRGBColorSpace;tex.set(n,t)}return t},scaled=(n:string,k:number)=>{const id=n+'*'+k;let t=tex.get(id);if(!t){const b=load(n);t=b.clone();t.source=b.source;t.repeat.set(k*64,k*64);t.wrapS=t.wrapT=THREE.RepeatWrapping;tex.set(id,t)}return t};
  return{tex:load,get(name,mood){
    const key=name+':'+Object.keys(MOODS).find(k=>MOODS[k as RealmId]===mood);let m=mats.get(key);if(m)return m;const l=LOOK[name]??LOOK.smooth,t=mood.tint[name],c=t?.c??l.c;
    m=new THREE.MeshStandardMaterial({color:new THREE.Color(...c),metalness:l.m,roughness:t?.rough??l.r,vertexColors:true,envMapIntensity:l.m>.5?1.15:.8});
