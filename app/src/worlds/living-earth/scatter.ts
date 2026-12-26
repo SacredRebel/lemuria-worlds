@@ -12,10 +12,15 @@ export function hash(a:number,b:number,c=0){let h=(Math.imul(a|0,374761393)+Math
 export function patch(x:number,z:number,s:number,seed=0){const u=x/s,v=z/s,i=Math.floor(u),k=Math.floor(v),f=u-i,g=v-k,a=f*f*(3-2*f),b=g*g*(3-2*g),h=(p:number,q:number)=>hash(p,q,seed);return(h(i,k)*(1-a)+h(i+1,k)*a)*(1-b)+(h(i,k+1)*(1-a)+h(i+1,k+1)*a)*b}
 /** Drainage lines by 40 m cell, for quick "how far is the nearest channel". */
 export class Channels{
- private cells=new Map<string,number[][]>();
+ private cells=new Map<string,number[][]>();private around=new Map<number,number[]>();
  constructor(readonly lines:readonly number[][]){for(const l of lines)for(let i=0;i+3<l.length;i+=2){const s=[l[i],l[i+1],l[i+2],l[i+3]],n=Math.max(1,Math.ceil(Math.hypot(s[2]-s[0],s[3]-s[1])/30));const seen=new Set<string>();for(let k=0;k<=n;k++){const key=Math.floor((s[0]+(s[2]-s[0])*k/n)/40)+','+Math.floor((s[1]+(s[3]-s[1])*k/n)/40);if(seen.has(key))continue;seen.add(key);const at=this.cells.get(key);if(at)at.push(s);else this.cells.set(key,[s])}}}
  /** Distance to the nearest line, up to 40 m; 40 when there is none that close. */
- near(x:number,z:number){let best=40;const i=Math.floor(x/40),k=Math.floor(z/40);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const s of this.cells.get((i+a)+','+(k+b))??[]){const dx=s[2]-s[0],dz=s[3]-s[1],t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t))}return best}
+ near(x:number,z:number){const l=this.lie(Math.floor(x/40),Math.floor(z/40));let best=1600;
+  for(let n=0;n<l.length;n+=5){const px=x-l[n],pz=z-l[n+1],dx=l[n+2],dz=l[n+3],t=Math.max(0,Math.min(1,(px*dx+pz*dz)*l[n+4])),ex=px-dx*t,ez=pz-dz*t,d=ex*ex+ez*ez;if(d<best)best=d}
+  return Math.sqrt(best)}
+ /** The lines of a 40 m square and the eight around it, laid out flat and kept: the ground asks for them at every corner it draws. */
+ private lie(i:number,k:number){const key=i*65536+k;let l=this.around.get(key);if(!l){const all=new Set<number[]>();for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const s of this.cells.get((i+a)+','+(k+b))??[])all.add(s);
+  l=[...all].flatMap(s=>{const dx=s[2]-s[0],dz=s[3]-s[1];return[s[0],s[1],dx,dz,1/(dx*dx+dz*dz||1)]});this.around.set(key,l)}return l}
  /** Nearest point of any line, for the compass. */
  nearest(x:number,z:number){let best={x:0,z:0,d:Infinity};for(const l of this.lines)for(let i=0;i<l.length;i+=2){const d=Math.hypot(l[i]-x,l[i+1]-z);if(d<best.d)best={x:l[i],z:l[i+1],d}}return best}
 }

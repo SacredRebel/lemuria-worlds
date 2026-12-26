@@ -2,7 +2,7 @@
 name: menu
 on:
   push:
-    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/G-controls', 'duet/G-interface']
+    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/G-controls', 'duet/G-interface', 'duet/G-worlds-next', 'duet/W12-new-worlds']
 permissions:
   contents: read
 concurrency:
@@ -20,9 +20,22 @@ jobs:
         include:
           - {part: speech, size: all, script: speech-check}
           - {part: panels, size: all, script: panels-check}
+          - {part: first look, size: all, script: first-look-check}
+          - {part: cards, size: all, script: cards-check}
+          - {part: views, size: all, script: views-check}
+          - {part: settings, size: all, script: settings-check}
           - {part: links, size: all, script: links-check}
           - {part: welcome, size: all, script: welcome-check}
           - {part: worlds-panels, size: all, script: worlds-check}
+          # The Infinite Dream and Lyra, played by keys and by thumb, and the Dream's own journey from the first touch to the last key
+          - {part: dream, size: 1366x768, script: new-worlds-check}
+          - {part: dream, size: 390x664, script: new-worlds-check}
+          - {part: lyra, size: 1366x768, script: new-worlds-check}
+          - {part: lyra, size: 390x664, script: new-worlds-check}
+          - {part: lyra-story, size: 1366x768, script: new-worlds-check}
+          - {part: lyra-story, size: 390x664, script: new-worlds-check}
+          - {part: forms, size: 1366x768, script: new-worlds-check}
+          - {part: dream-journey, size: all, script: dream-check, first: 'npm run build:dream'}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -48,9 +61,12 @@ jobs:
         run: npm run typecheck && npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - if: matrix.first
+        run: ${{ matrix.first }}
       - name: The menu
         run: node scripts/${{ matrix.script || 'new-menu-check' }}.mjs
         env:
           PART: ${{ matrix.part }}
           SIZE: ${{ matrix.size }}
           LOG_PICTURES: '1'
+          PLAYWRIGHT: ${{ github.workspace }}/app/node_modules/playwright

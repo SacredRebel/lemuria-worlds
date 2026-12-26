@@ -2,6 +2,7 @@
 // residence contract (doors, furniture, stairs, floors, rooms) takes over in the building's own frame, and hands back.
 import {heightAt,inRect,residenceWorld,restingWalk,roomAt,stepResidence,type Rect,type ResidenceInteraction,type ResidenceRoom,type ResidenceWorld,type WalkState} from '../residences/residence-walk';
 import {gaitOf,GRAVITY,JUMP,standing,stepBody,type Body,type Land,type Move,type Solid} from './movement';
+import {canWalk} from '../sanctuary/sanctuary';
 import {toLocal,toWorld,type Placed} from './terrain';
 
 export type House={at:Placed;ix:ResidenceInteraction;world:ResidenceWorld;core:Rect;top:number;solids:Solid[]};
@@ -36,9 +37,15 @@ export function roomNameAt(q:{x:number;y:number;z:number},houses:readonly House[
  return null;
 }
 
+/** The nearest spot at a building's edge that nothing stands on. Walking straight at a porch post hands the body over while it overlaps the post, and from inside a post only one way leads out. */
+export function clearOf(h:House,p:{x:number;z:number}){
+ const m=h.world.floors[0];if(canWalk(m,p))return p;
+ for(let r=.1;r<=1.5;r+=.1)for(let i=0;i<16;i++){const q={x:p.x+Math.cos(i*Math.PI/8)*r,z:p.z+Math.sin(i*Math.PI/8)*r};if(canWalk(m,q))return q}
+ return p;
+}
 /** Step a body from open land into a building's own floors (the kit walker hands over here at a building's core). */
 export function enter(b:Body,h:House):Walker{
- const p=toLocal(b,h.at),v=toLocal({x:b.vx,z:b.vz},{x:0,z:0,yaw:h.at.yaw}),speed=Math.hypot(v.x,v.z),k=speed>4.6?4.6/speed:1;
+ const p=clearOf(h,toLocal(b,h.at)),v=toLocal({x:b.vx,z:b.vz},{x:0,z:0,yaw:h.at.yaw}),speed=Math.hypot(v.x,v.z),k=speed>4.6?4.6/speed:1;
  const walk=restingWalk({level:0,p});walk.loco={...walk.loco,velocity:{x:v.x*k,z:v.z*k}};
  return{body:b,inside:{house:h.at.id,walk,lift:Math.max(0,b.y-h.at.pad-heightAt(h.ix,0,p))}};
 }

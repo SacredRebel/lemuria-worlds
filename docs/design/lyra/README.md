@@ -39,7 +39,13 @@ npx vitest run tests/lyra.test.ts           # story, save, every place reachable
 node scripts/lyra/play-check.mjs            # the whole campaign in a real browser, through its own buttons
 node scripts/live/lyra-live-check.mjs       # two accounts: in through the gate, Two Lights together, home, progress kept
 node scripts/lyra/film.mjs out 1280 720 24 ultra 0 90      # frames of the film; `out score` for its music
+PART=lyra SIZE=390x664 node scripts/new-worlds-check.mjs   # menu, map, keys and thumb, in and out of other worlds
 ```
+
+## Film and stills
+
+In the asset branch, `docs/master-plan/l75-10/film/`: 90 seconds at 1280×720 with its score, eight stills at 3840×2160 and one at 7680×4320.
+The game drew them itself, each at the size it is stored at. It drew them one by one without a graphics card, so they do not show its speed.
 
 ## Not done
 

@@ -25,9 +25,9 @@ const watch=()=>{
 const worlds={
  village:{path:'/sanctuary',stick:'Move stick'},
  'village from above':{path:'/sanctuary',view:2,stick:null,back:360},
- courtyard:{path:'/portal?depth=world',pad:'.world-hud-movement button'},
- 'seven worlds':{path:'/worlds?world=living-gardens',pad:'.gallery-pad button'},
- 'future earth':{path:'/worlds/future-earth?region=europe',pad:'.world-hud-movement button'},
+ courtyard:{path:'/portal?depth=world',stick:'Move stick'},
+ 'seven worlds':{path:'/worlds?world=living-gardens',stick:'Move stick'},
+ 'future earth':{path:'/worlds/future-earth?region=europe',stick:'Move stick'},
  builder:{path:'/world-builder?template=garden&mode=walk',menu:false,focus:'[aria-label="World movement area"]',pad:'.draft-pad button',turn:300,back:0},
 };
 const chosen=args.filter(a=>!a.startsWith('--')),faults=[],errors=[];

@@ -5,6 +5,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {EDGE,GATE,ISLES,Land,Walk,noise,rise,smooth,type Ground,type Plan,type Post,type RealmId,type XYZ} from './plan';
 import {MOODS,dress,gateMaterial,waterMaterial,type Shared,type Surfaces} from './look';
 import {LEMURIA_GATE,STAR_GATE} from './story';
+import {riverZ} from './map';
 export type Lamp={x:number;y:number;z:number;c:THREE.Color;power:number;far:number};
 export type Place={id:RealmId;root:THREE.Group;ground:Ground;water:THREE.ShaderMaterial[];gate:XYZ;lamps:Lamp[];/** Things that turn or float. */live:((time:number,dt:number)=>void)[];level:number|null;dispose:()=>void};
 export type Pieces=Map<string,{geometry:THREE.BufferGeometry;name:string;fix:THREE.Matrix4}[]>;
@@ -19,7 +20,6 @@ export function setter(root:THREE.Object3D,lib:Pieces,skins:Surfaces,realm:Realm
 }
 function gateSkin(shared:Shared,at:XYZ,r:number,colour:string){const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),gateMaterial(shared,colour));m.position.set(at.x,at.y,at.z);return m}
 const wash=(g:THREE.BufferGeometry,c:THREE.Color)=>{const q=g.index?g.toNonIndexed():g,n=q.getAttribute('position').count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);q.setAttribute('color',new THREE.BufferAttribute(a,3));for(const k of Object.keys(q.attributes))if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q};
-export const riverZ=(x:number)=>36+9*Math.sin(x/62);
 
 export function buildCapital(plan:Plan,walk:Walk,lib:Pieces,land:THREE.Object3D,skins:Surfaces,shared:Shared,dense:number):Place{
  const root=new THREE.Group(),own:THREE.InstancedMesh[]=[],made:{dispose:()=>void}[]=[],put=setter(root,lib,skins,'aurelia',own),mood=MOODS.aurelia,live:Place['live']=[];

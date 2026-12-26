@@ -1,13 +1,6 @@
-/* The Sanctuary fills the screen; the game's menu lies over it. Only the thumbs' sticks and the AR and VR sheet are its own. */
+/* The Sanctuary fills the screen; the game's menu lies over it. Only the thumb's stick and the AR and VR sheet are its own. */
 .sanctuary-world{position:absolute;inset:0;overflow:hidden;background:#b5c9c2;color:#f4efe2}
 .sanctuary-view{position:absolute;inset:0;overflow:hidden}
-.sanctuary-sticks{z-index:1}
-.sanctuary-pad{position:absolute;left:14px;bottom:178px;z-index:1;display:grid;grid-template-columns:repeat(3,48px);gap:4px}
-.sanctuary-pad button{width:48px;height:48px;border:1px solid rgba(236,208,143,.4);background:rgba(9,34,30,.72);color:#f8f2e2;font-size:19px}
-.sanctuary-pad button:first-child{grid-column:2}
-.sanctuary-pad button:nth-child(2){grid-area:2/1}
-.sanctuary-pad button:nth-child(3){grid-area:2/2}
-.sanctuary-pad button:nth-child(4){grid-area:2/3}
 .sanctuary-sheets{position:absolute;top:10px;right:12px;bottom:12px;z-index:70;width:min(400px,calc(100% - 24px));padding:14px;border:1px solid #ecd08f;background:rgba(9,34,30,.95);box-shadow:0 18px 60px rgba(0,0,0,.45);overflow:auto;overscroll-behavior:contain;animation:sanctuary-sheet .24s cubic-bezier(.2,.8,.3,1) both}
 .sanctuary-sheets[hidden]{display:none}
 .sanctuary-sheets>div{display:grid;gap:12px}
@@ -18,9 +11,4 @@
  @keyframes sanctuary-sheet{from{opacity:0;transform:translateY(36px)}}
 }
 @media(prefers-reduced-motion:reduce){.sanctuary-sheets{animation:none}}
-@media(pointer:fine){.sanctuary-sticks,.sanctuary-pad{display:none}}
-/* Turn stands above the menu's buttons; Move has the free corner under the left thumb */
-@media(max-width:760px){.sanctuary-sticks{bottom:178px}.sanctuary-sticks>:first-child{position:relative;top:154px}}
-/* a phone held sideways: Turn beside those buttons, not under them */
-@media(max-height:500px) and (min-width:761px){.sanctuary-sticks{right:170px}}
 .nm-screen:has(.nm-scene:not([data-rest]) .sanctuary-sheets:not([hidden])) .nm-menu{--beside:hidden;--open:hidden}

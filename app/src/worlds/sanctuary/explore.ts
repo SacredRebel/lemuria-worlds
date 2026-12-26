@@ -13,7 +13,7 @@ export function relative(x:number,z:number,yaw:number):Point {
 }
 
 export function controls(){
- return {move:stick(),look:stick(),yaw:0,pitch:0,sensitivity:1,first:false,reduced:false,
+ return {move:stick(),look:stick(),yaw:0,pitch:0,sensitivity:1,invert:false,first:false,reduced:false,
   jump:-Infinity,pressed:false,crouch:false,layout:'wasd'};
 }
 
@@ -26,7 +26,7 @@ export function lift(seconds:number){
 export function aim(c:ReturnType<typeof controls>,horizontal:number,vertical:number){
  const rate=c.sensitivity*(c.reduced ? .8 : 2);
  c.yaw-=horizontal*rate;
- c.pitch=Math.max(-.55,Math.min(.45,c.pitch-vertical*rate));
+ c.pitch=Math.max(-.55,Math.min(.45,c.pitch-vertical*rate*(c.invert?-1:1)));
 }
 
 export function crouched(input:{x:number;z:number;run:boolean}){

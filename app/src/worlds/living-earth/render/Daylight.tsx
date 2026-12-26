@@ -84,7 +84,8 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
    for(const c of[d.sun,d.sky,...d.soft])for(let k=0;k<3;k++)c[k]*=gain;const over=Math.min(1,Math.max(w.rain*1.25,w.cloud*.45)),u=own.skyMat.uniforms,s0=Math.max(0,air.sun.y),grey=lum(d.sky)/Math.PI*.35*over;
    u.uSun.value.copy(air.sun);u.uNight.value.fromArray(night);u.uHaze.value=haze;u.uGain.value=gain;u.uOver.value=over;u.uGrey.value.set(grey*.97,grey,grey*1.03);u.uEarth.value.fromArray(d.sun.map((v,k)=>(v*s0+d.sky[k])*EARTH[k]/Math.PI));draw(own.skyMat,own.sky);
    own.uniforms.uSun.value.copy(air.sun);own.uniforms.uDisc.value.fromArray(d.sun).multiplyScalar(26);own.uniforms.uNightly.value=Math.min(1,Math.max(0,(-.02-air.sun.y)/.16))*(1-over*.8);
-   d.soft.forEach((c,i)=>own.probe.sh.coefficients[i].fromArray(c));
+   // Hills, grass and trees around hand warm light back into the shade, and a camera balances for it: less blue, just as bright.
+   d.soft.forEach((c,i)=>{const g=lum(c);own.probe.sh.coefficients[i].set(g*1.03+(c[0]-g)*.38,g+(c[1]-g)*.38,g*.95+(c[2]-g)*.38)});
    sun.sun.value.copy(air.sun);sun.haze.value=haze;sun.light.value.fromArray(d.sun);sun.bounce.value.fromArray(d.sun.map((v,k)=>v*s0*.5+d.sky[k]));sun.direct.value=Math.min(1,lum(d.sun)/gain*(1-over*.7));sun.exposure.value=air.sun.y>.02?3.4:1.9;
    // Whatever else mirrors the sky (pond, fish, leaves) reads these, in the brightness the painted sky used.
    const az=Math.hypot(air.sun.x,air.sun.z)||1,at=(y:number)=>{return skyLight({x:-air.sun.z/az*Math.sqrt(1-y*y),y,z:air.sun.x/az*Math.sqrt(1-y*y)},air.sun,haze).map((v,k)=>v*gain+night[k]+grey)};

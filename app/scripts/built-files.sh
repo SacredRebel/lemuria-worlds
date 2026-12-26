@@ -10,18 +10,30 @@ need assets/avatars/lemurian-linen-masculine.glb
 # build-all.mjs above and are not in git. Without them the walker, villagers and sound 404 in production, so fail instead.
 need assets/motion/masculine-kick.glb
 need assets/motion/feminine-block.glb
+# Lemuria's people: the villagers and ten of the bodies anyone can wear.
+for who in wren hazel iris coral willow alder rowan jasper reed sol; do need "assets/people/$who.glb"; need "assets/people/$who-far.glb"; done
 need assets/life/cow.glb
 need assets/sound/steps-grass.ogg
 # The colours of the two stock people: served from here, so that a visitor does not depend on GitHub.
 need assets/avatars/masks/aarav-body.png
+# Their bodies, packed for a quick start on a phone.
+need assets/avatars/aarav.glbz
+need assets/avatars/ananya.glbz
 # The Black Mountain map loads this estate from production (L65): without it the twin gets a 404 with no CORS header.
 need worlds/estates/estate-oak-sanctuary-lod1.glb
 # The masterworks page needs its models; they are fetched at a pinned commit, not committed here.
 need worlds/masterworks/temple-of-sound.glb
 need worlds/masterworks/temple-of-resonance.glb
-need surfaces/relief-1024.ktx2
-# The game menu's pictures come from the map's repository at a pinned commit.
+need surfaces/relief-1024-a.ktx2
+need surfaces/relief-1024-b.ktx2
+# The game menu's pictures and the village paving come from the map's repository at a pinned commit.
 need menu/start.webp
+# Lyra's city, from the same repository (lyra.json).
+need menu/lyra.webp
+need menu/infinite-dream.webp
+need worlds/lyra/city.glb
+need worlds/lyra/manifest.json
+need worlds/earth-kit/paving/stone.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light

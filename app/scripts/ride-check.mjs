@@ -46,7 +46,7 @@ async function size(name,viewport,touch){
  const still=await since();await wait(900);const onFoot=fps(await from(still));let i=await since();await press();await wait(1100);say('getting on',{...calm(await from(i)),offer:await ui.offer(p)});await shot('saddle');
  const cdp=touch&&await c.newCDPSession(p);let hold,drop;
  if(touch){const s=await p.getByLabel('Move stick').boundingBox(),x=s.x+s.width/2,y=s.y+s.height/2,send=(type,dy)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:y-dy}]});hold=async g=>{await send('touchStart',0);await send('touchMove',s.height*(g==='walk'?.17:g==='trot'?.36:.5))};drop=()=>send('touchEnd')}
- else{const extra={walk:'KeyZ',gallop:'ShiftLeft'};let now;hold=async g=>{now=g;if(extra[g])await p.keyboard.down(extra[g]);await p.keyboard.down('KeyW')};drop=async()=>{await p.keyboard.up('KeyW');if(extra[now])await p.keyboard.up(extra[now])}}
+ else{const extra={walk:'KeyV',gallop:'ShiftLeft'};let now;hold=async g=>{now=g;if(extra[g])await p.keyboard.down(extra[g]);await p.keyboard.down('KeyW')};drop=async()=>{await p.keyboard.up('KeyW');if(extra[now])await p.keyboard.up(extra[now])}}
  const flat=(await p.evaluate(()=>window.__life.hooves())).map(v=>+v.toFixed(3));
  // open ground first: look where there is most room
  await p.evaluate(()=>{const s=window.__kitTest.sim.current,b=s.walker.body;let best=0,yaw=0;for(let a=0;a<6.28;a+=.2){let d=0;while(d<70&&s.roam(b.x-Math.sin(a)*d,b.z-Math.cos(a)*d))d+=1;if(d>best){best=d;yaw=a}}s.yaw=yaw});await wait(400);

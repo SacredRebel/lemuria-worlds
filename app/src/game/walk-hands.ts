@@ -2,6 +2,7 @@
 import {useEffect,type MutableRefObject} from 'react';
 import {isWorldInputPaused} from '../plugs/world-input';
 import {addStep,cameraRelative,letGo,type Motion} from '../worlds/sanctuary/courtyard-motion';
+import {runs} from './walk-thumb';
 import {holdFrom,type Holds} from '../worlds/sanctuary/CourtyardWalker';
 
 const WAYS:Record<string,readonly [number,number]>={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
@@ -27,6 +28,10 @@ export function walkHands(motion:MutableRefObject<Motion>){
   clear(){holds.current.clear();run.current=false},
   /** The gamepad repeats itself while it is pushed; `clear` or 0.24 s of silence ends it. */
   stick(x:number,z:number){const now=performance.now(),h=holds.current.get('gamepad');start('gamepad',x,z,h?.since??now);const n=holds.current.get('gamepad');if(n)n.until=now+240},
+  /** The thumb's stick: walks while it is pushed, runs past the ring. */
+  thumb(v:{x:number;z:number}){
+   if(!v.x&&!v.z){if(holds.current.delete('thumb'))run.current=false;return}
+   start('thumb',v.x,v.z,holds.current.get('thumb')?.since??performance.now());run.current=runs(v)},
   /** One arrow button: held it walks, tapped (or pressed by keyboard) it makes one step. */
   pad(x:number,z:number){
    const name='pad'+x+z,off=()=>{holds.current.delete(name)};

@@ -103,7 +103,7 @@ export function useSocialWorld(room:string,position:Position,enabled:boolean,onl
    cleanup=()=>{window.removeEventListener('pagehide',goodbye);window.removeEventListener('pageshow',back);document.removeEventListener('visibilitychange',visibility);bus.close()};
   }
   announceRef.current=announce;
-  const timer=window.setInterval(()=>{announce();const next=prunePeers(peersRef.current,Date.now());peersRef.current=next;setPeers(next);const other=target.current||pending.current;if(other){const peer=next.find(p=>p.id===other);if(!peer||!nearby(latest.current,peer)||(!target.current&&Date.now()-invitedAt.current>30000))stopVoice();else if(audio.current)audio.current.volume=voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z))}},1000);
+  const timer=window.setInterval(()=>{announce();const other=target.current||pending.current,next=prunePeers(peersRef.current,Date.now(),other);peersRef.current=next;setPeers(next);if(other){const peer=next.find(p=>p.id===other);if(!peer||!nearby(latest.current,peer)||(!target.current&&Date.now()-invitedAt.current>30000))stopVoice();else if(audio.current)audio.current.volume=voiceGain(Math.hypot(peer.x-latest.current.x,peer.z-latest.current.z))}},1000);
   return()=>{alive=false;announceRef.current=()=>{};send.current?.({kind:'leave',id});stopVoice();send.current=null;clearInterval(timer);cleanup()};
  },[room,enabled,online,uid,id,alias]);
  // Coalesce a burst to its latest position. Without a trailing send, a

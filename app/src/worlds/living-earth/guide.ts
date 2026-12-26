@@ -11,7 +11,7 @@ export type Line={topic:Topic;text:string};
 export const FIRST_STEPS=[
  {id:'move',text:'Walk a few steps',keys:'W A S D or arrows',touch:'Left stick',pad:'Left stick'},
  {id:'look',text:'Look around',keys:'Drag with the mouse',touch:'Drag the right side',pad:'Right stick'},
- {id:'sprint',text:'Sprint',keys:'Shift',touch:'Push the stick to its edge',pad:'Right trigger'},
+ {id:'sprint',text:'Run',keys:'Shift',touch:'Push the stick to its edge',pad:'Right trigger'},
  {id:'jump',text:'Jump',keys:'Space',touch:'Jump button',pad:'A / Cross'},
  {id:'interact',text:'Use something: a door sign, a bed, a marker',keys:'E',touch:'Use button',pad:'X / Square'},
 ] as const;

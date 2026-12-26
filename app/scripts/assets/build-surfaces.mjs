@@ -1,13 +1,13 @@
-// Writes the material library as KTX2 texture arrays: colour-<size>.ktx2 and relief-<size>.ktx2, one layer per surface in
-// SURFACES order with mip chains, plus surfaces.json (what each layer is and how wide it lies).
+// Writes the material library as KTX2 texture arrays: colour-<size>-a.ktx2 and -b.ktx2, relief likewise, one layer per surface
+// in SURFACES order with mip chains (two halves: the encoder takes 12 layers of 1024 pixels at most, the game joins them), plus surfaces.json (what each layer is and how wide it lies).
 //   node scripts/assets/build-surfaces.mjs               runtime sizes 512 and 1024 (ETC1S, small enough to stream)
 //   node scripts/assets/build-surfaces.mjs --hero 2048   one more size in UASTC for ultra and cinematic work on this computer; 4096 too
 //   node scripts/assets/build-surfaces.mjs --source 8192 grass,rock --to <dir>   source pictures as PNG, any size up to 8192
-import {copyFileSync,mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {availableParallelism} from 'node:os';import {Worker,isMainThread,parentPort} from 'node:worker_threads';import * as zlib from 'node:zlib';
+import {copyFileSync,mkdirSync,rmSync,writeFileSync,existsSync,readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {availableParallelism} from 'node:os';import {Worker,isMainThread,parentPort} from 'node:worker_threads';import * as zlib from 'node:zlib';
 import {KTX2Container,read,write} from 'three/examples/jsm/libs/ktx-parse.module.js';
-import {surface,SURFACES} from './surface-maps.mjs';
+import {surface,SURFACES} from './surface-maps.mjs';import {fetchScans,GROUND,scanSurface} from './scans.mjs';import {card,CARDS} from './foliage.mjs';
 const here=fileURLToPath(import.meta.url),out=join(fileURLToPath(new URL('../../../',import.meta.url)),'assets/export/surfaces');
-export const SIZES=[512,1024];
+export const SIZES=[512,1024],HALF=8;
 /** RGBA bytes to a PNG, for the source pictures. */
 export function png(px,n){const raw=Buffer.alloc((n*3+1)*n);for(let y=0;y<n;y++)for(let x=0,d=y*(n*3+1)+1,s=y*n*4;x<n;x++,d+=3,s+=4){raw[d]=px[s];raw[d+1]=px[s+1];raw[d+2]=px[s+2]}
  const chunk=(t,b)=>{const h=Buffer.alloc(8);h.writeUInt32BE(b.length);h.write(t,4,'latin1');const c=Buffer.alloc(4);c.writeUInt32BE(zlib.crc32(Buffer.concat([h.subarray(4),b])));return Buffer.concat([h,b,c])},H=Buffer.alloc(13);H.writeUInt32BE(n);H.writeUInt32BE(n,4);H[8]=8;H[9]=2;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',H),chunk('IDAT',zlib.deflateSync(raw,{level:3})),chunk('IEND',Buffer.alloc(0))])}
@@ -21,14 +21,15 @@ function encode(m,layers,n,colour,uastc,mips=true,zstd=true){const e=new m.Basis
  const o=new Uint8Array(n*n*layers.length*2+65536),l=e.encode(o);if(!l)throw Error('The encoder gave nothing back');return o.slice(0,l)}finally{e.delete()}}
 
 if(!isMainThread){let m;parentPort.on('message',async q=>{
- if(q.id){const s=surface(q.id,q.size);parentPort.postMessage({id:q.id,size:q.size,roughness:s.roughness,colour:s.colour,relief:s.relief},[s.colour.buffer,s.relief.buffer]);return}
+ if(q.card){m??=await basis();const b=encode(m,[await card(q.card,q.size)],q.size,true,false);parentPort.postMessage({card:q.card,size:q.size,file:b});return}
+ if(q.id){const s=q.scan?await scanSurface(q.id,q.size):surface(q.id,q.size);parentPort.postMessage({id:q.id,size:q.size,roughness:s.roughness,colour:s.colour,relief:s.relief},[s.colour.buffer,s.relief.buffer]);return}
  m??=await basis();
  if(q.piece){const b=encode(m,[q.piece],q.size,q.kind==='colour',true,false,false);parentPort.postMessage({key:q.key,data:read(b).levels[0].levelData});return}
- const b=encode(m,q.layers,q.size,q.kind==='colour',q.uastc);parentPort.postMessage({kind:q.kind,size:q.size,file:b})})}
+ const b=encode(m,q.layers,q.size,q.kind==='colour',q.uastc);parentPort.postMessage({kind:q.kind,size:q.size,part:q.part,file:b})})}
 function pool(jobs,most){const out=[];return Promise.all(Array.from({length:Math.min(most,jobs.length)},()=>new Promise((ok,no)=>{const w=new Worker(here,{stdout:true}),next=()=>{const j=jobs.shift();if(!j){w.terminate();ok();return}w.postMessage(j)};w.on('message',v=>{out.push(v);next()});w.on('error',no);next()}))).then(()=>out)}
 /** The next size down, by averaging, as RGBA bytes. */
 const half=(px,n)=>{const m=Math.max(1,n>>1),o=new Uint8Array(m*m*4);for(let y=0;y<m;y++)for(let x=0;x<m;x++)for(let k=0;k<4;k++){const a=(y*2*n+x*2)*4+k,r=n>1?4:0,d=n>1?n*4:0;o[(y*m+x)*4+k]=(px[a]+px[a+r]+px[a+d]+px[a+d+r]+2)>>2}return o};
-const PIECE=1024;
+const PIECE=1024,share=part=>part==='a'?SURFACES.slice(0,HALF):SURFACES.slice(HALF);
 /** Sizes the encoder will not take whole: every layer and mip level is encoded in pieces of 1024 pixels as UASTC, whose blocks
  * stand alone, and put together into one KTX2 array. */
 async function heroArray(layers,n,kind,cores){
@@ -43,12 +44,14 @@ async function heroArray(layers,n,kind,cores){
 export async function buildSurfaces({sizes=SIZES,uastc=false}={}){
  mkdirSync(join(out,'basis'),{recursive:true});// The browser's KTX2 reader needs the transcoder three.js ships (Apache-2.0).
  for(const f of['basis_transcoder.js','basis_transcoder.wasm'])copyFileSync(new URL('../../node_modules/three/examples/jsm/libs/basis/'+f,import.meta.url),join(out,'basis',f));
- const stamp=createHash('sha256').update(readFileSync(here)).update(readFileSync(new URL('./surface-maps.mjs',import.meta.url))).digest('hex').slice(0,16),list=join(out,'surfaces.json');
- const old=existsSync(list)?JSON.parse(readFileSync(list,'utf8')):{};if(old.stamp===stamp&&sizes.every(s=>old.files['colour-'+s]&&existsSync(join(out,`relief-${s}.ktx2`))))return;
- const cores=Math.min(availableParallelism(),8),made=await pool(sizes.flatMap(size=>SURFACES.map(s=>({id:s.id,size}))).sort((a,b)=>b.size-a.size),cores),of=(id,size)=>made.find(m=>m.id===id&&m.size===size);
- const files=uastc?await(async()=>{const l=[];for(const size of sizes)for(const kind of['colour','relief'])l.push({kind,size,file:await heroArray(SURFACES.map(s=>of(s.id,size)[kind]),size,kind,cores)});return l})():await pool(sizes.flatMap(size=>['colour','relief'].map(kind=>({kind,size,uastc:false,layers:SURFACES.map(s=>of(s.id,size)[kind])}))),cores),sizesOut=old.stamp===stamp?old.files:{};
- for(const f of files){writeFileSync(join(out,`${f.kind}-${f.size}.ktx2`),f.file);sizesOut[`${f.kind}-${f.size}`]=f.file.length}
- writeFileSync(list,JSON.stringify({stamp,licence:'Original to this repository (scripts/assets/surface-maps.mjs)',layers:SURFACES.map(s=>({...s,roughness:+of(s.id,sizes[0]).roughness.toFixed(3)})),files:sizesOut},null,1)+'\n');
+ const stamp=['./build-surfaces.mjs','./surface-maps.mjs','./scans.mjs','./scans.json','./foliage.mjs'].reduce((h,f)=>h.update(readFileSync(new URL(f,import.meta.url))),createHash('sha256')).digest('hex').slice(0,16),list=join(out,'surfaces.json');
+ const old=existsSync(list)?JSON.parse(readFileSync(list,'utf8')):{};if(old.stamp===stamp&&old.photographs&&sizes.every(s=>old.files['colour-'+s+'-a']&&existsSync(join(out,`relief-${s}-b.ktx2`))))return;
+ let scan=true;try{await fetchScans(sizes.some(n=>n>1024))}catch(e){scan=false;console.warn('Scans not available, using made surfaces and painted leaves: '+e.message)}
+ const cores=Math.min(availableParallelism(),8),made=await pool(sizes.flatMap(size=>SURFACES.map(s=>({id:s.id,size,scan:scan&&s.id in GROUND}))).sort((a,b)=>b.size-a.size),cores),of=(id,size)=>made.find(m=>m.id===id&&m.size===size);
+ const files=uastc?await(async()=>{const l=[];for(const size of sizes)for(const kind of['colour','relief'])for(const part of['a','b'])l.push({kind,size,part,file:await heroArray(share(part).map(s=>of(s.id,size)[kind]),size,kind,cores)});return l})():await pool(sizes.flatMap(size=>['colour','relief'].flatMap(kind=>['a','b'].map(part=>({kind,size,part,uastc:false,layers:share(part).map(s=>of(s.id,size)[kind])})))),cores),sizesOut=old.stamp===stamp?old.files:{},leaves=scan?(await pool(sizes.filter(n=>n<=1024).flatMap(size=>Object.keys(CARDS).map(card=>({card,size}))),cores)).map(c=>({kind:'leaf-'+c.card,size:c.size,file:c.file})):[];
+ for(const f of[...files,...leaves]){const name=`${f.kind}-${f.size}${f.part?'-'+f.part:''}`;writeFileSync(join(out,name+'.ktx2'),f.file);sizesOut[name]=f.file.length}
+ for(const s of sizes)for(const k of['colour','relief'])rmSync(join(out,`${k}-${s}.ktx2`),{force:true});// from before the halves
+ writeFileSync(list,JSON.stringify({stamp,/* Whether the browser may ask for the scanned leaves. */photographs:scan,licence:scan?'Land surfaces and leaves: CC0 1.0, Poly Haven (scans.json). The rest: original to this repository':'Original to this repository (scripts/assets/surface-maps.mjs)',layers:SURFACES.map(s=>({...s,roughness:+of(s.id,sizes[0]).roughness.toFixed(3)})),files:sizesOut},null,1)+'\n');
 }
 if(isMainThread&&process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const i=process.argv.indexOf('--source');

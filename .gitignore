@@ -15,10 +15,12 @@ assets/export/**/*.glb
 assets/export/assets/avatars/
 assets/export/assets/motion/
 assets/export/assets/life/
+assets/export/assets/people/
 assets/export/assets/sound/
 assets/export/assets/lemuria/
 assets/export/portal/
 assets/export/menu/
+assets/export/worlds/earth-kit/paving/
 assets/export/worlds/sanctuary-kit/rebuilt-source/
 assets/export/worlds/lemurian-sanctuary/manifest.json
 assets/export/quanta/
@@ -32,6 +34,7 @@ dist-account/
 dist-live/
 *.tsbuildinfo
 dist-skysea/
+dist-dream/
 assets/export/worlds/resort/
 assets/export/surfaces/
 assets/export/worlds/**/*.light

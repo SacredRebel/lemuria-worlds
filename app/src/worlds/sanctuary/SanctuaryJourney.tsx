@@ -2,7 +2,7 @@ import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {ShownGesture} from './shown-gesture';
 import {GardenDiscovery} from './GardenDiscovery';
-import {ExplorerBody,ExploreCamera,FromAbove,Stick} from './ExploreRig';
+import {ExplorerBody,ExploreCamera,FromAbove} from './ExploreRig';import {WalkStick} from '../../game/WalkStick';import {comeRound,level,LEVEL_AFTER,runs} from '../../game/walk-thumb';
 import {aim,bend,controls,crouched,relative,restoreVisit,stick} from './explore';
 import {isWorldInputPaused,useWorldInput} from '../../plugs/world-input';
 import {VillageStewardship, plantingStage, useVillageStewardship, villageTasks} from './VillageStewardship';
@@ -100,7 +100,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  const [c]=useState(()=>({...controls(),yaw:resume?.yaw??0,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches}));
  const active=explore&&!overview&&!socialActive&&!xr;
  const aboveYaw=useRef(0);
- const drag=useRef<{id:number;x:number;y:number}|null>(null);
+ const drag=useRef<{id:number;x:number;y:number}|null>(null),looked=useRef(-1e9);
  const viewGestures=active&&!isWorldInputPaused()?{
   onPointerDown:(e:ReactPointerEvent<HTMLDivElement>)=>{
    if(e.button!==0||drag.current||!(e.target instanceof HTMLCanvasElement))return;
@@ -111,7 +111,7 @@ function Journey({m}:{m:SanctuaryManifest}){
   onPointerMove:(e:ReactPointerEvent<HTMLDivElement>)=>{
    const d=drag.current;
    if(!d||d.id!==e.pointerId||isWorldInputPaused())return;
-   aim(c,(e.clientX-d.x)*.002,(e.clientY-d.y)*.002);
+   looked.current=performance.now();aim(c,(e.clientX-d.x)*.002,(e.clientY-d.y)*.002);
    d.x=e.clientX;d.y=e.clientY;
   },
   onLostPointerCapture:(e:ReactPointerEvent<HTMLDivElement>)=>{
@@ -160,6 +160,7 @@ function Journey({m}:{m:SanctuaryManifest}){
     const turn=c.look.x+right.x+Number(keys.has('e'))-Number(keys.has(c.layout==='zqsd'?'j':'q'));
     const stepTime=Math.min(.1,dt);
     aim(c,turn*stepTime,(c.look.z+right.z)*stepTime);
+    c.yaw-=comeRound(c.move.x,stepTime);if((c.move.x||c.move.z)&&!c.first&&t-looked.current>LEVEL_AFTER)c.pitch=level(c.pitch,0,stepTime);
     sprint=!!device?.buttons[10]?.pressed;
     const pressed=!!device?.buttons[0]?.pressed;
     if(pressed&&!c.pressed)hop();
@@ -167,7 +168,7 @@ function Journey({m}:{m:SanctuaryManifest}){
     const v=relative(dx+c.move.x+analog.x,dz+c.move.z+analog.z,c.yaw);
     dx=v.x;dz=v.z;
    }else if(overview){const v=relative(dx,dz,aboveYaw.current);dx=v.x;dz=v.z}
-   let input={x:dx,z:dz,run:sprint||keys.has('Shift')||runRef.current};
+   let input={x:dx,z:dz,run:sprint||keys.has('Shift')||runRef.current||active&&runs(c.move)};
    if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
    else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current};if(!g.path.length)setGuiding(false)}
    if(active&&c.crouch)input=crouched(input);
@@ -226,13 +227,10 @@ function Journey({m}:{m:SanctuaryManifest}){
  <group position={[m.spawn.x,.07,m.spawn.z]}><ExplorerBody c={active?c:null}><CastShadows><Character bend={active&&!pose?()=>bend(c,performance.now()):undefined} controlledInput onRenderedPosition={q=>{renderedPosition.current={x:q.x+m.spawn.x,z:q.z+m.spawn.z};const j=jumped.current;if(j&&Math.hypot(j.x-q.x-m.spawn.x,j.z-q.z-m.spawn.z)<.4)jumped.current=null;const next=shownGesture.frame(pose,performance.now());if(next!==undefined)setPose(next)}} appearance={value} position={{x:displayed.x-m.spawn.x,z:displayed.z-m.spawn.z}} motion={displayed===p?bodyMotion:undefined} animated sprint={gait==='run'} worldAction={pose??myAction} explorer={found} evolution={progress?.verifiedXp??0}/></CastShadows></ExplorerBody></group>
  {socialActive&&world.peers.filter(peer=>(!online||inBetaGathering(fromGatheringRoom(peer)))&&canWalk(m,fromGatheringRoom(peer))).map(peer=><RemoteTraveler key={peer.id} target={fromGatheringRoom(peer)}><RemoteFigure peer={peer} selected={selectedPeer===peer.id} line={lastLineFrom(world.lines as readonly {from?:string;text:string;at:number}[],peer.id)}/><Html position={[0,2.2,0]} center><button type="button" aria-label={'Select '+peer.name+' in Sanctuary'} aria-pressed={selectedPeer===peer.id} onPointerDown={e=>e.stopPropagation()} onClick={()=>{setSelectedPeer(peer.id);menu?.menu.current?.show('journey','people','circle')}} className={'min-h-11 whitespace-nowrap rounded-xl border px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring '+(selectedPeer===peer.id?'border-[#e6d4a1] bg-[#e6d4a1] text-[#173b32]':'border-[#8dd8cc] bg-[#133d35] text-white')+(peer.away?' opacity-70':'')}>{peer.name}{online?'':' · local'}{peer.away?' · away':''}</button></Html></RemoteTraveler>)}
  {overview&&<FromAbove to={aboveYaw}/>}{overview?<OrbitControls enableDamping={false} target={[0,0,0]} minDistance={22} maxDistance={95} maxPolarAngle={Math.PI*.46}/>:active?<ExploreCamera c={c} p={displayed} at={renderedPosition} m={m}/>:<Follow p={displayed} m={m}/>}</>}</Suspense></Canvas></SceneBoundary>
- {active&&!inputPaused&&<div className="sanctuary-sticks absolute bottom-3 inset-x-3 flex justify-between items-end pointer-events-none [&>*]:pointer-events-auto">
- <Stick label="Move" change={v=>c.move=v}/>
- <Stick label="Turn" change={v=>c.look=v}/>
- </div>}</div>
+ {active&&<WalkStick disabled={inputPaused} onMove={v=>{c.move=v}}/>}{socialActive&&<WalkStick disabled={inputPaused} onStep={step}/>}</div>
  <p className="sr-only" aria-live="polite" data-testid="explorer-gait">{gait==="idle"?(pose==="Sit"?"Sitting":pose==="Meditation"?"Meditating":"Standing"):gait==="run"?"Running":"Walking"}</p>
  {/* In the Community Circle everyone moves in the same shared steps: a pad instead of the stick. */}
- {socialActive&&<div className="sanctuary-pad touch-none select-none" role="group" aria-label="Walk"><button type="button" aria-label="Move north" {...hold(0,-1)}>↑</button><button type="button" aria-label="Move west" {...hold(-1,0)}>←</button><button type="button" aria-label="Move south" {...hold(0,1)}>↓</button><button type="button" aria-label="Move east" {...hold(1,0)}>→</button></div>}
+ {socialActive&&<div className="sanctuary-pad walk-steps" role="group" aria-label="Walk"><button type="button" aria-label="Move north" {...hold(0,-1)}>↑</button><button type="button" aria-label="Move west" {...hold(-1,0)}>←</button><button type="button" aria-label="Move south" {...hold(0,1)}>↓</button><button type="button" aria-label="Move east" {...hold(1,0)}>→</button></div>}
  <aside className="sanctuary-sheets" role="dialog" aria-label="AR and VR" hidden={!arSheet&&!xr} onKeyDown={e=>{if(e.key==='Escape'&&!xr){e.preventDefault();setArSheet(false)}}}><button type="button" className="sanctuary-close" aria-label="Close this panel" onClick={()=>setArSheet(false)}>×</button>
  <div><div ref={setOverlay} id="sanctuary-xr" className="xr-overlay-root rounded-xl border p-3 space-y-2 bg-background text-foreground">{xr&&<p role="status" aria-label="Immersive tracking status" className="text-sm">{trackingStatus}</p>}{xr==='immersive-ar'&&<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setPlacementReset(v=>v+1)}>Clear AR placement</Button><Button variant="outline" onClick={()=>void renderer?.xr.getSession()?.end().catch(()=>{})}>Exit AR</Button></div>}<label className="block text-sm">AR scale 1:{Math.round(1/arScale)} · model width {(104*arScale).toFixed(2)} m<input className="block w-full" type="range" aria-label="AR model scale" min={.008} max={.035} step={.001} value={arScale} onChange={e=>setARScale(Number(e.target.value))}/></label><label className="block text-sm">AR rotation {yaw}°<input className="block w-full" type="range" aria-label="AR model rotation" min={-180} max={180} step={1} value={yaw} onChange={e=>setYaw(Number(e.target.value))}/></label><p className="text-xs">Gold bar represents one physical meter (ticks every 10 cm) in tracked space, not a certified measurement. Your explorer stands in the miniature at the same scale as the buildings. Pinch to scale and twist to rotate on phones. Overlay availability varies.</p><WorldXR renderer={online?null:renderer} onMode={mode=>{setXR(mode);setTrackingStatus('');if(mode){setSocial(false);setOnline(false);setSelectedPeer(null)}}} placement overlay={overlay}/><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!xr||exporting} onClick={()=>void exportTabletop()}>Export tabletop GLB</Button><Button asChild variant="outline"><a href={sanctuaryRoot+'sanctuary.glb'} download>Download full-scale GLB</a></Button><Button asChild variant="outline"><Link to="/world-builder">Edit modular assets</Link></Button></div><p role="status" className="text-xs">{exportStatus}</p></div>
  {!xr&&<SanctuaryQuickLook scale={arScale} yaw={yaw}/>}<p className="text-xs text-muted-foreground">Stay stationary in a safe, permitted space away from roads and bystanders. Never use while driving. AR: point at a level surface, then tap or select to place or reposition the miniature. VR: point a controller at the ground and select to teleport. Stay seated or within your safe boundary. No camera recording, location request or shared AR anchor. Online presence is disabled during immersive XR.</p></div></aside></main>

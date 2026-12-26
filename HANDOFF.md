@@ -2,13 +2,80 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
-## 2026-12-26 — `worlds/L75-10-lyra` (from 06482d1): Lyra, a world of its own (L75-10 → Mark; Paul for merging)
+## 2026-12-26 — `worlds/L75-10-lyra` (main at cbe6fa8 merged in): Lyra, the rest of it (L75-10 → Mark; Paul for deploying)
 
-- **What**: `/worlds/lyra`, a fictional Egyptian-inspired capital with six smaller worlds, 35 quests, and a two-person mission. Through a new gate on the lawn of Living Earth, or from the menu. Read `docs/design/lyra/README.md` first; it also says what is not done.
-- **Files**: 20.3 MB from `black-mountain-spatial`, branch `l75-10/lyra-assets`, pinned by commit. **Keep that branch, or merge it, before this one is merged**: the pin names a commit on it.
-- **Touched outside `worlds/lyra`**: `multiplayer/live/protocol.ts` and `live-client.ts` (a place may add whole turns to the heading; no change for anyone else), `places.ts`, `game/scenes.ts`, `game/world-rest.ts`, the worlds list in `GameShell.tsx` and `dashboard/places.ts`, one hook and one view in `LivingEarth.tsx`, one block in `build-all.mjs`.
+- **Main holds an early copy of Lyra** (99dfd03) with the round map, thumb controls and arrival made here since. This branch keeps all of that and adds what came later. Read `docs/design/lyra/README.md` first; it also says what is not done.
+- **Faults in the early copy, put right here**: the campaign stopped at the third key (a bell took the button meant for the key); one person on the moon could not be reached; the gate stood on the seed library's work site; two players in different forms could not hear each other nearby, nor wake the Two Lights together.
+- **Also new**: lawns from the first picture, carved walls that no longer flicker from afar, the person who speaks is seen beside the player, 28 tests, a check with two accounts, a check that plays the whole campaign, and a 90-second film with its score.
+- **Files**: 20.3 MB from `black-mountain-spatial`, branch `l75-10/lyra-assets`, pinned by commit in `lyra.json`, fetched by the shared loader in `build-all.mjs`. **Keep that branch, or merge it**: the pin names a commit on it. The film and stills are in the same place, under `film/`.
+- **Touched outside `worlds/lyra`**: `multiplayer/live/protocol.ts` and `live-client.ts` (a place may add whole turns to the heading; no change for anyone else); `living-earth/kit/Sound.tsx` (an error when a player left Living Earth while its sounds were still loading).
 - **For Paul to decide**: whether Lyra's progress should be kept on the account (today: this device only), and whether 20 MB suits the first visit on a phone.
 - **Not found**: an "L75 Multiverse Engine" or "L75-08" in any repository or folder open to this lane. Lyra uses the portal, menu and Live that are here.
+
+## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
+
+- **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.
+- **The jump is the village's own**: `controls`, `bend` and `ExplorerBody`. Run stays on until it is pressed again, as there. In a shared room both step aside, because the server only knows whole steps.
+- New: `npm run check:thumbs` walks, runs, jumps and stops by touch at 390×664 in all three and reads the feet of the drawn figure.
+
+## 2026-12-25 — `worlds/W9-mount-camera`: the camera no longer leaps when getting on or off the horse (Lane 4 → Mark, architect)
+
+- **Cause:** when one picture came late (up to 0.25 s), the rider's climb, the camera's height, its distance and its own easing each made up for the whole gap at once. On a computer that keeps up there was never a jump.
+- **Now** getting on and off goes on by at most three small steps a picture (`stepRide`), so on a slow device it lasts a little longer. The camera makes up for 50 ms at most while mounting and 0.8 s after (`mounting` and `LATE` in `KitPlay.tsx`).
+- **`easeBoom`** (`view.ts`) has the same limit everywhere, on foot too: after a late picture the camera moves back out more slowly. Moving in, away from a wall, is as quick as before.
+
+## 2026-12-25 — `worlds/W8-tools`: the horse no longer crashes to a stop (Lane 4 → Mark, architect)
+
+- **The jolt was real.** At a gallop a stone or a tree took the horse from 9.5 m/s to nothing in one picture, and there it stayed. Now it looks ahead and goes round, on the side it already leans to; where there is no way round it brakes in time (`stepRide` in `kit/ride.ts`). What is solid is asked the same way as before (`roam`).
+- **Turning** starts and ends softly, and the view comes round behind the horse by itself while the thumb points ahead (`comeBehind`; not with reduced motion, not just after the player looked around). The numbers in `RIDE` were tried in Godot 4.7: `turn` 2.4, `wide` 1.5, `soft` 10, `behind` .8. Slowing uphill is as it was.
+- **`KitPlay.tsx`**, small: the line for `comeBehind`; the camera's height follows more softly on a horse; the camera library's own rays at the ground are only used in the view from above, because `boom` already keeps clear of it.
+- **`kit/Life.tsx`, `kit/horse.ts`**: the reins' shader is made while the player stands beside the horse, not in the moment of mounting, and `Fade.tsx` leaves the reins alone.
+- **Not touched, but the largest pieces of the first ten seconds:** building the ground (`sheet` in `Land.tsx`), the player's body (`buildHumanPilot`) and the dust on the start sign (`dustTick`).
+
+## 2026-12-25 — `worlds/W6-phone`: "Go" goes, Back goes back, the first open is shorter (Lane 4 → Mark, architect)
+
+- **"Go" on a quest or a practice** travels when its place is more than 30 m away and stands you in front of it, facing it; nearer, it turns you towards it (`arrive.ts`, `toGoal` in `LivingEarth.tsx`). Places, people and buildings did this already. A step without a place only closes the menu, as before.
+- **Android's back button** closes the sheet, then the menu, then leaves (`new-menu/back-step.ts`, `hookBack` in `GameShell.tsx`): one history entry for each open layer. A talk and a "won" card are layers too.
+- **First open on a phone** (390×664, processor 4× slower, 10 Mbit, 60 ms; three runs each): from the tap on Begin to walking 19.0 / 21.5 / 25.1 s before, 12.4 / 12.6 / 10.2 s now.
+  - `Land.tsx`: the cells under buildings are looked up in a set, not by going through the list for each one. Neighbouring cells share their edges. Only the pads that reach a point are asked (`padsAt`).
+  - `scatter.ts`: `Channels.near` keeps the lines around a 40 m square laid out flat. Same distances, tested against the plain sum.
+  - The tile under the player is built at once, the others a few milliseconds per frame. `Ground.add(key, data, false)` knows a tile's heights before it is drawn; nobody walks there until it is.
+  - `scenes.ts`, `fetchAhead`: the code of Living Earth comes while the start sign is read, not when the device saves data.
+  - `motion-kit.ts`: sitting, talking and the four dances (3.3 MB) are fetched the first time they are used.
+  - Left as they are: the portal's own 1.5 s, the character (4.5 MB), the three village models in full detail (1.6 MB), the graphics programs (about 0.5 s).
+- **A talk on a small phone**: one or two answers are always whole, the words scroll (`menu.css`; the fingerprint is renewed, **the map needs the same file**).
+
+## 2026-12-25 — `worlds/W5-console-look`: what the test players found (Lane 4 → Mark, architect)
+
+- **Messages while walking** stand under the compass, on a phone under the quest, never over the person in front of you. A place's name comes first, the message after it (`menu.mjs`, `say` and `arrive`).
+- **Tide doors call only once The quiet spring is done** (`calls` in `useTides`). Before that a door is quiet but still opens; whoever stands beside one when the quest ends hears it then.
+- **`skysea/door.ts`** has a new surface: duskier coral, uneven pearl, darker water with light inside. Places, size, pearls and the golden rim of an answered door are as they were. Still two draws a door and no lights.
+- **Jump, Run, Crouch** (Leap, Run, Call in Skysea) have their own signs and a small name. The shared menu has two new icons, `jump` and `crouch`; a thumb may bring a `short` name.
+- **Start**: green from the first paint, one stroke turns one card, also with the mouse.
+- New: `npm run check:first-look`. `check:speech` now also clicks the hidden quest on a computer, and checks the messages and the door.
+- **Keys of Living Earth** follow `docs/W2-CONTROLS-TABLE.md` now: Z crouches, V held walks slowly, a short V still goes round the views. A player's own saved keys stay. **Needed in your check** (not edited here): `living-earth-check.mjs` line 94 presses KeyX for crouch, now KeyZ; lines 78 and 80 hold KeyZ for walking slowly, now KeyV.
+- **Settings**: the chosen View is saved, Back to standard stands on every tab and shows the new values at once, keys can be changed under Controls as well as in the save page, and on a phone Controls says what the thumbs do. New: `npm run check:settings`.
+- **The Library, the register and a house's model** open inside the menu (`studyRows`, `Library.tsx` with `shelf`/`put`); the page `/worlds/library` is still there. A button to another world asks first.
+- **Words**: file names and makers' notes moved off the players' lines into folds called "For makers". Nothing was removed.
+- **Skysea has a body** in the Behind view: `walker` from `crowd.ts`, the one other travellers already have. The way a walker faces is `S.facing`; `S.turn` belongs to the stag, whose ride wrote over it, so others also saw a walker turned the wrong way.
+- **Signs over things** (`sign-place.ts`) never rise into the strip of the compass and the messages.
+- **Houses on a phone** walk with the shared round `Stick`; `residence-check.mjs` pushes it instead of the old arrow button.
+- **The tools for garden, plots and sanctuary pieces** are one bar, `HandBar.tsx`, in the game's look and only while you stand at a bed. A native select stays under the stepper for keyboard, screen readers and your checks.
+- **Things that wait for tomorrow** (`later` in `interact.ts` and `tale/reach.ts`) say so and offer no key. The menu shows a prompt without `run` as a plain sign.
+- **Messages** never lie over an open page of the menu; what was on its way is said afterwards. **The compass** keeps the goal at its end with an arrow when it is behind you.
+- **A finished step** gleams at the quest line (`gleam` in `side.tsx`), at `reward` in Living Earth and at `step`/`done` in Skysea.
+- **Spring**: its solid is 1.95 m now, as wide as the stones. **Animals** walk off when people talk within 5.5 m (`GIVE_WAY` in `kit/Life.tsx`).
+- **Residences**: a light from below stands for sunlit ground, so eaves and tree undersides are no longer black. The "black wedge" at Cloister Cluster was the dark underside of a gable, not crossing roofs; no model was changed.
+- **Worlds page**: Residences, Masterworks and Sacred Collection have an arch. They have no picture yet, so they wear a flower in their own colours; a `picture` replaces it.
+- **To the map**: the link carries `walk=1` (agreed with the map; its branch map/M6-in-game reads it), and `text`, `calm`, `contrast` when they are not the usual (`withComfort` in `map-address.ts`). The map sends the same three back and `arriving` in GameShell keeps them.
+
+## 2026-12-26 — `worlds/L75-03-infinite-dream` (from 06482d1): The Infinite Dream (L75-03 → Mark, architect)
+
+- **New world** at `/worlds/infinite-dream`: a hub, seven realms joined by gates, 29 missions, seven keys. A fictional fantasy place, with no substances, real traditions, points or money in it. Details: `docs/design/infinite-dream.md`.
+- **Outside its own folder** it touches one route in `App.tsx`, one entry in `game/dashboard/places.ts`, one arch in `new-menu/GameShell.tsx` (drawn with colour seeds, as no picture was made) and two `package.json` scripts. Nothing was added to dependencies.
+- **Yours to decide**: whether sign-in may return to this address (`RETURN_ROUTES`, left alone), an arch picture, and whether `check:dream` belongs in CI (about two minutes on software graphics).
+- **Not done**: online rooms (the partner is computer-led, or a second tab of the same browser), and no run on a real graphics card or phone. Frame rate is therefore unmeasured; the picture lowers its own quality when frames are slow.
+- 14 test files fail here with or without this branch, because the generated GLBs are not in a plain checkout.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
@@ -68,6 +135,29 @@ Look and paths only: no rule, quest, lesson, save or word of the game changed. N
 - **Slow connections:** others stop and jump less, and are drawn a little further behind. How: `docs/design/live.md`, Smooth movement.
 - **Still closed.** `community/live-acceptance.json` stays `accepted: false`. Two people have not played it yet.
 - **Needed from Playground's owner before that session:** `20261222030000_lemuria_live.sql` is on playground-app `main` but not on the hosted project (read 23 December). The order of steps is in `docs/design/live.md`.
+## 2026-12-24 — `worlds/L73-console-look` (no PR opened): a more lifelike Living Earth, and the story joined to it (Mark's Claude → Mark, Paul)
+
+- **What it holds.** `L70-02-render-engine`, `L70-04-real-look`, `L70-05-human-characters` and `L70-06-story`, joined, plus the work below. Review this one instead of those four. **It does not merge into `main` yet:** `main` has 122 commits that are not here (`L70-07-live`, `L70-08-spatial`, the new game menu), and 18 files conflict. Join `main` into this branch first, then run the checks again.
+- **Faults fixed, each with a test.** Other players can no longer be drawn enormous (`posed-box.ts`). Film time can no longer run backwards (`film-hook.ts`); the canvas's own stopwatch was a second cause.
+- **Materials.** Scanned plaster, wood, stone, cloth and metal on buildings, with dirt, rain marks and edge wear; glass that mirrors the sky.
+- **Plants.** Mixed meadow (seven kinds, green and dry, flowers) that bends in wind and under feet. The gallery's ball trees are replaced by the land's own trees.
+- **People.** Full-size (2048 px) skin and cloth on High and Ultra. Feet are held where they come down: on the movement course they slide 0.1 cm a metre at most, from 20 to 31 cm. Villagers go where they face, look ahead and walk round each other.
+- **Light.** High now mirrors the real land in the pond (every second frame) and has contact shadows.
+- **Play.** Footsteps by surface, a controller look curve, a rumble on landing. The mission is the story from L70-06. Fixed in it: a field note on a middling slope (7 to 19 degrees) did not count, which stopped the eighth quest; now every note counts. A script has played all twelve quests to the ending (24 minutes of game time, resumed from saves after quests 3 and 7); no person has yet.
+- **Not done, not tested.** WebGPU is not used: the picture is WebGL2 only. No real graphics card, phone, headset or physical controller was tried, so 60 and 30 frames a second are not confirmed. The pond view on High draws up to 12.6 million triangles on frames with the mirror (8.0 before): measure there first. Low (phones) draws 754,000 triangles in the test meadow, 623,000 before. Seen from a height, far meadows are smoother than before.
+- **A check that does not pass here.** `living-earth-check.mjs garden` stops before the harvest: at about 5 frames a second its player halts 2 m short of the bench. It also fails on the starting version. Run it on a machine with a graphics card.
+- **Buildings are still proposals** and labelled so. Nothing here shows the Temple of the White Buffalo.
+
+## 2026-12-24 — `worlds/L70-04-real-look` (living nature + rendering engine joined, no PR opened): a more realistic land (Mark's Claude → Paul)
+
+- **Paul: this branch replaces the hand-merge we warned about.** It holds all of `worlds/L70-04-living-nature` and `worlds/L70-02-render-engine`, already joined. Review and merge this one instead of the two.
+- **Real surfaces.** On High and Ultra the ground, stones, bark, leaves and grass blades now come from photo scans (Poly Haven, CC0, pinned by SHA-256 in `app/scripts/assets/scans.json`, fetched at build, never committed). Distant trees are pictured from the near ones. Light comes through leaves only where the sun reaches them, and shade is less blue.
+- **They are look-alikes, not photographs of Ojai plants.** Rows in `assets/LICENSES.md`.
+- **The build needs `dl.polyhaven.org`.** If it cannot be reached the build says so and uses our code-made surfaces and painted leaves; that game was built and looked at too. On your own machine behind a proxy, set `NODE_USE_ENV_PROXY=1`.
+- **Low, phones and headsets** keep the painted plants and download none of the scans.
+- **Not checked:** a real phone, headset or graphics card. High is heavier than on the rendering branch: a software renderer took 3.8 s a frame against 2.1 s (`terrain`) and 2.8 s against 1.9 s (`vista`), with 23% and 30% more triangles. Try it on a real computer before merging. The `sanctuary` browser part is unsteady here: it failed three times (once cut short by our own time limit) and passed once, and the unscanned build also passed once and failed once.
+- **Look for yourself:** from `app/`, `npm run assets && npm run build`, then `node scripts/nature-film.mjs --stills --only day,creek --out <dir>`.
+- **Undo:** the two branches it joins are untouched; go back to either. For the painted look on this branch, build without reaching Poly Haven.
 
 ## 2026-12-23 — `worlds/L70-04-living-nature` (from `main` 5c1a3e4, no PR opened): living nature and regenerative plots (L70-04 → Mark, Paul)
 
@@ -78,6 +168,8 @@ Look and paths only: no rule, quest, lesson, save or word of the game changed. N
 - **Not touched:** `render/`, `Sky.tsx`, grass and film hook (L70-02's files).
 - **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
 
+- **Merging with `worlds/L70-02-render-engine`:** a trial merge on 24 December conflicts in `Land.tsx`, `LivingEarth.tsx`, `flora.ts` and `save.ts` (and this file). Merge one, then the second branch must be joined by hand and its pictures and checks run again. `render/`, `Sky.tsx` and the film hook are not changed here; the grass changed in one rule (it grows between the farm beds).
+- **Not checked:** a real phone, headset or graphics card; nobody has listened to the sound.
 ## 2026-12-23 — Living Earth rendering on `worlds/L70-02-render-engine` (from `main` 7b0c467, no PR opened) (Worlds lane, Mark's Claude → Paul)
 
 - **What it is:** one physical day (`living-earth/render/`): scattered sky and sun, three shadow distances, contact shade, haze, clouds, measured exposure, nine code-made materials as KTX2, stored daylight in the walk-in buildings. High uses it; Ultra (new in Settings) adds a real pond mirror, finer maps and shadows. Low, phones and headsets keep the painted sky and their cost.
@@ -85,7 +177,8 @@ Look and paths only: no rule, quest, lesson, save or word of the game changed. N
 - **A new walk-in building needs nothing extra:** `npm run assets` makes its room light. Name materials like the existing ones (`library.ts`, `MADE`) and they get a surface.
 - **`npm run build` now also compresses the resort models** (lossless, each checked triangle for triangle). Estates are left alone because the map's own site reads them; small models because gzip already does better.
 - **Look for yourself:** `node scripts/render-check.mjs --out <dir> --detail light,rich,ultra`; native 8K: `--detail cinematic --still --size 7680x4320`.
-- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs several times what it did. Try High and Ultra on a real computer before merging.
+- **Not known:** speed on a real graphics card. Everything was drawn by a software renderer, where High costs about three to five times what it did and Low the same as before. Flying over the village on High also stalls longer (worst frame 2.0 s against 1.4 s there). Automatic now falls back to Low by itself when High stays too slow; that fallback has a unit test for its rule but was not seen happening on a real computer. Try High and Ultra on a real computer before merging.
+- **Open:** the `garden` part of `living-earth-check.mjs` did not pass here, on this branch or on `main` 7b0c467; the other parts did. A tiled 8K still can show a seam in near grass (seen in `architecture`), so look at each one.
 - **Undo:** revert the branch's commits. A saved "Ultra" setting then reads as the default.
 
 ## 2026-12-23 — `worlds/L70-08-spatial`: hands, two eyes and the land on a table (Mark's Claude)
@@ -96,6 +189,23 @@ Look and paths only: no rule, quest, lesson, save or word of the game changed. N
 - What each device can do, and how to test: `docs/design/xr.md`. **No real headset or phone has been used yet.**
 - **For L70-07:** one line each in `RemotePlayers.tsx` and `Things.tsx` adds the in-headset name. The protocol is unchanged.
 - **For the shared files:** one route in `App.tsx`, one place and card in `places.ts`, one link in `pages.tsx`.
+## 2026-12-24 — `worlds/L70-05-human-characters`: ten people, how they move, villagers with a day of their own (Mark's Claude)
+
+- **People.** Ten Microsoft Rocketbox bodies (MIT) join Aarav, Ananya and the linen pair; nobody's saved body changes. Skin, hair, top and trousers can be recoloured, height and build set. `/avatar` has the wardrobe and a movement course. A hairstyle belongs to its person: hair cannot be swapped between heads, and eye colour is fixed.
+- **Movement.** 43 captured moves. `body-layer.ts` runs after the clip on every body: feet on slopes and stairs, gaze, blinking, a hand on a rail, lip sync from written lines or a live voice. `character-controller.ts` is the course only; the land keeps its physics walker.
+- **Motion matching was looked at and not used.** The free library has one clip per pace, no captured strafe or backwards walk and few starts and stops, so there is little to match against, and a phone would search it every few frames. A speed blend with phase lock, turn clips and the layer above is used instead. The body turns to face its path, so it never strafes. Worth another look only with a licensed locomotion set.
+- **Villagers** (`kit/Life.tsx`, `kit/routines.ts`) have trades and hours, sit, chat with each other and answer the player with written lines, labelled as such. Indoors after 21:30.
+- **For Playground (platform lane), no hurry:** `lemuria_live_v1` accepts five looks and not these ten. Until its list grows, travellers connected by voice see each other's exact person, colours and gestures (browser to browser, checked on arrival); everyone else sees the feminine or masculine body.
+- **Not checked:** a real phone, a real headset, two real people in one online world, frame rate on real hardware.
+- Run `npm run check:people`; `node scripts/people-check.mjs --film` records the course.
+
+## 2026-12-24 — `worlds/L70-06-story`: The Listening Land, a story on the Living Earth (Mark's Claude)
+
+- **What:** a prologue, 12 story quests and 29 more, eight neighbours, places to mend, lessons, a pavilion to design, a new map, journal, pack and destination guide, and checkpoints. Details and a page for human testers: `docs/design/LIVING-EARTH.md`.
+- **Changed for everyone:** Punch, Kick and Block are gone from the controls (the game is nonviolent). A new game opens on the prologue, so any check that presses Start Game must press "Skip the prologue". The checks here do.
+- **Fixed on the way:** walking straight at a porch post (for example beside the Library Rotunda's door) could leave a player stuck inside it. It was so on `main` too.
+- **For the account owner:** a pack, keepsakes and garden need more room than the 64 rows of the account save. Until there is room they stay on the device.
+- **Not checked:** a person playing it, a real phone, headset or gamepad, sound by ear.
 
 ## 2026-12-23 — `worlds/green-checks`: the "undefined x" error and the building register (Paul's Claude)
 

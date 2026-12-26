@@ -7,7 +7,7 @@ export type Theme='Architecture'|'Ecology'|'Education'|'Creativity'|'Community';
 export type Doing=
  |{kind:'enter';place:string;model:string;folder?:string}|{kind:'room';place:string;room:string;folder?:string}|{kind:'upstairs';place:string}
  |{kind:'garden';act:'plant'|'water'|'compost'|'mulch'|'harvest';bed:number;species:SpeciesId|null}
- |{kind:'area';id:string}|{kind:'note';topic:'channel'|'gentle'|'steep'|'soil'}|{kind:'answer';id:string}
+ |{kind:'area';id:string}|{kind:'note';topic:'channel'|'gentle'|'middling'|'steep'|'soil'}|{kind:'answer';id:string}
  |{kind:'place';piece:string}|{kind:'style';what:'ground'|'accent'|'name'}|{kind:'photo';spot:string}
  |{kind:'share'}|{kind:'greet'}|{kind:'rest'}|{kind:'work';id:WorkId;stage:number}|{kind:'choice';about:string}
  |{kind:'seen';species:string}|{kind:'hour';part:'dawn'|'dusk'|'night'}|{kind:'film'}|{kind:'raise'}|{kind:'balance'};
@@ -26,6 +26,10 @@ const built=(id:WorkId)=>(d:Doing)=>d.kind==='work'&&d.id===id?'stage-'+d.stage:
 const raise=(id:WorkId,text:string):Step=>({id,text:text+', one stage a day',need:3,count:built(id),where:'work:'+id});
 const put=(...ids:string[])=>(d:Doing)=>d.kind==='place'&&(!ids.length||ids.includes(d.piece))?d.piece:null;
 
+/** A practice chosen outside Living Earth: it leads the way once the player stands on the land. */
+let wish:string|null=null;
+export const wishMission=(id:string)=>{wish=id};
+export const takeWish=()=>{const w=wish;wish=null;return w};
 export const MISSIONS:readonly Mission[]=[
  {id:'three-doors',chapter:1,theme:'Architecture',title:'Three open doors',why:'See how three buildings welcome people in different ways.',learned:'A good entrance tells you where you are and where to go next.',steps:[
   {id:'stand',text:'Walk into the Farm Stand',need:1,count:d=>d.kind==='enter'&&d.model==='village-01-farm-stand'?'in':null,where:'b029'},

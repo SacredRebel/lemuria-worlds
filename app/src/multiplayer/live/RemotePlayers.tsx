@@ -3,7 +3,7 @@
 import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
-import {AnimationMixer,Box3,LoopOnce,LoopRepeat,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Group} from 'three';
+import {AnimationMixer,LoopOnce,LoopRepeat,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Group} from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {ProceduralCharacter,type BodyMotion} from '../../avatar-pack/Character';
@@ -11,6 +11,8 @@ import {XRNameTag} from '../../shared/spatial/XRNameTag';
 import {defaultSelf} from '../../avatar-pack/higher-self';
 import {fetchLook} from '../../avatar-pack/wardrobe';
 import {downloadStockAvatar} from '../../avatar-pack/stock-avatars';
+import {standIn} from './people-link';import {PersonBody,detailAt,type Detail} from '../../avatar-pack/person-body';import type {PersonLook} from '../../avatar-pack/people';import type {KitMove} from '../../avatar-pack/motion-kit';import {mouthFromVoice} from '../../avatar-pack/lip-sync';
+import {posedBox} from '../../avatar-pack/posed-box';
 import {useLiveState} from './LiveProvider';
 import type {Live} from './live';import type {Act,Look,Peer} from './protocol';import {paletteOf} from './look';
 export const FULL=26,SIMPLE=260,NAMES=55,FULL_MOST=4;
@@ -20,13 +22,27 @@ const CLIP:Partial<Record<Act,string>>={sit:'Sit',wave:'Wave',heart:'HeartGreeti
 class Safe extends Component<{children:ReactNode},{bad:boolean}>{state={bad:false};static getDerivedStateFromError(){return{bad:true}}render(){return this.state.bad?null:this.props.children}}
 
 function LookBody({gltf,motion,act}:{gltf:GLTF;motion:BodyMotion;act:{readonly current:Act}}){
- const root=useRef<Group>(null),made=useMemo(()=>{const o=clone(gltf.scene) as Group,b=new Box3().setFromObject(o),s=1.8/b.getSize(new Vector3()).y,c=b.getCenter(new Vector3());o.scale.multiplyScalar(s);o.position.sub(new Vector3(c.x,b.min.y,c.z).multiplyScalar(s));const mixer=new AnimationMixer(o);return{o,mixer,clips:new Map(gltf.animations.map(a=>[a.name,mixer.clipAction(a)]))}},[gltf]);
+ const root=useRef<Group>(null),made=useMemo(()=>{const o=clone(gltf.scene) as Group,b=posedBox(o),s=1.8/b.getSize(new Vector3()).y,c=b.getCenter(new Vector3());o.scale.multiplyScalar(s);o.position.sub(new Vector3(c.x,b.min.y,c.z).multiplyScalar(s));const mixer=new AnimationMixer(o);return{o,mixer,clips:new Map(gltf.animations.map(a=>[a.name,mixer.clipAction(a)]))}},[gltf]);
  const on=useRef<AnimationAction|null>(null);
  useEffect(()=>()=>{made.mixer.stopAllAction();made.mixer.uncacheRoot(made.o);made.o.traverse(n=>{if(n instanceof SkinnedMesh)n.skeleton.dispose()});on.current=null},[made]);
  useFrame((_,dt)=>{const m=motion.current,g=root.current;if(!g)return;g.position.set(m.x,m.y,m.z);g.rotation.y=m.yaw;const name=m.speed>.15?(m.speed>3.1?'Run':'Walk'):CLIP[act.current]??'Idle',next=made.clips.get(name)??made.clips.get('Idle')??null;
   if(next!==on.current){on.current?.fadeOut(.2);if(next){const loop=/Idle|Walk|Run|Dance/.test(name);next.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1).fadeIn(.2).play();next.clampWhenFinished=!loop}on.current=next}
   next?.setEffectiveTimeScale(name==='Walk'?Math.max(.5,m.speed/1.5):name==='Run'?Math.max(.6,m.speed/4.4):1);made.mixer.update(Math.min(dt,.25))});
  return<group ref={root}><primitive object={made.o} dispose={null}/></group>;
+}
+
+/** One of Lemuria's people, worn by another traveller: their own look, walk, gestures and, while they speak, lips. */
+function PersonRemote({who,peer,live,motion,act,ground,detail,ready}:{who:PersonLook;peer:Peer;live:Live;motion:BodyMotion;act:{readonly current:Act};ground?:(x:number,z:number)=>number;detail:Detail;ready:(on:boolean)=>void}){
+ const holder=useRef<Group>(null),body=useRef<PersonBody|null>(null),seen=useRef(-1),last=useRef<Act|null>(null),look=useRef(new Vector3());const ok=useRef(ready);ok.current=ready;
+ useEffect(()=>{let on=true;void PersonBody.make(who,true,['idle','walk','jog','run']).then(b=>{if(!on){b.dispose();return}body.current=b;holder.current?.add(b.group);ok.current(true)},()=>{});return()=>{on=false;ok.current(false);body.current?.dispose();body.current=null}},[who.id]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{body.current?.wear(who)},[who]);
+ useFrame(({camera},dt)=>{const b=body.current,m=motion.current;if(!b)return;b.setDetail(detail);b.group.position.set(m.x,m.y,m.z);b.group.rotation.y=m.yaw;
+  const said=live.looks.get(peer.id),moving=m.speed>.15;if(seen.current<0)seen.current=said?.n??0;
+  if(said&&said.n!==seen.current){seen.current=said.n;if(!moving)b.play(said.move);last.current=act.current}
+  else if(act.current!==last.current){last.current=act.current;const k=({sit:'sit',wave:'wave',heart:'nod',dance:'dance1'} as Partial<Record<Act,KitMove>>)[act.current];if(k)b.play(k);else if(!said?.move||moving)b.play(null)}
+  if(moving&&b.acting)b.play(null);const near=camera.position.distanceTo(b.group.position)<9,voice=live.voice.meterOf(peer.id);
+  b.update(Math.min(dt,.25),{speed:m.speed,planted:act.current!=='air',state:act.current==='crouch'?'crouch':act.current==='air'?'jumpAir':'ground',ground:detail==='near'?ground:undefined,look:near?look.current.copy(camera.position):null,mouth:voice?mouthFromVoice(voice):null})});
+ return<group ref={holder}/>;
 }
 
 function Remote({peer,live,rich,rank,ground,hide}:{peer:Peer;live:Live;rich:boolean;rank:number;ground?:(x:number,z:number)=>number;hide?:(y:number)=>boolean}){
@@ -41,7 +57,9 @@ function Remote({peer,live,rich,rank,ground,hide}:{peer:Peer;live:Live;rich:bool
  useEffect(()=>{if(lod!=='full')return;let on=true;void body(peer.look).then(g=>{if(on)setGltf(g)});return()=>{on=false}},[lod,peer.look]);
  const look=useMemo(()=>({...defaultSelf,name:peer.name,...paletteOf(peer.look,peer.id)}),[peer.name,peer.look,peer.id]);
  const speaking=live.voice.speaking.has(peer.id),last=live.snap.chat.filter(c=>c.from===peer.id&&c.scope!=='direct').at(-1),bubble=last&&Date.now()-last.at<8000?last.text:null;
- return<group ref={all}>{lod==='full'&&gltf?<Safe><LookBody gltf={gltf} motion={motion} act={act}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}
+ const told=live.looks.get(peer.id)?.person,who=told&&standIn(told.id)===peer.look?told:null,[worn,setWorn]=useState(false),[detail,setDetail]=useState<Detail>('mid');
+ useFrame(({camera})=>{if(!who)return;const m=motion.current,d=detailAt(Math.hypot(camera.position.x-m.x,camera.position.y-m.y,camera.position.z-m.z),detail);if(d!==detail)setDetail(d)});
+ return<group ref={all}>{who&&rich&&<Safe><PersonRemote who={who} peer={peer} live={live} motion={motion} act={act} ground={ground} detail={detail} ready={setWorn}/></Safe>}{who&&rich&&worn?null:lod==='full'&&gltf?<Safe><LookBody gltf={gltf} motion={motion} act={act}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}
   <group ref={tag}>{named&&live.choices.names&&!hide?.(peer.y)&&<XRNameTag name={peer.name}/>}{named&&live.choices.names&&!hide?.(peer.y)&&<Html center zIndexRange={[4,0]}><div className="live-tag" data-speaking={speaking||undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
 }
 /** `place` is the world being drawn; only travellers in that same place appear. */

@@ -80,11 +80,11 @@
     @apply bg-background text-foreground m-0 p-0;
     font-family: 'Inter', sans-serif;
     transition: background-color 0.5s ease-in-out !important;
-    background-color: #FDFCF9 !important;
+    background-color: #0a201c !important;
   }
 
   body.dark {
-    background-color: #0A0E14 !important;
+    background-color: #0a201c !important;
   }
   
   /* Special handling for home page globe */
@@ -157,3 +157,20 @@
 .xr-overlay-root:xr-overlay button { color: #173e36; background: #f4e4bd; }
 
 .immersive-world [hidden]{display:none!important}
+
+/* "Your character is arriving": low and quiet, clear of the start cards, the hand's buttons and the talk strip */
+.arrival-line { position: fixed; inset: auto 0 22px; z-index: 55; display: flex; justify-content: center; padding-inline: 12px; pointer-events: none; }
+.arrival-line p { font-size: 14px; }
+/* while somebody talks, the strip stands at the bottom and the top is empty */
+[data-speaking] .arrival-line { inset: 22px 0 auto; }
+@media (max-width: 760px) {
+  .arrival-line { bottom: calc(108px + env(safe-area-inset-bottom)); }
+  :has(> body .nm-screen[data-part='circle']) .arrival-line { bottom: calc(50px + env(safe-area-inset-bottom)); }
+  /* on the land it stands between the small map and the menu button */
+  /* In the menu it lay over the cards and "Try again" caught the finger that scrolls them: it stands above the person there, and
+     waits while a card fills the top of the screen (it is back under Character, Settings, at the start and on the land). */
+  :has(> body .nm-screen:is([data-part='character'], [data-part='settings'])) .arrival-line { inset: calc(10px + env(safe-area-inset-top)) 0 auto; }
+  :has(> body .nm-screen:is([data-part='map'], [data-part='journey'], [data-part='worlds'])) .arrival-line { visibility: hidden; }
+  :has(> body .nm-screen[data-part='hud']):not([data-speaking]) .arrival-line { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  :has(> body .nm-screen[data-part='hud']):not([data-speaking]) .arrival-line p { max-width: 128px; padding: 6px 8px; font-size: 13px; }
+}

@@ -113,14 +113,14 @@ export const SAVE_KEY='lemuria:skysea:v1';
 export type Settings={volume:number;look:number;invert:boolean;quality:'auto'|'light'|'full';fps:boolean;calm:boolean};
 /** The calls a traveller can answer; calls.ts says how each one goes. */
 export const CALL_IDS=['lamps','bell','meadow','gallop','herd','gate','shell','dawn'] as const;export type CallId=typeof CALL_IDS[number];
-export type Save={found:FindId[];ended:boolean;/** Calls answered, in the order above. */calls:CallId[];/** Today's small tasks, see days.ts. */day:DayLog|null;settings:Settings};
-export const freshSave=():Save=>({found:[],ended:false,calls:[],day:null,settings:{volume:.7,look:1,invert:false,quality:'auto',fps:false,calm:false}});
+export type Save={found:FindId[];ended:boolean;/** Calls answered, in the order above. */calls:CallId[];/** Calls begun and not yet answered, as calls.ts writes them ('lamps:3'); the last is the one being answered. */runs:string[];/** Today's small tasks, see days.ts. */day:DayLog|null;settings:Settings};
+export const freshSave=():Save=>({found:[],ended:false,calls:[],runs:[],day:null,settings:{volume:.7,look:1,invert:false,quality:'auto',fps:false,calm:false}});
 export function readSave(raw:string|null):Save{
  const s=freshSave();let v:{found?:unknown;ended?:unknown;calls?:unknown;day?:unknown;settings?:Record<string,unknown>};try{v=JSON.parse(raw??'')}catch{return s}
  if(!v||typeof v!=='object')return s;
  const got=v.found;if(Array.isArray(got))s.found=FINDS.map(f=>f.id).filter(id=>got.includes(id));
  s.ended=v.ended===true&&s.found.length===FINDS.length;
- s.day=readDay(v.day);const c=v.calls;if(Array.isArray(c))s.calls=CALL_IDS.filter(id=>c.includes(id));
+ s.day=readDay(v.day);const u=(v as{runs?:unknown}).runs;if(Array.isArray(u))s.runs=u.filter((t):t is string=>typeof t==='string'&&/^[a-z]{3,8}:[0-9a-f]{1,4}$/.test(t)).slice(-CALL_IDS.length);const c=v.calls;if(Array.isArray(c))s.calls=CALL_IDS.filter(id=>c.includes(id));
  const o=v.settings;if(o&&typeof o==='object'){
   const num=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
   if(num(o.volume))s.settings.volume=clamp(o.volume);if(num(o.look))s.settings.look=clamp(o.look,.3,2.5);
