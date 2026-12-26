@@ -88,10 +88,12 @@ export function AppRoutes() {
     <Route path="/worlds/resort" element={<Resort/>}/>
     <Route path="/worlds/estates" element={<FoundingEstates/>}/>
     <Route path="/worlds/village" element={<><VillageVisitMark/><LemuriaVillage/></>}/>
-    {/* The two worlds are drawn by the game screen too: they stay in place under a menu. */}
+    {/* These worlds are drawn by the game screen too: they stay in place under a menu. */}
     <Route path="/worlds/living-earth" element={null}/>
     <Route path="/worlds/skysea" element={null}/>
     <Route path="/worlds/lyra" element={null}/>
+    <Route path="/worlds/celestial-kingdom" element={null}/>
+    <Route path="/worlds/star-calendar" element={null}/>
     <Route path="/worlds/sacred" element={<SacredCollection/>}/>
     <Route path="/worlds/infinite-dream" element={<InfiniteDream/>}/>
     <Route path="/worlds/masterworks" element={<Masterworks/>}/>

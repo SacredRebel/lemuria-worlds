@@ -1,6 +1,7 @@
 // The one game screen with the game menu. The address says where the player is: a world, a page with its own 3D,
 // or the start. The menu lies over it and changes no address; an old address of a menu page opens the right part of it.
 // The menu itself is shared with the map (src/menu, plain modules); this file is its adapter for Lemuria Worlds.
+import {isBuilt} from '../multiverse/worlds';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {Route,Routes,useLocation,useNavigate,useOutlet,useSearchParams} from 'react-router-dom';
@@ -43,7 +44,7 @@ const Hero=lazy(()=>import('./Hero'));
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
 const FULL=new Set(['sanctuary','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
 /** The arches. The first five and their colours are the map's own portals; Black Mountain is the way to that map. */
-const WORLDS=[
+const ARCHES=[
  {id:'living-earth',name:'Living Earth',line:'The living planet, walked on foot',colour:'#8fd18a',to:'/worlds/living-earth',inside:[['home','Village and farm'],['leaf','Your garden'],['people','Eight neighbours']]},
  {id:'sanctuary',name:'Sanctuary',line:'The Lemurian Sanctuary',colour:'#ecd08f',to:'/sanctuary',inside:[['leaf','Gardens'],['water','Water basin'],['people','Gathering circles']]},
  {id:'skysea',name:'Skysea',line:'Sky and sea',colour:'#7cc8e6',to:'/worlds/skysea',inside:[['horse','Ride the stag'],['wing','Whales in the sky'],['journey','Calls to answer']]},
@@ -55,7 +56,11 @@ const WORLDS=[
  {id:'masterworks',name:'Masterworks',line:'Temples, gardens and lookouts. A proposal',colour:'#5fd3b4',to:'/worlds/masterworks',seeds:['#eafff6','#5fd3b4','#8fe0c8','#3fa58f','#b9efd9','#6cc4e8','#ecd08f'],inside:[['sacred','Temples and quiet places'],['leaf','Gardens and plants'],['foot','A walk through each']]},
  {id:'sacred',name:'Sacred Collection',line:'Homes drawn from proportion. A proposal',colour:'#d9a7e8',to:'/worlds/sacred',seeds:['#fdf0ff','#d9a7e8','#b49cff','#ecd08f','#f0b9c8','#8f9cf0','#ffe6a8'],inside:[['sacred','Octagons and golden ratios'],['home','Homes and houses of learning'],['study','Every room']]},
  {id:'infinite-dream',name:'The Infinite Dream',line:'Seven realms, seven keys. A fantasy world',colour:'#c79bff',to:'/worlds/infinite-dream',inside:[['worlds','Seven realms'],['horse','Ride a unicorn'],['people','Puzzles for two']]},
+ {id:'celestial',name:'The Celestial Kingdom',line:'Twelve gates in the sky. A fantasy world',colour:'#ffe2a0',to:'/worlds/celestial-kingdom',seeds:['#fffbe8','#ffe2a0','#a9c4ff','#f2b84b','#dfe6f2','#7c93e8','#f0b9c9'],inside:[['sun','Twelve islands to raise'],['wing','Wings of light'],['study','Real stars']]},
+ {id:'star-calendar',name:'The Lost Star Calendar',line:'A jungle city and its calendar. An invented story',colour:'#7ff0c4',to:'/worlds/star-calendar',seeds:['#eafff4','#7ff0c4','#3fa58f','#f0c479','#b9ad8c','#5f9270','#ffe9b0'],inside:[['sacred','Temples of sun and moon'],['water','Falls and a cenote'],['people','Mechanisms for two']]},
 ] as const;
+/** Only what this build holds. */
+const WORLDS=ARCHES.filter(w=>isBuilt(w.id));
 const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream','black-mountain':'sign-map'};
 const MOVES:[string,string,string,PilotClip][]=[['wave','wave','Wave','Wave'],['heart','heart','Heart greeting','HeartGreeting'],['sit','sit','Meditation','Meditation'],['dance','dance','Dance','Dance']];
 const COMFORT='lemuria-menu-comfort';

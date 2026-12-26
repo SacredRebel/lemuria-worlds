@@ -17,7 +17,7 @@ import {figure,robeOf,type Figure} from './hero';
 import {makeSound,type Sound} from './sound';
 import {makeUi} from './ui';
 import type {Company,Mate,MateAct,Note} from './company';
-export type Options={/** Where a model file is. */shelf:Shelf;/** The caller moves time with step(). */manual?:boolean;storage?:Pick<Storage,'getItem'|'setItem'>|null;/** Makes a company of browser windows. */tabs?:()=>Company;onLeave?:()=>void};
+export type Options={/** Where a model file is. */shelf:Shelf;/** The caller moves time with step(). */manual?:boolean;/** The gates travel with an account, so the world cannot start over by itself. */account?:boolean;storage?:Pick<Storage,'getItem'|'setItem'>|null;/** Makes a company of browser windows. */tabs?:()=>Company;onLeave?:()=>void};
 const LEVELS=[{px:1.75,shadow:2048,sea:.5,bloom:true,near:150,trees:80,grass:1},{px:1.35,shadow:1536,sea:.42,bloom:true,near:110,trees:55,grass:.75},{px:1.1,shadow:1024,sea:.34,bloom:false,near:80,trees:36,grass:.4},{px:.85,shadow:0,sea:.24,bloom:false,near:52,trees:22,grass:0}];
 const RISE=7,DROP=190;
 export type Celestial=Awaited<ReturnType<typeof startCelestial>>;
@@ -35,7 +35,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
  const manual=Boolean(options.manual),offs:(()=>void)[]=[],listen=<K extends string>(t:EventTarget,k:K,f:(e:never)=>void,o?:AddEventListenerOptions)=>{t.addEventListener(k,f as EventListener,o);offs.push(()=>t.removeEventListener(k,f as EventListener,o))};
  let world:World|null=null,sky:Sky|null=null,stage:Stage|null=null,me:Figure|null=null,sound:Sound|null=null,company:Company|null=null,composer:EffectComposer|null=null,bloom:UnrealBloomPass|null=null,mates:Mate[]=[];const others=new Map<string,{f:Figure;x:number;y:number;z:number;yaw:number;k:number}>();
  const ui=makeUi(root,{start:()=>begin(),use:()=>press(),jump:()=>{input.jump=true},fly:()=>{input.fly=true},rise:v=>{input.rise=v},menu:()=>menu(),map:()=>map(),tone:n=>playNote(n),answer:n=>answer(n),next:()=>press(),travel:i=>travel(i),
-  set:(k,v)=>{(save.settings as Record<string,unknown>)[k]=v;if(k==='sound')sound?.volume(+v);if(k==='flight')body.canFly=S.open>=4||Boolean(v);if(k==='quality')quality();keep()},again:()=>{Object.assign(save,{...freshSave(),settings:save.settings});S.open=0;S.won=S.guest=false;S.run=new Run(GATES[0]);S.rise=null;S.echo=null;settle();world?.settle();body.canFly=save.settings.flight;body.put(SPAWN,Math.PI);S.yaw=Math.PI*.8;ui.close();keep()},
+  set:(k,v)=>{(save.settings as Record<string,unknown>)[k]=v;if(k==='sound')sound?.volume(+v);if(k==='flight')body.canFly=S.open>=4||Boolean(v);if(k==='quality')quality();keep()},again:()=>{if(options.account)return;Object.assign(save,{...freshSave(),settings:save.settings});S.open=0;S.won=S.guest=false;S.run=new Run(GATES[0]);S.rise=null;S.echo=null;settle();world?.settle();body.canFly=save.settings.flight;body.put(SPAWN,Math.PI);S.yaw=Math.PI*.8;ui.close();keep()},
   close:()=>{ui.close();canvas.focus({preventScroll:true})},leave:options.onLeave,tabs:options.tabs?()=>{setCompany(company?null:options.tabs!());menu()}:undefined,join:id=>join(id)});
  // ---- size and detail
  const size=()=>{const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight),l=LEVELS[S.level],px=manual?+(root.dataset.px??1):Math.min(devicePixelRatio||1,l.px);renderer.setPixelRatio(px);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(px);composer.setSize(w,h)}};
@@ -76,7 +76,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
  const fade=(f:()=>void)=>{if(S.then)return;S.then=f;S.fade=.34;ui.veil(1)};
  const travel=(i:number)=>{ui.close();if(!(i===COUNCIL?S.won:i<S.open))return;fade(()=>{const p=i===COUNCIL?local(COUNCIL,0,0,-52):marks(i,'gate')[0];body.put({x:p.x,y:p.y,z:p.z},ISLES[i].yaw);S.yaw=ISLES[i].yaw;S.pitch=-.05;company?.leapt();sound?.wings(true);world?.expect(i)})};
  const map=()=>{if(S.mode==='title')return;if(ui.isOpen()){ui.close();return}document.exitPointerLock?.();ui.map(Math.min(12,S.open),nearest(body.x,body.z).i,S.won,mates.map(m=>({id:m.id,name:m.name,gate:readRun(m.run)?.mission.n??1})))};
- const menu=()=>{if(S.mode==='title')return;document.exitPointerLock?.();ui.menu(save.settings,{earned:S.open>=4,tabs:options.tabs?company?.kind==='tabs':null,gate:S.open})};
+ const menu=()=>{if(S.mode==='title')return;document.exitPointerLock?.();ui.menu(save.settings,{earned:S.open>=4,tabs:options.tabs?company?.kind==='tabs':null,gate:options.account?0:S.open,account:options.account})};
  /** Stand where a friend stands. Your own journey is kept as it was. */
  const join=(id:string)=>{const m=mates.find(q=>q.id===id),r=readRun(m?.run);if(!m||!r||r.mission.n<=S.open+1)return;keep();S.guest=true;S.open=r.mission.n-1;S.run=new Run(r.mission,r.mask&1);S.rise=null;settle();world?.settle();body.canFly=S.open>=4||save.settings.flight;ui.close();fade(()=>{const p=marks(Math.min(11,r.mission.n-1),'gate')[0];body.put(p,ISLES[Math.min(11,r.mission.n-1)].yaw);company?.leapt()})};
  const setCompany=(c:Company|null)=>{company?.close();company=c;for(const o of others.values())o.f.dispose();others.clear();mates=[];ui.company(0)};

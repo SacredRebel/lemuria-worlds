@@ -18,7 +18,7 @@ import {SPOTS,at,loadWorld,type Hour} from './world';
 import PLAN from './data/plan.json';import PLACED from './data/placements.json';import WAYS from './data/ways.json';
 export const SAVE='lemuria.star-calendar.v1';
 type Item={id:string;prop:string;x:number;h:number;n:number;yaw:number;role?:string;scale?:number};
-export type Options={base?:string;quality?:Quality;/** frames come from tick(), for checks and films */manual?:boolean;room?:string;relay?:string;name?:string;body?:Settings['body'];onLeave?:(to:'lemuria'|'back')=>void;store?:Pick<Storage,'getItem'|'setItem'|'removeItem'>|null;alone?:boolean};
+export type Options={base?:string;quality?:Quality;/** frames come from tick(), for checks and films */manual?:boolean;room?:string;relay?:string;name?:string;body?:Settings['body'];onLeave?:(to:'lemuria'|'back')=>void;store?:Pick<Storage,'getItem'|'setItem'|'removeItem'>|null;alone?:boolean;/** The story travels with an account, so it cannot be started over from here. */account?:boolean;/** Builds the world again after a change that needs it; without it the page loads again. */restart?:()=>void};
 const store0=()=>{try{return window.localStorage}catch{return null}};
 const HOURS=(done:number):Hour=>done<4?'morning':done<9?'day':done<13?'gold':'night';
 const zonesList=Object.entries(PLAN.zones) as [string,{name:string;x:number;n:number;h:number;half:number[]}][];
@@ -30,7 +30,8 @@ export async function startStarCalendar(host:HTMLElement,o:Options={}){
  // ---- screen
  const view=el('canvas','lsc-view');view.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';view.tabIndex=0;view.setAttribute('aria-label','The world. Use W A S D or the arrow keys to walk, E to use things, J for the journal.');host.append(view);
  let stopped=false,sheet=false,started=false;const abort=new AbortController(),sig={signal:abort.signal};
- const hud=new Hud(host,{open:v=>{sheet=v;if(v)document.exitPointerLock?.();else view.focus()},set:p=>{const loud=p.quality&&p.quality!==set.quality;Object.assign(set,p);if(p.name!==undefined)set.name=p.name.trim().slice(0,24)||'Traveller';snd.set(set.sound);save();if(loud||p.body)location.reload()},go:z=>void travel(z),leave:()=>o.onLeave?.('back'),reset:()=>{store?.removeItem(SAVE);q=fresh();mine=freshMine();noSave=true;location.reload()}});let noSave=false;
+ const anew=()=>o.restart?o.restart():location.reload();
+ const hud=new Hud(host,{open:v=>{sheet=v;if(v)document.exitPointerLock?.();else view.focus()},set:p=>{const loud=p.quality&&p.quality!==set.quality;Object.assign(set,p);if(p.name!==undefined)set.name=p.name.trim().slice(0,24)||'Traveller';snd.set(set.sound);save();if(loud||p.body)anew()},go:z=>void travel(z),leave:()=>o.onLeave?.('back'),reset:o.account?undefined:()=>{store?.removeItem(SAVE);q=fresh();mine=freshMine();noSave=true;anew()}});let noSave=false;
  if(touch)hud.root.classList.add('touch');
  hud.title.append(el('h1','','The Lost Star Calendar'),el('p','','Two keepers’ worth of doors, one city in the jungle, and a calendar taken apart so that nobody could keep it alone. Put it back together with a friend, or on your own.'),el('p','lsc-src',ABOUT));const load=el('div','lsc-load'),fill=el('i');load.append(fill);hud.title.append(load);
  const P=PROFILES[set.quality],gl=new T.WebGLRenderer({canvas:view,antialias:!P.bloom,powerPreference:'high-performance',preserveDrawingBuffer:!!o.manual});gl.setPixelRatio(o.manual?1:Math.min(P.pixels,window.devicePixelRatio||1));gl.toneMapping=T.ACESFilmicToneMapping;gl.shadowMap.enabled=P.shadow>0;gl.shadowMap.type=T.PCFSoftShadowMap;gl.info.autoReset=false;
