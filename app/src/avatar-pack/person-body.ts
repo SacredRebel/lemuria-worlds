@@ -39,7 +39,7 @@ export class PersonBody{
  private gaits=new Map<KitMove,Gait>();
  private constructor(public look:PersonLook,private scene:Object3D,public shadow:boolean){
   this.rig=clone(scene);this.group.add(this.rig);this.rig.updateMatrixWorld(true);unlit(this.rig);
-  this.rig.traverse(o=>{if((o as Bone).isBone)this.bones.set(o.name,o as Bone);const l=/^(Mid|Far)/.exec(o.name)??/^(Mid|Far)/.exec(o.parent?.name??'');if(o instanceof SkinnedMesh&&l){(l[1]==='Mid'?this.mid:this.far).push(o);this.skeletons.add(o.skeleton);o.castShadow=shadow}});
+  this.rig.traverse(o=>{if((o as Bone).isBone)this.bones.set(o.name,o as Bone);const l=/^(Mid|Far)/.exec(o.name)??/^(Mid|Far)/.exec(o.parent?.name??'');if(o instanceof SkinnedMesh&&l){(l[1]==='Mid'?this.mid:this.far).push(o);this.skeletons.add(o.skeleton);o.castShadow=o.receiveShadow=shadow}});
   this.dress=dressPerson(this.rig);this.mixer=new AnimationMixer(this.rig);this.layer=new BodyLayer(this.group);this.wear(look);this.setDetail('mid');
  }
  static async make(look:PersonLook,shadow=false,moves:KitMove[]=['idle','stroll','walk']){const g=await loadPerson(look.id,'far'),p=new PersonBody(look,g.scene,shadow);await Promise.all(moves.map(m=>p.need(m)));p.mixer.update(Math.random()*3);return p}
