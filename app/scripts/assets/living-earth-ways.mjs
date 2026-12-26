@@ -112,31 +112,41 @@ export function recordedWays({geojson, X, Z, frame, inside}) {
 }
 
 /**
- * The whole network. `stops`: places in order, {id, name, x, z, half, via?}; the first starts the network and each later one walks to
- * the nearest path that is already there. `boxes`: turned rectangles to go round. `rounds`: circles to go round. `ring`: the lake.
+ * The whole network, built a few walks at a time. `boxes`: turned rectangles to go round. `rounds`: circles to go round. `ring`:
+ * the lake. `walk(stops)` lays more paths and never moves one that is already there; `block(kind, thing)` puts something new in
+ * the way of the walks that follow. A stop is {id, name, x, z, half, to?, reach?, cell?, steepest?}: with `to` it is a path between two
+ * points, without it a walk to the nearest path. One steeper than its `steepest` is not laid at all, and is listed in `missed`.
  */
-export function footpaths({height, stops, boxes, rounds, ring, channels, away}) {
+export function network({height, boxes = [], rounds = [], ring, channels, away}) {
   const within = (b, x, z, by) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) < b.w / 2 + by && Math.abs(s * dx + c * dz) < b.d / 2 + by; };
   const near = new Map(), CELL = 60, put = (kind, o, r) => { for (let i = Math.floor((o.x - r) / CELL); i <= Math.floor((o.x + r) / CELL); i++) for (let k = Math.floor((o.z - r) / CELL); k <= Math.floor((o.z + r) / CELL); k++) { const key = i + ',' + k, at = near.get(key) ?? {boxes: [], rounds: []}; at[kind].push(o); near.set(key, at); } };
-  for (const b of boxes) put('boxes', b, Math.hypot(b.w, b.d) / 2 + 20); for (const r of rounds) put('rounds', r, r.r + 5);
+  const block = (kind, o) => put(kind, o, kind === 'boxes' ? Math.hypot(o.w, o.d) / 2 + 20 : o.r + 5);
+  for (const b of boxes) block('boxes', b); for (const r of rounds) block('rounds', r);
   const none = {boxes: [], rounds: []}, at = (x, z) => near.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? none, wetBy = lineCells(channels);
   const shore = (x, z) => insideBy(ring, x, z) > -4;
   const blockedFor = (own) => (x, z) => Math.hypot(x - away.x, z - away.z) < AWAY || shore(x, z) || at(x, z).boxes.some((b) => within(b, x, z, 2.6)) || at(x, z).rounds.some((r) => r.id !== own && Math.hypot(r.x - x, r.z - z) < r.r + 2);
   const quiet = (x, z) => at(x, z).boxes.some((b) => within(b, x, z, 12)) || at(x, z).rounds.some((r) => Math.hypot(r.x - x, r.z - z) < r.r + 4);
   const paths = [], bridges = [], cells = new Map(), key = (x, z) => Math.floor(x / 6) + ',' + Math.floor(z / 6), missed = [];
   const onNet = (x, z) => { let best = null; const i = Math.floor(x / 6), k = Math.floor(z / 6); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of cells.get((i + a) + ',' + (k + b)) ?? []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < 4.5 && !(p[3] & DECK) && (!best || d < best.d)) best = {d, p}; } return best; };
-  for (const s of stops) {
-    const blocked = blockedFor(s.id), to = s.to, goal = to ? (x, z) => Math.hypot(x - to.x, z - to.z) < 5 : (x, z) => Boolean(onNet(x, z));
-    if (!to && !paths.length) throw Error('The first path needs two ends'); if (!to && onNet(s.x, s.z)) continue;
-    const far = s.reach ?? 260, box = to ? {x0: Math.min(s.x, to.x) - far, x1: Math.max(s.x, to.x) + far, z0: Math.min(s.z, to.z) - far, z1: Math.max(s.z, to.z) + far} : {x0: s.x - far, x1: s.x + far, z0: s.z - far, z1: s.z + far};
-    const found = easiest({height, blocked, wet: (x, z) => wetBy(x, z), from: s, goal, box, cell: s.cell ?? 4}); if (!found || found.length < 2) { missed.push(s.id); continue; }
-    found[0] = [s.x, s.z]; const ends = [], meet = to ? null : onNet(...found.at(-1)); if (meet) found.push([meet.p[0], meet.p[1]]); else if (to) found.push([to.x, to.z]);
-    const line = eased(found, blocked); if (meet) ends.push({i: line.length - 1, y: meet.p[2]});
-    const done = lay({line, half: s.half, height, channels, quiet, ends}), k = paths.length;
-    paths.push({id: s.id, name: s.name, half: s.half, points: done.points}); bridges.push(...done.bridges.map((b) => ({path: k, ...b})));
-    for (const p of done.points) { const q = key(p[0], p[1]), l = cells.get(q); if (l) l.push(p); else cells.set(q, [p]); }
-  }
-  return {paths, bridges, missed, onNet, quiet};
+  /** The point of the network nearest to a place, on one path or on any; never on a bridge. */
+  const nearest = (o, only = null) => { let best = null; for (const p of paths) if (!only || p.id === only) for (const q of p.points) { if (q[3] & DECK) continue; const d = Math.hypot(q[0] - o.x, q[1] - o.z); if (!best || d < best.d) best = {x: q[0], z: q[1], d, path: p.id}; } return best; };
+  const walk = (stops) => {
+    for (const s of stops) {
+      const blocked = blockedFor(s.id), to = s.to, goal = to ? (x, z) => Math.hypot(x - to.x, z - to.z) < 5 : (x, z) => Boolean(onNet(x, z));
+      if (!to && !paths.length) throw Error('The first path needs two ends'); if (!to && onNet(s.x, s.z)) continue;
+      const far = s.reach ?? 260, box = to ? {x0: Math.min(s.x, to.x) - far, x1: Math.max(s.x, to.x) + far, z0: Math.min(s.z, to.z) - far, z1: Math.max(s.z, to.z) + far} : {x0: s.x - far, x1: s.x + far, z0: s.z - far, z1: s.z + far};
+      const found = easiest({height, blocked, wet: (x, z) => wetBy(x, z), from: s, goal, box, cell: s.cell ?? 4}); if (!found || found.length < 2) { missed.push(s.id); continue; }
+      found[0] = [s.x, s.z]; const ends = [], meet = to ? null : onNet(...found.at(-1)), start = to && onNet(s.x, s.z), stop = to && onNet(to.x, to.z); if (meet) found.push([meet.p[0], meet.p[1]]); else if (to) found.push([to.x, to.z]);
+      // Where a link leaves or joins a path that is already there, both lie at the same height.
+      const line = eased(found, blocked); if (start) ends.push({i: 0, y: start.p[2]}); if (meet ?? stop) ends.push({i: line.length - 1, y: (meet ?? stop).p[2]});
+      const done = lay({line, half: s.half, height, channels, quiet, ends}), k = paths.length;
+      if (s.steepest && done.points.some((p, i) => { const o = done.points[i - 1], l = o && Math.hypot(p[0] - o[0], p[1] - o[1]); return l > 1.5 && Math.abs(p[2] - o[2]) / l > s.steepest; })) { missed.push(s.id); continue; }
+      paths.push({id: s.id, name: s.name, half: s.half, points: done.points}); bridges.push(...done.bridges.map((b) => ({path: k, ...b})));
+      for (const p of done.points) { const q = key(p[0], p[1]), l = cells.get(q); if (l) l.push(p); else cells.set(q, [p]); }
+    }
+    return missed;
+  };
+  return {paths, bridges, missed, onNet, quiet, nearest, walk, block, blocked: blockedFor(null)};
 }
 /** Whether a point is within 5 m of a drainage line, looked up by cell. */
 function lineCells(channels) {

@@ -10,7 +10,9 @@ import {fileURLToPath} from 'node:url';
 import {civicSites} from './living-earth-civic.mjs';
 import {farmSites} from './living-earth-farm.mjs';
 import {boxesMeet, carveWater, coreRect, cutTile, decodeGrey16, levelSpot, openBank, padFit, readExtras} from './living-earth-pack.mjs';
-import {botanicalSpot, DECK, footpaths, recordedWays} from './living-earth-ways.mjs';
+import {botanicalSpot, DECK, network, recordedWays} from './living-earth-ways.mjs';
+import {choosePlaces, estateGreen, furnish, groveOf, openGates} from './living-earth-masterplan.mjs';
+import {masterplan, storySpots, walks} from './living-earth-plan.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
 const root = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/' + COMMIT + '/';
@@ -200,15 +202,33 @@ export async function buildLivingEarth({cache, out}) {
   const botanical = botanicalSpot({height, footprints: every.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2})), near: {x: hall.x, z: hall.z + 40}, taken: [...rounds, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
   const front = (b) => ({x: b.x + Math.sin(b.yaw) * (b.d / 2 + 8), z: b.z + Math.cos(b.yaw) * (b.d / 2 + 8)}), edge = (g, to) => { const l = Math.hypot(to.x - g.x, to.z - g.z); return {x: g.x + (to.x - g.x) / l * (g.r + 2.5), z: g.z + (to.z - g.z) / l * (g.r + 2.5)}; };
   const square = {x: 14, z: 6}, gate = edge(botanical, hall), nearby = (o, r) => Math.hypot(o.x, o.z) < r;
-  const net = footpaths({height, boxes: every, rounds: [...rounds, {id: 'botanical', ...botanical}], ring: outline, channels: corridor, away: G, stops: [
+  const net = network({height, boxes: every, rounds: [...rounds, {id: 'botanical', ...botanical}], ring: outline, channels: corridor, away: G});
+  net.walk([
     {id: 'garden-walk', name: 'Garden Walk', half: 1.6, ...square, to: gate, reach: 160, cell: 3},
     {id: 'sanctuary-walk', name: 'Sanctuary Walk', half: 1.6, ...edge(worlds.find((g) => g.id === 'lemurian-sanctuary'), {x: 0, z: -60}), reach: 240, cell: 3},
     {id: 'lake-trail', name: 'Lake Trail', half: 1.3, x: bank.x, z: bank.z, reach: 1250, cell: 5},
     {id: 'valley-trail', name: 'Valley Trail', half: 1.6, ...front(placed.find((b) => b.id === 'b109')), reach: 1500, cell: 5},
     ...worlds.map((g) => ({id: g.id, name: g.title, half: 1.3, ...edge(g, {x: 0, z: 0}), reach: 420, cell: 4})),
     ...[...placed, ...resort].filter((b) => nearby(b, 520) || b.id === 'b107').sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).map((b) => ({id: b.id, name: b.name, half: 1.1, ...front(b), reach: b.id === 'b107' ? 420 : 300, cell: 3})),
-  ]});
+  ]);
   if (net.missed.length) console.warn('No walk found to: ' + net.missed.join(', '));
+  // The masterplan comes after all of it: new places, the estates and the walks that join the districts. It moves nothing.
+  const roads = recordedWays({geojson: JSON.parse(bytes.roads.toString('utf8')), X, Z, frame, inside: (x, z) => x > x0 + 10 && z > z0 + 10 && x < x0 + (grid.width - 1) * CELL - 10 && z < z0 + (grid.height - 1) * CELL - 10});
+  const story = await storySpots(), round = (b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}), spawn = {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))};
+  const lines = [...net.paths.flatMap((p) => p.points.map(([x, z]) => ({x, z, r: p.half + 2}))), ...roads.flatMap((w) => { const out = []; for (let i = 0; i + 3 < w.line.length; i += 2) { const n = Math.ceil(Math.hypot(w.line[i + 2] - w.line[i], w.line[i + 3] - w.line[i + 1]) / 10); for (let k = 0; k <= n; k++) out.push({x: w.line[i] + (w.line[i + 2] - w.line[i]) * k / n, z: w.line[i + 1] + (w.line[i + 3] - w.line[i + 1]) * k / n, r: w.half + 2}); } return out; })];
+  const held = [...rounds, {id: 'botanical', ...botanical}], areaAt = (l) => inFront(point(l)), dips = channels.flatMap((c) => c.flatMap(([x, z], i) => { const o = c[i - 1] ?? [x, z], n = Math.ceil(Math.hypot(x - o[0], z - o[1]) / 12) || 1; return Array.from({length: n}, (_, k) => ({x: o[0] + (x - o[0]) * k / n, z: o[1] + (z - o[1]) * k / n, r: 3})); }));
+  /* Oak Sanctuary has a world of its own, behind its own gate. */ const homes = models('estates').filter((m) => m.id !== 'estate-oak-sanctuary').map((m) => ({...m, model: m.id, ...size(m)}));
+  const lane = lines.filter((g) => Math.hypot(g.x - 460, g.z + 230) < 600), inBox = (one, g, by) => { const c = Math.cos(one.yaw), s = Math.sin(one.yaw), dx = g.x - one.x, dz = g.z - one.z; return Math.abs(c * dx - s * dz) < one.w / 2 + by && Math.abs(s * dx + c * dz) < one.d / 2 + by; };
+  const clearOf = (one) => { const r = Math.hypot(one.w, one.d) / 2; return every.every((b) => !boxesMeet(one, {...b, core: {x0: -b.w / 2, x1: b.w / 2, z0: -b.d / 2, z1: b.d / 2}}, 8)) && [...held, ...story].every((g) => Math.hypot(g.x - one.x, g.z - one.z) > g.r + r + 4) && lane.every((g) => !inBox(one, g, g.r + 4)); };
+  const group = estateGreen({height, homes, near: {x: 640, z: -400}, reach: 64, clear: clearOf, channels}), manors = group.homes, houses = [...every, ...manors], grove = groveOf(readFileSync(join(out, 'worlds', 'estates', manors[0].model + '.glb')), manors[0]);
+  const anchors = {spawn, lake: bank, botanical, ...Object.fromEntries([...worlds, ...civic, ...houses.filter((b) => b.id)].map((q) => [q.id, q])), ...Object.fromEntries('ACDEFHIJKLMNOPQR'.split('').map((l) => ['area-' + l.toLowerCase(), areaAt(l)]))};
+  const places = [group.green, ...choosePlaces({height, footprints: houses.map(round), boxes: houses, taken: [...held, ...story, ...grove, group.green, spawn && {...spawn, r: 3}], lines: [...lines, ...dips], anchors, away: G, ring: outline, worlds})];
+  for (const b of manors) net.block('boxes', b); for (const t of grove) net.block('rounds', t); for (const p of places) net.block('rounds', p);
+  walks({net, places, estates: manors, placed, resort, yard, front, edge, spawn, recorded: roads});
+  openGates(places, net.paths);
+  const lit = (x, z, r) => grove.every((t) => Math.hypot(t.x - x, t.z - z) > r + 2) && houses.every((b) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) > b.w / 2 + r + 1.2 || Math.abs(s * dx + c * dz) > b.d / 2 + r + 1.2; }) && [...held, ...places].every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r + .5) && story.every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r) && houses.every((b) => !b.id || Math.hypot(front(b).x - x, front(b).z - z) > r + 4) && net.paths.every((p) => p.points.every(([u, v]) => Math.hypot(u - x, v - z) > p.half + r + .7)) && dips.every((q) => Math.hypot(q.x - x, q.z - z) > r + 2);
+  const furniture = furnish({paths: net.paths, height, clear: lit});
+  if (net.missed.length) console.warn('No gentle walk to: ' + net.missed.join(', ') + ' (each keeps its labelled explorer)');
   // A lookout at the end of the lake trail: a level deck from the recorded open bank a little way over the shallows.
   const at = (d) => [r1(bank.x + Math.sin(bank.yaw + Math.PI) * d), r1(bank.z + Math.cos(bank.yaw + Math.PI) * d)], look = Array.from({length: 5}, (_, i) => at(1 + i * 3)), 
     // Flush with the end of the trail, so that nobody has to step up; still clear of the water.
@@ -217,7 +237,7 @@ export async function buildLivingEarth({cache, out}) {
   const ways = {
     credit: 'Roads and tracks: © OpenStreetMap contributors (ODbL 1.0), via Overture Maps',
     note: 'Recorded roads are shown where the map has them: not field checked, legal access unknown. Footpaths, bridges, walls, lamps and the botanical garden are a concept of this game: not surveyed, designed for construction or permitted.',
-    recorded: recordedWays({geojson: JSON.parse(bytes.roads.toString('utf8')), X, Z, frame, inside: (x, z) => x > x0 + 10 && z > z0 + 10 && x < x0 + (grid.width - 1) * CELL - 10 && z < z0 + (grid.height - 1) * CELL - 10}),
+    recorded: roads,
     paths: net.paths.map((p) => ({...p, points: p.points.flat()})), bridges: net.bridges,
     botanical: {...botanical, yaw: Math.round(Math.atan2(gate.x - botanical.x, gate.z - botanical.z) * 1000) / 1000},
   };
@@ -231,7 +251,8 @@ export async function buildLivingEarth({cache, out}) {
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
     buildings: placed, notPlaced: dropped,
     gardens: Object.fromEntries(Object.entries(gardens).filter(([id]) => placed.some((b) => b.model === id) || yard.some((b) => b.model === id))),
-    yard, worlds, resort,
+    yard, worlds, resort, estates: manors,
+    masterplan: masterplan({height, channels: corridor, recorded: roads, net, places, furniture, buildings: [...placed, ...yard, ...resort, ...manors], worlds, civic, farm, botanical, bank, ring: outline, areaAt, away: G}),
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
     channels: channels.map((c) => c.flat()), waters, civic, farm, ways,

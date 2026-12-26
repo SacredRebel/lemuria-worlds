@@ -27,7 +27,7 @@ describe.runIf(made)('places on the open land',()=>{
   expect(w.buildings.slice(10).every(b=>b.basis==='concept')).toBe(true);
   expect(new Set(w.buildings.map(b=>b.id)).size).toBe(w.buildings.length);
   const count=(f:string)=>w.buildings.filter(b=>b.folder===f).length;
-  expect(FOLDERS.map(count)).toEqual([10,10,22,21,w.buildings.some(b=>b.id==='b057')?1:0]);
+  expect(FOLDERS.map(count)).toEqual([10,10,22,21,w.buildings.some(b=>b.id==='b057')?1:0,0]);
   for(const b of w.buildings){expect(b.name.length).toBeGreaterThan(3);expect(b.district.length).toBeGreaterThan(3)}
   expect(w.notPlaced!.every(q=>q.model&&q.why)).toBe(true);
   expect(count('drawn')+w.notPlaced!.length).toBe(30);
@@ -41,7 +41,7 @@ describe.runIf(made)('places on the open land',()=>{
  it('shows every model it could not site: the drawn ones in the concept yard, the seven worlds in level clearings',()=>{
   const yard=w.yard??[];expect(yard.map(b=>b.model).sort()).toEqual(w.notPlaced!.map(q=>q.model).sort());
   for(const b of yard){expect(b.district).toBe('Concept yard');expect(b.basis).toBe('concept');for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far)))).toBe(true)}
-  const all=[...w.buildings,...yard,...(w.resort??[])];expect(readWorld(w).buildings.length).toBe(all.length);
+  const all=[...w.buildings,...yard,...(w.resort??[]),...(w.estates??[])];expect(readWorld(w).buildings.length).toBe(all.length);
   const ids=JSON.parse(readFileSync(join(process.cwd(),'src/worlds/seven-worlds/data/seven-worlds.v1.json'),'utf8')).worlds.map((v:{id:string})=>v.id);
   expect((w.worlds??[]).map(v=>v.id)).toEqual(ids);
   const g=ground(),spots=[...(w.worlds??[]),w.grounds.garden,w.grounds.sanctuary];

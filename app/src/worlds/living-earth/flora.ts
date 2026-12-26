@@ -165,7 +165,7 @@ export function plantMaterial(air:Air,map:Texture,kind:FloraKind,bark:Library|nu
    // Small mips lose leaf area, so alpha is lifted with distance; trunks and cores stay solid.
    .replace('#include <map_fragment>',`#include <map_fragment>
  {vec2 px=vMapUv*${size}.;float lod=max(0.,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));diffuseColor.a=mix(1.,diffuseColor.a*(1.+lod*${bark?'.2':'.32'}),step(.5,vLeaf));if(vMapUv.x<-.5)diffuseColor=vec4(vec3(.38),1.);}
-if(vLeaf>.5){float drop=fract(sin(dot(floor(vMapUv*7.)+floor(vSeat),vec2(12.9898,78.233)))*43758.5453);if(vLeaf>2.5?uMuch<.6:drop>(vLeaf>1.5?uMuch:uLeaf))discard;}
+if(vLeaf>.5){float drop=fract(sin(dot(floor(vMapUv*7.)+floor(vSeat),vec2(12.9898,78.233)))*43758.5453);if(vLeaf>2.5?uMuch<.1:drop>(vLeaf>1.5?uMuch:uLeaf))discard;}
 `)
    .replace('#include <color_fragment>','#include <color_fragment>\n'+(bark&&tree?`{vec2 q=vMapUv,qx=dFdx(q),qy=dFdy(q);if(vLeaf<.5)wood=surf(q,${LAYERS.indexOf(pale?'bark-pale':'bark-oak')}.,qx,qy);}\n`:'')+'if(vLeaf>1.5&&vLeaf<2.5)diffuseColor.rgb*=uShow*1.1;else diffuseColor.rgb*=mix(vec3(1.),uTint,min(vLeaf,1.));'+(show?dots(Boolean(bark)):'')+'\ndiffuseColor.rgb*=1.-.14*uWet;'+(tree?'':bark?REAL_BRUSH:LEAFY)+(tree?`
  // Wood gets its bark; the heart of a crown stays in its own shade.

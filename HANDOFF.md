@@ -2,6 +2,18 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26 — `worlds/L78-01-masterplan` (from `main` cbe6fa8, with L74-05 69d797d merged in; no PR opened): the Black Mountain masterplan, playable (L78-01 → Paul, Mark)
+
+- **What is new in Living Earth**: an arrival gate, avenue, plaza, artisan street, courts, gardens, greens, a lake terrace, nine estates round a green and the Grand Portal, joined into one net of footpaths, with twenty districts in the menu. How it works: `docs/design/LIVING-EARTH.md`.
+- **Nothing recorded or approved moved.** All new places are concepts of the game and say so. The White Buffalo proposal is left out and nothing new comes within 200 m of its middle, which is about how far the proposed area reaches.
+- **3,380 acres, not 3,600**: that is what the recorded proposal boundary adds up to. The plan shows the recorded figure.
+- **17 buildings have no gentle path** (hilltops, far homes, the yard's small pieces). Each names the explorer where it can be walked.
+- **`garden` and `land` in `check:living-earth`**: the faults were in the script, not in the game. It read a key tap as a hold, missed a jump, expected a fixed day although the garden's clock runs by itself, and walked past the bench on slow frames. This replaces the note under L74-05 that two checks fail.
+- **Parity ledger**: `parity-check.mjs` now also counts the resort and the estates that stand on the land (twelve and nine).
+- **Before merging**: `npm run assets` must run again, because `world.json` changed. The Signature Estate must be imported before the land is built; `build-all.mjs` does so.
+- **For Paul to decide**: OpenStreetMap lines in the build, as asked under L74-05; and which of L74-06, L76-05B (draft PR 39) and this goes first. They touch some of the same Living Earth files.
+- **Not done**: no run on a real graphics card or phone, so frame rate is unmeasured. L77-03 is not included, because it is not on GitHub.
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.

@@ -7,9 +7,10 @@ import {bedEdges,gardenPoint} from './nature/botanical';
 import type {Ground} from './terrain';
 import {LEFT,RAIL,RIGHT,THICK,type Bridge,type WayPath} from './ways';
 
-type V=[number,number,number];
-type Stuff='fieldstone'|'timber'|'cedar'|'bronze'|'lamp';
-const LOOK:Record<Stuff,{colour:string;rough:number;metal?:number}>={fieldstone:{colour:'#a89c84',rough:.95},timber:{colour:'#8a6b49',rough:.85},cedar:{colour:'#6f5138',rough:.85},bronze:{colour:'#57483a',rough:.5,metal:.7},lamp:{colour:'#ffe2b0',rough:.4}};
+export type V=[number,number,number];
+export type Stuff='fieldstone'|'timber'|'cedar'|'bronze'|'lamp'|'limestone'|'compacted_limestone'|'copper'|'tile_teal'|'soil'|'cloth'|'canvas';
+const LOOK:Record<Stuff,{colour:string;rough:number;metal?:number}>={fieldstone:{colour:'#a89c84',rough:.95},timber:{colour:'#8a6b49',rough:.85},cedar:{colour:'#6f5138',rough:.85},bronze:{colour:'#57483a',rough:.5,metal:.7},lamp:{colour:'#ffe2b0',rough:.4},
+ limestone:{colour:'#d9ccb0',rough:.88},compacted_limestone:{colour:'#cbbc9c',rough:.95},copper:{colour:'#5f8a7c',rough:.6,metal:.35},tile_teal:{colour:'#2f7f7b',rough:.4},soil:{colour:'#5d4a35',rough:1},cloth:{colour:'#b8583a',rough:.95},canvas:{colour:'#ece0c6',rough:.95}};
 /** Collects faces by material, with a shade of its own for every piece. */
 export class Kit{
  private parts=new Map<Stuff,{p:number[];c:number[]}>();
@@ -23,6 +24,8 @@ export class Kit{
  beam(m:Stuff,a:V,b:V,w:number,h:number,shade=1){const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,x=dz/l*w/2,z=-dx/l*w/2,end=(p:V):V[]=>[[p[0]-x,p[1]-h,p[2]-z],[p[0]+x,p[1]-h,p[2]+z],[p[0]+x,p[1],p[2]+z],[p[0]-x,p[1],p[2]-z]];this.block(m,end(a),end(b),shade)}
  /** An upright of `w` by `d`, turned by the direction (ux,uz), narrowing to `top` of its width. */
  post(m:Stuff,x:number,y0:number,y1:number,z:number,ux:number,uz:number,w:number,d=w,top=1,shade=1){const end=(y:number,k:number):V[]=>([[-1,-1],[1,-1],[1,1],[-1,1]] as const).map(([a,b])=>[x+(ux*a*w+uz*b*d)*k/2,y,z+(uz*a*w-ux*b*d)*k/2]);this.block(m,end(y0,1),end(y1,top),shade)}
+ /** Another kit's faces, turned about the upright and set down at a point. */
+ add(o:Kit,x:number,z:number,yaw:number){const c=Math.cos(yaw),s=Math.sin(yaw);for(const[m,q]of o.parts){const to=this.of(m);for(let i=0;i<q.p.length;i+=3)to.p.push(x+c*q.p[i]+s*q.p[i+2],q.p[i+1],z-s*q.p[i]+c*q.p[i+2]);to.c.push(...q.c)}}
  group(){const g=new Group();for(const[name,q]of this.parts){const b=new BufferGeometry(),l=LOOK[name];b.setAttribute('position',new BufferAttribute(new Float32Array(q.p),3));b.setAttribute('color',new BufferAttribute(new Float32Array(q.c),3));b.computeVertexNormals();b.computeBoundingSphere();
    const m=new MeshStandardMaterial({color:new Color(l.colour),roughness:l.rough,metalness:l.metal??0,vertexColors:true});m.name=name;const s=new Mesh(b,m);s.castShadow=name!=='lamp';s.receiveShadow=true;g.add(s)}return g}
 }

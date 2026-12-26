@@ -1,8 +1,9 @@
 // L63-07 browser acceptance: plays Living Earth in the built app with real keys, mouse, touch and a scripted gamepad.
 // Everything beside the hand is reached through the one game menu (menu-kit.mjs), by its rows and by the world's own keys.
-// Eleven parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, ways (footpaths, bridge, lookout), phone (390 px touch),
+// Twelve parts, each with its own browser and save, three at a time (two on CI): village, garden, sanctuary, land, ways (footpaths, bridge, lookout), phone (390 px touch),
 // gamepad, together (two tabs), genesis (homes on the land, a community project, film, library)
 // lake (the recorded pond: wading, swimming, fish)
+// masterplan (the arrival gate on foot, the twenty districts in the menu, a gate to an explorer and back)
 // and nature (the regenerative plots, the field lab, a storm; also at 390 px).
 // Usage (after `npm run assets && npm run build`): node scripts/living-earth-check.mjs [part ...]
 import {createServer} from 'node:http';
@@ -43,6 +44,8 @@ const saved=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('lemuria:living-ea
 /** A finished mission's card keeps every key until it is closed: put it away, as a player would. */
 const card=p=>p.evaluate(()=>{const b=window.__lemuriaMenu?.root.querySelector('.won [data-on]');b?.click();return Boolean(b)});
 const press=async(p,k)=>{await card(p);await p.keyboard.press(k,{delay:70});await p.waitForTimeout(160)};
+/** A quick tap of a key that also does something when held (V: walk slowly, or change the view). Both halves are sent without waiting for a frame, so a slow computer cannot turn the tap into a hold. */
+const tap=async(p,k)=>{await card(p);await Promise.all([p.keyboard.down(k),p.keyboard.up(k)]);await p.waitForTimeout(160)};
 /** The menu has closed and the player stands on the land; `land` closes it. */
 const closed=(p,ms=20000)=>until(p,()=>{const m=window.__lemuriaMenu;m.root.querySelector('.won [data-on]')?.click();return m.part==='hud'&&!m.over},null,ms);
 const land=async p=>{await ui.show(p,'hud');await closed(p)};
@@ -85,6 +88,20 @@ const travel=async(p,name)=>{await (await ui.open(p,'map','places','whole')).get
 const shot=(p,n)=>p.screenshot({path:join(out,'living-earth-'+n+'.png')});
 
 const parts={
+ /** The masterplan (masterplan/): through the arrival gate on foot, the districts in the menu, and a gate to an explorer and back. */
+ async masterplan(browser,step,errors){
+  const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'masterplan'),m=world.masterplan,place=id=>m.places.find(q=>q.id===id),local=(q,x,z)=>[q.x+x*Math.cos(q.yaw)+z*Math.sin(q.yaw),q.z-x*Math.sin(q.yaw)+z*Math.cos(q.yaw)];
+  const go=async name=>{const d=await ui.open(p,'map','places','plan');await d.getByRole('button',{name:'Go to '+name,exact:true}).click();await closed(p);await frames(p,2);await until(p,()=>window.__livingEarth.arrived);await p.waitForTimeout(350)};
+  await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
+  await step('the menu names twenty districts, what each one is, and that nothing is approved',async()=>{const d=await ui.open(p,'map','places','plan');assert.equal(await d.getByTestId('earth-districts').locator('li').count(),20);const t=await d.innerText();assert.match(t,/Nothing is approved/);assert.match(t,/3,380 acres/);await d.getByRole('button',{name:'Recorded geography'}).click();assert.equal(await d.getByTestId('earth-districts').locator('li').count(),1);assert.ok(await d.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'the plan scrolls sideways');await d.getByRole('button',{name:'All',exact:true}).click();await shot(p,'desktop-plan')});
+  await step('through the arrival gate and along the avenue; its tower stops a walker',async()=>{const g=place('gateway');await go('Arrival Gateway');await walk(p,local(g,0,8),1);await shot(p,'desktop-gateway');await walk(p,local(g,0,0),.8);await walk(p,local(g,0,-9),1);const q=world.ways.paths.find(r=>r.id==='arrival-avenue').points;for(const i of[4,12,20,28])if(q[i*4]!==undefined)await walk(p,[q[i*4],q[i*4+1]],2);
+   await go('Arrival Gateway');await walk(p,local(g,6.1,6),.9);await walk(p,local(g,6.1,-6),.6,3000).then(()=>{throw Error('walked through the tower')},e=>{if(/walked through/.test(e.message))throw e});const s=await st(p),d=Math.hypot(s.x-local(g,6.1,0)[0],s.z-local(g,6.1,0)[1]);assert.ok(d>2,'stands '+d.toFixed(1)+' m from the middle of the tower')});
+  await step('the great ring opens an explorer, and the way back leads to the same spot',async()=>{const g=place('portal');await go('Grand Portal Sanctuary');await walk(p,local(g,0,4),1);await walk(p,local(g,0,-4),.8);await offered(p,'explore');await shot(p,'desktop-portal');const s=await st(p);await press(p,'KeyE');await p.waitForURL(u=>u.pathname===m.explorers.find(e=>e.id===m.portals[0]).path,{timeout:60000});await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await playing(p);await until(p,()=>window.__livingEarth?.arrived,null,60000);const b=await st(p);assert.ok(Math.hypot(b.x-s.x,b.z-s.z)<2)});
+  await c.close();
+  const f=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1}),q=await open(f,errors,'masterplan-phone');
+  await step('the plan fits a phone',async()=>{await q.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await playing(q);const d=await ui.open(q,'map','places','plan');assert.equal(await d.getByTestId('earth-districts').locator('li').count(),20);assert.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await d.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'the plan scrolls sideways');await shot(q,'phone-plan')});
+  await f.close();
+ },
  /** The proposed footpaths (ways.ts): on foot over a real bridge and out on the lake lookout, held by its rail. */
  async ways(browser,step,errors){
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'ways'),trail=world.ways.paths.find(q=>q.id==='lake-trail').points,b=world.ways.bridges.map(b=>({...b,q:world.ways.paths[b.path].points})),pt=(q,i)=>q.slice(i*4,i*4+3);
@@ -121,13 +138,13 @@ const parts={
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'garden');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('garden: compost, mulch, water, plant, rest, harvest, share',async()=>{
    await travel(p,'Garden');await offered(p,'station');await press(p,'KeyE');await toast(p,'Day 2');
-   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){await card(p);await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true}).click();await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
+   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){/* the card of a finished mission may open at any moment: close it and choose again */const pick=p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true});for(let n=0;;n++){await card(p);try{await pick.click({timeout:4000});break}catch(e){if(n>4)throw e}}await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
    const seed=v=>p.getByLabel('Seed').selectOption(v);
    await seed('clover');await bed(1,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Clover planted']]);
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);
    await seed('yarrow');await bed(3,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Yarrow planted']]);await shot(p,'desktop-garden-planted');
    let s=await saved(p);assert.equal(s.progress['living-soil'].water.length,3);
-   await walk(p,[G.x+.2,G.z+6.6],.7);const day=(await saved(p)).garden.day;const rest=async n=>{for(let i=0;i<n;i++){await offered(p,'station');const d=(await saved(p)).garden.day;await press(p,'KeyE');await until(p,d=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).garden.day>d,d)}};await rest(2);for(const i of[1,2,3])await bed(i,[['Water','Watered']]);await walk(p,[G.x+.2,G.z+6.6],.7);await rest(3);await toast(p,'Day '+(day+5));await shot(p,'desktop-garden-grown');
+   /* up to the bench from the beds, no nearer than needed: on slow frames a last step could end behind it */const bench=async()=>{await walk(p,[G.x+.2,G.z+5.2],.8);await walk(p,[G.x+.2,G.z+6.6],1.2)};await bench();const rest=async n=>{for(let i=0;i<n;i++){await offered(p,'station');const d=(await saved(p)).garden.day;await press(p,'KeyE');await until(p,d=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).garden.day>d,d);/* the garden's own clock may bring a morning too, so the message names the day after this rest */await toast(p,'Day ('+(d+1)+'|'+(d+2)+')')}};await rest(2);for(const i of[1,2,3])await bed(i,[['Water','Watered']]);await bench();await rest(3);await shot(p,'desktop-garden-grown');
    for(const i of[1,2,3])await bed(i,[['Harvest','harvested']]);await walk(p,[G.x+8.4,G.z+4],.6);await offered(p,'station');await press(p,'KeyE');await toast(p,'shared table|basket');await press(p,'KeyE');await p.waitForTimeout(300);await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));s=await saved(p);assert.equal(s.progress['first-harvest'].harvest.length,3);assert.equal(s.progress['shared-table'].share.length,2)});
   await c.close();
  },
@@ -147,7 +164,7 @@ const parts={
  async land(browser,step,errors){
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'land');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('views: far, first person, drone, flyover, free camera',async()=>{
-   for(const v of['far','first','drone','third']){await press(p,'KeyV');await until(p,v=>window.__livingEarth.shown===v,v)}await press(p,'KeyC');await until(p,()=>window.__livingEarth.shown==='far');await ui.view(p,0);await until(p,()=>window.__livingEarth.shown==='third');
+   for(const v of['far','first','drone','third']){await tap(p,'KeyV');await until(p,v=>window.__livingEarth.shown===v,v)}await press(p,'KeyC');await until(p,()=>window.__livingEarth.shown==='far');await ui.view(p,0);await until(p,()=>window.__livingEarth.shown==='third');
    await ui.show(p,'map','travel','fly');await ui.press(p,'Set off');await closed(p);await until(p,()=>window.__livingEarth.shown==='flyover');await p.waitForTimeout(1200);await shot(p,'desktop-flyover');await ui.offered(p,/Land and walk/);await ui.use(p);await until(p,()=>window.__livingEarth.shown==='third');
    await ui.view(p,4);await until(p,()=>window.__livingEarth.shown==='free');await ui.extra(p,'Save picture').waitFor();await offered(p,'photo');await press(p,'KeyE');await toast(p,'View framed');assert.equal((await saved(p)).progress['three-views'].photos.length,1);await ui.view(p,0);await until(p,()=>window.__livingEarth.shown==='third')});
   await step('cross open land on foot to a proposed area; it opens on the map',async()=>{await travel(p,'Lemuria Village');const a=world.areas.find(q=>q.id==='area-c');await p.keyboard.down('ShiftLeft');await walk(p,[-60,-26],6,30000);await Promise.all([toast(p,'proposed',60000),walk(p,[a.x,a.z],22,45000)]);await p.keyboard.up('ShiftLeft');assert.ok((await saved(p)).areas.includes('area-c'));await press(p,'KeyN');await toast(p,'Field note');await shot(p,'desktop-area');await press(p,'KeyM');await part(p,'map/places');await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to '+a.name}).waitFor();await shot(p,'desktop-map');await p.keyboard.press('Escape');await closed(p)});
@@ -155,7 +172,7 @@ const parts={
    await press(p,'KeyJ');await part(p,'journey/story');await shot(p,'desktop-journey');assert.equal(await (await ui.open(p,'journey','done','genesis')).locator('[data-mission]').count(),25);await shot(p,'desktop-journal');await p.keyboard.press('Escape');await closed(p);
    await press(p,'KeyY');await part(p,'map/study');await until(p,()=>window.__lemuriaMenu.chosen==='higher');await ui.page(p).first().waitFor();assert.match(await ui.reading(p),/AI-written guidance/);await p.keyboard.press('Escape');await closed(p)});
   await step('a key can be changed in the save page of the settings',async()=>{
-   const d=await ui.open(p,'settings','account','save'),jump=d.getByRole('button',{name:'Change key for Jump'});await jump.click();await jump.filter({hasText:'Press a key'}).waitFor();await p.keyboard.press('KeyB');await jump.filter({hasText:/^B$/}).waitFor();await land(p);await p.keyboard.press('KeyB',{delay:70});await until(p,()=>!window.__livingEarth.grounded)});
+   const d=await ui.open(p,'settings','account','save'),jump=d.getByRole('button',{name:'Change key for Jump'});await jump.click();await jump.filter({hasText:'Press a key'}).waitFor();await p.keyboard.press('KeyB');await jump.filter({hasText:/^B$/}).waitFor();await land(p);/* a jump can begin and end between two looks on a slow computer, so the game's own count of jumps is read */const n=(await st(p)).jumped;await p.keyboard.press('KeyB',{delay:70});await until(p,n=>window.__livingEarth.jumped>n,n)});
   await c.close();
  },
  async phone(browser,step,errors){
