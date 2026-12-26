@@ -4,6 +4,8 @@
 import {Kit,type Stuff,type V} from '../ways-models';
 import type {PlantKind} from '../nature/species';
 import type {Solid} from '../movement';
+import {PIECES,type Foot,type PieceId} from '../craft/pieces';
+import {Shapes} from '../craft/shapes';
 import {hash} from '../hash';
 import {freeAngle,inGate,type FurnitureKind,type Place} from './plan';
 
@@ -125,13 +127,14 @@ const MAKE:Record<Place['kind'],Make>={
 /** One place, with every small part or in fewer and larger pieces for a distance. What stops a walker is the same for both. */
 export function buildPlace(p:Place,fine=true):Built{const b:Built={kit:new Kit(),solids:[],plants:[],pools:[],skins:[]};MAKE[p.kind](b,p,fine);return b}
 
+/** The village's own joinery and masonry (craft/pieces.ts), so a bench on a street is made like a bench at a door. */
+const crafted=(id:PieceId,sort:number)=>{const s=new Shapes();PIECES[id].make(s,sort);return s};
 /** Street furniture about its own foot; +z looks at the path. Trees are grown by the land and only get their stones here. */
-export const FURNITURE:Record<FurnitureKind,()=>Kit>={
+export const FURNITURE:Record<FurnitureKind,()=>Kit|Shapes>={
  tree(){const k=new Kit();for(let j=0;j<8;j++){const e=(t:number):V[]=>[[.72,-.15],[.92,-.15],[.92,.2],[.72,.2]].map(([w,y]):V=>[Math.sin(t)*w,y,Math.cos(t)*w]);k.block('fieldstone',e(j/8*TAU),e((j+.94)/8*TAU),.85+.3*hash(j,1,620))}return k},
- bench(){const k=new Kit();for(const x of[-.8,.8])box(k,'fieldstone',x,-.2,.38,0,.26,.5);for(const z of[-.18,.02,.22])k.beam('cedar',[-1.1,.45,z],[1.1,.45,z],.17,.07,.95+.1*hash(z*50,1,621));for(const y of[.68,.88])k.beam('cedar',[-1.1,y,-.3],[1.1,y,-.3],.05,.13);for(const x of[-.85,.85])k.post('timber',x,.3,.92,-.34,1,0,.08);return k},
- planter(){const k=new Kit();for(const[x,z,w,d]of[[0,-.42,1.7,.14],[0,.42,1.7,.14],[-.78,0,.14,.7],[.78,0,.14,.7]])box(k,'fieldstone',x,-.15,.52,z,w,d);box(k,'soil',0,0,.44,0,1.45,.72);return k},
+ bench:()=>crafted('bench',7),planter:()=>crafted('planter',5),
  stall(){const k=new Kit();for(const x of[-1.25,1.25]){box(k,'cedar',x,-.15,2.55,-.8,.11,.11);box(k,'cedar',x,-.15,2.2,.8,.11,.11)}k.beam('cedar',[-1.3,.92,.55],[1.3,.92,.55],.7,.07);box(k,'timber',0,0,.85,.42,2.4,.06);for(const x of[-.85,0,.85])box(k,'timber',x,.92,1.1,.55,.62,.45);for(const[i,x]of[-.85,0,.85].entries())box(k,(['tile_teal','copper','soil']as const)[i],x,1.1,1.17,.55,.52,.36);
   for(let i=0;i<6;i++){const x0=-1.5+i*.5;k.block(i%2?'cloth':'canvas',[[x0,2.6,-.95],[x0+.5,2.6,-.95],[x0+.5,2.63,-.95],[x0,2.63,-.95]],[[x0,2.12,1.15],[x0+.5,2.12,1.15],[x0+.5,2.15,1.15],[x0,2.15,1.15]])}return k},
- table(){const k=new Kit();drum(k,'fieldstone',0,0,.3,.22,-.1,.08,10);box(k,'timber',0,.05,2.45,0,.08,.08);drum(k,'cedar',0,0,.55,.55,.7,.75,14);drum(k,'canvas',0,0,1.55,.05,2.15,2.62,8);for(let i=0;i<3;i++){const a=(i+.5)/3*TAU;drum(k,'cedar',Math.sin(a)*1.02,Math.cos(a)*1.02,.2,.22,-.05,.45,9)}return k},
+ table:()=>crafted('cafe',4),
 };
-export const FURNITURE_SOLID:Record<FurnitureKind,readonly[number,number,number][]>={tree:[[0,0,.42]],bench:[[-.7,0,.42],[0,0,.42],[.7,0,.42]],planter:[[-.45,0,.52],[.45,0,.52]],stall:[[-.95,.2,.7],[0,.2,.7],[.95,.2,.7]],table:[[0,0,1.05]]};
+export const FURNITURE_SOLID:Record<FurnitureKind,Foot>={tree:[[0,0,.42]],bench:PIECES.bench.solid,planter:PIECES.planter.solid,stall:[[-.95,.2,.7],[0,.2,.7],[.95,.2,.7]],table:PIECES.cafe.solid};

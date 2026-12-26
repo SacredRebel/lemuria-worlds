@@ -76,6 +76,8 @@ const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number
  linen:['cloth',1,.8],white_linen:['cloth',1,.7],clay_cloth:['cloth',1,.8],sage_cloth:['cloth',1,.8],sand_wool:['cloth',1.8,.9],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
  // Cast metal and glaze: no pattern of their own, only the unevenness of a made thing.
  bronze:['plaster',.7,.8,1,.25],copper:['plaster',.7,.8,1,.25],tile_teal:['plaster',.4,.35,1,.2],
+ // Fired clay, glaze, straw and paper of the village's own things (craft/).
+ terracotta:['plaster',.5,1,1,.7],clay:['plaster',.35,.8,1,.4],ceramic:['plaster',.4,.3,1,.15],cream:['plaster',.4,.3,1,.15],straw:['cloth',2.2,1,.9],
  // The seven concept worlds.
  grass:['grass',1,1,.5],path:['gravel',1,1,.62],sand:['gravel',.8,.8,.7],leaf:['grass',.6,.9,.6],sage:['grass',.6,.9,.6],bloom:['grass',.4,.6,.7],ivory:['plaster',1,1,.85],stone:['masonry',1,.9,.7],wood:['timber',1,1],
  compacted_limestone:['gravel',.8,.8,.75],honed_sandstone:['plaster',.8,1,.8],lime_plaster:['plaster',1,1,.85],oiled_cedar:['timber',1,1],weathered_cedar:['boards',1,.8],mulched_growing_bed:['soil',1,1],sage_foliage:['grass',.6,.9,.6],sunlit_foliage:['grass',.6,.9,.6],

@@ -2,6 +2,15 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26 — `worlds/L79-02-landscape-craft` (on top of `worlds/L78-01-masterplan`; no PR opened): everyday life, craft and the Temple of Resonance on the land (L79-02 → Paul, Mark)
+
+- **What is new in Living Earth**: about 490 everyday things placed by rule at the doors, along the walls and on the walks, planting at the feet of walls, limestone paving in the village, and the Temple of Resonance with a walk to its door. How it works: `docs/design/LIVING-EARTH.md`.
+- **The temple stands on the map's own candidate site** (`s-l72-grand-temple`, L72-06). It is not surveyed and not approved, and at 80 ft it breaks a mapped height rule. Its sign in the game says so. It is not the walkable L71-01 campus, which stays as it was: that one has no place on the map.
+- **Nothing recorded, approved or laid by L78-01 moved**: its buildings, places, furniture and 107 paths come out of the build the same. Two paths are added.
+- **L78-01's street benches, planters and tables** now use the shapes of this lane; their places are the same.
+- **Before merging**: `npm run assets` must run again (`world.json` changed, and `worlds/resonance/` is new). L78-01 must go first.
+- **Not done**: no run on a real graphics card or phone.
+
 ## 2026-12-26 — `worlds/L78-01-masterplan` (from `main` cbe6fa8, with L74-05 69d797d merged in; no PR opened): the Black Mountain masterplan, playable (L78-01 → Paul, Mark)
 
 - **What is new in Living Earth**: an arrival gate, avenue, plaza, artisan street, courts, gardens, greens, a lake terrace, nine estates round a green and the Grand Portal, joined into one net of footpaths, with twenty districts in the menu. How it works: `docs/design/LIVING-EARTH.md`.

@@ -9,10 +9,12 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {civicSites} from './living-earth-civic.mjs';
 import {farmSites} from './living-earth-farm.mjs';
-import {boxesMeet, carveWater, coreRect, cutTile, decodeGrey16, levelSpot, openBank, padFit, readExtras} from './living-earth-pack.mjs';
+import {boxesMeet, carveWater, coreRect, cutTile, decodeGrey16, insideBy, levelSpot, openBank, padFit, readExtras} from './living-earth-pack.mjs';
 import {botanicalSpot, DECK, network, recordedWays} from './living-earth-ways.mjs';
 import {choosePlaces, estateGreen, furnish, groveOf, openGates} from './living-earth-masterplan.mjs';
 import {masterplan, storySpots, walks} from './living-earth-plan.mjs';
+import {daily, rails} from './living-earth-daily.mjs';
+import {importResonance} from './import-resonance.mjs';
 
 const COMMIT = '92831d8ddf9ef4c9e98d9d5da7852bbd12d38c3a';
 const root = 'https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/' + COMMIT + '/';
@@ -58,7 +60,7 @@ const NAMES = {'drawn-i-farmworker-homes-home1': 'Farm community home', 'drawn-i
 const MOST_CUT = 6;
 const ESTATES = Array.from({length: 10}, (_, i) => 'b' + String(i + 1).padStart(3, '0'));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
-const r1 = (v) => Math.round(v * 10) / 10;
+const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 
 export async function buildLivingEarth({cache, out}) {
   mkdirSync(cache, {recursive: true});
@@ -97,8 +99,8 @@ export async function buildLivingEarth({cache, out}) {
 
   // ---- Concept placements. None is approved: each stands on a box or site the map already shows, and says "concept". ----
   /** What each family planted round its buildings, in the building's own frame; the game grows real plants there. */
-  const gardens = {};
-  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => { const ix = readExtras(readFileSync(join(out, 'worlds', folder, a.file))); if (ix.plants) gardens[a.id] = ix.plants; return {...a, folder, core: coreRect(ix)}; });
+  const gardens = {}, doorsOf = new Map();
+  const models = (folder) => JSON.parse(readFileSync(join(out, 'worlds', folder, 'manifest.json'), 'utf8')).assets.filter((a) => a.lod === 0).map((a) => { const ix = readExtras(readFileSync(join(out, 'worlds', folder, a.file))); if (ix.plants) gardens[a.id] = ix.plants; doorsOf.set(a.id, ix.doors ?? []); return {...a, folder, core: coreRect(ix)}; });
   const placed = WALK_IN.map(([id, model]) => { const b = building(id); return {id, model, name: VILLAGE_NAMES[model], folder: 'village', district: DISTRICTS.L, basis: 'recorded', x: r1(X(b.x)), z: r1(Z(b.y)), yaw: b.rot, w: b.w, d: b.d, pad: Math.round((b.pad_z - base) * 100) / 100}; });
   const cores = new Map(models('village').map((m) => [m.id, m.core])), solid = placed.map((b) => ({...b, core: cores.get(b.model)})), dropped = [];
   const used = new Set(placed.map((b) => b.id)), relief = (b) => { const f = padFit(height, {x: X(b.x), z: Z(b.y), yaw: b.rot, hx: b.w / 2, hz: b.d / 2, y: 0}); return f.high - f.low; };
@@ -224,10 +226,28 @@ export async function buildLivingEarth({cache, out}) {
   const anchors = {spawn, lake: bank, botanical, ...Object.fromEntries([...worlds, ...civic, ...houses.filter((b) => b.id)].map((q) => [q.id, q])), ...Object.fromEntries('ACDEFHIJKLMNOPQR'.split('').map((l) => ['area-' + l.toLowerCase(), areaAt(l)]))};
   const places = [group.green, ...choosePlaces({height, footprints: houses.map(round), boxes: houses, taken: [...held, ...story, ...grove, group.green, spawn && {...spawn, r: 3}], lines: [...lines, ...dips], anchors, away: G, ring: outline, worlds})];
   for (const b of manors) net.block('boxes', b); for (const t of grove) net.block('rounds', t); for (const p of places) net.block('rounds', p);
+  // The Temple of Resonance stands where the map itself shows it (L72-06), a labelled candidate site; one more walk leads there.
+  const sound = await importResonance({cache, out}), hall72 = {x: r1(X(sound.site.x)), z: r1(Z(sound.site.y)), yaw: sound.site.rot, w: sound.size[0], d: sound.size[1]}, square72 = {...hall72, core: {x0: -hall72.w / 2, x1: hall72.w / 2, z0: -hall72.d / 2, z1: hall72.d / 2}}, dug = padFit(height, {...hall72, hx: hall72.w / 2, hz: hall72.d / 2, y: 0});
+  if (Math.hypot(hall72.x - G.x, hall72.z - G.z) < 260 || !clearOf(square72)) throw Error('The Temple of Resonance meets something on the land');
+  const temple = {id: 'temple-of-resonance', name: 'Temple of Resonance', line: 'A round hall under a lantern, for sound and for silence. Walk in from any side.', note: 'Concept on a candidate site of the map: not surveyed, not approved. At 80 ft it is higher than the mapped rule allows.', ...hall72, pad: r2((dug.low + dug.high) / 2), blend: 14, walls: sound.walls};
+  net.block('boxes', temple);
   walks({net, places, estates: manors, placed, resort, yard, front, edge, spawn, recorded: roads});
+  // The walk comes round the hill to where the ground lies as high as the temple's floor, so nobody climbs the bank; from there the forecourt is level to the south door.
+  { const R = temple.w / 2 + 4 + temple.blend + 5, bank = {id: 'resonance-bank', x: temple.x, z: temple.z, r: R - 3}, rim = Array.from({length: 73}, (_, i) => Math.PI + i / 72 * Math.PI).map((a) => ({x: r1(temple.x + Math.sin(a) * R), z: r1(temple.z + Math.cos(a) * R)})).concat(Array.from({length: 36}, (_, i) => -Math.PI / 2 + i / 36 * Math.PI / 2).map((a) => ({x: r1(temple.x + Math.sin(a) * R), z: r1(temple.z + Math.cos(a) * R)}))).sort((a, b) => Math.abs(height(a.x, a.z) - temple.pad) - Math.abs(height(b.x, b.z) - temple.pad))[0];
+    net.block('rounds', bank); for (const cell of [5, 7, 4]) { net.walk([{id: 'resonance-walk', name: 'Resonance Walk', half: 1.8, ...rim, reach: 1100, cell, steepest: .19}]); if (net.paths.some((p) => p.id === 'resonance-walk')) break; }
+    bank.r = -5; net.walk([{id: 'resonance-court', name: 'Resonance Court', half: 2.2, x: temple.x, z: r1(temple.z + temple.d / 2 + 3), to: rim, reach: 40, cell: 2}]);
+    const laid = net.missed.filter((id) => !id.startsWith('resonance')); net.missed.splice(0, net.missed.length, ...laid); for (const id of ['resonance-walk', 'resonance-court']) if (!net.paths.some((p) => p.id === id)) throw Error('No gentle walk to the Temple of Resonance: ' + id); }
   openGates(places, net.paths);
   const lit = (x, z, r) => grove.every((t) => Math.hypot(t.x - x, t.z - z) > r + 2) && houses.every((b) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) > b.w / 2 + r + 1.2 || Math.abs(s * dx + c * dz) > b.d / 2 + r + 1.2; }) && [...held, ...places].every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r + .5) && story.every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r) && houses.every((b) => !b.id || Math.hypot(front(b).x - x, front(b).z - z) > r + 4) && net.paths.every((p) => p.points.every(([u, v]) => Math.hypot(u - x, v - z) > p.half + r + .7)) && dips.every((q) => Math.hypot(q.x - x, q.z - z) > r + 2);
   const furniture = furnish({paths: net.paths, height, clear: lit});
+  // Everyday things: at the doors, along the walls and at the resting places.
+  const own = (b, x, z, by) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) < b.w / 2 + by && Math.abs(s * dx + c * dz) < b.d / 2 + by; };
+  /* The map's own box of a building is that building. */ const boxOf = new Map(houses.filter((b) => b.id).map((b) => [b.id, b]));
+  const open = (x, z, r, id) => grove.every((t) => Math.hypot(t.x - x, t.z - z) > r + 1.6) && [...houses, temple].every((b) => !own(b, x, z, id && (b.id === id || !b.id && boxOf.get(id) && Math.hypot(b.x - boxOf.get(id).x, b.z - boxOf.get(id).z) < 2) ? r + .1 : r + 1)) && [...held, ...places].every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r + .5) && story.every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r + .5) && net.paths.every((p) => p.points.every(([u, v]) => Math.hypot(u - x, v - z) > p.half + r + .8)) && dips.every((q) => Math.hypot(q.x - x, q.z - z) > r + 2) && insideBy(outline, x, z) < -6 && Math.hypot(x - G.x, z - G.z) > 205;
+  const planted = houses.filter((b) => gardens[b.model]).flatMap((b) => gardens[b.model].map(([, x, z, size]) => ({x: b.x + Math.cos(b.yaw) * x + Math.sin(b.yaw) * z, z: b.z - Math.sin(b.yaw) * x + Math.cos(b.yaw) * z, r: Math.min(1, .5 * size)})));
+  const life = daily({buildings: [...houses.filter((b) => b.id && !b.id.startsWith('yard-')).map((b) => ({...b, doors: doorsOf.get(b.model)}))], paths: net.paths, height, free: open, away: G, spots: [...planted, ...furniture.map(([, x, z]) => ({x, z, r: 1.7}))]});
+  life.rails = rails({paths: net.paths, height, only: new Set(['arrival-road', 'arrival-avenue', 'plaza-street', 'garden-walk', 'estate-lane', 'lake-trail', 'lake-terrace', 'campus-walk', 'resonance-walk', 'hill-green', 'portal-walk'])});
+  console.log('everyday things: ' + life.pieces.length + ', plants ' + life.beds.length + ', rails ' + life.rails.length);
   if (net.missed.length) console.warn('No gentle walk to: ' + net.missed.join(', ') + ' (each keeps its labelled explorer)');
   // A lookout at the end of the lake trail: a level deck from the recorded open bank a little way over the shallows.
   const at = (d) => [r1(bank.x + Math.sin(bank.yaw + Math.PI) * d), r1(bank.z + Math.cos(bank.yaw + Math.PI) * d)], look = Array.from({length: 5}, (_, i) => at(1 + i * 3)), 
@@ -243,7 +263,7 @@ export async function buildLivingEarth({cache, out}) {
   };
   const world = {
     schema: 'lemuria.living-earth.v1',
-    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}, roads: {commit: ROADS.commit, sha256: ROADS.sha256}},
+    source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, temple: {commit: sound.commit, sha256: sound.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}, roads: {commit: ROADS.commit, sha256: ROADS.sha256}},
     credit: 'Elevation: USGS 3D Elevation Program, public domain, resampled to 5 m by black-mountain-spatial',
     status: 'Proposal: not surveyed, georeferenced, acquired or entitled',
     grid: {cols: grid.width, rows: grid.height, cell: CELL, x0, z0, low: LOW - base, range: HIGH - LOW},
@@ -251,7 +271,7 @@ export async function buildLivingEarth({cache, out}) {
     overview: {step: OVERVIEW, cols: Math.ceil((grid.width - 1) / OVERVIEW) + 1, rows: Math.ceil((grid.height - 1) / OVERVIEW) + 1},
     buildings: placed, notPlaced: dropped,
     gardens: Object.fromEntries(Object.entries(gardens).filter(([id]) => placed.some((b) => b.model === id) || yard.some((b) => b.model === id))),
-    yard, worlds, resort, estates: manors,
+    yard, worlds, resort, estates: manors, temple, life,
     masterplan: masterplan({height, channels: corridor, recorded: roads, net, places, furniture, buildings: [...placed, ...yard, ...resort, ...manors], worlds, civic, farm, botanical, bank, ring: outline, areaAt, away: G}),
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.

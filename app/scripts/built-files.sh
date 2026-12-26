@@ -37,4 +37,7 @@ need worlds/earth-kit/paving/stone.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light
+# The Temple of Resonance on the land (import-resonance.mjs).
+need worlds/resonance/grand-temple.glb
+need worlds/resonance/grand-temple-lod1.glb
 test "$missing" = 0 && echo 'Every file that production needs is there'

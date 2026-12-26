@@ -61,6 +61,8 @@ import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTI
 import {lampsOn,railSolids} from './ways';
 import {WaysView} from './WaysView';
 import {MasterplanView,planSolids,useExplorers} from './masterplan/MasterplanView';
+import {CraftView} from './craft/CraftView';
+import {craftSolids} from './craft/site';
 import {PlanSheet} from './masterplan/PlanSheet';
 import {standing,type Solid} from './movement';
 import {Play,type Report,type Sim,type Tuning} from './Play';
@@ -187,8 +189,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const taleSolid=useMemo(()=>taleSolids(earth.tale),[earth.tale.pavilion]);// eslint-disable-line react-hooks/exhaustive-deps -- only the pavilion changes what stands
  const solids=useRef<(x:number,z:number)=>Solid[]>(()=>[]),placeSolids=useRef<Solid[]>([]),onPlaceSolids=useCallback((s:Solid[])=>{placeSolids.current=s},[]);
  const waySolids=useMemo<Solid[]>(()=>[...railSolids(ground.ways),...lampsOn(ground).map(l=>({x:l.x,z:l.z,r:.14})),...(world.ways?.botanical?[{x:world.ways.botanical.x,z:world.ways.botanical.z,r:.6}]:[])],[ground,world]);
- const plan=useMemo(()=>planSolids(ground),[ground]);
- solids.current=(x,z)=>{const out:Solid[]=plan(x,z);for(const p of plants.current.get(ground.key(x,z))??[])if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3){const s=plantSolid(p);if(s)out.push(s)}
+ const plan=useMemo(()=>planSolids(ground),[ground]),craft=useMemo(()=>craftSolids(world),[world]);
+ solids.current=(x,z)=>{const out:Solid[]=[...plan(x,z),...craft(x,z)];for(const p of plants.current.get(ground.key(x,z))??[])if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3){const s=plantSolid(p);if(s)out.push(s)}
   const g=world.grounds.garden;if(Math.hypot(x-g.x,z-g.z)<16)out.push({x:g.x-10,z:g.z,r:.9},{x:g.x+10,z:g.z-3,r:1},{x:g.x+10,z:g.z+4,r:.8});
   for(const p of pieces)if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3)out.push(p);for(const s of civicSolids)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of taleSolid)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of waySolids)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of placeSolids.current)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const h of houseList.current)if(Math.hypot(h.at.x-x,h.at.z-z)<30)out.push(...h.solids);return out};
 
@@ -541,6 +543,7 @@ function Scene(p:SceneProps){
   {!off('houses')&&<MVillage buildings={p.ground.world.buildings} where={where} walker={walker} others={company} onReady={p.onHouse} onGone={p.onGone} onFail={p.onMissing} shadow={p.detail.shadows} finish={finish}/>}
   <Suspense fallback={null}><ConceptWorlds world={p.ground.world} where={where} onSolids={p.onPlaceSolids} finish={finish}/></Suspense>
   {!off('ways')&&<WaysView ground={p.ground} air={air} where={where} finish={finish} words={!p.filming}/>}
+  {!off('craft')&&<CraftView ground={p.ground} where={where} finish={finish} words={!p.filming}/>}
   {!off('plan')&&<MasterplanView ground={p.ground} where={where} finish={finish} words={!p.filming}/>}
   <TaleThings ground={p.ground} tale={p.tale.state} day={p.garden.day} evening={p.tale.evening} at={spot}/>
   <TalePeople ground={p.ground} tale={p.tale.state} evening={p.tale.evening} at={spot} me={standHere} talking={p.tale.talking} wants={p.tale.wants}/>

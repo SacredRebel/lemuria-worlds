@@ -6,6 +6,7 @@ import type {FarmSite} from './nature/plots';
 import {gardenPaths} from './nature/botanical';
 import {Ways,waysFit,type WaysData} from './ways';
 import {planFits,type Masterplan} from './masterplan/plan';
+import {lifeFits,templeFits,type Life,type Temple} from './craft/site';
 /** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
 export const FOLDERS=['village','residences','sacred','drawn','resort','estates'] as const;
 export type Folder=typeof FOLDERS[number];
@@ -24,7 +25,7 @@ export type EarthWorld={schema:'lemuria.living-earth.v1';credit:string;status:st
  buildings:Placed[];/** Models that have no honest spot, and why. */notPlaced?:{model:string;why:string}[];
  /** Drawn models with no site, shown together in the concept yard; readWorld adds them to `buildings`. */yard?:Placed[];
  /** The Lemuria World Resort (L66): concept buildings in their own level clearings; readWorld adds them too. */resort?:Placed[];
- /** The founding estates round their green (L78-01): clearings of the game as well; readWorld adds them too. */estates?:Placed[];/** Places, street furniture, gates and the twenty districts (masterplan/plan.ts); older land files have none. */masterplan?:Masterplan;
+ /** The founding estates round their green (L78-01): clearings of the game as well; readWorld adds them too. */estates?:Placed[];/** Places, street furniture, gates and the twenty districts (masterplan/plan.ts); older land files have none. */masterplan?:Masterplan;/** Everyday things by the doors and walks, and the Temple of Resonance on the map's candidate site (craft/site.ts). */life?:Life;temple?:Temple;
  /** Level clearings for the seven concept worlds (story places, not the land plan). */worlds?:{id:string;title:string;x:number;z:number;r:number;pad:number}[];/** Plants round a model's buildings, by model, in the building's frame: kind, x, z, size (1 is the family's usual oak or shrub). */gardens?:Record<string,[kind:'oak'|'shrub'|'sage',x:number,z:number,size:number][]>;areas:Area[];channels:number[][];/** Recorded standing water; older land files have none. */waters?:Water[];civic?:CivicSite[];/** The regenerative plots of the game (nature/plots.ts); older land files have none. */farm?:FarmSite[];/** Roads, footpaths, bridges and the botanical garden (ways.ts); older land files have none. */ways?:WaysData;grounds:{garden:Spot;sanctuary:Spot};spawn:{x:number;z:number}};
 /** Level ground under something: a turned rectangle at height y that eases back into the slope over `blend` metres. */
 export type Pad={x:number;z:number;yaw:number;hx:number;hz:number;y:number;blend:number;
@@ -39,7 +40,7 @@ export function readWorld(v:unknown):EarthWorld{
  const raw=v as EarthWorld,w=raw&&typeof raw==='object'&&Array.isArray(raw.yard)&&Array.isArray(raw.buildings)?{...raw,buildings:[...raw.buildings,...raw.yard,...(Array.isArray(raw.resort)?raw.resort:[]),...(Array.isArray(raw.estates)?raw.estates:[])]}:raw;
  if(!w||typeof w!=='object'||w.schema!=='lemuria.living-earth.v1'||!w.grid||!w.tile||!w.overview||!w.grounds||
   !finite(w.grid.cols,w.grid.rows,w.grid.cell,w.grid.x0,w.grid.z0,w.grid.low,w.grid.range,w.tile.cells,w.tile.cols,w.tile.rows,w.overview.step,w.overview.cols,w.overview.rows)||
-  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||(w.waters!==undefined&&(!Array.isArray(w.waters)||w.waters.some(q=>!finite(q.level,q.bank?.x,q.bank?.z,q.bank?.yaw)||!Array.isArray(q.ring)||q.ring.length<6||q.ring.length%2!==0||!finite(...q.ring))))||(w.farm!==undefined&&(!Array.isArray(w.farm)||w.farm.some(q=>!finite(q.x,q.z,q.r)||(q.pad!==null&&!finite(q.pad)))))||(w.ways!==undefined&&!waysFit(w.ways))||(w.masterplan!==undefined&&!planFits(w.masterplan))||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
+  !Array.isArray(w.buildings)||!w.buildings.length||w.buildings.some(b=>!FOLDERS.includes(b.folder)||!/^[a-z0-9-]+$/.test(b.model)||!finite(b.x,b.z,b.yaw,b.w,b.d,b.pad))||!Array.isArray(w.areas)||(w.waters!==undefined&&(!Array.isArray(w.waters)||w.waters.some(q=>!finite(q.level,q.bank?.x,q.bank?.z,q.bank?.yaw)||!Array.isArray(q.ring)||q.ring.length<6||q.ring.length%2!==0||!finite(...q.ring))))||(w.farm!==undefined&&(!Array.isArray(w.farm)||w.farm.some(q=>!finite(q.x,q.z,q.r)||(q.pad!==null&&!finite(q.pad)))))||(w.ways!==undefined&&!waysFit(w.ways))||(w.masterplan!==undefined&&!planFits(w.masterplan))||(w.life!==undefined&&!lifeFits(w.life))||(w.temple!==undefined&&!templeFits(w.temple))||!Array.isArray(w.channels))throw Error('The land file is missing or from another version.');
  return w;
 }
 /** Local coordinates of a world point in a frame turned by `yaw` (three.js rotation.y), and back. */
@@ -63,6 +64,7 @@ export function padsFor(w:EarthWorld):Pad[]{
   ...(w.farm??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:6,green:true}]),
   ...(w.ways?.botanical?[{x:w.ways.botanical.x,z:w.ways.botanical.z,yaw:0,hx:w.ways.botanical.r,hz:w.ways.botanical.r,y:w.ways.botanical.pad,blend:6,green:true}]:[]),
   ...(w.masterplan?.places??[]).map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7,/* meadow up to the paving, which keeps it off itself (MasterplanView.tsx) */green:true})),
+  ...(w.temple?[{x:w.temple.x,z:w.temple.z,yaw:w.temple.yaw,hx:w.temple.w/2+4,hz:w.temple.d/2+4.5,y:w.temple.pad,blend:w.temple.blend,/* Grass up to its paving, */green:true},{/* none in the hall. */x:w.temple.x,z:w.temple.z,yaw:w.temple.yaw,hx:w.temple.w/2+.6,hz:w.temple.d/2+.6,y:w.temple.pad,blend:.8}]:[]),
   ...(w.worlds??[]).map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:8}))];
  return all.flatMap(p=>{
   // Same height and no gap, so the parts meet as one level floor.

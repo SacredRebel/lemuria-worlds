@@ -77,6 +77,16 @@ On High and Ultra the ground, stones, bark, leaves and grass blades come from ph
 - **White Buffalo** keeps its own identity: the plan has no district, path, label or picture for it, and nothing new comes within 200 m of its middle. The build stops if anything does.
 - **To see it all**: `node scripts/masterplan-walk.mjs` walks 7.4 km from the gate to the Grand Portal in one take with the game's own walker (`--film` records it), `node scripts/masterplan-plans.mjs` draws the overview and the district plans, and `node scripts/nature-film.mjs --stills --shots ../docs/film/masterplan-shots.json` takes the pictures. Nothing they write is committed.
 
+## Craft and everyday life (L79-02)
+- **Things** (`craft/pieces.ts`, drawn with `craft/shapes.ts`): benches, stone seats, café tables under a parasol, long tables, planters, pots, shelters, fountains, tools, carts, firewood, notice boards, washing, railings and baskets. No model files. Edges are cut back, boards and stones differ a little, joints are sunk, roof tiles lap, gutters are open. Their materials carry the names that `render/library.ts` dresses, so they weather and get wet like the houses.
+- **Where they stand** (`scripts/assets/living-earth-daily.mjs`, written to `world.json` as `life`): each family of buildings has its own things. A thing is left out when it would stand in the way of a door, a path, a story spot, a plant, a drainage line or another thing. On the walks there is a seat about every 110 m and a shelter about every 400 m, on ground that is level enough. Rails stand where a walk has a drop beside it.
+- **What stops a walker** (`craft/site.ts`): circles, looked up by square.
+- **Drawing** (`craft/CraftView.tsx`): one draw for each kind and material, fine shapes within 42 m, plain ones to 170 m; with low detail only plain ones, to 75 m. `off=craft` in the film address leaves all of it out, to see what it costs.
+- **Paving** (`render/ground.ts`, `pavedAt`): footpaths are limestone in the village, at the estates' green and at the temple, and turn to gravel stone by stone further out.
+- **Doors** (`game/door-leaf.ts`): boarded leaves with frames, hinges and bronze handles on both sides.
+- **The Temple of Resonance** (`scripts/assets/import-resonance.mjs`): the map's concept of L72-06, fetched at a pinned commit and checked by hash, without its pictures. It stands on the map's candidate site. The walk comes round the hill to where the land is as high as the floor, so there is no step or steep bank on the way to the south door.
+- **To see it**: `node scripts/masterplan-walk.mjs --journey` walks from the gate through the plaza, the village, the Signature Estate, the gardens and the lake into the temple's hall (9.2 km). `node scripts/nature-film.mjs --stills --shots ../docs/film/craft-shots.json` takes the pictures.
+
 ## Checks
 `tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in twelve parts; pass part names to run some of them.
 `npm run check:tale [part …]` plays the story and every other quest in the built app with real keys, touch and a scripted gamepad (`FILM=1` keeps video, `FROM=save.json` starts from a save).
