@@ -41,7 +41,7 @@ import './new-menu.css';
 const Hero=lazy(()=>import('./Hero'));
 
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
-const FULL=new Set(['sanctuary','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
+const FULL=new Set(['sanctuary','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
 /** The arches. The first five and their colours are the map's own portals; Black Mountain is the way to that map. */
 const WORLDS=[
  {id:'living-earth',name:'Living Earth',line:'The living planet, walked on foot',colour:'#8fd18a',to:'/worlds/living-earth',inside:[['home','Village and farm'],['leaf','Your garden'],['people','Eight neighbours']]},
@@ -53,6 +53,7 @@ const WORLDS=[
  {id:'residences',name:'Residences',line:'Ten homes to walk through. A proposal',colour:'#e3b98a',to:'/worlds/residences',seeds:['#fff3cf','#e3b98a','#c98f5e','#ecd08f','#a9b98a','#d8a878','#f0dcb4'],inside:[['home','Ten founding homes'],['foot','Up the path and inside'],['study','Every room']]},
  {id:'masterworks',name:'Masterworks',line:'Temples, gardens and lookouts. A proposal',colour:'#5fd3b4',to:'/worlds/masterworks',seeds:['#eafff6','#5fd3b4','#8fe0c8','#3fa58f','#b9efd9','#6cc4e8','#ecd08f'],inside:[['sacred','Temples and quiet places'],['leaf','Gardens and plants'],['foot','A walk through each']]},
  {id:'sacred',name:'Sacred Collection',line:'Homes drawn from proportion. A proposal',colour:'#d9a7e8',to:'/worlds/sacred',seeds:['#fdf0ff','#d9a7e8','#b49cff','#ecd08f','#f0b9c8','#8f9cf0','#ffe6a8'],inside:[['sacred','Octagons and golden ratios'],['home','Homes and houses of learning'],['study','Every room']]},
+ {id:'infinite-dream',name:'The Infinite Dream',line:'Seven realms, seven keys. A fantasy world',colour:'#c79bff',to:'/worlds/infinite-dream',seeds:['#ffd9a8','#7af0d0','#ffd9ec','#ffc36a','#8affb8','#b8d8ff','#c79bff'],inside:[['worlds','Seven realms'],['horse','Ride a unicorn'],['people','Puzzles for two']]},
 ] as const;
 const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth','black-mountain':'sign-map'};
 const MOVES:[string,string,string,PilotClip][]=[['wave','wave','Wave','Wave'],['heart','heart','Heart greeting','HeartGreeting'],['sit','sit','Meditation','Meditation'],['dance','dance','Dance','Dance']];

@@ -33,6 +33,7 @@ dist-account/
 dist-live/
 *.tsbuildinfo
 dist-skysea/
+dist-dream/
 assets/export/worlds/resort/
 assets/export/surfaces/
 assets/export/worlds/**/*.light
