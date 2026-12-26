@@ -3,14 +3,17 @@ import {inflateSync} from 'node:zlib';
 import {describe,expect,it} from 'vitest';
 import {placeFor} from '../src/game/dashboard/places';
 import {holdWorld} from '../src/game/world-rest';
-import {backFromLyra,LYRA_GATE,throughGate} from '../src/worlds/lyra/gate';
+import {toLocal} from '../src/worlds/living-earth/terrain';
+import {LESSONS} from '../src/worlds/living-earth/tale/lessons';
+import {KEEPS,PEOPLE as TALE,SITES,TAKES} from '../src/worlds/living-earth/tale/places';
+import {backFromLyra,LYRA_GATE,outOfGate,throughGate} from '../src/worlds/lyra/gate';
 import {ARRIVE,EDGE,GATE,Land,RINGS,REALMS,Walk,walk,type Ground,type Plan,type RealmId,type XYZ} from '../src/worlds/lyra/plan';
 import {FORMS,KEYS,LEMURIA_GATE,MIRROR,MOON_ROOM,NPCS,PASSERS,PEOPLE,QUESTS,SANCTUARY,SIDES,STAR_GATE,SUN_ROOM,TABLETS,type Step} from '../src/worlds/lyra/story';
 import {Journey,SAVE_KEY,THINGS,canFly,freshSave,keysOf,parts,readSave,realmOpen,type Deed} from '../src/worlds/lyra/journey';
-import {MATE_ACTS,pairWakes,readMessage,readTag,tabsCompany,writeTag,type Mate,type Tag,type Wire} from '../src/worlds/lyra/company';
+import {MATE_ACTS,pairWakes,readMessage,readTag,tabsCompany,tagFrom,tagTurns,writeTag,type Mate,type Tag,type Wire} from '../src/worlds/lyra/company';
 import {dressing} from '../src/worlds/lyra/realms';
 import {FILM,FILM_SECONDS} from '../src/worlds/lyra/film';
-import {splitPlace} from '../src/multiplayer/live/protocol';
+import {splitPlace,turnsOf,wireYaw} from '../src/multiplayer/live/protocol';
 import {placeName,placeRoute} from '../src/multiplayer/live/places';
 import {DOORS} from '../src/worlds/skysea/tide-doors';
 
@@ -54,7 +57,7 @@ describe.skipIf(!existsSync(at+'walk.bin'))('The capital (with its imported asse
 });
 describe('Travelling together',()=>{
  const tag=(o:Partial<Tag>={}):Tag=>({realm:'aurelia',form:'lyran',dye:0,chamber:null,...o}),mate=(o:Partial<Tag>):Mate=>({id:'b',name:'B',x:0,y:0,z:0,yaw:0,speed:0,act:'idle',tag:tag(o)});
- it('carries world, form, colour and chamber in a place name the server takes',()=>{for(const t of[tag(),tag({realm:'pleiades',form:'pleiadian-man',dye:7,chamber:'moon'})]){const w='lyra:'+writeTag(t);expect(w).toMatch(/^[a-z0-9:-]{1,64}$/);expect(splitPlace(w)).toEqual({place:'lyra',run:writeTag(t)});expect(readTag(splitPlace(w).run)).toEqual(t)}for(const bad of['','aurelia','mars:lyran:0','aurelia:lyran:9','aurelia:lyran:0:attic','aurelia:lyran:0:sun:x',7,null])expect(readTag(bad)).toBeNull();expect(splitPlace('skysea:bell:3')).toEqual({place:'skysea',run:'bell:3'});expect(placeName('lyra')).toBe('Lyra');expect(placeRoute('lyra')).toBe('/worlds/lyra')});
+ it('tells the server only which world, so that people dressed differently still hear each other, and the rest in whole turns',()=>{const seen=new Set<number>();for(const form of PEOPLE)for(let dye=0;dye<8;dye++)for(const chamber of[null,'sun','moon'] as const){const t=tag({form,dye,chamber}),n=tagTurns(t);seen.add(n);for(const yaw of[0,Math.PI,-Math.PI,3.1301,-9.5,2]){const w=Math.fround(wireYaw(yaw,n));expect(Math.abs(w)).toBeLessThan(1e5);expect(tagFrom('aurelia',turnsOf(w))).toEqual(t);expect(Math.cos(w-yaw)).toBeGreaterThan(.999)}}expect(seen.size).toBe(240);expect(tagFrom('mars',0)).toBeNull();expect(tagFrom('sun',-1)).toBeNull();expect(tagFrom('sun',240)).toBeNull();expect(splitPlace('lyra:sirius')).toEqual({place:'lyra',run:'sirius'});const t=tag({realm:'pleiades',form:'pleiadian-man',dye:7,chamber:'moon'});expect(readTag(writeTag(t))).toEqual(t);for(const bad of['','aurelia','mars:lyran:0','aurelia:lyran:9','aurelia:lyran:0:attic','aurelia:lyran:0:sun:x',7,null])expect(readTag(bad)).toBeNull();expect(splitPlace('skysea:bell:3')).toEqual({place:'skysea',run:'bell:3'});expect(placeName('lyra')).toBe('Lyra');expect(placeRoute('lyra')).toBe('/worlds/lyra')});
  it('wakes the two lights only for two people, in different chambers, at once',()=>{expect(pairWakes(tag({chamber:'sun'}),[])).toBe(false);expect(pairWakes(tag({chamber:'sun'}),[mate({chamber:'sun'})])).toBe(false);expect(pairWakes(tag(),[mate({chamber:'moon'})])).toBe(false);expect(pairWakes(tag({chamber:'sun'}),[mate({chamber:null}),mate({chamber:'moon'})])).toBe(true)});
  it('shares poses between tabs, and drops what is malformed or old',()=>{const ears=new Set<(m:unknown)=>void>(),wire=():Wire=>{let f:(m:unknown)=>void=()=>{};return{post:m=>{for(const e of[...ears])if(e!==f)e(structuredClone(m))},listen:g=>{f=g;ears.add(g);return()=>ears.delete(g)},close(){}}};let now=0;const a=tabsCompany('aaaaaaaa-1',wire(),()=>now),b=tabsCompany('bbbbbbbb-2',wire(),()=>now),p={x:1,y:0,z:2,yaw:0,speed:1,act:'walk' as const,tag:tag({form:'avian'})};a.move(p);expect(b.mates()).toMatchObject([{x:1,z:2,act:'walk',tag:{form:'avian'}}]);now=6000;expect(b.mates()).toEqual([]);now=6200;a.move(p);expect(b.mates()).toHaveLength(1);a.close();expect(b.mates()).toEqual([]);
   const good={v:'lemuria.lyra.company.v1',id:'cccccccc-3',seq:1,pose:{...p,tag:writeTag(p.tag)}};expect(readMessage(good)).not.toBeNull();for(const bad of[{...good,extra:1},{...good,seq:0},{...good,pose:{...good.pose,x:NaN}},{...good,pose:{...good.pose,x:1e6}},{...good,pose:{...good.pose,act:'explode'}},{...good,id:'<b>'}])expect(readMessage(bad)).toBeNull();expect(MATE_ACTS).toContain('dance')});
@@ -63,5 +66,7 @@ describe('The way in and out',()=>{
  it('opens inside the game, is held while a menu lies over it, and starts anew through a gate',()=>{expect(placeFor('/worlds/lyra')?.id).toBe('lyra');const loc=(key:string,state:unknown=null)=>({key,state,pathname:'/worlds/lyra',search:'',hash:''}),a=holdWorld(null,'lyra',loc('1'))!;expect(holdWorld(holdWorld(a,undefined,loc('2')),'lyra',loc('3'))!.visit).toBe('1');expect(holdWorld(holdWorld(a,undefined,loc('2')),'lyra',loc('4',{through:{gate:'lyra'}}))!.visit).toBe('4')});
  it('carries only what it should',()=>{expect(throughGate({through:{gate:'lyra',tabs:true}})).toEqual({through:true,tabs:true});expect(throughGate({through:{door:'bell',tabs:true}})).toEqual({through:false,tabs:false});expect(backFromLyra({lyra:{back:true,tabs:false,keys:3}})).toEqual({tabs:false,keys:3});expect(backFromLyra({lyra:{back:true,keys:400}})!.keys).toBe(0);expect(backFromLyra(null)).toBeNull()});
  it('stands clear of the tide doors',()=>{for(const d of DOORS)expect(Math.hypot(d.x-LYRA_GATE.x,d.z-LYRA_GATE.z)).toBeGreaterThan(12)});
+ const land='../assets/export/worlds/living-earth/world.json';
+ it.skipIf(!existsSync(land))('stands clear of every building, work site, garden and person of Living Earth',()=>{const w=JSON.parse(readFileSync(land,'utf8'));for(const p of[LYRA_GATE,outOfGate()]){for(const b of w.buildings){const q=toLocal(p,b);expect(Math.abs(q.x)<b.w/2+4&&Math.abs(q.z)<b.d/2+4,b.id).toBe(false)}for(const c of w.civic)expect(Math.hypot(p.x-c.x,p.z-c.z)).toBeGreaterThan(c.r+4);for(const g of w.worlds)expect(Math.hypot(p.x-g.x,p.z-g.z)).toBeGreaterThan(g.r);for(const g of[w.grounds.garden,w.grounds.sanctuary])expect(Math.max(Math.abs(p.x-g.x),Math.abs(p.z-g.z))).toBeGreaterThan(g.r+4);for(const q of[...TALE.map(q=>q.at),...SITES,...KEEPS,...TAKES,...LESSONS])expect(Math.hypot(p.x-q.x,p.z-q.z)).toBeGreaterThan(6.5)}});
  it('runs its film for ninety seconds, all of it in worlds that can be walked',()=>{expect(FILM_SECONDS).toBe(90);for(const s of FILM)expect(REALMS).toContain(s.realm);expect(parts(QUESTS[0].steps[1])).toBe(4)});
 });

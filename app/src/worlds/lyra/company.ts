@@ -1,14 +1,18 @@
 // Who else is in the Lyran worlds. As in Skysea, the game asks only this much of any connection: two tabs of one browser and
-// a shared world of Lemuria Live look the same to it. The tail of the place name says which world, which form, which dye,
-// and, in the great pyramid, which chamber somebody is waking: 'lyra:aurelia:avian:3:sun'. The server needs no change for it.
+// a shared world of Lemuria Live look the same to it. On the server the place name says only which world ('lyra:aurelia'), because
+// people hear each other nearby only where that name is the same; form, dye and the chamber somebody is waking in the great
+// pyramid travel as whole turns of the heading. The server needs no change for either.
 import type {Live} from '../../multiplayer/live/live';
-import type {Act,Pose} from '../../multiplayer/live/protocol';
+import {turnsOf,type Act,type Pose} from '../../multiplayer/live/protocol';
 import {LYRA} from '../../multiplayer/live/places';
 import {isRealm,type RealmId} from './plan';
-import {DYES,isPeople,type PeopleId} from './story';
+import {DYES,isPeople,PEOPLE,type PeopleId} from './story';
 export type Chamber='sun'|'moon';export type Tag={realm:RealmId;form:PeopleId;dye:number;chamber:Chamber|null};
 export const writeTag=(t:Tag)=>[t.realm,t.form,t.dye,...(t.chamber?[t.chamber]:[])].join(':');
 export function readTag(raw:unknown):Tag|null{if(typeof raw!=='string'||raw.length>48)return null;const p=raw.split(':');if(p.length<3||p.length>4)return null;const[r,f,d,c]=p,n=Number(d);return isRealm(r)&&isPeople(f)&&/^\d$/.test(d)&&n<DYES.length&&(c===undefined||c==='sun'||c==='moon')?{realm:r,form:f,dye:n,chamber:(c??null) as Chamber|null}:null}
+const ROOMS=[null,'sun','moon'] as const;
+export const tagTurns=(t:Tag)=>PEOPLE.indexOf(t.form)*DYES.length*3+t.dye*3+ROOMS.indexOf(t.chamber);
+export function tagFrom(run:unknown,turns:number):Tag|null{const form=PEOPLE[Math.floor(turns/DYES.length/3)];return isRealm(run)&&Number.isInteger(turns)&&turns>=0&&form?{realm:run,form,dye:Math.floor(turns/3)%DYES.length,chamber:ROOMS[turns%3]}:null}
 export const MATE_ACTS=['idle','walk','run','air','sit','heart','wave','dance'] as const;export type MateAct=typeof MATE_ACTS[number];
 export type MatePose={x:number;y:number;z:number;yaw:number;speed:number;act:MateAct;tag:Tag};export type Mate=MatePose&{id:string;name:string};
 export type Company={kind:'tabs'|'live';/** Fastest the connection can follow, in metres a second. */pace:number;mates:()=>Mate[];move:(p:MatePose)=>void;gesture:(a:'heart'|'wave'|'dance')=>void;/** The player was moved, not walked. */leapt:()=>void;close:()=>void};
@@ -43,6 +47,6 @@ const ACT:Partial<Record<Act,MateAct>>={crouch:'idle'};
 export function liveCompany(live:Live,view:{yaw:()=>number;pull:(at:{x:number;z:number})=>void}):Company{
  let pose:Pose|null=null;const leave=live.enterScene({pose:()=>pose??{place:LYRA,x:0,y:0,z:226,yaw:0,speed:0,act:'idle'},yaw:()=>view.yaw()+Math.PI,pull:view.pull});
  return{kind:'live',pace:LIVE_PACE,
-  mates(){const now=Date.now();return live.snap.peers.filter(p=>p.place===LYRA).flatMap(p=>{const tag=readTag(p.run);if(!tag)return[];const t=live.client.tracks.get(p.id)?.at(now);return[{id:p.id,name:p.name,x:t?.x??p.x,y:t?.y??p.y,z:t?.z??p.z,yaw:t?.yaw??p.yaw,speed:t?.speed??p.speed,act:ACT[p.act]??p.act as MateAct,tag}]})},
-  move(p){const run=writeTag(p.tag),was=pose?.run;pose={place:LYRA,x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:p.speed,act:p.act,run};if(was!==run)live.client.nudge()},gesture:a=>live.gesture(a),leapt:()=>live.leapt(),close:leave};
+  mates(){const now=Date.now();return live.snap.peers.filter(p=>p.place===LYRA).flatMap(p=>{const tag=tagFrom(p.run,turnsOf(p.yaw));if(!tag)return[];const t=live.client.tracks.get(p.id)?.at(now);return[{id:p.id,name:p.name,x:t?.x??p.x,y:t?.y??p.y,z:t?.z??p.z,yaw:t?.yaw??p.yaw,speed:t?.speed??p.speed,act:ACT[p.act]??p.act as MateAct,tag}]})},
+  move(p){const run=p.tag.realm,turns=tagTurns(p.tag),same=pose?.run===run&&pose.turns===turns;pose={place:LYRA,x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:p.speed,act:p.act,run,turns};if(!same)live.client.nudge()},gesture:a=>live.gesture(a),leapt:()=>live.leapt(),close:leave};
 }
