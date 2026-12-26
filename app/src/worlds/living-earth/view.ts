@@ -5,7 +5,7 @@ import type {House,Inside} from './world-walk';
 
 export const VIEWS=['third','far','first','drone','cinematic','flyover','free'] as const;
 export type View=typeof VIEWS[number];
-export const VIEW_NAMES:Record<View,string>={third:'Over the shoulder',far:'Third person, far',first:'First person',drone:'Drone overview',cinematic:'Cinematic walk',flyover:'Flyover',free:'Photo camera'};
+export const VIEW_NAMES:Record<View,string>={third:'Behind',far:'Further back',first:'Your eyes',drone:'From above',cinematic:'Cinematic walk',flyover:'Flyover',free:'Free fly'};
 /** The camera button steps through the four walking views; cinematic, flyover and photo camera are chosen from the menu. */
 export const nextView=(v:View):View=>v==='third'?'far':v==='far'?'first':v==='first'?'drone':'third';
 export type V3={x:number;y:number;z:number};
@@ -33,8 +33,8 @@ export function boom(pivot:V3,dir:V3,want:number,height:(x:number,z:number)=>num
  }
  return clear;
 }
-/** The boom shortens at once and lengthens gently, so walls never flash and the view never pumps. */
-export const easeBoom=(now:number,clear:number,dt:number)=>clear<now?clear:now+(clear-now)*(1-Math.exp(-4*Math.max(0,dt)));
+/** The boom shortens at once and lengthens gently, so walls never flash and the view never pumps; a picture that comes late does not count for more than 50 ms. */
+export const easeBoom=(now:number,clear:number,dt:number)=>clear<now?clear:now+(clear-now)*(1-Math.exp(-4*Math.min(.05,Math.max(0,dt))));
 
 /** A slow aerial loop through real points, always at least `above` metres over the ground beneath it. */
 export function flyover(points:readonly{x:number;z:number}[],seconds:number,height:(x:number,z:number)=>number,above=70,speed=38){

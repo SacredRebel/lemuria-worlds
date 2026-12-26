@@ -131,6 +131,18 @@ export function sightBlocked(occ: Occluder[], view: Presentation, a: Vec3, b: Ve
   }
   return null;
 }
+/** Where to look when somebody comes into a room: the yaw with the most open floor ahead, a pane of glass counting as a wall. `eye` is at head height. */
+export function openYaw(occ: Occluder[], eye: Vec3, far = 8, turns = 16): number {
+  const solid = occ.map((o) => o.material === 'glass' ? {...o, material: 'pane'} : o), free: number[] = [];
+  for (let i = 0; i < turns; i++) {
+    const yaw = i / turns * Math.PI * 2; let near = 0, end = far;
+    while (end - near > .3) { const mid = (near + end) / 2; if (sightBlocked(solid, {section: null, ghostFoliage: false, interior: false}, eye, [eye[0] - Math.sin(yaw) * mid, eye[1], eye[2] - Math.cos(yaw) * mid])) end = mid; else near = mid; }
+    free.push(near);
+  }
+  // A gap between two chairs is not a view: the directions beside it count too.
+  let best = 0, most = -1; for (let i = 0; i < turns; i++) { const s = 2 * free[i] + free[(i + 1) % turns] + free[(i + turns - 1) % turns]; if (s > most + 1e-6) { most = s; best = i; } }
+  return best / turns * Math.PI * 2;
+}
 const plus = (f: Vec3, o: Vec3): Vec3 => [f[0] + o[0], f[1] + o[1], f[2] + o[2]];
 export const chest = (feet: Vec3): Vec3 => [feet[0], feet[1] + 1.2, feet[2]];
 /** The traveller is fully in view when the camera sees the head, the chest, the hips and the space an arm's length

@@ -1,5 +1,5 @@
 // Which address is which place of the game.
-import {Building2,DraftingCompass,Globe2,Hammer,Info,Leaf,Library,LogIn,MapPinned as Map2,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Waves,type LucideIcon} from 'lucide-react';
+import {Building2,DraftingCompass,Globe2,Hammer,Info,Leaf,Library,LogIn,MapPinned as Map2,Mountain,Sparkles,Sprout,Store,TentTree,Trees,UserRound,Users,Pyramid,Waves,type LucideIcon} from 'lucide-react';
 import {PAGES,pagePath} from './pages';
 
 /** side: a drawer beside the running world. wide: most of the screen. full: the whole screen above the bar. */
@@ -15,6 +15,8 @@ const extra:Place[]=[
  {id:'sanctuary',path:'/sanctuary',label:'Sanctuary',Icon:Trees,size:'full'},
  {id:'living-earth',path:'/worlds/living-earth',label:'Living Earth',Icon:Sprout,size:'full',ownWorld:true},
  {id:'skysea',path:'/worlds/skysea',label:'Skysea',Icon:Waves,size:'full',ownWorld:true},
+ {id:'infinite-dream',path:'/worlds/infinite-dream',label:'The Infinite Dream',Icon:Sparkles,size:'full',ownWorld:true},
+ {id:'lyra',path:'/worlds/lyra',label:'Lyra',Icon:Pyramid,size:'full',ownWorld:true},
  {id:'gallery',path:'/worlds',label:'Seven Worlds',Icon:Globe2,size:'wide',ownWorld:true},
  {id:'future-earth',path:'/worlds/future-earth',label:'Future Earth',Icon:TentTree,size:'wide',ownWorld:true},
  {id:'black-mountain',path:'/worlds/black-mountain',label:'Black Mountain',Icon:Mountain,size:'wide',ownWorld:true},

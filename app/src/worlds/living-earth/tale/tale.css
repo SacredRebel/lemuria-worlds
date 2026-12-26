@@ -19,3 +19,7 @@
 
 @media (max-width:640px){.tale-deeds,.tale-items{grid-template-columns:1fr}.earth-shade:has(.tale-talk) .earth-sheet{height:auto;max-height:70%;margin-top:auto;border-top:1px solid var(--line);border-radius:18px 18px 0 0}}
 @media (min-width:641px){.earth-shade:has(.tale-talk){justify-content:center;align-items:flex-end;background:#0002}.earth-shade:has(.tale-talk) .earth-sheet{width:min(640px,calc(100% - 32px));height:auto;max-height:70%;margin-bottom:20px;border:1px solid var(--line);border-radius:18px}}
+
+/* The last evening belongs to the people in the circle: signs, menus and shade step back. */
+.earth[data-tale=evening] :is(.earth-sign,.earth-bottom,.earth-touch){visibility:hidden}.earth[data-tale=evening] .earth-shade{background:none}.earth[data-tale=evening] .earth-sheet{width:min(560px,calc(100% - 24px));margin-bottom:10px}.earth[data-tale=evening] .earth-sheet>header{min-height:0;padding-block:2px;border:0}.earth[data-tale=evening] .earth-sheet>div{padding-block:4px 12px}.earth[data-tale=evening] .earth-sheet blockquote{margin-block:6px}
+.earth-sheet p+.earth-main{margin-top:14px}

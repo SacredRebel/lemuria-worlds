@@ -8,7 +8,7 @@ import {onlineRoomsStatus} from '../multiplayer/realtime';
 const doors = [
   {to: '/sanctuary', title: 'Lemurian Sanctuary', text: 'Walk the gardens, water basin and pavilion. Meet travelers in the gathering circles.'},
   {to: '/worlds', title: 'The seven worlds', text: 'Living Gardens, Water Sanctuary, House of Wisdom, Community Circle, Future Earth and more.'},
-  {to: '/avatar', title: 'Your traveler', text: 'Choose a natural linen look and try 13 movements before you enter.'},
+  {to: '/avatar', title: 'Your traveler', text: 'Choose a natural linen look and try how it moves before you enter.'},
   {to: '/portal?depth=portal', title: 'World portal', text: 'The guided regeneration game: objectives, stations and field missions.'},
   {to: '/activities', title: 'Learning activities', text: 'Short simulations of gardening, water stewardship, restoration and design.'},
   {to: '/community', title: 'Lemuria community', text: 'Your Playground character card, membership, linked missions, verified progress and the Community Circle.'},
@@ -37,7 +37,7 @@ export default function LemuriaHome() {
         <h2 className="font-semibold">Worlds</h2>
         <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">{sevenWorlds.map((w) => <li key={w.id}><Link className="underline" to={'/worlds?world=' + w.id}>{w.title}</Link> · {w.category}</li>)}</ul>
       </section>
-      <p className="text-xs text-muted-foreground">Multiplayer: travelers in the same browser can meet now in a local preview. {onlineRoomsStatus(false)}</p>
+      <p className="text-xs text-muted-foreground">Playing together: you can already meet people who play in this same browser. {onlineRoomsStatus(false)}</p>
     </div>
   </main>;
 }

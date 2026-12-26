@@ -1,6 +1,8 @@
 // One masterwork, entered: walk (keys, drag, touch pads), guided tour, sun by hour and season over the site's real skyline,
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
 // The optional activities (sanctuary.ts, SanctuaryPanel.tsx) act on this one walker in this one canvas.
+import {WalkStick} from '../../game/WalkStick';
+import {comeRound} from '../../game/walk-thumb';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
@@ -19,6 +21,8 @@ import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
 import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
 import {SpaceSound} from './spatial-audio';
+import {nearestBowl,nextSeal,clue,SHAPES,PRACTICE_PLACE,PRACTICE_MARK,PRACTICE_ROOMS} from './resonance-practice';
+import {readPlaceProgress,updatePlaceProgress,placeRecord,recordVisit,encodePlaceProgress} from '../../game/place-interactions';
 import {finishBuilding, useLibrary} from '../living-earth/render/library';
 import type {Sun} from '../living-earth/render/Daylight';
 import {breathAt, breathStart, clumps, isPlant, nearestPlant, NOTICE, PLANTS, type Clump, type Pace, type PlantId} from './sanctuary';
@@ -27,10 +31,11 @@ import type {Keeper} from './useKept';
 import {useLive, useLiveState} from '../../multiplayer/live/LiveProvider';
 import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {housePlace} from '../../multiplayer/live/places';
+import {nothingComing} from '../../game/new-menu/loaded';
 
 type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
 type Guide = {to: string; path: P3[]; at: number; look: P3; end: number};
-type Hud = {plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
+type Hud = {bowl:number|null; plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
 declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number; guide: string | null; plant: string | null; sit: boolean; breath: number | null; canvases: number} } }
 /** Eyes of someone seated on the ground cushions and low benches the models carry. */
 const SIT_EYE = 1.12;
@@ -133,7 +138,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
       if (ray.current) { ray.current.visible = !!a; if (a) { ray.current.position.copy(a.from); ray.current.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), a.dir); } }
     } else {
       if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
-      const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt;
+      const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt - comeRound(w.pad[0], dt);
       if (fx || sx) { w.tour = null; w.guide = null; w.sit = false; }
       if (w.tour !== null) {
         w.tour = Math.min(1, w.tour + dt / (info.tour.length * 7)); const [p, l] = tourAt(info.tour, w.tour); r.position.set(p[0], 0, p[2]); r.rotation.y = 0; c.position.set(0, p[1], 0); c.lookAt(l[0], l[1], l[2]);
@@ -154,7 +159,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     const t = ck.elapsedTime, eye = c.getWorldPosition(new Vector3());
     if (t - m.at > .4 || (w.guide?.to ?? null) !== shown.current.guide || w.sit !== shown.current.sit || (w.tour !== null) !== shown.current.tour) {
       m.at = t; if (echo) { m.cast.set(eye, new Vector3(0, 1, 0)); m.roof = m.cast.intersectObject(building, true).some((h) => h.object.visible); }
-      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
+      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {bowl:slug==='temple-of-resonance'?nearestBowl(info.audio,w.p)?.index??null:null, room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
       window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles, guide: w.guide?.to ?? null, plant, sit: w.sit, breath: breath ? breathAt((Date.now() - breath.start) / 1000, breath.pace).fill : null, canvases: document.querySelectorAll('canvas').length};
     }
     sound.current?.quiet(!!info.quiet?.includes(shown.current.room));
@@ -167,14 +172,6 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
 
 const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', Comma: 'tl', Period: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
 
-function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: RefObject<HTMLDivElement>}) {
-  const [k, setK] = useState<[number, number]>([0, 0]), id = useRef<number | null>(null);
-  const move = (e: React.PointerEvent<HTMLDivElement>) => { if (id.current !== e.pointerId) return; const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left - b.width / 2) / 44, y = (e.clientY - b.top - b.height / 2) / 44, n = Math.max(1, Math.hypot(x, y)); walker.current.pad = [x / n, -y / n]; setK([x / n, y / n]); };
-  const end = () => { id.current = null; walker.current.pad = [0, 0]; setK([0, 0]); stage.current?.focus({preventScroll: true}); };
-  return <div role="group" aria-label="Walk pad" data-testid="walk-pad" className="absolute bottom-3 left-3 hidden h-28 w-28 touch-none rounded-full border border-white/40 bg-black/30 [@media(pointer:coarse)]:block" onPointerDown={(e) => { e.stopPropagation(); id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-    <span aria-hidden className="absolute left-1/2 top-1/2 h-11 w-11 rounded-full bg-[#ffd98a]/80" style={{transform: `translate(calc(-50% + ${k[0] * 34}px), calc(-50% + ${k[1] * 34}px))`}}/></div>;
-}
-
 const AT = 'lemuria:masterwork-at', QUIET = 'lemuria:quiet:v1', calmNow = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Where this tab last stood in a space: leaving for the map, a panel or a reload and coming back does not start the walk again. */
 function stoodAt(slug: string, scope: string): {p: P3; yaw: number} | null {
@@ -183,7 +180,7 @@ function stoodAt(slug: string, scope: string): {p: P3; yaw: number} | null {
 type Loaded = {info: Interaction; grid: WalkGrid; scene: Group; plants: Clump[]};
 
 const KEYED = typeof window !== 'undefined' && matchMedia('(pointer: fine)').matches;
-const STILL: Hud = {room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null};
+const STILL: Hud = {bowl:null, room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null};
 
 export default function MasterworkView({space, keeper, about, onReturn}: {space: Space; keeper: Keeper; about?: ReactNode; onReturn?: () => void}) {
   const resting = useContext(WorldRest);
@@ -232,6 +229,14 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
     return 'No clear path from here. Try one of the place buttons.';
   };
 
+  // Native spatial bowls, with a textual alternative to sound.
+  const resonance=space.slug==='temple-of-resonance',sealStep=useRef(0),[sealText,setSealText]=useState('');
+  const sealSaved=()=>placeRecord(readPlaceProgress(keeper.scope),PRACTICE_PLACE)?.rooms.includes(PRACTICE_MARK)===true;
+  const nearBowl=()=>{const w=walker.current;return resonance&&loaded&&!quiet&&!xr&&!w.sit&&w.tour===null&&!w.guide?nearestBowl(loaded.info.audio,w.p):null};
+  const playBowl=()=>{const b=nearBowl();if(!b||resting)return;sound.current?.strike(b.index);if(sealSaved())return;sealStep.current=nextSeal(sealStep.current,b.index);if(sealStep.current<4){setSealText(b.name+' · '+clue(sealStep.current));return}
+   const ok=updatePlaceProgress(keeper.scope,p=>{const after=recordVisit(p,PRACTICE_PLACE,{room:PRACTICE_MARK,inside:true},PRACTICE_ROOMS).progress;return encodePlaceProgress(after).length<=16384?after:p});
+   sealStep.current=0;setSealText(ok&&sealSaved()?'Resonance seal complete. Fictional practice kept.':'Seal solved, but saving failed. Try again after resolving save capacity.');
+  };
   // ---- Breathing and sitting ----
   const {live, why} = useLive(); useLiveState(live); const together = Boolean(live?.inside), place = housePlace('masterwork-' + space.slug);
   const stopGuide = () => { walker.current.guide = null; tell({guide: null}); };
@@ -271,16 +276,16 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   /** The plant the hand would look at now. */
   const hand = (): PlantId | null => { const h = shown.current; return loaded && !xr && !h.tour && !h.guide && !h.sit && h.plant && !kept.plants.includes(h.plant) ? h.plant : null; };
   /** E, a tap on the words, or the gamepad: stand up when sitting, else look closer. */
-  const use = () => { const plant = hand(); if (shown.current.sit) sitDown(false); else if (plant) mark(space.slug, {plant}); };
+  const use = () => { const plant = hand(); if (shown.current.sit) sitDown(false); else if (nearBowl()) playBowl(); else if (plant) mark(space.slug, {plant}); };
   // The one game menu: the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
   const tour = () => { const w = walker.current; w.guide = null; w.sit = false; w.tour = w.tour === null ? 0 : null; }, again = () => { if (loaded) begin(loaded.info, loaded.grid); };
-  useWorldSide({name: space.name,
+  useWorldSide({name: space.name, drawn: nothingComing,
     hud: () => { const hud = shown.current; return {goal: hud.guide ? {icon: 'foot', name: hud.guide, line: 'Walking there. Move to take over'} : quiet ? {icon: 'sacred', name: space.name, line: 'Quiet'} : !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},
-      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
+      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: nearBowl() ? {icon:'sound',name:'Play '+nearBowl()!.name+' · '+SHAPES[nearBowl()!.index],run:use} : hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
       extra: loaded && !xr ? [...(hud.guide ? [{icon: 'out', name: 'Stop walking', run: stopGuide}] : []), ...(breath ? [{icon: 'out', name: 'Stop breathing', run: endBreath}] : []), ...(hud.sit ? [{icon: 'foot', name: KEYED ? 'E  Stand up' : 'Stand up', run: use}] : []), {icon: hud.tour ? 'out' : 'play', name: hud.tour ? 'Stop the tour' : 'Guided tour', run: tour}] : []}; },
     rows: {
       'map/places': loaded ? loaded.info.rooms.map((r): Row => ({id: 'room-' + r.name, icon: 'sacred', name: r.name, line: 'A place inside', group: space.name, text: 'You are brought there at once.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => goTo(r))}], main: {name: 'Go there', run: goLand(() => goTo(r))}})) : [],
-      'map/travel': [{id: 'earth-return', icon: 'foot', name: 'Return to Living Earth', line: 'Back to the village and Skysea tide doors', text: 'Return to the same virtual land, with your account and shared room.', acts: [{icon: 'foot', gold: true, name: 'Go back', run: () => way('/worlds/living-earth')}], main: {name: 'Go back', run: () => way('/worlds/living-earth')}}, {id: 'tour', icon: 'play', name: 'Guided tour', line: 'Station by station', text: 'The camera leads you through. Move the picture to take over.', acts: [{icon: 'play', gold: true, name: 'Set off', run: goLand(tour)}], main: {name: 'Set off', run: goLand(tour)}}, {id: 'again', icon: 'foot', name: 'Back to the start', line: 'The place where you arrived', text: 'Starts again outside.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(again)}], main: {name: 'Go there', run: goLand(again)}}, ...(onReturn ? [{id: 'back', icon: 'map', name: 'All masterworks', line: 'Eleven quiet places', text: 'Leaves this space and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}] : [])],
+      'map/travel': [{id: 'earth-return', icon: 'foot', name: 'Return to Living Earth', line: 'Back to the village', acts: [{icon: 'foot', gold: true, name: 'Go back', run: () => way('/worlds/living-earth')}], main: {name: 'Go back', run: () => way('/worlds/living-earth')}}, {id: 'tour', icon: 'play', name: 'Guided tour', line: 'Station by station', text: 'The camera leads you through. Move the picture to take over.', acts: [{icon: 'play', gold: true, name: 'Set off', run: goLand(tour)}], main: {name: 'Set off', run: goLand(tour)}}, {id: 'again', icon: 'foot', name: 'Back to the start', line: 'The place where you arrived', text: 'Starts again outside.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(again)}], main: {name: 'Go there', run: goLand(again)}}, ...(onReturn ? [{id: 'back', icon: 'map', name: 'All masterworks', line: 'Eleven quiet places', text: 'Leaves this space and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}] : [])],
       'map/study': [...(about ? [{id: 'about-space', icon: 'book', name: 'About ' + space.name, line: 'Idea, numbers, drawings', slot: about}] : []), {id: 'explore', icon: 'leaf', name: 'Explore, breathe, reflect', line: 'All of it optional', slot: activities}, {id: 'tools', icon: 'study', name: 'Sun, sound and headset', line: space.name, slot: tools}]},
     options: {'settings/graphics': {rows: [{type: 'range', icon: 'sun', name: 'Hour of the day', line: 'From 5 in the morning to 7 in the evening', value: Math.round((hour - 5) / 14 * 100), set: ((v: number) => setHour(5 + Math.round(v / 100 * 56) / 4)) as never}, {type: 'pick', icon: 'leaf', name: 'Season', value: season, options: (Object.keys(SEASONS) as Season[]).map((id) => ({id, name: SEASONS[id].label})), set: ((v: Season) => setSeason(v)) as never}]},
       'settings/sound': {rows: [{type: 'pick', icon: 'sound', name: 'Sound of the room', value: soundOn ? 'on' : 'off', options: [{id: 'off', name: 'Off'}, {id: 'on', name: 'On'}], set: (() => toggleSound()) as never}]},
@@ -299,7 +304,8 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
       </Canvas>
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
       {breath && <BreathLine run={breath} onDone={endBreath}/>}
-      <Joystick walker={walker} stage={stage}/>
+      {resonance&&loaded&&!quiet&&!resting&&!xr&&<div className="absolute left-3 top-3 max-w-[min(22rem,90vw)] rounded-xl bg-[#10211e]/90 p-3 text-sm text-[#e4dccb]" data-testid="resonance-seal" role="status" aria-live="polite">{sealSaved()?'Resonance seal complete. Fictional practice kept.':sealText||clue(sealStep.current)}<span className="block text-xs">Triangle → Hexagon → Circle → Fourfold. Sound is optional; use E or the interaction action.</span></div>}
+      <WalkStick disabled={resting} onMove={(v) => { walker.current.pad = [v.x, -v.z]; }}/>
     </div>
   </>;
   return view;

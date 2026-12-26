@@ -1,0 +1,9 @@
+{
+ "repository": "SacredRebel/black-mountain-spatial",
+ "commit": "b7fa283d148bc4023f46b0baa587569e34e20e90",
+ "folder": "twin/data/paving",
+ "files": {
+  "relief.webp": "c0bfbbf10040d9c951a58e3712e42fea49ad42edef85d859f2ad97b2b923dadc",
+  "stone.webp": "309146a701d4aa77aa49432bdbfa231b701ba2a3950ed5a1e0c635c3616bbbab"
+ }
+}

@@ -5,7 +5,8 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {PerspectiveCamera,Vector3} from 'three';
 import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
 import type {Collider,Point} from './sanctuary';
-import {cameraClearance} from '../seven-worlds/gallery-camera';
+import {comeRound,level,LEVEL_AFTER} from '../../game/walk-thumb';
+import {armRise,armRoom,newArm} from '../seven-worlds/gallery-camera';
 import {armPastLowObjects,advance,cameraRelative,comeBehind,quarterOf,resolve,groundHeight,tallColliders,wrap,type Motion} from './courtyard-motion';
 import {courtyardOccluders,landHeight} from './courtyard-land';
 
@@ -16,8 +17,6 @@ const LOOK_HEIGHT=1.5,MIN_PITCH=-.12,MAX_PITCH=1.15;
 /** What the camera meets in a world. `back` metres behind the player, looking down by `pitch`. */
 export type Place={blockers:readonly Collider[];low?:readonly {x:number;z:number;r:number}[];land:(x:number,z:number)=>number;back:number;pitch:number};
 const courtyard:Place={blockers:[...tallColliders,...courtyardOccluders],land:landHeight,back:4.3,pitch:.07};
-/** Metres a second the camera may come nearer when something stands in between: quick, never a jump. */
-const PULL=6;
 /** Where a held direction starts from: a quick second tap goes on from the step before it. */
 export const holdFrom=(m:Motion):Point=>{const p=m.path[m.path.length-1]??m;return{x:p.x,z:p.z}};
 
@@ -28,7 +27,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
 }){
  const {gl,camera,size}=useThree();
  // The picture is built again after another page was open: it looks where it looked before, and arrows and compass hear it.
- const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,room:1,looked:-1e9,placed:false,quarter:quarterOf(yaw,0),told:0,behind:false,revision:worldInputRevision()});
+ const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,arm:newArm(),looked:-1e9,placed:false,quarter:quarterOf(yaw,0),told:0,behind:false,revision:worldInputRevision()});
  useEffect(()=>{onQuarter(view.current.quarter,view.current.yaw)},[]);// eslint-disable-line react-hooks/exhaustive-deps -- once, when it stands
  const published=useRef({x:NaN,z:NaN,at:0}),sent=useRef(new WeakSet<Point>());
  const eye=useRef(new Vector3()),aim=useRef(new Vector3());
@@ -78,22 +77,25 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
    if(h.until!==undefined&&now>h.until){holds.current.delete(name);continue}
    h.frames=(h.frames??0)+1;x+=h.x;z+=h.z;
   }
+  const thumb=holds.current.get('thumb');if(thumb&&!v.behind)v.yaw-=comeRound(thumb.x,dt);
+  if((x||z)&&now-v.looked>LEVEL_AFTER)v.pitch=level(v.pitch,place.pitch,dt);
   m.view=v.yaw;const dir=cameraRelative(x,z,v.yaw);
   if(!isWorldInputPaused())advance(m,{...dir,run:run.current},delta);
   if(v.behind){v.yaw=calm?wrap(m.yaw+Math.PI):comeBehind(v.yaw,m,dt);v.behind=Math.abs(wrap(m.yaw+Math.PI-v.yaw))>.01}
   const quarter=quarterOf(v.yaw,v.quarter);
-  if(quarter!==v.quarter||v.behind&&now-v.told>120||now-v.looked<250&&now-v.told>120){v.quarter=quarter;v.told=now;onQuarter(quarter,v.yaw)}
+  if(quarter!==v.quarter||(v.behind||thumb)&&now-v.told>120||now-v.looked<250&&now-v.told>120){v.quarter=quarter;v.told=now;onQuarter(quarter,v.yaw)}
   const p=published.current,rested=m.speed===0&&!m.path.length;
   if((m.x!==p.x||m.z!==p.z)&&(rested||!m.path.length&&now-p.at>125)){const next={x:m.x,z:m.z};sent.current.add(next);published.current={...next,at:now};onMove(next)}
   if(above)return;
   // Camera: an orbit point behind the player, pulled in when a column, post or tree is in the way.
   const upright=size.width<size.height,shoulder=upright?.24:.42,back=(v.back+=(place.back-v.back)*(1-Math.exp(-6*dt)))+(upright?.7:0)+v.zoom,flat=Math.cos(v.pitch)*back;
   const sx=Math.cos(v.yaw)*shoulder,sz=-Math.sin(v.yaw)*shoulder,offset={x:Math.sin(v.yaw)*flat+sx,z:Math.cos(v.yaw)*flat+sz};
-  const free=Math.max(.24,Math.min(cameraClearance(m,offset,place.blockers,.2),armPastLowObjects(m,offset,(LOOK_HEIGHT-.4+Math.sin(v.pitch)*back)/Math.max(.05,Math.tan(v.pitch+(upright?.52:.42))),place.low)));
-  v.room=v.placed?Math.max(v.room+(free-v.room)*(1-Math.exp(-(free<v.room?16:3)*dt)),v.room-PULL/back*dt):free;
+  const low=armPastLowObjects(m,offset,(LOOK_HEIGHT-.4+Math.sin(v.pitch)*back)/Math.max(.05,Math.tan(v.pitch+(upright?.52:.42))),place.low);
+  if(!v.placed)v.arm=newArm();
+  const room=Math.max(.24,armRoom(v.arm,m,offset,place.blockers,dt,.2,low));
   const lift=m.y+LOOK_HEIGHT;
-  aim.current.set(m.x+sx*v.room,lift,m.z+sz*v.room);
-  eye.current.set(m.x+offset.x*v.room,lift+Math.sin(v.pitch)*back*v.room+(1-v.room)*.35,m.z+offset.z*v.room);
+  aim.current.set(m.x+sx*room,lift,m.z+sz*room);
+  eye.current.set(m.x+offset.x*room,lift+Math.sin(v.pitch)*back*room+armRise(flat*room),m.z+offset.z*room);
   eye.current.y=Math.max(eye.current.y,place.land(eye.current.x,eye.current.z)+.35);
   // The body is locked to the frame; only the vertical step up and the pull-in are eased, so nothing swims.
   camera.position.copy(eye.current);camera.lookAt(aim.current);v.placed=true;

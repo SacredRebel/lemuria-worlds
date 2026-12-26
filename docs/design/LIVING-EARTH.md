@@ -31,14 +31,38 @@ Start or continue, choose who to walk as, then follow or ignore 25 missions in f
 | Save | `save.ts` | `lemuria:living-earth:v1:<guest or account>` with the previous copy kept; checked backup files; one tab at a time writes |
 | Together | `coop.ts` | Strict message contract over a transport. Together, everyone takes time, weather, season and the animals' clock from the wall clock (`nature/shared-sky.ts`), and tabs share the plots by revision. How animals react to a walker is worked out on each screen. Today: two tabs of one browser. Online rooms stay behind `online-gate.ts` |
 
+## The Listening Land (L70-06)
+The story layer, in `app/src/worlds/living-earth/tale/`. An original story, not history and not anyone's tradition: a spring has gone quiet, eight neighbours each keep part of what it needs, and seven notes bring it back.
+
+- **Quests:** 41. Twelve make the story; 29 belong to nine places and to playing together. Two need a second player and are never in the way of the rest. The 25 Genesis missions still count and can be followed from the Journal.
+- **What fills them:** talk with answers that are remembered (three lasting choices that the ending comes back to), gathering, making and giving, twelve places to mend in three stages, the garden, short lessons, keepsakes, a pavilion to design, a song to compose, and mending days the neighbours come to.
+- **No enemies, no loss, no timers.** Punch, Kick and Block are gone from the controls. A click with the mouse captured does what the screen offers.
+- **Worth nothing outside the game.** Ranks and deeds are names. The pavilion is a game design, not a building plan or a claim to land. Lessons at the wellness places say they are not treatment.
+- **Where things are decided:** `quests.ts`, `talk.ts`, `tale.ts`, `deeds.ts`, `lessons.ts` and `places.ts` are plain rules with tests. `useTale.ts` joins them to the game. The `.tsx` files only draw.
+- **Saving:** every step saves at once on this device, with the save before it kept as a spare and the last three finished quests kept as checkpoints (Settings). A signed-in account also keeps finished quests and the three choices. The pack, keepsakes, garden and pavilion do not fit the account contract yet: they move with the backup file.
+- **In a headset** neighbours speak in the message line. Lessons, designing, the song and the lasting choices need the screen.
+
+### For a person testing it
+Nobody but scripts has played this from start to end yet. About an hour, on a computer or phone, without signing in:
+1. Start a new game. Did you know what to do in the first two minutes? Where did you first feel lost?
+2. Play the twelve story quests. Note every time you opened the map because the marker was not enough.
+3. At one choice, say aloud why you chose it. Did the neighbours remember?
+4. Close the tab in the middle of a quest and come back. Is everything as you left it?
+5. Play one place you like (Journal). Would you play another?
+6. Tell us: the best moment, the dullest moment, and anything that sounded like a promise about real land, money or health.
+
 ## Truth and privacy
 - No building placement is approved, surveyed or entitled. Plants and animals are illustrative.
 - The pond's shoreline (wetland inventory) and level (2018 lidar) are recorded. Its depth, reeds and fish are illustrative, and the map sheet says so.
 - Drainage lines are lines only: the pack does not record flow, so the game never says there is water in them.
 - The area of a ceremonial kind in the pack is left out, and the build refuses to place anything there. No parcel, address, well or coordinate is copied or shown.
 
+## How the land gets its real look
+On High and Ultra the ground, stones, bark, leaves and grass blades come from photo scans (Poly Haven, CC0). `scripts/assets/scans.mjs` fetches them by hash, `foliage.mjs` cuts single leaves out and lays them into sprays, and `build-surfaces.mjs` packs all of it as KTX2. In the game `render/foliage.ts` loads the sprays and pictures the distant trees from the near ones, so near and far match. Low, phones and headsets keep the painted plants and download none of this. To repin after changing a scan: `node scripts/assets/scans.mjs --pin`. The scans are look-alikes, not photographs of Ojai plants.
+
 ## Checks
 `tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in nine parts; pass part names to run some of them.
+`npm run check:tale [part …]` plays the story and every other quest in the built app with real keys, touch and a scripted gamepad (`FILM=1` keeps video, `FROM=save.json` starts from a save).
 
 `node scripts/nature-survey.mjs` counts what grows where. `node scripts/nature-film.mjs` shoots dawn, day, sunset, night and rain from `docs/film/nature-shots.json` in the built game, on a graphics card or without one.
 

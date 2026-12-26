@@ -53,11 +53,11 @@ try{
  console.log('Standard controller simulation passed');
  const cdp=await p.context().newCDPSession(p);
  const points=[];
- for(const name of ['Move stick','Turn stick']){
-  const box=await p.getByLabel(name,{exact:true}).boundingBox();
-  points.push({x:box.x+(points.length?12:40),y:box.y+(points.length?40:16),id:points.length});
- }
+ // One thumb on the stick, the other finger on the open picture, where it turns the view.
+ const box=await p.getByLabel('Move stick',{exact:true}).boundingBox();
+ points.push({x:box.x+62,y:box.y+62,id:0},{x:250,y:Math.round(box.y-90),id:1});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...points[0],y:points[0].y-44},{...points[1],x:200}]});
  await gait(/Walking|Running/);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await gait('Standing');

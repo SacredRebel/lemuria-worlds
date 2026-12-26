@@ -1,6 +1,7 @@
 // Lemuria's avatar pack: natural linen looks on Playground's portable human body.
 // Body, face and rig: Microsoft Rocketbox (MIT). Linen pass and motion: original Lemuria work.
 // Jewellery is not included until the project owner approves its public redistribution.
+import {personOf} from './people';
 export const lemurianLooks = [
   {id: 'feminine', label: 'Lemurian linen · feminine', url: '/assets/avatars/lemurian-linen-feminine.glb'},
   {id: 'masculine', label: 'Lemurian linen · masculine', url: '/assets/avatars/lemurian-linen-masculine.glb'},
@@ -23,9 +24,10 @@ export function saveLook(id: LookId) {
   try { localStorage.setItem(KEY, id); } catch { /* storage unavailable: choice lasts for this visit */ }
 }
 /** A Playground body picked in Worlds. It shares the look's key, so the newest pick is the only one. */
-export type BodyId = 'aarav' | 'ananya';
+export type BodyId = string;
+const isBody = (v: unknown): v is BodyId => v === 'aarav' || v === 'ananya' || Boolean(personOf(v));
 export function readBody(): BodyId | null {
-  try { const v = localStorage.getItem(KEY); return v === 'aarav' || v === 'ananya' ? v : null; } catch { return null; }
+  try { const v = localStorage.getItem(KEY); return isBody(v) ? v : null; } catch { return null; }
 }
 export function saveBody(id: BodyId) {
   try { localStorage.setItem(KEY, id); } catch { /* storage unavailable: choice lasts for this visit */ }

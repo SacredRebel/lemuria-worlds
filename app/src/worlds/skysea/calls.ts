@@ -71,6 +71,11 @@ export function readRun(tag:unknown):{call:Call;mask:number}|null{
  const mask=parseInt(m[2],16);return mask<=fullMask(call)?{call,mask}:null;
 }
 
+/** What is already done of the calls that were begun: `with` one more word about a call, `without` once it is answered. */
+export const runOf=(runs:readonly string[],id:CallId)=>runs.map(readRun).find(r=>r?.call.id===id)?.mask??0;
+export const withoutRun=(runs:readonly string[],id:CallId)=>runs.filter(t=>!t.startsWith(id+':'));
+export const withRun=(runs:readonly string[],r:{call:Call;mask:number})=>[...withoutRun(runs,r.call.id),runTag(r.call.id,r.mask)];
+
 export type Actor={id:string;x:number;y:number;z:number;speed:number;riding:boolean;act?:string;run?:string|null};
 export type View={me:Actor;/** The player's own stag while nobody is riding him. */stag:{x:number;z:number}|null;others:readonly Actor[];/** Height of the Spire's top deck. */top:number};
 export type Stray={x:number;z:number;yaw:number;speed:number;by:string|null;home:boolean;hurried:number};

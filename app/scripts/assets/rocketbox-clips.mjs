@@ -10,12 +10,17 @@ import {packClip} from './quaternius-clips.mjs';
 
 export const RCOMMIT = '0943055db6ec570bcef9f2c8b41c9e5467c808f9';
 export const RSOURCE = 'https://github.com/microsoft/Microsoft-Rocketbox';
-const XY = 'all_animations_max_motextr_xy/', STILL = 'all_animations_max_motextr_static/';
-/** move -> [folder, clip without its m_/f_ prefix, samples a second, longest seconds]. */
+const XY = 'all_animations_max_motextr_xy/', STILL = 'all_animations_max_motextr_static/', TURN = 'all_animations_max_motextr_xyz/';
+/** move -> [folder, clip without its m_/f_ prefix, samples a second, played once instead of looped]. */
 export const RPLAN = {
   idle: [STILL, 'idle_neutral_01', 15], walk: [XY, 'walk_neutral', 30], jog: [XY, 'run_neutral', 30], run: [XY, 'run_fast_01', 30],
   wave: [STILL, 'wave_01', 30], talk: [STILL, 'gestic_talk_neutral_01', 15], sit: [STILL, 'sit_chair_idle_neutral_01', 15],
   dance1: [STILL, 'dancing_neutral', 20], dance2: [STILL, 'dancing_cool', 20], dance3: [STILL, 'dancing_silly', 20], dance4: [STILL, 'dancing_aggressive', 20],
+  // L70-05: conversation, work, sitting and the moves between moves
+  listen: [STILL, 'gestic_listen_neutral_01', 15], nod: [STILL, 'gestic_listen_accept_01', 20], laugh: [STILL, 'gestic_laugh_low', 20], shrug: [STILL, 'gestic_shrug_01', 20], think: [STILL, 'gestic_thoughtful_01', 15],
+  talkWarm: [STILL, 'gestic_talk_relaxed_01', 20], talkLively: [STILL, 'gestic_talk_excited_01', 20], clap: [STILL, 'claphands_01', 24], cheer: [STILL, 'cheer_01', 20], lookAround: [STILL, 'idle_look_around_01', 15],
+  drink: [STILL, 'drink_drinking', 15], work: [STILL, 'work_mid', 20], stroll: [XY, 'walk_stroll_01', 30], walkStop: [XY, 'walk_stop', 30, true], runStop: [XY, 'run_stop', 30, true],
+  turnLeft: [TURN, 'turn_left_90', 30, true], turnRight: [TURN, 'turn_right_90', 30, true], sitDown: [TURN, 'sit_down_chair_01', 24, true], standUp: [TURN, 'sit_stand_up_chair_01', 24, true], sitLook: [STILL, 'sit_chair_idle_look_around', 15],
 };
 const BODY = {masculine: 'Male_Adult_04', feminine: 'Female_Adult_07'};
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -87,17 +92,19 @@ export async function rocketboxClips({cache, old, write}) {
     const figure = await parse(bytes), bones = skeleton(figure), stand = pose(figure, bones);
     restFiles[sex] = {path, size: bytes.length, sha256: sha(bytes)};
     rest[sex] = Object.fromEntries(bones.map((b, i) => [b.name, {p: stand[i].p.toArray().map(round), q: stand[i].q.toArray().map(round)}]));
-    for (const [move, [folder, clip, rate]] of Object.entries(RPLAN)) {
+    for (const [move, [folder, clip, rate, once]] of Object.entries(RPLAN)) {
       const from = `Animations/${folder}${sex[0]}_${clip}.max.fbx`, b = await pinned(cache, from, old.moves?.[move]?.[sex]?.path === from ? old.moves[move][sex].sha256 : undefined);
       const root = await parse(b), a = root.animations[0], list = skeleton(root), mixer = new T.AnimationMixer(root), n = Math.max(2, Math.round(a.duration * rate) + 1), times = [], frames = [];
       const act = mixer.clipAction(a); act.setLoop(T.LoopOnce, 1); act.clampWhenFinished = true; act.play();
       const travel = a.tracks.find((t) => t.name === 'Bip01.position').values, m = travel.length;
       for (let i = 0; i < n; i++) { const t = a.duration * i / (n - 1); mixer.setTime(t); times.push(t); frames.push(pose(root, list)); }
       // Walks and runs carry their real travel: keep the pace on record and play the move on the spot.
-      const far = frames[n - 1][0].p.clone().sub(frames[0][0].p).setY(0), pace = folder === XY ? round(far.length() / a.duration) : undefined;
+      const far = frames[n - 1][0].p.clone().sub(frames[0][0].p).setY(0), pace = folder === XY && !once ? round(far.length() / a.duration) : undefined;
       if (pace) frames.forEach((f, i) => f[0].p.addScaledVector(far, -i / (n - 1)));
+      // The game turns the body itself, so a turn keeps its steps and gives up its turning.
+      let turned; if (/^turn/.test(move)) { const inv = frames[0][0].q.clone().invert(); let last = 0; for (const f of frames) { const d = f[0].q.clone().multiply(inv); let y = 2 * Math.atan2(d.y, d.w); y = last + Math.atan2(Math.sin(y - last), Math.cos(y - last)); last = y; f[0].q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -y)); } turned = Math.round(last * 180 / Math.PI); }
       write(sex, move, pack(list, pose(root, list), times, frames, move, 'Microsoft Rocketbox, MIT'));
-      (moves[move] ??= {rig: 'rocketbox'})[sex] = {path: from, size: b.length, sha256: sha(b), ...(pace ? {pace} : {})};
+      (moves[move] ??= {rig: 'rocketbox'})[sex] = {path: from, size: b.length, sha256: sha(b), ...(pace ? {pace} : {}), ...(turned ? {turned} : {})};
       if (m < 6) throw Error('No motion in ' + from);
       if (move === 'idle') {
         // No library here has a kick, so this one is written by hand: weight back, knee up, leg out, and down again.

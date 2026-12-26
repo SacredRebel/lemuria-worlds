@@ -95,8 +95,8 @@ const about = async (page) => { await row(page, 'map', 'study', 'about-building'
 /** Sideways, in the page itself too: it scrolls inside the game screen. */
 const sideways = (page) => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.nm-page')].map((e) => e.scrollWidth - e.clientWidth)));
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '');
-// Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63, and the bird hide, a small dark box with a slit to look out, 0.70-0.75.
-const MAX_DOMINANT = 0.78, MIN_COLOURS = 8, FEW = 0.65, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS && px.dominant > FEW; // upright on a phone the view now fills the whole screen: a terrace is sky, wall and lawn, few colours but no single surface
+// Calibrated on the 10 Dec captures: the flagged frames scored 0.82-0.95; good plan views 0.15-0.63, and the bird hide, a small dark box with a slit to look out, 0.70-0.75; a turf roof over a lawn, seen from behind, 0.55-0.66 by the light, a hall with tables the colour of its floor 0.71-0.79.
+const MAX_DOMINANT = 0.8, MIN_COLOURS = 8, FEW = 0.7, plain = (px) => px.dominant > MAX_DOMINANT || px.colours < MIN_COLOURS && px.dominant > FEW; // upright on a phone the view now fills the whole screen: a terrace is sky, wall and lawn, few colours but no single surface
 async function fps(page, ms = 2500) {
   return page.evaluate((ms) => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else done(+(n * 1000 / (performance.now() - t0)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
 }
@@ -172,7 +172,8 @@ try {
         const journey = await page.getByTestId('residence-journey').getByRole('link').allInnerTexts();
         await page.getByTestId('residence-journey').getByRole('link', {name: 'Black Mountain twin'}).click();
         await page.waitForURL('**/worlds/black-mountain', {timeout: 30000});
-        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click();   // the proposal's own page is a row of the map
+        await row(page, 'map', 'study', 'future-page'); await page.getByTestId('journey-founders').click(); await page.getByRole('option', {name: 'Go to Founders Collection'}).click(); // another place asks first
+          // the proposal's own page is a row of the map
         await page.getByTestId('residence-collection').waitFor({timeout: 30000});
         results.journey = {links: journey, roundTrip: 'collection → Black Mountain twin → collection'};
       } catch (e) {
@@ -199,16 +200,16 @@ try {
       results.keyboard = {before, after, moved: +(before.z - after.z).toFixed(2)};
       if (!(before.z - after.z > 0.5)) errors.push('desktop: ArrowUp did not walk the traveller forward');
     } else {
-      const fwd = page.getByRole('button', {name: 'Walk forward'});
+      const fwd = page.getByRole('group', {name: 'Move stick', exact: true});
       // A phone user must not have to scroll away from the 3D view to find the pad: opening a residence brings it on screen.
       const shown = await fwd.boundingBox(), vh = page.viewportSize().height;
-      if (!shown || shown.y < 0 || shown.y + shown.height > vh) errors.push(`390 px: the walk pad is off screen when a residence opens (top ${shown?.y?.toFixed(0)} of ${vh})`);
+      if (!shown || shown.y < 0 || shown.y + shown.height > vh) errors.push(`390 px: the walking stick is off screen when a residence opens (top ${shown?.y?.toFixed(0)} of ${vh})`);
       await fwd.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
       const box = await fwd.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 50, {steps: 3}); await page.waitForTimeout(2500); await page.mouse.up();
       const after = await state(page);
       results.touch = {before, after, moved: +(before.z - after.z).toFixed(2)};
-      if (!(before.z - after.z > 0.5)) errors.push('390 px: the touch pad did not walk the traveller forward');
+      if (!(before.z - after.z > 0.5)) errors.push('390 px: the walking stick did not walk the traveller forward');
       await page.screenshot({path: join(out, `${tag}-residences-long-bench-walk.png`)});
     }
     if (tag === 'desktop' && first) {

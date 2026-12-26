@@ -5,14 +5,17 @@
 // Outdoors on slow frames Mark's land walk moves the body too (kit/steady.ts), because ecctrl needs a real frame rate.
 // So it does in the lake (water.ts): the physics ground is the lake bed, and people wade, slow down and float.
 // Loaded lazily; Play.tsx (the home-made walker) stands in while this loads or if physics cannot start.
+import {talkView,type TalkView} from './kit/talk-camera';
 import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {CameraControls} from '@react-three/drei';
 import {CylinderCollider,HeightfieldCollider,Physics,RigidBody,type RapierRigidBody} from '@react-three/rapier';
+import {comeRound,level,LEVEL_AFTER} from '../../game/walk-thumb';
 import Ecctrl,{useJoystickControls} from 'ecctrl';
-import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Quaternion,Vector3} from 'three';
+import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
+import type {LayerInput} from '../../avatar-pack/body-layer';
 import type {KitDrive} from '../../avatar-pack/motion-kit';
 import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
 import {relative} from '../sanctuary/explore';
@@ -20,7 +23,7 @@ import {isInterior} from '../../game/place-interactions';
 import {inRect} from '../residences/residence-walk';
 import {advanceFilm,sample} from './director';
 import {useFilmHook} from './film-hook';
-import {readPad,RIM,type Action} from './input';
+import {padLook,readPad,RIM,type Action} from './input';
 import {gaitOf,pose,type Body,type Gait,type Land,type Move,type Solid} from './movement';
 import {toLocal,type Ground} from './terrain';
 import {shutAt} from './world-walk';
@@ -31,13 +34,14 @@ import type {Report,Shown,Sim,Tuning} from './Play';
 import {emitKit} from './kit/events';
 import {ctrlTap,stepRate,stopDrag} from './kit/feel-math';
 import {Steady} from './kit/steady';
-import {lean,RIDE,rider,stepRide,tiltOf} from './kit/ride';
+import {comeBehind,lean,RIDE,rider,stepRide,tiltOf} from './kit/ride';
 import Feel from './kit/Feel';
+import {surfaceAt} from './kit/surface';
 import Fade from './kit/Fade';
 
 /** Capsule: half height, radius and the float under it (ecctrl keeps the capsule hovering by a spring). */
 const CH=.5,CR=.3,FLOAT=.2,FEET=CH+CR+FLOAT;
-/** Mark's paces (movement.ts SPEED): jog by default, Z walks, Shift sprints, C crouches. */
+/** Mark's paces (movement.ts SPEED): jog by default, V walks, Shift sprints, Z crouches. */
 const PACE={crouch:1.6,walk:2.2,jog:4.4,sprint:7.4};
 /** The ground patch under the player: 96 m square, a sample every 2 m, moved in 16 m steps. */
 const PATCH=96,SAMPLE=2,STEP=16;
@@ -47,6 +51,8 @@ const RIG:Record<'third'|'far'|'first'|'drone',{base:number;min:number;max:numbe
  third:{base:4.2,min:1.6,max:7,side:.45,polar:1.42},far:{base:8.7,min:4.5,max:16,side:0,polar:1.25},first:{base:1e-4,min:1e-4,max:1e-4,side:0,polar:1.57},drone:{base:37,min:24,max:70,side:0,polar:.42}};
 /** ecctrl's floating ray only sees colliders whose body carries userData (it filters on userData.excludeEcctrlRay). */
 const GROUND={ground:true};
+/** The most of a late picture that the camera makes up for while somebody gets on or off a horse, seconds. */
+const LATE=.05;
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 /** Coyote time: a jump still works this long after walking off an edge. */
 const COYOTE=.12,JUMP=6.1;
@@ -78,6 +84,12 @@ function useCameraGround(ground:Ground,at:{x:number;z:number},rev:number){
   const m=new Mesh(g,new MeshBasicMaterial({visible:false}));m.position.set(at.x,0,at.z);m.updateMatrixWorld();return m},[ground,at.x,at.z,rev]);// eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** Whom the player's body looks at: the nearest villager in front within 6 m (kit/Life.tsx lists them), else where the camera looks. */
+function facing(b:Body,s:Sim,old:Vector3|null,ground:Ground){
+ const v=old??new Vector3();if(s.talk)return v.set(s.talk.x,ground.height(s.talk.x,s.talk.z)+s.talk.tall*.92,s.talk.z);let best=6,hit=false;for(const o of window.__life?.near?.()??[]){const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz);if(d<best&&d>.3&&(dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw))/d>.1){best=d;hit=true;v.set(o.x,o.y,o.z)}}
+ if(!hit){const k=back(s.yaw,s.pitch);v.set(b.x-k.x*12,b.y+1.55-k.y*12,b.z-k.z*12)}return v;
+}
+
 export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
  const solidsAt=useMemo(()=>(x:number,z:number)=>solids.current(x,z),[solids]);
@@ -86,7 +98,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const [rev,setRev]=useState(0),tiles=useRef(ground.loaded);
  const camGround=useCameraGround(ground,at,rev);
  const rb=useRef<RapierRigidBody>(null),face=useRef<Group>(null),controls=useRef<CameraControls>(null),body=useRef<Group>(null);
- const drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef<BodyMotion['current']>({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0),halts=useRef(worldInputRevision());
+ const rim=useRef(0),mounting=useRef(0),drive=useRef<KitDrive['current']>({base:'idle',act:null,actId:0,speed:0}),seen=useRef(0),landing=useRef(0),buffer=useRef(0),mv=useRef<Move>({x:0,z:0,sprint:false,crouch:false,walk:false,jump:false}),motion=useRef<BodyMotion['current']>({x:start.x,y:start.y,z:start.z,yaw:start.yaw,speed:0}),since=useRef(1),fps=useRef(60),frames=useRef(0),held=useRef(0),prev=useRef<Body>(start),boomLen=useRef(4),drift=useRef(0),phase=useRef(.6),foot=useRef<0|1>(0),sprinting=useRef(false),lead=useRef({x:0,z:0}),pivotY=useRef<number|null>(null),fall=useRef(0),halts=useRef(worldInputRevision());
  // `kinematic`: the capsule is a kinematic body that Mark's walk carries along (indoors, or on slow frames); else physics moves it.
  const shown=useRef<Shown>('third');// the view drawn now, read by Fade
  const seat=useRef({k:0,hands:{left:new Vector3(),right:new Vector3()}}),up=useRef(0);// the saddle: how far in it, and how much higher the eyes are
@@ -96,7 +108,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const steady=useRef<Steady|null>(null);steady.current??=new Steady();const kinematic=useRef(false),wet=useRef(false);
  const [,wake]=useState(0);
  const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
- const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState;
+ const sense=useRef<Partial<LayerInput>>({}),toward=useRef({yaw:0,k:0}),talking=useRef<{on:boolean;k:number;view:TalkView|null}>({on:false,k:0,view:null});
+ const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState,looked=useRef(-1e9);
  const q=useMemo(()=>new Quaternion(),[]),v=useMemo(()=>new Vector3(),[]);
 
  // ecctrl listens for gamepads itself; Mark's reader (input.ts) owns them, so tell ecctrl each pad has gone.
@@ -110,9 +123,9 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   return()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('pointerdown',spoil);window.removeEventListener('blur',spoil)}},[onAction,tuning]);
  // Test hook (only with ?kittest): lift the body to drop it from a height.
  useEffect(()=>{if(!new URLSearchParams(location.search).has('kittest'))return;(window as unknown as {__kitTest?:object}).__kitTest={drop:(h:number)=>{const r=rb.current;if(!r)return;const p=r.translation();r.setTranslation({x:p.x,y:p.y+h,z:p.z},true);r.setLinvel({x:0,y:0,z:0},true)},rb,sim,camera};return()=>{delete (window as unknown as {__kitTest?:object}).__kitTest}},[camera,sim]);
- useEffect(()=>{const c=controls.current;if(!c)return;c.colliderMeshes=[camGround];
+ useEffect(()=>{const c=controls.current;if(!c)return;const step=c.update.bind(c);c.update=dt=>step(mounting.current?Math.min(dt,LATE):dt);
   // Look stays Mark's (drag, pointer lock, pad, sensitivity, invert); the rig only follows, eases and avoids the ground.
-  c.mouseButtons.left=c.mouseButtons.right=c.mouseButtons.middle=c.mouseButtons.wheel=0;c.touches.one=c.touches.two=c.touches.three=0;c.smoothTime=.12;c.draggingSmoothTime=.08},[camGround]);
+  c.mouseButtons.left=c.mouseButtons.right=c.mouseButtons.middle=c.mouseButtons.wheel=0;c.touches.one=c.touches.two=c.touches.three=0;c.smoothTime=.12;c.draggingSmoothTime=.08},[]);
 
  // Input: Mark's keys, touch stick and pad, turned into ecctrl's joystick (direction, run) and its jump button.
  useFrame((_,raw)=>{
@@ -127,9 +140,10 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    const k=s.held;mx=Number(k.has('right'))-Number(k.has('left'));mz=Number(k.has('back'))-Number(k.has('forward'));
    if(!mx&&!mz){mx=s.stick.x;mz=s.stick.z;const n=Math.hypot(mx,mz);if(n>=RIM)sprint=true;else if(n>0&&n<.55)slow=true}
    if(!mx&&!mz&&pad){mx=pad.move.x;mz=pad.move.z;const n=Math.hypot(mx,mz);if(n>0&&n<.55)slow=true}
-   sprint=sprint||(t.hold?k.has('sprint'):s.sprintOn)||Boolean(pad?.sprint);slow=slow||k.has('walk')||Boolean(pad?.walk);
-   let lx=s.look.x,ly=s.look.y;if(pad){lx+=pad.look.x*2.6*dt;ly+=pad.look.z*2*dt}
-   if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
+   sprint=sprint||k.has('sprint')||s.sprintOn||Boolean(pad?.sprint);slow=slow||k.has('walk')||Boolean(pad?.walk);
+   let lx=s.look.x,ly=s.look.y;if(pad){const l=padLook(pad.look,dt,rim.current);rim.current=l.rim;lx+=l.x;ly+=l.y}else rim.current=0;
+   if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0;looked.current=performance.now()}
+   if(s.stick.x||s.stick.z){s.yaw-=comeRound(s.stick.x,dt);if(s.ride&&!t.reduced&&performance.now()-looked.current>LEVEL_AFTER)s.yaw+=comeBehind(s.ride,s.yaw,s.stick,dt);if(t.view!=='first'&&performance.now()-looked.current>LEVEL_AFTER)s.pitch=level(s.pitch,-.16,dt)}
   }
   s.look.x=s.look.y=0;
   // Water slows everybody: no running in it, and out of depth no jumping or ducking either (the same rule as Play.tsx).
@@ -211,17 +225,22 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   if(dv.act&&/^(dance|wave|sit|talk)/.test(dv.act)&&speed>.6)dv.act=null;
   dv.speed=speed;dv.base=landing.current>0?'jumpLand':s.crouch?(speed>.3?'crouchWalk':'crouchIdle'):!b.grounded?(b.vy>.5?'jumpStart':'jumpAir'):speed<.15?'idle':speed<3?'walk':speed<6?'jog':'run';
   const mo=motion.current;mo.x=b.x;mo.y=b.y;mo.z=b.z;mo.yaw=b.yaw;mo.speed=paused?0:b.grounded?speed:Math.min(speed,1);prev.current=b;
+  // Talking, the body turns to the other person, and stays so until it walks on.
+  {const h=toward.current;if(s.talk)h.yaw=Math.atan2(s.talk.x-b.x,s.talk.z-b.z);h.k=Math.max(0,Math.min(1,h.k+(s.talk?1:speed>.3||!b.grounded||s.goto?-1:0)*dt*4));if(h.k)mo.yaw+=Math.atan2(Math.sin(h.yaw-mo.yaw),Math.cos(h.yaw-mo.yaw))*h.k*h.k*(3-2*h.k)}
   if(s.ride){const at=rider(s.ride),tilt=tiltOf(s.ride,(x,z)=>ground.height(x,z)),high=RIDE.seat+(s.bob??0),off=lean(tilt,s.ride.yaw,high);
    mo.x+=off.x*at.k;mo.z+=off.z*at.k;mo.y=b.y+(ground.height(s.ride.x,s.ride.z)-b.y)*at.k+at.up+(off.y-RIDE.seat)*at.k;mo.lean={x:tilt.x*at.k,z:tilt.z*at.k};mo.speed=0;dv.speed=0;dv.base='idle';dv.seat=seat.current}else{up.current=0;dv.seat=undefined;mo.lean=undefined}
 
   // Camera
   const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),view:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;shown.current=view;let filmHour:number|null=null;if(view!=='free')s.free=null;
   const c=controls.current,cam=camera as PerspectiveCamera,low=s.crouch?.5:0;let fov=62;
-  if(c)c.enabled=walking(view);
+  // Our own boom already keeps clear of the ground; only the view from above needs the camera library's rays at it.
+  if(c){c.enabled=walking(view);c.colliderMeshes=view==='drone'&&!s.walker.inside?[camGround]:[]}
   if(walking(view)&&c){
    // A little lead toward where the body is going and a soft vertical follow (landings don't jolt); none when motion is reduced.
-   const calm=t.reduced||view==='first',k=calm?0:.07,ld=lead.current;ld.x+=(b.vx*k-ld.x)*damp(3,dt);ld.z+=(b.vz*k-ld.z)*damp(3,dt);
-   const eye=b.y+1.58-low+RIDE.eye*up.current,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(b.grounded?12:5,dt);
+   // While getting on or off, and just after, a picture that comes late does not make the camera leap to catch up.
+   mounting.current=s.ride&&(s.ride.t<1||s.ride.leaving)?.8:Math.max(0,mounting.current-dt);const soft=mounting.current?Math.min(dt,LATE):dt;
+   const calm=t.reduced||view==='first',k=calm?0:.07,ld=lead.current;ld.x+=(b.vx*k-ld.x)*damp(3,soft);ld.z+=(b.vz*k-ld.z)*damp(3,soft);
+   const eye=b.y+1.58-low+RIDE.eye*up.current,py=pivotY.current;pivotY.current=calm||py===null||Math.abs(eye-py)>3?eye:py+(eye-py)*damp(s.ride?8:b.grounded?12:5,soft);
    // The drone cannot look through a roof: indoors it holds the far view's boom instead.
    const rig=RIG[view==='drone'&&s.walker.inside?'far':view],head={x:b.x+ld.x,y:pivotY.current,z:b.z+ld.z};
    // Inside a building the boom is Mark's (walls and ceilings); outside camera-controls keeps it off the ground.
@@ -258,6 +277,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   }
   // FOV kick on sprint (62 → 70), eased in and out by the damp below.
   if(!t.reduced&&(view==='third'||view==='far'||view==='first')&&sprinting.current)fov+=8;
+  if(s.talk&&talking.current.view)fov=talking.current.view.fov;
   if(cam.isPerspectiveCamera&&Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*damp(6,dt);cam.updateProjectionMatrix()}
 
   // Where the camera stands and looks now, so any view can become a key of a shot.
@@ -268,6 +288,26 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const rep:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait as Gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown:view,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,carried:kinematic.current,inside:Boolean(s.walker.inside),canJump:Boolean((r?.userData as {canJump?:boolean}|undefined)?.canJump),bodyY:r?.translation().y,groundY:land.height(b.x,b.z)};onReport(rep);
  },-1.5);
+
+ // Changing view glides: from where the camera was, seen from the body, to where the new view puts it. Off when motion is reduced.
+ const glide=useRef({view:'' as Shown|'',t:1,from:new Vector3(),turn:new Quaternion(),last:new Vector3(),lastTurn:new Quaternion(),eye:new Vector3(),aim:new Vector3(),m:new Matrix4(),q:new Quaternion()});
+ useFrame((_,raw)=>{const g=glide.current,view=shown.current,b=sim.current.walker.body,c=controls.current;
+  if(view!==g.view){const both=g.view!==''&&walking(view)&&walking(g.view);g.t=both&&!tuning.current.reduced?0:1;g.from.copy(g.last);g.turn.copy(g.lastTurn);g.view=view}
+  if(g.t<1&&c&&walking(view)){
+   g.t=Math.min(1,g.t+Math.min(raw,.05)/.45);const k=g.t*g.t*(3-2*g.t);c.getPosition(g.eye,false);c.getTarget(g.aim,false);g.m.lookAt(g.eye,g.aim,camera.up);g.q.setFromRotationMatrix(g.m);
+   camera.position.set(b.x+g.from.x,b.y+g.from.y,b.z+g.from.z).lerp(g.eye,k);camera.quaternion.copy(g.turn).slerp(g.q,k);camera.updateMatrixWorld();
+   if(body.current)body.current.visible=camera.position.distanceTo(g.aim.set(b.x,b.y+1.55,b.z))>.55;
+  }
+  g.last.set(camera.position.x-b.x,camera.position.y-b.y,camera.position.z-b.z);g.lastTurn.copy(camera.quaternion);
+  // Somebody talks: over the shoulder and back again. The player's own camera goes on underneath, so it returns to where it was.
+  const s0=sim.current,tk=talking.current,to=s0.talk;
+  if(to&&!tk.on&&(walking(view)||view==='cinematic'))tk.view=talkView(b,{...to,y:s0.walker.inside?b.y:ground.height(to.x,to.z)},(camera as PerspectiveCamera).aspect<1,(from,dir,want)=>boom(from,dir,want,(x,z)=>overWater(ground,x,z),houses.current,s0.walker.inside),solids.current(b.x,b.z));
+  tk.on=Boolean(to);tk.k=tuning.current.reduced?Number(tk.on):Math.max(0,Math.min(1,tk.k+(tk.on?1:-1)*Math.min(raw,.1)/.42));
+  if(tk.k>0&&tk.view){const k=tk.k*tk.k*(3-2*tk.k),{eye,aim}=tk.view;g.eye.set(eye.x,eye.y,eye.z);g.m.lookAt(g.eye,g.aim.set(aim.x,aim.y,aim.z),camera.up);g.q.setFromRotationMatrix(g.m);
+   camera.position.lerp(g.eye,k);camera.quaternion.slerp(g.q,k);camera.updateMatrixWorld();if(body.current)body.current.visible=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>.45}
+  // what the body can feel: the ground under each foot outdoors, and the villager or traveller nearest to it
+  const s=sense.current,out=!sim.current.walker.inside&&!wet.current;s.planted=b.grounded&&out&&!sim.current.ride;s.ground=out?ground.height.bind(ground):undefined;s.look=facing(b,sim.current,s.look??null,ground);
+ },-.5);
 
  const p0=sim.current.walker.body;
  return<>
@@ -282,8 +322,8 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
     <group ref={face}/>
    </Ecctrl>
   </Physics>
-  <Fade on={()=>walking(shown.current)&&shown.current!=='first'} head={()=>{const b=sim.current.walker.body;return{x:b.x,y:b.y+1.45+RIDE.eye*up.current,z:b.z}}}/>
-  <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside}/>
-  <group ref={body}><Character act={act} appearance={self} motion={motion} kit={drive} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
+  <Fade on={()=>walking(shown.current)&&shown.current!=='first'} head={()=>{const b=sim.current.walker.body,o=sim.current.talk;if(o)return{x:o.x,y:ground.height(o.x,o.z)+o.tall*.9,z:o.z};return{x:b.x,y:b.y+1.45+RIDE.eye*up.current,z:b.z}}}/>
+  <Feel reduced={()=>tuning.current.reduced} dusty={()=>!sim.current.walker.inside} under={(x,y,z)=>surfaceAt(ground,null,x,y,z)}/>
+  <group ref={body}><Character act={act} appearance={self} motion={motion} kit={drive} animated sense={sense} bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>
  </>;
 }

@@ -10,13 +10,15 @@ export type VoiceStats={id:string;state:LinkState;roundTrip:number|null;lost:num
 type Link={id:string;gen:string;pc:RTCPeerConnection;caller:boolean;sender:RTCRtpSender|null;out:RTCIceCandidateInit[];flush:number|null;waiting:RTCIceCandidateInit[];remote:boolean;state:LinkState;born:number;lostAt:number;tries:number;chan:RTCDataChannel|null;
  el?:HTMLAudioElement;src?:MediaStreamAudioSourceNode;tone?:BiquadFilterNode;gain?:GainNode;pan?:StereoPannerNode;meter?:AnalyserNode};
 const LONG=12000,GIVE_UP=4;
-const loud=(a:AnalyserNode,buf:Float32Array<ArrayBuffer>)=>{a.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)};
+const loud=(a:AnalyserNode,buf:Float32Array)=>{a.getFloatTimeDomainData(buf as Parameters<AnalyserNode['getFloatTimeDomainData']>[0]);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)};
 export class Voice{
  links=new Map<string,Link>();muted=false;talk:TalkMode='open';held=false;level=0;only:string|null=null;speaking=new Set<string>();problem='';outputId='';
  private ctx:AudioContext|null=null;private raw:MediaStream|null=null;private track:MediaStreamTrack|null=null;private ear:MediaStreamTrack|null=null;private meter:AnalyserNode|null=null;private master:GainNode|null=null;private loop:{src:MediaStreamAudioSourceNode;gain:GainNode}|null=null;
  private buf=new Float32Array(512);private lastLoud=new Map<string,number>();private heard=0;private timer:number|null=null;private me='';private want=new Set<string>();private sick=new Map<string,{tries:number;at:number}>();private mixes=new Map<string,Mix>();private request=0;
  constructor(private o:{send:(to:string,type:SignalType,data:Record<string,unknown>)=>Promise<unknown>;changed:()=>void;pose:(from:string,raw:unknown)=>void;ice:()=>Ice;lost:(why:string)=>void}){}
  get hasMic(){return Boolean(this.track&&this.track.readyState==='live')}
+ /** The sound of one traveller, for moving their lips; null when they are not heard. */
+ meterOf(id:string):AnalyserNode|null{return this.speaking.has(id)?this.links.get(id)?.meter??null:null}
  get settingUp(){return[...this.links.values()].some(l=>l.state==='connecting')}
  private audio(){if(!this.ctx){this.ctx=new AudioContext({latencyHint:'interactive'});this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);if(this.outputId)void this.output(this.outputId)}void this.ctx.resume().catch(()=>{});return this.ctx}
  /** Call from a button press. Without `listen`, asks for the microphone. */

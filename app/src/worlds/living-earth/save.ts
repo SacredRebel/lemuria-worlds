@@ -67,7 +67,7 @@ export function decodeEarth(raw:string|null):Earth|null{
    civic:v.civic===undefined?{...freshCivic(),day:grown.day}:readCivic(v.civic,grown.day),seen:list(v.seen,s=>/^[a-z][a-z-]{1,31}$/.test(s),40),shots:int(v.shots,0,99999,0),
    // Added in L70. The plots of an older save start on its own day.
    farm:openFarm(v.farm,grown.day),
-   // Added in L70. A game already under way keeps following its own missions until the player picks up the story.
+   // A game already under way keeps following its own missions until the player picks up the story.
    tale:readTale(v.tale,QUESTS,Object.keys(done).length>0)};
  }catch{return null}
 }

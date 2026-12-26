@@ -1,10 +1,11 @@
 import {isWorldInputPaused} from '../plugs/world-input';
 import {normalizeStyle} from './avatar-style';
 import {useFrame} from '@react-three/fiber';
-import {useRef} from 'react';
+import {useEffect,useRef,type ReactNode} from 'react';
 import * as THREE from 'three';
 import {useHumanAvatar} from './HumanAvatarContext';
 import {HumanModel} from './HumanModel';
+import type {LayerInput} from './body-layer';
 import type {KitDrive} from './motion-kit';
 import type {PilotClip} from './avatar-pilot.mjs';
 import type {HigherSelf,Position} from './higher-self';
@@ -20,4 +21,17 @@ export function ProceduralCharacter({appearance,position={x:0,z:0},animated=fals
 }
 
 function EvolutionRing({position,motion}:{position?:Position;motion?:BodyMotion}){const ring=useRef<THREE.Mesh>(null);useFrame(()=>{if(motion&&ring.current)ring.current.position.set(motion.current.x,motion.current.y+.03,motion.current.z)});return <mesh ref={ring} position={[position?.x??0,.03,position?.z??0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.52,.58,40]}/><meshBasicMaterial color="#d5c38c" side={THREE.DoubleSide}/></mesh>}
-export function Character(props:{act?:{readonly current:string};bend?:()=>number;appearance:HigherSelf;position?:Position;animated?:boolean;sprint?:boolean;explorer?:boolean;evolution?:number;worldAction?:PilotClip;controlledInput?:boolean;onRenderedPosition?:(p:Position)=>void;motion?:BodyMotion;kit?:KitDrive}){const {model}=useHumanAvatar();return model?<group><HumanModel act={props.act} bend={props.bend} motion={props.motion} kit={props.kit} controlledInput={props.controlledInput} onRenderedPosition={props.onRenderedPosition} position={props.position} animated={props.animated} sprint={props.sprint} worldAction={props.worldAction}/>{(props.evolution??0)>=100&&<EvolutionRing position={props.position} motion={props.motion}/>}</group>:<ProceduralCharacter act={props.act} motion={props.motion} controlledInput={props.controlledInput} onRenderedPosition={props.onRenderedPosition} appearance={props.appearance} position={props.position} animated={props.animated} sprint={props.sprint} explorer={props.explorer} evolution={props.evolution}/>}
+/** A body that was waited for comes in softly instead of popping up. Its materials are given back as they were. */
+function Appear({on,children}:{on:boolean;children:ReactNode}){
+ const group=useRef<THREE.Group>(null),left=useRef(on&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)?FADE:0),kept=useRef<Map<THREE.Material,[boolean,number]>|null>(null);
+ const back=()=>{kept.current?.forEach(([t,o],m)=>{m.transparent=t;m.opacity=o});kept.current=null};
+ useFrame((_,dt)=>{if(!group.current||left.current<=0)return;
+  if(!kept.current){const all=kept.current=new Map();group.current.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of [o.material].flat() as THREE.Material[])all.set(m,[m.transparent,m.opacity])});if(!all.size){kept.current=null;return}}
+  else left.current-=Math.min(dt,.05);
+  if(left.current<=0){back();return}
+  const share=1-left.current/FADE;kept.current.forEach(([,o],m)=>{m.transparent=true;m.opacity=o*share})});
+ useEffect(()=>back,[]);
+ return <group ref={group}>{children}</group>;
+}
+const FADE=.28;
+export function Character(props:{sense?:{readonly current:Partial<LayerInput>};act?:{readonly current:string};bend?:()=>number;appearance:HigherSelf;position?:Position;animated?:boolean;sprint?:boolean;explorer?:boolean;evolution?:number;worldAction?:PilotClip;controlledInput?:boolean;onRenderedPosition?:(p:Position)=>void;motion?:BodyMotion;kit?:KitDrive}){const {model,awaited}=useHumanAvatar(),came=useRef(false);if(!model&&awaited)came.current=true;return model?<Appear on={came.current}><HumanModel sense={props.sense} act={props.act} bend={props.bend} motion={props.motion} kit={props.kit} controlledInput={props.controlledInput} onRenderedPosition={props.onRenderedPosition} position={props.position} animated={props.animated} sprint={props.sprint} worldAction={props.worldAction}/>{(props.evolution??0)>=100&&<EvolutionRing position={props.position} motion={props.motion}/>}</Appear>:<group visible={!awaited}><ProceduralCharacter act={props.act} motion={props.motion} controlledInput={props.controlledInput} onRenderedPosition={props.onRenderedPosition} appearance={props.appearance} position={props.position} animated={props.animated} sprint={props.sprint} explorer={props.explorer} evolution={props.evolution}/></group>}

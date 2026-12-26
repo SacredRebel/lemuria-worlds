@@ -5,6 +5,7 @@
 import {useSyncExternalStore} from 'react';
 import {forgetBody,hasSavedLook,readBody,readLook,saveBody,saveLook,isLook,type LookId} from './wardrobe';
 import {naturalColors} from './dye';
+import {personOf} from './people';
 import {parseCharacterCard,type CharacterCard} from '../plugs/character-entry';
 import {wearOwn} from './welcome';
 
@@ -18,7 +19,7 @@ function emit(){snapshot={card:account??entry,source:account?'account':entry?'en
 export function setEntryCard(card:CharacterCard|null){entry=card;try{if(card)sessionStorage.setItem(KEY,JSON.stringify(card));else sessionStorage.removeItem(KEY)}catch{/* lasts for this page */}emit()}
 export function setAccountCard(card:CharacterCard|null){if(JSON.stringify(card)===JSON.stringify(account))return;account=card;emit()}
 /** The player picked this body, or started with it. Kept on the device, so the next visit walks as the same person. The simple figure is not kept, as before. */
-export function noteBody(id:string|undefined){if(id==='aarav'||id==='ananya'){saveBody(id);repick({body:id,outfit:null})}else if(id==='stylized'){forgetBody();repick({body:'figure',outfit:null})}}
+export function noteBody(id:string|undefined){if(id==='aarav'||id==='ananya'){saveBody(id);repick({body:id,outfit:null})}else if(id&&personOf(id)){/* Playground's card knows no such body yet: it steps back, and the pick kept here counts */saveBody(id);repick({body:null,outfit:null})}else if(id==='stylized'){forgetBody();repick({body:'figure',outfit:null})}}
 /** The player picked a linen look. */
 export function noteLook(id:LookId){saveLook(id);repick({body:id==='feminine'?'ananya':'aarav',outfit:'lemurian-linen-'+id})}
 /** The newest pick also replaces the body on this tab's handed-over card, or a reload would bring the older one back. */
@@ -30,10 +31,12 @@ export function cardForMap(card:CharacterCard|null,shown?:{stockId?:string;lookI
  const base={v:1 as const,colors:card?.colors??{...naturalColors,eyes:null},items:card?.items??[]};
  const linen=(look:LookId):CharacterCard=>({...base,body:look==='feminine'?'ananya':'aarav',outfit:'lemurian-linen-'+look});
  if(shown?.stockId==='aarav'||shown?.stockId==='ananya')return {...base,body:shown.stockId,outfit:null};
+ {const p=personOf(shown?.stockId);if(p)return {...base,body:p.sex==='feminine'?'ananya':'aarav',outfit:null}}// the map has not these ten people yet: the nearer body stands in
  if(isLook(shown?.lookId))return linen(shown.lookId);
  if(card?.body)return card;
- return hasSavedLook()?linen(readLook()):{...base,body:readBody()??'aarav',outfit:null};
+ return hasSavedLook()?linen(readLook()):{...base,body:mapBody(readBody()),outfit:null};
 }
+const mapBody=(id:string|null):'aarav'|'ananya'=>id==='ananya'||personOf(id)?.sex==='feminine'?'ananya':'aarav';
 /** The linen look a card asks for, or null. */
 export const linenOf=(card:CharacterCard|null):LookId|null=>{const id=card?.outfit?.replace(/^lemurian-linen-/,'');return card?.outfit?.startsWith('lemurian-linen-')&&isLook(id)?id:null};
 export function useChosenCharacter(){return useSyncExternalStore(l=>{listeners.add(l);return()=>listeners.delete(l)},()=>snapshot)}

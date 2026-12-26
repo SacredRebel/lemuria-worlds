@@ -19,19 +19,24 @@ srW=instanceMatrix*srW;
 #endif
 vSrW=(modelMatrix*srW).xyz;`;
 const FRAG_HEAD='uniform vec3 uSrHead;uniform vec3 uSrCam;uniform float uSrOn;varying vec3 vSrW;\n';
+// Leaves and their branches, which a camera can stand in the middle of: whatever is within two metres of the lens melts
+// away, and a wide cone stays open as far as the player. A fine grain carries the edge, so nothing blinks out.
+const LEAVES=`
+if(uSrOn>.5){vec3 d=uSrHead-uSrCam,q=vSrW-uSrCam;float L=length(d),t=dot(q,d/L),near=smoothstep(1.7,2.7,length(q)),w=mix(1.5,1.1,clamp(t/L,0.,1.))+.2*max(0.,L-4.5),cone=t>0.&&t<L+.3?smoothstep(w*.7,w,length(q-d/L*t)):1.;
+ if(min(near,cone)<=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;}`;
 // the tube widens from 0.25 m at the camera to 0.6 m near the head and stops 0.35 m short of it
-const FRAG_BODY=`void main(){
+const FRAG_BODY=(leaves:boolean)=>`void main(){${leaves?LEAVES:''}
 if(uSrOn>.5){vec3 d=uSrHead-uSrCam;float L=length(d),t=dot(vSrW-uSrCam,d/L);
  if(t>.05&&t<L-.35&&length(vSrW-uSrCam-d/L*t)<mix(.25,.6,t/L)&&(mod(floor(gl_FragCoord.x),2.)+mod(floor(gl_FragCoord.y),2.))>.5)discard;}`;
 
 /** Adds the cut-out to a built-in material, once, keeping any patch it already had. */
 function patch(m:Material){
  if(m.userData.srFade||m instanceof ShaderMaterial)return false;m.userData.srFade=true;
- const before=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey.bind(m);
+ const leaves=m.alphaTest>0;const before=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey.bind(m);
  m.onBeforeCompile=(s:WebGLProgramParametersWithUniforms,r)=>{before(s,r);Object.assign(s.uniforms,U);
   s.vertexShader=VERT_HEAD+s.vertexShader.replace('#include <project_vertex>',VERT_BODY);
-  s.fragmentShader=FRAG_HEAD+s.fragmentShader.replace('void main() {',FRAG_BODY)};
- m.customProgramCacheKey=()=>key()+'|srFade';m.needsUpdate=true;return true;
+  s.fragmentShader=FRAG_HEAD+s.fragmentShader.replace('void main() {',FRAG_BODY(leaves))};
+ m.customProgramCacheKey=()=>key()+(leaves?'|srLeaves':'|srFade');m.needsUpdate=true;return true;
 }
 
 export default function Fade({head,on}:{head:()=>At|null;on:()=>boolean}){
