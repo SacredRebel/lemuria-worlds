@@ -1,6 +1,6 @@
 // Shared by the lab's scripts: a server for the build and the assets, a browser, and pictures into the log.
 import {createServer} from 'node:http';import {existsSync,readFileSync,statSync} from 'node:fs';import {extname,join,normalize,resolve,sep} from 'node:path';import {chromium} from 'playwright';
-const roots=[resolve('set/dist'),resolve('set/export'),resolve('set/dream')];
+const S=process.env.SET||'set';const roots=[resolve(S+'/dist'),resolve('set/export'),resolve(S+'/dream')];
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.wasm':'application/wasm','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=roots.map(d=>normalize(join(d,path))).find((f,i)=>f.startsWith(roots[i]+sep)&&existsSync(f)&&!statSync(f).isDirectory());if(!f){if(extname(path)){r.writeHead(404);r.end();return}f=join(roots[0],'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));export const base='http://localhost:'+server.address().port;

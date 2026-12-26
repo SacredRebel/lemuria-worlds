@@ -3984,3 +3984,9 @@ a.btn {
     gap: 6px 16px;
   }
 }
+@media (max-width: 760px) {
+  /* a world's own card is open: nothing small lies over it */
+  .aside :is(.views, .open.two, .thumbs, .prompt, .extra) {
+    visibility: hidden;
+  }
+}

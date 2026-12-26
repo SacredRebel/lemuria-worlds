@@ -63,6 +63,9 @@ jobs:
         with: {node-version: 22}
       - uses: actions/download-artifact@v4
         with: {name: 'build-${{ matrix.j.b }}', path: b}
+      - if: matrix.j.b2
+        uses: actions/download-artifact@v4
+        with: {name: 'build-${{ matrix.j.b2 }}', path: b2}
       - if: matrix.j.b != 'dream-orig' && needs.plan.outputs.assets == ''
         uses: actions/download-artifact@v4
         with: {name: assets, path: a}
@@ -70,7 +73,8 @@ jobs:
         uses: actions/download-artifact@v4
         with: {name: assets, path: a, run-id: '${{ needs.plan.outputs.assets }}', github-token: '${{ github.token }}'}
       - run: |
-          mkdir -p set; tar xf b/build.tar -C set; [ -f a/assets.tar ] && tar xf a/assets.tar -C set; rm -rf a b
+          mkdir -p set set2; tar xf b/build.tar -C set; if [ -f b2/build.tar ]; then tar xf b2/build.tar -C set2; fi; [ -f a/assets.tar ] && tar xf a/assets.tar -C set; rm -rf a b
+          if [ -d set/export/menu ]; then for f in $(jq -r '.files|keys[]' app/scripts/assets/signs.json); do curl -sSfL --retry 5 -o set/export/menu/$f "https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/$(jq -r .commit app/scripts/assets/signs.json)/twin/data/menu/$f"; done; fi
           npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/pw" playwright@1.51.1 && ln -s "$RUNNER_TEMP/pw/node_modules" lab/node_modules && ln -s "$RUNNER_TEMP/pw/node_modules" app/node_modules && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - run: node lab/${{ matrix.j.run }}
         env: {PART: '${{ matrix.j.part }}', SIZE: '${{ matrix.j.size }}', DIST: 'set/dist,set/export', OUT: 'pictures', LOG_PICTURES: '1', FORMS: '${{ matrix.j.forms }}'}

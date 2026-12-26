@@ -13,7 +13,7 @@
 //   at(id), names()                 screen points for the card's golden line and for the names on the land (part map only)
 //   drag(part,dx,dy), wheel(part,d), tap(part,x,y)   the land under the menu
 //   views, view(), setView(i)       the camera views while walking
-//   hud()                           {goal, heading, marks, act, extra, sheet} read a few times a second while walking; without heading no compass,
+//   hud()                           {goal, heading, marks, act, extra, sheet, card} read a few times a second while walking; without heading no compass,
 //                                   without views no View button, mini:false leaves the round map out; refit() after these change
 //   dialog()                        true while a window of the game itself is open over the world: the menu then leaves the keys alone
 //   opened(on)                      the game pauses its own input while the menu is open
@@ -149,6 +149,7 @@ ${!game.views?.length ? '' : `<div class="views" role="group" aria-label="Camera
   function hudTick(all){ if (S !== 'hud') return; if (all) shown = {}; const h = game.hud?.() || {}, g = h.goal;
     set('goal', g ? g.icon+g.name+g.line : '', () => { const b = $('.goal'); b.hidden = !g; if (g){ $('.gic').innerHTML = ic(g.icon); $('h3', b).textContent = g.name; $('p', b).textContent = (g.line || '').replace(/(\d) (k?m)\b/g, '$1\u00a0$2'); b.setAttribute('aria-label', `${g.name}. ${g.line || ''}. Open your journey`); } });
     set('sheet', !!h.sheet, () => root.classList.toggle('sheet', !!h.sheet));   // a page to read lies underneath, not a land: no shade over it, and nothing to rest from
+    set('aside', !!h.card, () => root.classList.toggle('aside', !!h.card));   // a card of the world's own is open: on a phone the small buttons step aside for it
     set('band', h.heading == null, () => { $('.compass').hidden = h.heading == null; }); const hd = Math.round((h.heading || 0)*.5)*2; set('compass', hd+(h.marks || []).map(m => m.icon+Math.round(m.at/2)).join(), () => compass(hd, h.marks));
     const a = h.act; /* without a `run` it only tells: no key, nothing to press */ set('act', a ? a.name+by+label('use')+!a.run : '', () => { const b = $('.prompt'); b.hidden = !a; b.disabled = !a?.run; if (a) b.innerHTML = `${a.run ? key('use') : ''}${ic(a.icon || 'worlds')}${esc(a.name)}`; });
     // what the thumb buttons do now: lit while it lasts, another name on a horse, gone where it would do nothing
