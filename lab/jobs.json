@@ -4,30 +4,25 @@
 {
 "name": "ours",
 "ref": ""
-},
-{
-"name": "lyra-orig",
-"ref": "99dfd0392c20ff965c3d9308c8f3dffe1eb838fa"
 }
 ],
 "jobs": [
 {
-"n": "forms",
+"n": "dream look pc",
 "b": "ours",
-"part": "forms",
-"size": "390x664",
-"forms": "lyran,pleiadian-man,dragon",
+"run": "dream-look.mjs ours app pc"
+},
+{
+"n": "dream look phone",
+"b": "ours",
+"run": "dream-look.mjs ours app phone"
+},
+{
+"n": "play dream pc",
+"b": "ours",
+"part": "dream",
+"size": "1366x768",
 "run": "../app/scripts/new-worlds-check.mjs"
-},
-{
-"n": "lyra ours pc",
-"b": "ours",
-"run": "lyra-look.mjs ours pc"
-},
-{
-"n": "lyra orig pc",
-"b": "lyra-orig",
-"run": "lyra-look.mjs orig pc"
 }
 ]
 }
