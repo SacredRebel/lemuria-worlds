@@ -286,7 +286,8 @@ def cenote(d):
 def falls(d):
     k=kit('falls',d,180);w=1.9
     # the shrine behind the water
-    k.terrace([(-13,-7),(13,-7),(13,9),(-13,9)],-1.0,1.0,'ashlar','pave',.1,False);z=0.0
+    for a,b,y in((-13,-2.1,9),(-2.1,2.1,-1),(2.1,13,9)): k.terrace([(a,-7),(b,-7),(b,y),(a,y)],-1.0,1.0,'ashlar','pave',0,False)      # open over the hidden stair
+    z=0.0
     H=5.4;k.wallx(-12,12,-5.5,-4.2,z,H,[(0,2.6,3.0),(-7,1.7),(7,1.7)],'ashlar');k.wallx(-12,12,7.6,8.6,z,H,[],'ashlar');k.wally(-12,-11,-4.2,7.6,z,H,[(1.5,1.6)],'ashlar');k.wally(11,12,-4.2,7.6,z,H,[(1.5,1.6)],'ashlar')
     k.wallx(-11,11,-.9,-.1,z,3.1,[(0,3.0,2.9),(-7,1.5),(7,1.5)],'stucco');k.vault(-11,11,-4.2,-.9,3.1,1.9,ends=True)
     for a,b in((-11,-2.1),(2.1,11)): k.vault(a,b,-.1,7.6,3.1,2.0,ends=True);k.quad((a,-.1,z+.03),(b,-.1,z+.03),(b,7.6,z+.03),(a,7.6,z+.03),'pave')

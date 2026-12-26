@@ -28,6 +28,11 @@ def build(vox=.8):
     s[:,:,-1]=np.maximum(s[:,:,-1],-.01)
     V,F,N,_=measure.marching_cubes(s,0.0,spacing=(vox,)*3,gradient_direction='ascent');V+=np.array([x[0],y[0],z[0]])
     keep=(V[F][:,:,2].min(1)>-29.5)&(V[F][:,:,2].mean(1)<.15);F=F[keep]
+    # the foot of each hidden stair must be open: take out the wall the void would have across it
+    c=V[F].mean(1);fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9
+    for v in SHAFTS.values():
+        t=(c[:,0]-v['x'])*v['dx']+(c[:,1]-v['n'])*v['dn'];w=np.abs((c[:,0]-v['x'])*v['dn']-(c[:,1]-v['n'])*v['dx']);al=np.abs(fn[:,0]*v['dx']+fn[:,1]*v['dn'])
+        cut=(t>9)&(t<13.2)&(w<1.9)&(c[:,2]>SHAFT_H+.3)&(c[:,2]<SHAFT_H+5.2)&((al>.35)|(t<11));F,c,fn=F[~cut],c[~cut],fn[~cut]
     use=np.unique(F);m=np.full(len(V),-1);m[use]=np.arange(len(use));V,N=V[use],-N[use];F=m[F]
     fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);
     if (fn*N[F[:,0]]).sum()<0:F=F[:,::-1]

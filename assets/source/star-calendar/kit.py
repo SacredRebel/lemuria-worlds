@@ -259,10 +259,12 @@ class Kit:
     def shaft(s,x,y,w=3.0,door_z=0,run=12,drop=10):
         """hidden stair: starts at (x,y) level with the floor and goes down toward +y. Masonry sleeve, corbel ceiling"""
         h=2.9;t=.6;a,b=x-w/2,x+w/2;s.stairs(a,b,y+run,y,door_z-drop,door_z,'ashlar',0,False,.28);Y=[y-1,y,y+run,y+run+2.5];Zf=[door_z,door_z,door_z-drop,door_z-drop]
+        inside=lambda p,q,r,o,m:s.quad(o,r,q,p,m)                          # these faces are seen from the stair, not from the rock
         for i in range(3):
             ya,yb,za,zb=Y[i],Y[i+1],Zf[i],Zf[i+1]
-            s.quad((a,yb,zb-.4),(a,ya,za-.4),(a,ya,za+h),(a,yb,zb+h),'ashlar');s.quad((b,ya,za-.4),(b,yb,zb-.4),(b,yb,zb+h),(b,ya,za+h),'ashlar')
-            s.quad((b,ya,za+h),(b,yb,zb+h),(x+.4,yb,zb+h+.7),(x+.4,ya,za+h+.7),'ashlar');s.quad((a,yb,zb+h),(a,ya,za+h),(x-.4,ya,za+h+.7),(x-.4,yb,zb+h+.7),'ashlar');s.quad((x+.4,ya,za+h+.7),(x+.4,yb,zb+h+.7),(x-.4,yb,zb+h+.7),(x-.4,ya,za+h+.7),'ashlar')
+            inside((a,yb,zb-.4),(a,ya,za-.4),(a,ya,za+h),(a,yb,zb+h),'ashlar');inside((b,ya,za-.4),(b,yb,zb-.4),(b,yb,zb+h),(b,ya,za+h),'ashlar')
+            inside((b,ya,za+h),(b,yb,zb+h),(x+.4,yb,zb+h+.7),(x+.4,ya,za+h+.7),'ashlar');inside((a,yb,zb+h),(a,ya,za+h),(x-.4,ya,za+h+.7),(x-.4,yb,zb+h+.7),'ashlar');inside((x+.4,ya,za+h+.7),(x+.4,yb,zb+h+.7),(x-.4,yb,zb+h+.7),(x-.4,ya,za+h+.7),'ashlar')
             for u,v in((a-t,a),(b,b+t)): s.chex([(u,ya),(v,ya),(v,yb),(u,yb)],min(za,zb)-.6,[za+h,za+h,zb+h,zb+h])
             if i!=1: s.paved(a,b,ya,yb,za+.0,'pave');s.cbox(a,b,ya,yb,za-.5,za)
-        s.lamp((x,y+run*.45,door_z-drop*.45+2.2),'fire',10);s.lamp((x,y+run+1.5,door_z-drop+2.3),'fire',12)
+        s.paved(a,b,y-3,y-1,door_z+.015,'pave');s.cbox(a,b,y-3,y-1,door_z-.5,door_z)   # threshold over the edge of the ground
+        s.lamp((x,y+run*.45,door_z-drop*.45+2.2),'fire',7);s.lamp((x,y+run+1.5,door_z-drop+2.3),'fire',5)
