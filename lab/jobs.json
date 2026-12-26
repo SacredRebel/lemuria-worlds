@@ -1,3 +1,80 @@
-{"assets":"51887092976","builds":[{"name":"dream-orig","ref":"bc216043cac4f83a4f7d238f2211a72eb59d9848"},{"name":"lyra-orig","ref":"99dfd0392c20ff965c3d9308c8f3dffe1eb838fa"},{"name":"start","ref":"aeb22c75c980b30782d38beb3950168509db659e"}],
-"jobs":[{"n":"dream original pc","b":"dream-orig","run":"dream-look.mjs orig standalone pc","assets":false},{"n":"dream original phone","b":"dream-orig","run":"dream-look.mjs orig standalone phone","assets":false},
-{"n":"lyra original pc","b":"lyra-orig","run":"lyra-look.mjs orig pc"},{"n":"lyra original phone","b":"lyra-orig","run":"lyra-look.mjs orig phone"},{"n":"lyra start pc","b":"start","run":"lyra-look.mjs start pc"},{"n":"lyra start phone","b":"start","run":"lyra-look.mjs start phone"}]}
+{
+"assets": "51887092976",
+"builds": [
+{
+"name": "ours",
+"ref": ""
+}
+],
+"jobs": [
+{
+"n": "play dream pc",
+"b": "ours",
+"part": "dream",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra pc",
+"b": "ours",
+"part": "lyra",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra-story pc",
+"b": "ours",
+"part": "lyra-story",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "dream look pc",
+"b": "ours",
+"run": "dream-look.mjs ours app pc"
+},
+{
+"n": "lyra look pc",
+"b": "ours",
+"run": "lyra-look.mjs ours pc"
+},
+{
+"n": "play dream phone",
+"b": "ours",
+"part": "dream",
+"size": "390x664",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra phone",
+"b": "ours",
+"part": "lyra",
+"size": "390x664",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra-story phone",
+"b": "ours",
+"part": "lyra-story",
+"size": "390x664",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "dream look phone",
+"b": "ours",
+"run": "dream-look.mjs ours app phone"
+},
+{
+"n": "lyra look phone",
+"b": "ours",
+"run": "lyra-look.mjs ours phone"
+},
+{
+"n": "forms",
+"b": "ours",
+"part": "forms",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+}
+]
+}
