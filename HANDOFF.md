@@ -9,6 +9,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Nothing recorded, approved or laid by L78-01 moved**: its buildings, places, furniture and 107 paths come out of the build the same. Two paths are added.
 - **L78-01's street benches, planters and tables** now use the shapes of this lane; their places are the same.
 - **Before merging**: `npm run assets` must run again (`world.json` changed, and `worlds/resonance/` is new). L78-01 must go first.
+- **Cost against L78-01**, same four views, software drawing: 0 to 5% more time for a frame, but 18 to 146 more draws. On a phone or a weak card, look at the draws first.
+- **`check:living-earth` misses at low frame rates**: with three parts at once, five failed; two at a time all pass, except that `sanctuary` misses now and then, on L78-01 too.
 - **Not done**: no run on a real graphics card or phone.
 
 ## 2026-12-26 — `worlds/L78-01-masterplan` (from `main` cbe6fa8, with L74-05 69d797d merged in; no PR opened): the Black Mountain masterplan, playable (L78-01 → Paul, Mark)

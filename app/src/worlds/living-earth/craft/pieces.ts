@@ -67,6 +67,7 @@ function tiles(s:Shapes,a:V,b:V,out:readonly[number,number],run:number,fall:numb
  for(let c=0;c<m;c++)for(let i=0;i<n;i++){const k=id*400+c*n+i,x=(i+.5)*L/n+.006*(hash(k,1,631)-.5),d0=c*step-(c?.055:0),d1=(c+1)*step+.012*(hash(k,2,631)-.5),shade=.66+.5*hash(k,3,631),lie=.012+.012*hash(k,4,631);
   // Wider below than above, and its lower end lifted by the tile it lies on.
   const arc=(down:number,r:number,up:number):V[]=>{const o:V[]=[];for(let e=0;e<=E;e++){const t=Math.PI*(1-e/E);o.push(at(x+Math.cos(t)*r,down,up+Math.sin(t)*r*.62))}for(let e=E;e>=0;e--){const t=Math.PI*(1-e/E);o.push(at(x+Math.cos(t)*(r-.014),down,up+Math.sin(t)*(r-.014)*.62-.004))}return o};
+  if(s.light){const w=L/n*.5,h=w*.62;for(const q of[-1,1])s.quad('terracotta',...(q<0?[at(x-w,d1,.02),at(x,d1,h+.03),at(x,d0,h+.012),at(x-w,d0,.012)]:[at(x,d1,h+.03),at(x+w,d1,.02),at(x+w,d0,.012),at(x,d0,h+.012)]) as [V,V,V,V],shade);continue}
   s.loft('terracotta',[arc(d0,L/n*.44,.012),arc(d1,L/n*.54,.012+lie+.02)],shade);
   // The trough beside it carries the rain.
   if(i+1<n){const g=x+L/n/2;s.quad('terracotta',at(g-L/n*.3,d0,-.004),at(g+L/n*.3,d0,-.004),at(g+L/n*.3,d1,.006),at(g-L/n*.3,d1,.006),shade*.62)}}
