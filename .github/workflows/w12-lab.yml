@@ -2,7 +2,7 @@
 name: w12-lab
 on: {push: {branches: ['duet/W12-lab']}}
 permissions: {contents: read, actions: read}
-concurrency: {group: w12-lab-${{ github.ref }}, cancel-in-progress: false}
+concurrency: {group: 'w12-lab-${{ github.run_id }}', cancel-in-progress: false}
 jobs:
   plan:
     runs-on: ubuntu-24.04
