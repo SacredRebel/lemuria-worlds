@@ -12,6 +12,8 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Parity ledger**: `parity-check.mjs` now also counts the resort and the estates that stand on the land (twelve and nine).
 - **Before merging**: `npm run assets` must run again, because `world.json` changed. The Signature Estate must be imported before the land is built; `build-all.mjs` does so.
 - **For Paul to decide**: OpenStreetMap lines in the build, as asked under L74-05; and which of L74-06, L76-05B (draft PR 39) and this goes first. They touch some of the same Living Earth files.
+- **Two open faults in `check:tale`, with and without the masterplan** (compared with a build of `main` plus L74-05): (1) after travelling from the Octave Hearth House to its own stop on the map, the walker goes on south by itself for 25 to 60 m; the script holds no key then, so this may be a fault of the game. It makes the quest "Eight sides and a fire" need several tries. (2) `together` stops at "two travellers meet". The twelve story quests and all other side quests pass.
+- **Gates of L78-04**: the one at (-10, 72) stands on the edge of the Garden Walk. Move the gate or the path when both come together. Trial merges conflict in `LivingEarth.tsx` (PR 39 and L78-04), `HANDOFF.md` (L78-04, L79-04) and `assets/LICENSES.md` (L79-04).
 - **Not done**: no run on a real graphics card or phone, so frame rate is unmeasured. L77-03 is not included, because it is not on GitHub.
 
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
