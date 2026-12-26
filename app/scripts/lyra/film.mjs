@@ -15,7 +15,7 @@ if(W==='score'){
   let x='';const u=new Uint8Array(v.buffer);for(let i=0;i<u.length;i+=32768)x+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(x)});
  writeFileSync(out+'/score.wav',Buffer.from(wav,'base64'));await browser.close();process.exit(0);
 }
-const {browser,page:p,start,errors}=await bench({width:w,height:h});await start({v:1,done:35,settings:{quality:q}});
+const {browser,page:p,start,errors}=await bench({width:w,height:h});await start({v:1,done:35,settings:{quality:q}});await p.evaluate(async t=>{await g.film(t);g.draw()},only?+only.split(',')[0]:+a);await p.waitForLoadState('networkidle');
 await p.evaluate(()=>{
  // The last shot: four travellers before the gate, in the game's own forms, shown the way companions are shown.
  const cast=[['lyran',-2.6,229.6],['arcturian',-.9,230.6],['avian',.9,230.6],['sirian-tide',2.5,229.7],['pleiadian-man',0,232]].map(([form,x,z],i)=>({id:'cast'+i,name:'',x,y:.35,z,yaw:0,speed:0,act:'idle',tag:{realm:'aurelia',form,dye:0,chamber:null}}));

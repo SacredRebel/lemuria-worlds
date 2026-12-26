@@ -76,7 +76,10 @@ export function makeSurfaces(base:string,s:Shared,aniso:number):Surfaces{
    m=new THREE.MeshStandardMaterial({color:new THREE.Color(...c),metalness:l.m,roughness:t?.rough??l.r,vertexColors:true,envMapIntensity:l.m>.5?1.15:.8});
    if(l.tex){m.map=scaled(l.tex[0],l.tex[1]);if(l.tex[2]){m.normalMap=scaled(l.tex[2],l.tex[1]);m.normalScale.setScalar(name==='relief'?1.5:.9)}}
    const e=t?.glow??l.e;if(e){m.emissive.setRGB(...(name==='stars'?[1,.75,.35] as const:c));m.emissiveIntensity=e;if(name==='stars'){m.emissiveMap=m.map;m.emissive.setRGB(.9,.8,.6)}}if(l.a){m.transparent=true;m.opacity=l.a;m.depthWrite=l.a>.6}
-   if(name==='leaf'||name==='cloth')m.side=THREE.DoubleSide;dress(m,s,{pulse:['crystal','violet','glow'].includes(name),leaf:name==='leaf'||name==='cloth'});mats.set(key,m);return m},
+   if(name==='leaf'||name==='cloth')m.side=THREE.DoubleSide;
+   // Carved panels lie on the wall behind them: from far off the two must not fight.
+   if(name==='relief'){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8}
+   dress(m,s,{pulse:['crystal','violet','glow'].includes(name),leaf:name==='leaf'||name==='cloth'});mats.set(key,m);return m},
   dispose(){for(const t of tex.values())t.dispose();for(const m of mats.values())m.dispose()}};
 }
 /** Water: two crossing ripple maps, the sky on it, threads of light that drift with it. */
