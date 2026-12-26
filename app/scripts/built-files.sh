@@ -29,6 +29,8 @@ need surfaces/relief-1024-b.ktx2
 # The game menu's pictures and the village paving come from the map's repository at a pinned commit.
 need menu/start.webp
 # Lyra's city, from the same repository (lyra.json).
+need menu/lyra.webp
+need menu/infinite-dream.webp
 need worlds/lyra/city.glb
 need worlds/lyra/manifest.json
 need worlds/earth-kit/paving/stone.webp
