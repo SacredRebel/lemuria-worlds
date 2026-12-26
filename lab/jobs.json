@@ -8,20 +8,10 @@
 ],
 "jobs": [
 {
-"n": "dream look pc",
+"n": "forms",
 "b": "ours",
-"run": "dream-look.mjs ours app pc"
-},
-{
-"n": "dream look phone",
-"b": "ours",
-"run": "dream-look.mjs ours app phone"
-},
-{
-"n": "play dream pc",
-"b": "ours",
-"part": "dream",
-"size": "1366x768",
+"part": "forms",
+"size": "390x664",
 "run": "../app/scripts/new-worlds-check.mjs"
 }
 ]
