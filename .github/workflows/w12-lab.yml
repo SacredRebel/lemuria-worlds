@@ -43,6 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
       - run: |
+          if [ '${{ matrix.b.name }}' = lyra-orig ]; then git show 60f9c6046e0414713638016dfc9fe1f91c23b19c:app/src/worlds/lyra/plan.ts > app/src/worlds/lyra/plan.ts; fi
           npm ci --prefix app
           cd app; if [ -f scripts/build-dream.mjs ]; then npm run build:dream; fi
           sed -i 's#publicDir: .*#publicDir: false,#' vite.config.ts; npm run build || npx vite build; mkdir -p ../out; mv dist ../out/dist; [ -d dist-dream ] && mv dist-dream ../out/dream; cd ..; tar cf build.tar -C out .
