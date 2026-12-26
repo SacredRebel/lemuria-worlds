@@ -26,8 +26,9 @@ need worlds/masterworks/temple-of-sound.glb
 need worlds/masterworks/temple-of-resonance.glb
 need surfaces/relief-1024-a.ktx2
 need surfaces/relief-1024-b.ktx2
-# The game menu's pictures come from the map's repository at a pinned commit.
+# The game menu's pictures and the village paving come from the map's repository at a pinned commit.
 need menu/start.webp
+need worlds/earth-kit/paving/stone.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light
