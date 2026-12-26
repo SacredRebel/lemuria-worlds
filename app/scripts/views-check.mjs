@@ -31,7 +31,9 @@ const parts = {
       const p = await open('/worlds/residences?residence=' + house); await p.waitForFunction(() => window.__lemuriaResidence?.ready, null, {timeout: 90000}); await p.waitForTimeout(1500);
       for (let k = 0; k < 4; k++) {
         await ui.offered(p, /Go in|Next room|way out/, 90000); if (/way out/.test(await p.locator('.nm-menu .prompt').innerText())) break; await p.keyboard.press('e'); await p.waitForFunction(() => window.__lemuriaResidence.guiding, null, {timeout: 20000}); await p.waitForFunction(() => !window.__lemuriaResidence.guiding, null, {timeout: 110000}); await p.waitForTimeout(700);
-        await p.keyboard.press('w'); await p.waitForTimeout(900); const r = await p.evaluate(() => ({room: window.__lemuriaResidence.room, inside: window.__lemuriaResidence.inside})), m = await p.evaluate(AHEAD);
+        await p.keyboard.press('w', {delay: 200});
+        // The view glides from above the room down to the eyes: it is measured when it has landed and stands still, however slow the machine is.
+        await p.evaluate(() => { window.__rest = [0, 0, 0, 0]; }); await p.waitForFunction(() => { const c = window.__eye.camera.matrixWorld.elements, [x, y, z, n] = window.__rest, still = Math.hypot(c[12] - x, c[13] - y, c[14] - z) < .01 && c[13] - window.__lemuriaResidence.y < 2.2; window.__rest = [c[12], c[13], c[14], still ? n + 1 : 0]; return window.__rest[3] >= 4; }, null, {timeout: 60000, polling: 250}); const r = await p.evaluate(() => ({room: window.__lemuriaResidence.room, inside: window.__lemuriaResidence.inside})), m = await p.evaluate(AHEAD);
         say(`${house}, ${r.room}: ${m.toFixed(1)} m open ahead`); await p.screenshot({path: join(out, `house-${house}-${k}.png`)}); if (r.inside && m < 3) faults.push(`${house}, ${r.room}: the view stands ${m.toFixed(1)} m before a wall or a window`);
       }
       await p.context().close();
