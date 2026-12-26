@@ -1,0 +1,1869 @@
+{
+ "schema": "l75.anchors/1",
+ "axes": "x east, n north, h up; yaw degrees clockwise from north",
+ "anchors": {
+  "gate.stela1": {
+   "x": -9.0,
+   "h": 1.54,
+   "n": -243.35,
+   "yaw": 0,
+   "zone": "gateway"
+  },
+  "gate.stela2": {
+   "x": 9.0,
+   "h": 1.54,
+   "n": -243.35,
+   "yaw": 0,
+   "zone": "gateway"
+  },
+  "gate.stela3": {
+   "x": -8.0,
+   "h": 1.54,
+   "n": -224.85,
+   "yaw": 0,
+   "zone": "gateway"
+  },
+  "gate.fireL": {
+   "x": -5.6,
+   "h": 1.54,
+   "n": -239.2,
+   "yaw": 180,
+   "zone": "gateway"
+  },
+  "gate.fireR": {
+   "x": 5.6,
+   "h": 1.54,
+   "n": -239.2,
+   "yaw": 180,
+   "zone": "gateway"
+  },
+  "gate.door": {
+   "x": 0.0,
+   "h": 1.5,
+   "n": -231.2,
+   "yaw": 180,
+   "zone": "gateway"
+  },
+  "npc.heron": {
+   "x": -4.0,
+   "h": 1.54,
+   "n": -244.0,
+   "yaw": 180,
+   "zone": "gateway"
+  },
+  "art.gate": {
+   "x": 12.4,
+   "h": 1.54,
+   "n": -238.0,
+   "yaw": 180,
+   "zone": "gateway"
+  },
+  "bridge.leverL": {
+   "x": -2.6,
+   "h": 0.32,
+   "n": -171.2,
+   "yaw": 180,
+   "zone": "bridge"
+  },
+  "bridge.leverR": {
+   "x": 2.6,
+   "h": 0.32,
+   "n": -171.2,
+   "yaw": 180,
+   "zone": "bridge"
+  },
+  "bridge.span": {
+   "x": 0.0,
+   "h": 0.32,
+   "n": -165.0,
+   "yaw": 180,
+   "zone": "bridge"
+  },
+  "market.count1": {
+   "x": 70.1,
+   "h": 0.72,
+   "n": -103.4,
+   "yaw": 180,
+   "zone": "market"
+  },
+  "market.count2": {
+   "x": 72.7,
+   "h": 0.72,
+   "n": -103.4,
+   "yaw": 180,
+   "zone": "market"
+  },
+  "market.count3": {
+   "x": 75.5,
+   "h": 0.72,
+   "n": -103.4,
+   "yaw": 180,
+   "zone": "market"
+  },
+  "market.count4": {
+   "x": 77.9,
+   "h": 0.72,
+   "n": -103.4,
+   "yaw": 180,
+   "zone": "market"
+  },
+  "npc.tally": {
+   "x": 67.4,
+   "h": 0.12,
+   "n": -113.5,
+   "yaw": 180,
+   "zone": "market"
+  },
+  "market.stela": {
+   "x": 74.0,
+   "h": 0.72,
+   "n": -101.1,
+   "yaw": 0,
+   "zone": "market"
+  },
+  "art.market": {
+   "x": 94.0,
+   "h": 0.12,
+   "n": -96.0,
+   "yaw": 180,
+   "zone": "market"
+  },
+  "art.royal": {
+   "x": -92.0,
+   "h": 5.2,
+   "n": -122.2,
+   "yaw": 0,
+   "zone": "royal"
+  },
+  "art.tower": {
+   "x": -90.4,
+   "h": 4.4,
+   "n": -91.2,
+   "yaw": 0,
+   "zone": "royal"
+  },
+  "npc.lineage": {
+   "x": -95.5,
+   "h": 3.0,
+   "n": -54.0,
+   "yaw": 0,
+   "zone": "royal"
+  },
+  "cal.wheel13": {
+   "x": -5.0,
+   "h": 1.16,
+   "n": -62.0,
+   "yaw": 180,
+   "r": 4.3,
+   "zone": "calendar"
+  },
+  "cal.wheel20": {
+   "x": 6.3,
+   "h": 1.16,
+   "n": -62.0,
+   "yaw": 180,
+   "r": 6.55,
+   "zone": "calendar"
+  },
+  "cal.lever1": {
+   "x": -4.0,
+   "h": 1.0,
+   "n": -74.5,
+   "yaw": 180,
+   "zone": "calendar"
+  },
+  "cal.lever2": {
+   "x": 0.0,
+   "h": 1.0,
+   "n": -74.5,
+   "yaw": 180,
+   "zone": "calendar"
+  },
+  "cal.lever3": {
+   "x": 4.0,
+   "h": 1.0,
+   "n": -74.5,
+   "yaw": 180,
+   "zone": "calendar"
+  },
+  "cal.goal": {
+   "x": 0.0,
+   "h": 1.0,
+   "n": -50.5,
+   "yaw": 0,
+   "zone": "calendar"
+  },
+  "art.calendar": {
+   "x": -14.5,
+   "h": 1.0,
+   "n": -55.0,
+   "yaw": 180,
+   "zone": "calendar"
+  },
+  "portal.ring": {
+   "x": 0.0,
+   "h": 1.8,
+   "n": 0.0,
+   "yaw": 180,
+   "r": 5.2,
+   "zone": "portal"
+  },
+  "portal.arrive": {
+   "x": 0.0,
+   "h": 1.8,
+   "n": -7.5,
+   "yaw": 180,
+   "zone": "portal"
+  },
+  "portal.gate": {
+   "x": 0.0,
+   "h": 1.8,
+   "n": -2.0,
+   "yaw": 180,
+   "zone": "portal"
+  },
+  "art.portal": {
+   "x": 17.5,
+   "h": 0.05,
+   "n": 0.0,
+   "yaw": 180,
+   "zone": "portal"
+  },
+  "summit.discL": {
+   "x": -3.1,
+   "h": 35.8,
+   "n": 92.4,
+   "yaw": 180,
+   "zone": "pyramid"
+  },
+  "summit.discR": {
+   "x": 3.1,
+   "h": 35.8,
+   "n": 92.4,
+   "yaw": 180,
+   "zone": "pyramid"
+  },
+  "summit.altar": {
+   "x": 0.0,
+   "h": 35.8,
+   "n": 97.4,
+   "yaw": 180,
+   "zone": "pyramid"
+  },
+  "npc.ninth": {
+   "x": -9.6,
+   "h": 34.2,
+   "n": 86.6,
+   "yaw": 180,
+   "zone": "pyramid"
+  },
+  "art.summit": {
+   "x": 7.0,
+   "h": 35.8,
+   "n": 103.1,
+   "yaw": 180,
+   "zone": "pyramid"
+  },
+  "pyramid.foot": {
+   "x": 0.0,
+   "h": 0.0,
+   "n": 39.0,
+   "yaw": 180,
+   "zone": "pyramid"
+  },
+  "sun.disc": {
+   "x": 103.4,
+   "h": 12.65,
+   "n": 4.0,
+   "yaw": 270,
+   "zone": "sun"
+  },
+  "sun.mirror1": {
+   "x": 84.4,
+   "h": 10.8,
+   "n": 13.0,
+   "yaw": 270,
+   "zone": "sun"
+  },
+  "sun.mirror2": {
+   "x": 84.4,
+   "h": 10.8,
+   "n": -4.6,
+   "yaw": 270,
+   "zone": "sun"
+  },
+  "sun.mirror3": {
+   "x": 90.0,
+   "h": 10.8,
+   "n": 4.0,
+   "yaw": 270,
+   "zone": "sun"
+  },
+  "art.sun": {
+   "x": 103.0,
+   "h": 10.8,
+   "n": 10.3,
+   "yaw": 270,
+   "zone": "sun"
+  },
+  "moon.tile1": {
+   "x": -90.4,
+   "h": 10.4,
+   "n": 0.6,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "moon.tile2": {
+   "x": -90.4,
+   "h": 10.4,
+   "n": 1.96,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "moon.tile3": {
+   "x": -90.4,
+   "h": 10.4,
+   "n": 3.32,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "moon.tile4": {
+   "x": -90.4,
+   "h": 10.4,
+   "n": 4.68,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "moon.tile5": {
+   "x": -90.4,
+   "h": 10.4,
+   "n": 6.04,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "moon.tile6": {
+   "x": -90.4,
+   "h": 10.4,
+   "n": 7.4,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "art.moon": {
+   "x": -102.2,
+   "h": 10.4,
+   "n": 9.4,
+   "yaw": 90,
+   "zone": "moon"
+  },
+  "obs.door": {
+   "x": 111.0,
+   "h": 0.0,
+   "n": 72.8,
+   "yaw": 180,
+   "zone": "observatory"
+  },
+  "art.observatory": {
+   "x": 80.0,
+   "h": 3.0,
+   "n": 78.0,
+   "yaw": 180,
+   "zone": "observatory"
+  },
+  "npc.vesper": {
+   "x": 104.5,
+   "h": 3.0,
+   "n": 75.0,
+   "yaw": 180,
+   "zone": "observatory"
+  },
+  "obs.instrument": {
+   "x": 95.0,
+   "h": 6.0,
+   "n": 94.0,
+   "yaw": 190,
+   "zone": "observatory"
+  },
+  "obs.ringA": {
+   "x": 92.75,
+   "h": 6.0,
+   "n": 92.16,
+   "yaw": 190,
+   "zone": "observatory"
+  },
+  "obs.ringB": {
+   "x": 96.49,
+   "h": 6.0,
+   "n": 91.5,
+   "yaw": 190,
+   "zone": "observatory"
+  },
+  "obs.holdA": {
+   "x": 92.65,
+   "h": 6.0,
+   "n": 95.63,
+   "yaw": 10,
+   "zone": "observatory"
+  },
+  "obs.holdB": {
+   "x": 97.77,
+   "h": 6.0,
+   "n": 94.73,
+   "yaw": 10,
+   "zone": "observatory"
+  },
+  "lib.slot1": {
+   "x": -100.4,
+   "h": 2.4,
+   "n": 88.2,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "lib.slot2": {
+   "x": -98.8,
+   "h": 2.4,
+   "n": 88.2,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "lib.slot3": {
+   "x": -97.2,
+   "h": 2.4,
+   "n": 88.2,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "lib.slot4": {
+   "x": -95.6,
+   "h": 2.4,
+   "n": 88.2,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "npc.folio": {
+   "x": -101.9,
+   "h": 2.4,
+   "n": 83.4,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "art.library": {
+   "x": -116.0,
+   "h": 2.4,
+   "n": 77.0,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "lib.wall": {
+   "x": -98.0,
+   "h": 2.4,
+   "n": 100.2,
+   "yaw": 180,
+   "zone": "library"
+  },
+  "jag.eyeL": {
+   "x": -147.8,
+   "h": 0.0,
+   "n": -27.2,
+   "yaw": 90,
+   "zone": "jaguar"
+  },
+  "jag.eyeR": {
+   "x": -147.8,
+   "h": 0.0,
+   "n": -16.8,
+   "yaw": 90,
+   "zone": "jaguar"
+  },
+  "jag.door": {
+   "x": -150.6,
+   "h": 0.0,
+   "n": -22.0,
+   "yaw": 90,
+   "zone": "jaguar"
+  },
+  "art.jaguar": {
+   "x": -172.0,
+   "h": 5.6,
+   "n": -22.0,
+   "yaw": 90,
+   "zone": "jaguar"
+  },
+  "npc.ember": {
+   "x": -144.6,
+   "h": 0.0,
+   "n": -15.1,
+   "yaw": 90,
+   "zone": "jaguar"
+  },
+  "stars.disc": {
+   "x": 186.0,
+   "h": 16.3,
+   "n": 40.0,
+   "yaw": 270,
+   "r": 2.6,
+   "zone": "stars"
+  },
+  "stars.stone1": {
+   "x": 183.6,
+   "h": 15.6,
+   "n": 44.2,
+   "yaw": 270,
+   "zone": "stars"
+  },
+  "stars.stone2": {
+   "x": 181.4,
+   "h": 15.6,
+   "n": 40.0,
+   "yaw": 270,
+   "zone": "stars"
+  },
+  "stars.stone3": {
+   "x": 183.6,
+   "h": 15.6,
+   "n": 35.8,
+   "yaw": 270,
+   "zone": "stars"
+  },
+  "art.stars": {
+   "x": 189.6,
+   "h": 15.6,
+   "n": 34.8,
+   "yaw": 270,
+   "zone": "stars"
+  },
+  "garden.bed1": {
+   "x": 159.3,
+   "h": 0.06,
+   "n": -94.0,
+   "yaw": 180,
+   "crop": "maize",
+   "zone": "garden"
+  },
+  "garden.bed2": {
+   "x": 176.6,
+   "h": 0.06,
+   "n": -94.0,
+   "yaw": 180,
+   "crop": "beans",
+   "zone": "garden"
+  },
+  "garden.bed3": {
+   "x": 159.3,
+   "h": 0.06,
+   "n": -76.0,
+   "yaw": 180,
+   "crop": "squash",
+   "zone": "garden"
+  },
+  "garden.bed4": {
+   "x": 176.6,
+   "h": 0.06,
+   "n": -76.0,
+   "yaw": 180,
+   "crop": "cacao",
+   "zone": "garden"
+  },
+  "npc.fern": {
+   "x": 168.0,
+   "h": 0.06,
+   "n": -98.0,
+   "yaw": 180,
+   "zone": "garden"
+  },
+  "art.garden": {
+   "x": 168.0,
+   "h": 0.06,
+   "n": -68.0,
+   "yaw": 180,
+   "zone": "garden"
+  },
+  "cen.stone": {
+   "x": -74.0,
+   "h": -16.2,
+   "n": 168.1,
+   "yaw": 0,
+   "zone": "cenote"
+  },
+  "cen.rub1": {
+   "x": -65.16,
+   "h": -16.2,
+   "n": 161.36,
+   "yaw": 0,
+   "zone": "cenote"
+  },
+  "cen.rub2": {
+   "x": -75.09,
+   "h": -16.2,
+   "n": 157.75,
+   "yaw": 0,
+   "zone": "cenote"
+  },
+  "cen.rub3": {
+   "x": -84.83,
+   "h": -16.2,
+   "n": 163.95,
+   "yaw": 0,
+   "zone": "cenote"
+  },
+  "art.cenote": {
+   "x": -86.68,
+   "h": -16.2,
+   "n": 168.22,
+   "yaw": 180,
+   "zone": "cenote"
+  },
+  "npc.stillwater": {
+   "x": -69.9,
+   "h": -16.2,
+   "n": 158.72,
+   "yaw": 180,
+   "zone": "cenote"
+  },
+  "cen.rim": {
+   "x": -92.07,
+   "h": 0.05,
+   "n": 172.54,
+   "yaw": 180,
+   "zone": "cenote"
+  },
+  "falls.door": {
+   "x": -178.0,
+   "h": 0.0,
+   "n": 149.0,
+   "yaw": 180,
+   "zone": "falls"
+  },
+  "falls.sluice1": {
+   "x": -162.4,
+   "h": 0.0,
+   "n": 136.5,
+   "yaw": 180,
+   "zone": "falls"
+  },
+  "falls.sluice2": {
+   "x": -160.4,
+   "h": 0.0,
+   "n": 136.5,
+   "yaw": 180,
+   "zone": "falls"
+  },
+  "falls.sluice3": {
+   "x": -158.4,
+   "h": 0.0,
+   "n": 136.5,
+   "yaw": 180,
+   "zone": "falls"
+  },
+  "art.falls": {
+   "x": -185.0,
+   "h": 0.03,
+   "n": 155.6,
+   "yaw": 180,
+   "zone": "falls"
+  },
+  "falls.view": {
+   "x": -166.0,
+   "h": 0.0,
+   "n": 138.0,
+   "yaw": 180,
+   "zone": "falls"
+  },
+  "mount.view1": {
+   "x": 178.0,
+   "h": 47.6,
+   "n": 204.2,
+   "yaw": 0,
+   "zone": "sanctuary"
+  },
+  "mount.view2": {
+   "x": 184.0,
+   "h": 47.6,
+   "n": 204.2,
+   "yaw": 0,
+   "zone": "sanctuary"
+  },
+  "mount.view3": {
+   "x": 190.0,
+   "h": 47.6,
+   "n": 204.2,
+   "yaw": 0,
+   "zone": "sanctuary"
+  },
+  "art.sanctuary": {
+   "x": 184.0,
+   "h": 47.6,
+   "n": 215.0,
+   "yaw": 180,
+   "zone": "sanctuary"
+  },
+  "mount.arrive": {
+   "x": 184.0,
+   "h": 47.6,
+   "n": 195.0,
+   "yaw": 180,
+   "zone": "sanctuary"
+  },
+  "under.chime1": {
+   "x": -6.41,
+   "h": -26.88,
+   "n": 99.5,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "under.chime2": {
+   "x": -3.7,
+   "h": -26.88,
+   "n": 101.33,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "under.chime3": {
+   "x": 0.0,
+   "h": -26.88,
+   "n": 102.0,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "under.chime4": {
+   "x": 3.7,
+   "h": -26.88,
+   "n": 101.33,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "under.chime5": {
+   "x": 6.41,
+   "h": -26.88,
+   "n": 99.5,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "npc.echo": {
+   "x": 4.8,
+   "h": -26.88,
+   "n": 92.5,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "under.arrive": {
+   "x": -25.0,
+   "h": -26.88,
+   "n": 100.0,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "under.wall": {
+   "x": 0.0,
+   "h": -25.7,
+   "n": 109.9,
+   "yaw": 180,
+   "zone": "undercity"
+  },
+  "art.undercity": {
+   "x": 13.0,
+   "h": -25.67,
+   "n": 115.1,
+   "yaw": 180,
+   "zone": "undercity"
+  }
+ },
+ "lamps": [
+  {
+   "x": 0.0,
+   "h": 6.1,
+   "n": -233.0,
+   "kind": "fire",
+   "r": 14,
+   "zone": "gateway"
+  },
+  {
+   "x": -4.9,
+   "h": 3.0,
+   "n": -184.5,
+   "kind": "fire",
+   "r": 14,
+   "zone": "bridge"
+  },
+  {
+   "x": 4.9,
+   "h": 3.0,
+   "n": -145.5,
+   "kind": "fire",
+   "r": 14,
+   "zone": "bridge"
+  },
+  {
+   "x": 65.0,
+   "h": 2.32,
+   "n": -111.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.27,
+   "zone": "market"
+  },
+  {
+   "x": 83.0,
+   "h": 2.32,
+   "n": -111.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.27,
+   "zone": "market"
+  },
+  {
+   "x": 83.0,
+   "h": 2.32,
+   "n": -95.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.27,
+   "zone": "market"
+  },
+  {
+   "x": 65.0,
+   "h": 2.32,
+   "n": -95.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.27,
+   "zone": "market"
+  },
+  {
+   "x": -65.54,
+   "h": 4.7,
+   "n": -68.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -71.91,
+   "h": 4.7,
+   "n": -68.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -78.28,
+   "h": 4.7,
+   "n": -68.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -109.54,
+   "h": 4.7,
+   "n": -68.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -115.91,
+   "h": 4.7,
+   "n": -68.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -122.28,
+   "h": 4.7,
+   "n": -68.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -68.43,
+   "h": 4.7,
+   "n": -111.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -119.43,
+   "h": 4.7,
+   "n": -98.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -80.07,
+   "h": 6.9,
+   "n": -118.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -87.09,
+   "h": 6.9,
+   "n": -118.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -94.11,
+   "h": 6.9,
+   "n": -118.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -101.13,
+   "h": 6.9,
+   "n": -118.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -108.15,
+   "h": 6.9,
+   "n": -118.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -80.07,
+   "h": 6.9,
+   "n": -124.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -87.09,
+   "h": 6.9,
+   "n": -124.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -94.11,
+   "h": 6.9,
+   "n": -124.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -101.13,
+   "h": 6.9,
+   "n": -124.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -108.15,
+   "h": 6.9,
+   "n": -124.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -92.0,
+   "h": 6.8,
+   "n": -90.0,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -92.0,
+   "h": 10.8,
+   "n": -90.0,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -92.0,
+   "h": 14.8,
+   "n": -90.0,
+   "kind": "fire",
+   "r": 9,
+   "zone": "royal"
+  },
+  {
+   "x": -83.0,
+   "h": 5.3,
+   "n": -58.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 4.25,
+   "zone": "royal"
+  },
+  {
+   "x": -101.0,
+   "h": 5.3,
+   "n": -58.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 4.25,
+   "zone": "royal"
+  },
+  {
+   "x": -80.0,
+   "h": 5.3,
+   "n": -102.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 4.25,
+   "zone": "royal"
+  },
+  {
+   "x": -104.0,
+   "h": 5.3,
+   "n": -102.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 4.25,
+   "zone": "royal"
+  },
+  {
+   "x": -11.0,
+   "h": 3.2,
+   "n": -73.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 2.15,
+   "zone": "calendar"
+  },
+  {
+   "x": 11.0,
+   "h": 3.2,
+   "n": -73.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 2.15,
+   "zone": "calendar"
+  },
+  {
+   "x": -11.0,
+   "h": 3.2,
+   "n": -50.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 2.15,
+   "zone": "calendar"
+  },
+  {
+   "x": 11.0,
+   "h": 3.2,
+   "n": -50.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 2.15,
+   "zone": "calendar"
+  },
+  {
+   "x": -17.0,
+   "h": 2.55,
+   "n": -17.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.5,
+   "zone": "portal"
+  },
+  {
+   "x": -17.0,
+   "h": 2.55,
+   "n": 17.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.5,
+   "zone": "portal"
+  },
+  {
+   "x": 17.0,
+   "h": 2.55,
+   "n": -17.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.5,
+   "zone": "portal"
+  },
+  {
+   "x": 17.0,
+   "h": 2.55,
+   "n": 17.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.5,
+   "zone": "portal"
+  },
+  {
+   "x": -4.46,
+   "h": 37.5,
+   "n": 98.65,
+   "kind": "fire",
+   "r": 9,
+   "zone": "pyramid"
+  },
+  {
+   "x": 1.91,
+   "h": 37.5,
+   "n": 98.65,
+   "kind": "fire",
+   "r": 9,
+   "zone": "pyramid"
+  },
+  {
+   "x": 8.28,
+   "h": 37.5,
+   "n": 98.65,
+   "kind": "fire",
+   "r": 9,
+   "zone": "pyramid"
+  },
+  {
+   "x": -4.46,
+   "h": 37.5,
+   "n": 103.7,
+   "kind": "fire",
+   "r": 9,
+   "zone": "pyramid"
+  },
+  {
+   "x": 1.91,
+   "h": 37.5,
+   "n": 103.7,
+   "kind": "fire",
+   "r": 9,
+   "zone": "pyramid"
+  },
+  {
+   "x": 8.28,
+   "h": 37.5,
+   "n": 103.7,
+   "kind": "fire",
+   "r": 9,
+   "zone": "pyramid"
+  },
+  {
+   "x": -6.0,
+   "h": 38.2,
+   "n": 92.4,
+   "kind": "fire",
+   "r": 15,
+   "flame": 37.15,
+   "zone": "pyramid"
+  },
+  {
+   "x": 6.0,
+   "h": 38.2,
+   "n": 92.4,
+   "kind": "fire",
+   "r": 15,
+   "flame": 37.15,
+   "zone": "pyramid"
+  },
+  {
+   "x": -10.8,
+   "h": 2.7,
+   "n": 40.5,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.65,
+   "zone": "pyramid"
+  },
+  {
+   "x": 10.8,
+   "h": 2.7,
+   "n": 40.5,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.65,
+   "zone": "pyramid"
+  },
+  {
+   "x": 98.05,
+   "h": 12.5,
+   "n": 8.22,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sun"
+  },
+  {
+   "x": 98.05,
+   "h": 12.5,
+   "n": 2.19,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sun"
+  },
+  {
+   "x": 98.05,
+   "h": 12.5,
+   "n": -3.84,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sun"
+  },
+  {
+   "x": 104.1,
+   "h": 12.5,
+   "n": 8.22,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sun"
+  },
+  {
+   "x": 104.1,
+   "h": 12.5,
+   "n": 2.19,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sun"
+  },
+  {
+   "x": 104.1,
+   "h": 12.5,
+   "n": -3.84,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sun"
+  },
+  {
+   "x": -97.65,
+   "h": 12.1,
+   "n": 0.24,
+   "kind": "fire",
+   "r": 9,
+   "zone": "moon"
+  },
+  {
+   "x": -97.65,
+   "h": 12.1,
+   "n": 5.61,
+   "kind": "fire",
+   "r": 9,
+   "zone": "moon"
+  },
+  {
+   "x": -97.65,
+   "h": 12.1,
+   "n": 10.98,
+   "kind": "fire",
+   "r": 9,
+   "zone": "moon"
+  },
+  {
+   "x": -103.2,
+   "h": 12.1,
+   "n": 0.24,
+   "kind": "fire",
+   "r": 9,
+   "zone": "moon"
+  },
+  {
+   "x": -103.2,
+   "h": 12.1,
+   "n": 5.61,
+   "kind": "fire",
+   "r": 9,
+   "zone": "moon"
+  },
+  {
+   "x": -103.2,
+   "h": 12.1,
+   "n": 10.98,
+   "kind": "fire",
+   "r": 9,
+   "zone": "moon"
+  },
+  {
+   "x": 111.0,
+   "h": -2.3,
+   "n": 80.4,
+   "kind": "fire",
+   "r": 10,
+   "zone": "observatory"
+  },
+  {
+   "x": 111.0,
+   "h": -7.7,
+   "n": 88.5,
+   "kind": "fire",
+   "r": 12,
+   "zone": "observatory"
+  },
+  {
+   "x": 96.39,
+   "h": 8.2,
+   "n": 87.96,
+   "kind": "fire",
+   "r": 9,
+   "zone": "observatory"
+  },
+  {
+   "x": 100.93,
+   "h": 8.2,
+   "n": 92.18,
+   "kind": "fire",
+   "r": 9,
+   "zone": "observatory"
+  },
+  {
+   "x": 99.54,
+   "h": 8.2,
+   "n": 98.22,
+   "kind": "fire",
+   "r": 9,
+   "zone": "observatory"
+  },
+  {
+   "x": 93.61,
+   "h": 8.2,
+   "n": 100.04,
+   "kind": "fire",
+   "r": 9,
+   "zone": "observatory"
+  },
+  {
+   "x": 89.07,
+   "h": 8.2,
+   "n": 95.82,
+   "kind": "fire",
+   "r": 9,
+   "zone": "observatory"
+  },
+  {
+   "x": 90.46,
+   "h": 8.2,
+   "n": 89.78,
+   "kind": "fire",
+   "r": 9,
+   "zone": "observatory"
+  },
+  {
+   "x": 95.0,
+   "h": 9.0,
+   "n": 94.0,
+   "kind": "star",
+   "r": 10,
+   "zone": "observatory"
+  },
+  {
+   "x": -112.65,
+   "h": 4.1,
+   "n": 93.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -104.03,
+   "h": 4.1,
+   "n": 93.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -95.41,
+   "h": 4.1,
+   "n": 93.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -86.79,
+   "h": 4.1,
+   "n": 93.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -78.17,
+   "h": 4.1,
+   "n": 93.05,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -112.65,
+   "h": 4.1,
+   "n": 101.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -104.03,
+   "h": 4.1,
+   "n": 101.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -95.41,
+   "h": 4.1,
+   "n": 101.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -86.79,
+   "h": 4.1,
+   "n": 101.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -78.17,
+   "h": 4.1,
+   "n": 101.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -113.27,
+   "h": 4.1,
+   "n": 81.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -77.27,
+   "h": 4.1,
+   "n": 81.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "library"
+  },
+  {
+   "x": -159.4,
+   "h": -2.3,
+   "n": -22.0,
+   "kind": "fire",
+   "r": 10,
+   "zone": "jaguar"
+  },
+  {
+   "x": -167.5,
+   "h": -7.7,
+   "n": -22.0,
+   "kind": "fire",
+   "r": 12,
+   "zone": "jaguar"
+  },
+  {
+   "x": -173.0,
+   "h": 7.3,
+   "n": -25.76,
+   "kind": "fire",
+   "r": 9,
+   "zone": "jaguar"
+  },
+  {
+   "x": -173.0,
+   "h": 7.3,
+   "n": -20.39,
+   "kind": "fire",
+   "r": 9,
+   "zone": "jaguar"
+  },
+  {
+   "x": -173.0,
+   "h": 7.3,
+   "n": -15.02,
+   "kind": "fire",
+   "r": 9,
+   "zone": "jaguar"
+  },
+  {
+   "x": -149.0,
+   "h": 2.2,
+   "n": -22.0,
+   "kind": "fire",
+   "r": 12,
+   "zone": "jaguar"
+  },
+  {
+   "x": 186.0,
+   "h": 17.0,
+   "n": 40.0,
+   "kind": "star",
+   "r": 14,
+   "zone": "stars"
+  },
+  {
+   "x": 171.8,
+   "h": 15.2,
+   "n": 45.2,
+   "kind": "fire",
+   "r": 15,
+   "flame": 14.15,
+   "zone": "stars"
+  },
+  {
+   "x": 171.8,
+   "h": 15.2,
+   "n": 34.8,
+   "kind": "fire",
+   "r": 15,
+   "flame": 14.15,
+   "zone": "stars"
+  },
+  {
+   "x": 164.6,
+   "h": 2.2,
+   "n": -106.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.15,
+   "zone": "garden"
+  },
+  {
+   "x": 171.4,
+   "h": 2.2,
+   "n": -106.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 1.15,
+   "zone": "garden"
+  },
+  {
+   "x": -74.0,
+   "h": -14.6,
+   "n": 170.0,
+   "kind": "water",
+   "r": 18,
+   "zone": "cenote"
+  },
+  {
+   "x": -60.9,
+   "h": -14.1,
+   "n": 163.89,
+   "kind": "fire",
+   "r": 15,
+   "flame": -15.15,
+   "zone": "cenote"
+  },
+  {
+   "x": -70.26,
+   "h": -14.1,
+   "n": 156.04,
+   "kind": "fire",
+   "r": 15,
+   "flame": -15.15,
+   "zone": "cenote"
+  },
+  {
+   "x": -83.29,
+   "h": -14.1,
+   "n": 158.93,
+   "kind": "fire",
+   "r": 15,
+   "flame": -15.15,
+   "zone": "cenote"
+  },
+  {
+   "x": -178.0,
+   "h": -2.3,
+   "n": 155.4,
+   "kind": "fire",
+   "r": 10,
+   "zone": "falls"
+  },
+  {
+   "x": -178.0,
+   "h": -7.7,
+   "n": 163.5,
+   "kind": "fire",
+   "r": 12,
+   "zone": "falls"
+  },
+  {
+   "x": -198.35,
+   "h": 3.1,
+   "n": 149.5,
+   "kind": "fire",
+   "r": 9,
+   "zone": "falls"
+  },
+  {
+   "x": -154.35,
+   "h": 3.1,
+   "n": 149.5,
+   "kind": "fire",
+   "r": 9,
+   "zone": "falls"
+  },
+  {
+   "x": -178.0,
+   "h": 2.6,
+   "n": 147.0,
+   "kind": "water",
+   "r": 14,
+   "zone": "falls"
+  },
+  {
+   "x": -185.0,
+   "h": 2.4,
+   "n": 153.0,
+   "kind": "fire",
+   "r": 10,
+   "zone": "falls"
+  },
+  {
+   "x": -171.0,
+   "h": 2.4,
+   "n": 153.0,
+   "kind": "fire",
+   "r": 10,
+   "zone": "falls"
+  },
+  {
+   "x": 178.61,
+   "h": 49.3,
+   "n": 216.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 186.31,
+   "h": 49.3,
+   "n": 216.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 194.01,
+   "h": 49.3,
+   "n": 216.6,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 173.21,
+   "h": 49.3,
+   "n": 204.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 197.61,
+   "h": 49.3,
+   "n": 204.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 177.6,
+   "h": 49.9,
+   "n": 195.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 48.85,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 190.4,
+   "h": 49.9,
+   "n": 195.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": 48.85,
+   "zone": "sanctuary"
+  },
+  {
+   "x": 0.0,
+   "h": -23.6,
+   "n": 97.5,
+   "kind": "star",
+   "r": 26,
+   "zone": "undercity"
+  },
+  {
+   "x": -22.0,
+   "h": -23.8,
+   "n": 95.5,
+   "kind": "star",
+   "r": 15,
+   "zone": "undercity"
+  },
+  {
+   "x": -22.0,
+   "h": -23.8,
+   "n": 104.5,
+   "kind": "star",
+   "r": 15,
+   "zone": "undercity"
+  },
+  {
+   "x": 22.0,
+   "h": -23.8,
+   "n": 95.5,
+   "kind": "star",
+   "r": 15,
+   "zone": "undercity"
+  },
+  {
+   "x": 22.0,
+   "h": -23.8,
+   "n": 104.5,
+   "kind": "star",
+   "r": 15,
+   "zone": "undercity"
+  },
+  {
+   "x": -16.0,
+   "h": -24.68,
+   "n": 100.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": -25.73,
+   "zone": "undercity"
+  },
+  {
+   "x": 16.0,
+   "h": -24.68,
+   "n": 100.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": -25.73,
+   "zone": "undercity"
+  },
+  {
+   "x": -9.0,
+   "h": -24.68,
+   "n": 92.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": -25.73,
+   "zone": "undercity"
+  },
+  {
+   "x": 9.0,
+   "h": -24.68,
+   "n": 92.0,
+   "kind": "fire",
+   "r": 15,
+   "flame": -25.73,
+   "zone": "undercity"
+  },
+  {
+   "x": -14.01,
+   "h": -24.0,
+   "n": 116.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": -8.96,
+   "h": -24.0,
+   "n": 116.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": -1.01,
+   "h": -24.0,
+   "n": 116.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": 4.04,
+   "h": -24.0,
+   "n": 116.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": 11.99,
+   "h": -24.0,
+   "n": 116.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": 17.04,
+   "h": -24.0,
+   "n": 116.1,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": 14.01,
+   "h": -24.0,
+   "n": 82.9,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": 8.96,
+   "h": -24.0,
+   "n": 82.9,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": 1.01,
+   "h": -24.0,
+   "n": 82.9,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": -4.04,
+   "h": -24.0,
+   "n": 82.9,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": -11.99,
+   "h": -24.0,
+   "n": 82.9,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  },
+  {
+   "x": -17.04,
+   "h": -24.0,
+   "n": 82.9,
+   "kind": "fire",
+   "r": 9,
+   "zone": "undercity"
+  }
+ ]
+}

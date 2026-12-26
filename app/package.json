@@ -8,6 +8,8 @@
     "build": "vite build",
     "build:site": "node scripts/assets/build-all.mjs --worlds && (node scripts/assets/build-all.mjs || echo 'Avatars skipped: needs python3 with numpy and pillow') && npm run build",
     "build:skysea": "node scripts/build-skysea.mjs",
+    "build:star-calendar": "node scripts/build-star-calendar.mjs",
+    "relay:star-calendar": "node scripts/star-calendar-relay.mjs",
     "check:skysea": "node scripts/skysea-check.mjs",
     "check:skysea-calls": "node scripts/skysea-calls-check.mjs",
     "build:dev": "vite build --mode development",
@@ -96,6 +98,7 @@
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.176.0",
+    "three-mesh-bvh": "^0.7.8",
     "three-pathfinding": "^1.3.0",
     "vaul": "^0.9.3",
     "zod": "^3.23.8"
@@ -122,6 +125,7 @@
     "tailwindcss": "^3.4.11",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
-    "vite": "^5.4.1"
+    "vite": "^5.4.1",
+    "ws": "^8.23.4"
   }
 }

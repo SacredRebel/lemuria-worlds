@@ -1,0 +1,58 @@
+{
+ "schema": "l75.scatter/1",
+ "layout": "float32 x,h,n,scale,yaw",
+ "species": [
+  {
+   "id": "ceiba",
+   "count": 194
+  },
+  {
+   "id": "broadA",
+   "count": 1167
+  },
+  {
+   "id": "broadB",
+   "count": 1085
+  },
+  {
+   "id": "broadC",
+   "count": 962
+  },
+  {
+   "id": "palm",
+   "count": 694
+  },
+  {
+   "id": "cohune",
+   "count": 492
+  },
+  {
+   "id": "fern",
+   "count": 7749
+  },
+  {
+   "id": "bigleaf",
+   "count": 3188
+  },
+  {
+   "id": "shrub",
+   "count": 1584
+  },
+  {
+   "id": "herb",
+   "count": 2461
+  },
+  {
+   "id": "sapling",
+   "count": 981
+  },
+  {
+   "id": "rock",
+   "count": 673
+  },
+  {
+   "id": "boulder",
+   "count": 266
+  }
+ ]
+}

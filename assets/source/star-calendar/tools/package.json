@@ -1,0 +1,12 @@
+{
+ "name": "star-calendar-tools",
+ "private": true,
+ "type": "module",
+ "dependencies": {
+  "@gltf-transform/core": "4.5.1",
+  "@gltf-transform/extensions": "4.5.1",
+  "recast-navigation": "0.44.0",
+  "esbuild": "0.28.2",
+  "playwright": "1.51.1"
+ }
+}
