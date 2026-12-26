@@ -68,9 +68,9 @@
       "kind": "landmark",
       "id": "lemurian-sanctuary",
       "before": 10944,
-      "after": 11008,
+      "after": 11264,
       "draws": 7,
-      "bytes": 1194300,
+      "bytes": 1221952,
       "changed": true
     },
     {
@@ -86,10 +86,10 @@
       "kind": "landmark",
       "id": "water-sanctuary",
       "before": 3768,
-      "after": 3768,
+      "after": 4280,
       "draws": 6,
-      "bytes": 411704,
-      "changed": false
+      "bytes": 467000,
+      "changed": true
     },
     {
       "kind": "landmark",
@@ -122,18 +122,18 @@
       "kind": "landmark",
       "id": "future-earth",
       "before": 8576,
-      "after": 8640,
+      "after": 8896,
       "draws": 8,
-      "bytes": 939304,
+      "bytes": 966952,
       "changed": true
     },
     {
       "kind": "residence0",
       "id": "residence-01-oak-court",
       "before": 4214,
-      "after": 4358,
+      "after": 4678,
       "draws": 11,
-      "bytes": 643368,
+      "bytes": 689456,
       "changed": true
     },
     {
@@ -149,9 +149,9 @@
       "kind": "residence0",
       "id": "residence-02-long-bench",
       "before": 1932,
-      "after": 2028,
+      "after": 2156,
       "draws": 11,
-      "bytes": 304880,
+      "bytes": 323312,
       "changed": true
     },
     {
@@ -167,9 +167,9 @@
       "kind": "residence0",
       "id": "residence-03-twin-pavilions",
       "before": 3412,
-      "after": 3556,
+      "after": 3732,
       "draws": 11,
-      "bytes": 527784,
+      "bytes": 553128,
       "changed": true
     },
     {
@@ -185,9 +185,9 @@
       "kind": "residence0",
       "id": "residence-04-hillside-terraces",
       "before": 3748,
-      "after": 3892,
+      "after": 4068,
       "draws": 12,
-      "bytes": 577192,
+      "bytes": 602536,
       "changed": true
     },
     {
@@ -203,9 +203,9 @@
       "kind": "residence0",
       "id": "residence-05-butterfly-ridge",
       "before": 2376,
-      "after": 2472,
+      "after": 2600,
       "draws": 11,
-      "bytes": 369176,
+      "bytes": 387608,
       "changed": true
     },
     {
@@ -221,9 +221,9 @@
       "kind": "residence0",
       "id": "residence-06-stone-tower",
       "before": 3388,
-      "after": 3580,
+      "after": 3836,
       "draws": 11,
-      "bytes": 531952,
+      "bytes": 568816,
       "changed": true
     },
     {
@@ -239,9 +239,9 @@
       "kind": "residence0",
       "id": "residence-07-l-pergola",
       "before": 3148,
-      "after": 3292,
+      "after": 3468,
       "draws": 11,
-      "bytes": 489388,
+      "bytes": 514732,
       "changed": true
     },
     {
@@ -257,9 +257,9 @@
       "kind": "residence0",
       "id": "residence-08-cloister",
       "before": 3102,
-      "after": 3246,
+      "after": 3566,
       "draws": 12,
-      "bytes": 483632,
+      "bytes": 529724,
       "changed": true
     },
     {
@@ -275,9 +275,9 @@
       "kind": "residence0",
       "id": "residence-09-earth-berm",
       "before": 1986,
-      "after": 2082,
+      "after": 2210,
       "draws": 11,
-      "bytes": 312680,
+      "bytes": 331128,
       "changed": true
     },
     {
@@ -293,9 +293,9 @@
       "kind": "residence0",
       "id": "residence-10-timber-loft",
       "before": 3316,
-      "after": 3460,
+      "after": 3636,
       "draws": 11,
-      "bytes": 513272,
+      "bytes": 538620,
       "changed": true
     },
     {
@@ -311,10 +311,10 @@
       "kind": "residence0",
       "id": "village-01-farm-stand",
       "before": 2476,
-      "after": 2476,
+      "after": 2556,
       "draws": 9,
-      "bytes": 368464,
-      "changed": false
+      "bytes": 379984,
+      "changed": true
     },
     {
       "kind": "residence1",
@@ -329,10 +329,10 @@
       "kind": "residence0",
       "id": "village-02-visitor-centre",
       "before": 3888,
-      "after": 3888,
+      "after": 4032,
       "draws": 11,
-      "bytes": 574996,
-      "changed": false
+      "bytes": 595732,
+      "changed": true
     },
     {
       "kind": "residence1",
@@ -347,10 +347,10 @@
       "kind": "residence0",
       "id": "village-03-shop-row",
       "before": 4732,
-      "after": 4732,
+      "after": 5196,
       "draws": 12,
-      "bytes": 700176,
-      "changed": false
+      "bytes": 766992,
+      "changed": true
     },
     {
       "kind": "residence1",
@@ -381,5 +381,10 @@
       "family": "avatars, creatures, original imported architecture, resort interiors, physical XR",
       "status": "separate validation and source-owner upgrade pending"
     }
-  ]
+  ],
+  "secondPass": {
+    "baseline": "87df6fa576df94d2d4579ed28f2b57db959a45f4",
+    "assertions": 1264,
+    "notes": "Existing material-group counts and non-mesh residence data preserved; same low-detail bytes. Closed coping and vertical furniture chamfers; full runtime pending."
+  }
 }
