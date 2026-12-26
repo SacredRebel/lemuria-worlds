@@ -235,6 +235,8 @@ const parts={
   await step('travel to the lake: water, reeds and fish, seen from a dry bank',async()=>{
    await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);await travel(p,q.name);await until(p,()=>window.__earthWater?.drawn&&window.__earthWater.fish>0,null,45000);const w=await water();assert.equal(w.depth,0);assert.equal(w.wading,'dry');assert.ok(w.nearest.y<q.level,'a fish above the water');await p.waitForTimeout(900);await shot(p,'desktop-lake')});
   await step('wade in, then swim at the surface; rings spread, no running or jumping',async()=>{
+   // Straight ahead stands the lookout, and its rail keeps a walker dry: go 16 m along the shore, then turn to the middle of the water.
+   const n=q.ring.length/2,mid=[0,1].map(k=>q.ring.reduce((t,v,i)=>i%2===k?t+v/n:t,0)),l=Math.hypot(mid[0]-q.bank.x,mid[1]-q.bank.z),u=[(mid[0]-q.bank.x)/l,(mid[1]-q.bank.z)/l],side=[q.bank.x+u[1]*16,q.bank.z-u[0]*16];await walk(p,side,1);await walk(p,[side[0]+u[0]*4.5,side[1]+u[1]*4.5],1);
    await p.keyboard.down('KeyW');await p.keyboard.down('ShiftLeft');
    try{await until(p,()=>window.__earthWater.wading==='wade',null,40000);await frames(p,3);await p.waitForTimeout(400);/* a sprint takes about .2 s to slow */assert.ok((await st(p)).speed<2.6,'ran in the water');await shot(p,'desktop-lake-wade');await until(p,()=>window.__earthWater.wading==='swim',null,60000)}finally{await p.keyboard.up('ShiftLeft')}
    await until(p,()=>window.__earthWater.rings>0);await p.keyboard.press('Space');await frames(p,4);const s=await st(p);await p.keyboard.up('KeyW');assert.equal(s.grounded,true,'jumped out of depth');assert.ok(Math.abs(s.y-(q.level-1.24))<.12,'floats at '+(s.y-q.level).toFixed(2));await shot(p,'desktop-lake-swim')});
