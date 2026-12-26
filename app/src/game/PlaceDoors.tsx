@@ -46,7 +46,7 @@ export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<Resid
     const y = d.position[1] ?? ix.levels[d.level]?.y ?? 0, leaf = doorLeaf(w, h);
     return <group key={d.name} name={'door-leaf:' + d.name} position={[d.position[0] - tx * d.width / 2 + tx * 0.03, y, d.position[2] - tz * d.width / 2 + tz * 0.03]}
       rotation={[0, Math.atan2(-d.normal[0], -d.normal[1]), 0]} ref={(g) => { leaves.current[i] = g; }}>
-      <mesh position={[0, 0.02, 0]} geometry={leaf.wood} dispose={null} castShadow receiveShadow><meshStandardMaterial color="#7a5636" roughness={0.78}/></mesh>
+      <mesh position={[0, 0.02, 0]} geometry={leaf.wood} dispose={null} castShadow receiveShadow><meshStandardMaterial vertexColors color="#7a5636" roughness={0.78}/></mesh>
       <mesh position={[0, 0.02, 0]} geometry={leaf.iron} dispose={null}><meshStandardMaterial name="bronze" color="#c9a65e" roughness={0.4} metalness={0.85}/></mesh>
     </group>;
   })}</>;

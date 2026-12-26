@@ -69,7 +69,7 @@ Each is a field in the data. Leave none out: if one does not apply, say so ("non
 | Weave | 1.2 mm for linen, 2.5 mm for wool (it was 6 mm and 11 mm) | `MADE` in `library.ts` |
 | Hue of stone and lime | Comes from the material; the small picture files add only light and dark. This removes yellow blocks on pale stone | `library.ts` |
 | Standing seams | 28 mm high, 14 mm wide, every 0.5 m, on slopes only | `withSeams` in `meso.ts` |
-| Doors | Stiles, rails, beads, panels, lever, rose, keyhole, hinges; at most 900 triangles and 2 draws, as before | `doorLeaf` in `meso.ts` |
+| Doors | Stiles, rails, beads, panels, lever, rose, keyhole, hinges; panels and beads carry their own shade so they show on Low; at most 900 triangles and 2 draws, as before | `doorLeaf` in `meso.ts` |
 | Relief up close | Holds to a pixel of 0.001 mm. Before, relief stopped wherever a pixel was finer than about 1 mm, so walls went flat as one walked up to them | `bendBy` in `library.ts` |
 | Rounded and rubbed edges, splash, runs | 3 to 30 mm | `WEAR` in `wear.ts` (from before) |
 

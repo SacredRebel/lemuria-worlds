@@ -47,13 +47,13 @@ export const DOOR={thick:.05,stile:.115,top:.115,lock:.16,foot:.22,panel:.026,le
 const leaves=new Map<string,{wood:BufferGeometry;iron:BufferGeometry}>();
 /** Leaf and ironmongery for a clear size, hung at x = 0 with its foot at y = 0. Shared: do not dispose. */
 export function doorLeaf(w:number,h:number){const key=w.toFixed(3)+'x'+h.toFixed(3),had=leaves.get(key);if(had)return had;
- const D=DOOR,box=(x0:number,x1:number,y0:number,y1:number,t:number)=>new BoxGeometry(x1-x0,y1-y0,t).toNonIndexed().translate((x0+x1)/2,(y0+y1)/2,0),s=Math.min(D.stile,w*.2),lock=[D.lever-D.lock*.75,D.lever+D.lock*.25],parts=[
+ const D=DOOR,/* `tone` is the shade a part lies in: panels sit back, beads lie in the corner. It is what shows the panels where there are no maps and no sun. */box=(x0:number,x1:number,y0:number,y1:number,t:number,tone=1)=>{const g=new BoxGeometry(x1-x0,y1-y0,t).toNonIndexed().translate((x0+x1)/2,(y0+y1)/2,0);g.setAttribute('color',new BufferAttribute(new Float32Array(g.getAttribute('position').count*3).fill(tone),3));return g},s=Math.min(D.stile,w*.2),lock=[D.lever-D.lock*.75,D.lever+D.lock*.25],parts=[
   // Stiles run through; rails stand between them with a half-millimetre shoulder line.
   box(0,s,0,h,D.thick),box(w-s,w,0,h,D.thick),box(s,w-s,h-D.top,h,D.thick-.001),box(s,w-s,0,D.foot,D.thick-.001)],inner=w-2*s,middle=inner>.62?[s+inner/2-s*.42,s+inner/2+s*.42]:null,split=h>1.6;
  if(split)parts.push(box(s,w-s,lock[0],lock[1],D.thick-.001));
  for(const[y0,y1]of split?[[D.foot,lock[0]],[lock[1],h-D.top]]:[[D.foot,h-D.top]]){if(middle)parts.push(box(middle[0],middle[1],y0,y1,D.thick-.002));
-  for(const[x0,x1]of middle?[[s,middle[0]],[middle[1],w-s]]:[[s,w-s]]){parts.push(box(x0,x1,y0,y1,D.panel));const b=.012,t=(D.thick+D.panel)/2;// A bead round each panel holds it and breaks the corner.
-   parts.push(box(x0,x0+b,y0,y1,t),box(x1-b,x1,y0,y1,t),box(x0+b,x1-b,y0,y0+b,t),box(x0+b,x1-b,y1-b,y1,t))}}
+  for(const[x0,x1]of middle?[[s,middle[0]],[middle[1],w-s]]:[[s,w-s]]){parts.push(box(x0,x1,y0,y1,D.panel,.8));const b=.012,t=(D.thick+D.panel)/2;// A bead round each panel holds it and breaks the corner.
+   parts.push(box(x0,x0+b,y0,y1,t,.6),box(x1-b,x1,y0,y1,t,.6),box(x0+b,x1-b,y0,y0+b,t,.6),box(x0+b,x1-b,y1-b,y1,t,.6))}}
  const iron:BufferGeometry[]=[],y=split?D.lever:h/2,x=w-s/2;
  for(const side of[1,-1]){const f=side*D.thick/2;iron.push(new CylinderGeometry(D.rose,D.rose,.008,16).rotateX(Math.PI/2).translate(x,y,f+side*.004),new CylinderGeometry(D.bar,D.bar,.045,12).rotateX(Math.PI/2).translate(x,y,f+side*.0285),
   new CylinderGeometry(D.bar,D.bar*.85,D.reach,12).rotateZ(Math.PI/2).translate(x-D.reach/2+D.bar,y,f+side*.05),new CylinderGeometry(D.rose*.8,D.rose*.8,.006,12).rotateX(Math.PI/2).translate(x,y-.075,f+side*.003))}
