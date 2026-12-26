@@ -36,7 +36,7 @@ import './new-menu.css';
 const Hero=lazy(()=>import('./Hero'));
 
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
-const FULL=new Set(['sanctuary','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
+const FULL=new Set(['sanctuary','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
 /** The arches. The first five and their colours are the map's own portals; Black Mountain is the way to that map. */
 const WORLDS=[
  {id:'living-earth',name:'Living Earth',line:'The living planet, walked on foot',colour:'#8fd18a',to:'/worlds/living-earth',inside:[['home','Village and farm'],['leaf','Your garden'],['people','Eight neighbours']]},
@@ -82,7 +82,7 @@ export default function GameShell(){
   void m.portal({name,picture:picture?PIC+picture+'.webp':null,line:picture?'The portal opens':'One moment',wait:picture?1500:300,until:async()=>{navigate(to,{state});m.begun=true;m.show('hud');
    // Stay until the new place is really there: it has handed itself over, or its own page stands.
    for(let i=0;i<100;i++){await pause(120);if(side.current&&side.current!==was)break;if(i>8&&document.querySelector('.nm-scene:not([data-rest]) main,.nm-scene:not([data-rest]) canvas'))break}}})},[navigate]);
- const enter=useCallback((id:string)=>{const w=WORLDS.find(x=>x.id===id);if(id==='build')return go('/builder','Build your own',undefined);if(!w)return;
+ const enter=useCallback((id:string)=>{if(id==='infinite-dream')return go('/worlds/infinite-dream','The Infinite Dream',undefined);const w=WORLDS.find(x=>x.id===id);if(id==='build')return go('/builder','Build your own',undefined);if(!w)return;
   if(id==='black-mountain'){const map=mapAddress('',characterEntryHash(cardForMap(card,model)));void menu.current?.portal({name:w.name,picture:PIC+PICTURE[id]+'.webp',until:async()=>{window.location.href=map;await pause(8000)}});return}
   if(held?.id===id||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model]);
  // Nothing throws the player out: a page of the game opens over the running world, another world through the portal, an address outside
@@ -153,8 +153,8 @@ export default function GameShell(){
    hud:()=>side.current?.hud?.()??{sheet:!!document.querySelector('.nm-page')&&!document.querySelector('.nm-page :is(.whole-view,.whole-screen,.gallery-world)')},
    tabs:(p:string)=>three((TABS[p]??[]).filter(([id])=>p==='character'&&(id==='pet'||id==='moves'||id==='look')||(p==='settings'&&id!=='account'?!!side.current?.options?.[spotOf(p,id)]?.rows.length||!!L().base[spotOf(p,id)]?.length:L().rows(spotOf(p,id)).length>0))),
    page:(p:string,t:string)=>{
-    if(p==='worlds')return{kind:'arc',chosen:L().held?.id,rows:[...WORLDS.map(w=>({id:w.id,name:w.name,line:w.line,colour:w.colour,picture:PIC+(w.id==='black-mountain'?'sign-map':w.id)+'.webp'})),{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f',seeds:['#fff3cf','#7fc77a','#6cc4e8','#ecd08f','#e9a06c','#b49cff','#5fd3b4']}],
-     detail:(id:string)=>({type:'inside',parts:WORLDS.find(w=>w.id===id)?.inside??[['home','Your own sanctuary'],['people','Together, in a room'],['leaf','Future Earth']]}),main:(id:string)=>id?{name:L().scene===id||L().held?.id===id?'Go on':'Walk through',run:()=>L().enter(id)}:null};
+    if(p==='worlds')return{kind:'arc',chosen:L().held?.id,rows:[...WORLDS.map(w=>({id:w.id,name:w.name,line:w.line,colour:w.colour,picture:PIC+(w.id==='black-mountain'?'sign-map':w.id)+'.webp'})),{id:'infinite-dream',name:'The Infinite Dream',line:'Seven realms, seven keys',colour:'#c79bff',seeds:['#ffd9a8','#7af0d0','#ffd9ec','#ffc36a','#8affb8','#b8d8ff','#c79bff']},{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f',seeds:['#fff3cf','#7fc77a','#6cc4e8','#ecd08f','#e9a06c','#b49cff','#5fd3b4']}],
+     detail:(id:string)=>({type:'inside',parts:id==='infinite-dream'?[['worlds','Seven realms'],['horse','Ride a unicorn'],['people','Puzzles for two']]:WORLDS.find(w=>w.id===id)?.inside??[['home','Your own sanctuary'],['people','Together, in a room'],['leaf','Future Earth']]}),main:(id:string)=>id?{name:L().scene===id||L().held?.id===id?'Go on':'Walk through',run:()=>L().enter(id)}:null};
     if(p==='settings'&&t!=='account'){const o=side.current?.options?.[spotOf(p,t)];return{kind:'settings',rows:[...(o?.rows??[]),...(L().base[spotOf(p,t)]??[])],hint:o?.hint??(t==='controls'?'The keys of the menu. Walking keys are listed here inside a world.':undefined),reset:o?.reset}}
     if(p==='character'&&t==='look')return{...list(p,t),chosen:L().looks.now,hint:'Your look goes with you into every world. Drag to turn around.',choose:(id:string)=>{L().setClip('Idle');L().looks.wear(id)}};
     if(p==='character'&&t==='moves'){const own=side.current?.moves;return{kind:'list',loose:true,chosen:L().doing,rows:own??MOVES.map(([id,icon,name])=>({id,icon,name})),hint:own?'Choose one to see it. On the land you stop by walking on.':'Choose one to see it.',
