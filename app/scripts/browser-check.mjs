@@ -1313,7 +1313,8 @@ try {
       }
       results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, portal, errors});
       } catch(e) {
-        results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)));
+        const seen = await page?.evaluate(() => { const m = window.__lemuriaMenu; return JSON.stringify({menu: m ? m.part : 'none', over: m?.over, pad: !!document.querySelector('.gallery-pad'), paused: !!document.querySelector('[data-world-input="paused"]'), text: document.body.innerText.slice(0, 160)}); }).catch(() => 'no answer');
+        results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)) + ' The page: ' + seen);
       } finally {
         if (page) settleContextLoss(page);
         results.errors.push(...errors);
