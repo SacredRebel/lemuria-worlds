@@ -5,6 +5,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {EDGE,GATE,ISLES,Land,Walk,noise,rise,smooth,type Ground,type Plan,type Post,type RealmId,type XYZ} from './plan';
 import {MOODS,dress,gateMaterial,waterMaterial,type Shared,type Surfaces} from './look';
 import {LEMURIA_GATE,STAR_GATE} from './story';
+import {riverZ} from './map';
 export type Lamp={x:number;y:number;z:number;c:THREE.Color;power:number;far:number};
 export type Place={id:RealmId;root:THREE.Group;ground:Ground;water:THREE.ShaderMaterial[];gate:XYZ;lamps:Lamp[];/** Things that turn or float. */live:((time:number,dt:number)=>void)[];level:number|null;dispose:()=>void};
 export type Pieces=Map<string,{geometry:THREE.BufferGeometry;name:string;fix:THREE.Matrix4}[]>;
@@ -19,7 +20,6 @@ export function setter(root:THREE.Object3D,lib:Pieces,skins:Surfaces,realm:Realm
 }
 function gateSkin(shared:Shared,at:XYZ,r:number,colour:string){const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),gateMaterial(shared,colour));m.position.set(at.x,at.y,at.z);return m}
 const wash=(g:THREE.BufferGeometry,c:THREE.Color)=>{const q=g.index?g.toNonIndexed():g,n=q.getAttribute('position').count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);q.setAttribute('color',new THREE.BufferAttribute(a,3));for(const k of Object.keys(q.attributes))if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q};
-export const riverZ=(x:number)=>36+9*Math.sin(x/62);
 
 export function buildCapital(plan:Plan,walk:Walk,lib:Pieces,land:THREE.Object3D,skins:Surfaces,shared:Shared,dense:number):Place{
  const root=new THREE.Group(),own:THREE.InstancedMesh[]=[],made:{dispose:()=>void}[]=[],put=setter(root,lib,skins,'aurelia',own),mood=MOODS.aurelia,live:Place['live']=[];
@@ -83,7 +83,7 @@ export function buildRealm(id:Exclude<RealmId,'aurelia'>,lib:Pieces,skins:Surfac
   for(const r of[8.5,15,22]){const t=new THREE.TorusGeometry(r,.07,6,96);t.rotateX(Math.PI/2);t.translate(0,.01,0);rims.push(flat(t))}
   const sm=stone.clone();sm.onBeforeCompile=stone.onBeforeCompile;sm.customProgramCacheKey=stone.customProgramCacheKey;sm.map=sm.normalMap=null;const a=mergeGeometries(slabs),b=mergeGeometries(rims),m1=new THREE.Mesh(a,sm),m2=new THREE.Mesh(b,gold);m1.receiveShadow=true;m1.castShadow=true;root.add(m1,m2);made.push(a,b,sm);
   const ball=new THREE.Mesh(new THREE.SphereGeometry(7,64,40),new THREE.ShaderMaterial({uniforms:{uTime:shared.time,uWake:shared.wake},vertexShader:'varying vec3 vP,vN,vV;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:`uniform float uTime,uWake;varying vec3 vP,vN,vV;float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}void main(){vec3 p=vP*.45;float a=n(p+uTime*.12)*.5+n(p*2.3-uTime*.2)*.3+n(p*5.+uTime*.3)*.2;vec3 c=mix(vec3(1.,.36,.08),vec3(1.,.93,.7),smoothstep(.3,.72,a))*(1.9+uWake*2.);c+=vec3(1.,.7,.3)*pow(1.-max(0.,dot(vN,vV)),2.)*1.6;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`}));ball.position.y=30;root.add(ball);made.push(ball.geometry,ball.material as THREE.Material);
-  for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(10.5+i*2.4,.16+.05*i,10,140),skins.get(i%2?'silver':'gold',MOODS.sun));t.geometry=flat(t.geometry);t.position.y=30;root.add(t);made.push(t.geometry);live.push(T=>{t.rotation.set(T*.11*(i+1)+i,T*.07*(i%2?-1:1),i)})}
+  for(let i=0;i<3;i++){const t=new THREE.Mesh<THREE.BufferGeometry>(new THREE.TorusGeometry(10.5+i*2.4,.16+.05*i,10,140),skins.get(i%2?'silver':'gold',MOODS.sun));t.geometry=flat(t.geometry);t.position.y=30;root.add(t);made.push(t.geometry);live.push(T=>{t.rotation.set(T*.11*(i+1)+i,T*.07*(i%2?-1:1),i)})}
   lamps.push({x:0,y:20,z:0,c:WARM,power:900,far:80})}
  else{const n=id==='sirius'?230:190,size=(R+30)*2,g=new THREE.PlaneGeometry(size,size,n,n);g.rotateX(-Math.PI/2);const p=g.getAttribute('position'),col=new Float32Array(p.count*3);for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k),h=ground.height(x,z);p.setY(k,h);c.setRGB(...hue(x,z,h,noise(x/7,z/7,5)*.6+noise(x/1.7,z/1.7,6)*.4)).toArray(col,k*3)}
   if(id==='arcturus')for(let k=0;k<p.count;k++){const r=Math.hypot(p.getX(k),p.getZ(k))/13,e=r-Math.floor(r);if(e>.7&&r<5)c.setRGB(.5,.6,1.3).toArray(col,k*3)}

@@ -1,25 +1,38 @@
 // Lyra in the one game menu (game/new-menu): its chapters and side stories, forms, star roads, what was read, and its settings.
-import {askInGame,goLand,type Option,type Row,type Side} from '../../game/new-menu/side';
+import {askInGame,goLand,type Menu,type Option,type Row,type Side} from '../../game/new-menu/side';
 import type {Game} from './game';
 import {QUALITY,keysOf,realmOpen,type Quality,type Settings} from './journey';
 import {REALMS} from './plan';
+import {CITY,wayTo} from './city';
 import {CHAPTERS,DYES,FORMS,KEYS,PEOPLE,QUESTS,REALM,TABLETS,TABLET_KIND} from './story';
+const LETTERS='"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif';
 const onOff=(icon:string,name:string,value:boolean,set:(v:boolean)=>void):Option=>({type:'pick',icon,name,value:value?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>set(v==='on')) as never});
+/** Papyrus, gold and lapis: Lyra's own colours and letters (lyra.css) for the shared menu. */
+const WEAR:Side['wear']={gold:'#f2c26b',ink:'#fbf1dc',dim:'#cfc6b4',deep:'#0c1230',glass:'#1a2350',lift:'#26316b',on:'#1b1206',serif:LETTERS,sans:LETTERS,round:'3px'};
+const menu=()=>(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu;
+/** On a touch screen Sit is one of the thumb's buttons already. */
+const thumbs=()=>!!menu()?.root.querySelector('.thumbs')?.getClientRects().length;
 export function lyraSide(g:Game|null,company:()=>void):Side{
  const deg=(x:number,z:number)=>(Math.atan2(x,-z)*180/Math.PI+360)%360,go=goLand;
- if(!g)return{name:'Lyra',hud:()=>({goal:{icon:'sun',name:'Lyra',line:'The gate is opening'}})};
+ if(!g)return{name:'Lyra',wear:WEAR,hud:()=>({goal:{icon:'sun',name:'Lyra',line:'The gate is opening'}})};
  const s=g.save.settings,tune=(p:Partial<Settings>)=>g.tune(p),foot=()=>g.S.mode==='foot';
  return{
-  name:'Lyra',
-  hud:()=>{if(!foot())return{act:g.S.mode==='film'?{icon:'journey',name:'Skip',run:()=>g.act('use')}:null};const t=g.goal(),o=g.offer(),d=t?.at?Math.round(Math.hypot(t.at.x-g.me.x,t.at.z-g.me.z)):0;
-   return{goal:t?{icon:'journey',name:t.quest.title,line:[t.text,t.of>1?t.done+' of '+t.of:'',d>4?d+' m':''].filter(Boolean).join(' · ')}:{icon:'sun',name:'All seven roads are open',line:'The worlds are yours to walk'},heading:deg(-Math.sin(g.S.yaw),-Math.cos(g.S.yaw)),marks:t?.at?[{icon:'journey',at:deg(t.at.x-g.me.x,t.at.z-g.me.z),goal:true}]:[],act:o?{icon:/talk|greet/i.test(o.label)?'people':/read|look/i.test(o.label)?'eye':/lemuria|gate|ship/i.test(o.label)?'worlds':'wave',name:o.label,run:()=>g.act('use')}:null,
-    extra:g.card?[]:g.me.fly?[{icon:'foot',name:'Come down',run:()=>g.act('land')}]:[{icon:'sit',name:g.me.sit?'Stand up':'Sit in thought',on:g.me.sit,run:()=>g.act('sit')}]}},
-  views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},mini:c=>g.mini(c),escape:()=>{if(!g.card)return false;g.close();return true},
+  name:'Lyra',wear:WEAR,first:{'character/look':'lyra-f-'+g.save.form},rimRuns:true,
+  hud:()=>{if(!foot())return{hands:{jump:{off:true},run:{off:true},sit:{off:true}},act:g.S.mode==='film'?{icon:'journey',name:'Skip',run:()=>g.act('use')}:null};const t=g.goal(),o=g.offer(),d=t?.at?Math.round(Math.hypot(t.at.x-g.me.x,t.at.z-g.me.z)):0;
+   return{card:!!g.card,goal:t?{icon:'journey',name:t.quest.title,line:[t.text,t.of>1?t.done+' of '+t.of:'',d>4?d+' m':''].filter(Boolean).join(' · ')}:{icon:'sun',name:'All seven roads are open',line:'The worlds are yours to walk'},heading:deg(-Math.sin(g.S.yaw),-Math.cos(g.S.yaw)),marks:[...(t?.at?[{icon:'journey',at:deg(t.at.x-g.me.x,t.at.z-g.me.z),goal:true}]:[]),...(g.wish?[{icon:'map',at:deg(g.wish.at.x-g.me.x,g.wish.at.z-g.me.z)}]:[])],hands:{jump:{name:g.me.fly?'Rise':'Jump'},run:{on:g.running},sit:{on:g.me.sit,off:g.me.fly,name:g.me.sit?'Stand':'Sit'}},act:o?{icon:/talk|greet/i.test(o.label)?'people':/read|look/i.test(o.label)?'eye':/lemuria|gate|ship/i.test(o.label)?'worlds':'wave',name:o.label,run:()=>g.act('use')}:null,
+    extra:g.card?[]:g.me.fly?[{icon:'foot',name:'Come down',run:()=>g.act('land')}]:thumbs()?[]:[{icon:'sit',name:g.me.sit?'Stand up':'Sit in thought',on:g.me.sit,run:()=>g.act('sit')}]}},
+  views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},ownCamera:()=>g.me.fly,mini:c=>g.mini(c),escape:()=>{if(!g.card)return false;g.close();return true},
   moves:[{id:'wave',icon:'wave',name:'Wave'},{id:'dance',icon:'sound',name:'Dance'},{id:'sit',icon:'sit',name:'Sit in thought'}],move:id=>g.act(id),
-  thumbs:[{id:'jump',icon:'hill',name:'Leap, and again to fly'},{id:'run',icon:'wing',name:'Run'},{id:'sit',icon:'sit',name:'Sit in thought'}],thumb:(id,down)=>{if(down)g.act(id)},
-  get rows():Side['rows']{const keys=keysOf(g.save),list=g.missions();return{
+  thumbs:[{id:'jump',icon:'hill',name:'Jump'},{id:'run',icon:'wing',name:'Run'},{id:'sit',icon:'sit',name:'Sit'}],thumb:(id,down)=>{if(id==='jump')g.climb(down);if(down)g.act(id)},
+  get rows():Side['rows']{const keys=keysOf(g.save),list=g.missions(),home=g.save.realm==='aurelia',open=(part:string,tab:string,id?:string)=>()=>menu()?.show(part,tab,id),
+   roads=(group:string)=>REALMS.map((r,i):Row=>{const ok=realmOpen(g.save,r),on=r===g.save.realm;return{id:'lyra-'+r,icon:'worlds',name:ok?REALM[r].name:'A dark road',line:on?'You are here':ok?REALM[r].line:'Opens with the Key of '+KEYS[i-1],later:!ok,group,text:REALM[r].star+'. '+REALM[r].line+'.',acts:ok&&!on?[{icon:'worlds',gold:true,name:'Travel',run:go(()=>void g.travel(r))}]:[],main:ok&&!on?{name:'Travel',run:go(()=>void g.travel(r))}:undefined}});return{
+   'map/places':[...CITY.map((c):Row=>{const show=()=>{g.wish=g.wish?.name===c.name?null:{name:c.name,at:c.at}};return{id:'lyra-c-'+c.id,icon:c.icon,name:c.name,line:home?wayTo(g.me,c.at):c.line,group:'Aurekhet, the capital',text:c.line+'. '+c.text,acts:home?[{icon:'map',gold:true,name:g.wish?.name===c.name?'Take the mark away':'Show me the way',run:go(show)}]:[],main:home?{name:'Show me the way',run:go(show)}:undefined}}),
+    ...roads('The seven roads'),
+    {id:'lyra-keys',icon:'journey',name:'The seven keys',line:keys+' of 7 in hand',group:'Yours in Lyra',text:'Each world keeps one. '+(keys<7?'You are looking for the Key of '+KEYS[keys]+'.':'All seven roads are open.'),acts:[{icon:'journey',gold:true,name:'Open the keys',run:open('journey','story')}]},
+    {id:'lyra-peoples',icon:'people',name:'The ten peoples',line:PEOPLE.filter(p=>FORMS[p].after<=keys).length+' of 10 forms open to you',group:'Yours in Lyra',text:PEOPLE.map(p=>FORMS[p].name).join(', ')+'.',acts:[{icon:'character',gold:true,name:'Open the forms',run:open('character','look','lyra-f-'+g.save.form)}]},
+    {id:'lyra-tablets',icon:'eye',name:'The tablets of Aurekhet',line:TABLETS.filter(t=>g.save.read.includes(t.id)).length+' of '+TABLETS.length+' read',group:'Yours in Lyra',text:'What is known, what is believed, and what this story made up. They stand in the capital.',acts:[{icon:'book',gold:true,name:'Open the tablets',run:open('journey','learn')}]}],
    'map/travel':[{id:'lyra-home',icon:'out',name:'Back to Lemuria',line:'Through the gate in Living Earth',text:'You leave Lyra. Your keys, forms and sanctuary stay with you on this device.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(g.leave)}],main:{name:'Go back',run:go(g.leave)}},
-    ...REALMS.map((r,i):Row=>{const ok=realmOpen(g.save,r),on=r===g.save.realm;return{id:'lyra-'+r,icon:'worlds',name:ok?REALM[r].name:'A dark road',line:on?'You are here':ok?REALM[r].line:'Opens with the Key of '+KEYS[i-1],later:!ok,group:'The seven roads',text:REALM[r].star+'. '+REALM[r].line+'.',acts:ok&&!on?[{icon:'worlds',gold:true,name:'Travel',run:go(()=>void g.travel(r))}]:[],main:ok&&!on?{name:'Travel',run:go(()=>void g.travel(r))}:undefined}})],
+    ...roads('The seven roads')],
    'journey/story':CHAPTERS.map((c,i):Row=>({id:'lyra-ch-'+i,icon:i<keys?'check':'journey',name:c.name,line:i<keys?'In hand':i===keys?'You are looking for it':REALM[c.realm].name,later:i>keys,group:'The Seven Keys of Celestial Origins',text:i<keys?QUESTS.filter(q=>q.chapter===i).at(-1)!.end:'Five missions in '+REALM[c.realm].name+' and on the way there.',tale:{steps:i<=keys?list.filter(m=>m.quest.chapter===i).map(m=>({name:m.open?m.quest.title:'Not yet known',done:m.done,now:m.now})):undefined}})),
    'journey/missions':list.filter(m=>m.open&&(m.quest.chapter<0||m.now||m.done)).reverse().map((m):Row=>({id:'lyra-q-'+m.quest.id,icon:m.done?'check':m.quest.chapter<0?'people':'journey',name:m.quest.title,line:m.done?'Done':m.quest.chapter<0?'A story on the side':'Your next step',group:m.quest.chapter<0?'Beside the road':m.done?'Done in Lyra':'Now in Lyra',text:m.quest.why,tale:{steps:m.steps,learn:m.done?m.quest.end:undefined,hint:'Lyra is play. It gives no points, tokens or rewards.'}})),
    'journey/learn':TABLETS.map((t):Row=>({id:'lyra-t-'+t.id,icon:'eye',name:t.title,line:g.save.read.includes(t.id)?TABLET_KIND[t.kind]:'A tablet you have not read yet',later:!g.save.read.includes(t.id),group:'Tablets of Aurekhet',text:g.save.read.includes(t.id)?t.text:'It stands somewhere in the capital.',source:TABLET_KIND[t.kind]})),
