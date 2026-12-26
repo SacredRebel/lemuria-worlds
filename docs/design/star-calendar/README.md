@@ -1,6 +1,6 @@
 # The Lost Star Calendar (L75-02)
 
-An invented ancient city in a tropical forest, built to be walked, and one adventure for one or two travellers. **Status: working prototype. Not on a route, not deployed.**
+An invented ancient city in a tropical forest, built to be walked, and one adventure for one or two travellers. **Status: working prototype. Since L78-04 on the route `/worlds/star-calendar`, behind a gate in Living Earth, whenever its models are in the build ([MULTIVERSE.md](../MULTIVERSE.md)). Not deployed.**
 
 The people, place names, story and carvings are made up. The numbers in the puzzles and the facts in the field notes are real and sourced: see [RESEARCH.md](RESEARCH.md).
 
@@ -68,7 +68,7 @@ Two travellers: open the page in two windows. Two computers: `HOST=0.0.0.0 npm r
 
 `npx vitest run tests/star-calendar.test.ts`. With the built page, from `assets/source/star-calendar/tools` after `npm install`: `WORK=/tmp/star PLAY=.../dist-star-calendar node bot.mjs` plays the whole story on real collision, `coop.mjs` plays with two windows and with two browsers over the relay, `ui.mjs phone|desk` works the screen. `stairs.mjs` walks the three hidden stairs. `node faces.mjs OUT WAYS` finds walls that face away from the player.
 
-## Putting it in the app (not done, needs a decision)
+## Putting it in the app (2 to 4 done in L78-04; 1 needs a decision)
 
 1. Generate the models in CI (`build.sh` needs `bpy`, about 10 minutes) or host the package. About 100 MB in all; a visitor loads part of it, by picture setting.
 2. `game/dashboard/places.ts`: `{id:'star-calendar',path:'/worlds/star-calendar',label:'The Lost Star Calendar',Icon:Star,size:'full',ownWorld:true}`.

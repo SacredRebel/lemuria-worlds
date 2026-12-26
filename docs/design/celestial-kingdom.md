@@ -1,6 +1,6 @@
 # The Celestial Kingdom: The Twelve Celestial Gates
 
-An imagined sky world (L75-05). **Not wired into the app**: no route, menu, server or release step refers to it.
+An imagined sky world (L75-05). **Since L78-04 it is in the app** at `/worlds/celestial-kingdom`, behind a gate in Living Earth, whenever its models are in the build (`npm run assets:realms`); see [MULTIVERSE.md](MULTIVERSE.md). It is not deployed.
 Source: `app/src/worlds/celestial/` and `assets/source/celestial/`.
 
 ## The journey
@@ -27,7 +27,9 @@ Alone, a player leaves an echo where a second person would stand. Together, step
 
 `scene-manifest.json` (in the source folder) lists every GLB, its triangles, each island's place and its named marks.
 
-## To put it in the app, once approved
+## Putting it in the app
+Steps 2 to 4 are done (L78-04). Step 1 is open for CI, step 5 is not written.
+
 1. **Models.** Run `python3 build.py` and `node compress.mjs` before `vite build`, or publish the 32 GLBs (18 MB) with the other generated assets. They are served from `/worlds/celestial/`. CI would need `pip install bpy`.
    Then add a `celestial-kingdom` group with its own budget class to `assets/canon.v1.json`. It is left out now, because `npm run assets` does not make these files and `assets:audit` would call them missing. The near islands (up to 1.4 MB) are heavier in triangles than the `world` class allows and are Meshopt compressed, which the audit must then read.
 2. **Route.** In `app/src/App.tsx`: `const Celestial=lazy(()=>import('./worlds/celestial/Celestial'));` and `<Route path="/worlds/celestial-kingdom" element={<Celestial/>}/>`.
@@ -35,4 +37,4 @@ Alone, a player leaves an echo where a second person would stand. Together, step
 4. **Held under a menu (optional).** Add it to `HELD_WORLDS` in `game/world-rest.ts` and `SCENES` in `game/scenes.ts`, and use `element={null}` for the route, as Skysea does.
 5. **Lemuria Live (not written).** `live/protocol.ts` must know the place `celestial` in `splitPlace`, accept a height up to 260 m and the acts `air`, `glide` and `fly`, and carry `note:{n,k}`. The server's speed limit (10 m/s) is below gliding (13.5) and flying (15). Then a `live-company.ts` like Skysea's implements `Company`. This needs the platform lane.
 
-The save is `lemuria.celestial.v1` in the browser's local storage. Playing awards nothing.
+A guest's save is `lemuria.celestial.v1` in the browser; an account has its own, and its finished gates travel with it ([MULTIVERSE.md](MULTIVERSE.md)). Playing awards nothing.

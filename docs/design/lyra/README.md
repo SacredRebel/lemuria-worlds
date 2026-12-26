@@ -27,7 +27,7 @@ Twelve tablets in the capital say the same to the player, each marked history, a
 
 - `app/src/worlds/lyra/`: `plan` (ground, walking), `story` (words, quests), `journey` (rules and save, no drawing), `company` (others), `look`, `realms`, `beings`, `sound`, `film`, `game`, and the React door `Lyra.tsx`.
 - **Portal**: `gate.ts` and `worlds/living-earth/LyraGate.tsx`. The gate stands at (-18, 54); a test keeps it clear of buildings, work sites, people and tide doors.
-- **Save**: `lemuria:lyra:v1` on the device. It is read strictly; a damaged or edited save opens nothing. It is **not yet carried to the account**, so another device starts anew. It awards nothing in Playground.
+- **Save**: `lemuria:lyra:v1` for a guest, a copy of its own for each account. It is read strictly; a damaged or edited save opens nothing. Since L78-04 finished quests travel with the account ([MULTIVERSE.md](../MULTIVERSE.md)); form, dye and place stay on the device. It awards nothing in Playground.
 - **Lemuria Live**: no server change. The place name is `lyra:<world>`, because the server lets people hear each other nearby only where that name is the same. Form, colour and chamber travel as whole turns of the heading (`wireYaw`, `turnsOf`). Chat, voice, mute, block and report are Live's own.
 - **Files**: `assets/source/lyra/README.md`. 20.3 MB in all, fetched by `npm run assets` at a pinned commit.
 - **Other engines**: the asset branch holds the bodies as plain glTF and the capital as `.blend`. Neither has been opened in Unreal Engine.
