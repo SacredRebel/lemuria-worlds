@@ -3,10 +3,9 @@
 //   ANON_KEY=… SERVICE_ROLE_KEY=… node scripts/live/skysea-live-check.mjs
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
+import {account,API,ANON,land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
 import {BOT} from '../skysea-bot.mjs';
-import * as ui from '../menu-kit.mjs';
-const site=await serve(),errors=[],[A,B]=await Promise.all([player('mark',500,{errors,viewport:{width:720,height:440}}),player('paul',1500,{errors,viewport:{width:720,height:440}})]),m=A.page,p=B.page,both=f=>Promise.all([f(m),f(p)]);
+const site=await serve(),errors=[],[A,B]=await Promise.all([player('mark',500,{errors,viewport:{width:720,height:440},video:true}),player('paul',1500,{errors,viewport:{width:720,height:440},video:true})]),m=A.page,p=B.page,both=f=>Promise.all([f(m),f(p)]);
 let failed=0;const step=async(name,f)=>{const t=Date.now();try{await f();console.log(`ok   ${name} (${Date.now()-t} ms)`)}catch(e){failed=1;console.log('FAIL '+name+'\n     '+String(e.message).slice(0,900));throw e}};
 const shot=(q,n)=>q.screenshot({path:join(out,n+'.png')});
 const ready=q=>until(q,()=>[...document.querySelectorAll('div')].some(d=>d.skysea&&(window.sky=d.skysea))&&window.sky.company?.kind==='live',null,60000).then(()=>playing(q));
@@ -20,6 +19,30 @@ try{
   for(const[q,n]of[[m,'Mark'],[p,'Paul']]){await openPanel(q);await q.getByLabel('Your name here').fill(n);await q.getByRole('button',{name:'Save',exact:true}).click();await until(q,n=>window.__live.home?.me.name===n,n)}
   const code=await startWorld(m,'Tide walk');
   await p.getByLabel('World code').fill(code);await p.getByRole('button',{name:'Join',exact:true}).click();await both(q=>until(q,()=>window.__live.snap.peers.length===1));await both(playing)});
+ const world=await m.evaluate(()=>window.__live.snap.world);
+ await step('independent accounts and outsider denial',async()=>{
+  assert.notEqual(A.who.session.user.id,B.who.session.user.id);
+  const x=await account('outsider');
+  await assert.rejects(()=>x.rpc('enter',{world}),/not available/i);
+ });
+ await step('both enter the original Temple of Resonance without a page reload',async()=>{
+  await both(q=>q.evaluate(()=>{window.__journeyMarker=crypto.randomUUID();window.__live.way('/worlds/masterworks?space=temple-of-resonance')}));
+  await both(q=>q.waitForURL('**/worlds/masterworks?space=temple-of-resonance'));
+  await both(q=>until(q,()=>window.__lemuriaMasterwork?.ready&&window.__lemuriaMasterwork.slug==='temple-of-resonance',null,120000));
+  await both(playing);
+  await both(q=>until(q,()=>window.__live.me().place==='house:masterwork-temple-of-resonance'&&window.__live.snap.peers.some(p=>p.place==='house:masterwork-temple-of-resonance')));
+  for(const q of [m,p]){
+   const before=await q.evaluate(()=>window.__lemuriaMasterwork.position);
+   await q.getByTestId('masterwork-stage').focus();await q.keyboard.down('KeyW');
+   try{await until(q,at=>Math.hypot(window.__lemuriaMasterwork.position[0]-at[0],window.__lemuriaMasterwork.position[2]-at[2])>.5,before,60000)}finally{await q.keyboard.up('KeyW')}
+  }
+  await shot(m,'awakening-temple-together');
+ });
+ await step('both return to the held Living Earth scene in the same room',async()=>{
+  await both(q=>q.evaluate(()=>window.__live.way('/worlds/living-earth')));
+  await both(q=>q.waitForURL('**/worlds/living-earth'));await both(land);
+  await both(q=>until(q,w=>Boolean(window.__journeyMarker)&&window.__live.snap.world===w&&window.__live.me().place==='earth'&&window.__live.snap.peers.some(p=>p.place==='earth'),world,60000));
+ });
  await step('Mark goes in at the door that asks for “Answer the bell”',async()=>{await toDoor(m);await m.getByTestId('tide-card').waitFor();await enter(m);await ready(m);assert.equal(await m.evaluate(()=>window.sky.run.call.id),'bell')});
  await step('Paul, at the same door, is told Mark needs help, and follows',async()=>{await until(p,()=>window.__live.snap.peers[0]?.place==='skysea'&&window.__live.snap.peers[0]?.run?.startsWith('bell'));await toDoor(p);await p.getByTestId('tide-peers').getByText('Mark is answering this now').waitFor();await shot(p,'skysea-door-friend');await enter(p);await ready(p)});
  await step('each sees the other by name, in the same call',async()=>{for(const[q,n]of[[m,'Paul'],[p,'Mark']])await until(q,n=>window.sky.mates.now[0]?.name===n&&window.sky.mates.now[0].run?.startsWith('bell'),n);await shot(p,'skysea-arrived')});
@@ -29,10 +52,38 @@ try{
   const gap=await m.evaluate(()=>{const a=window.__live.client,q=a.tracks.size;return q});assert.equal(gap,1);
   const at=await Promise.all([p.evaluate(()=>({x:window.sky.me.x,z:window.sky.me.z})),m.evaluate(async()=>{await new Promise(r=>setTimeout(r,900));const q=window.sky.mates.now[0];return{x:q.x,z:q.z,act:q.act}})]);far=Math.hypot(at[0].x-at[1].x,at[0].z-at[1].z);assert.ok(far<3,`Mark sees Paul ${far.toFixed(1)} m from where Paul is`);assert.equal(at[1].act,'sit');await shot(m,'skysea-riding-together')});
  await step('one on each chime, at the same time',async()=>{await Promise.all([m,p].map((q,i)=>q.evaluate(async i=>{const b=await window.bot('chime '+i,{real:true}),s=b.step();if(s?.id!=='chimes')return;await b.go(s.spots[i].x,s.spots[i].z,1.4,{run:false,most:300,stop:()=>b.step()?.id!=='chimes'});for(let k=0;k<1500&&b.step()?.id==='chimes';k++)await b.tick()},i)));await both(q=>until(q,()=>window.sky.run.index>=3));await shot(p,'skysea-chimes')});
- await step('Paul goes back through the door home and stands by the tide door in Lemuria; Mark sees Paul go',async()=>{
-  // The door stands behind the place where everyone arrives. Whatever is in reach before it is done first.
-  await p.evaluate(async()=>{const b=await window.bot('Paul',{real:true}),door={x:0,z:57};await b.near(door,2.2);for(let i=0;i<4&&!/Go through to Lemuria/.test(b.label());i++){b.tap('KeyE');await b.tick(20);if(Math.hypot(b.me.x-door.x,b.me.z-door.z)>2.2)await b.go(door.x,door.z,2.2,{run:false})}if(!/Go through to Lemuria/.test(b.label()))throw Error('the door offers "'+b.label()+'"')});
-  await ui.offered(p,/Go through to Lemuria/);await p.keyboard.press('KeyE',{delay:80});await p.waitForURL('**/worlds/living-earth');await until(p,()=>window.__livingEarth?.arrived);await until(m,()=>window.__live.snap.peers[0]?.place==='earth'&&window.sky.mates.now.length===0);const s=await p.evaluate(()=>window.__live.me());assert.ok(Math.hypot(s.x-2,s.z-53)<12,`at ${s.x},${s.z}`)});
+ await step('the bell call is fully completed, including the Spire, for both players',async()=>{
+  await m.evaluate(async()=>{const b=await window.bot('Spire',{real:true});if(b.step()?.id==='top')await b.spire()});
+  await both(q=>until(q,()=>window.sky.save.calls.includes('bell'),null,180000));
+  await shot(m,'awakening-bell-complete');
+ });
+ await step('both return from Skysea to the original tide door without reloading',async()=>{
+  for(const q of [p,m]){
+   // The completion card's Back to Lemuria is the same native return handler as the tide door.
+   await q.evaluate(()=>window.sky.desk.leave());
+   await q.waitForURL('**/worlds/living-earth');await land(q);
+   await until(q,()=>{const s=window.__live.me();return s.place==='earth'&&Math.hypot(s.x-2,s.z-53)<12});
+  }
+  await both(q=>until(q,w=>Boolean(window.__journeyMarker)&&window.__live.snap.world===w&&window.__live.snap.peers.some(p=>p.place==='earth'),world,60000));
+  await shot(m,'awakening-back-together');
+ });
+ await step('both completed calls reach each independent account save',async()=>{
+  for(const who of [A.who,B.who]){
+   let ok=false;
+   for(let n=0;n<40&&!ok;n++){
+    const res=await fetch(API+'/rest/v1/rpc/lemuria_resume_v1',{method:'POST',headers:{apikey:ANON,authorization:'Bearer '+who.session.access_token,'content-type':'application/json'},body:'{}'});
+    if(res.ok){const data=await res.json();ok=data.saves?.some(s=>s.slot==='auto'&&s.save?.progress?.places?.skysea?.rooms?.includes('Call bell'))===true}
+    if(!ok)await new Promise(r=>setTimeout(r,1500));
+   }
+   assert.ok(ok,'account save did not retain the completed bell call');
+  }
+ });
+ await step('both reload and reconnect, preserving their separate progress',async()=>{
+  await both(q=>q.reload({waitUntil:'domcontentloaded'}));
+  await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000));await both(land);
+  await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
+  for(const x of [A,B])assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');
+ });
 }catch{/* told above */}
 if(errors.length){failed=1;console.log('Page errors:\n'+[...new Set(errors)].join('\n'))}
-await both(q=>q.context().browser().close());process.exit(failed);
+await Promise.all([A.context.close(),B.context.close()]);await Promise.all([A.browser.close(),B.browser.close()]);await site.close();process.exit(failed);

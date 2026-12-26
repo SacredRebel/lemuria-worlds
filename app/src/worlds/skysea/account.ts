@@ -20,7 +20,7 @@ function toAccount(store:Store,scope:string,save:Save){
  const key=placeProgressKey(scope),before=decodePlaceProgress(store.getItem(key));
  const names=[...save.calls.map(id=>'Call '+id),...save.found.map(id=>'Find '+id),...(save.ended?['Ending']:[])];
  const after=names.reduce((p,room)=>recordVisit(p,PLACE,{room,inside:true},rooms).progress,before);
- if(after!==before)store.setItem(key,encodePlaceProgress(after));
+ if(after!==before){const raw=encodePlaceProgress(after);if(raw.length<=16384)store.setItem(key,raw)}
 }
 /** Captures the account and reset generation once. A stale scene cannot recreate cleared data.
  * Legacy unscoped progress is guest-only. Cloud carries finished calls/finds, not daily tasks or pose.
