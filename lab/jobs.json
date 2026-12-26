@@ -4,36 +4,32 @@
 {
 "name": "ours",
 "ref": ""
+},
+{
+"name": "lyra-orig",
+"ref": "99dfd0392c20ff965c3d9308c8f3dffe1eb838fa"
 }
 ],
 "jobs": [
 {
-"n": "play lyra pc",
+"n": "lyra ours pc",
 "b": "ours",
-"part": "lyra",
-"size": "1366x768",
-"run": "../app/scripts/new-worlds-check.mjs"
+"run": "lyra-look.mjs ours pc"
 },
 {
-"n": "play lyra phone",
+"n": "lyra ours phone",
 "b": "ours",
-"part": "lyra",
-"size": "390x664",
-"run": "../app/scripts/new-worlds-check.mjs"
+"run": "lyra-look.mjs ours phone"
 },
 {
-"n": "play lyra-story pc",
-"b": "ours",
-"part": "lyra-story",
-"size": "1366x768",
-"run": "../app/scripts/new-worlds-check.mjs"
+"n": "lyra orig pc",
+"b": "lyra-orig",
+"run": "lyra-look.mjs orig pc"
 },
 {
-"n": "play lyra-story phone",
-"b": "ours",
-"part": "lyra-story",
-"size": "390x664",
-"run": "../app/scripts/new-worlds-check.mjs"
+"n": "lyra orig phone",
+"b": "lyra-orig",
+"run": "lyra-look.mjs orig phone"
 }
 ]
 }
