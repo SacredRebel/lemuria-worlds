@@ -19,6 +19,12 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - *Planned:* recorded ambience (sounds are synthesised), instruments and sitting in VR (the gong works there, the sheets need a screen), account sync of discoveries (finished quests sync; discoveries, instruments and seats of unfinished quests stay on the device and in the backup file).
 - *Signature Estate 1.2* is untouched at `/worlds/estates`. It has no approved place on the land, so the chapter visits the Founders homes and Octave Hearth instead.
 
+**Tested in the built app** (software-drawn Chromium, a scripted player using real keys)
+- `node scripts/tale-check.mjs arrival temple ways sitting phone gamepad saves`: all pass. `arrival` was played in several sittings with `RESUME=1`, 49 minutes of game time for the scripted player.
+- `living-earth-check.mjs`: every part passes **except `garden`**, which stops at the same mark on untouched `main`. The parts are sensitive to load: run them one at a time on a slow machine.
+- The older Listening Land story was only spot-checked: its first two quests, not all 41.
+- Not measured: speed on a real graphics card or phone. Software drawing gave 5 to 16 pictures a second. The `same-breath` quest was not played to its end; its two-person sitting was.
+
 **The 163 buildings** (`assets/structures.v1.json`): 41 have a walk-in model, 44 are map boxes that a drawing may fit, 78 are map boxes only. None is approved.
 
 **Not found** in the repositories or by title in the project Drive: `L71-06-Immersive-Game-Pack.zip`, the L71-02 chamber models and the L71-03 craft library. Expected source: the original chats or the project Drive folder.
