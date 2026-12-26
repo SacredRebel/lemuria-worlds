@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
+
+- **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.
+- **The jump is the village's own**: `controls`, `bend` and `ExplorerBody`. Run stays on until it is pressed again, as there. In a shared room both step aside, because the server only knows whole steps.
+- New: `npm run check:thumbs` walks, runs, jumps and stops by touch at 390×664 in all three and reads the feet of the drawn figure.
+
 ## 2026-12-25 — `worlds/W8-tools`: the horse no longer crashes to a stop (Lane 4 → Mark, architect)
 
 - **The jolt was real.** At a gallop a stone or a tree took the horse from 9.5 m/s to nothing in one picture, and there it stayed. Now it looks ahead and goes round, on the side it already leans to; where there is no way round it brakes in time (`stepRide` in `kit/ride.ts`). What is solid is asked the same way as before (`roam`).

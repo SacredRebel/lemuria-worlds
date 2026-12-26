@@ -30,6 +30,7 @@
     "check:views": "node scripts/views-check.mjs",
     "check:first-look": "node scripts/first-look-check.mjs",
     "check:walk": "node scripts/walk-check.mjs",
+    "check:thumbs": "node scripts/thumbs-check.mjs",
     "check:gesture": "node scripts/gesture-check.mjs",
     "check:browser": "node scripts/browser-check.mjs",
     "accept:online": "node scripts/online-acceptance.mjs",
