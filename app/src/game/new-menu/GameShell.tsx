@@ -84,12 +84,12 @@ export default function GameShell(){
    for(let i=0;i<100;i++){await pause(120);if(side.current&&side.current!==was)break;if(i>8&&document.querySelector('.nm-scene:not([data-rest]) main,.nm-scene:not([data-rest]) canvas'))break}}})},[navigate]);
  const enter=useCallback((id:string)=>{const w=WORLDS.find(x=>x.id===id);if(id==='build')return go('/builder','Build your own',undefined);if(!w)return;
   if(id==='black-mountain'){const map=mapAddress('',characterEntryHash(cardForMap(card,model)));void menu.current?.portal({name:w.name,picture:PIC+PICTURE[id]+'.webp',until:async()=>{window.location.href=map;await pause(8000)}});return}
-  if(held?.id===id||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model]);
+  if((held?.id===id&&held.here)||scene===id){menu.current?.show('hud');return}go(w.to,w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,card,model]);
  // Nothing throws the player out: a page of the game opens over the running world, another world through the portal, an address outside
  // asks first and opens beside the game. True when it took care of the address.
  const way=useCallback((href:string)=>{const m=menu.current,w=wayOf(href,{origin:window.location.origin,pathname},{playground:playgroundHome,map:bmrMapUrl});if(!m||!w)return false;
   if(w.kind==='menu'){if(!here)return false;m.show(...w.show);return true}
-  if(w.kind==='world'){if(w.id===held?.id&&w.to===held.location.pathname){m.show('hud');return true}go(w.to,w.name,PICTURE[w.id==='courtyard'?'sanctuary':w.id==='gallery'?'seven-worlds':w.id],{enter:'chosen'});return true}
+  if(w.kind==='world'){if(w.id===held?.id&&held.here&&w.to===held.location.pathname){m.show('hud');return true}go(w.to,w.name,PICTURE[w.id==='courtyard'?'sanctuary':w.id==='gallery'?'seven-worlds':w.id],{enter:'chosen'});return true}
   if(w.kind==='map'){void m.portal({name:'Black Mountain',picture:PIC+PICTURE['black-mountain']+'.webp',until:async()=>{window.location.href=w.href;await pause(8000)}});return true}
   if(w.kind==='sign-in'){void askInGame({name:'Sign in',text:'This opens the sign-in page.',yes:'Go to sign in',icon:'character'}).then(ok=>{if(ok)navigate(w.to)});return true}
   void askInGame({name:w.name,text:'This opens '+w.name+' in a new tab. The game stays here as it is.',yes:'Open '+w.name,icon:'link'}).then(ok=>{if(!ok)return;if(w.name==='Playground')leaveForPlayground();const tab=window.open(w.url,'_blank');if(tab)tab.opener=null;else m.say('Your browser held the new tab back. Use a key, the mouse or a tap.')});return true},[pathname,here,held,go,navigate]);

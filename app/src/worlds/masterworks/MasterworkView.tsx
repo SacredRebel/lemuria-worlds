@@ -6,7 +6,7 @@ import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
 import {turn, useMouseLook} from '../../game/mouse-look';
-import {goLand, useDesk, useWorldSide, type Row} from '../../game/new-menu/side';
+import {goLand, useDesk, useWay, useWorldSide, type Row} from '../../game/new-menu/side';
 import {Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject} from 'react';
 import {Canvas, useFrame, useThree} from '@react-three/fiber';
 import {PerspectiveCamera, useGLTF} from '@react-three/drei';
@@ -177,8 +177,8 @@ function Joystick({walker, stage}: {walker: MutableRefObject<Walker>; stage: Ref
 
 const AT = 'lemuria:masterwork-at', QUIET = 'lemuria:quiet:v1', calmNow = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Where this tab last stood in a space: leaving for the map, a panel or a reload and coming back does not start the walk again. */
-function stoodAt(slug: string): {p: P3; yaw: number} | null {
-  try { const v = JSON.parse(sessionStorage.getItem(AT) ?? 'null') as {slug?: unknown; p?: unknown; yaw?: unknown} | null; if (v?.slug === slug && Array.isArray(v.p) && v.p.length === 3 && [...v.p, v.yaw].every(Number.isFinite)) return {p: v.p as P3, yaw: v.yaw as number}; } catch { /* storage off or unreadable: start at the entrance */ } return null;
+function stoodAt(slug: string, scope: string): {p: P3; yaw: number} | null {
+  try { const v = JSON.parse(sessionStorage.getItem(AT+':'+scope) ?? 'null') as {slug?: unknown; p?: unknown; yaw?: unknown} | null; if (v?.slug === slug && Array.isArray(v.p) && v.p.length === 3 && [...v.p, v.yaw].every(Number.isFinite)) return {p: v.p as P3, yaw: v.yaw as number}; } catch { /* storage off or unreadable: start at the entrance */ } return null;
 }
 type Loaded = {info: Interaction; grid: WalkGrid; scene: Group; plants: Clump[]};
 
@@ -191,21 +191,21 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const [renderer, setRenderer] = useState<WebGLRenderer | null>(null), [xr, setXR] = useState<WorldXRMode | null>(null), {comfort, setComfort} = useComfortSettings(), [hud, setHud] = useState<Hud>(STILL);
   const [quiet, setQuiet] = useState(() => { try { return localStorage.getItem(QUIET) === '1'; } catch { return false; } }), [breath, setBreath] = useState<BreathRun | null>(null), [calm] = useState(calmNow);
   // What the walk shows now. The menu reads it here: on a slow computer React's own turn comes seconds later.
-  const desk = useDesk(), shown = useRef<Hud>(STILL), tell = useCallback((h: Partial<Hud>) => { const now = shown.current = {...shown.current, ...h}; setHud(now); desk?.menu.current?.hud(); const w = window.__lemuriaMasterwork; if (w) Object.assign(w, {guide: now.guide, sit: now.sit}); }, [desk]);
+  const way = useWay(), desk = useDesk(), shown = useRef<Hud>(STILL), tell = useCallback((h: Partial<Hud>) => { const now = shown.current = {...shown.current, ...h}; setHud(now); desk?.menu.current?.hud(); const w = window.__lemuriaMasterwork; if (w) Object.assign(w, {guide: now.guide, sit: now.sit}); }, [desk]);
   const pixels = useScreenPixels();
   const stage = useRef<HTMLDivElement>(null), sound = useRef<SpaceSound | null>(null), walker = useRef<Walker>({p: [0, 0, 0], yaw: 0, pitch: 0, keys: new Set(), pad: [0, 0], tour: null, room: '', note: '', sit: false, speed: 0, guide: null});
   const begin = useCallback((info: Interaction, grid: WalkGrid) => { const [x, y, z] = info.spawn; Object.assign(walker.current, {p: [x, grid.floor(x, z, y + .5), z], yaw: Math.atan2(x - info.look[0], z - info.look[2]), pitch: 0, tour: null, guide: null, sit: false}); }, []);
   const ready = useCallback((info: Interaction, grid: WalkGrid, scene: Group, plants: Clump[]) => {
-    begin(info, grid); const was = stoodAt(space.slug), y = was && grid.stand(was.p[0], was.p[2], was.p[1]); if (was && y !== null) Object.assign(walker.current, {p: [was.p[0], y, was.p[2]], yaw: was.yaw});
+    begin(info, grid); const was = stoodAt(space.slug, keeper.scope), y = was && grid.stand(was.p[0], was.p[2], was.p[1]); if (was && y !== null) Object.assign(walker.current, {p: [was.p[0], y, was.p[2]], yaw: was.yaw});
     setLoaded({info, grid, scene, plants});
-  }, [begin, space.slug]);
+  }, [begin, space.slug, keeper.scope]);
   useMouseLook(stage, (dx, dy) => { if (xr || resting) return false; if (dx || dy) { Object.assign(walker.current, {tour: null, guide: null}); turn(walker.current, dx, dy); } return true; });
   // A key held while a menu opens is let go there: nobody walks on by themselves afterwards.
   useEffect(() => { if (resting) walker.current.keys.clear(); }, [resting]);
   const stop = useCallback(() => { sound.current?.close(); sound.current = null; setSoundOn(false); }, []);
   useEffect(() => () => { sound.current?.close(); sound.current = null; delete window.__lemuriaMasterwork; }, []);
   useEffect(() => { const w = walker.current, clear = () => w.keys.clear(); window.addEventListener('blur', clear); return () => window.removeEventListener('blur', clear); }, []);
-  useEffect(() => { if (!loaded) return; const w = walker.current, put = () => { try { sessionStorage.setItem(AT, JSON.stringify({slug: space.slug, p: w.p, yaw: w.yaw})); } catch { /* storage off */ } }; window.addEventListener('pagehide', put); return () => { window.removeEventListener('pagehide', put); put(); }; }, [loaded, space.slug]);
+  useEffect(() => { if (!loaded) return; const w = walker.current, put = () => { try { sessionStorage.setItem(AT+':'+keeper.scope, JSON.stringify({slug: space.slug, p: w.p, yaw: w.yaw})); } catch { /* storage off */ } }; window.addEventListener('pagehide', put); return () => { window.removeEventListener('pagehide', put); put(); }; }, [loaded, space.slug, keeper.scope]);
   const toggleSound = () => { if (sound.current) return stop(); if (!loaded || quiet) return; try { const s = sound.current = new SpaceSound(loaded.info.audio, space.acoustics?.rt60_500hz_s_occupied ?? null); s.level = volume; void s.ctx.resume(); setSoundOn(true); } catch { setSoundOn(false); } };
   const toggleQuiet = () => { const on = !quiet; setQuiet(on); if (on) stop(); try { localStorage.setItem(QUIET, on ? '1' : '0'); } catch { /* lasts for this visit */ } };
   const goTo = (room: Interaction['rooms'][number]) => {
@@ -280,7 +280,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
       extra: loaded && !xr ? [...(hud.guide ? [{icon: 'out', name: 'Stop walking', run: stopGuide}] : []), ...(breath ? [{icon: 'out', name: 'Stop breathing', run: endBreath}] : []), ...(hud.sit ? [{icon: 'foot', name: KEYED ? 'E  Stand up' : 'Stand up', run: use}] : []), {icon: hud.tour ? 'out' : 'play', name: hud.tour ? 'Stop the tour' : 'Guided tour', run: tour}] : []}; },
     rows: {
       'map/places': loaded ? loaded.info.rooms.map((r): Row => ({id: 'room-' + r.name, icon: 'sacred', name: r.name, line: 'A place inside', group: space.name, text: 'You are brought there at once.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => goTo(r))}], main: {name: 'Go there', run: goLand(() => goTo(r))}})) : [],
-      'map/travel': [{id: 'tour', icon: 'play', name: 'Guided tour', line: 'Station by station', text: 'The camera leads you through. Move the picture to take over.', acts: [{icon: 'play', gold: true, name: 'Set off', run: goLand(tour)}], main: {name: 'Set off', run: goLand(tour)}}, {id: 'again', icon: 'foot', name: 'Back to the start', line: 'The place where you arrived', text: 'Starts again outside.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(again)}], main: {name: 'Go there', run: goLand(again)}}, ...(onReturn ? [{id: 'back', icon: 'map', name: 'All masterworks', line: 'Eleven quiet places', text: 'Leaves this space and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}] : [])],
+      'map/travel': [{id: 'earth-return', icon: 'foot', name: 'Return to Living Earth', line: 'Back to the village and Skysea tide doors', text: 'Return to the same virtual land, with your account and shared room.', acts: [{icon: 'foot', gold: true, name: 'Go back', run: () => way('/worlds/living-earth')}], main: {name: 'Go back', run: () => way('/worlds/living-earth')}}, {id: 'tour', icon: 'play', name: 'Guided tour', line: 'Station by station', text: 'The camera leads you through. Move the picture to take over.', acts: [{icon: 'play', gold: true, name: 'Set off', run: goLand(tour)}], main: {name: 'Set off', run: goLand(tour)}}, {id: 'again', icon: 'foot', name: 'Back to the start', line: 'The place where you arrived', text: 'Starts again outside.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(again)}], main: {name: 'Go there', run: goLand(again)}}, ...(onReturn ? [{id: 'back', icon: 'map', name: 'All masterworks', line: 'Eleven quiet places', text: 'Leaves this space and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}] : [])],
       'map/study': [...(about ? [{id: 'about-space', icon: 'book', name: 'About ' + space.name, line: 'Idea, numbers, drawings', slot: about}] : []), {id: 'explore', icon: 'leaf', name: 'Explore, breathe, reflect', line: 'All of it optional', slot: activities}, {id: 'tools', icon: 'study', name: 'Sun, sound and headset', line: space.name, slot: tools}]},
     options: {'settings/graphics': {rows: [{type: 'range', icon: 'sun', name: 'Hour of the day', line: 'From 5 in the morning to 7 in the evening', value: Math.round((hour - 5) / 14 * 100), set: ((v: number) => setHour(5 + Math.round(v / 100 * 56) / 4)) as never}, {type: 'pick', icon: 'leaf', name: 'Season', value: season, options: (Object.keys(SEASONS) as Season[]).map((id) => ({id, name: SEASONS[id].label})), set: ((v: Season) => setSeason(v)) as never}]},
       'settings/sound': {rows: [{type: 'pick', icon: 'sound', name: 'Sound of the room', value: soundOn ? 'on' : 'off', options: [{id: 'off', name: 'Off'}, {id: 'on', name: 'On'}], set: (() => toggleSound()) as never}]},
