@@ -106,6 +106,7 @@ import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
+import {LyraGateView,useLyraGate} from './LyraGate';
 import {askInGame,hearKey,slideIn,useDesk,useWorldSide} from '../../game/new-menu/side';
 import {clearKeys,drawMini,earthSide} from './EarthSide';
 import './living-earth.css';
@@ -233,6 +234,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  },[account.revision,account.state,signedIn,scope,change,save,say]);
 
  const tides=useTides({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,say,save});
+ const lyra=useLyraGate({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',tabs:shared!==null,save});
  // ---- What the player does ----
  const sharedDay=shared===null?0:sharedSky(Date.now()).day,farmNow=useMemo<readonly Patch[]>(()=>sharedFarm?farmOn(sharedFarm,sharedDay,suitOf):earth.farm.patches,[sharedFarm,sharedDay,suitOf,earth.farm.patches]);
  const where={x:report.x,z:report.z},filming=view==='free'||view==='flyover';
@@ -243,7 +245,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const offer:Target|null=job?{kind:'live',activity:job.activity.id,step:job.step.step,label:job.step.label,detail:job.activity.title+(job.step.together?' · both of you need to be here':' · simulation')}:null,company=job?.step.together?live!.snap.peers.some(q=>q.place===EARTH&&Math.hypot(q.x-where.x,q.z-where.z)<30):true;
  // An animal in reach, and the horse under the player. An animal in front of you is nearer than the wide ground of a work site.
  const mounted=Boolean(sim.current.ride),riding:Target|null=playing&&!sheet&&view!=='flyover'?{kind:'animal',act:'off',label:'Get off',detail:''}:null,by=playing&&!sheet&&report.arrived&&!filming?sim.current.animal:null,beast:Target|null=by?{kind:'animal',act:by.ride?'ride':'greet',label:by.ride?'Ride':'Greet',detail:by.name}:null;
- const target:Target|null=mounted&&view!=='free'?riding:offer&&company&&(!job!.step.together||!found||found.kind==='read')?offer:tides.target??(story&&(!firm||story.id.startsWith('who:'))?story:firm&&firm.kind!=='work'?firm:beast??found);
+ const target:Target|null=mounted&&view!=='free'?riding:offer&&company&&(!job!.step.together||!found||found.kind==='read')?offer:tides.target??lyra.target??(story&&(!firm||story.id.startsWith('who:'))?story:firm&&firm.kind!=='work'?firm:beast??found);
  const targetNow=useRef<Target|null>(null);targetNow.current=target;
  const learn=useCallback((id:string)=>{if(!latest.current.learned.includes(id))change(e=>({...e,learned:[...e.learned,id]}))},[change]);
  const shot=useRef<(()=>Promise<void>)|null>(null);
@@ -251,14 +253,14 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const pastNow=useRef(past);pastNow.current=past;
  const setPlot=useCallback((plot:Plot)=>{setPast(pastNow.current=remember(pastNow.current,latest.current.plot));change(e=>({...e,plot}))},[change]);
  const undo=useCallback((way:'back'|'ahead')=>{const r=stepPlot(pastNow.current,latest.current.plot,way);if(!r){say(way==='back'?'Nothing to undo.':'Nothing to redo.');return}setPast(pastNow.current=r.past);change(e=>({...e,plot:r.plot}));say(way==='back'?'Undone.':'Redone.');save()},[change,save,say]);
- const enterTide=tides.enter;
+ const enterTide=tides.enter,enterLyra=lyra.enter;
  const use=useCallback(()=>{
   const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');
   if(t.kind==='animal'){const s=sim.current,b=s.walker.body,a=s.animal;
    if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam);if(h)s.ride=h;else say('No room to get off here.');return}
    if(!a)return;if(t.act==='ride'){s.ride=getOn(a,b);s.crouch=false;setCrouch(false);say(touch?'Push the stick to ride, all the way to gallop.':keyName(keys.forward)+' to ride, '+keyName(keys.sprint)+' to gallop, '+keyName(keys.use)+' to get off.');return}
    s.greet=a.id;s.kitAct={act:'wave',actId:(s.kitAct?.actId??0)+1};say('The '+a.name+' looks up at you.');return}
-  if(t.kind==='tide'){const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
+  if(t.kind==='tide'){if(t.id==='lyra'){enterLyra();return}const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
   if(live&&liveWorld){
    if(t.kind==='live'){void live.run('step',()=>live.client.step(t.activity,t.step)).then(()=>{const a=ACTIVITIES.find(q=>q.id===t.activity),s=live.snap.shared,k=a?.steps.find(q=>q.step===t.step);if(a&&s&&k&&liveStepDone(s,a,k)){const p=liveProgress(s,a);if(!p.complete)say('Done: '+k.label+'. '+p.done+' of '+p.of+'.')}});return}
    if(t.kind==='shared'){void live.run('tend',()=>live.client.tend(t.bed,seed)).then(()=>{if(live.snap.peers.length)taleNow.current.send({kind:'with',what:'bed'});const b=live.snap.shared?.beds.find(q=>q.bed===t.bed);if(b&&isSpecies(b.crop))say(species(b.crop).name+(b.care?', tended '+b.care+(b.care===1?' time.':' times.'):' planted for everyone.'))});return}
@@ -379,7 +381,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const asks=opened.damaged||opened.recovered||opened.newer||(onAccount&&!account.known&&!opened.earth);
  useEffect(()=>{if(!playing&&!asks)beginNow.current(false)},[playing,asks]);
  // Out of a tide door: back on the land in front of it, without the start card in between.
- useEffect(()=>{if(!tides.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack();if(!b)return;travelNow.current(b.x,b.z,'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,playing,onAccount,account.known,opened.earth,say]);
+ useEffect(()=>{if(!tides.coming&&!lyra.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack()??lyra.takeBack();if(!b)return;travelNow.current(b.x,b.z,lyra.coming?'the gate of Lyra':'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,lyra,playing,onAccount,account.known,opened.earth,say]);
  const togetherNow=useRef(together);togetherNow.current=together;
  const acting=useRef<string>('idle');acting.current=live?.inside?live.me().act:'idle';
  const meet=liveWorld?.waypoint?.place===EARTH?liveWorld.waypoint:null;
@@ -520,6 +522,7 @@ function Scene(p:SceneProps){
   {p.shared&&<SharedBeds spot={p.ground.world.grounds.garden} beds={p.shared}/>}
   {!p.filming&&<MMarkers areas={p.ground.world.areas} ground={p.ground} found={p.areas} at={spot}/>}
   <TideDoorsView ground={p.ground} at={spot} done={p.tides}/>
+  <LyraGateView ground={p.ground} at={spot}/>
   {p.goal&&<MGoal at={p.goal} ground={p.ground}/>}
   {p.live?.inside&&<RemotePlayers live={p.live} place={EARTH} rich={p.detail.shadows} ground={(x,z)=>p.ground.height(x,z)}/>}
   {p.jobs.filter(j=>Math.hypot(j.x-p.at.x,j.z-p.at.z)<160).map(j=><MGoal key={j.step} at={j} ground={p.ground}/>)}

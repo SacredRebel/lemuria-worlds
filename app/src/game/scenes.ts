@@ -2,4 +2,4 @@
 import {lazy,type ComponentType} from 'react';
 import type {HeldWorld} from './world-rest';
 export const GlobalWorldWalk=lazy(()=>import('../worlds/future-earth/GlobalWorldWalk').then(m=>({default:m.GlobalWorldWalk})));
-export const SCENES:Record<HeldWorld,ComponentType>={'living-earth':lazy(()=>import('../worlds/living-earth/LivingEarth')),skysea:lazy(()=>import('../worlds/skysea/Skysea'))};
+export const SCENES:Record<HeldWorld,ComponentType>={'living-earth':lazy(()=>import('../worlds/living-earth/LivingEarth')),skysea:lazy(()=>import('../worlds/skysea/Skysea')),lyra:lazy(()=>import('../worlds/lyra/Lyra'))};

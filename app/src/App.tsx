@@ -90,6 +90,7 @@ export function AppRoutes() {
     {/* The two worlds are drawn by the game screen too: they stay in place under a menu. */}
     <Route path="/worlds/living-earth" element={null}/>
     <Route path="/worlds/skysea" element={null}/>
+    <Route path="/worlds/lyra" element={null}/>
     <Route path="/worlds/sacred" element={<SacredCollection/>}/>
     <Route path="/worlds/masterworks" element={<Masterworks/>}/>
     <Route path="/worlds/tabletop" element={<Tabletop/>}/>

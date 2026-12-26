@@ -42,6 +42,7 @@ const WORLDS=[
  {id:'living-earth',name:'Living Earth',line:'The living planet, walked on foot',colour:'#8fd18a',to:'/worlds/living-earth',inside:[['home','Village and farm'],['leaf','Your garden'],['people','Eight neighbours']]},
  {id:'sanctuary',name:'Sanctuary',line:'The Lemurian Sanctuary',colour:'#ecd08f',to:'/sanctuary',inside:[['leaf','Gardens'],['water','Water basin'],['people','Gathering circles']]},
  {id:'skysea',name:'Skysea',line:'Sky and sea',colour:'#7cc8e6',to:'/worlds/skysea',inside:[['horse','Ride the stag'],['wing','Whales in the sky'],['journey','Calls to answer']]},
+ {id:'lyra',name:'Lyra',line:'Seven worlds, seven keys',colour:'#f2c26b',to:'/worlds/lyra',inside:[['sun','A golden city'],['worlds','Seven star roads'],['people','Ten peoples']]},
  {id:'seven-worlds',name:'Seven Worlds',line:'The gallery of the seven worlds',colour:'#b49cff',to:'/worlds',inside:[['worlds','Seven landscapes'],['picture','Stations to visit'],['sun','Every time of day']]},
  {id:'future-earth',name:'Future Earth',line:'The globe of tomorrow',colour:'#7fc7b0',to:'/worlds/future-earth',inside:[['map','The living globe'],['leaf','Projects and places'],['study','Phases']]},
  {id:'black-mountain',name:'Black Mountain',line:'The land itself. A proposal',colour:'#e9a06c',to:'',inside:[['hill','The measured land'],['home','Every building'],['horse','On foot, by horse, in the air']]},

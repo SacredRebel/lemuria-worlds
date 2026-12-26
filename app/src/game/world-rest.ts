@@ -6,7 +6,7 @@ import type {Location} from 'react-router-dom';
 /** True inside a held world while something is open over it: stop drawing, stop listening. */
 export const WorldRest=createContext(false);
 
-export const HELD_WORLDS=['living-earth','skysea'] as const;
+export const HELD_WORLDS=['living-earth','skysea','lyra'] as const;
 export type HeldWorld=typeof HELD_WORLDS[number];
 export const isHeldWorld=(id:string|undefined):id is HeldWorld=>HELD_WORLDS.includes(id as HeldWorld);
 /** `visit` changes when the world must start again; `here` is whether the player is in it now. */
@@ -18,7 +18,7 @@ export function holdWorld(was:Held|null,id:string|undefined,location:Location):H
  if(was.location===location&&was.here)return was;
  // Back from a menu, the plain address (or the browser's own Back) means "where I was". One that asks for a place, a
  // tide call or a friend arrives there instead.
- const asks=Boolean(location.search||(location.state as {tide?:unknown;through?:unknown}|null)?.tide||(location.state as {through?:unknown}|null)?.through);
+ const asks=Boolean(location.search||(location.state as {tide?:unknown;through?:unknown}|null)?.tide||(location.state as {lyra?:unknown}|null)?.lyra||(location.state as {through?:unknown}|null)?.through);
  const again=!was.here&&asks&&location.key!==was.location.key;
  return{id,location,visit:again?location.key:was.visit,here:true};
 }
