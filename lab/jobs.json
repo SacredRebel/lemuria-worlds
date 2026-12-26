@@ -4,13 +4,86 @@
 {
 "name": "ours",
 "ref": ""
+},
+{
+"name": "lyra-orig",
+"ref": "99dfd0392c20ff965c3d9308c8f3dffe1eb838fa"
 }
 ],
 "jobs": [
 {
+"n": "play dream pc",
+"b": "ours",
+"part": "dream",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra pc",
+"b": "ours",
+"part": "lyra",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra-story pc",
+"b": "ours",
+"part": "lyra-story",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "lyra look pc",
+"b": "ours",
+"run": "lyra-look.mjs ours pc"
+},
+{
+"n": "play dream phone",
+"b": "ours",
+"part": "dream",
+"size": "390x664",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra phone",
+"b": "ours",
+"part": "lyra",
+"size": "390x664",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "play lyra-story phone",
+"b": "ours",
+"part": "lyra-story",
+"size": "390x664",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
+"n": "lyra look phone",
+"b": "ours",
+"run": "lyra-look.mjs ours phone"
+},
+{
+"n": "forms",
+"b": "ours",
+"part": "forms",
+"size": "1366x768",
+"run": "../app/scripts/new-worlds-check.mjs"
+},
+{
 "n": "signs",
 "b": "ours",
 "run": "signs.mjs"
+},
+{
+"n": "lyra original pc",
+"b": "lyra-orig",
+"run": "lyra-look.mjs orig pc"
+},
+{
+"n": "lyra original phone",
+"b": "lyra-orig",
+"run": "lyra-look.mjs orig phone"
 }
 ]
 }

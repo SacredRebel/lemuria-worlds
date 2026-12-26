@@ -63,10 +63,10 @@ jobs:
         with: {node-version: 22}
       - uses: actions/download-artifact@v4
         with: {name: 'build-${{ matrix.j.b }}', path: b}
-      - if: matrix.j.assets != false && needs.plan.outputs.assets == ''
+      - if: matrix.j.b != 'dream-orig' && needs.plan.outputs.assets == ''
         uses: actions/download-artifact@v4
         with: {name: assets, path: a}
-      - if: matrix.j.assets != false && needs.plan.outputs.assets != ''
+      - if: matrix.j.b != 'dream-orig' && needs.plan.outputs.assets != ''
         uses: actions/download-artifact@v4
         with: {name: assets, path: a, run-id: '${{ needs.plan.outputs.assets }}', github-token: '${{ github.token }}'}
       - run: |
