@@ -96,7 +96,7 @@ float t=vn(vec2(p.x*.05-uTime*uFlow*.12+a.x*.6,p.y*.42+b.y*.5));float th=smooths
 export function gateMaterial(s:Shared,c:THREE.ColorRepresentation){
  return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:s.time,uC:{value:new THREE.Color(c)},uOn:{value:1}},vertexShader:'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform float uTime,uOn;uniform vec3 uC;varying vec2 vP;${NOISE}
-void main(){float r=length(vP),a=atan(vP.y,vP.x);float w=vn(vec2(a*1.2+sin(r*5.-uTime)*1.5,r*4.-uTime*.8))*.6+vn(vP*7.+uTime*.3)*.4;float arms=pow(.5+.5*sin(a*3.+r*9.-uTime*1.6+w*3.),3.);vec3 c=mix(uC*.12,uC,arms*.8+.2*w)+vec3(1.,.95,.85)*(smoothstep(.75,1.,r)*.7+exp(-r*r*14.)*.8);float al=(1.-smoothstep(.97,1.,r))*(.55+.4*arms)*uOn;gl_FragColor=vec4(c*1.3,al);
+void main(){float r=length(vP),a=atan(vP.y,vP.x);float w=vn(normalize(vP+1e-5)*2.2+vec2(sin(r*5.-uTime)*1.5,r*4.-uTime*.8)+20.)*.6+vn(vP*7.+uTime*.3)*.4;float arms=pow(.5+.5*sin(a*3.+r*9.-uTime*1.6+w*3.),3.);vec3 c=mix(uC*.12,uC,arms*.8+.2*w)+vec3(1.,.95,.85)*(smoothstep(.75,1.,r)*.7+exp(-r*r*14.)*.8);float al=(1.-smoothstep(.97,1.,r))*(.55+.4*arms)*uOn;gl_FragColor=vec4(c*1.3,al);
 #include <colorspace_fragment>
 }`});
 }

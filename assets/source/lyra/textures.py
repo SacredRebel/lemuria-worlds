@@ -76,7 +76,7 @@ def floor(d):
     for i in range(k):
         for j in range(k): g[i * T:(i + 1) * T, j * T:(j + 1) * T] *= r.uniform(.88, 1.06)
     for i in range(k): h[i * T:i * T + 3] = h[:, i * T:i * T + 3] = -1; g[i * T:i * T + 3] *= .55; g[:, i * T:i * T + 3] *= .55
-    vein = np.abs(noise(N, 5, 21, 6)); g *= 1 - .3 * np.exp(-(vein / .02) ** 2); g += .08 * noise(N, 30, 22, 4); save(d, 'floor-n', normal(h * .5 + noise(N, 10, 23, 3) * .05, 3), 512); save(d, 'floor', np.stack([g, g * .985, g * .955], -1))
+    vein = np.abs(noise(N, 5, 21, 6)); g *= 1 - .1 * np.exp(-(vein / .011) ** 2) - .05 * np.exp(-(vein / .06) ** 2); g += .08 * noise(N, 30, 22, 4); save(d, 'floor-n', normal(h * .5 + noise(N, 10, 23, 3) * .05, 3), 512); save(d, 'floor', np.stack([g, g * .985, g * .955], -1))
 
 
 def stars(d):

@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-26 — `worlds/L75-10-lyra` (from 06482d1): Lyra, a world of its own (L75-10 → Mark; Paul for merging)
+
+- **What**: `/worlds/lyra`, a fictional Egyptian-inspired capital with six smaller worlds, 35 quests, and a two-person mission. Through a new gate on the lawn of Living Earth, or from the menu. Read `docs/design/lyra/README.md` first; it also says what is not done.
+- **Files**: 20.3 MB from `black-mountain-spatial`, branch `l75-10/lyra-assets`, pinned by commit. **Keep that branch, or merge it, before this one is merged**: the pin names a commit on it.
+- **Touched outside `worlds/lyra`**: `multiplayer/live/protocol.ts` and `live-client.ts` (a place may add whole turns to the heading; no change for anyone else), `places.ts`, `game/scenes.ts`, `game/world-rest.ts`, the worlds list in `GameShell.tsx` and `dashboard/places.ts`, one hook and one view in `LivingEarth.tsx`, one block in `build-all.mjs`.
+- **For Paul to decide**: whether Lyra's progress should be kept on the account (today: this device only), and whether 20 MB suits the first visit on a phone.
+- **Not found**: an "L75 Multiverse Engine" or "L75-08" in any repository or folder open to this lane. Lyra uses the portal, menu and Live that are here.
+
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 
 - **The link** `worlds.lemuria.life/#welcome=<id>.<key>` opens the same sealed file as on the Black Mountain map. Without a link nothing changes: no request, nothing kept, no extra row.

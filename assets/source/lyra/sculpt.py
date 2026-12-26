@@ -38,8 +38,8 @@ def wing(L=3, rows=3, n=11, m=('gold', 'turquoise', 'lapis')):
         for i in range(n - r):
             a = .28 + i / n * .75; l = L * (1 - .22 * r) * (1 - .3 * i / n); w = .2 * L / 3; v = np.array([[0, 0, 0], [0, w, -l * .1], [0, w * .7, -l], [0, -w * .3, -l * .96]]); c, k = math.cos(a), math.sin(a)
             v = np.column_stack([v[:, 0], v[:, 1] * c - v[:, 2] * k, v[:, 1] * k + v[:, 2] * c]) + [0, .06 * i, .12 * i * .4]; T = .05 + .05 * (rows - r)
-            for d in (1, -1): q = v + [T * d, 0, 0]; out.append(Part(q, [(0, 1, 2, 3)] if d > 0 else [(3, 2, 1, 0)], None, m[r]))
-            e = np.vstack([v + [T, 0, 0], v - [T, 0, 0]]); out.append(Part(e, [(j, j + 4, (j + 1) % 4 + 4, (j + 1) % 4) for j in range(4)], None, m[r]))
+            for d in (1, -1): q = v + [T * d, 0, 0]; out.append(Part(q, [(3, 2, 1, 0)] if d > 0 else [(0, 1, 2, 3)], None, m[r]))
+            e = np.vstack([v + [T, 0, 0], v - [T, 0, 0]]); out.append(Part(e, [((j + 1) % 4, (j + 1) % 4 + 4, j + 4, j) for j in range(4)], None, m[r]))
     return join(out)
 
 
