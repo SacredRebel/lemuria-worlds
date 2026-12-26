@@ -1,0 +1,480 @@
+{
+ "title": "The Celestial Kingdom",
+ "units": "metres, y up",
+ "islands": [
+  {
+   "id": "lanternrest",
+   "name": "Lanternrest",
+   "what": "The floating village",
+   "position": [
+    0,
+    0,
+    232
+   ],
+   "yaw": 0,
+   "radius": 39,
+   "near": "isle-01.glb",
+   "far": "isle-01-far.glb",
+   "marks": {
+    "star": 5,
+    "lantern": 5,
+    "keeper": 1,
+    "spawn": 1,
+    "swing": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "verdance",
+   "name": "Verdance",
+   "what": "The cosmic gardens",
+   "position": [
+    116,
+    6,
+    200.918
+   ],
+   "yaw": 0.5236,
+   "radius": 43,
+   "near": "isle-02.glb",
+   "far": "isle-02-far.glb",
+   "marks": {
+    "listen": 1,
+    "planter": 4,
+    "seed": 4,
+    "fall": 1,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "farsight",
+   "name": "Farsight",
+   "what": "The observatory",
+   "position": [
+    200.918,
+    12,
+    116
+   ],
+   "yaw": 1.0472,
+   "radius": 41,
+   "near": "isle-03.glb",
+   "far": "isle-03-far.glb",
+   "marks": {
+    "scope": 1,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "aurelion",
+   "name": "Aurelion",
+   "what": "The golden temple",
+   "position": [
+    232,
+    18,
+    0
+   ],
+   "yaw": 1.5708,
+   "radius": 48,
+   "near": "isle-04.glb",
+   "far": "isle-04-far.glb",
+   "marks": {
+    "rings": 1,
+    "stand": 1,
+    "lever": 3,
+    "plate": 2,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "scriptorium",
+   "name": "The Scriptorium",
+   "what": "The celestial library",
+   "position": [
+    200.918,
+    24,
+    -116
+   ],
+   "yaw": 2.0944,
+   "radius": 42,
+   "near": "isle-05.glb",
+   "far": "isle-05-far.glb",
+   "marks": {
+    "tablet": 3,
+    "desk": 1,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "lunessa",
+   "name": "Lunessa",
+   "what": "The moon temple",
+   "position": [
+    116,
+    30,
+    -200.918
+   ],
+   "yaw": 2.618,
+   "radius": 41,
+   "near": "isle-06.glb",
+   "far": "isle-06-far.glb",
+   "marks": {
+    "moon": 1,
+    "phase": 5,
+    "lever": 3,
+    "keeper": 1,
+    "fall": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "solarch",
+   "name": "Solarch",
+   "what": "The solar sanctuary",
+   "position": [
+    0,
+    36,
+    -232
+   ],
+   "yaw": 3.1416,
+   "radius": 43,
+   "near": "isle-07.glb",
+   "far": "isle-07-far.glb",
+   "marks": {
+    "lens": 1,
+    "mirror": 4,
+    "lever": 4,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "tessera",
+   "name": "Tessera",
+   "what": "The palace of geometry",
+   "position": [
+    -116,
+    42,
+    -200.918
+   ],
+   "yaw": 3.6652,
+   "radius": 42,
+   "near": "isle-08.glb",
+   "far": "isle-08-far.glb",
+   "marks": {
+    "merkaba": 1,
+    "socket": 5,
+    "piece": 5,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "cascadia",
+   "name": "The Long Falls",
+   "what": "The celestial waterfalls",
+   "position": [
+    -200.918,
+    48,
+    -116
+   ],
+   "yaw": 4.1888,
+   "radius": 44,
+   "near": "isle-09.glb",
+   "far": "isle-09-far.glb",
+   "marks": {
+    "spray": 3,
+    "source": 1,
+    "fall": 5,
+    "keeper": 1,
+    "chime": 3,
+    "gate": 1
+   }
+  },
+  {
+   "id": "asterism",
+   "name": "Asterism",
+   "what": "The constellation sanctuary",
+   "position": [
+    -232,
+    54,
+    0
+   ],
+   "yaw": 4.7124,
+   "radius": 43,
+   "near": "isle-10.glb",
+   "far": "isle-10-far.glb",
+   "marks": {
+    "star": 8,
+    "crown": 6,
+    "zenith": 1,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "worldgate",
+   "name": "Worldgate",
+   "what": "The planetary gateway",
+   "position": [
+    -200.918,
+    60,
+    116
+   ],
+   "yaw": 5.236,
+   "radius": 42,
+   "near": "isle-11.glb",
+   "far": "isle-11-far.glb",
+   "marks": {
+    "orrery": 1,
+    "lever": 4,
+    "worldgate": 3,
+    "keeper": 1,
+    "gate": 1
+   }
+  },
+  {
+   "id": "resonance",
+   "name": "Resonance",
+   "what": "The harmonic isle",
+   "position": [
+    -116,
+    66,
+    200.918
+   ],
+   "yaw": 5.7596,
+   "radius": 42,
+   "near": "isle-12.glb",
+   "far": "isle-12-far.glb",
+   "marks": {
+    "tone": 8,
+    "pipe": 8,
+    "harp": 2,
+    "bell": 1,
+    "plate": 2,
+    "keeper": 1,
+    "spanpiece": 4,
+    "gate": 1
+   }
+  },
+  {
+   "id": "council",
+   "name": "The Grand Council",
+   "what": "The celestial sanctuary",
+   "position": [
+    0,
+    82,
+    0
+   ],
+   "yaw": 5.7596,
+   "radius": 62,
+   "near": "isle-13.glb",
+   "far": "isle-13-far.glb",
+   "marks": {
+    "tower": 12,
+    "seat": 12,
+    "hearth": 1,
+    "heart": 1,
+    "fall": 6
+   }
+  }
+ ],
+ "bridges": "bridges.glb",
+ "files": {
+  "isle-01.glb": {
+   "triangles": 56958,
+   "bytes": 1111852
+  },
+  "isle-02.glb": {
+   "triangles": 30171,
+   "bytes": 531440
+  },
+  "isle-03.glb": {
+   "triangles": 36981,
+   "bytes": 657976
+  },
+  "isle-04.glb": {
+   "triangles": 48979,
+   "bytes": 837456
+  },
+  "isle-05.glb": {
+   "triangles": 65069,
+   "bytes": 1431960
+  },
+  "isle-06.glb": {
+   "triangles": 32528,
+   "bytes": 599540
+  },
+  "isle-07.glb": {
+   "triangles": 25539,
+   "bytes": 455604
+  },
+  "isle-08.glb": {
+   "triangles": 25264,
+   "bytes": 450912
+  },
+  "isle-09.glb": {
+   "triangles": 27701,
+   "bytes": 483628
+  },
+  "isle-10.glb": {
+   "triangles": 41422,
+   "bytes": 738404
+  },
+  "isle-11.glb": {
+   "triangles": 37923,
+   "bytes": 630620
+  },
+  "isle-12.glb": {
+   "triangles": 26327,
+   "bytes": 443608
+  },
+  "isle-13.glb": {
+   "triangles": 61654,
+   "bytes": 1019616
+  },
+  "isle-01-far.glb": {
+   "triangles": 26250,
+   "bytes": 644824
+  },
+  "isle-02-far.glb": {
+   "triangles": 8767,
+   "bytes": 223196
+  },
+  "isle-03-far.glb": {
+   "triangles": 12234,
+   "bytes": 298372
+  },
+  "isle-04-far.glb": {
+   "triangles": 16063,
+   "bytes": 404456
+  },
+  "isle-05-far.glb": {
+   "triangles": 17752,
+   "bytes": 446396
+  },
+  "isle-06-far.glb": {
+   "triangles": 10494,
+   "bytes": 274880
+  },
+  "isle-07-far.glb": {
+   "triangles": 8295,
+   "bytes": 215836
+  },
+  "isle-08-far.glb": {
+   "triangles": 8670,
+   "bytes": 212516
+  },
+  "isle-09-far.glb": {
+   "triangles": 8304,
+   "bytes": 195256
+  },
+  "isle-10-far.glb": {
+   "triangles": 13523,
+   "bytes": 335928
+  },
+  "isle-11-far.glb": {
+   "triangles": 10380,
+   "bytes": 255036
+  },
+  "isle-12-far.glb": {
+   "triangles": 7587,
+   "bytes": 184372
+  },
+  "isle-13-far.glb": {
+   "triangles": 20950,
+   "bytes": 505584
+  },
+  "bridges.glb": {
+   "triangles": 75216,
+   "bytes": 1815468
+  },
+  "continents.glb": {
+   "triangles": 10535,
+   "bytes": 180632
+  },
+  "props.glb": {
+   "triangles": 23422,
+   "nodes": [
+    "ring0",
+    "ring1",
+    "ring2",
+    "orbit0",
+    "orbit1",
+    "orbit2",
+    "orbit3",
+    "solid0",
+    "solid1",
+    "solid2",
+    "solid3",
+    "solid4",
+    "merkaba",
+    "seed",
+    "tablet",
+    "globe",
+    "spanpiece",
+    "mirror",
+    "needle",
+    "kite"
+   ],
+   "bytes": 491400
+  },
+  "traveller.glb": {
+   "triangles": 5622,
+   "nodes": [
+    "body",
+    "head",
+    "armL",
+    "legL",
+    "wingL0",
+    "wingL1",
+    "wingL2",
+    "wingL3",
+    "wingL4",
+    "wingL5",
+    "wingL6",
+    "armR",
+    "legR",
+    "wingR0",
+    "wingR1",
+    "wingR2",
+    "wingR3",
+    "wingR4",
+    "wingR5",
+    "wingR6",
+    "cape"
+   ],
+   "bytes": 186088
+  },
+  "flora.glb": {
+   "triangles": 8121,
+   "nodes": [
+    "tree",
+    "tree-far",
+    "blossom",
+    "blossom-far",
+    "cypress",
+    "cypress-far",
+    "crown",
+    "crown-far",
+    "bed",
+    "bed-far",
+    "tuft",
+    "tuft-far"
+   ],
+   "bytes": 323048
+  },
+  "materials.glb": {
+   "materials": [
+    "marble",
+    "rock",
+    "grass",
+    "floor",
+    "moon"
+   ],
+   "bytes": 2283844
+  }
+ }
+}
