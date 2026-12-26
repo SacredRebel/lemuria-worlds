@@ -77,7 +77,7 @@ export class Creature {
 }
 /** Hooded traveller: folded cloak, bright trim, a face of quiet light and a lantern staff. */
 export class Walker {
-  group = new THREE.Group(); body = new THREE.Group(); arm = new THREE.Group(); light = V(); t = 0; vy = 0;
+  group = new THREE.Group(); body = new THREE.Group(); arm = new THREE.Group(); light = V(); t = 0; bend = 0; private tall = 1;
   constructor(colors: {cloak: any; cloak2: any; trim: any; light: any}) {
     const folds = (g: THREE.BufferGeometry) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), k = smooth(1.25, 0, y); const f = 1 + (.085 * Math.sin(a * 11 + y * 1.5) + .05 * Math.sin(a * 5 - y * 2)) * k; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f - .05 * k * (Math.sin(a) < 0 ? 1 : 0)); } g.computeVertexNormals(); return g; };
     const sway = (p: THREE.Vector3) => smooth(1.1, .1, p.y) * .32, A = C(colors.cloak), B = C(colors.cloak2), T = C(colors.trim), cloak = folds(lathe([[.40, .04], [.41, .06], [.37, .3], [.31, .62], [.255, .95], [.225, 1.18], [.2, 1.32], [.13, 1.42], [.09, 1.46]], 88)), hem = folds(lathe([[.412, .035], [.424, .06], [.414, .11], [.404, .1]], 88));
@@ -89,6 +89,6 @@ export class Walker {
     this.arm.position.set(.22, 1.27, .02); this.arm.add(mk([[new THREE.CapsuleGeometry(.055, .3, 4, 12), mat(.04, -.16, .1, 0, 1, -.75, .1), {color: A}], [new THREE.SphereGeometry(.04, 12, 10), mat(.06, -.28, .24), {color: '#e8c9a8'}]], 'hair')); this.arm.add(mk([[tube([V(.06, -1.2, .24), V(.065, -.3, .24), V(.06, .5, .24), V(.03, .72, .27), V(-.04, .74, .31)], (t) => .017 * (1.1 - .3 * t), 24, 8), null, {color: '#c9a468'}], [new THREE.TorusGeometry(.09, .008, 6, 28), mat(-.04, .62, .31), {color: '#ffd890'}], [new THREE.TorusGeometry(.09, .008, 6, 28), mat(-.04, .62, .31, Math.PI / 2), {color: '#ffd890'}]], 'gold')); this.arm.add(mk([[new THREE.IcosahedronGeometry(.045, 2), mat(-.04, .62, .31), {color: '#fff', glow: colors.light, gi: 3.2}]], 'gloss'));
     this.body.add(this.arm); this.group.add(this.body);
   }
-  update(dt: number, speed: number, riding: boolean, sitting: number) { this.t += dt * (2 + speed * 1.7); const w = smooth(.1, 2, speed); this.body.position.y = riding ? -.78 : Math.abs(Math.sin(this.t)) * .035 * w - sitting * .52; this.body.rotation.set(w * .07 * (riding ? .4 : 1) + sitting * .05, 0, Math.sin(this.t) * .02 * w); this.arm.rotation.x = Math.sin(this.t) * .1 * w - (riding ? .5 : 0); this.body.scale.y = lerp(this.body.scale.y, 1 - .12 * sitting, .1); this.arm.getWorldPosition(this.light); this.light.y += .62; }
+  update(dt: number, speed: number, riding: boolean, sitting: number) { this.t += dt * (2 + speed * 1.7); const w = smooth(.1, 2, speed); this.body.position.y = riding ? -.78 : Math.abs(Math.sin(this.t)) * .035 * w - sitting * .52; this.body.rotation.set(w * .07 * (riding ? .4 : 1) + sitting * .05, 0, Math.sin(this.t) * .02 * w); this.arm.rotation.x = Math.sin(this.t) * .1 * w - (riding ? .5 : 0); this.tall = lerp(this.tall, 1 - .12 * sitting, .1); this.body.scale.set(1 + .05 * this.bend, this.tall * (1 - .13 * this.bend), 1 + .05 * this.bend); this.arm.getWorldPosition(this.light); this.light.y += .62; }
 }
 export { TAU };
