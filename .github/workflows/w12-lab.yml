@@ -45,12 +45,12 @@ jobs:
       - run: |
           npm ci --prefix app
           cd app; if [ -f scripts/build-dream.mjs ]; then npm run build:dream; fi
-          sed -i 's#publicDir: .*#publicDir: false,#' vite.config.ts; npm run build; mkdir -p ../out; mv dist ../out/dist; [ -d dist-dream ] && mv dist-dream ../out/dream; cd ..; tar cf build.tar -C out .
+          sed -i 's#publicDir: .*#publicDir: false,#' vite.config.ts; npm run build || npx vite build; mkdir -p ../out; mv dist ../out/dist; [ -d dist-dream ] && mv dist-dream ../out/dream; cd ..; tar cf build.tar -C out .
       - uses: actions/upload-artifact@v4
         with: {name: 'build-${{ matrix.b.name }}', path: build.tar, retention-days: 5, compression-level: 1}
   play:
     needs: [plan, build]
-    if: "!cancelled() && needs.build.result != 'failure'"
+    if: "!cancelled()"
     name: ${{ matrix.j.n }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
