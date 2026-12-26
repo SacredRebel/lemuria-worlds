@@ -144,7 +144,7 @@ export default function GameShell(){
    case'journey/done':return own.length?own:doneRows(tale,world);
    case'journey/missions':return own.length?own:[...(practice?missionRows(practice.progress as never,null,id=>{wishMission(id);earth()}):missionRows({} as never,null,earth).slice(0,2))];
    case'journey/learn':return[...own,...learnRows(tale)];
-   case'character/look':return[...looks.rows,...own];
+   case'character/look':return side.current?.first?.[spot]?[...own,...looks.rows]:[...looks.rows,...own];
    case'character/pack':return own;
    case'settings/account':return[...accountRows(role,!!session,account),...own];
    default:return own}};
@@ -164,7 +164,7 @@ export default function GameShell(){
  const live=useRef(latest);live.current=latest;
  const host=useRef<HTMLDivElement>(null);
  const paint=useRef<(()=>void)|null>(null);
- const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,paint,way:(to:string)=>live.current.way(to),changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();m?.root.style.setProperty('--tl',side.current?.largeWords?'1.2':'1');if(m?.open){if(m.part==='settings')m.values();else m.draw()}},60)}}},[]);
+ const desk=useMemo<Desk>(()=>{let t=0;return{side,menu,paint,way:(to:string)=>live.current.way(to),worlds:()=>[...WORLDS.map(w=>({id:w.id,name:w.name,line:w.line,colour:w.colour,...('seeds'in w?{seeds:[...w.seeds]}:{})})),{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f'}],enter:(id:string)=>live.current.enter(id),changed:()=>{window.clearTimeout(t);t=window.setTimeout(()=>{setRound(r=>r+1);const m=menu.current;if(m&&'refit' in m)(m as unknown as {refit:()=>void}).refit();m?.root.style.setProperty('--tl',side.current?.largeWords?'1.2':'1');if(m?.open){if(m.part==='settings')m.values();else m.draw()}},60)}}},[]);
  useEffect(()=>{let gone=false,frame=0,made:Menu|null=null,unhook=()=>{};const div=document.createElement('div');host.current!.append(div);
   // React keeps the pieces of the game's own pages as children of the outer element; the menu shows the one that is chosen.
   const L=()=>live.current,spotOf=(p:string,t?:string)=>(p+'/'+t) as Spot;
@@ -179,6 +179,7 @@ export default function GameShell(){
   const game={
    title:'Lemuria Worlds',line:'A place to walk, learn and grow',startLine:'Vision picture.',proposal:'Concept worlds and proposals. Not built, not entitled.',keys:standard,setKey:(id:string,code:string)=>{if(side.current?.setKey?.(id,code))desk.changed()},get padNames(){return{...PAD,...side.current?.pad}},
    get still(){return L().comfort.calm||asksCalm()},slow:false,get mini(){return side.current?.mini?undefined:false},
+   get wear(){return side.current?.wear},get ownPages(){return!!side.current?.own},own:(part:string,tab?:string,id?:string)=>side.current?.own?.(part,tab,id)??false,
    get views(){return side.current?.views},view:()=>side.current?.view?.()??0,setView:(i:number)=>side.current?.setView?.(i),ownCamera:()=>side.current?.ownCamera?.()??false,escape:()=>side.current?.escape?.()??false,
    get thumbs(){return side.current?.thumbs},thumbsReady:(els:HTMLElement[],box?:HTMLElement)=>{for(const el of els){const id=el.dataset.thumb!;for(const n of ['pointerdown','pointerup','pointercancel','pointerleave'] as const)el.addEventListener(n,e=>{e.preventDefault();side.current?.thumb?.(id,n==='pointerdown')})}
     drawing=null;if(box&&side.current?.mini){drawing=Object.assign(document.createElement('canvas'),{width:232,height:232});box.append(drawing)}},
@@ -188,7 +189,7 @@ export default function GameShell(){
     if(p==='worlds')return{kind:'arc',chosen:L().held?.id,rows:[...WORLDS.map(w=>({id:w.id,name:w.name,line:w.line,colour:w.colour,...('seeds'in w?{seeds:[...w.seeds]}:{picture:PIC+(w.id==='black-mountain'?'sign-map':w.id)+'.webp'})})),{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f',seeds:['#fff3cf','#7fc77a','#6cc4e8','#ecd08f','#e9a06c','#b49cff','#5fd3b4']}],
      detail:(id:string)=>({type:'inside',parts:WORLDS.find(w=>w.id===id)?.inside??[['home','Your own sanctuary'],['people','Together, in a room'],['leaf','Future Earth']]}),main:(id:string)=>id?{name:L().scene===id||L().held?.id===id?'Go on':'Walk through',run:()=>L().enter(id)}:null};
     if(p==='settings'&&t!=='account'){const o=side.current?.options?.[spotOf(p,t)],calm=t==='comfort',hands=t==='controls'&&side.current&&(made?.by()==='touch'||window.matchMedia('(pointer: coarse)').matches);return{kind:'settings',rows:[...(hands?touchRows(side.current!):[]),...(o?.rows??[]),...(L().base[spotOf(p,t)]??[])],hint:o?.hint??(t==='controls'?'The keys of the menu. Walking keys are listed here inside a world.':undefined),reset:o?.reset||calm?()=>{o?.reset?.();if(calm)setComfort({calm:false,strong:false,text:1});desk.changed()}:undefined}}
-    if(p==='character'&&t==='look')return{...list(p,t),chosen:L().looks.now,hint:'Your look goes with you into every world. Drag to turn around.',choose:(id:string)=>{L().setClip('Idle');L().looks.wear(id)}};
+    if(p==='character'&&t==='look')return{...list(p,t),chosen:side.current?.first?.['character/look']??L().looks.now,hint:'Your look goes with you into every world. Drag to turn around.',choose:(id:string)=>{L().setClip('Idle');L().looks.wear(id)}};
     if(p==='character'&&t==='moves'){const own=side.current?.moves;return{kind:'list',loose:true,chosen:L().doing,rows:own??MOVES.map(([id,icon,name])=>({id,icon,name})),hint:own?'Choose one to see it. On the land you stop by walking on.':'Choose one to see it.',
      choose:(id:string)=>{L().setDoing(id);L().setClip(MOVES.find(m=>m[0]===id)?.[3]??'Gesture')},main:(id:string)=>id&&own&&side.current?.move?{name:'Do it on the land',run:()=>{made?.show('hud');side.current?.move?.(id)}}:null}}
     if(p==='character'&&t==='pet')return{kind:'list',rows:[],empty:'',detail:()=>({type:'soon',name:'Companion',text:'An animal friend that walks with you. It is planned and not built yet, so there is nothing to choose here.'})};
@@ -203,7 +204,7 @@ export default function GameShell(){
    // While somebody talks on the land, the line about the arriving character makes room.
    opened:(on:boolean)=>document.documentElement.toggleAttribute('data-speaking',on&&made?.part==='hud'),
    // A sheet of the world itself is open (somebody talks, the film desk): its keys are its own.
-   dialog:()=>[...document.querySelectorAll('.nm-scene:not([data-rest]) :is([role=dialog],[role=alertdialog])')].some(d=>!d.closest('[hidden]')&&d.getClientRects().length>0),
+   dialog:()=>side.current?.busy?.()||[...document.querySelectorAll('.nm-scene:not([data-rest]) :is([role=dialog],[role=alertdialog])')].some(d=>!d.closest('[hidden]')&&d.getClientRects().length>0),
    tip:()=>{try{if(localStorage.getItem('lemuria-menu-tip'))return null;localStorage.setItem('lemuria-menu-tip','1')}catch{return null}return side.current?.views?{touch:'Left thumb walks, right thumb looks',keys:[['W A S D','Walk'],['Mouse','Look'],['Shift','Run']]}:null},
   };
   let drawing:HTMLCanvasElement|null=null,drawn=0;
