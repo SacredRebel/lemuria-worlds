@@ -1,5 +1,6 @@
 // Everyone else in this world, drawn where they really are. Close by they wear the full approved body, further away a
 // simple figure, and beyond that nothing, so a crowd stays cheap. Used by the open land and by every house.
+import {inEye} from './in-eye';
 import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
@@ -47,19 +48,21 @@ function PersonRemote({who,peer,live,motion,act,ground,detail,ready}:{who:Person
 
 function Remote({peer,live,rich,rank,ground,hide}:{peer:Peer;live:Live;rich:boolean;rank:number;ground?:(x:number,z:number)=>number;hide?:(y:number)=>boolean}){
  const motion=useRef<BodyMotion['current']>({x:peer.x,y:peer.y,z:peer.z,yaw:peer.yaw,speed:0}),act=useRef<Act>(peer.act);act.current=peer.act;
- const all=useRef<Group>(null),tag=useRef<Group>(null),[lod,setLod]=useState<'full'|'simple'|'none'>('none'),[named,setNamed]=useState(false),[gltf,setGltf]=useState<GLTF|null>(null),now=useRef({lod,named});now.current={lod,named};
+ const all=useRef<Group>(null),shape=useRef<Group>(null),tag=useRef<Group>(null),[lod,setLod]=useState<'full'|'simple'|'none'>('none'),[named,setNamed]=useState(false),[gltf,setGltf]=useState<GLTF|null>(null),now=useRef({lod,named});now.current={lod,named};
  useFrame(({camera})=>{
   const t=live.client.tracks.get(peer.id)?.at(Date.now()),m=motion.current;if(t){m.x=t.x;m.z=t.z;m.y=ground?Math.max(ground(t.x,t.z),t.y):t.y;m.yaw=t.yaw;m.speed=t.speed}
   const d=Math.hypot(camera.position.x-m.x,camera.position.y-m.y,camera.position.z-m.z),was=now.current,edge=was.lod==='full'?FULL+4:FULL,next=d>SIMPLE?'none':rich&&rank<FULL_MOST&&peer.look!=='default'&&d<edge?'full':'simple',n=d<(was.named?NAMES+5:NAMES);
   if(next!==was.lod)setLod(next);if(n!==was.named)setNamed(n);
-  if(all.current)all.current.visible=!hide?.(m.y);if(tag.current)tag.current.position.set(m.x,m.y+(act.current==='sit'?1.75:2.15),m.z);
+  if(all.current)all.current.visible=!hide?.(m.y);
+  // Somebody on the very spot the eye is at would fill the picture with the inside of a face; the name stays.
+  if(shape.current)shape.current.visible=!inEye(camera.position,m,!shape.current.visible);if(tag.current)tag.current.position.set(m.x,m.y+(act.current==='sit'?1.75:2.15),m.z);
  });
  useEffect(()=>{if(lod!=='full')return;let on=true;void body(peer.look).then(g=>{if(on)setGltf(g)});return()=>{on=false}},[lod,peer.look]);
  const look=useMemo(()=>({...defaultSelf,name:peer.name,...paletteOf(peer.look,peer.id)}),[peer.name,peer.look,peer.id]);
  const speaking=live.voice.speaking.has(peer.id),last=live.snap.chat.filter(c=>c.from===peer.id&&c.scope!=='direct').at(-1),bubble=last&&Date.now()-last.at<8000?last.text:null;
  const told=live.looks.get(peer.id)?.person,who=told&&standIn(told.id)===peer.look?told:null,[worn,setWorn]=useState(false),[detail,setDetail]=useState<Detail>('mid');
  useFrame(({camera})=>{if(!who)return;const m=motion.current,d=detailAt(Math.hypot(camera.position.x-m.x,camera.position.y-m.y,camera.position.z-m.z),detail);if(d!==detail)setDetail(d)});
- return<group ref={all}>{who&&rich&&<Safe><PersonRemote who={who} peer={peer} live={live} motion={motion} act={act} ground={ground} detail={detail} ready={setWorn}/></Safe>}{who&&rich&&worn?null:lod==='full'&&gltf?<Safe><LookBody gltf={gltf} motion={motion} act={act}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}
+ return<group ref={all}><group ref={shape}>{who&&rich&&<Safe><PersonRemote who={who} peer={peer} live={live} motion={motion} act={act} ground={ground} detail={detail} ready={setWorn}/></Safe>}{who&&rich&&worn?null:lod==='full'&&gltf?<Safe><LookBody gltf={gltf} motion={motion} act={act}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}</group>
   <group ref={tag}>{named&&live.choices.names&&!hide?.(peer.y)&&<XRNameTag name={peer.name}/>}{named&&live.choices.names&&!hide?.(peer.y)&&<Html center zIndexRange={[4,0]}><div className="live-tag" data-speaking={speaking||undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
 }
 /** `place` is the world being drawn; only travellers in that same place appear. */

@@ -1,3 +1,4 @@
+import {inEye} from '../src/multiplayer/live/in-eye';
 import {readdirSync,readFileSync} from 'node:fs';
 import {planRoute,readInteraction,residenceWorld,standBeside,type Place} from '../src/worlds/residences/residence-walk';
 import {describe,expect,it,vi} from 'vitest';
@@ -80,4 +81,13 @@ describe('places and shared play',()=>{
  it('says where people are',()=>{const me={...MENU,place:'earth'};expect(whereabouts(me,peer(2,{x:5}))).toBe('Here with you');expect(whereabouts(me,peer(2,{x:650,z:-30}))).toMatch(/Founders Estates · 651 m away/);expect(whereabouts(me,peer(2,{place:MEETING.place}))).toBe('In Octave Hearth House');expect(whereabouts(me,peer(2,{state:'reconnecting'}))).toMatch(/Reconnecting/);expect(whereabouts(me,peer(2,{state:'away'}))).toMatch(/^Away/)});
  it('five activities, offered only where they happen and only until done',()=>{expect(ACTIVITIES).toHaveLength(5);const s=readShared(shared)!;expect(stepHere(s,{place:'earth',x:-1120,z:-221})?.step.step).toBe('clear-north');expect(stepHere({...s,steps:['habitat/clear-north']},{place:'earth',x:-1120,z:-221})).toBeNull();expect(stepHere(s,{place:'house:a',x:-1120,z:-221})).toBeNull();expect(progress({...s,beds:[{bed:0,crop:'clover',care:2},{bed:1,crop:'clover',care:1}]},ACTIVITIES[0])).toEqual({done:1,of:4,complete:false})});
  it('sign-in can return to Living Earth; damaged settings fall back',()=>{expect(safeReturnPath('/worlds/living-earth')).toBe('/worlds/living-earth');expect(readChoices('{bad').radius).toBe(18);expect(readChoices('{"radius":999,"talk":"x"}')).toMatchObject({radius:24,talk:'open'});vi.restoreAllMocks()});
+});
+
+describe('somebody standing where the eye is',()=>{
+ it('is not drawn from inside, is drawn a step away, and does not flicker on the edge',()=>{
+  const at={x:4,y:10,z:-3},eye=(dx:number,h=1.6)=>({x:4+dx,y:10+h,z:-3});
+  expect(inEye(eye(0),at)).toBe(true);expect(inEye(eye(.9),at)).toBe(false);
+  expect(inEye(eye(.6),at)).toBe(false);expect(inEye(eye(.6),at,true)).toBe(true);
+  expect(inEye(eye(0,4),at),'looking down from above').toBe(false);
+ });
 });
