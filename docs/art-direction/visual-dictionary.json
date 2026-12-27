@@ -46,7 +46,7 @@
      "has": "deepOf('limestone')"
     }
    ],
-   "runtimeCost": "COST_DEEP",
+   "runtimeCost": "Too small to measure at 1280x720 on the software renderer: temple-stone 2,275 ms with, 2,340 ms without, one run each. No extra draws, triangles or pictures.",
    "mobileFallback": "Off: phones and headsets draw no library pictures.",
    "validation": "npx vitest run tests/physical-depth.test.ts; shots temple-stone and paving.",
    "evidence": "docs/STATUS.md",
@@ -87,7 +87,7 @@
      "has": "HALL="
     }
    ],
-   "runtimeCost": "COST_SHAFTS",
+   "runtimeCost": "About 250 ms of a 2,810 ms frame at temple-beams (software renderer, 1280x720, one run each: 2,554 ms without). One picture a quarter as wide and high. Nothing outside the hall.",
    "mobileFallback": "Off (0 steps).",
    "validation": "npx vitest run tests/physical-depth.test.ts; shot temple-beams.",
    "evidence": "docs/STATUS.md",
@@ -385,7 +385,7 @@
      "has": "80a5995beb4d9541eeaf837a1d9ebe5eab49dc9e"
     }
    ],
-   "runtimeCost": "COST_CARVED",
+   "runtimeCost": "Temple of Resonance: 152,966 to 200,354 triangles, 3.12 to 4.98 MB, 0 to 2 pictures. Within run-to-run noise in draw time: temple-door 2,662 ms before, 2,428 ms after (software renderer).",
    "mobileFallback": "Same model near by, its far model at a distance.",
    "validation": "shots temple-door, temple-column, temple-hall",
    "evidence": "docs/STATUS.md",
