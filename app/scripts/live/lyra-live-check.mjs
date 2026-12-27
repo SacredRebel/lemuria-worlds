@@ -12,7 +12,7 @@ const shot=(q,n)=>q.screenshot({path:join(out,n+'.png')});
 const ready=q=>until(q,()=>[...document.querySelectorAll('div')].some(d=>d.lyra&&(window.ly=d.lyra))&&window.ly.company?.kind==='live',null,90000).then(()=>playing(q));
 /** Walks there in steps the server accepts, rather than appearing there. */
 const put=(q,at)=>q.evaluate(at=>window.ly.put(at),at);
-const saved=q=>q.evaluate(()=>JSON.parse(localStorage.getItem('lemuria:lyra:v1')??'null'));
+const saved=q=>q.evaluate(()=>window.ly.save);
 const use=(q,label)=>until(q,l=>window.ly.offer()?.label.includes(l),label,30000).then(()=>q.keyboard.press('KeyE',{delay:80}));
 const talk=async(q,npc)=>{await put(q,await q.evaluate(id=>{const l=window.ly.locals.find(l=>l.npc?.id===id);return{x:l.at.x+Math.sin(l.yaw)*1.4,y:l.at.y,z:l.at.z+Math.cos(l.yaw)*1.4}},npc));await use(q,'');for(let i=0;i<9;i++){const yes=q.getByRole('button',{name:'I will',exact:true});if(await yes.count()){await yes.click();return}await q.getByRole('button',{name:'Go on',exact:true}).click()}};
 try{
@@ -33,7 +33,7 @@ try{
  await step('one alone cannot wake the two lights',async()=>{await put(m,{x:27,y:.45,z:-160});await use(m,'sun stone');await m.waitForTimeout(3000);assert.ok(!(await saved(m))?.side?.['two-lights']?.done)});
  await step('each in their own chamber, at the same time, both do; and each is credited',async()=>{
   await put(p,{x:-27,y:.45,z:-160});await until(m,()=>{const q=window.ly.company.mates()[0];return q&&Math.hypot(q.x+27,q.z+160)<3},null,30000);
-  await m.waitForTimeout(5000);await Promise.all([use(m,'sun stone'),use(p,'moon stone')]);await both(q=>until(q,()=>JSON.parse(localStorage.getItem('lemuria:lyra:v1')).side?.['two-lights']?.done,null,20000));await both(q=>shot(q,'lyra-two-lights-'+(q===m?'mark':'paul')))});
+  await m.waitForTimeout(5000);await Promise.all([use(m,'sun stone'),use(p,'moon stone')]);await both(q=>until(q,()=>window.ly.save.side?.['two-lights']?.done,null,20000));await both(q=>shot(q,'lyra-two-lights-'+(q===m?'mark':'paul')))});
  await step('Mark goes home through the gate of Lemuria; Paul sees Mark leave',async()=>{await put(m,{x:0,y:.35,z:234});await use(m,'Lemuria');await m.waitForURL('**/worlds/living-earth');await until(m,()=>window.__livingEarth?.arrived,null,60000);await until(p,()=>window.ly.company.mates().length===0&&window.__live.snap.peers[0]?.place==='earth',null,40000);await shot(m,'lyra-home')});
  await step('and finds Lyra as it was left, after a full reload',async()=>{const before=await saved(m);assert.equal(before.step,1);assert.ok(before.side['two-lights'].done);await m.goto(site.base+'/worlds/lyra',{waitUntil:'domcontentloaded'});await until(m,()=>[...document.querySelectorAll('div')].some(d=>d.lyra&&(window.ly=d.lyra)),null,90000);assert.deepEqual(await m.evaluate(()=>[window.ly.save.done,window.ly.save.step,window.ly.save.side['two-lights'].done]),[0,1,true])});
 }catch{/* told above */}
