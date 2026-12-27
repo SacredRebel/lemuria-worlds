@@ -24,6 +24,7 @@ need worlds/estates/estate-oak-sanctuary-lod1.glb
 # The masterworks page needs its models; they are fetched at a pinned commit, not committed here.
 need worlds/masterworks/temple-of-sound.glb
 need worlds/masterworks/temple-of-resonance.glb
+need worlds/masterworks/temple-of-resonance-lod1.glb
 need surfaces/relief-1024-a.ktx2
 need surfaces/relief-1024-b.ktx2
 # The game menu's pictures and the village paving come from the map's repository at a pinned commit.
