@@ -68,11 +68,12 @@ export function createPopulation(world){
  // Explicit educational supply route: only use the actual named orchard and actual Food Hall's path ID.
  const orchard=world.farm?.find(p=>p.id==='orchard'); // only the actual harvestable farm, never the scenic orchard
  const hall=world.buildings?.find(p=>/food hall/i.test(p.name));
- const a=nearestNode(g,orchard,65),ids=hall?g.byPath.get(hall.id):undefined,b=ids?nearestNode(g,hall,Math.max(hall.w??0,hall.d??0)/2+18,ids):-1;
+ const orchardIds=g.byPath.get('orchard-supply');
+ const a=nearestNode(g,orchard,Math.min(65,(orchard?.r??30)+12),orchardIds??null),ids=hall?g.byPath.get(hall.id):undefined,b=ids?nearestNode(g,hall,Math.max(hall.w??0,hall.d??0)/2+18,ids):-1;
  return {residents,skipped,foodRoute:routeBetween(g,a,b),nodes:g.nodes.length};
 }
 export function onRoute(route,distance){
- const d=clamp(distance,0,route.length);let i=1;while(i<route.metres.length-1&&route.metres[i]<d)i++;
+ const d=clamp(distance,0,route.length);if(route.points.length===1)return {...route.points[0],yaw:0};let lo=1,hi=route.metres.length-1;while(lo<hi){const m=(lo+hi)>>1;if(route.metres[m]<d)lo=m+1;else hi=m}const i=lo;
  const a=route.points[i-1],b=route.points[i],t=clamp((d-route.metres[i-1])/(route.metres[i]-route.metres[i-1]||1),0,1);
  return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,yaw:Math.atan2(b.x-a.x,b.z-a.z)};
 }

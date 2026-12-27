@@ -14,10 +14,12 @@ export function readCommunity(value){
  const shipment=typeof s.route==='string'&&/^[a-f0-9]{8}$/.test(s.route)&&integer(s.amount,4)>0&&finite(s.distance)&&s.distance>=0&&s.distance<=20000?{route:s.route,amount:integer(s.amount,4),distance:s.distance}:null;
  return {stock:integer(v.stock),shipment,pantry:integer(v.pantry),prepared:integer(v.prepared),cooked:integer(v.cooked),served:integer(v.served),compost:integer(v.compost),memories};
 }
+const routeKeys=new WeakMap();
 export function routeKey(route){
  if(!route||route.length<1||route.length>20000||route.points.length<2||!finite(route.length))return null;
+ if(routeKeys.has(route))return routeKeys.get(route);
  let h=2166136261;for(const p of route.points){for(const c of [p.x,p.z,p.y,p.path].join(',')+';')h=Math.imul(h^c.charCodeAt(0),16777619)}
- return (h>>>0).toString(16).padStart(8,'0');
+ const key=(h>>>0).toString(16).padStart(8,'0');routeKeys.set(route,key);return key;
 }
 export const available=(c,baskets)=>Math.min(c.stock,integer(baskets));
 export function recordHarvest(c,before,after,plot){
