@@ -8,6 +8,7 @@ import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js';
 import type {Sun} from './Daylight';
 import {withSeams} from './meso';
 import {MICRO,MICRO_GLSL,microOf,MIRROR_GLSL,SHEEN_GLSL} from './micro';
+import {respond,respondLights,responseOf,responseUniforms,RESPONSE,RESPONSE_GLSL} from './response';
 import {BEVEL,glassLook,layRims,WEAR_GLSL,WEAR_VERTEX,wearOf} from './wear';
 
 export type Library={colour:Texture;relief:Texture;size:number};
@@ -58,6 +59,8 @@ export function matte(fragment:string):string{
  return fragment.replace('#include <lights_fragment_maps>',all.replace(read,`if ( material.roughness < .62 ) { ${read} } else { radiance += irradiance * RECIPROCAL_PI; }`))
   .replace('#include <lights_physical_pars_fragment>',physical.replace(glint,`if ( material.roughness < .62 ) ${glint}`));
 }
+/** The light chunks written out in full, for patches that come after. `matte` does the same, with its savings. */
+const spelled=(f:string)=>f.replace('#include <lights_fragment_maps>',ShaderChunk.lights_fragment_maps).replace('#include <lights_physical_pars_fragment>',ShaderChunk.lights_physical_pars_fragment);
 /** Bends `normal` by a surface that lies along `uv`, in a fragment shader; `s` names the Surf, `u` the coordinates.
  * `k` is a length to the fourth power: a pixel 0.3 mm wide gives 1e-14, so the guard has to be far below that or relief ends at arm's length. */
 export const bendBy=(s:string,u:string)=>`{vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(${u}),t2=dFdy(${u});vec3 a=cross(p2,normal),b=cross(normal,p1),T=a*t1.x+b*t2.x,B=a*t1.y+b*t2.y;float k=max(dot(T,T),dot(B,B));if(k>1e-24){k=inversesqrt(k);normal=normalize(T*k*${s}.bend.x+B*k*${s}.bend.y+normal*${s}.bend.z);}}`;
@@ -78,9 +81,9 @@ export const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour
  timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['boards',1,.6,1.1,.6],charcoal:['timber',.7,.6],
  /* the weave has 44 threads a tile: 1.2 mm linen, 2.5 mm wool */linen:['cloth',.2,.9,1,1.8],white_linen:['cloth',.2,.9,1,1.8],clay_cloth:['cloth',.2,.9,1,1.8],sage_cloth:['cloth',.2,.9,1,1.8],sand_wool:['cloth',.4,1,1,1.6],wool:['cloth',.4,1,1,1.6],wool2:['cloth',.4,1,1,1.6],cord:['cloth',.4,1,1,1.6],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
  // Cast metal and glaze: no pattern of their own, only the unevenness of a made thing.
- bronze:['plaster',.7,.8,1,.25],copper:['plaster',.7,.8,1,.25],brushed_bronze:['plaster',.7,.8,1,.25],bronze_dark:['plaster',.7,.8,1,.25],slate:['rock',.5,.7,1,.4],bark:['bark-oak',1,1],tile_teal:['plaster',.4,.35,1,.2],
+ bronze:['plaster',.7,.8,1,.25],copper:['plaster',.7,.8,1,.25],brass:['plaster',.7,.6,1,.2],gold:['plaster',.7,.4,1,.15],brushed_bronze:['plaster',.7,.3,1,.15],bronze_dark:['plaster',.7,.8,1,.25],slate:['rock',.5,.7,1,.4],bark:['bark-oak',1,1],tile_teal:['plaster',.4,.35,1,.2],
  // Fired clay, glaze, straw and paper of the village's own things (craft/).
- terracotta:['plaster',.5,1,1,.7],clay:['plaster',.35,.8,1,.4],ceramic:['plaster',.4,.3,1,.15],cream:['plaster',.4,.3,1,.15],straw:['cloth',2.2,1,.9],
+ terracotta:['plaster',.5,1,1,.7],clay_tile:['plaster',.5,1.4,1,1],fired_clay:['plaster',.5,.9,1,.6],undyed_linen:['cloth',.2,.9,1,1.8],clay:['plaster',.35,.8,1,.4],ceramic:['plaster',.4,.3,1,.15],cream:['plaster',.4,.3,1,.15],straw:['cloth',2.2,1,.9],
  // The seven concept worlds.
  grass:['grass',1,1,.5],path:['gravel',1,1,.62],sand:['gravel',.8,.8,.7],leaf:['grass',.6,.9,.6],sage:['grass',.6,.9,.6],bloom:['grass',.4,.6,.7],ivory:['plaster',1,1,.85],stone:['masonry',1,.9,.7],wood:['timber',1,1],
  compacted_limestone:['gravel',.8,.8,.75],honed_sandstone:['plaster',.8,1,.8],lime_plaster:['plaster',1,1,.85],oiled_cedar:['timber',1,1],weathered_cedar:['boards',1,.8],mulched_growing_bed:['soil',1,1],sage_foliage:['grass',.6,.9,.6],sunlit_foliage:['grass',.6,.9,.6],
@@ -113,14 +116,17 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial))return;
   if(m.material.name==='glass'){const pane=m.material;let g=made.get(pane);if(!g){g=glassLook(pane.clone());const own=g;made.set(pane,own);free.push(()=>own.dispose())}m.material=g;free.push(()=>{m.material=pane});return}
   if(m.material.transparent)return;
-  const src=m.material,name=src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'',/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[name]:undefined,wear=use?wearOf(name):null,/* Fine grain also goes on a model with its own pictures: they end at a millimetre or two. */fine=Boolean(lib&&(use||src.map&&MICRO[name]));if(!use&&!rooms&&!fine)return;
-  const was=m.geometry;let g=layFlat(was,rel.multiplyMatrices(root,m.matrixWorld),(use??MADE[name])?.[0]==='timber'||(use??MADE[name])?.[0]==='boards'?'long':(use??MADE[name])?.[0]==='metal'?'down':null);/* Sheets 50 cm wide, a folded seam at every join; the picture has the shallow ribs between. */if(use&&name==='roof_metal'&&lib!.size>256){const flat=g;g=withSeams(flat,METRES.metal*use[1]/4);if(g!==flat)flat.dispose()}if(wear)layRims(g);m.geometry=g;free.push(()=>{m.geometry=was;g.dispose()});
+  const src=m.material,name=src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'',/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[name]:undefined,wear=use?wearOf(name):null,/* Fine grain also goes on a model with its own pictures: they end at a millimetre or two. */fine=Boolean(lib&&(use||src.map&&MICRO[name]));
+  // Metal that comes with its own pictures keeps them, but is all metal or none: half is no real thing.
+  const whole=lib&&!src.metalnessMap&&src.metalness>.05&&RESPONSE[name]?Number(Boolean(RESPONSE[name].metal)):null;
+  if(!use&&!rooms&&!fine){if(whole===null||whole===src.metalness)return;let c=made.get(src);if(!c){const own=src.clone();own.metalness=whole;c=own;made.set(src,own);free.push(()=>own.dispose())}m.material=c;free.push(()=>{m.material=src});return}
+  const was=m.geometry;let g=layFlat(was,rel.multiplyMatrices(root,m.matrixWorld),(use??MADE[name])?.[0]==='timber'||(use??MADE[name])?.[0]==='boards'||responseOf(name).drawn?'long':(use??MADE[name])?.[0]==='metal'?'down':null);/* Sheets 50 cm wide, a folded seam at every join; the picture has the shallow ribs between. */if(use&&name==='roof_metal'&&lib!.size>256){const flat=g;g=withSeams(flat,METRES.metal*use[1]/4);if(g!==flat)flat.dispose()}if(wear)layRims(g);m.geometry=g;free.push(()=>{m.geometry=was;g.dispose()});
   let to=made.get(src);
-  if(!to){const c=src.clone();to=c;made.set(src,c);free.push(()=>c.dispose());
-   const uniforms:Record<string,IUniform>={...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief},/* layer, metres, colour, dim */uMade:{value:new Vector4(LAYERS.indexOf(use[0]),METRES[use[0]]*use[1],use[2],use[3]??1)},uDepth:{value:use[4]??1}}:{}),...(wear?{uWear:{value:wear}}:{}),...(fine?{uMicro:{value:microOf(name)[0]},uBuild:{value:microOf(name)[1]}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
+  if(!to){const c=src.clone();if(whole!==null)c.metalness=whole;to=c;made.set(src,c);free.push(()=>c.dispose());
+   const uniforms:Record<string,IUniform>={...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief},/* layer, metres, colour, dim */uMade:{value:new Vector4(LAYERS.indexOf(use[0]),METRES[use[0]]*use[1],use[2],use[3]??1)},uDepth:{value:use[4]??1},...responseUniforms(responseOf(name),MICRO[name]?.f0)}:{}),...(wear?{uWear:{value:wear}}:{}),...(fine?{uMicro:{value:microOf(name)[0]},uBuild:{value:microOf(name)[1]}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
    c.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms);
     s.vertexShader=(wear?WEAR_VERTEX:'')+'attribute vec2 flatUv;attribute vec3 spot;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=normal;'+(wear?'vRim=rim;':''));
-    let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+'Surf bs;uniform vec4 uMade;uniform float uDepth;\n':'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce;\n':'')+(wear?WEAR_GLSL:'')+(fine?MICRO_GLSL:'')+s.fragmentShader;
+    let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+'Surf bs;uniform vec4 uMade;uniform float uDepth;\n'+RESPONSE_GLSL:'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce;\n':'')+(wear?WEAR_GLSL:'')+(fine?MICRO_GLSL:'')+s.fragmentShader;
     // Joints and grain are followed as far as they are wider than a pixel; past that a wall is read once, not twice.
     if(use){const reach=(lib?.size??0)>512?170:60;
      // Values, not constants: every material of every building shares one shader, so none is compiled while walking.
@@ -129,17 +135,17 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+bs.rough*.9+mf.rough'+(wear?'+wRough':'')+',.06,1.);')
       // The frame of the surface comes from how it was laid flat, so relief works on walls, slopes and beams alike.
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- if(bs.bend.z<.99999){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vFlat),t2=dFdy(vFlat);vec3 a=cross(p2,normal),b=cross(normal,p1),T=a*t1.x+b*t2.x,B=a*t1.y+b*t2.y;float k=max(dot(T,T),dot(B,B));if(k>1e-24){k=inversesqrt(k);normal=normalize(T*k*bs.bend.x+B*k*bs.bend.y+normal*bs.bend.z);}}
+ if(bs.bend.z<.99999||uBody.w>0.){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vFlat),t2=dFdy(vFlat);vec3 a=cross(p2,normal),b=cross(normal,p1),T=a*t1.x+b*t2.x,B=a*t1.y+b*t2.y;float k=max(dot(T,T),dot(B,B));if(k>1e-24){k=inversesqrt(k);normal=normalize(T*k*bs.bend.x+B*k*bs.bend.y+normal*bs.bend.z);bT=normalize(T-normal*dot(T,normal));bB=cross(normal,bT);}}
 ${bendBy('mf','vFlat')}${wear?BEVEL:''}`)
-      .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=bs.open;reflectedLight.indirectSpecular*=bs.open;reflectedLight.directDiffuse*=mix(1.,bs.open,.45);\n'+SHEEN_GLSL)}
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=bs.open;reflectedLight.indirectSpecular*=bs.open;reflectedLight.directDiffuse*=mix(1.,bs.open,.45);reflectedLight.directSpecular*=bs.open;');f=respond(f,Boolean(wear))}
     else if(fine)f=f.replace('#include <map_fragment>','#include <map_fragment>\nmicro(diffuseColor.rgb);').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+mf.rough,.06,1.);')
      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+bendBy('mf','vFlat')).replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+SHEEN_GLSL);
-    if(fine)f=f.replace('#include <lights_physical_fragment>',MIRROR_GLSL);
+    /* What it mirrors and how its fibres shine is said once: by response.ts for what the library covers, by micro.ts for the rest. */if(fine&&!use)f=f.replace('#include <lights_physical_fragment>',MIRROR_GLSL);
     if(rooms)f=f.replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
- {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);roomBounce=texture(uRoomBounce,rp).rgb;
+ {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);/* No corner of a room with a window is black: light that has bounced more often than was stored. */roomBounce=max(texture(uRoomBounce,rp).rgb,vec3(.022,.02,.017));
  vec3 lean=(roomSky.yzw*2.-1.);float seen=clamp((roomSky.x+dot(lean,rn))/(.55+.5*rn.y),0.,1.);vec3 inside=irradiance*seen+roomBounce*uBounce;irradiance=mix(irradiance,inside,in3);
  vec3 wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float open=clamp(roomSky.x*1.7,0.,1.);radiance=mix(radiance,radiance*open*open+roomBounce*uBounce*.3183,in3);}`);
-    s.fragmentShader=(lib?.size??0)>512?f:matte(f)};
+    f=(lib?.size??0)>512?spelled(f):matte(f);s.fragmentShader=use?respondLights(f):f};
    c.customProgramCacheKey=()=>'earth-building-'+(use?wear?'worn':'made':fine?'own':'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
   m.material=to;free.push(()=>{m.material=src});
  });

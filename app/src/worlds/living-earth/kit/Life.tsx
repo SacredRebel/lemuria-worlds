@@ -31,6 +31,7 @@ import {quality} from './quality';
 import {reached,separation,steer,walkOn} from './walkers';
 import {FEET,lift,press} from '../nature/feet';
 import {Horse,HORSE_FILE} from './horse';
+import {wearCoat} from '../render/fur';
 import {lie,RIDE,rider} from './ride';
 
 /** The navmesh square: centred on the village, 200 m across, a vertex every 2.5 m. Life wakes within WAKE m of it. */
@@ -67,7 +68,7 @@ export {separation,steer} from './walkers';
 function fitted(scene:Object3D,height:number,shadow:boolean){
  const inner=clone(scene),box=posedBox(inner),size=box.getSize(new Vector3()),s=height/size.y,c=box.getCenter(new Vector3());
  inner.scale.multiplyScalar(s);inner.position.set(-c.x*s,-box.min.y*s,-c.z*s);
- inner.traverse(o=>{if(o instanceof Mesh)o.castShadow=shadow});
+ inner.traverse(o=>{if(o instanceof Mesh)o.castShadow=o.receiveShadow=shadow});
  const root=new Group();root.add(inner);root.visible=false;return{root,inner};
 }
 
@@ -78,7 +79,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
  const nav=useRef<{pf:Ways;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
 
  useEffect(()=>{
-  let live=true,quietSince=0,lastHouses=-1,timer=0;const L=life.current,owned:GLTF[]=[];
+  let live=true,quietSince=0,lastHouses=-1,timer=0;const L=life.current,owned:GLTF[]=[],coats:(()=>void)[]=[];
   window.__life={hooves:()=>L.agents.find(a=>a.horse)?.horse!.hooves().map(v=>v.y-ground.height(v.x,v.z))??[],ground:(x,z)=>ground.height(x,z),put:(s,x,z)=>{const a=L.agents.find(q=>q.species===s);if(a){a.x=x;a.z=z;a.state='pause';a.wait=20;a.greeted=null;play(a,'idle')}},near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({fine:L.fine,way:(a,b)=>nav.current?.pf.findPath(new Vector3(a.x,ground.height(a.x,a.z),a.z),new Vector3(b.x,ground.height(b.x,b.z),b.z),ZONE,nav.current.group)??null,places:nav.current?.pois.map(q=>({x:q.x,z:q.z}))??[],tris:L.tris,groups:L.groups,pois:L.pois}),
    sample:()=>L.agents.map(a=>{
     // the lowest point of the skinned body as the clip poses it now: the soles / hooves
@@ -127,8 +128,8 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    for(const[i,s]of cast.animals.entries()){
     const gltf=await kinds.get(s)!;if(!live)return;if(!owned.includes(gltf))owned.push(gltf);
     const homeOf=s==='dog'?CENTRE:{x:garden.x+(i%2?18:-14),z:garden.z+(i%3)*6},far=s==='dog'?35:22;
-    if(s==='horse'&&ridden){const horse=new Horse(ridden,gltf.animations,shadow);horse.root.userData.h=RIDE.long;horse.root.visible=false;const a=add('animal',horse.root,horse.mixer,{},SPECIES.horse.speed,homeOf,far);a.species=s;a.horse=horse;continue}
-    const sp=SPECIES[s],h=sp.h*rand(.93,1.05),{root,inner}=fitted(gltf.scene,h,shadow);root.userData.h=h;const mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
+    if(s==='horse'&&ridden){const horse=new Horse(ridden,gltf.animations,shadow);if(shadow)coats.push(wearCoat(horse.body,s));horse.root.userData.h=RIDE.long;horse.root.visible=false;const a=add('animal',horse.root,horse.mixer,{},SPECIES.horse.speed,homeOf,far);a.species=s;a.horse=horse;continue}
+    const sp=SPECIES[s],h=sp.h*rand(.93,1.05),{root,inner}=fitted(gltf.scene,h,shadow);root.userData.h=h;if(shadow)coats.push(wearCoat(inner,s));const mixer=new AnimationMixer(inner),clip=(n:string)=>{const c=gltf.animations.find(a=>a.name===n);return c?mixer.clipAction(c):undefined};
     const acts={idle:clip('Idle'),idle2:clip('Idle_2'),walk:clip('Walk'),eat:clip('Eating')};const own=gltf.asset.extras as{pace:number;height:number};if(acts.walk)acts.walk.timeScale=sp.speed/(own.pace*root.userData.h/own.height);// hooves keep step with the ground
     // the dog keeps to the village square; the grazing animals to the open ground round the garden
     add('animal',root,mixer,acts,sp.speed,homeOf,far).species=s;
@@ -163,7 +164,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    const skeletons=new Set<Skeleton>();
    // Leaving the land, React has already taken every body out of its group by now: `root.children[0]` would be undefined.
    for(const a of L.agents){if(a.soul){a.soul.who.dispose();continue}a.mixer!.stopAllAction();a.mixer!.uncacheRoot(a.body);for(const s of a.skeletons)skeletons.add(s);a.horse?.dispose();a.root.removeFromParent()}
-   skeletons.forEach(s=>s.dispose());L.agents.length=0;
+   coats.forEach(f=>f());skeletons.forEach(s=>s.dispose());L.agents.length=0;
    for(const g of owned)g.scene.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of[o.material].flat())m.dispose()}});
   };
  },[ground,houses,solids,sim,shadow,camera]);

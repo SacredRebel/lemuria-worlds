@@ -58,6 +58,15 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **To check on a real graphics card:** frame time close to a wall. It was measured here only without one, where timings are not reliable.
 - **Not in a pull request**, because the lane has one open already.
 
+## 2026-12-26 — `worlds/L79-04-material-response`: how materials answer light (Lane 4 → Mark, architect)
+
+- **Same renderer, from `cbe6fa8`.** Tone mapping, exposure, bloom and the water are not touched. New: `render/response.ts` (index of refraction, metals, cloth fuzz, brushed metal, less sparkle from fine bumps) and `render/fur.ts` (animal coats). Both hook into `library.ts` and `wear.ts`.
+- **What you see:** limestone without yellow and lilac blotches; bronze as metal with a dull patina; soft shadows without white dots; light that passes softly round a cheek; window glass that reflects as much as glass does; standing hair on near animals, on Ultra and Cinematic only.
+- **Numbers:** copper and brass are measured (`assets/LICENSES.md`), gold is from Epic's page. Bronze is an estimate, three parts copper to one part brass.
+- **Cost**, software renderer, before → after, ms a picture at 400×300: Ultra bronze 249 → 258, linen 326 → 325, skin 163 → 164, a goat filling the view 152 → 260. Cinematic bronze 451 → 461, goat 332 → 545. **The coat is the one dear thing**; `SHELLS` in `fur.ts` turns it down. Not yet seen on a real graphics card, phone or headset.
+- **New:** `node scripts/material-bench.mjs --out <dir>` draws nine materials under four lights; `--src <other checkout>/app/src` draws the same with older code, `--measure` times it.
+- **Open:** no building uses `clay_tile` yet. L74-05 (`69d797d`) is not in `main` and not in here. No L78-05 brief was found in lemuria-life#33.
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.

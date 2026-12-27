@@ -1437,12 +1437,17 @@
    "engine": {
     "layer": "plaster",
     "tile_m": 1.05,
-    "colour": 0.8,
+    "colour": 0.3,
     "dim": 1,
-    "depth": 0.25,
+    "depth": 0.15,
     "texels_per_m": {
      "high": 488,
      "ultra": 975
+    },
+    "wear": {
+     "dirt": 0.3,
+     "rub": 0.6,
+     "edge_m": 0.004
     },
     "micro": {
      "kind": "brushed",
@@ -1811,6 +1816,15 @@
    "deformation": "drapes: folds at the edge of a seat, sags between supports",
    "nearest_view_m": 0.25,
    "engine": {
+    "layer": "cloth",
+    "tile_m": 0.054,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1.8,
+    "texels_per_m": {
+     "high": 9481,
+     "ultra": 18963
+    },
     "micro": {
      "kind": "yarn",
      "size": 0.0004,
