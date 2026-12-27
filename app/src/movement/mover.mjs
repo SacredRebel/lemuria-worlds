@@ -1,6 +1,7 @@
 // Where the body is and where it goes. Plain numbers; no three.js, no physics engine, no clip. A world hands in only
 //   ground(x, z, fromY)  the floor a person at height fromY stands on there (-Infinity: none)
 //   move(from, delta)    how far a body really gets from {x,y,z} by {x,z}: walls, edges; returns {x,z}. Leave out where nothing is in the way.
+//   step                 a higher step up than the table's, or Infinity where move() itself knows every ledge. Leave out otherwise.
 //   water(x, z)          the height of open water there, or -Infinity. Leave out where there is none.
 // and gets the same walk, run, sprint, jump, stop and turn as every other world.
 import { TABLE, wayToStop } from './table.mjs';
@@ -71,7 +72,7 @@ function stepOnce(m, push, world, dt, t) {
   if (dx || dz) {
     let to = go({ x: m.x, y: m.y, z: m.z }, { x: dx, z: dz }), nx = m.x + to.x, nz = m.z + to.z;
     if (m.mode !== 'swim') { // too high to step onto: slide along it
-      const high = (x, z) => { const g = ground(x, z, m.y); return g - m.y > t.step || g === -Infinity && world.edge !== false && m.mode === 'ground'; };
+      const high = (x, z) => { const g = ground(x, z, m.y); return g - m.y > (world.step ?? t.step) || g === -Infinity && world.edge !== false && m.mode === 'ground'; };
       if (high(nx, nz)) { if (!high(nx, m.z)) nz = m.z; else if (!high(m.x, nz)) nx = m.x; else { nx = m.x; nz = m.z; } }
     }
     const gx = nx - m.x, gz = nz - m.z, asked = Math.hypot(dx, dz), got = Math.hypot(gx, gz);
@@ -88,7 +89,7 @@ function stepOnce(m, push, world, dt, t) {
     if (top2 - h > t.float && m.y < top2 - t.float + .05) { m.mode = 'swim'; m.turn = null; m.events.push('swim'); }
   }
   if (m.mode === 'air' && m.dash <= 0) {
-    m.vy -= t.gravity * dt; m.y += m.vy * dt; m.fell = Math.min(m.fell, m.vy);
+    m.y += m.vy * dt - t.gravity * dt * dt / 2; m.vy -= t.gravity * dt; m.fell = Math.min(m.fell, m.vy);
     if (top2 > -Infinity && m.y < top2 - t.float && top2 - h > t.float) { m.mode = 'swim'; m.vy *= .4; m.jumps = 0; m.events.push('splash'); }
     else if (m.y <= h && m.vy <= 0) { m.hit = -m.vy; m.y = h; m.vy = 0; m.mode = 'ground'; m.jumps = 0; m.fell = 0; m.events.push('land'); }
     else if (m.y < h) m.y = h; // the hill comes up faster than the jump

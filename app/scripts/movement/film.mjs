@@ -1,6 +1,7 @@
 // Films a character while keys or a thumb move them, one exact frame at a time, and writes down where the feet really are.
 // The page's clock is driven by its own frames, so 60 frames a second is 60 here too, however slowly this machine draws.
 //   node scripts/movement/film.mjs <name> </path or https://…>   →  test-results/movement/<name>.jpg (strip) and <name>.json (read.py)
+//   MAP=<black-mountain-spatial> serves the map at /twin/ with the moves of this build
 //   FPS=60  SIZE=640x400  EVERY=6 (one picture in so many frames)  OLD=1 (the walkers of before)  THUMB=1 (390x664, touch)  PLAY=walk|short|jump|thumb|park
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
@@ -13,9 +14,9 @@ mkdirSync(out, {recursive: true}); const say = (...a) => console.log('LAB', name
 let url = where, server;
 if (where.startsWith('/')) {
   const dist = env.DIST || fileURLToPath(new URL('../../dist', import.meta.url)), types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm'};
-  server = createServer((q, r) => { let path = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = normalize(join(dist, path)); if (f.startsWith(dist + sep) && existsSync(f) && statSync(f).isDirectory() && existsSync(join(f, 'index.html')) && path !== '/') f = join(f, 'index.html');
+  server = createServer((q, r) => { r.setHeader('access-control-allow-origin', '*'); let path = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = normalize(join(dist, path)); if (env.MAP && !path.startsWith('/assets/moves/')) { const g = normalize(join(env.MAP, path)); if (g.startsWith(normalize(env.MAP)) && existsSync(g)) { r.writeHead(200, {'content-type': types[extname(statSync(g).isDirectory() ? '.html' : g)] ?? 'application/octet-stream'}); r.end(readFileSync(statSync(g).isDirectory() ? join(g, 'index.html') : g)); return; } r.writeHead(404); r.end(); return; } if (f.startsWith(dist + sep) && existsSync(f) && statSync(f).isDirectory() && existsSync(join(f, 'index.html')) && path !== '/') f = join(f, 'index.html');
     if (!f.startsWith(dist + sep) || !existsSync(f) || statSync(f).isDirectory()) { if (extname(path)) { r.writeHead(404); r.end(); return; } f = join(dist, 'index.html'); } r.writeHead(200, {'content-type': types[extname(f)] ?? 'application/octet-stream'}); r.end(readFileSync(f)); });
-  await new Promise((k) => server.listen(0, k)); url = 'http://localhost:' + server.address().port + where;
+  await new Promise((k) => server.listen(0, k)); url = 'http://localhost:' + server.address().port + where; if (env.MAP) url += (url.includes('?') ? '&' : '?') + 'moves=http://localhost:' + server.address().port;
 }
 if (env.OLD) url += (url.includes('?') ? '&' : '?') + 'walker=old';
 const b = await chromium.launch({executablePath: env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), c = await b.newContext({viewport: {width: w, height: h}, ...(thumb ? {hasTouch: true, isMobile: true} : {})}), p = await c.newPage(), W = (ms) => p.waitForTimeout(ms), errs = new Set(), missing = new Set();

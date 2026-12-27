@@ -26,7 +26,9 @@ export const isPerson=(scene:Object3D)=>NEEDS.every(n=>scene.getObjectByName(n))
 /** ?walker=old in the address: every world moves as it did before the kit, to compare. */
 
 /** What a world or a preview calls a pose → the library's name for it. '' stands. */
-const POSE:Record<string,string>={idle:'',walk:'',run:'',sit:'sit-ground-idle',meditation:'meditate',meditate:'meditate',wave:'wave',heart:'HeartGreeting',heartgreeting:'HeartGreeting',dance:'dance1',speak:'talkWarm',smile:'',blink:''};
+const POSE:Record<string,string>={idle:'',walk:'',run:'',sit:'sit-ground-idle',meditation:'meditate',meditate:'meditate',wave:'wave',heart:'HeartGreeting',heartgreeting:'HeartGreeting',dance:'dance1',speak:'talkWarm',gesture:'talkLively',listen:'listen',smile:'',blink:''};
+/** In a preview the figure also walks and runs, on the spot. */
+const PREVIEW:Record<string,string>={walk:'walk',run:'jog'};
 const poseOf=(n:string|null|undefined)=>{if(!n)return'';const k=n.toLowerCase();return k in POSE?POSE[k]:n in LIBRARY?n:''};
 /** The names the tests and other pages know the moves by. */
 const clipName=(move:string)=>/^(idle|walkStop|runStop)$/.test(move)?'Idle':/^(jog|run|runStart|sprint)$/.test(move)?'Run':/^(stroll|walk|walkStart|turn)/.test(move)?'Walk':/^dance/.test(move)?'Dance':/^sit/.test(move)?'Sit':move==='meditate'?'Meditation':move.charAt(0).toUpperCase()+move.slice(1);
@@ -77,7 +79,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   const lean=live?.lean;if(live&&(live.mover||lean)){stand(made.frame,live.mover?m:{...m,tilt:null});if(live.mover&&(Math.abs(live.x-m.x)+Math.abs(live.z-m.z)+Math.abs(live.y-m.y)>1e-4||live.yaw!==m.yaw)){made.frame.position.set(live.x,live.y,live.z);made.frame.rotation.set(0,live.yaw,0)}if(lean){made.frame.rotation.order='YXZ';made.frame.rotation.x+=lean.x;made.frame.rotation.z+=lean.z}}else stand(made.frame,m);
   onRenderedPosition?.({x:made.frame.position.x,z:made.frame.position.z});
   // What it does while it stands.
-  const drive=kit?.current,seat=drive?.seat,feel=sense?.current,ask=drive?'':animated||live?act?.current?poseOf(act.current):poseOf(worldAction):poseOf(previewAction);
+  const drive=kit?.current,seat=drive?.seat,feel=sense?.current,ask=drive?'':animated||live?act?.current?poseOf(act.current):poseOf(worldAction):PREVIEW[previewAction.toLowerCase()]??poseOf(previewAction);
   if(seat&&seat.k>0){if(said.current!=='mount-idle'){said.current='mount-idle';p.play('mount-idle',{hold:true,half:.2})}}
   else if(drive){if(said.current==='mount-idle'){said.current='';p.stop()}if(drive.actId!==seen.current){seen.current=drive.actId;if(drive.act&&LIBRARY[drive.act]?.is==='good')p.play(drive.act);else p.stop()}else if(!drive.act&&body.act&&!body.act.firm&&said.current!=='')p.stop();said.current=''}
   else if(ask!==said.current&&m.speed<.4){said.current=ask;if(ask)p.play(ask==='HeartGreeting'&&!body.own.has(ask)?'bow':ask);else p.stop()}else if(m.speed>.4&&said.current){said.current='';p.stop()}
@@ -91,7 +93,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   const clip=worldAction==='Smile'||previewAction==='Smile'&&!animated?1:0;if((worldAction==='Blink'||previewAction==='Blink'&&!animated)&&(blink.current-=dt)<0){blink.current=1.1;made.layer.wink()}
   made.layer.update(dt,{planted:false,speed:m.speed,look:feel?.look,mouth:feel?.mouth,warmth:Math.max(clip,feel?.warmth??0),face:true});
   // For the tests: what is really shown, read from the skeleton itself.
-  const s=seen2.current,name=clipName(body.report.move);if(s.clip!==name){s.clip=name;s.pose='';s.changed=false}
+  const asked=animated||live?worldAction:previewAction,s=seen2.current,name=ask?(body.report.move===ask||ask==='HeartGreeting'&&body.report.move==='bow')?asked:clipName(body.report.move):asked==='Smile'||asked==='Blink'?m.speed>.1?clipName(body.report.move):asked:clipName(body.report.move);if(s.clip!==name){s.clip=name;s.pose='';s.changed=false}
   if(!s.changed){const pose=made.bones.map(b=>b.quaternion.x.toFixed(4)+b.quaternion.w.toFixed(4)).join();if(s.pose&&pose!==s.pose)s.changed=true;s.pose=pose}
   if((name==='Walk'||name==='Run')&&m.speed>.1)s.walk++;const d=canvas.dataset;d.renderedAvatar=model?.name??'';d.renderedClip=name;d.renderedMove=body.report.move;d.renderedClipTime=String(body.time);d.renderedPoseChanged=String(s.changed);d.renderedWalkFrames=String(s.walk);d.renderedX=made.frame.position.x.toFixed(3);d.renderedZ=made.frame.position.z.toFixed(3);d.renderedAt=performance.now().toFixed(1);
  });
