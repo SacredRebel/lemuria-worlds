@@ -25,7 +25,10 @@ export async function browserFor(tag,hz,{errors,viewport={width:760,height:440},
  await context.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  await context.addInitScript(([s,forced])=>{if(s&&!sessionStorage.getItem('live-signed')){localStorage.setItem('sb-localhost-auth-token',s);sessionStorage.setItem('live-signed','1')}if(forced)window.__liveRelayOnly=true;
   window.__mics=[];const m=navigator.mediaDevices,real=m.getUserMedia.bind(m);m.getUserMedia=async c=>{const r=await real(c);window.__mics.push(...r.getTracks());return r}},[session&&JSON.stringify(session),relay]);
- const page=await context.newPage();page.setDefaultTimeout(30000);if(errors){page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message+codeAt(e.stack)));page.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost|Failed to load resource|ERR_INTERNET/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,300))})}
+ const page=await context.newPage();page.setDefaultTimeout(30000);
+ // LIVE_SLOW=8 makes both computers eight times slower, about what GitHub's machines are.
+ if(process.env.LIVE_SLOW)await(await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.LIVE_SLOW)});
+if(errors){page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message+codeAt(e.stack)));page.on('console',m=>{if(m.type()==='error'&&!/favicon|DevTools|WebGL|GPU stall|context lost|Failed to load resource|ERR_INTERNET/i.test(m.text()))errors.push(tag+' console: '+m.text().slice(0,300))})}
  return{tag,hz,browser,context,page,errors};
 }
 export async function player(tag,hz,options={}){const who=await account(tag);return{who,...await browserFor(tag,hz,{...options,session:who.session})}}

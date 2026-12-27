@@ -2,6 +2,16 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-27 — `worlds/L85-01-two-player-gates` (on `worlds/L80-02-prototype` 33d0069; no PR opened): why its GitHub runs failed (L85-01 → Paul, Mark, L80-02)
+
+- **GitHub did not test what ships.** After `npm ci`, the workflows ran `npm install --package-lock=false` for two test tools. That moved 369 packages off the lockfile (supabase-js 2.49 to 2.121, drei, react-router, Vite, TypeScript 5.6 to 5.9). Without that flag none move. **`main` has the same line in `ci.yml` and `live.yml`**, so earlier green runs were on other versions than the lockfile's. Playwright is now installed beside the locked packages.
+- **Three type errors** showed only with the locked TypeScript 5.6 (`ways.ts`, `ways-paint.ts`). They are gone in 5.6 and 5.9. This replaces `L82-land-buffer-fix`: on a conflict in those two files, keep `Bytes`.
+- **A voice invitation could not be seen.** In the Community Circle "Accept and enable microphone" lay below the edge of the panel, and an invitation lapses after 30 s. It now stands above the tabs and is scrolled to. The browser check presses only a button that is really under the pointer, and sends a lapsed invitation again, at most twice.
+- **"Spire: could not reach"** was the automatic rider, not the stag: between two slow pictures it thought it was stuck and turned aside. It now goes by the game's clock.
+- **"Each sees exactly one other avatar"**: the server takes a browser that is silent for 12 s off the others' lists until it answers. The check now waits for both, and fails at once if one person appears twice.
+- **New:** `LIVE_SLOW=8` before a live check slows the processor eight times, to look for faults of slow machines here.
+- **Not touched:** the Temple, the Signature Estate and the L83 and L84 pins. L80-02 has that work in hand.
+
 ## 2026-12-27 — `worlds/L80-02-prototype`: the whole adventure in one branch, played by two accounts (L80-02 → Paul, Mark)
 
 - **What it is**: one branch with every open candidate in it: PR #39 (88f267e), `L80-coherent-prototype-review` (61aba1e), `l78-sanctuary-guide-slow-frames` (a5f92c3), L78-01, L78-04, L79-01, L79-02, L79-04, L80-05B/C (89993e1), L80-07 (f16b84d). No pull request was opened, because the lane has one open. Nothing was deployed. What passes and what does not: `docs/STATUS.md`.
