@@ -120,6 +120,29 @@ const parts={
    for(const i of[1,2,3])await bed(i,[['Harvest','harvested']]);await walk(p,[G.x+8.4,G.z+4],.6);await offered(p,'station');await press(p,'KeyE');await toast(p,'shared table|basket');await press(p,'KeyE');await p.waitForTimeout(300);await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));s=await saved(p);assert.equal(s.progress['first-harvest'].harvest.length,3);assert.equal(s.progress['shared-table'].share.length,2)});
   await c.close();
  },
+ // Explicit opt-in recording; never attach real accounts or publish a video automatically.
+ async seed(browser,step,errors){
+  const c=await browser.newContext({viewport:desk,recordVideo:{dir:join(out,'seed-of-tomorrow'),size:desk}}),p=await open(c,errors,'seed');
+  try{
+   await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
+   await step('follow The Seed of Tomorrow, survey, prepare, plant and observe',async()=>{
+    const row=(await ui.open(p,'journey','done','genesis')).locator('[data-mission=seed-of-tomorrow]');await row.locator('summary').click();await row.getByRole('button',{name:'Follow this mission'}).click();await land(p);
+    await travel(p,'Garden');
+    await walk(p,[G.x-2,G.z+4.25],.55);await walk(p,[G.x-2,G.z+3.9],.45);
+    const has=key=>until(p,k=>Boolean(JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')??'{}').progress?.['seed-of-tomorrow']?.[k]?.length),key);
+    await press(p,'KeyN');await has('survey');const first=(await saved(p)).progress['seed-of-tomorrow'].survey[0];assert.equal(first,'bed-5');
+    await p.getByLabel('Seed').selectOption('sage');
+    for(const [tool,key]of[['Compost','compost'],['Mulch','mulch'],['Water','water'],['Plant','plant']]){
+     await card(p);await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:tool,exact:true}).click();await offered(p,'bed',true);await press(p,'KeyE');await has(key);
+    }
+    await shot(p,'seed-of-tomorrow-planted');await walk(p,[G.x+.2,G.z+6.6],.7);await offered(p,'station');const day=(await saved(p)).garden.day;await press(p,'KeyE');
+    await until(p,d=>JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')).garden.day>d,day);
+    await walk(p,[G.x-2,G.z+4.25],.55);await walk(p,[G.x-2,G.z+3.9],.45);await press(p,'KeyN');await has('observe');await shot(p,'seed-of-tomorrow-grown');
+    const save=await saved(p);assert.equal(save.garden.beds[5].crop,'sage');assert.ok(save.garden.beds[5].growth>0);assert.deepEqual(Object.values(save.progress['seed-of-tomorrow']),Array(6).fill(['bed-5']));
+    await card(p);const journal=(await ui.open(p,'journey','done','genesis')).locator('[data-mission=seed-of-tomorrow]');assert.ok(await journal.getAttribute('data-done'));await shot(p,'seed-of-tomorrow-summary-desktop');await p.setViewportSize({width:390,height:844});await shot(p,'seed-of-tomorrow-summary-phone');
+   });
+  }finally{await c.close()}
+ },
  async sanctuary(browser,step,errors){
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'sanctuary');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('sanctuary: place pieces, pick one back up, choose style and name',async()=>{
@@ -238,7 +261,7 @@ const parts={
   await c.close();
  },
 };
-const wanted=process.argv.slice(2).filter(a=>parts[a]),run=wanted.length?wanted:Object.keys(parts),results={};let failed=false;
+const wanted=process.argv.slice(2).filter(a=>parts[a]),run=wanted.length?wanted:Object.keys(parts).filter(n=>n!=='seed'),results={};let failed=false;
 // Two tabs draw two lands at once: on GitHub's four software-drawn cores they need the machine to themselves, so that part goes last.
 const alone=process.env.CI&&run.includes('together'),queue=run.filter(n=>!alone||n!=='together');await Promise.all((process.env.CI?[1,2]:[1,2,3]).map(async()=>{for(let name=queue.shift();name;name=queue.shift())await play(name)}));if(alone)await play('together');
 async function play(name){

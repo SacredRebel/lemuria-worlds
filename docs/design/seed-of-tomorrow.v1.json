@@ -26,14 +26,15 @@
     "scope": "personal",
     "local": "existing account-scoped Earth save",
     "cloud": "completed mark only via existing bounded save; no verified reward",
-    "cooperation": "existing authenticated Grow a shared garden; separate shared activity, not seed quest completion",
+    "cooperation": "existing authenticated Grow a shared garden; personal journal displays current authorized room progress read-only; separate shared activity, not seed quest completion",
     "physical": "soil-01 draft reference, approval and permission required; no on-site access"
   },
   "evidence": {
     "pureRuleAssertions": 17,
     "nativeBuild": "not run",
     "nativeBrowser": "not run",
-    "gameplayRecording": "not captured"
+    "gameplayRecording": "not captured",
+    "browserRunner": "cd app && node scripts/living-earth-check.mjs seed; records guest-only native scene WebM and screenshots at desktop/390px; not executed"
   },
   "restrictions": [
     "no production change",
