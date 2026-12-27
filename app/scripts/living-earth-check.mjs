@@ -70,7 +70,7 @@ async function walk(p,[x,z],near=.6,ms=40000){
  const end=Date.now()+ms*slow,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false,best=1e9,stuck=0;
  try{for(;;){if(await card(p)&&down){await p.keyboard.up('KeyW');down=false}// a finished mission's card is put away, as a player would
   const intro=p.getByTestId('tale-intro');if(await intro.count()){if(down){await p.keyboard.up('KeyW');down=false}await skip(p).catch(()=>{})}// so is the prologue of a first game that starts from a link
-  const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps)))return s;// never finer than one frame of walking
+  const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps))){if(!down)return s;/* crossed at a jog: stop, then see where that is */await p.keyboard.up('KeyW');down=false;await p.waitForTimeout(110);await frames(p,3);continue}// never finer than one frame of walking
   if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} (${d.toFixed(1)} m away) in ${s.room??'the open'}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want)),px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));
   if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p,2);if(d<1.6&&Math.abs(off)>.3)continue}
@@ -79,8 +79,8 @@ async function walk(p,[x,z],near=.6,ms=40000){
   if(d<1.6){// the last steps: walk slowly and let go on arrival, or once the distance stops closing
    if(down){await p.keyboard.up('KeyW');down=false}
    await p.keyboard.down('KeyZ');await p.keyboard.down('KeyW');
-   await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);return d<r||d>n+.05},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
-   await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p)}
+   await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);if(!(d<r||d>n+.05))return false;/* a player lets go on arriving, not when a busy browser gets round to it */window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return true},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
+   await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p,2)}
   else await p.waitForTimeout(90)}}
  finally{if(down)await p.keyboard.up('KeyW')}
 }
@@ -139,7 +139,7 @@ const parts={
   await step('garden: compost, mulch, water, plant, rest, harvest, share',async()=>{
    await travel(p,'Garden');await offered(p,'station');await press(p,'KeyE');await toast(p,'Day 2');
    const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){/* the card of a finished mission may open at any moment: close it and choose again */const pick=p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true});for(let n=0;;n++){await card(p);try{await pick.click({timeout:4000});break}catch(e){if(n>4)throw e}}await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
-   const seed=v=>p.getByLabel('Seed').selectOption(v);
+   const seed=v=>p.getByRole('combobox',{name:/^Seed/}).selectOption(v);
    await seed('clover');await bed(1,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Clover planted']]);
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);
    await seed('yarrow');await bed(3,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Yarrow planted']]);await shot(p,'desktop-garden-planted');
@@ -159,7 +159,7 @@ const parts={
     await walk(p,[G.x-2,G.z+4.25],.55);await walk(p,[G.x-2,G.z+3.9],.45);
     const has=key=>until(p,k=>Boolean(JSON.parse(localStorage.getItem('lemuria:living-earth:v1:guest')??'{}').progress?.['seed-of-tomorrow']?.[k]?.length),key);
     await press(p,'KeyN');await has('survey');const first=(await saved(p)).progress['seed-of-tomorrow'].survey[0];assert.equal(first,'bed-5');
-    await p.getByLabel('Seed').selectOption('sage');
+    await p.getByRole('combobox',{name:/^Seed/}).selectOption('sage');
     for(const [tool,key]of[['Compost','compost'],['Mulch','mulch'],['Water','water'],['Plant','plant']]){
      await card(p);await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:tool,exact:true}).click();await offered(p,'bed',true);await press(p,'KeyE');await has(key);
     }

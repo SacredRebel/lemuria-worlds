@@ -18,7 +18,7 @@ async function walk(p,[x,z],near=.6,ms=40000){
  const end=Date.now()+ms*slow,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false,best=1e9,stuck=0;
  try{for(;;){if(await card(p)&&down){await p.keyboard.up('KeyW');down=false}// a finished mission's card is put away, as a player would
   const intro=p.getByTestId('tale-intro');if(await intro.count()){if(down){await p.keyboard.up('KeyW');down=false}await skip(p).catch(()=>{})}// so is the prologue of a first game that starts from a link
-  const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps)))return s;// never finer than one frame of walking
+  const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<Math.max(near,Math.min(.8,2.4/s.fps))){if(!down)return s;/* crossed at a jog: stop, then see where that is */await p.keyboard.up('KeyW');down=false;await p.waitForTimeout(110);await frames(p,3);continue}// never finer than one frame of walking
   if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} (${d.toFixed(1)} m away) in ${s.room??'the open'}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want)),px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));
   if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p,2);if(d<1.6&&Math.abs(off)>.3)continue}
@@ -27,8 +27,8 @@ async function walk(p,[x,z],near=.6,ms=40000){
   if(d<1.6){// the last steps: walk slowly and let go on arrival, or once the distance stops closing
    if(down){await p.keyboard.up('KeyW');down=false}
    await p.keyboard.down('KeyZ');await p.keyboard.down('KeyW');
-   await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);return d<r||d>n+.05},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
-   await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p)}
+   await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);if(!(d<r||d>n+.05))return false;/* a player lets go on arriving, not when a busy browser gets round to it */window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return true},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
+   await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p,2)}
   else await p.waitForTimeout(90)}}
  finally{if(down)await p.keyboard.up('KeyW')}
 }
@@ -51,7 +51,7 @@ const personal=async(x,choices)=>{
  assert.notEqual(i,null,'No suitable modeled practice bed found');await bed(p,i);
  await tool(p,'Compost');await has(x,'compost');await tool(p,'Mulch');await has(x,'mulch');
  for(let n=0;n<5;n++){const s=await saved(x);if(s.progress['seed-of-tomorrow'].water)break;if(s.garden.beds[i].water>.4){await rest(x);await bed(p,i);continue}await tool(p,'Water');if(await has(x,'water',4000).then(()=>true,()=>false))break}
- await has(x,'water');await p.getByLabel('Seed').selectOption('sage');await tool(p,'Plant');await has(x,'plant');await shot(p,x.tag+'-planted');
+ await has(x,'water');await p.getByRole('combobox',{name:/^Seed/}).selectOption('sage');await tool(p,'Plant');await has(x,'plant');await shot(p,x.tag+'-planted');
  await rest(x);await bed(p,i);await press(p,'KeyN');await has(x,'observe');const s=await saved(x);assert.equal(s.garden.beds[i].crop,'sage');assert.ok(s.garden.beds[i].growth>0);assert.equal(Object.keys(s.progress['seed-of-tomorrow']).length,6);await card(p);await shot(p,x.tag+'-grown');return i;
 };
 const req=async(path,body,token=ANON,method='POST',prefer='return=representation')=>{
@@ -105,7 +105,7 @@ try{
   await until(p,([i,care])=>window.__live.snap.shared?.beds.some(b=>b.bed===i&&b.care>=care),[i,care],30000);
  };
  await step('native shared garden: A plants, B tends; server completes only after cooperation',async()=>{
-  await Promise.all([A,B].map(async x=>{await travelGarden(x.page);await x.page.getByLabel('Seed').selectOption('sage')}));
+  await Promise.all([A,B].map(async x=>{await travelGarden(x.page);await x.page.getByRole('combobox',{name:/^Seed/}).selectOption('sage')}));
   for(let i=0;i<4;i++){await tend(A,i,0);await tend(A,i,1)}
   assert.equal(await A.page.evaluate(()=>window.__live.snap.shared.done.includes('garden')),false);await shot(A.page,'shared-planted');
   for(let i=0;i<4;i++)await tend(B,i,2);
