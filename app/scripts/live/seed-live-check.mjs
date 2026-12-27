@@ -114,7 +114,7 @@ try{
   assert.deepEqual(states[0],states[1]);assert.equal(states[0].beds.filter(b=>b.care>=2).length,4);assert.ok(states[0].keepsakes.includes('garden'));facts.sharedBeds=4;
   await shot(A.page,'shared-complete-a');await shot(B.page,'shared-complete-b');
  });
- const fieldCheck=async(x,state)=>{const row=await journal(x.page);if(!await row.locator('details').getAttribute('open'))await row.locator('summary').click();const field=row.getByTestId('seed-field-path');await field.getByRole('button',{name:'Check authorized soil mission'}).click();await field.locator('[data-state="'+state+'"]').waitFor({timeout:30000});return field};
+ const fieldCheck=async(x,state)=>{const row=await journal(x.page);if(!await row.locator('details').evaluate(e=>e.open))await row.locator('summary').click();const field=row.getByTestId('seed-field-path');await field.getByRole('button',{name:'Check authorized soil mission'}).click();await field.locator('[data-state="'+state+'"]').waitFor({timeout:30000});return field};
  await step('draft is blocked; participant cannot authorize or accept it',async()=>{
   const m=seed;
   must(await req('missions',{id:m.id,version:m.version,status:'draft',title:m.title,category:m.category,difficulty:m.difficulty,expected_minutes:m.expectedMinutes,xp:m.xp,steps:m.steps,success_criteria:m.successCriteria,evidence_requirements:m.evidenceRequirements,safety_notes:m.safetyNotes,required_permissions:m.requiredPermissions,accessibility_notes:m.accessibilityNotes,region_scope:m.regionScope},steward.session.access_token));
@@ -130,7 +130,7 @@ try{
   must(await req('nodes?on_conflict=id',{id:'lemuria',name:'Lemuria fixture community',region:'north-america',source_url:'https://example.test/fixture',description:'Synthetic isolated acceptance node, no land permission',node_type:'community',status:'verified',public_opt_in:true,consent_confirmed:true,verification_confirmed:true},admin.session.access_token,'POST','resolution=merge-duplicates,return=representation'));
   assert.deepEqual(await rpc(A.who,'community_missions',{p_node:'lemuria'}),[]);
   await rpc(admin,'set_community_mission',{p_node:'lemuria',p_mission:'soil-01',p_version:1,p_link:true});
-  for(const x of [A,B]){const f=await fieldCheck(x,'published');await f.getByText(/no Black Mountain Ranch access is authorized/i).waitFor();await shot(x.page,x.tag+'-field-ready')}
+  for(const x of [A,B]){const f=await fieldCheck(x,'published');await f.getByText(/no Black Mountain Ranch access is authorized/i).waitFor();if(process.env.SEED_FIXTURE_ORIGIN){const href=await f.getByRole('link',{name:'Open approved mission on Playground'}).getAttribute('href');assert.equal(href,process.env.SEED_FIXTURE_ORIGIN+'/missions/soil-01?version=1')}await shot(x.page,x.tag+'-field-ready')}
  });
  await step('optional acceptance remains in Playground; simulated evidence is not verified work',async()=>{
   const a=await rpc(A.who,'accept_mission',{p_ref:ref,p_key:randomUUID()}),b=await rpc(B.who,'accept_mission',{p_ref:ref,p_key:randomUUID()});
