@@ -18,7 +18,7 @@ function Landmark({site,where,words}:{site:SanctuarySite;where:()=>{x:number;z:n
  });
  if(!level)return null;
  return <group position={[site.x,site.pad,site.z]}>
-  <Suspense fallback={null}><Model id={site.id} fine={level===2}/></Suspense>
+  <Suspense fallback={null}>{level===2?<Suspense fallback={<Model id={site.id} fine={false}/>}><Model id={site.id} fine/></Suspense>:<Model id={site.id} fine={false}/>}</Suspense>
   {words&&level===2&&site.id==='grand-temple'&&<Html center position={[0,4,-21]} style={{pointerEvents:'none',whiteSpace:'nowrap',background:'#142322df',color:'#ffe7b2',padding:'4px 10px'}}>Temple of Resonance · concept</Html>}
  </group>;
 }
