@@ -16,8 +16,9 @@ export function readCommunity(value){
 }
 const routeKeys=new WeakMap();
 export function routeKey(route){
- if(!route||route.length<1||route.length>20000||route.points.length<2||!finite(route.length))return null;
+ if(!route||typeof route!=='object'||route.length<1||route.length>20000||!Array.isArray(route.points)||route.points.length<2||!finite(route.length))return null;
  if(routeKeys.has(route))return routeKeys.get(route);
+ if(route.points.some(p=>!p||![p.x,p.z,p.y].every(finite)||typeof p.path!=='string'))return null;
  let h=2166136261;for(const p of route.points){for(const c of [p.x,p.z,p.y,p.path].join(',')+';')h=Math.imul(h^c.charCodeAt(0),16777619)}
  const key=(h>>>0).toString(16).padStart(8,'0');routeKeys.set(route,key);return key;
 }
@@ -40,7 +41,7 @@ export function communityAction(c,baskets,action,route){
   if(!c.shipment||routeKey(route)===c.shipment.route||baskets+c.shipment.amount>CAP||c.stock+c.shipment.amount>CAP)return fail(c,baskets,'No changed-route delivery can be recovered here.');
   return pass({...c,stock:c.stock+c.shipment.amount,shipment:null},baskets+c.shipment.amount,'Route changed: baskets returned to orchard stock.');
  }
- const pair={prepare:['pantry','prepared'],cook:['prepared','cooked'],serve:['cooked','served']}[action];
+ const pair=Object.hasOwn({prepare:1,cook:1,serve:1},action)?{prepare:['pantry','prepared'],cook:['prepared','cooked'],serve:['cooked','served']}[action]:null;
  if(!pair||c[pair[0]]<=0||c[pair[1]]>=CAP||action==='serve'&&c.compost>=CAP)return fail(c,baskets,'The previous step is not ready.');
  return pass({...c,[pair[0]]:c[pair[0]]-1,[pair[1]]:c[pair[1]]+1,compost:c.compost+(action==='serve'?1:0)},baskets,{prepare:'One basket prepared at the kitchen.',cook:'One modeled meal cooked.',serve:'One modeled community serving shared.'}[action]);
 }

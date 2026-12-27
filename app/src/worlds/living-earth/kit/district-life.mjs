@@ -7,6 +7,7 @@ export const WALK_SPEED=1.15, HOURS_TO_SECONDS=40; // existing 960-second solar 
 export const LIMITS={low:3,high:6};
 const EXCLUDED=new Set(['village','hidden','conservation']);
 const roleOf={arrival:'welcomer',plaza:'host',artisans:'maker',homes:'resident',estates:'resident',lake:'water learner',botanical:'gardener',wellness:'host',healing:'teacher',studios:'musician',farms:'grower',orchards:'orchard keeper',ranch:'caretaker',temples:'visitor',meditation:'visitor',ecology:'steward',portal:'visitor'};
+const identities={arrival:['Eli','I greet new travelers at the arrival paths.'],plaza:['Nia','I help organize community gatherings.'],artisans:['Taro','I care for the shared craft spaces.'],homes:['Liora','I help maintain our neighborhood paths.'],estates:['Soren','I welcome visitors to the concept residences.'],lake:['Ayla','I observe the modeled shoreline and wildlife.'],botanical:['Iris','I help visitors learn about the garden plants.'],wellness:['Milo','I help keep the quiet outdoor spaces welcoming.'],healing:['Rhea','I share learning activities, not medical advice.'],studios:['Koa','I help organize creative practice.'],farms:['Amara','I look after the modeled farm community.'],orchards:['Noa','I help visitors understand orchard care and harvest.'],ranch:['Leif','I observe the game animals and their habitat.'],temples:['Aven','I welcome visitors to the fictional sacred architecture.'],meditation:['Uma','I keep the garden paths quiet and welcoming.'],ecology:['Sage','I share lessons about modeled water and soil systems.'],portal:['Zia','I help travelers find their way to the portal grounds.']};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 export function pathNetwork(ways){
  const nodes=[], links=[], columns=new Map(), byPath=new Map();
@@ -54,23 +55,24 @@ export function createPopulation(world){
  const districts=world.masterplan?.districts??[];
  for(const d of districts){
   if(EXCLUDED.has(d.id)){skipped.push({id:d.id,reason:'existing village or protected/virtual district'});continue}
-  const anchor=nearestNode(g,d.at?.to??d.at,Math.min(70,Math.max(15,d.r??55)));
-  if(anchor<0){skipped.push({id:d.id,reason:'no connected footpath nearby'});continue}
-  const a=g.nodes[anchor];
-  // Leave the original village cast alone, and do not duplicate another resident's station.
-  if(Math.hypot(a.x-10,a.z+15)<125||residents.some(r=>gap(r.route.points[0],a)<18)){skipped.push({id:d.id,reason:'existing cast or nearby station'});continue}
-  const found=search(g,anchor,38);let end=-1,best=0;
-  for(const [i,m] of found.dist){const p=g.nodes[i];if(!p.deck&&m>=12&&m>best&&Math.hypot(p.x-10,p.z+15)>=125){best=m;end=i}}
-  const route=end>=0?trace(g,anchor,end,found):null;
-  if(!route||route.length<12){skipped.push({id:d.id,reason:'no safe walking circuit'});continue}
-  const seed=hash(d.id);residents.push({id:'district-'+d.id,district:d.id,name:d.name,role:roleOf[d.id]??'visitor',seed,route,offset:(seed%81-40)/100});
+  const centre=d.at?.to??d.at,radius=Math.min(85,Math.max(15,d.r??55));
+  if(!centre||!finite(centre.x,centre.z)){skipped.push({id:d.id,reason:'district anchor absent'});continue}
+  const choices=g.nodes.map((p,i)=>({p,i,d:gap(p,centre)})).filter(q=>q.d<=radius&&!q.p.deck&&g.links[q.i].length&&Math.hypot(q.p.x-10,q.p.z+15)>=125).sort((a,b)=>a.d-b.d||a.i-b.i);
+  let route=null,attempted=0;
+  for(const {p:a,i:anchor} of choices){if(residents.some(r=>gap(r.route.points[0],a)<18))continue;if(++attempted>16)break;
+   const found=search(g,anchor,38);let end=-1,best=0;
+   for(const [i,m] of found.dist){const p=g.nodes[i];if(!p.deck&&m>=12&&m>best&&Math.hypot(p.x-10,p.z+15)>=125&&gap(p,centre)<=radius+15){best=m;end=i}}
+   const candidate=end>=0?trace(g,anchor,end,found):null;if(candidate&&candidate.length>=12){route=candidate;break}
+  }
+  if(!route){skipped.push({id:d.id,reason:choices.length?'no separated safe walking circuit':'no eligible footpath outside original village'});continue}
+  const seed=hash(d.id),[name,responsibility]=identities[d.id]??['Neighbor','I help visitors learn about this proposed place.'];residents.push({id:'district-'+d.id,district:d.id,districtName:d.name,name,responsibility,activity:'at the district',role:roleOf[d.id]??'visitor',seed,route,offset:(seed%81-40)/100});
  }
  // Explicit educational supply route: only use the actual named orchard and actual Food Hall's path ID.
  const orchard=world.farm?.find(p=>p.id==='orchard'); // only the actual harvestable farm, never the scenic orchard
  const hall=world.buildings?.find(p=>/food hall/i.test(p.name));
  const orchardIds=g.byPath.get('orchard-supply');
  const a=nearestNode(g,orchard,Math.min(65,(orchard?.r??30)+12),orchardIds??null),ids=hall?g.byPath.get(hall.id):undefined,b=ids?nearestNode(g,hall,Math.max(hall.w??0,hall.d??0)/2+18,ids):-1;
- return {residents,skipped,foodRoute:routeBetween(g,a,b),nodes:g.nodes.length};
+ const foodRoute=routeBetween(g,a,b);return {residents,skipped,foodRoute:foodRoute&&foodRoute.length>=1?foodRoute:null,nodes:g.nodes.length};
 }
 export function onRoute(route,distance){
  const d=clamp(distance,0,route.length);if(route.points.length===1)return {...route.points[0],yaw:0};let lo=1,hi=route.metres.length-1;while(lo<hi){const m=(lo+hi)>>1;if(route.metres[m]<d)lo=m+1;else hi=m}const i=lo;

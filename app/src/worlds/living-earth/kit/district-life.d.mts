@@ -4,7 +4,7 @@ type P={x:number;z:number};
 type Node=P&{y:number;deck:boolean;path:string};
 type Graph={nodes:Node[];links:{to:number;d:number}[][];byPath:Map<string,number[]>};
 export type Route={points:Node[];metres:number[];length:number};
-export type Resident={id:string;district:string;name:string;role:string;seed:number;route:Route;offset:number};
+export type Resident={id:string;district:string;districtName:string;name:string;responsibility:string;activity:string;role:string;seed:number;route:Route;offset:number};
 export const WALK_SPEED:number,HOURS_TO_SECONDS:number,LIMITS:{low:number;high:number};
 export function pathNetwork(ways?:WaysData):Graph;
 export function nearestNode(g:Graph,p:P|undefined,max?:number,ids?:number[]|null):number;

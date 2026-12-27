@@ -231,7 +231,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   // Sprinting into a wall while still pushing on: the body staggers (the hit reaction).
   if(!s.ride&&Math.hypot(was.vx,was.vz)>5&&speed<1.5&&b.grounded&&Math.hypot(mv.current.x,mv.current.z)>.5){dv.act='hit';dv.actId++}
   landing.current=b.landed===0&&was.vy<-3?.3:Math.max(0,landing.current-dt);
-  if(dv.act&&/^(dance|wave|sit|talk)/.test(dv.act)&&speed>.6)dv.act=null;
+  if(dv.act&&/^(dance|wave|sit|talk|work)/.test(dv.act)&&speed>.6)dv.act=null;
   dv.speed=speed;dv.base=landing.current>0?'jumpLand':s.crouch?(speed>.3?'crouchWalk':'crouchIdle'):!b.grounded?(b.vy>.5?'jumpStart':'jumpAir'):speed<.15?'idle':speed<3?'walk':speed<6?'jog':'run';
   const mo=motion.current;mo.x=b.x;mo.y=b.y;mo.z=b.z;mo.yaw=b.yaw;mo.speed=paused?0:b.grounded?speed:Math.min(speed,1);prev.current=b;
   // Talking, the body turns to the other person, and stays so until it walks on.
