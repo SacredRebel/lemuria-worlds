@@ -8,7 +8,7 @@ import {Ways,waysFit,type WaysData} from './ways';
 import {planFits,type Masterplan} from './masterplan/plan';
 import {lifeFits,templeFits,type Life,type Temple} from './craft/site';
 /** Which generated family a building model comes from: /worlds/<folder>/<model>.glb. */
-export const FOLDERS=['village','residences','sacred','drawn','resort','estates'] as const;
+export const FOLDERS=['village','residences','sacred','drawn','resort','estates','resonance'] as const;
 export type Folder=typeof FOLDERS[number];
 /** `recorded`: the model's generator records this map building. `concept`: our own labelled placement on a box or site
  * the map shows. It is not approved, surveyed or permitted. */

@@ -1876,6 +1876,17 @@
    "deformation": "rigid; chips at corners",
    "nearest_view_m": 0.4,
    "engine": {
+    "layer": "plaster",
+    "tile_m": 0.75,
+    "texels_per_m": {
+     "high": 683,
+     "ultra": 1365
+    },
+    "wear": {
+     "dirt": 0.9,
+     "rub": 0.7,
+     "edge_m": 0.006
+    },
     "micro": {
      "kind": "mineral",
      "size": 0.0012,
@@ -1907,6 +1918,17 @@
    "deformation": "rigid; chips",
    "nearest_view_m": 0.4,
    "engine": {
+    "layer": "plaster",
+    "tile_m": 0.6,
+    "texels_per_m": {
+     "high": 853,
+     "ultra": 1707
+    },
+    "wear": {
+     "dirt": 0.15,
+     "rub": 0.2,
+     "edge_m": 0.003
+    },
     "micro": {
      "kind": "mineral",
      "size": 0.0025,

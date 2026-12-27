@@ -12,7 +12,9 @@ export async function storySpots() {
   const app = fileURLToPath(new URL('../../', import.meta.url));
   const code = await build({stdin: {contents: "export {PEOPLE,TAKES,SITES,KEEPS,PAD,COMMONS,DESTINATIONS} from './src/worlds/living-earth/tale/places';export {DOORS} from './src/worlds/skysea/tide-doors';export {LYRA_GATE} from './src/worlds/lyra/gate'", resolveDir: app, loader: 'ts'}, bundle: true, format: 'esm', write: false, platform: 'neutral', logLevel: 'error'});
   const m = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64')), at = (list, r) => list.map((q) => ({x: q.x, z: q.z, r}));
-  return [...at(m.PEOPLE.map((p) => p.at), 3), ...at(m.TAKES, 1.5), ...at(m.SITES, 5), ...at(m.KEEPS, 2), {x: m.PAD.x, z: m.PAD.z, r: m.PAD.r + 2}, ...at(m.DESTINATIONS.map((d) => d.at), 2.5), ...at(m.DOORS, 4.5), {x: m.LYRA_GATE.x, z: m.LYRA_GATE.z, r: 5}];
+  // The first chapter's hosts and doors stand at the masterplan's own gate and temple: they follow those places, and move nothing.
+  const guests = ['ilan', 'nerin'], doors = ['arrival', 'temple'];
+  return [...at(m.PEOPLE.filter((p) => !guests.includes(p.id)).map((p) => p.at), 3), ...at(m.TAKES, 1.5), ...at(m.SITES, 5), ...at(m.KEEPS, 2), {x: m.PAD.x, z: m.PAD.z, r: m.PAD.r + 2}, ...at(m.DESTINATIONS.filter((d) => !doors.includes(d.line)).map((d) => d.at), 2.5), ...at(m.DOORS, 4.5), {x: m.LYRA_GATE.x, z: m.LYRA_GATE.z, r: 5}];
 }
 
 /** The walks of the masterplan, main streets first; every later one goes to the nearest path that is there. */
@@ -52,7 +54,7 @@ export function masterplan({height, channels, recorded, net, places, furniture, 
   const lake = places.find((p) => p.id === 'lake-terrace'), mid = ring.reduce((a, [x, z]) => ({x: a.x + x / ring.length, z: a.z + z / ring.length}), {x: 0, z: 0}); { const a = Math.atan2(mid.x - lake.x, mid.z - lake.z) - lake.yaw; lake.water = Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1000) / 1000; }
   const reach = (o, r) => net.paths.flatMap((p) => p.points.map((q) => ({id: p.id, d: Math.hypot(q[0] - o.x, q[1] - o.z)}))).filter((q) => q.d < r);
   // How each building is reached: by a path that ends at its door, or, where the ground is too steep, in the explorer that shows its family.
-  const show = {estates: 'signature', resort: 'resort', residences: 'homes', sacred: 'sacred', village: 'black-mountain', drawn: 'black-mountain'};
+  const show = {estates: 'signature', resort: 'resort', residences: 'homes', sacred: 'sacred', resonance: 'black-mountain', village: 'black-mountain', drawn: 'black-mountain'};
   const access = buildings.map((b) => { const f = {x: b.x + Math.sin(b.yaw) * (b.d / 2 + 8), z: b.z + Math.cos(b.yaw) * (b.d / 2 + 8)}, near = reach(b.id.startsWith('yard-') ? b : f, b.id.startsWith('yard-') ? 45 : 9).sort((p, q) => p.d - q.d)[0]; return near ? {id: b.id, name: b.name, by: 'path', via: near.id, metres: Math.round(near.d)} : {id: b.id, name: b.name, by: 'explorer', via: show[b.folder], metres: 0}; });
   const districts = DISTRICTS.map((d) => {
     const names = [...(d.letters ?? '')].map((l) => LETTERS[l]), own = buildings.filter((b) => names.includes(b.district) || d.families?.some((f) => b.id.startsWith(f)) || d.extra?.includes(b.id) || b.model === d.model || d.hq && b.name === 'Lemuria Headquarters');

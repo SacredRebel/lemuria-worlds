@@ -40,4 +40,7 @@ need worlds/resort/resort-retreat-lodge.light
 # The Temple of Resonance on the land (import-resonance.mjs).
 need worlds/resonance/grand-temple.glb
 need worlds/resonance/grand-temple-lod1.glb
+# The Temple of Resonance campus is fetched at a pinned commit; Living Earth places it.
+need worlds/resonance/l72-06-earth-chamber.glb
+need worlds/resonance/l72-06-earth-chamber.light
 test "$missing" = 0 && echo 'Every file that production needs is there'

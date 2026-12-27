@@ -1,4 +1,4 @@
-// The eight people of the story, each their own body of Lemuria's people (looks.ts) in a top of their own colour. They load
+// The people of the story, each their own body of Lemuria's people (looks.ts) in a top of their own colour. They load
 // only when the player comes near. Where that body cannot load, one of the four older bodies stands in.
 import {personSign} from '../sign-place';
 import {memo,useEffect,useRef,useState} from 'react';
@@ -13,7 +13,7 @@ import {loadKitClips} from '../../../avatar-pack/motion-kit';
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
 import type {Ground} from '../terrain';
 import {quality} from '../kit/quality';
-import {COMMONS,PEOPLE,site,type Body,type P,type Person,type PersonId} from './places';
+import {COMMONS,NEIGHBOURS,PEOPLE,site,type Body,type P,type Person,type PersonId} from './places';
 import {lookOf} from './looks';
 import {helpers,type Tale} from './tale';
 const SEX:Record<Body,'masculine'|'feminine'>={aarav:'masculine',ananya:'feminine',feminine:'feminine',masculine:'masculine'};
