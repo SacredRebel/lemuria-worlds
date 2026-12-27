@@ -4,17 +4,18 @@ import {mkdirSync,existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {download} from './download.mjs';
 
-const base='https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/1811c890a2b060c198f429af7a62e6778b28fab0/docs/master-plan/l72-06/';
+const base='https://raw.githubusercontent.com/SacredRebel/black-mountain-spatial/80a5995beb4d9541eeaf837a1d9ebe5eab49dc9e/docs/master-plan/l72-06/';
 const pins={
  sites:'ddb2cc34a2a9b8a0e39169b67875ab329917b820c33cb1c16379ca83a04993ac',
  walk:'5d6f0e48c708a889b9800c1869ce4b537195d91c6090d5399bfe417973041b87',
- models:'c20a9d809b1e9dfa3573472bed4c15bf29d66d98e106a3e56fb0328dcb2ac3e1'
+ models:'6b9e2fe1797f4a3dc19d81fc9ea649824edd55c036a6923977b2c62bd2b550fa'
 };
 export async function district(cache,out,X,Z,height){
  const dir=join(out,'worlds/resonance');
  mkdirSync(dir,{recursive:true});
  async function get(path,file,hash){
-  const bytes=existsSync(file)?readFileSync(file):Buffer.from(await (await download(base+path)).arrayBuffer());
+  const cached=existsSync(file)?readFileSync(file):null;
+  const bytes=cached && createHash('sha256').update(cached).digest('hex')===hash?cached:Buffer.from(await (await download(base+path)).arrayBuffer());
   if(createHash('sha256').update(bytes).digest('hex')!==hash)throw Error('Spatial source mismatch '+path);
   writeFileSync(file,bytes);
   return bytes;
