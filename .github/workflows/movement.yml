@@ -50,11 +50,11 @@ jobs:
     needs: build
     name: film ${{ matrix.n }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -66,6 +66,6 @@ jobs:
         with: {python-version: '3.12'}
       - run: python -m pip install --disable-pip-version-check pillow==11.3.0
       - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium && mkdir -p $GITHUB_WORKSPACE/app/node_modules && cp -r node_modules/* $GITHUB_WORKSPACE/app/node_modules/
-      - if: matrix.n == 15 || matrix.n >= 18
+      - if: matrix.n == 15 || matrix.n >= 18 && matrix.n <= 20
         run: git clone --depth 1 -b duet/G-M1-movement https://github.com/SacredRebel/black-mountain-spatial ../black-mountain
       - run: bash scripts/movement/films.sh ${{ matrix.n }}
