@@ -152,6 +152,23 @@ export function steer(position: Point, path: readonly Point[], arrive = 0.35): {
   return {input: {x: dx / d * Math.max(ease, 0.35), z: dz / d * Math.max(ease, 0.35), run: false}, path: rest};
 }
 
+/** Guided travel must steer on every physics slice. At very low FPS, holding one steering vector for
+ * a whole frame can shoot past a waypoint, reverse on the next frame and oscillate indefinitely.
+ * Keep the same collision, acceleration, brake and long-frame clamp as ordinary walking. */
+export function stepGuidedLocomotion(m: SanctuaryManifest, s: Locomotion, path: readonly Point[], dt: number, run = false, transform?: (input: MoveInput) => MoveInput): {state: Locomotion; path: Point[]} {
+  const d = Number.isFinite(dt) ? Math.max(dt, 0) : 0;
+  let left = d > MAX_FRAME ? MAX_STEP : d, state = s;
+  let next = steer(state.position, path);
+  while (left > 1e-9) {
+    const slice = Math.min(left, SLICE);
+    const input = { ...next.input, run: next.path.length > 0 && run };
+    state = stepOnce(m, state, transform ? transform(input) : input, slice, OUTDOORS);
+    left -= slice;
+    next = steer(state.position, next.path);
+  }
+  return {state, path: next.path};
+}
+
 type Node = {i: number; k: number; f: number};
 class MinHeap {
   private items: Node[] = [];
