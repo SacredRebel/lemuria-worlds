@@ -40,7 +40,7 @@ export function communityAction(c,baskets,action,route){
   if(!c.shipment||routeKey(route)===c.shipment.route||baskets+c.shipment.amount>CAP||c.stock+c.shipment.amount>CAP)return fail(c,baskets,'No changed-route delivery can be recovered here.');
   return pass({...c,stock:c.stock+c.shipment.amount,shipment:null},baskets+c.shipment.amount,'Route changed: baskets returned to orchard stock.');
  }
- const pair={prepare:['pantry','prepared'],cook:['prepared','cooked'],serve:['cooked','served']}[action];
+ const pair=Object.hasOwn({prepare:1,cook:1,serve:1},action)?{prepare:['pantry','prepared'],cook:['prepared','cooked'],serve:['cooked','served']}[action]:null;
  if(!pair||c[pair[0]]<=0||c[pair[1]]>=CAP||action==='serve'&&c.compost>=CAP)return fail(c,baskets,'The previous step is not ready.');
  return pass({...c,[pair[0]]:c[pair[0]]-1,[pair[1]]:c[pair[1]]+1,compost:c.compost+(action==='serve'?1:0)},baskets,{prepare:'One basket prepared at the kitchen.',cook:'One modeled meal cooked.',serve:'One modeled community serving shared.'}[action]);
 }

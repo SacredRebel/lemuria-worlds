@@ -7,6 +7,7 @@ export const WALK_SPEED=1.15, HOURS_TO_SECONDS=40; // existing 960-second solar 
 export const LIMITS={low:3,high:6};
 const EXCLUDED=new Set(['village','hidden','conservation']);
 const roleOf={arrival:'welcomer',plaza:'host',artisans:'maker',homes:'resident',estates:'resident',lake:'water learner',botanical:'gardener',wellness:'host',healing:'teacher',studios:'musician',farms:'grower',orchards:'orchard keeper',ranch:'caretaker',temples:'visitor',meditation:'visitor',ecology:'steward',portal:'visitor'};
+const identities={arrival:['Eli','I greet new travelers at the arrival paths.'],plaza:['Nia','I help organize community gatherings.'],artisans:['Taro','I care for the shared craft spaces.'],homes:['Liora','I help maintain our neighborhood paths.'],estates:['Soren','I welcome visitors to the concept residences.'],lake:['Ayla','I observe the modeled shoreline and wildlife.'],botanical:['Iris','I help visitors learn about the garden plants.'],wellness:['Milo','I help keep the quiet outdoor spaces welcoming.'],healing:['Rhea','I share learning activities, not medical advice.'],studios:['Koa','I help organize creative practice.'],farms:['Amara','I look after the modeled farm community.'],orchards:['Noa','I help visitors understand orchard care and harvest.'],ranch:['Leif','I observe the game animals and their habitat.'],temples:['Aven','I welcome visitors to the fictional sacred architecture.'],meditation:['Uma','I keep the garden paths quiet and welcoming.'],ecology:['Sage','I share lessons about modeled water and soil systems.'],portal:['Zia','I help travelers find their way to the portal grounds.']};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 export function pathNetwork(ways){
  const nodes=[], links=[], columns=new Map(), byPath=new Map();
@@ -63,7 +64,7 @@ export function createPopulation(world){
   for(const [i,m] of found.dist){const p=g.nodes[i];if(!p.deck&&m>=12&&m>best&&Math.hypot(p.x-10,p.z+15)>=125){best=m;end=i}}
   const route=end>=0?trace(g,anchor,end,found):null;
   if(!route||route.length<12){skipped.push({id:d.id,reason:'no safe walking circuit'});continue}
-  const seed=hash(d.id);residents.push({id:'district-'+d.id,district:d.id,name:d.name,role:roleOf[d.id]??'visitor',seed,route,offset:(seed%81-40)/100});
+  const seed=hash(d.id),[name,responsibility]=identities[d.id]??['Neighbor','I help visitors learn about this proposed place.'];residents.push({id:'district-'+d.id,district:d.id,districtName:d.name,name,responsibility,activity:'at the district',role:roleOf[d.id]??'visitor',seed,route,offset:(seed%81-40)/100});
  }
  // Explicit educational supply route: only use the actual named orchard and actual Food Hall's path ID.
  const orchard=world.farm?.find(p=>p.id==='orchard'); // only the actual harvestable farm, never the scenic orchard

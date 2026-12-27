@@ -35,6 +35,7 @@ import {Horse,HORSE_FILE} from './horse';
 import {lie,RIDE,rider} from './ride';
 
 /** The navmesh square: centred on the village, 200 m across, a vertex every 2.5 m. Life wakes within WAKE m of it. */
+const VILLAGE_NAMES=['Ari','Mira','Tavi','Nela','Elan','Sora','Iven','Lina','Ravi','Mina','Oren','Luma','Kian','Sela'];
 const ZONE='village',CENTRE={x:10,z:-15},HALF=100,CELL=2.5,WAKE=170,NEAR=80;
 /** Animals: height in metres to the top of the ears or horns, and walking speed in m/s. Each file says its clip's own pace. */
 const SPECIES={dog:{h:.85,speed:.85},cow:{h:1.48,speed:.7},horse:{h:2.02,speed:1.1},goat:{h:.92,speed:.65},donkey:{h:1.46,speed:.7}} as const;
@@ -43,7 +44,7 @@ type Species=keyof typeof SPECIES;
 const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},low:{humans:4,animals:['dog','cow','horse'] as Species[]}};
 /** Log seats round the square: metres from the centre, and which way the sitter faces. */
 const SEAT={h:.44,r:.24},TALK=2.6,HEAR=9;
-type Soul={who:PersonBody;name:string;trade:Trade;phase:number;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
+type Soul={id:string;who:PersonBody;name:string;trade:Trade;phase:number;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
 type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer|null;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
  x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number;stuck?:number;
  species?:Species;/** The horse to ride. */horse?:Horse;/** Seconds since the player greeted it; below zero it has not begun to eat. */greeted?:number|null};
@@ -72,7 +73,7 @@ function fitted(scene:Object3D,height:number,shadow:boolean){
  const root=new Group();root.add(inner);root.visible=false;return{root,inner};
 }
 
-export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()=>0}:{/** Hour of the game's day, 0..24. */hour:()=>number;rain?:()=>number;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
+export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()=>0,onMeet}:{/** Hour of the game's day, 0..24. */hour:()=>number;rain?:()=>number;onMeet?:(id:string,name:string,role:string,x:number,z:number)=>string;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
  const hours=useRef(hour);hours.current=hour;const rainfall=useRef(rain);rainfall.current=rain;const size=useThree(q=>q.size);
  const seats=useRef<{x:number;z:number;face:number;by:Agent|null}[]>([]),[stools,setStools]=useState<{x:number;y:number;z:number}[]>([]),[chat,setChat]=useState<{a:Agent;text:string;open:boolean}|null>(null),talkTo=useRef<{a:Agent;text:string;open:boolean}|null>(null);
  const camera=useThree(s=>s.camera),gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),warm=useRef(false),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',fine:0,tris:0,groups:0,pois:0,agents:[]});
@@ -145,7 +146,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()
     let who:PersonBody;try{who=await PersonBody.make(look,shadow)}catch(e){console.warn('Life: a villager could not load',e);continue}
     if(!live){who.dispose();return}
     const trade=TRADES[i%TRADES.length],phase=routinePhase(i),task=taskAt(trade,hours.current(),phase,rainfall.current());
-    add('human',who.group,null,{},rand(1.05,1.4),CENTRE,60,{who,name:again?personOf(p.id)!.label+' II':p.label,trade,phase,task,seat:-1,met:-99,said:0,line:null,mate:null,turnAt:0,aside:rand(4,9),indoors:false,up:false});
+    add('human',who.group,null,{},rand(1.05,1.4),CENTRE,60,{id:'village-'+i,who,name:VILLAGE_NAMES[i]??p.label,trade,phase,task,seat:-1,met:-99,said:0,line:null,mate:null,turnAt:0,aside:rand(4,9),indoors:false,up:false});
    }
    L.state='ready';
   };
@@ -170,7 +171,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()
  },[ground,houses,solids,sim,shadow,camera]);
 
  /** The player's words to a villager, and the villager's written answer. */
- function ask(a:Agent,topic:Topic){const q=a.soul!;const text=lineFor(topic,q.name,q.task,hours.current(),q.said++);say(a,text);if(!q.who.acting?.startsWith('sit'))q.who.play(topic==='hello'?(q.said>2?'nod':'wave'):topic==='bye'?'nod':q.said%2?'talkWarm':'talkLively');
+ function ask(a:Agent,topic:Topic){const q=a.soul!;const n=q.said++,text=topic==='hello'&&onMeet?onMeet(q.id,q.name,q.trade,a.x,a.z):lineFor(topic,q.name,q.task,hours.current(),n);say(a,text);if(!q.who.acting?.startsWith('sit'))q.who.play(topic==='hello'?(q.said>2?'nod':'wave'):topic==='bye'?'nod':q.said%2?'talkWarm':'talkLively');
   talkTo.current={a,text,open:topic!=='bye'};setChat(talkTo.current)}
  const asking=useRef(ask);asking.current=ask;
  useEffect(()=>{const topics:Topic[]=['doing','place','bye'];let n=0;const key=(e:KeyboardEvent)=>{const c=talkTo.current;if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!c?.open||isWorldInputPaused()||(e.target instanceof HTMLElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;asking.current(c.a,topics[n++%2])};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[]);
@@ -310,7 +311,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()
    say(a,t[Math.floor(Math.random()*t.length)]);q.who.play(Math.random()<.5?'talkWarm':'talkLively');m.who.play((['listen','listen','nod','laugh'] as const)[Math.floor(Math.random()*4)],'listen');m.aside=rand(.3,1);q.aside=6}
  });
  return<><group ref={holder}/>
-  <DistrictLife ground={ground} sim={sim} solids={solids} hour={hour} shadow={shadow}/>
+  <DistrictLife ground={ground} sim={sim} solids={solids} hour={hour} shadow={shadow} onMeet={onMeet}/>
   {stools.map((q,i)=><mesh key={i} position={[q.x,q.y+SEAT.h/2-.03,q.z]} castShadow={shadow} receiveShadow={shadow}><cylinderGeometry args={[SEAT.r,SEAT.r*1.08,SEAT.h,14]}/><meshStandardMaterial color="#7b5b3c" roughness={.95}/></mesh>)}
   {chat&&<Talk chat={chat} narrow={size.width<640} ask={t=>asking.current(chat.a,t)}/>}</>;
 }

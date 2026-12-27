@@ -23,7 +23,7 @@ function CourierBody({ground,route,state,sim,shadow}:{ground:Ground;route:Route;
  },[shadow]);
  useFrame((_,raw)=>{const w=body.current,s=state.current.shipment,p=sim.current.walker.body;if(!w)return;if(!s||routeKey(route)!==s.route){w.setDetail('none');return}
   const q=onRoute(route,s.distance),dt=Math.min(raw,.1),d=Math.hypot(q.x-p.x,q.z-p.z);if(!ground.ready(q.x,q.z)){w.setDetail('none');return}
-  w.setDetail(detailAt(d,w.detail));w.group.position.set(q.x,ground.height(q.x,q.z),q.z);w.group.rotation.y=q.yaw;
+  w.setDetail(detailAt(d,w.detail));w.group.position.set(q.x,ground.height(q.x,q.z),q.z);const off=Math.atan2(Math.sin(q.yaw-w.group.rotation.y),Math.cos(q.yaw-w.group.rotation.y));w.group.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off));
   const speed=previous.current!==null&&s.distance>previous.current+.001?COURIER_SPEED:0;previous.current=s.distance;
   w.update(dt,{speed,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,inView:true});prop.current?.update(w.group,'basket');
  });
