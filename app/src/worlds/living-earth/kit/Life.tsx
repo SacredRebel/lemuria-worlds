@@ -19,6 +19,7 @@ import {posedBox} from '../../../avatar-pack/posed-box';
 import {readBody} from '../../../avatar-pack/wardrobe';
 import {isWorldInputPaused} from '../../../plugs/world-input';
 import {TRADES,lineFor,taskAt,type Task,type Topic,type Trade} from './routines';
+import DistrictLife from './DistrictLife';
 import {inRect} from '../../residences/residence-walk';
 import type {Solid} from '../movement';
 import type {Near,Sim} from '../Play';
@@ -308,6 +309,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    say(a,t[Math.floor(Math.random()*t.length)]);q.who.play(Math.random()<.5?'talkWarm':'talkLively');m.who.play((['listen','listen','nod','laugh'] as const)[Math.floor(Math.random()*4)],'listen');m.aside=rand(.3,1);q.aside=6}
  });
  return<><group ref={holder}/>
+  <DistrictLife ground={ground} sim={sim} solids={solids} hour={hour} shadow={shadow}/>
   {stools.map((q,i)=><mesh key={i} position={[q.x,q.y+SEAT.h/2-.03,q.z]} castShadow={shadow} receiveShadow={shadow}><cylinderGeometry args={[SEAT.r,SEAT.r*1.08,SEAT.h,14]}/><meshStandardMaterial color="#7b5b3c" roughness={.95}/></mesh>)}
   {chat&&<Talk chat={chat} narrow={size.width<640} ask={t=>asking.current(chat.a,t)}/>}</>;
 }
