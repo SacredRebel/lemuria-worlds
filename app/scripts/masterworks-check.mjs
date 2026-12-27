@@ -108,4 +108,28 @@ async function templeSeat(tag,w,h){
  }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
 }
 if(slugs.includes('temple-of-resonance'))await Promise.all([templeSeat('desktop',1024,640),templeSeat('390',390,844)]);
+// L81-03: instrument feedback must remain usable with sound disabled. Isolated guest fixture only;
+// this is not the authenticated native approach or cooperative acceptance.
+async function mutedTempleInstrument(tag,w,h){
+ const phone=tag!=='desktop',ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone}),p=await ctx.newPage();
+ p.on('pageerror',e=>errors.push(tag+' Temple instrument pageerror: '+e.message));
+ try{
+  const bytes=readFileSync(join(dist,'worlds/masterworks/temple-of-resonance.glb')),meta=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString('utf8'));
+  const drum=meta.nodes[0].extras.interaction.audio.find(e=>e.id==='resonance-drum');
+  if(!drum)throw Error('original drum emitter missing');
+  const start=[drum.at[0]-.9,drum.at[1]-.7355,drum.at[2]];
+  await p.addInitScript(start=>{if(!sessionStorage.getItem('temple-instrument-fixture')){sessionStorage.setItem('temple-instrument-fixture','1');sessionStorage.setItem('lemuria:masterwork-at:guest',JSON.stringify({slug:'temple-of-resonance',p:start,yaw:-Math.PI/2}));}localStorage.removeItem('lemuria:quiet:v1');},start);
+  await p.goto(base+'/worlds/masterworks?space=temple-of-resonance',{waitUntil:'domcontentloaded'});
+  await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);await ui.walk(p);
+  await ui.offered(p,/Play Frame drum/,30000);
+  const before=await S(p);if(before.sound!=='off')throw Error('sound must initially be off');
+  if(phone)await ui.use(p);else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
+  const cue=p.getByTestId('temple-instrument-cue');await cue.waitFor({timeout:30000});
+  if(!/Frame drum played · 1 · sound off/.test(await cue.innerText()))throw Error('muted instrument feedback missing');
+  if((await S(p)).sound!=='off')throw Error('muted interaction started audio');
+  await p.screenshot({timeout:90000,path:join(out,tag+'-temple-muted-instrument.png')});
+  console.log('ok',tag,'Temple muted instrument interaction');
+ }catch(e){errors.push(tag+' Temple instrument: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
+}
+if(slugs.includes('temple-of-resonance'))await Promise.all([mutedTempleInstrument('desktop',1024,640),mutedTempleInstrument('390',390,844)]);
 await browser.close(); server.close(); for (const e of errors) console.log('ERROR ' + e); console.log(errors.length ? 'FAILED' : 'PASSED'); process.exit(errors.length ? 1 : 0);
