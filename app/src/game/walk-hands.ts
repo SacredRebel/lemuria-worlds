@@ -3,6 +3,7 @@ import {useEffect,type MutableRefObject} from 'react';
 import {isWorldInputPaused} from '../plugs/world-input';
 import {addStep,cameraRelative,letGo,type Motion} from '../worlds/sanctuary/courtyard-motion';
 import {runs} from './walk-thumb';
+import {oldWalker,type KitMotion} from './kit-walk';
 import {holdFrom,type Holds} from '../worlds/sanctuary/CourtyardWalker';
 
 const WAYS:Record<string,readonly [number,number]>={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
@@ -11,16 +12,20 @@ type At={timeStamp:number};
 const elsewhere=(t:EventTarget|null)=>typeof HTMLElement!=='undefined'&&t instanceof HTMLElement&&Boolean(t.closest('input,select,textarea,button,a,[contenteditable]'));
 
 export function walkHands(motion:MutableRefObject<Motion>){
- const holds:MutableRefObject<Holds>={current:new Map()},run={current:false};
+ const holds:MutableRefObject<Holds>={current:new Map()},run:{current:boolean;keep:boolean}={current:false,keep:false};
  let finger=false;// the click that ends this touch has already walked
  const start=(name:string,x:number,z:number,since:number)=>{if(!isWorldInputPaused())holds.current.set(name,{x,z,since,from:holdFrom(motion.current)})};
  const end=(name:string,at:number)=>{const h=holds.current.get(name);if(h&&holds.current.delete(name)&&!holds.current.size&&!isWorldInputPaused())letGo(motion.current,h,at)};
  const shift=(e:Key)=>e.code==='ShiftLeft'||e.code==='ShiftRight';
- return{holds,run,
+ const jump=()=>{if(!isWorldInputPaused())(motion.current as KitMotion).jump=true};
+ return{holds,run,jump,
+  /** The Run button beside the stick: sprints until it is pressed again. */
+  toggleRun(){run.keep=!run.keep;return run.keep},
   /** True when the key walks. */
   down(e:Key){
    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||elsewhere(e.target))return false;
    if(shift(e)){run.current=true;return true}
+   if(e.code==='Space'&&!oldWalker()){e.preventDefault();if(!e.repeat)jump();return true}
    const way=WAYS[e.code];if(!way)return false;
    e.preventDefault();if(!e.repeat)start(e.code,way[0],way[1],e.timeStamp);return true;
   },

@@ -16,7 +16,7 @@ export type Hold={x:number;z:number;since:number;from:Point;until?:number;/** Pi
 export type Holds=Map<string,Hold>;
 const LOOK_HEIGHT=1.5,MIN_PITCH=-.12,MAX_PITCH=1.15;
 /** What the camera meets in a world. `back` metres behind the player, looking down by `pitch`. */
-export type Place={blockers:readonly Collider[];low?:readonly {x:number;z:number;r:number}[];land:(x:number,z:number)=>number;back:number;pitch:number};
+export type Place={blockers:readonly Collider[];low?:readonly {x:number;z:number;r:number}[];land:(x:number,z:number)=>number;back:number;pitch:number;/** The underside of a roof above this spot, Infinity under the sky. */ceiling?:(x:number,z:number)=>number};
 const courtyard:Place={blockers:[...tallColliders,...courtyardOccluders],land:landHeight,back:4.3,pitch:.07};
 /** Where a held direction starts from: a quick second tap goes on from the step before it. */
 export const holdFrom=(m:Motion):Point=>{const p=m.path[m.path.length-1]??m;return{x:p.x,z:p.z}};
@@ -28,7 +28,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
 }){
  const {gl,camera,size}=useThree();
  // The picture is built again after another page was open: it looks where it looked before, and arrows and compass hear it.
- const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,arm:newArm(),looked:-1e9,placed:false,high:NaN,quarter:quarterOf(yaw,0),told:0,behind:false,revision:worldInputRevision()});
+ const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,arm:newArm(),looked:-1e9,placed:false,high:NaN,quarter:quarterOf(yaw,0),told:0,behind:false,under:false,revision:worldInputRevision()});
  useEffect(()=>{onQuarter(view.current.quarter,view.current.yaw)},[]);// eslint-disable-line react-hooks/exhaustive-deps -- once, when it stands
  const published=useRef({x:NaN,z:NaN,at:0}),sent=useRef(new WeakSet<Point>());
  const eye=useRef(new Vector3()),aim=useRef(new Vector3());
@@ -98,6 +98,8 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
   aim.current.set(m.x+sx*room,lift,m.z+sz*room);
   eye.current.set(m.x+offset.x*room,lift+Math.sin(v.pitch)*back*room+armRise(flat*room),m.z+offset.z*room);
   eye.current.y=Math.max(eye.current.y,place.land(eye.current.x,eye.current.z)+.35);
+  // Under a roof the camera comes in below its edge, not through it: lower already a little before it gets there.
+  if(place.ceiling){const e=eye.current,dx=m.x-e.x,dz=m.z-e.z,l=Math.hypot(dx,dz)||1;let cap=Infinity;if(place.ceiling(m.x,m.z)<9||v.under){for(let s=0;s<=Math.min(l,2.4);s+=.6)cap=Math.min(cap,place.ceiling(e.x+dx/l*s,e.z+dz/l*s)-.28+s*.7);v.under=place.ceiling(e.x,e.z)<9}e.y=Math.min(e.y,Math.max(1.1,cap))}
   // The body is locked to the frame; only the vertical step up and the pull-in are eased, so nothing swims.
   camera.position.copy(eye.current);camera.lookAt(aim.current);v.placed=true;
  },-1);

@@ -28,6 +28,13 @@ describe('hands of a walking world',()=>{
  });
 });
 
+describe('the jump key',()=>{
+ it('asks the kit for one jump, and the body comes up and down again',async()=>{
+  const{advanceKit}=await import('../src/game/kit-walk'),{m,h}=start();expect(h.down(key('Space',0))).toBe(true);h.down(key('Space',20,{repeat:true}));let top=0;
+  for(let i=0;i<90;i++){advanceKit(m,{x:0,z:0},1/60);top=Math.max(top,m.y)}expect(top).toBeGreaterThan(.7);expect(top).toBeLessThan(.8);expect(m.y).toBe(0);
+ });
+});
+
 describe('a wall in a world of its own',()=>{
  it('is slid along, not stuck to',()=>{
   const wall=(p:{x:number;z:number},x:number,z:number)=>p.x+x>1?p:{x:p.x+x,z:p.z+z};

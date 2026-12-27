@@ -141,6 +141,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
   function key(e:KeyboardEvent){
    if(isWorldInputPaused()||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
    if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,button,a,[contenteditable]'))return;
+   if(e.key===' '&&smooth&&!oldWalker()){e.preventDefault();if(!e.repeat)hop();return}
    const label=({arrowup:'Move north',w:'Move north',arrowleft:'Move west',a:'Move west',arrowdown:'Move south',s:'Move south',arrowright:'Move east',d:'Move east'} as Record<string,string>)[e.key.toLowerCase()];
    const direction=steps.find(step=>step[0]===label);
    if(!direction)return;
@@ -205,7 +206,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
    'journey/done':sanctuary?journeyChapters(campaign,journeyContext).map(c=>({id:'chapter-'+c.id,icon:c.done?'check':'sacred',name:c.title,line:'Chapter '+c.number+' of '+JOURNEY_CHAPTERS+' · '+c.objectives.filter(o=>o.done).length+' of '+c.objectives.length,group:'The practice journey of the Sanctuary',text:c.summary,tale:{steps:c.objectives.map(o=>({name:o.title,done:o.done})),hint:'Practice only, kept on this device.'}})):[]},
   options:{'settings/graphics':{rows:[{type:'pick',icon:'gem',name:'Battery saver',value:economy?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setEconomy(v==='on')) as never}],reset:()=>setEconomy(false)},
    ...(landscape?{'settings/sound':{rows:[{type:'pick' as const,icon:'sound',name:'Nature sound',value:sound?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setSound(v==='on')) as never}],reset:()=>setSound(false)}}:{}),
-   'settings/controls':{hint:'These keys belong to this place.',rows:([['W A S D','Walk'],['Shift','Run'],['Mouse','Drag to look']] as const).map(([k,name])=>({type:'text' as const,icon:'keys',name,value:k}))}},
+   'settings/controls':{hint:'These keys belong to this place.',rows:([['W A S D','Walk'],['Shift','Sprint'],['Space','Jump'],['Mouse','Drag to look']] as const).map(([k,name])=>({type:'text' as const,icon:'keys',name,value:k}))}},
   mini:c=>{const x=c.getContext('2d');if(!x)return;const n=c.width,P=(q:{x:number;z:number}):[number,number]=>[n/2+q.x*n/26,n/2+q.z*n/26];x.fillStyle='#2f5a49';x.fillRect(0,0,n,n);x.strokeStyle='rgba(236,208,143,.35)';x.lineWidth=2;for(const r of [.18,.34,.48]){x.beginPath();x.arc(n/2,n/2,n*r,0,7);x.stroke()}
    const dot=(q:{x:number;z:number},col:string,r:number)=>{const [a,b]=P(q);x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};portals.forEach(q=>dot(q,'#ecd08f',7));peers.forEach(q=>dot(q,'#8dd8cc',6));if(goalAt)dot(goalAt,'#ffd34a',9);dot(actual,'#fff',8)}});
  // A lesson or a board that opens in the courtyard opens on its page of the menu.
