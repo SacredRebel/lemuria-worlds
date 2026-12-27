@@ -2,7 +2,7 @@
 name: menu
 on:
   push:
-    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/G-controls', 'duet/G-interface', 'duet/G-worlds-next', 'duet/W12-new-worlds', 'duet/M1-movement']
+    branches: ['duet/G-game-menu', 'duet/G-land', 'duet/G5-change-over', 'duet/G-controls', 'duet/G-interface', 'duet/G-worlds-next', 'duet/W12-new-worlds']
 permissions:
   contents: read
 concurrency:
