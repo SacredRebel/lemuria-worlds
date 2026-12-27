@@ -12,7 +12,7 @@ import {lampsOn,paintWays} from '../ways';
 /** Metres a dot, dots a side, and how far the player goes before it is drawn afresh. */
 const DOT=1,SIDE=768,MOVE=96,FAR=4,LAMPS=10;
 export type Paint={uniforms:Record<string,IUniform>;lamps:readonly(readonly[number,number,number])[]};
-const picture=(data:Uint8Array,w:number,h:number)=>{const t=new DataTexture(data,w,h,RGBAFormat);t.minFilter=t.magFilter=LinearFilter;t.wrapS=t.wrapT=ClampToEdgeWrapping;t.needsUpdate=true;return t};
+const picture=(data:Uint8Array,w:number,h:number)=>{const t=new DataTexture(new Uint8Array(data),w,h,RGBAFormat);t.minFilter=t.magFilter=LinearFilter;t.wrapS=t.wrapT=ClampToEdgeWrapping;t.needsUpdate=true;return t};
 /** Height of the light above the ground. */
 export const LANTERN=.82;
 /** `far`: also paint the whole land, for screens that show it to the horizon. */
