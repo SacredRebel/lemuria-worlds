@@ -226,6 +226,9 @@ export async function buildLivingEarth({cache, out}) {
   const places = [group.green, ...choosePlaces({height, footprints: houses.map(round), boxes: houses, taken: [...held, ...story, ...grove, group.green, spawn && {...spawn, r: 3}], lines: [...lines, ...dips], anchors, away: G, ring: outline, worlds})];
   for (const b of manors) net.block('boxes', b); for (const t of grove) net.block('rounds', t); for (const p of places) net.block('rounds', p);
   walks({net, places, estates: manors, placed, resort, yard, front, edge, spawn, recorded: roads});
+  // Supply spur uses the same protected-site-aware path solver. No new placement; reject steep or missing routes.
+  const orchard = farm.find(p => p.id === 'orchard'), joinOrchard = orchard && net.nearest(orchard);
+  if (orchard && joinOrchard) net.walk([{id: 'orchard-supply', name: 'Orchard supply path', half: 1.2, ...edge(orchard, joinOrchard), reach: 460, cell: 3, steepest: .19}]);
   openGates(places, net.paths);
   const lit = (x, z, r) => grove.every((t) => Math.hypot(t.x - x, t.z - z) > r + 2) && houses.every((b) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) > b.w / 2 + r + 1.2 || Math.abs(s * dx + c * dz) > b.d / 2 + r + 1.2; }) && [...held, ...places].every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r + .5) && story.every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r) && houses.every((b) => !b.id || Math.hypot(front(b).x - x, front(b).z - z) > r + 4) && net.paths.every((p) => p.points.every(([u, v]) => Math.hypot(u - x, v - z) > p.half + r + .7)) && dips.every((q) => Math.hypot(q.x - x, q.z - z) > r + 2);
   const furniture = furnish({paths: net.paths, height, clear: lit});
