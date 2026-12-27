@@ -80,7 +80,7 @@ try {
         const r = await p.evaluate(() => ({w: __course.walk(), did: __course.showing(), cost: __course.cost()})); say(spot, 'ends at', r.w.x.toFixed(1), r.w.y.toFixed(2), r.w.z.toFixed(1), r.w.mode, r.did, 'body ' + r.cost.toFixed(2) + ' ms a frame'); }
     },
   };
-  if (env.SCRIPT) { const step = {F, D, U, key, mark, push, let_, p, say}; await new (Object.getPrototypeOf(async () => {}).constructor)(...Object.keys(step), env.SCRIPT)(...Object.values(step)); } else for (const q of (env.PLAY || (thumb ? 'thumb' : 'walk')).split('+')) await plays[q]();
+  if (env.SCRIPT) { const step = {F, D, U, key, mark, push, let_, p, say, __later: async (s) => { await p.evaluate(() => __mv.go()); await W(s * 1000); await p.evaluate(() => __mv.hold()); }}; await new (Object.getPrototypeOf(async () => {}).constructor)(...Object.keys(step), env.SCRIPT)(...Object.values(step)); } else for (const q of (env.PLAY || (thumb ? 'thumb' : 'walk')).split('+')) await plays[q]();
   const R = await p.evaluate(() => { __mv.on = false; return {rows: __mv.rows, marks: __mv.marks, names: __mv.rigs.map((g) => g.o.name + '/' + g.l.name)}; }); writeFileSync(`${out}/${name}.json`, JSON.stringify(R)); say('frames', R.rows.length, 'pictures', shots.length);
 } catch (e) { say('STOPPED', e.message.split('\n')[0].slice(0, 300)); await p.evaluate(() => __mv.go()).catch(() => {}); await p.screenshot({path: `${out}/${name}-stop.jpg`, type: 'jpeg', quality: 70, timeout: 20000}).catch(() => {}); }
 say('errors', [...errs].slice(0, 6).join(' | ') || 'none', missing.size ? 'missing moves ' + [...missing].join(' ') : ''); clearTimeout(limit); await b.close(); server?.close();

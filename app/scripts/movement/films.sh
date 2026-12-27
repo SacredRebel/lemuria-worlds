@@ -13,7 +13,7 @@ case $1 in
 8) PLAY=park CROP=$WIDE SPOTS="Crate,Low wall,Gap,Chest-high wall,High wall,Two ledges,Ladder" f park-a "/avatar?course&crowd=0";;
 9) PLAY=park CROP=$WIDE SPOTS="Climbing wall,Pole,Rope,Beam,Slide,Wall run" f park-b "/avatar?course&crowd=0";;
 10) PLAY=park CROP=$WIDE SPOTS="Roll,Dive,Glide,Gentle slope,Steep slope,Stairs,Narrow door" f park-c "/avatar?course&crowd=0";;
-11) CROP= SCRIPT='await F(.5)' f moves "/avatar?moves&move=climb-wall"; timeout 900 node scripts/people-check.mjs course phone;;
+11) CROP= SCRIPT='await F(1.5); await p.getByRole("button",{name:"Fox",exact:true}).click(); await __later(4); await F(1.5)' f moves "/avatar?moves&move=climb-wall"; timeout 900 node scripts/people-check.mjs course phone;;
 12) export CROP=$WIDE; PLAY=$DAY f living /worlds/living-earth; PLAY=$DAY f lyra /worlds/lyra;;
 13) export CROP=$WIDE; PLAY=$DAY f dream /worlds/infinite-dream; PLAY=$DAY f skysea /worlds/skysea;;
 14) CROP=$WIDE OLD=1 f lyra-old /worlds/lyra;;

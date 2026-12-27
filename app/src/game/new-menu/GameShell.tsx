@@ -41,6 +41,8 @@ import './new-menu.css';
 const Hero=lazy(()=>import('./Hero'));
 
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
+/** The practice course and the page of every move are places to walk in: opened by address, they stand in front, not behind the start. */
+const PRACTICE=/[?&](course|moves)(&|=|$)/;
 const FULL=new Set(['sanctuary','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
 /** The arches. The first five and their colours are the map's own portals; Black Mountain is the way to that map. */
 const WORLDS=[
@@ -90,7 +92,7 @@ const touchRows=(s:Side):Option[]=>([['walk','foot','Left thumb',s.rimRuns?'Walk
 export default function GameShell(){
  const {session,loading,role}=useIdentity(),uid=session?.user.id??'preview',scope=session?.user.id??'guest',account=useAccountSave();
  const location=useLocation(),{pathname,search,hash}=location,navigate=useNavigate(),outlet=useOutlet(),depth=useSearchParams()[0].get('depth');
- const at=placeFor(pathname),courtyard=!at&&(depth==='world'||depth==='portal'),full=!!at&&FULL.has(at.id),opens=at&&!full?OPENS[at.id]:undefined;
+ const at=placeFor(pathname),courtyard=!at&&(depth==='world'||depth==='portal'),full=!!at&&(FULL.has(at.id)||at.id==='avatar'&&PRACTICE.test(search)),opens=at&&!full?OPENS[at.id]:undefined;
  const [heldNow,setHeld]=useState<Held|null>(null),held=courtyard?null:holdWorld(heldNow,at?.id,location);if(held!==heldNow)setHeld(held);
  const [entered,setEntered]=useState(false);if(courtyard&&!entered)setEntered(true);
  const [now,setNow]=useState<{part:string;tab?:string;id?:string}>({part:'none'}),open=now.part!=='hud'&&now.part!=='none';
