@@ -16,8 +16,9 @@ export function readCommunity(value){
 }
 const routeKeys=new WeakMap();
 export function routeKey(route){
- if(!route||route.length<1||route.length>20000||route.points.length<2||!finite(route.length))return null;
+ if(!route||typeof route!=='object'||route.length<1||route.length>20000||!Array.isArray(route.points)||route.points.length<2||!finite(route.length))return null;
  if(routeKeys.has(route))return routeKeys.get(route);
+ if(route.points.some(p=>!p||![p.x,p.z,p.y].every(finite)||typeof p.path!=='string'))return null;
  let h=2166136261;for(const p of route.points){for(const c of [p.x,p.z,p.y,p.path].join(',')+';')h=Math.imul(h^c.charCodeAt(0),16777619)}
  const key=(h>>>0).toString(16).padStart(8,'0');routeKeys.set(route,key);return key;
 }

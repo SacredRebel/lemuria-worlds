@@ -3,6 +3,7 @@ import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
 import {Group} from 'three';
+import {WorkProp,type WorkKind} from '../../../avatar-pack/work-props';
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
 import {people,defaultLook,tones} from '../../../avatar-pack/people';
 import {readBody} from '../../../avatar-pack/wardrobe';
@@ -28,12 +29,12 @@ export default function DistrictLife({ground,sim,solids,hour,shadow,onMeet}:Prop
  return <>{shown.map(r=><Citizen key={r.id} r={r} ground={ground} sim={sim} solids={solids} hour={hours} shadow={shadow} onMeet={onMeet}/>)}</>;
 }
 function Citizen({r,ground,sim,solids,hour,shadow,onMeet}:{r:Resident;ground:Ground;sim:Props['sim'];solids:Props['solids'];hour:MutableRefObject<()=>number>;shadow:boolean;onMeet?:Props['onMeet']}){
- const holder=useRef<Group>(null),body=useRef<PersonBody|null>(null),distance=useRef<number|null>(null),lastYaw=useRef(0),[label,setLabel]=useState(''),[line,setLine]=useState('');const talking=useRef(0),last=useRef({x:0,z:0,ready:false});
+ const holder=useRef<Group>(null),body=useRef<PersonBody|null>(null),prop=useRef<WorkProp|null>(null),distance=useRef<number|null>(null),lastYaw=useRef(0),[label,setLabel]=useState(''),[line,setLine]=useState('');const talking=useRef(0),last=useRef({x:0,z:0,ready:false});
  useEffect(()=>{
-  let alive=true;const mine=readBody(),reserved=new Set(NEIGHBOUR_LOOKS.map(q=>q.id)),available=people.filter(p=>p.id!==mine&&!reserved.has(p.id)),fallback=people.filter(p=>p.id!==mine),list=available.length?available:fallback;
+  let alive=true;const tool=new WorkProp();prop.current=tool;const mine=readBody(),reserved=new Set(NEIGHBOUR_LOOKS.map(q=>q.id)),available=people.filter(p=>p.id!==mine&&!reserved.has(p.id)),fallback=people.filter(p=>p.id!==mine),list=available.length?available:fallback;
   if(!list.length)return;const p=list[r.seed%list.length],look={...defaultLook(p.id),top:tones.cloth[r.seed%tones.cloth.length],bottom:tones.cloth[(r.seed>>>4)%tones.cloth.length]};
   void PersonBody.make(look,shadow).then(w=>{if(!alive){w.dispose();return}body.current=w;w.setDetail('none');holder.current?.add(w.group)}).catch(e=>console.warn('District life body unavailable',e));
-  return()=>{alive=false;body.current?.dispose();body.current=null;distance.current=null};
+  return()=>{alive=false;tool.dispose();prop.current=null;body.current?.dispose();body.current=null;distance.current=null};
  },[r.seed,shadow]);
  useFrame((_,raw)=>{
   const w=body.current;if(!w)return;const dt=Math.min(Math.max(raw,0),.1),s=intention(r,hour.current()),p=sim.current.walker.body;
@@ -48,7 +49,8 @@ function Citizen({r,ground,sim,solids,hour,shadow,onMeet}:{r:Resident;ground:Gro
   const d=Math.hypot(at.x-p.x,at.z-p.z),detail=detailAt(d,w.detail,quality()==='high'?1:.6);
   w.setDetail(detail);w.group.position.set(at.x,ground.height(at.x,at.z),at.z);
   const off=Math.atan2(Math.sin(lastYaw.current-w.group.rotation.y),Math.cos(lastYaw.current-w.group.rotation.y));w.group.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off));
-  w.update(dt,{speed,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,inView:true});
+  const working=s.activity==='at the district'&&!chat&&speed<.02,kind:WorkKind|null=working?(['orchards','farms','botanical'].includes(r.district)?'basket':r.district==='plaza'?'bowl':null):null;
+  w.update(dt,{speed,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,inView:true});prop.current?.update(w.group,detail==='none'?null:kind);
   if(holder.current)holder.current.position.set(0,0,0);
   const text=d<3&&detail!=='none'?r.role+' · '+(speed>.02?'walking':r.activity)+' (game character)':'';
   if(text!==label)setLabel(text);
