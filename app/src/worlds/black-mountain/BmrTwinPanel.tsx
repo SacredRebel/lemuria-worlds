@@ -3,10 +3,12 @@ import {Link} from 'react-router-dom';
 import {Button} from '../../shared/ui/button';
 import {Away} from '../../theme/kit';
 import {MissionAnchor} from '../../game/MissionLinks';
+import {wishMission} from '../living-earth/missions';
 import {provenance, twinLinks, twinPhases, zoneParticipation, zonesInPhase} from './bmr-twin';
 
 export function BmrTwinPanel() {
   const [phase, setPhase] = useState(1);
+  const [layer,setLayer]=useState<'existing'|'proposed'|'alternative'|'fictional'>('existing');
   const current = twinPhases.find((p) => p.number === phase) ?? twinPhases[0];
   return <section id="black-mountain-twin" className="scroll-mt-24 space-y-4 rounded-2xl border bg-card p-4 sm:p-6" aria-labelledby="bmr-twin-title">
     <div>
@@ -21,7 +23,16 @@ export function BmrTwinPanel() {
       <Button asChild variant="outline"><Link to="/portal/map">Walk the real-ground map</Link></Button>
       <Button asChild variant="outline"><Away href="https://lemuria.life/black-mountain">Read the land plan</Away></Button>
     </div>
-    <div className="lm-filters"><label>Phase <select value={phase} onChange={(e) => setPhase(Number(e.target.value))}>{twinPhases.map((p) => <option key={p.id} value={p.number}>{p.number} · {p.title}</option>)}</select></label></div>
+    <fieldset className="space-y-2 rounded-xl border p-3"><legend>Explore by evidence layer</legend>
+      <div className="flex flex-wrap gap-2">{(['existing','proposed','alternative','fictional'] as const).map(k=><button key={k} type="button" aria-pressed={layer===k} onClick={()=>setLayer(k)} className={'rounded border px-3 py-2 text-sm '+(layer===k?'bg-muted font-semibold':'')}>{({existing:'Existing records',proposed:'Proposed development',alternative:'Alternative designs',fictional:'Fictional gameplay'})[k]}</button>)}</div>
+      {layer==='existing'&&<p>Recorded terrain, parcel and environmental information: use the existing map viewer and its layer controls. Records are not a current survey or site access approval. <Link className="underline" to="/portal/map">Open recorded-ground map</Link></p>}
+      {layer==='proposed'&&<p>Phases below are proposed, not built or approved. The recorded terrain is unchanged.</p>}
+      {layer==='alternative'&&<p>Editable design concepts are separate from recorded land and the proposed masterplan. <Link className="underline" to={twinLinks.edit}>Open World Builder</Link></p>}
+      {layer==='fictional'&&<p>Practice garden and game architecture are simulations. <Link className="underline" to="/worlds/living-earth" onClick={()=>wishMission('seed-of-tomorrow')}>Play THE SEED OF TOMORROW</Link></p>}
+    </fieldset>
+    <Button asChild><Link to="/worlds/living-earth" onClick={()=>wishMission('seed-of-tomorrow')}>Begin THE SEED OF TOMORROW</Link></Button>
+    <p className="text-sm">Optional real-world learning: <MissionAnchor id="soil-01" version={1}>Document a soil baseline</MissionAnchor> (draft catalog reference; only if approved and permitted, never ranch access).</p>
+    {layer==='proposed'&&<><div className="lm-filters"><label>Phase <select value={phase} onChange={(e) => setPhase(Number(e.target.value))}>{twinPhases.map((p) => <option key={p.id} value={p.number}>{p.number} · {p.title}</option>)}</select></label></div>
     <div className="space-y-3">
       <p className="text-sm">{current.summary}</p>
       <p className="rounded-lg bg-muted p-3 text-xs"><strong>Gate before anything physical:</strong> {current.gate}</p>
@@ -44,6 +55,7 @@ export function BmrTwinPanel() {
         })}
       </div>
     </div>
+    </>}
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">What the twin still needs before it can be accurate</summary>
       <ul className="mt-2 list-disc pl-5">{provenance.dataLayersRequired.map((l) => <li key={l}>{l}</li>)}</ul>
