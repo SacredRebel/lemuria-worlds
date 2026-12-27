@@ -44,7 +44,7 @@ const travelGarden=async p=>{await (await ui.open(p,'map','places','whole')).get
 const point=i=>[G.x-6+4*(i%4),G.z+(i<4?-3.9:3.9)];
 const bed=async(p,i)=>{const [x,z]=point(i);await walk(p,[x,z+(i<4?-.35:.35)],.55);await walk(p,[x,z],.45)};
 const tool=async(p,name)=>{await card(p);await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name,exact:true}).click();await until(p,()=>document.querySelector('main.earth')?.dataset.use==='bed',null,30000);await press(p,'KeyE')};
-const rest=async x=>{const p=x.page;await walk(p,[G.x+.2,G.z+6.6],.7);await until(p,()=>document.querySelector('main.earth')?.dataset.use==='station');const d=(await saved(x)).garden.day;await press(p,'KeyE');await until(p,([k,d])=>JSON.parse(localStorage.getItem(k)??'{}').garden?.day>d,[key(x),d])};
+const rest=async x=>{const p=x.page;/* up to the bench from the beds, no nearer than needed: on slow frames a last step could end behind it */await walk(p,[G.x+.2,G.z+5.2],.8);await walk(p,[G.x+.2,G.z+6.6],1.2);await until(p,()=>document.querySelector('main.earth')?.dataset.use==='station');const d=(await saved(x)).garden.day;await press(p,'KeyE');await until(p,([k,d])=>JSON.parse(localStorage.getItem(k)??'{}').garden?.day>d,[key(x),d])};
 const personal=async(x,choices)=>{
  const p=x.page,row=await journal(p);await row.locator('summary').click();await row.getByRole('button',{name:'Follow this mission'}).click();await closeMenu(p);await travelGarden(p);
  let i=null;for(const k of choices){await bed(p,k);await press(p,'KeyN');if(await has(x,'survey',3500).then(()=>true,()=>false)){i=Number((await saved(x)).progress['seed-of-tomorrow'].survey[0].slice(4));break}}
