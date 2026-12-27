@@ -303,7 +303,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   else if(t.kind==='shared'){session.current?.tend(t.bed,seed);if(session.current?.peers.size)taleNow.current.send({kind:'with',what:'bed'})}
   else if(t.kind==='photo'){const b=sim.current.walker.body;change(e=>({...e,photos:e.photos+1}));say('View framed. Use Save picture to keep it on your device.');did({kind:'photo',spot:'at '+Math.round(b.x/40)+','+Math.round(b.z/40)})}
   save();
- },[change,did,enterExplorer,enterTide,keys,learn,live,liveWorld,newDay,picks,save,say,seed,setPlot,touch]);
+ },[change,did,enterExplorer,enterLyra,enterTide,keys,learn,live,liveWorld,newDay,picks,save,say,seed,setPlot,touch]);
 
  const goViewNow=useRef<(v:View)=>void>(()=>undefined);
  const goView=useCallback((v:View)=>{setView(v);if(v!=='flyover'&&v!=='free')change(e=>({...e,view:v}));if(!desk?.menu.current?.open)say(VIEW_NAMES[v]+(v==='flyover'?'. Choose another View to land.':v==='free'?'. Move to fly the camera; choose another View to come down.':''))},[change,desk,say]);

@@ -10,11 +10,11 @@ const LETTERS = {A: 'Founders Estates', B: 'Earth Village', C: 'Resort & Wellnes
 /** Every spot the story, the doors to Skysea and the gate of Lyra use, read from the game's own files so that they cannot drift apart. */
 export async function storySpots() {
   const app = fileURLToPath(new URL('../../', import.meta.url));
-  const code = await build({stdin: {contents: "export {PEOPLE,TAKES,SITES,KEEPS,PAD,COMMONS,DESTINATIONS} from './src/worlds/living-earth/tale/places';export {DOORS} from './src/worlds/skysea/tide-doors';export {LYRA_GATE} from './src/worlds/lyra/gate'", resolveDir: app, loader: 'ts'}, bundle: true, format: 'esm', write: false, platform: 'neutral', logLevel: 'error'});
+  const code = await build({stdin: {contents: "export {PEOPLE,TAKES,SITES,KEEPS,PAD,COMMONS,DESTINATIONS} from './src/worlds/living-earth/tale/places';export {DOORS} from './src/worlds/skysea/tide-doors';export {LYRA_GATE} from './src/worlds/lyra/gate';export {ALL_GATES} from './src/game/multiverse/worlds'", resolveDir: app, loader: 'ts'}, bundle: true, format: 'esm', write: false, platform: 'neutral', logLevel: 'error'});
   const m = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64')), at = (list, r) => list.map((q) => ({x: q.x, z: q.z, r}));
   // The first chapter's hosts and doors stand at the masterplan's own gate and temple: they follow those places, and move nothing.
   const guests = ['ilan', 'nerin'], doors = ['arrival', 'temple'];
-  return [...at(m.PEOPLE.filter((p) => !guests.includes(p.id)).map((p) => p.at), 3), ...at(m.TAKES, 1.5), ...at(m.SITES, 5), ...at(m.KEEPS, 2), {x: m.PAD.x, z: m.PAD.z, r: m.PAD.r + 2}, ...at(m.DESTINATIONS.filter((d) => !doors.includes(d.line)).map((d) => d.at), 2.5), ...at(m.DOORS, 4.5), {x: m.LYRA_GATE.x, z: m.LYRA_GATE.z, r: 5}];
+  return [...at(m.PEOPLE.filter((p) => !guests.includes(p.id)).map((p) => p.at), 3), ...at(m.TAKES, 1.5), ...at(m.SITES, 5), ...at(m.KEEPS, 2), {x: m.PAD.x, z: m.PAD.z, r: m.PAD.r + 2}, ...at(m.DESTINATIONS.filter((d) => !doors.includes(d.line)).map((d) => d.at), 2.5), ...at(m.DOORS, 4.5), {id: 'realm-gate-lyra', x: m.LYRA_GATE.x, z: m.LYRA_GATE.z, r: 5}, ...m.ALL_GATES.map((g) => ({id: 'realm-gate-' + g.id, x: g.x, z: g.z, r: 5}))];
 }
 
 /** The walks of the masterplan, main streets first; every later one goes to the nearest path that is there. */

@@ -211,7 +211,8 @@ export async function buildLivingEarth({cache, out}) {
   for (const b of hill) b.blend = Math.min(b.blend, Math.floor(Math.min(...[...hill, hall72].filter((o) => o !== b).map((o) => gap(b, o))) * 10 - 1) / 10);
   // The ways come last of all: they go round what stands, and move nothing.
   const stands = [...placed, ...yard, ...resort], every = [...stands, ...twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), yaw: b.rot, w: b.w, d: b.d}))];
-  const rounds = [...worlds.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...civic.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...farm.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), {id: 'garden', ...garden}, {id: 'sanctuary', ...sanctuary}];
+  const story = await storySpots(), realmGates = story.filter(g => g.id?.startsWith('realm-gate-'));
+  const rounds = [...realmGates, ...worlds.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...civic.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...farm.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), {id: 'garden', ...garden}, {id: 'sanctuary', ...sanctuary}];
   const hall = placed.find((b) => b.id === 's-l63-ce-03'), G = point('G'), corridor = channels.map((c) => c.flat());
   const botanical = botanicalSpot({height, footprints: every.map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2})), near: {x: hall.x, z: hall.z + 40}, taken: [...rounds, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
   const front = (b) => ({x: b.x + Math.sin(b.yaw) * (b.d / 2 + 8), z: b.z + Math.cos(b.yaw) * (b.d / 2 + 8)}), edge = (g, to) => { const l = Math.hypot(to.x - g.x, to.z - g.z); return {x: g.x + (to.x - g.x) / l * (g.r + 2.5), z: g.z + (to.z - g.z) / l * (g.r + 2.5)}; };
@@ -231,7 +232,7 @@ export async function buildLivingEarth({cache, out}) {
   if (net.missed.length) console.warn('No walk found to: ' + net.missed.join(', '));
   // The masterplan comes after all of it: new places, the estates and the walks that join the districts. It moves nothing.
   const roads = recordedWays({geojson: JSON.parse(bytes.roads.toString('utf8')), X, Z, frame, inside: (x, z) => x > x0 + 10 && z > z0 + 10 && x < x0 + (grid.width - 1) * CELL - 10 && z < z0 + (grid.height - 1) * CELL - 10});
-  const story = await storySpots(), round = (b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}), spawn = {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))};
+  const round = (b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}), spawn = {x: r1(X(twin.spawn.x)), z: r1(Z(twin.spawn.y))};
   const lines = [...net.paths.flatMap((p) => p.points.map(([x, z]) => ({x, z, r: p.half + 2}))), ...roads.flatMap((w) => { const out = []; for (let i = 0; i + 3 < w.line.length; i += 2) { const n = Math.ceil(Math.hypot(w.line[i + 2] - w.line[i], w.line[i + 3] - w.line[i + 1]) / 10); for (let k = 0; k <= n; k++) out.push({x: w.line[i] + (w.line[i + 2] - w.line[i]) * k / n, z: w.line[i + 1] + (w.line[i + 3] - w.line[i + 1]) * k / n, r: w.half + 2}); } return out; })];
   const held = [...rounds, {id: 'botanical', ...botanical}], areaAt = (l) => inFront(point(l)), dips = channels.flatMap((c) => c.flatMap(([x, z], i) => { const o = c[i - 1] ?? [x, z], n = Math.ceil(Math.hypot(x - o[0], z - o[1]) / 12) || 1; return Array.from({length: n}, (_, k) => ({x: o[0] + (x - o[0]) * k / n, z: o[1] + (z - o[1]) * k / n, r: 3})); }));
   /* Oak Sanctuary has a world of its own, behind its own gate. */ const homes = models('estates').filter((m) => m.id !== 'estate-oak-sanctuary').map((m) => ({...m, model: m.id, ...size(m)}));

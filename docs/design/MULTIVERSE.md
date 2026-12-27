@@ -7,7 +7,7 @@ Living Earth is the ground everybody comes from. Every other world is entered th
 | Sky Sea | eight tide doors, one per call | the same tide door | `/worlds/skysea` |
 | Lyra | the gate at (-18, 54) | the same gate | `/worlds/lyra` |
 | The Infinite Dream | the gate at (-34, 36) | the same gate | `/worlds/infinite-dream` |
-| The Celestial Kingdom | the gate at (-5, 76) | the same gate | `/worlds/celestial-kingdom` |
+| The Celestial Kingdom | the gate at (-10, 72) | the same gate | `/worlds/celestial-kingdom` |
 | The Lost Star Calendar (the Maya brief) | the gate at (-38, 54) | the same gate | `/worlds/star-calendar` |
 
 The game menu's list of worlds opens them too. A world whose models are not in the build has no gate, no place in the menu, and says so on its page (`__REALMS__` in `vite.config.ts`).

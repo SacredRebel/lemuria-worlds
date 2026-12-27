@@ -81,4 +81,31 @@ async function activities(tag, w, h, slug) {
   await c.close();
 }
 if (all.includes('meditation-pavilions') && (!process.argv[2] || slugs.includes('meditation-pavilions'))) await Promise.all([activities('desktop', 1280, 800, 'meditation-pavilions'), activities('390', 390, 844, 'meditation-pavilions')]);
+// L80: use the built Temple metadata and the normal guest resume path to start near a real cushion.
+async function templeSeat(tag,w,h){
+ const phone=tag!=='desktop',ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone}),p=await ctx.newPage();
+ try{
+  const bytes=readFileSync(join(dist,'worlds/masterworks/temple-of-resonance.glb')),meta=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString('utf8'));
+  const s=meta.nodes[0].extras.interaction.seats.find(s=>s.id==='grand-1');if(!s)throw Error('original cushion missing');
+  const start=[s.at[0]-.8*Math.sin(s.yaw),s.at[1]-.2,s.at[2]-.8*Math.cos(s.yaw)];
+  await p.addInitScript(({start,yaw})=>{if(!sessionStorage.getItem('temple-seat-fixture')){sessionStorage.setItem('temple-seat-fixture','1');sessionStorage.setItem('lemuria:masterwork-at:guest',JSON.stringify({slug:'temple-of-resonance',p:start,yaw}));}},{start,yaw:s.yaw});
+  await p.goto(base+'/worlds/masterworks?space=temple-of-resonance',{waitUntil:'domcontentloaded'});
+  await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
+  await ui.walk(p);
+  await ui.offered(p,/Sit on cushion/,30000);
+  if(phone)await ui.use(p);else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
+  await wait(p,()=>window.__lemuriaMasterwork?.seatPhase==='seated'&&window.__lemuriaMasterwork.sit,null,120);
+  const seated=await S(p);
+  if(seated.seat!==s.id||Math.hypot(seated.position[0]-s.at[0],seated.position[2]-s.at[2])>.05||seated.canvases!==1)throw Error('cushion alignment or canvas count');
+  await p.getByTestId('temple-seat-status').waitFor();
+  await p.screenshot({timeout:90000,path:join(out,tag+'-temple-seated.png')});
+  if(phone)await ui.extra(p,'Stand up').evaluate(b=>b.click());else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
+  await wait(p,()=>window.__lemuriaMasterwork?.seatPhase===null&&!window.__lemuriaMasterwork.sit,null,120);
+  const stood=await S(p);if(Math.hypot(stood.position[0]-seated.position[0],stood.position[2]-seated.position[2])>.05)throw Error('slid while standing');
+  await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
+  const reloaded=await S(p);if(reloaded.sit||reloaded.seatPhase!==null)throw Error('reloaded into stale seated state');
+  console.log('ok',tag,'Temple cushion interaction');
+ }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
+}
+if(slugs.includes('temple-of-resonance'))await Promise.all([templeSeat('desktop',1024,640),templeSeat('390',390,844)]);
 await browser.close(); server.close(); for (const e of errors) console.log('ERROR ' + e); console.log(errors.length ? 'FAILED' : 'PASSED'); process.exit(errors.length ? 1 : 0);

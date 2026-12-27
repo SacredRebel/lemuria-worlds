@@ -11,7 +11,7 @@ export const isBuilt=(id:string)=>(id!=='celestial'&&id!=='star-calendar')||buil
 /** On the open lawns west and south of the arrival place, each clear of buildings, work sites, people and the other gates. */
 export const ALL_GATES:readonly Gate[]=[
  {id:'infinite-dream',name:'The Infinite Dream',path:'/worlds/infinite-dream',line:'A gate that hums when you hum',x:-34,z:36,yaw:1.97,deep:'#2a1454',glow:'#ffb8ec',stone:'#8d79b8',shape:'bloom',unit:['mission','missions',29],count:/^Mission /,passport:()=>import('../../worlds/infinite-dream/passport').then(m=>m.DREAM_PASSPORT)},
- {id:'celestial',name:'The Celestial Kingdom',path:'/worlds/celestial-kingdom',line:'The first of twelve gates',x:-5,z:76,yaw:2.88,deep:'#0d1c55',glow:'#ffe2a0',stone:'#efe4cf',shape:'ring',unit:['gate','gates',12],count:/^Gate /,passport:()=>import('../../worlds/celestial/passport').then(m=>m.CELESTIAL_PASSPORT)},
+ {id:'celestial',name:'The Celestial Kingdom',path:'/worlds/celestial-kingdom',line:'The first of twelve gates',x:-10,z:72,yaw:2.88,deep:'#0d1c55',glow:'#ffe2a0',stone:'#efe4cf',shape:'ring',unit:['gate','gates',12],count:/^Gate /,passport:()=>import('../../worlds/celestial/passport').then(m=>m.CELESTIAL_PASSPORT)},
  {id:'star-calendar',name:'The Lost Star Calendar',path:'/worlds/star-calendar',line:'A stone ring, green with age',x:-38,z:54,yaw:2.25,deep:'#06322f',glow:'#7ff0c4',stone:'#b9ad8c',shape:'stair',unit:['mission','missions',16],count:/^Mission /,passport:()=>import('../../worlds/star-calendar/passport').then(m=>m.STAR_CALENDAR_PASSPORT)},
 ];
 export const GATES=ALL_GATES.filter(g=>isBuilt(g.id));
