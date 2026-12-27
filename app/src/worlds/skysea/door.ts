@@ -23,7 +23,10 @@ float net(vec2 p,float t){p+=.35*vec2(sin(p.y*1.7+t),sin(p.x*1.9-t*.8));p+=.22*v
 void main(){float r=length(vP);vec2 far=vP-vS*.35;float glow=exp(-3.2*dot(far,far)),up=.5+.5*vP.y;
 float a=net(vP*3.2,uTime*.55),b=net(far*5.4+3.,uTime*.4);
 vec3 c=mix(vec3(.01,.06,.1),uTint*.32,.06+.6*up*(.35+.65*r));c+=uTint*glow*(.16+.35*uNear);c+=uTint*(b*.07+a*.2*(.3+.7*r))*(.35+.65*up);
-float edge=1.-smoothstep(.95,1.,r);c+=vec3(1.,.95,.85)*smoothstep(.86,1.,r)*(.18+.3*up);
+float edge=1.-smoothstep(.95,1.,r);
+// Water/air IOR 1.333 gives F0=.0204. Approximate a reflected sky tint without a new framebuffer.
+float cosI=inversesqrt(1.+dot(vS,vS)),f=.0204+.9796*pow(1.-cosI,5.);
+c=mix(c,uTint*.62,f*.24);c+=vec3(1.,.95,.85)*smoothstep(.86,1.,r)*(.18+.3*up);
 gl_FragColor=vec4(c,edge*(.74+.18*uNear)*uOpen+edge*.12);
 #include <colorspace_fragment>
 }`}));skin.position.y=cy;skin.scale.y=1.06;root.add(skin);
