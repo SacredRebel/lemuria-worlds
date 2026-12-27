@@ -85,6 +85,8 @@ if (all.includes('meditation-pavilions') && (!process.argv[2] || slugs.includes(
 async function templeSeat(tag,w,h){
  const phone=tag!=='desktop',ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone}),p=await ctx.newPage();
  try{
+  p.on('crash',()=>errors.push(tag+' Temple renderer crashed'));
+  p.on('pageerror',e=>errors.push(tag+' Temple page error: '+e.message));
   const bytes=readFileSync(join(dist,'worlds/masterworks/temple-of-resonance.glb')),meta=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString('utf8'));
   const s=meta.nodes[0].extras.interaction.seats.find(s=>s.id==='grand-1');if(!s)throw Error('original cushion missing');
   const start=[s.at[0]-.8*Math.sin(s.yaw),s.at[1]-.2,s.at[2]-.8*Math.cos(s.yaw)];
@@ -105,7 +107,11 @@ async function templeSeat(tag,w,h){
   await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
   const reloaded=await S(p);if(reloaded.sit||reloaded.seatPhase!==null)throw Error('reloaded into stale seated state');
   console.log('ok',tag,'Temple cushion interaction');
- }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
+ }catch(e){errors.push(tag+' Temple cushion: '+e.stack+' '+JSON.stringify(await S(p).catch(()=>null)));}finally{await ctx.close();}
 }
-if(slugs.includes('temple-of-resonance'))await Promise.all([templeSeat('desktop',1024,640),templeSeat('390',390,844)]);
+if(slugs.includes('temple-of-resonance')){
+ // Release the first software WebGL context before loading the next 227k-triangle Temple.
+ await templeSeat('desktop',1024,640);
+ await templeSeat('390',390,844);
+}
 await browser.close(); server.close(); for (const e of errors) console.log('ERROR ' + e); console.log(errors.length ? 'FAILED' : 'PASSED'); process.exit(errors.length ? 1 : 0);

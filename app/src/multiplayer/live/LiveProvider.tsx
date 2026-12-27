@@ -15,8 +15,11 @@ export function LiveProvider({children}:{children:ReactNode}){
  useEffect(()=>{
   if(!gate.open||loading||!playground)return;
   const l=new Live(async(action,data)=>{// A request that hangs, as after sleep or a change of network, is given up so the session can recover.
-   const stop=new AbortController(),t=window.setTimeout(()=>stop.abort(),8000);
-   const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);window.clearTimeout(t);if(error)throw Error(error.message);return out});
+   // Voice joins can overlap the first terrain shader compilation. Keep the
+   // short recovery bound for background sync and never replay a voice request.
+   const stop=new AbortController(),t=window.setTimeout(()=>stop.abort(),action==='voice'?25000:8000);
+   try{
+   const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);if(error)throw Error(error.message);return out}finally{window.clearTimeout(t)}});
   // Checks against a disposable local backend may look inside; a deployment never sets this flag.
   if(env.VITE_LIVE_LOCAL_STACK==='true')(window as unknown as {__live?:Live}).__live=l;
   let mine=true;setLive(l);void l.refresh().then(()=>{if(mine)return l.resume()});const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);

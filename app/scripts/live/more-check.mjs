@@ -19,15 +19,18 @@ async function companion(tag,name,code){const a=await account(tag);await a.rpc('
  return{...a,entered:e,move:async(x,z,place='earth')=>{await wait(800);at={...at,x,z,place};trips++;await sync()},do:(k,d)=>one(()=>a.rpc(k,d)),stop:async()=>{live=false;await loop;await a.rpc('leave')}}}
 const parts={
  async phone(step,errors){
-  const P=await player('phone',700,{errors,viewport:{width:390,height:844},touch:true,scale:2}),q=P.page;await go(q);await land(q);let code='';
+  const P=await player('phone',700,{errors,viewport:{width:390,height:844},touch:true,scale:2}),q=P.page;
+  try{await go(q);await land(q);let code='';
   await step('phone: lobby fits and reads at 390 px',async()=>{await openPanel(q);const b=await panel(q).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=391);assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth<=390),true);await shot(q,'phone-lobby');code=await startWorld(q,'Phone walk');await until(q,()=>window.__live.snap.phase==='live')});
   const c=await companion('friend','Anna',code);
+  try{
   await step('phone: the live bar never covers the stick, the hand, the thumbs, the goal or the way to the menu',async()=>{await q.locator('.earth-touch').waitFor();await until(q,()=>window.__live.snap.peers.length===1);await wait(700);
    const hit=await q.evaluate(()=>{const r=(s,from=document)=>[...from.querySelectorAll(s)].filter(e=>getComputedStyle(e).visibility!=='hidden').map(e=>e.getBoundingClientRect()).filter(b=>b.width&&b.height),b=r('.live-bar')[0],bad=[],menu=window.__lemuriaMenu.root;for(const[s,from]of[['.earth-touch>*',document],...['.prompt','.extra button','.thumbs button','.open','.views .cb','.mini','.goal'].map(s=>[s,menu])])for(const o of r(s,from))if(b.left<o.right-1&&b.right>o.left+1&&b.top<o.bottom-1&&b.bottom>o.top+1)bad.push(s);return{bad,b:[b.left,b.top,b.right,b.bottom],small:r('.live-bar button').filter(x=>x.height<40).length}});await shot(q,'phone-world');assert.deepEqual(hit.bad,[]);assert.equal(hit.small,0)});
   await step('phone: chat by touch and a message from someone else',async()=>{await c.do('say',{id:crypto.randomUUID(),text:'Welcome to the village',scope:'world'});await q.getByRole('button',{name:/^Chat/}).tap();await q.getByTestId('live-chat').getByText('Welcome to the village').waitFor();await q.getByLabel('Message',{exact:true}).fill('Thank you');await q.getByRole('button',{name:'Send',exact:true}).tap();await q.getByTestId('live-chat').getByText('Thank you').waitFor();await shot(q,'phone-chat')});
   await step('keyboard and screen reader names: every control in the panel has one',async()=>{for(const t of['People','Chat','Voice','Do together','World']){await q.getByRole('tab',{name:new RegExp('^'+t)}).tap();assert.deepEqual(await q.evaluate(()=>[...document.querySelectorAll('.live button,.live input,.live select')].filter(e=>e.offsetParent&&!(e.getAttribute('aria-label')||e.textContent.trim()||e.labels?.[0]?.textContent.trim())).map(e=>e.outerHTML.slice(0,90))),[],t)}});
   await step('denied microphone: says so, keeps text, keeps listening possible',async()=>{await q.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('no','NotAllowedError')}});await q.getByRole('tab',{name:/^Voice/}).tap();await q.getByRole('button',{name:/^Party/}).tap();await q.getByText(/microphone was not allowed/).waitFor();assert.equal(await q.evaluate(()=>window.__live.mode),'off');await q.getByRole('button',{name:'Join the party to listen only'}).tap();await until(q,()=>window.__live.mode==='party');assert.equal(await mics(q),0)});
-  await c.stop();await P.browser.close();
+  }finally{await c.stop()}
+  }finally{await P.browser.close()}
  },
  async relay(step,errors){
   // A real TURN server on loopback; both browsers may use nothing else. Credentials come from the database, as in production.

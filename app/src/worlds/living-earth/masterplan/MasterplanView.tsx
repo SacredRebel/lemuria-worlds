@@ -1,3 +1,4 @@
+import {templeSolids} from './resonance';
 // Draws the masterplan's new places and the furniture of its streets, and opens its gates to the virtual explorers. What stands
 // where comes from world.json (plan.ts), the shapes from models.ts; plants go through the land's own planting, so they share its
 // seasons, wind and levels of detail.
@@ -22,6 +23,7 @@ const REACH={high:{fine:130,all:900,small:190},low:{fine:0,all:420,small:90},wor
 /** Walls, seats, posts and trees of the masterplan that stop a walker, kept by square so that thousands cost nothing to ask. */
 export function planSolids(g:Ground):(x:number,z:number)=>Solid[]{
  const cells=new Map<string,Solid[]>(),put=(s:Solid)=>{const k=Math.floor(s.x/6)+','+Math.floor(s.z/6),l=cells.get(k);if(l)l.push(s);else cells.set(k,[s])},m=g.world.masterplan;
+ for(const site of g.world.resonance??[])templeSolids(site,put);
  for(const p of m?.places??[])for(const s of buildPlace(p,false).solids)put({...toWorld(s,p),r:s.r});
  for(const[kind,x,z,yaw]of m?.furniture??[])for(const[a,b,r]of FURNITURE_SOLID[kind])put({...toWorld({x:a,z:b},{x,z,yaw}),r});
  return(x,z)=>{const out:Solid[]=[];for(let i=Math.floor((x-3)/6);i<=Math.floor((x+3)/6);i++)for(let k=Math.floor((z-3)/6);k<=Math.floor((z+3)/6);k++)for(const s of cells.get(i+','+k)??[])if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);return out};

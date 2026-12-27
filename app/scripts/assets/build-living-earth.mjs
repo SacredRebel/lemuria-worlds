@@ -2,6 +2,7 @@
 // (SacredRebel/black-mountain-spatial). The pack stays the only source of positions: this repository names twin ids and
 // territory letters, and reads where they are at build time. Parcels, addresses, wells and geographic coordinates are
 // never read into the output; everything is in metres from a local origin. Elevation: USGS 3DEP, public domain.
+import {district} from './temple-district.mjs';
 import {download} from './download.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -229,6 +230,11 @@ export async function buildLivingEarth({cache, out}) {
   // Supply spur uses the same protected-site-aware path solver. No new placement; reject steep or missing routes.
   const orchard = farm.find(p => p.id === 'orchard'), joinOrchard = orchard && net.nearest(orchard);
   if (orchard && joinOrchard) net.walk([{id: 'orchard-supply', name: 'Orchard supply path', half: 1.2, ...edge(orchard, joinOrchard), reach: 460, cell: 3, steepest: .19}]);
+  const resonance = await district(cache,out,X,Z,height);
+  for (const b of resonance) net.block('boxes',{...b,yaw:0});
+  const temple = resonance.find(b=>b.id==='grand-temple');
+  net.walk([{id:'resonance-walk',name:'Temple of Resonance',half:1.6,x:temple.x,z:temple.z-25,reach:900,cell:3,steepest:.19}]);
+  if (!net.paths.some(p=>p.id==='resonance-walk')) throw Error('No pedestrian approach to the Temple');
   openGates(places, net.paths);
   const lit = (x, z, r) => grove.every((t) => Math.hypot(t.x - x, t.z - z) > r + 2) && houses.every((b) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) > b.w / 2 + r + 1.2 || Math.abs(s * dx + c * dz) > b.d / 2 + r + 1.2; }) && [...held, ...places].every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r + .5) && story.every((g) => Math.hypot(g.x - x, g.z - z) > g.r + r) && houses.every((b) => !b.id || Math.hypot(front(b).x - x, front(b).z - z) > r + 4) && net.paths.every((p) => p.points.every(([u, v]) => Math.hypot(u - x, v - z) > p.half + r + .7)) && dips.every((q) => Math.hypot(q.x - x, q.z - z) > r + 2);
   const furniture = furnish({paths: net.paths, height, clear: lit});
@@ -246,6 +252,7 @@ export async function buildLivingEarth({cache, out}) {
     botanical: {...botanical, yaw: Math.round(Math.atan2(gate.x - botanical.x, gate.z - botanical.z) * 1000) / 1000},
   };
   const world = {
+    resonance,
     schema: 'lemuria.living-earth.v1',
     source: {repository: 'SacredRebel/black-mountain-spatial', commit: COMMIT, dem: SOURCES.dem.sha256, twin: SOURCES.twin.sha256, sites: {commit: SITES.commit, sha256: SITES.sha256}, civicSites: {commit: CIVIC_SITES.commit, sha256: CIVIC_SITES.sha256}, waters: {commit: WATERS.commit, sha256: WATERS.sha256}, roads: {commit: ROADS.commit, sha256: ROADS.sha256}},
     credit: 'Elevation: USGS 3D Elevation Program, public domain, resampled to 5 m by black-mountain-spatial',
