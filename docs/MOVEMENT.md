@@ -82,7 +82,7 @@ Only marked things can be climbed, so nobody gets over a wall that ends the worl
 |---|---|---|
 | `block` | crates, low and high walls, rocks with a flat top: hopped, vaulted, climbed, hung from | `{kind: 'block', x, z, yaw, w, d, top, bottom}` |
 | `ledge` | an edge for the hands; `stand: true` if one can pull up | `{kind: 'ledge', a: [x, z], b: [x, z], y, n}` |
-| `wall` | a face with holds all over | `{kind: 'wall', a, b, n, bottom, top}` |
+| `wall` | a face with holds all over | `{kind: 'wall', a, b, n, bottom, top}`, and `holds: [[metres from a, height], …]` where the stones are drawn |
 | `ladder` | | `{kind: 'ladder', x, z, n, bottom, top}` |
 | `pole`, `rope` | a rope hangs free below and swings | `{kind: 'rope', x, z, bottom, top}` |
 | `run` | a wall to run along | `{kind: 'run', a, b, n, bottom, top}` |

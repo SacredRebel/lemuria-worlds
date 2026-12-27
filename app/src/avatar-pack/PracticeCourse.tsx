@@ -7,7 +7,7 @@ import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {BufferAttribute,BufferGeometry,DoubleSide,Group,Mesh,PerspectiveCamera,Shape,Vector3,Path} from 'three';
 import {createCamera,createClimber,createMover,place as put,stand,stepCamera,stepPerson,TABLE,VIEW,type Climber,type Mover} from '../movement/index.mjs';
 import {allowFullPictures} from './full-pictures';
-import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES} from './course-land';
+import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,WALL} from './course-land';
 import type {OtherMover} from './course-other';
 import {mouthAt,speak} from './lip-sync';
 
@@ -125,7 +125,7 @@ function Solids(){
 }
 /** Everything hands hold and eyes read. */
 function Dressing(){
- const rungs=Math.floor(LADDER.top/.3),holds=useMemo(()=>Array.from({length:64},(_,n)=>({z:-8.8+((n*37)%36)/10,y:.35+Math.floor(n/4)*.36+((n*13)%5)*.03,s:.05+((n*7)%4)*.008})),[]);
+ const rungs=Math.floor(LADDER.top/.3),holds=useMemo(()=>HOLDS.map(([along,y],n)=>({z:WALL.z0+along,y,s:.042+((n*7)%4)*.006})),[]);
  return<>
   <mesh rotation={[-Math.PI/2,0,0]} position={[(POOL.x0+POOL.x1)/2,POOL.level,(POOL.z0+POOL.z1)/2]}><planeGeometry args={[POOL.x1-POOL.x0,POOL.z1-POOL.z0]}/><meshStandardMaterial color="#5f9c98" transparent opacity={.66} roughness={.12}/></mesh>
   <mesh position={[SEAT.x,SEAT.h-.04,SEAT.z]} castShadow receiveShadow><boxGeometry args={[SEAT.w,.08,SEAT.d]}/><meshStandardMaterial color={wood} roughness={.85}/></mesh>{[-1,1].map(q=><mesh key={q} position={[SEAT.x+q*.65,.2,SEAT.z]} castShadow><boxGeometry args={[.1,.4,SEAT.d*.85]}/><meshStandardMaterial color="#7b5b3c" roughness={.9}/></mesh>)}

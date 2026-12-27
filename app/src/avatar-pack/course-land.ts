@@ -60,11 +60,13 @@ function stopped(x:number,y:number,z:number):boolean{
 export const move:NonNullable<Place['move']>=(from,by)=>{const n=Math.max(1,Math.ceil(Math.hypot(by.x,by.z)/.12));let x=from.x,z=from.z;for(let i=0;i<n;i++){const a=by.x/n,c=by.z/n,here=stopped(x,from.y,z);if(here||!stopped(x+a,from.y,z+c)){x+=a;z+=c}else if(!stopped(x+a,from.y,z))x+=a;else if(!stopped(x,from.y,z+c))z+=c;else break}return{x:x-from.x,z:z-from.z}};
 export const water=(x:number,z:number)=>inPool(x,z)?POOL.level:-Infinity;
 
+/** The stones of the climbing wall: metres from its first corner, height. The hands and feet of a climber go from one to the next. */
+export const HOLDS:readonly(readonly[number,number])[]=Array.from({length:17*10},(_,n)=>{const r=Math.floor(n/10),c=n%10;return[.16+c*.4+(r%2?.18:0)+((n*7)%5-2)*.022,.3+r*.335+((n*11)%7-3)*.018] as const}).filter(h=>h[0]<3.9);
 export const MARKS:readonly object[]=[
  ...BOXES.filter(b=>b.climb).map(b=>({kind:'block',x:b.x,z:b.z,w:b.w,d:b.d,top:b.top,yaw:0})),
  ...LEDGES.map(l=>({kind:'ledge',a:[l.x0,4.8],b:[l.x1,4.8],y:l.y,n:0})),
  {kind:'ladder',x:LADDER.x,z:LADDER.z,n:0,bottom:0,top:LADDER.top},
- {kind:'wall',a:[WALL.x-.02,WALL.z0],b:[WALL.x-.02,WALL.z1],n:Math.PI/2,bottom:0,top:WALL.top},
+ {kind:'wall',a:[WALL.x-.02,WALL.z0],b:[WALL.x-.02,WALL.z1],n:Math.PI/2,bottom:0,top:WALL.top,holds:HOLDS},
  {kind:'run',a:[29.75,-9.5],b:[29.75,3.5],n:-Math.PI/2,bottom:0,top:3.6},{kind:'run',a:[30.25,-9.5],b:[30.25,3.5],n:Math.PI/2,bottom:0,top:3.6},
  {kind:'pole',x:POLE.x,z:POLE.z,bottom:0,top:POLE.top},{kind:'rope',x:ROPE.x,z:ROPE.z,bottom:ROPE.bottom,top:ROPE.top},
  {kind:'slide',a:[SLIDE.x0,SLIDE.top,SLIDE.z],b:[SLIDE.x1,0,SLIDE.z],w:SLIDE.w},
