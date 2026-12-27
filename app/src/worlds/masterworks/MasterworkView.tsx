@@ -239,7 +239,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const resonance=space.slug==='temple-of-resonance',sealStep=useRef(0),[sealText,setSealText]=useState('');
   const sealSaved=()=>placeRecord(readPlaceProgress(keeper.scope),PRACTICE_PLACE)?.rooms.includes(PRACTICE_MARK)===true;
   const nearBowl=()=>{const w=walker.current;return resonance&&loaded&&!quiet&&!xr&&!w.sit&&!w.seat&&w.tour===null&&!w.guide?nearestBowl(loaded.info.audio,w.p):null};
-  const nearInstrument=()=>{const w=walker.current;return resonance&&loaded&&soundOn&&!quiet&&!xr&&!w.sit&&!w.seat&&w.tour===null&&!w.guide?nearestInstrument(loaded.info.audio,w.p):null};
+  const nearInstrument=()=>{const w=walker.current;return resonance&&loaded&&!quiet&&!xr&&!w.sit&&!w.seat&&w.tour===null&&!w.guide?nearestInstrument(loaded.info.audio,w.p):null};
   const guideBowl=()=>{if(!loaded||resting||quiet||xr||sealSaved())return;const w=walker.current;if(w.seat){setSealText('Stand up before walking.');return}const index=SEAL[sealStep.current],b=loaded.info.audio.filter(q=>q.kind==='tube')[index];if(!b)return;/* They stand 90 cm apart: the walk ends where this bowl, not its neighbour, is the nearest. */const audio=loaded.info.audio,path=loaded.grid.route(w.p,b.at,p=>nearestBowl(audio,p)?.index===index);if(!path){setSealText('No safe walking route found. Walk to '+SHAPES[index]+' using the clue.');return}w.keys.clear();w.pad=[0,0];w.tour=null;w.sit=false;const name='Resonance: '+SHAPES[index];w.guide=path.length>1?{to:name,path,at:0,look:[...b.at] as P3,end:0}:null;tell({tour:false,sit:false,guide:w.guide?.to??null});stage.current?.focus({preventScroll:true});setSealText(clue(sealStep.current))};
   const playBowl=()=>{const b=nearBowl();if(!b||resting)return;sound.current?.strike(b.index);if(sealSaved())return;sealStep.current=nextSeal(sealStep.current,b.index);if(sealStep.current<4){setSealText(b.name+' · '+clue(sealStep.current));return}
    const ok=updatePlaceProgress(keeper.scope,p=>{const after=recordVisit(p,PRACTICE_PLACE,{room:PRACTICE_MARK,inside:true},PRACTICE_ROOMS).progress;return encodePlaceProgress(after).length<=16384?after:p});
@@ -249,6 +249,8 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const {live, why} = useLive(); useLiveState(live); const together = Boolean(live?.inside), place = housePlace('masterwork-' + space.slug);
   const stopGuide = () => { walker.current.guide = null; tell({guide: null}); };
   const [seatNote,setSeatNote]=useState('');
+  const [instrumentNote,setInstrumentNote]=useState<{name:string;count:number}|null>(null);
+  const playInstrument=()=>{const instrument=nearInstrument();if(!instrument||resting)return;if(soundOn)sound.current?.strikeInstrument(instrument.index);setInstrumentNote(old=>({name:instrument.name,count:(old?.count??0)+1}));};
   const sitDown = (on: boolean) => {
     const w=walker.current;if(xr||!loaded)return;
     if(!resonance){w.tour=null;w.guide=null;w.sit=on;tell({tour:false,guide:null,sit:on});return;}
@@ -294,7 +296,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   /** The plant the hand would look at now. */
   const hand = (): PlantId | null => { const h = shown.current; return loaded && !xr && !h.tour && !h.guide && !h.sit && h.plant && !kept.plants.includes(h.plant) ? h.plant : null; };
   /** E, a tap on the words, or the gamepad: stand up when sitting, else look closer. */
-  const use = () => { const plant = hand(); if (walker.current.sit||walker.current.seat) sitDown(false); else if (nearBowl()) playBowl(); else if (nearInstrument()) sound.current?.strikeInstrument(nearInstrument()!.index); else if (resonance&&shown.current.cushion) sitDown(true); else if (plant) mark(space.slug, {plant}); };
+  const use = () => { const plant = hand(); if (walker.current.sit||walker.current.seat) sitDown(false); else if (nearBowl()) playBowl(); else if (nearInstrument()) playInstrument(); else if (resonance&&shown.current.cushion) sitDown(true); else if (plant) mark(space.slug, {plant}); };
   // The one game menu: the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
   const tour = () => { const w = walker.current; w.guide = null; w.sit = false; w.seat=null; w.tour = w.tour === null ? 0 : null; }, again = () => { if (loaded) begin(loaded.info, loaded.grid); };
   useWorldSide({name: space.name, drawn: nothingComing,
@@ -323,6 +325,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
       {breath && <BreathLine run={breath} onDone={endBreath}/>}
       {resonance&&loaded&&!resting&&!xr&&(hud.seat||seatNote)&&<p data-testid="temple-seat-status" role="status" className="pointer-events-none absolute inset-x-0 bottom-32 text-center text-sm text-[#fff6df] [text-shadow:0_1px_8px_#000]">{hud.seat?({approach:'Approaching cushion',turn:'Turning to sit',lower:'Lowering onto cushion',seated:'Seated · E or Stand up to leave',rise:'Standing up'} as const)[hud.seat]:seatNote}</p>}
+      {resonance&&loaded&&!quiet&&!resting&&!xr&&hud.gong!==null&&instrumentNote&&<p key={instrumentNote.count} data-testid="temple-instrument-cue" role="status" className="pointer-events-none absolute inset-x-0 bottom-40 text-center text-sm text-[#fff6df] [text-shadow:0_1px_8px_#000]">{instrumentNote.name} played · {instrumentNote.count}{!soundOn||volume===0?' · sound off':''}</p>}
       {resonance&&loaded&&!quiet&&!resting&&!xr&&<div className="absolute left-3 top-40 max-w-[min(22rem,90vw)] max-md:max-w-[calc(100vw-5.5rem)] rounded-xl bg-[#10211e]/90 p-3 text-sm text-[#e4dccb] max-md:top-56" data-testid="resonance-seal" role="status" aria-live="polite">{sealSaved()?'Resonance seal complete. Fictional practice kept.':sealText||clue(sealStep.current)}<span className="block text-xs">Triangle → Hexagon → Circle → Fourfold. Sound is optional; use E or the interaction action.</span>{!sealSaved()&&<button type="button" data-testid="resonance-guide" disabled={hud.guide!==null||hud.seat!==null} className="mt-2 rounded border border-[#b8a77b] px-3 py-1 disabled:opacity-50" onClick={guideBowl}>Walk to next bowl</button>}</div>}
       <WalkStick disabled={resting} onMove={(v) => { walker.current.pad = [v.x, -v.z]; }}/>
     </div>
