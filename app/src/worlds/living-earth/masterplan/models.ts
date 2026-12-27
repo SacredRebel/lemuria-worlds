@@ -16,6 +16,9 @@ const TAU=Math.PI*2,P=(a:number,r:number,y:number):V=>[Math.sin(a)*r,y,Math.cos(
 
 /** A flat ring (or disc, from 0) that looks up. */
 export function floor(k:Kit,m:Stuff,r0:number,r1:number,y:number,n:number,shade=1,cx=0,cz=0){const at=(a:number,r:number):V=>{const q=P(a,r,y);return[q[0]+cx,y,q[2]+cz]};for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;k.quad(m,at(a,r0),at(a,r1),at(b,r1),at(b,r0),shade*(.96+.08*hash(i,n,601)))}}
+/** Cut flags laid in courses round the middle, broken joint over joint: each about `long` by .85 m with an open joint of 14 mm. */
+export function flags(k:Kit,r0:number,r1:number,y:number,long=1.25,joint=.014){const rows=Math.max(1,Math.round((r1-r0)/.85)),deep=(r1-r0)/rows;
+ for(let j=0;j<rows;j++){const a=r0+j*deep+joint/2,b=r0+(j+1)*deep-joint/2,n=Math.max(6,Math.round((a+b)/2*TAU/long)),turn=j%2*.5+hash(j,n,611)*.2;for(let i=0;i<n;i++){const s=(i+turn)/n*TAU,e=(i+1+turn)/n*TAU,p=joint/2/a,q=joint/2/b;k.quad('flagstone',P(s+p,a,y),P(s+q,b,y),P(e-q,b,y),P(e-p,a,y),.84+.26*hash(i,j,612))}}}
 /** A round block of `n` sides, from one radius at the foot to another at the top. */
 export function drum(k:Kit,m:Stuff,x:number,z:number,r0:number,r1:number,y0:number,y1:number,n:number,shade=1){const at=(a:number,r:number,y:number):V=>[x+Math.sin(a)*r,y,z+Math.cos(a)*r];
  for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;k.quad(m,at(a,r0,y0),at(b,r0,y0),at(b,r1,y1),at(a,r1,y1),shade);k.quad(m,[x,y1,z],at(a,r1,y1),at(b,r1,y1),[x,y1,z],shade)}}
@@ -66,7 +69,10 @@ const MAKE:Record<Place['kind'],Make>={
   hoop(k,'bronze',0,6.25,0,.92,.16,.16,fine?32:14);for(const x of[-.35,.35])k.post('bronze',x,7.1,7.3,0,1,0,.05);
   for(const x of[-2.4,2.4])for(const z of[-.62,.62])box(k,'cedar',x,7.95,9.05,z,.24,.24);
   /* trees at the sides frame the gate and leave the axis open */trees(b,{...p,gates:[...p.gates,.3,.6,.85,-.3,-.6,-.85,Math.PI-.3,Math.PI-.6,Math.PI-.85,Math.PI+.3,Math.PI+.6,Math.PI+.85]},['oak','sycamore'],11.6,10,6.4,fine,.05)},
- plaza(b,p,fine){const k=b.kit,n=fine?72:28;floor(k,'compacted_limestone',0,p.r-.5,.03,n);for(const[r,w]of[[4.6,.35],[8.1,.45],[13.2,.45],[p.r-.9,.7]])floor(k,'fieldstone',r,r+w,.05,n,.95);
+ plaza(b,p,fine){const k=b.kit,n=fine?72:28;floor(k,'compacted_limestone',0,p.r-.5,.03,n,fine?.42:1);
+  // Near by, the bed is seen only in the open joints between the flags.
+  if(fine)for(const[a,z]of[[3.4,4.6],[4.95,8.1],[8.55,13.2],[13.65,p.r-.9]])flags(k,a,z,.045);
+  for(const[r,w]of[[4.6,.35],[8.1,.45],[13.2,.45],[p.r-.9,.7]])floor(k,'fieldstone',r,r+w,.05,n,.95);
   if(fine)for(let i=0;i<16;i++){const a=i/16*TAU,o=.09,e=(r:number,s:number):V=>{const q=P(a,r,.05);return[q[0]+Math.cos(a)*s*o,.05,q[2]-Math.sin(a)*s*o]};k.quad('limestone',e(5,-1),e(18,-1),e(18,1),e(5,1),1.1)}
   // The fountain: a walled basin and two bowls on a stone foot.
   const m=fine?32:16;arc(k,'fieldstone',3,3.5,-.3,.52,0,TAU,m);arc(k,'limestone',2.92,3.62,.52,.62,0,TAU,m);drum(k,'limestone',0,0,.62,.42,-.1,1.35,m/2);drum(k,'limestone',0,0,.5,1.55,1.3,1.62,m);drum(k,'limestone',0,0,.3,.22,1.6,2.35,m/2);drum(k,'bronze',0,0,.26,.72,2.3,2.48,m);

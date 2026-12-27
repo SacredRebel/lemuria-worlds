@@ -26,12 +26,15 @@ const MADE = {
 const sha = (b) => createHash('sha256').update(b).digest('hex'), linear = (h) => [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 
 const PLANTS = /^(leaf2?|sage|lavender|bark|soil)$/, CARVED = 'relief';
-/** The hall's wall stands 17.2 m out. The older model had planters above the doors on its inside too; the carved wall has no shelf there. */
-const HALL = 17.2;
+/** The hall's wall ends 17.2 m out. The older model had planters above the doors on its inside too; the carved wall has no shelf there, and
+ * what grows from a planter just outside would reach through it. */
+const HALL = 18.4;
+/** The roofs of the four porches are dressed stone now, no longer beds. */
+const onPorch = (x, y, z) => y > 3.2 && Math.min(Math.abs(x), Math.abs(z)) < 4 && Math.hypot(x, z) < 21;
 /** Points and triangles of one part, changed: no planting inside the hall, and sewn cushions where the plain ones lay. */
 function mend(name, p, n, t) {
   const c = (i, k) => (p[t[i] * 3 + k] + p[t[i + 1] * 3 + k] + p[t[i + 2] * 3 + k]) / 3, keep = [];
-  if (PLANTS.test(name)) { for (let i = 0; i < t.length; i += 3) if (Math.hypot(c(i, 0), c(i, 2)) > HALL) keep.push(t[i], t[i + 1], t[i + 2]); return keep.length === t.length ? null : {p, n, t: keep}; }
+  if (PLANTS.test(name)) { for (let i = 0; i < t.length; i += 3) if (Math.hypot(c(i, 0), c(i, 2)) > HALL && !onPorch(c(i, 0), c(i, 1), c(i, 2))) keep.push(t[i], t[i + 1], t[i + 2]); return keep.length === t.length ? null : {p, n, t: keep}; }
   if (name !== 'wool') return null;
   // Twelve of them lie on a ring; what hangs higher is a cord and stays.
   const spots = new Map(); for (let i = 0; i < t.length; i += 3) { if (c(i, 1) > .3) { keep.push(t[i], t[i + 1], t[i + 2]); continue; } const near = [...spots.keys()].find((k) => Math.hypot(k[0] - c(i, 0), k[1] - c(i, 2)) < .9), k = near ?? [c(i, 0), c(i, 2)], b = spots.get(k) ?? [9, 9, 9, -9, -9]; for (let q = 0; q < 3; q++) { const o = t[i + q] * 3; b[0] = Math.min(b[0], p[o]); b[1] = Math.min(b[1], p[o + 1]); b[2] = Math.min(b[2], p[o + 2]); b[3] = Math.max(b[3], p[o]); b[4] = Math.max(b[4], p[o + 2]); } spots.set(k, b); }

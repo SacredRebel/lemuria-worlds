@@ -17,7 +17,8 @@ const TABLE:Record<string,Omit<Micro,'pores'>>={
  tile_teal:m('mineral',.0025,.03,.05,.05),
 };
 /** Names used by single models for the same stuff. */
-export const ALSO:Record<string,string>={render:'plaster',limewash_stone:'limestone',stacked_stone:'fieldstone',boulder:'fieldstone',weathered_boulder:'fieldstone',smoked_oak:'timber',temple_roof_cedar:'cedar',temple_ceiling_cedar:'cedar',undyed_linen:'linen',textile:'linen',terracotta:'plaster',ceramic:'tile_teal'};
+export const ALSO:Record<string,string>={render:'plaster',limewash_stone:'limestone',stacked_stone:'fieldstone',boulder:'fieldstone',weathered_boulder:'fieldstone',smoked_oak:'timber',temple_roof_cedar:'cedar',temple_ceiling_cedar:'cedar',undyed_linen:'linen',textile:'linen',terracotta:'plaster',ceramic:'tile_teal',
+ metal_bronze:'bronze',paving:'limestone',tactile:'limestone',roofstone:'limestone',sandstone:'honed_sandstone',rammed:'rammed_earth',felt:'wool',timber2:'timber',flagstone:'limestone'};
 export const MICRO:Record<string,Micro>=Object.fromEntries(Object.entries(TABLE).map(([k,v])=>[k,{...v,pores:OPEN[k]??0}]));
 for(const[k,v]of Object.entries(ALSO))MICRO[k]=MICRO[v];
 export const microOf=(name:string):[Vector4,Vector4]=>{const q=MICRO[name];return q?[new Vector4(KIND[q.kind],q.size,q.slope,q.rough),new Vector4(q.lift,q.sheen,q.f0,q.pores)]:[new Vector4(0,1,0,0),new Vector4(0,0,.04,0)]};

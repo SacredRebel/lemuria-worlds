@@ -8,7 +8,7 @@ import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js';
 import type {Sun} from './Daylight';
 import {DEPTH_GLSL,deepOf,SINK_FLAT} from './depth';
 import {withSeams} from './meso';
-import {MICRO,MICRO_GLSL,microOf,MIRROR_GLSL,SHEEN_GLSL} from './micro';
+import {ALSO,MICRO,MICRO_GLSL,microOf,MIRROR_GLSL,SHEEN_GLSL} from './micro';
 import {respond,respondLights,responseOf,responseUniforms,RESPONSE,RESPONSE_GLSL} from './response';
 import {BEVEL,glassLook,layRims,WEAR_GLSL,WEAR_VERTEX,wearOf} from './wear';
 
@@ -79,7 +79,7 @@ export function stoneSurface(lib:Library|null,size:number):MeshLambertMaterial{
 /** What each named building material is made of, and how strongly the library shows. */
 export const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number,/** Brings a colour picked for a brighter light down to what the real thing reflects. */dim?:number,/** How deep its joints and grain look; 1 is as made. */depth?:number]>={
  plaster:['plaster',1,.9],rammed_earth:['plaster',1.4,1.1],travertine:['ashlar',.6,1.1,1,1],paper:['plaster',.5,.6],/* sawn blocks: the scan's joints are fine, so they are drawn a little deeper */limestone:['ashlar',.8,1.5,1,2.2],fieldstone:['masonry',1,1],
- timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['boards',1,.6,1.1,.6],charcoal:['timber',.7,.6],
+ timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['boards',1,.6,1.1,.6],oak_leaf:['grass',.6,.9],/* flags cut one by one: the joints are in the model */flagstone:['plaster',.6,1.3,1,1.2],charcoal:['timber',.7,.6],
  /* the weave has 44 threads a tile: 1.2 mm linen, 2.5 mm wool */linen:['cloth',.2,.9,1,1.8],white_linen:['cloth',.2,.9,1,1.8],clay_cloth:['cloth',.2,.9,1,1.8],sage_cloth:['cloth',.2,.9,1,1.8],sand_wool:['cloth',.4,1,1,1.6],wool:['cloth',.4,1,1,1.6],wool2:['cloth',.4,1,1,1.6],cord:['cloth',.4,1,1,1.6],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
  // Cast metal and glaze: no pattern of their own, only the unevenness of a made thing.
  bronze:['plaster',.7,.8,1,.25],copper:['plaster',.7,.8,1,.25],brass:['plaster',.7,.6,1,.2],gold:['plaster',.7,.4,1,.15],brushed_bronze:['plaster',.7,.3,1,.15],bronze_dark:['plaster',.7,.8,1,.25],slate:['rock',.5,.7,1,.4],bark:['bark-oak',1,1],tile_teal:['plaster',.4,.35,1,.2],
@@ -89,6 +89,8 @@ export const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour
  grass:['grass',1,1,.5],path:['gravel',1,1,.62],sand:['gravel',.8,.8,.7],leaf:['grass',.6,.9,.6],sage:['grass',.6,.9,.6],bloom:['grass',.4,.6,.7],ivory:['plaster',1,1,.85],stone:['masonry',1,.9,.7],wood:['timber',1,1],
  compacted_limestone:['gravel',.8,.8,.75],honed_sandstone:['plaster',.8,1,.8],lime_plaster:['plaster',1,1,.85],oiled_cedar:['timber',1,1],weathered_cedar:['boards',1,.8],mulched_growing_bed:['soil',1,1],sage_foliage:['grass',.6,.9,.6],sunlit_foliage:['grass',.6,.9,.6],
 };
+/** The name the tables know a model's material by. A boulder is one stone: it gets no masonry joints. */
+export const calledIn=(name:string)=>{const n=name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_'),known=ALSO[n];return MADE[n]||!known||!MADE[known]||n.includes('boulder')?n:known};
 /** Stored light of one building (scripts/assets/build-room-light.mjs), or null outdoors. */
 export type Rooms={sky:Texture;bounce:Texture;min:Vector3;size:Vector3};
 /** Lays every triangle flat in metres. For wood and sheet, v runs along the piece: the longer of the two sides that meet square.
@@ -117,7 +119,7 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial))return;
   if(m.material.name==='glass'){const pane=m.material;let g=made.get(pane);if(!g){g=glassLook(pane.clone());const own=g;made.set(pane,own);free.push(()=>own.dispose())}m.material=g;free.push(()=>{m.material=pane});return}
   if(m.material.transparent)return;
-  const src=m.material,name=src.name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_')||(src.metalness<.3&&plain)||'',/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[name]:undefined,wear=use?wearOf(name):null,/* Fine grain also goes on a model with its own pictures: they end at a millimetre or two. */fine=Boolean(lib&&(use||src.map&&MICRO[name]));
+  const src=m.material,name=calledIn(src.name)||(src.metalness<.3&&plain)||'',/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[name]:undefined,wear=use?wearOf(name):null,/* Fine grain also goes on a model with its own pictures: they end at a millimetre or two. */fine=Boolean(lib&&(use||src.map&&MICRO[name]));
   // Metal that comes with its own pictures keeps them, but is all metal or none: half is no real thing.
   const whole=lib&&!src.metalnessMap&&src.metalness>.05&&RESPONSE[name]?Number(Boolean(RESPONSE[name].metal)):null;
   if(!use&&!rooms&&!fine){if(whole===null||whole===src.metalness)return;let c=made.get(src);if(!c){const own=src.clone();own.metalness=whole;c=own;made.set(src,own);free.push(()=>own.dispose())}m.material=c;free.push(()=>{m.material=src});return}

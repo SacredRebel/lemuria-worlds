@@ -3,6 +3,8 @@ import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 // @ts-expect-error plain ES module build script
 import {parseGlb} from '../scripts/assets/glb-audit.mjs';
+import {Group, Matrix4, Mesh} from 'three';
+import {regrow} from '../src/worlds/living-earth/nature/replant';
 import {readInteraction, residenceWorld, restingWalk, roomAt, stepResidence, walkRoute, type WalkState} from '../src/worlds/residences/residence-walk';
 
 const file = new URL('../../assets/export/worlds/estates/estate-lemuria-signature-estate.glb', import.meta.url), glb = existsSync(file) ? parseGlb(readFileSync(file)) : null, made = glb?.json.asset.extras?.version === '1.2.0';
@@ -30,4 +32,11 @@ describe.skipIf(!made)('Signature Estate 1.2.0', () => {
       let s: WalkState = start; for (let i = 0; i < 700; i++) { const a = rnd() * Math.PI * 2, input = {x: Math.cos(a), z: Math.sin(a), run: rnd() > .5}; for (let k = 0; k < 12; k++) { const was = s.y ?? 0; s = stepResidence(w, s, input, 1 / 15); expect(Number.isFinite(s.y)).toBe(true); expect(s.y!).toBeGreaterThan(low); expect(was - s.y!).toBeLessThan(1.3); } }
     }
   }, 60000);
+  it('names its 122 trees, and the land grows a living one in each place', () => {
+    const list = glb.json.nodes.find((n: {name: string}) => n.name === 'trees').extras.trees as [string, number, number, number, number][];
+    expect(list.length).toBe(122); for (const [, , y, , tall] of list) { expect(Math.abs(y)).toBeLessThan(.3); expect(tall).toBeGreaterThan(1.5); expect(tall).toBeLessThan(10); }
+    const root = new Group(), own = new Group(); own.add(new Mesh()); own.userData.trees = list; root.add(own);
+    const grown = regrow(root, new Matrix4().setPosition(100, 5, -50), 1); expect(own.visible).toBe(false); expect(grown.length).toBe(122);
+    grown.forEach((g, i) => { expect(g.x).toBeCloseTo(list[i][1] + 100); expect(g.z).toBeCloseTo(list[i][3] - 50); });
+  });
 });

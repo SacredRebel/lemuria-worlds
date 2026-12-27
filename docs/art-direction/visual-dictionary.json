@@ -22,7 +22,6 @@
    "parameters": {
     "depthM": {
      "limestone": 0.026,
-     "travertine": 0.008,
      "fieldstone": 0.07,
      "stone": 0.06,
      "weathered_cedar": 0.014
@@ -50,7 +49,7 @@
    "runtimeCost": "COST_DEEP",
    "mobileFallback": "Off: phones and headsets draw no library pictures.",
    "validation": "npx vitest run tests/physical-depth.test.ts; shots temple-stone and paving.",
-   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "evidence": "docs/STATUS.md",
    "state": "in-game",
    "source": "Reel DhcIL_nzf7C (named in its caption)"
   },
@@ -67,20 +66,21 @@
     "phaseG": 0.62,
     "forwardShare": 0.6,
     "steps": {
-     "desktop": 20,
-     "ultra": 20,
-     "cinematic": 40
-    }
+     "desktop": 32,
+     "ultra": 48,
+     "cinematic": 64
+    },
+    "pictureIs": "a quarter as wide"
    },
-   "implementation": "The finishing pass follows the view line through the air of one hall and asks the middle sun shadow picture at each step.",
+   "implementation": "A picture a quarter as wide follows the view line through the air of one hall and asks the middle sun shadow picture at each step. The finishing pass lays it over by distance.",
    "code": [
     {
      "file": "app/src/worlds/living-earth/render/Finish.tsx",
-     "has": "const SHAFTS="
+     "has": "const BEAMS="
     },
     {
      "file": "app/src/worlds/living-earth/render/profiles.ts",
-     "has": "shafts:20"
+     "has": "shafts:32"
     },
     {
      "file": "app/src/worlds/living-earth/craft/CraftView.tsx",
@@ -90,7 +90,7 @@
    "runtimeCost": "COST_SHAFTS",
    "mobileFallback": "Off (0 steps).",
    "validation": "npx vitest run tests/physical-depth.test.ts; shot temple-beams.",
-   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "evidence": "docs/STATUS.md",
    "state": "in-game",
    "source": "Reels DhYORTdzDAp and Dhcmrspt7hD (named in their captions)"
   },
@@ -252,7 +252,7 @@
    "categories": [
     "furniture"
    ],
-   "sourceGeometry": "30 pleats of 9 mm round a band, 7 mm cords, a base pressed flat, a top sunk 13 mm.",
+   "sourceGeometry": "24 pleats of 16 mm round a band, 7 mm cords, a base pressed flat, a top sunk 13 mm.",
    "parameters": {
     "envelopeM": [
      0.742,
@@ -272,10 +272,10 @@
      "has": "floorCushion()"
     }
    ],
-   "runtimeCost": "1,680 triangles each, 12 in the hall, no extra draw. It does not yet give way under a seated visitor.",
+   "runtimeCost": "2,016 triangles each, 12 in the hall, no extra draw. It does not yet give way under a seated visitor.",
    "mobileFallback": "Same shape, plain colour.",
    "validation": "node --test scripts/assets/resonance/floor-cushion.test.mjs; shot temple-cushion",
-   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "evidence": "docs/STATUS.md",
    "state": "in-game",
    "source": "L84-01 brief"
   },
@@ -388,7 +388,7 @@
    "runtimeCost": "COST_CARVED",
    "mobileFallback": "Same model near by, its far model at a distance.",
    "validation": "shots temple-door, temple-column, temple-hall",
-   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "evidence": "docs/STATUS.md",
    "state": "in-game",
    "source": "L84-01 brief"
   },
@@ -476,7 +476,7 @@
    "runtimeCost": "About 175 draws and 1.1 M triangles a frame in the temple.",
    "mobileFallback": "No sun shadows; painted contact shade.",
    "validation": "shot temple-hall",
-   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "evidence": "docs/STATUS.md",
    "state": "in-game",
    "source": "L84-01 brief"
   },
@@ -506,7 +506,7 @@
    ],
    "runtimeCost": "Not measured on its own.",
    "mobileFallback": "Off.",
-   "validation": "render-check.mjs with and without ?without=ao, same camera",
+   "validation": "render-check.mjs with and without --off ao, same camera",
    "evidence": "none",
    "state": "in-game",
    "source": "L84-01 brief"
@@ -612,7 +612,7 @@
      "has": "CLOUD_FRAG"
     }
    ],
-   "runtimeCost": "render-check.mjs with and without ?without=clouds, same camera",
+   "runtimeCost": "Not measured on its own. Can be, with render-check.mjs --off clouds.",
    "mobileFallback": "Painted clouds.",
    "validation": "shot vista",
    "evidence": "none",
@@ -699,7 +699,7 @@
    "runtimeCost": "Saves work.",
    "mobileFallback": "Shorter distances.",
    "validation": "render-check.mjs draw and triangle counts",
-   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "evidence": "docs/STATUS.md",
    "state": "in-game",
    "source": "L84-01 brief"
   },

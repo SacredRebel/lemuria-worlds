@@ -34,7 +34,7 @@ export const SHOTS={
  // The three places every visual change is measured at (L84-01): the Temple of Resonance, the Signature Estate, the village.
  // Against the light: beams across the hall, a floor cushion at arm's length, and stone near enough to see into its joints.
  'temple-beams':{eye:[557.5,60.6,738.5],look:[535,63.6,745],on:true,fov:68,hour:16.6,player:[533,793,0]},
- 'temple-cushion':{eye:[553.4,59.5,740.2],look:[552.45,58.6,737.55],on:true,fov:42,hour:16.2,player:[533,793,0]},
+ 'temple-cushion':{eye:[550.6,59.45,747.2],look:[552.45,58.5,747.45],on:true,fov:42,hour:16.2,player:[533,793,0]},
  'temple-stone':{eye:[537.6,60.1,762.8],look:[541.2,59.3,760.2],on:true,fov:46,hour:16.2,player:[533,793,0]},
  paving:{eye:[66,1.1,-93],look:[70,0,-97],fov:52,hour:9.6},
  'temple-approach':{eye:[531,2.2,790],look:[547.5,8,742.5],fov:55,hour:16.2,player:[533,793,0]},

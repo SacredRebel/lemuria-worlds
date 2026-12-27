@@ -24,7 +24,7 @@ export type Response={ior:number;
  /** Drawn along its length: how far the glint is pulled out across the grain, 0..1. */drawn?:number};
 const STONE:Response={ior:1.6},SAND:Response={ior:1.544},WOOD:Response={ior:1.53},LINEN:Response={ior:1.53,fuzz:[.5,.55]},WOOL:Response={ior:1.55,fuzz:[.8,.7]},PLAIN:Response={ior:1.5};
 export const RESPONSE:Record<string,Response>={
- limestone:STONE,travertine:STONE,compacted_limestone:STONE,plaster:STONE,lime_plaster:STONE,ivory:STONE,fieldstone:SAND,stone:SAND,honed_sandstone:SAND,gravel:SAND,sand:SAND,
+ limestone:STONE,flagstone:STONE,travertine:STONE,compacted_limestone:STONE,plaster:STONE,lime_plaster:STONE,ivory:STONE,fieldstone:SAND,stone:SAND,honed_sandstone:SAND,gravel:SAND,sand:SAND,
  timber:WOOD,timber_light:WOOD,cedar:WOOD,oiled_cedar:WOOD,weathered_cedar:WOOD,wood:WOOD,paper:WOOD,oak_floor:{ior:1.53,drawn:.35},
  linen:LINEN,white_linen:LINEN,undyed_linen:LINEN,clay_cloth:LINEN,sage_cloth:LINEN,sand_wool:WOOL,
  // Statues, rails and lamps: tarnished metal, patches gone to patina, polished where hands and rain rub it.

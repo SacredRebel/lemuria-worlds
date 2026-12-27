@@ -8,9 +8,9 @@ import type {Ground} from './terrain';
 import {LEFT,RAIL,RIGHT,THICK,type Bridge,type WayPath} from './ways';
 
 export type V=[number,number,number];
-export type Stuff='fieldstone'|'timber'|'cedar'|'bronze'|'lamp'|'limestone'|'compacted_limestone'|'copper'|'tile_teal'|'soil'|'cloth'|'canvas';
+export type Stuff='fieldstone'|'timber'|'cedar'|'bronze'|'lamp'|'limestone'|'compacted_limestone'|'copper'|'tile_teal'|'soil'|'cloth'|'canvas'|'flagstone';
 const LOOK:Record<Stuff,{colour:string;rough:number;metal?:number}>={fieldstone:{colour:'#a89c84',rough:.95},timber:{colour:'#8a6b49',rough:.85},cedar:{colour:'#6f5138',rough:.85},bronze:{colour:'#57483a',rough:.5,metal:.7},lamp:{colour:'#ffe2b0',rough:.4},
- limestone:{colour:'#d9ccb0',rough:.88},compacted_limestone:{colour:'#cbbc9c',rough:.95},copper:{colour:'#5f8a7c',rough:.6,metal:.35},tile_teal:{colour:'#2f7f7b',rough:.4},soil:{colour:'#5d4a35',rough:1},cloth:{colour:'#b8583a',rough:.95},canvas:{colour:'#ece0c6',rough:.95}};
+ limestone:{colour:'#d9ccb0',rough:.88},compacted_limestone:{colour:'#cbbc9c',rough:.95},copper:{colour:'#5f8a7c',rough:.6,metal:.35},tile_teal:{colour:'#2f7f7b',rough:.4},soil:{colour:'#5d4a35',rough:1},cloth:{colour:'#b8583a',rough:.95},canvas:{colour:'#ece0c6',rough:.95},flagstone:{colour:'#cfc1a3',rough:.72}};
 /** Collects faces by material, with a shade of its own for every piece. */
 export class Kit{
  private parts=new Map<Stuff,{p:number[];c:number[]}>();
