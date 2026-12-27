@@ -28,6 +28,7 @@
     "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
     "assets:realms": "node scripts/assets/realms.mjs",
     "assets:audit": "node scripts/assets/audit-assets.mjs",
+    "check:l84": "node --test scripts/assets/l84-visual.test.mjs",
     "check:walker": "node scripts/walker-check.mjs",
     "check:stop": "node scripts/stop-check.mjs",
     "check:ride": "node scripts/ride-check.mjs",
