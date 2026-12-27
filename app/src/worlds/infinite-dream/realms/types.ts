@@ -8,7 +8,7 @@ export interface PortalSpot { to: RealmId; p: THREE.Vector3; ry: number }
 export interface Ctx { q: Quality; sky: THREE.Vector3[]; b: Builder; group: THREE.Group }
 export interface Place {
   height: (x: number, z: number, y?: number) => number; ground: (x: number, z: number) => number; radius: number; spawn: {x: number; z: number; ry: number}; portals: PortalSpot[]; spots: Record<string, THREE.Vector3[]>; solids: {x: number; z: number; r: number}[];
-  update?: (dt: number, t: number, cam: THREE.PerspectiveCamera) => void; falls?: THREE.Vector3[]; ride?: boolean; shot: {from: [number, number, number]; to: [number, number, number]; fov?: number}[]; onAwake?: (k: number) => void; stage?: (k: number) => void;
+  update?: (dt: number, t: number, cam: THREE.PerspectiveCamera) => void; /** Big roots and boughs over the path, as spheres along them: the camera stays on the traveller's side of these. */ over?: {x: number; y: number; z: number; r: number}[]; falls?: THREE.Vector3[]; ride?: boolean; shot: {from: [number, number, number]; to: [number, number, number]; fov?: number}[]; onAwake?: (k: number) => void; stage?: (k: number) => void;
 }
 export interface RealmDef { id: RealmId; name: string; line: string; look: Look; build: (c: Ctx) => Place }
 export const skyArr = (l: Look, s: SkyLook) => { const k = (c: string, m = 1) => { const q = C(c); return V(q.r * m, q.g * m, q.b * m); }; return [k(s.zenith), k(s.mid), k(s.horizon), k(s.below), V(...l.dir).normalize(), k(s.sun, s.sunK ?? 1), V(s.stars ?? 0, s.nebula ?? 0, s.aurora ?? 0), V(s.clouds ?? 0, s.planets ?? 0, s.mandala ?? 0), k(s.neb ?? '#6040ff')]; };

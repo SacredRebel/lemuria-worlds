@@ -91,6 +91,7 @@ function stepOnce(m, push, world, dt, t) {
     m.vy -= t.gravity * dt; m.y += m.vy * dt; m.fell = Math.min(m.fell, m.vy);
     if (top2 > -Infinity && m.y < top2 - t.float && top2 - h > t.float) { m.mode = 'swim'; m.vy *= .4; m.jumps = 0; m.events.push('splash'); }
     else if (m.y <= h && m.vy <= 0) { m.hit = -m.vy; m.y = h; m.vy = 0; m.mode = 'ground'; m.jumps = 0; m.fell = 0; m.events.push('land'); }
+    else if (m.y < h) m.y = h; // the hill comes up faster than the jump
   }
   m.speed = Math.hypot(m.vx, m.vz);
 }
