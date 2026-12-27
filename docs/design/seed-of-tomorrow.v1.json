@@ -27,14 +27,16 @@
     "local": "existing account-scoped Earth save",
     "cloud": "completed mark only via existing bounded save; no verified reward",
     "cooperation": "existing authenticated Grow a shared garden; personal journal displays current authorized room progress read-only; separate shared activity, not seed quest completion",
-    "physical": "soil-01 draft reference, approval and permission required; no on-site access"
+    "physical": "SeedFieldPath checks actual published/unexpired soil-01 v1 linked to verified Lemuria node; canonical Playground acceptance and review remain separate; no ranch access"
   },
   "evidence": {
     "pureRuleAssertions": 17,
     "nativeBuild": "not run",
     "nativeBrowser": "not run",
     "gameplayRecording": "not captured",
-    "browserRunner": "cd app && node scripts/living-earth-check.mjs seed; records guest-only native scene WebM and screenshots at desktop/390px; not executed"
+    "browserRunner": "cd app && node scripts/living-earth-check.mjs seed; records guest-only native scene WebM and screenshots at desktop/390px; not executed",
+    "twoAccountRunner": "app/scripts/live/seed-live-check.mjs (disposable backend, actual browsers, recordings, draft/approval/link/self-review denial, synthetic evidence rejected)",
+    "twoAccountRun": "not run at commit time"
   },
   "restrictions": [
     "no production change",
