@@ -21,6 +21,29 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **For Paul to decide**: whether Lyra's progress should be kept on the account (today: this device only), and whether 20 MB suits the first visit on a phone.
 - **Not found**: an "L75 Multiverse Engine" or "L75-08" in any repository or folder open to this lane. Lyra uses the portal, menu and Live that are here.
 
+## 2026-12-26 — `worlds/L79-02-landscape-craft` (on top of `worlds/L78-01-masterplan`; no PR opened): everyday life, craft and the Temple of Resonance on the land (L79-02 → Paul, Mark)
+
+- **What is new in Living Earth**: about 490 everyday things placed by rule at the doors, along the walls and on the walks, planting at the feet of walls, limestone paving in the village, and the Temple of Resonance with a walk to its door. How it works: `docs/design/LIVING-EARTH.md`.
+- **The temple stands on the map's own candidate site** (`s-l72-grand-temple`, L72-06). It is not surveyed and not approved, and at 80 ft it breaks a mapped height rule. Its sign in the game says so. It is not the walkable L71-01 campus, which stays as it was: that one has no place on the map.
+- **Nothing recorded, approved or laid by L78-01 moved**: its buildings, places, furniture and 107 paths come out of the build the same. Two paths are added.
+- **L78-01's street benches, planters and tables** now use the shapes of this lane; their places are the same.
+- **Before merging**: `npm run assets` must run again (`world.json` changed, and `worlds/resonance/` is new). L78-01 must go first.
+- **Cost against L78-01**, same four views, software drawing: 0 to 5% more time for a frame, but 18 to 146 more draws. On a phone or a weak card, look at the draws first.
+- **`check:living-earth` misses at low frame rates**: with three parts at once, five failed; two at a time all pass, except that `sanctuary` misses now and then, on L78-01 too.
+- **Not done**: no run on a real graphics card or phone.
+
+## 2026-12-26 — `worlds/L78-01-masterplan` (from `main` cbe6fa8, with L74-05 69d797d merged in; no PR opened): the Black Mountain masterplan, playable (L78-01 → Paul, Mark)
+
+- **What is new in Living Earth**: an arrival gate, avenue, plaza, artisan street, courts, gardens, greens, a lake terrace, nine estates round a green and the Grand Portal, joined into one net of footpaths, with twenty districts in the menu. How it works: `docs/design/LIVING-EARTH.md`.
+- **Nothing recorded or approved moved.** All new places are concepts of the game and say so. The White Buffalo proposal is left out and nothing new comes within 200 m of its middle, which is about how far the proposed area reaches.
+- **3,380 acres, not 3,600**: that is what the recorded proposal boundary adds up to. The plan shows the recorded figure.
+- **17 buildings have no gentle path** (hilltops, far homes, the yard's small pieces). Each names the explorer where it can be walked.
+- **`garden` and `land` in `check:living-earth`**: the faults were in the script, not in the game. It read a key tap as a hold, missed a jump, expected a fixed day although the garden's clock runs by itself, and walked past the bench on slow frames. `village` and `lake` had the same kind of fault. `lake` now wades in beside the lookout: straight ahead from the arrival its rail stops a walker. This replaces the note under L74-05 that two checks fail.
+- **Parity ledger**: `parity-check.mjs` now also counts the resort and the estates that stand on the land (twelve and nine).
+- **Before merging**: `npm run assets` must run again, because `world.json` changed. The Signature Estate must be imported before the land is built; `build-all.mjs` does so.
+- **For Paul to decide**: OpenStreetMap lines in the build, as asked under L74-05; and which of L74-06, L76-05B (draft PR 39) and this goes first. They touch some of the same Living Earth files.
+- **Not done**: no run on a real graphics card or phone, so frame rate is unmeasured. L77-03 is not included, because it is not on GitHub.
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.
@@ -95,6 +118,18 @@ An invented, Maya-inspired city to walk, with sixteen missions for one or two tr
 - **Checks**: typecheck, lint (0 errors), 1,114 tests, production build. A bot played all sixteen missions on real collision to the open portal. Two windows, and two browsers over the relay, solved a shared mission. `stairs.mjs` walks the three hidden stairs both ways; `faces.mjs` looks from every route for walls that face away (none left that a player sees; what it still lists is undersides and rock behind rock).
 - **Not done**: route and door (four steps in the README), VR, speed on a real graphics card or phone, sound by ear, a Maya reader's review of the text.
 - **Decide**: where the models are built or hosted (about 100 MB, needs Blender's `bpy`), and what the "L75 Multiverse Engine" is. No repository this lane can read holds it, so the JSON manifests are this world's own proposal.
+
+## 2026-12-25 — `worlds/L74-05-landscape-engine` (from `duet/G-land` ef60b60): a district between village, lake and sanctuary (L74-05 → Paul, Mark)
+
+- **What is new in Living Earth**: footpaths laid into the recorded ground, five timber bridges over drainage lines, a lake lookout, dry-stone walls, lanterns, finger posts, a botanical garden of ten native beds, shore and creek stones, and the recorded roads and tracks. How it works: `docs/design/LIVING-EARTH.md`.
+- **Nothing recorded moved.** `ground.natural` is the elevation as before; no building, clearing or temple was moved or added. Paths keep 200 m from the ceremonial proposal. All new parts are labelled a concept.
+- **Other lanes**: use `ground.land(x, z)` for things that stand on the ground, `ground.height(x, z)` for feet (it includes bridge decks). `world.json` has a new optional `ways`; without it everything works as before.
+- **For Paul to decide: OpenStreetMap.** The road lines are ODbL 1.0, from `circulation.geojson` of the spatial pack. The credit is under the map and in `assets/LICENSES.md`. If you do not want ODbL data in the build, set `recorded: []` in `build-living-earth.mjs`; nothing else depends on it.
+- **A trap found**: `kit/Fade.tsx` wraps materials in one function, so three.js takes two plain materials without `customProgramCacheKey` for the same shader. It turned the ground on Low black until both got a name. Give every new material with `onBeforeCompile` its own key.
+- **Also fixed**: `scripts/nature-film.mjs` waited for a start button that the game no longer has.
+- **Before merging**: `npm run assets` must run again, because `world.json` changed. Checks: `npm run check:living-earth ways` walks a bridge and the lookout. Not measured on a real phone or graphics card.
+- **Two checks fail here with and without this branch**, on a computer without a graphics card: `garden` (waits for the bed) and `land` (changing a key). `sanctuary` passes with `CI=1` and ran out of time without it.
+- Optional: `node scripts/export-unreal.mjs <new folder>`. Not tried in Unreal itself.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 

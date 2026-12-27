@@ -60,11 +60,40 @@ Nobody but scripts has played this from start to end yet. About an hour, on a co
 ## How the land gets its real look
 On High and Ultra the ground, stones, bark, leaves and grass blades come from photo scans (Poly Haven, CC0). `scripts/assets/scans.mjs` fetches them by hash, `foliage.mjs` cuts single leaves out and lays them into sprays, and `build-surfaces.mjs` packs all of it as KTX2. In the game `render/foliage.ts` loads the sprays and pictures the distant trees from the near ones, so near and far match. Low, phones and headsets keep the painted plants and download none of this. To repin after changing a scan: `node scripts/assets/scans.mjs --pin`. The scans are look-alikes, not photographs of Ojai plants.
 
+## Footpaths, bridges, walls, lanterns and the botanical garden (L74-05)
+- **Routes are found, not drawn.** `scripts/assets/living-earth-ways.mjs` looks for the easiest walk over the recorded ground: under about 11% where it can, never through a building, pond or clearing, and never within 200 m of the ceremonial proposal. It turns back on itself where a hill is too steep. Where a walk crosses a drainage line deep enough, it bridges it.
+- **The ground is one rule for all**: `ground.natural` is the recorded land, `ground.land` adds pads and footpaths, `ground.height` adds bridge decks. Drawing, planting, walking and physics read the same three. Do not lay a path any other way.
+- `ways.ts` holds the rules, `ways-models.ts` the shapes (plain geometry, dressed by the material library), `WaysView.tsx` draws what is near, `render/ways-paint.ts` paints paths, roads, tracks and drainage lines into the ground shader from one distance picture, with the light of the nearest ten lanterns.
+- **Botanical garden**: ten beds of native plants round a valley oak, in `nature/botanical.ts`. It uses the land's own 24 kinds.
+- Roads and tracks come from OpenStreetMap: only a highway or local road is drawn as paved, because the map does not say what the others are made of. They are drawn where they are recorded, and the land under them is not reshaped.
+- `?off=ways` draws none of the built parts, to measure what they cost.
+
+## The masterplan (L78-01)
+- **Twenty districts, three kinds of truth.** `world.json` holds `masterplan`: districts, places, street furniture, explorers, portals, how each building is reached, and the order of the grand walk. Every district says what it is: `recorded` (the lake), `proposal` (the territories and the buildings on them) or `game` (gates, plaza, courts, gardens, estates and portals, which claim no site). The menu shows the same words under Map, Places, "The masterplan".
+- **Made in the build**: `scripts/assets/living-earth-masterplan.mjs` holds the brief and chooses each new place on the recorded ground: gentle, dry, clear of water, drainage, roads and buildings, 200 m from the middle of the ceremonial proposal. Of the spots that pass, the best has higher ground behind, an open view, winter sun and water near but not under it. `living-earth-plan.mjs` lays the streets and writes the plan. Feng shui is a way to compose here, never a measurement.
+- **No recorded or approved placement moved.** The older footpaths and all buildings stand as they were; new walks grow out of the old net. The nine estates of the Signature family stand round one green, in clearings of the game. The Oak Sanctuary has a world of its own.
+- **Every building is reached** by a path to its door, or, where no gentle path exists, in a named explorer. `masterplan.access` says which.
+- **In the game**: `masterplan/plan.ts` holds the rules, `route.ts` finds the way along the net, `models.ts` the shapes (near and far), `MasterplanView.tsx` draws what is near and gives walls, seats and towers their collision, `PlanSheet.tsx` is the menu page. `?off=plan` draws none of it.
+- **White Buffalo** keeps its own identity: the plan has no district, path, label or picture for it, and nothing new comes within 200 m of its middle. The build stops if anything does.
+- **To see it all**: `node scripts/masterplan-walk.mjs` walks 7.4 km from the gate to the Grand Portal in one take with the game's own walker (`--film` records it), `node scripts/masterplan-plans.mjs` draws the overview and the district plans, and `node scripts/nature-film.mjs --stills --shots ../docs/film/masterplan-shots.json` takes the pictures. Nothing they write is committed.
+
+## Craft and everyday life (L79-02)
+- **Things** (`craft/pieces.ts`, drawn with `craft/shapes.ts`): benches, stone seats, café tables under a parasol, long tables, planters, pots, shelters, fountains, tools, carts, firewood, notice boards, washing, railings and baskets. No model files. Edges are cut back, boards and stones differ a little, joints are sunk, roof tiles lap, gutters are open. Their materials carry the names that `render/library.ts` dresses, so they weather and get wet like the houses.
+- **Where they stand** (`scripts/assets/living-earth-daily.mjs`, written to `world.json` as `life`): each family of buildings has its own things. A thing is left out when it would stand in the way of a door, a path, a story spot, a plant, a drainage line or another thing. On the walks there is a seat about every 110 m and a shelter about every 400 m, on ground that is level enough. Rails stand where a walk has a drop beside it.
+- **What stops a walker** (`craft/site.ts`): circles, looked up by square.
+- **Drawing** (`craft/CraftView.tsx`): within 22 m fine shapes, one draw for each kind and material and one for their shadow; to 150 m plain ones, one draw for each kind; with low detail only plain ones, to 75 m. `off=craft` in the film address leaves all of it out, to see what it costs.
+- **Paving** (`render/ground.ts`, `pavedAt`): footpaths are limestone in the village, at the estates' green and at the temple, and turn to gravel stone by stone further out.
+- **Doors** (`game/door-leaf.ts`): boarded leaves with frames, hinges and bronze handles on both sides.
+- **The Temple of Resonance** (`scripts/assets/import-resonance.mjs`): the map's concept of L72-06, fetched at a pinned commit and checked by hash, without its pictures. It stands on the map's candidate site. The walk comes round the hill to where the land is as high as the floor, so there is no step or steep bank on the way to the south door.
+- **To see it**: `node scripts/masterplan-walk.mjs --journey` walks from the gate through the plaza, the village, the Signature Estate, the gardens and the lake into the temple's hall (9.2 km). `node scripts/nature-film.mjs --stills --shots ../docs/film/craft-shots.json` takes the pictures.
+
 ## Checks
-`tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in nine parts; pass part names to run some of them.
+`tests/living-earth*.test.ts` cover the rules. `npm run check:living-earth` plays the built game in twelve parts; pass part names to run some of them.
 `npm run check:tale [part …]` plays the story and every other quest in the built app with real keys, touch and a scripted gamepad (`FILM=1` keeps video, `FROM=save.json` starts from a save).
 
-`node scripts/nature-survey.mjs` counts what grows where. `node scripts/nature-film.mjs` shoots dawn, day, sunset, night and rain from `docs/film/nature-shots.json` in the built game, on a graphics card or without one.
+`node scripts/nature-survey.mjs` counts what grows where. `node scripts/nature-film.mjs` shoots dawn, day, sunset, night and rain from `docs/film/nature-shots.json` in the built game, on a graphics card or without one. With `--shots ../docs/film/landscape-shots.json` it shoots the district between village, lake and sanctuary.
+
+`node scripts/export-unreal.mjs <new folder>` writes an optional package for Unreal Engine: heightmap, splines, instances and GLB. The game never reads it.
 
 ## Next
 Online rooms once their security acceptance passes, an account save for the garden, sanctuary and unfinished steps (today the account keeps finished missions and the last place), and testing on real phones and graphics cards.

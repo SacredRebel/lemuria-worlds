@@ -88,6 +88,15 @@ for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'
   }));
 }
 
+// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
+// It comes before the ground, which reads how much room the house needs.
+{
+  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
+  const {importSignature} = await import('./import-signature.mjs');
+  await importSignature();
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // Living Earth ground from the pinned Black Mountain geographic pack (heights, streams and where named places sit).
 {
   const t = Date.now(); process.stdout.write('Living Earth ground … ');
@@ -104,14 +113,6 @@ for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'
   // The Temple of Resonance (L71-01) joins their list: a concept without a place on the land.
   const {buildResonance} = await import('./resonance-temple-generator.mjs');
   buildResonance({out: join(out, 'worlds/masterworks')});
-  console.log('ok ' + (Date.now() - t) + 'ms');
-}
-
-// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
-{
-  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
-  const {importSignature} = await import('./import-signature.mjs');
-  await importSignature();
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
