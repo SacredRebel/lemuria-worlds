@@ -76,6 +76,8 @@ Recorded there for `main`: 3 of 12. **On this branch, shown locally: 5 of 12.**
 | GitHub, live, `266b003` | 6 of 8 jobs pass: rules, journey, founder, networks, load, tour. Relay and the shared adventure ran out of time (over 4 s for one picture of the Temple there); both pass here. Longer waits were added after |
 | GitHub, `ci` | queued, no result yet |
 
+The unit tests, both chapters and the three large two-account checks ran on the last change to the game (`d2e1f0b`) or later. Most browser checks ran on `ab62d42`; the only change to the game after it is how friends are drawn in Live. `start-game-check`, the gate of Lyra and the local network and load runs are from earlier builds of this branch the same day.
+
 Two players, one machine: seen after joining in 1.6 to 2.5 s, call set up in 4.8 to 5.8 s, a friend drawn within 1 cm of the true place at rest. 2 to 50 imitated players: no errors; with 50, updates arrive within 68 ms for 95 of 100, 30 KB/s for each player.
 
 | Drawing | Desktop | 390 px |
