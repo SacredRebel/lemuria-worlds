@@ -1,0 +1,14 @@
+import type {Route} from './district-life.mjs';
+export type Community={stock:number;shipment:{route:string;amount:number;distance:number}|null;pantry:number;prepared:number;cooked:number;served:number;compost:number;memories:Record<string,{visits:number;last:number}>};
+export type CommunityAction='dispatch'|'recover'|'prepare'|'cook'|'serve';
+export const CAP:number,COURIER_SPEED:number;
+export function freshCommunity():Community;
+export function readCommunity(v:unknown):Community;
+export function routeKey(r:Route|null):string|null;
+export function available(c:Community,baskets:number):number;
+export function recordHarvest(c:Community,before:number,after:number,plot:string):Community;
+export function communityAction(c:Community,baskets:number,a:CommunityAction,r:Route|null):{ok:boolean;community:Community;baskets:number;text:string};
+export function advanceDelivery(c:Community,r:Route|null,dt:number,canMove?:(from:number,to:number)=>boolean):Community;
+export function meet(c:Community,id:string,seconds:number):Community;
+export function greeting(c:Community,id:string,name:string,role:string):string;
+export function unitTotal(c:Community):number;

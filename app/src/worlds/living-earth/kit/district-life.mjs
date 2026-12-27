@@ -66,7 +66,7 @@ export function createPopulation(world){
   const seed=hash(d.id);residents.push({id:'district-'+d.id,district:d.id,name:d.name,role:roleOf[d.id]??'visitor',seed,route,offset:(seed%81-40)/100});
  }
  // Explicit educational supply route: only use the actual named orchard and actual Food Hall's path ID.
- const orchard=world.masterplan?.places?.find(p=>p.id==='orchard-rows')??world.farm?.find(p=>p.id==='orchard');
+ const orchard=world.farm?.find(p=>p.id==='orchard'); // only the actual harvestable farm, never the scenic orchard
  const hall=world.buildings?.find(p=>/food hall/i.test(p.name));
  const a=nearestNode(g,orchard,65),ids=hall?g.byPath.get(hall.id):undefined,b=ids?nearestNode(g,hall,Math.max(hall.w??0,hall.d??0)/2+18,ids):-1;
  return {residents,skipped,foodRoute:routeBetween(g,a,b),nodes:g.nodes.length};
