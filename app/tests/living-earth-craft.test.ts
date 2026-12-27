@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {Mesh,type BufferGeometry} from 'three';
-import {doorLeaf,HANDLE} from '../src/game/door-leaf';
+import {DOOR,doorLeaf} from '../src/worlds/living-earth/render/meso';
 import {LOGGIA,PIECES,PLANTER,type PieceId} from '../src/worlds/living-earth/craft/pieces';
 import {Shapes,softNormals} from '../src/worlds/living-earth/craft/shapes';
 const ids=Object.keys(PIECES) as PieceId[],made=(id:PieceId,seed=3,light=false)=>{const s=new Shapes(light);PIECES[id].make(s,seed);return s};
@@ -20,5 +20,5 @@ describe('things of the village',()=>{
  it('are dressed by names the material library knows',async()=>{const{readFileSync}=await import('node:fs'),lib=readFileSync('src/worlds/living-earth/render/library.ts','utf8');const known=new Set([...lib.matchAll(/[{,\s/]([a-z_]+):\['/g)].map(m=>m[1]));for(const m of['limestone','fieldstone','timber','cedar','terracotta','clay','ceramic','bronze','linen','straw','soil','gravel'])expect(known.has(m),m).toBe(true);const g=made('fountain').group('x');g.traverse(o=>{if(o instanceof Mesh)expect((o.geometry as BufferGeometry).getAttribute('normal').count).toBeGreaterThan(0)})});
 });
 describe('door leaves',()=>{
- it('fill the doorway they were made for and have a handle at hand height on both sides',()=>{for(const[w,h]of[[.84,2.06],[1.14,2.26],[2.34,2.26]]){const{wood,metal}=doorLeaf(w,h);wood.computeBoundingBox();metal.computeBoundingBox();const b=wood.boundingBox!,m=metal.boundingBox!;expect(b.min.x).toBeGreaterThan(-.001);expect(b.max.x).toBeLessThan(w+.001);expect(b.max.y).toBeCloseTo(h,2);expect(b.max.z-b.min.z).toBeLessThanOrEqual(.051);expect(m.min.z).toBeLessThan(-.06);expect(m.max.z).toBeGreaterThan(.06);expect(m.max.x).toBeLessThan(w);expect(HANDLE).toBeGreaterThan(.9);expect(HANDLE).toBeLessThan(1.1)}});
+ it('fill the doorway they were made for and have a handle at hand height on both sides',()=>{for(const[w,h]of[[.84,2.06],[1.14,2.26],[2.34,2.26]]){const{wood,iron:metal}=doorLeaf(w,h);wood.computeBoundingBox();metal.computeBoundingBox();const b=wood.boundingBox!,m=metal.boundingBox!;expect(b.min.x).toBeGreaterThan(-.001);expect(b.max.x).toBeLessThan(w+.001);expect(b.max.y).toBeCloseTo(h,2);expect(b.max.z-b.min.z).toBeLessThanOrEqual(.051);expect(m.min.z).toBeLessThan(-.06);expect(m.max.z).toBeGreaterThan(.06);expect(m.max.x).toBeLessThan(w);expect(DOOR.lever).toBeGreaterThan(.9);expect(DOOR.lever).toBeLessThan(1.1)}});
 });

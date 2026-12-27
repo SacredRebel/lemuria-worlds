@@ -26,6 +26,11 @@ export const SHOTS={
  meadow:{eye:[-52,1.15,-96],look:[-70,.5,-124],fov:50,hour:17},
  wall:{eye:[4.5,1.65,8.5],look:[8,1.5,16],fov:50,hour:10.2,player:[-14,2,0]},
  masonry:{eye:[659,1.7,-79],look:[661.5,1.5,-92],fov:45,hour:16.8,player:[640,-60,0]},
+ // Close cameras for docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md: the Visitor Centre from 1.3 to 2 m, and its roof.
+ 'near-earth':{eye:[-3.31, 2.69, 26.23],look:[-2.01, 2.69, 26.12],on:true,fov:45,hour:10.2,player:[-14,2,0]},
+ 'near-door':{eye:[-7.43, 2.76, 20.25],look:[-7.27, 2.46, 22.36],on:true,fov:50,hour:10.2,player:[-14,2,0]},
+ 'near-post':{eye:[12.43, 2.26, 30.74],look:[10.96, 2.06, 31.46],on:true,fov:40,hour:10.2,player:[-14,2,0]},
+ 'near-roof':{eye:[9.35, 7.76, 22.15],look:[0.0, 5.26, 30.0],on:true,fov:50,hour:10.2,player:[-14,2,0]},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
