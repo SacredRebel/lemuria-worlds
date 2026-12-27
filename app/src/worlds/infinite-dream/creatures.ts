@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- patched shader materials, merged buffers and saved data have no useful static type */
 // Creatures grown from distance fields and skinned by nearness: unicorns, foxes, deer, great cats and the robed dreamwalkers.
-import {Robe} from './kit-walk';
+import {drape, Robe} from '../../movement/index.mjs';
 import {oldWalker} from '../../avatar-pack/old-walker';
 import * as THREE from 'three';
 import {C, Kind, Paint, Prim, TAU, V, clamp, dreamMaterial, dreamDepth, lerp, mat, painted, primsGeometry, rng, smooth, weigh} from './core';
@@ -94,8 +94,7 @@ export class Walker {
   }
   /** The cloth from the hips down: it trails behind the way it goes, comes round after the turn, stands out in a fall and is pushed by the knees. */
   private drape(r: Robe, rest = r.still) {
-    if (rest && this.flat) return; this.flat = rest; const k = rest ? 0 : 1, stride = r.stride * k;
-    for (const {p, rest: q, at} of this.cloth) { const a = p.array as Float32Array; for (const i of at) { const j = i * 3, x = q[j], y = q[j + 1], z = q[j + 2], w = clamp((1.12 - y) / 1.05), w2 = w * w, tw = r.twist * k * w, c = Math.cos(tw), s = Math.sin(tw), l = Math.hypot(x, z) || 1, front = Math.max(0, z / l), step = Math.sin(r.phase) * (x > 0 ? 1 : -1), out = 1 + r.wide * k * w2 + stride * .16 * w * front * Math.max(0, step) * Math.min(1, Math.abs(x) * 7); const X = x * out, Z = z * out; a[j] = X * c + Z * s + r.side * -k * w2; a[j + 1] = y + Math.max(0, r.wide) * k * .3 * w2; a[j + 2] = Z * c - X * s - r.back * k * w2; } p.needsUpdate = true; }
+    if (rest && this.flat) return; this.flat = rest; for (const c of this.cloth) { drape(r, c.p.array as Float32Array, c.rest, c.at, 1.12, 1.05, !rest); c.p.needsUpdate = true; }
   }
   update(dt: number, speed: number, riding: boolean, sitting: number) {
     const r = this.robe; if (r) { // the kit's traveller: at rest exactly the figure it always was

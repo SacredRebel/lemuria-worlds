@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {createMover, stepMover, TABLE} from '../src/movement/index.mjs';
-import {clearTo, floorOf, Robe} from '../src/worlds/infinite-dream/kit-walk';
+import {createMover, Robe, stepMover, TABLE} from '../src/movement/index.mjs';
+import {clearTo, floorOf} from '../src/worlds/infinite-dream/kit-walk';
 
 describe('the dream on the movement kit', () => {
   it('walks up the high stones it always walked up, over a bridge, and under one', () => {

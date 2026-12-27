@@ -41,3 +41,10 @@ export function createCamera(yaw?: number, pitch?: number): Camera;
 export function stepCamera(c: Camera, m: Mover, world: { ground?: Ground; clear?: (from: number[], to: number[]) => number }, dt: number, o?: { back?: number; side?: number; high?: number; first?: number; behind?: boolean }): Camera;
 export function look(c: Camera, yaw: number, pitch: number): void;
 export const VIEW: Record<string, number>;
+export function strideAt(speed: number): number;
+/** The cloth of a figure without a skeleton (figure.mjs). */
+export class Robe { back: number; side: number; twist: number; wide: number; lean: number; roll: number; phase: number; stride: number; bob: number; speed: number; far: number; air: boolean; vx: number; vy: number; vz: number; readonly still: boolean; step(at: { x: number; y: number; z: number; ry: number; air?: boolean }, dt: number): Robe }
+export function drape(r: Robe, out: Float32Array, rest: Float32Array, at: readonly number[], top?: number, high?: number, on?: boolean): void;
+export type LegAngles = { thigh: number; shin: number; foot: number; side: number };
+export class Legs { constructor(o: { hip: number; wide: number; thigh: number; shin: number }); drop: number; angles: LegAngles[]; foot: { x: number; y: number; z: number; t: number; swing?: boolean }[]; step(at: { x: number; y: number; z: number; ry: number }, r: Robe, dt: number, ground?: ((x: number, z: number) => number) | null): Legs }
+export function bendLeg(a: LegAngles, thigh: number, shin: number, rest: Float32Array, normal: Float32Array, out: Float32Array, outN: Float32Array): void;

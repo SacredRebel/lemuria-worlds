@@ -10,6 +10,9 @@ import {createSound,type SoundScape} from './sound';
 import {CALLS,Run,bitsOf,callOf,fullMask,isOpen,readRun,runOf,runTag,withoutRun,withRun,type Call,type CallId,type Event as CallEvent,type View} from './calls';
 import {buildCallScene,HOME_DOOR,POSTS} from './callscene';
 import {buildCrowd,walker} from './crowd';
+import {oldWalker} from '../../avatar-pack/old-walker';
+import {runs} from '../../game/walk-thumb';
+import {createMover,place as putMover,stepMover,TABLE,type Place as Floor} from '../../movement/index.mjs';
 import {Day,type Task} from './days';
 import type {Company,Mate,MateAct} from './company';
 
@@ -131,7 +134,10 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  // ---- Bodies against walls, posts, places and the edge of the land
  const push=(p:{x:number;y:number;z:number},rad:number)=>{for(const c of world.posts){const dx=p.x-c.x,dz=p.z-c.z,m=c.r+rad;if(Math.abs(dx)>m||Math.abs(dz)>m||p.y>c.hi||p.y<c.lo)continue;const d=Math.hypot(dx,dz);if(d<m){const k=m/(d||.01);p.x=c.x+(d?dx:.01)*k;p.z=c.z+dz*k}}world.walls(p,rad);const e=Math.hypot(p.x,p.z);if(e>EDGE-4){p.x*=(EDGE-4)/e;p.z*=(EDGE-4)/e;return true}return false};
  let edgeSaid=0;const edge=()=>{if(S.time-edgeSaid>14&&S.mode!=='title'){edgeSaid=S.time;hint('The land ends here. The mist goes on.',4)}};
- const wish=(dt:number)=>{const g=pad(dt);let x=input.x+g.x,z=input.z+g.z;if(keys.has('KeyW')||keys.has('ArrowUp'))z-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))z+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))x-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}return{x,z,l:Math.min(1,l),run:input.run||input.push||g.run||keys.has('ShiftLeft')||keys.has('ShiftRight')}};
+ /** On foot: one walker for every world of Lemuria. A key or a gentle push walks, a full push runs, Shift or Run sprints. */
+ const onKit=!oldWalker(),mover=createMover();const floorUnder:Floor={ground:(x,z,y)=>world.floor(x,z,y),move:(from,by)=>{const p={x:from.x+by.x,y:from.y,z:from.z+by.z};if(push(p,.35))edge();if(S.calling<=0){const dx=p.x-stag.pos.x,dz=p.z-stag.pos.z,d=Math.hypot(dx,dz);if(d<1.05&&Math.abs(p.y-stag.pos.y)<1.5){p.x=stag.pos.x+dx/(d||1)*1.05;p.z=stag.pos.z+dz/(d||1)*1.05}}return{x:p.x-from.x,z:p.z-from.z}}};
+ const afoot=(dt:number,w:{x:number;z:number;l:number;fast:boolean},h:number)=>{if(Math.abs(mover.x-me.x)+Math.abs(mover.z-me.z)+Math.abs(mover.y-me.y)>1e-4)putMover(mover,me.x,me.y,me.z,S.facing);const full=runs(input)||input.push,pool=ground(me.x,me.z)==='water'&&me.y<world.poolY,go=w.l>.05?w.l:0;stepMover(mover,{x:Math.sin(h)*go,z:Math.cos(h)*go,run:full,sprint:w.fast,jump:input.jump,...(pool&&go?{pace:(w.fast||full?TABLE.run:TABLE.walk)*.6}:{})},floorUnder,dt);const was=me.grounded;me.x=mover.x;me.y=mover.y;me.z=mover.z;me.vy=mover.mode==='air'?mover.vy:0;me.speed=mover.speed;me.grounded=mover.mode!=='air';S.facing=mover.yaw;if(!was&&me.grounded)sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.9,false)};
+ const wish=(dt:number)=>{const g=pad(dt);let x=input.x+g.x,z=input.z+g.z;if(keys.has('KeyW')||keys.has('ArrowUp'))z-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))z+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))x-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const fast=input.run||g.run||keys.has('ShiftLeft')||keys.has('ShiftRight');return{x,z,l:Math.min(1,l),run:fast||input.push,fast}};
  const hoofSteps=()=>{for(const s of stag.steps){const f=ground(s.x,s.z);if(f==='sand'||f==='grass')prints.add(s.x,s.z,s.yaw,S.time);if(S.mode!=='title'){const d=Math.hypot(s.x-me.x,s.z-me.z);if(d<40)sound?.step(f,(.4+.55*s.run)*(1-d/45),true)}}};
  const ground=(x:number,z:number):Footing=>world.footing({x,y:land.height(x,z),z},meadow(x,z)) as Footing;
  /** Moves the stag towards a heading at a speed, whoever is asking: the rider, a whistle, or the title screen. */
@@ -153,7 +159,7 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  const behind=(dt:number)=>{const shown=reach>.9,cy=Math.cos(S.pitch);dir.set(Math.sin(S.yaw)*cy,Math.sin(S.pitch),Math.cos(S.yaw)*cy);v.set(me.x,me.y+1.5,me.z);let d=.5;
   for(;d<3.4;d+=.3){over.x=aim.x=v.x-dir.x*(d+.3);over.z=aim.z=v.z-dir.z*(d+.3);over.y=v.y-dir.y*(d+.3)+.25;push(over,.25);if(Math.hypot(over.x-aim.x,over.z-aim.z)>.02||world.floor(aim.x,aim.z,me.y+1)>over.y-.3)break}
   reach=d<reach?d:reach+(d-reach)*(1-Math.exp(-dt*4));camera.position.copy(v).addScaledVector(dir,-reach);camera.position.y+=.25;aim.copy(v).addScaledVector(dir,8);
-  self.root.visible=reach>.9;self.root.position.set(me.x,me.y,me.z);if(!shown)self.root.rotation.y=S.facing;self.root.rotation.y=turnTo(self.root.rotation.y,S.facing,dt*10);self.pose(dt,me.speed,'')};
+  self.root.visible=reach>.9;self.root.position.set(me.x,me.y,me.z);if(!shown||onKit)self.root.rotation.y=S.facing;self.root.rotation.y=turnTo(self.root.rotation.y,S.facing,dt*10);self.pose(dt,me.speed,'',{air:!me.grounded,ground:(x,z)=>{const f=world.floor(x,z,me.y);return Math.abs(f-me.y)<.6?f:me.y}})};
  const step=(dt:number)=>{
   S.time+=dt;const T=S.time;let speed=0;S.look-=dt;self.root.visible=false;
   if(S.mode==='title'){ // The title is a test ride: he canters a wide loop while the light comes up.
@@ -168,11 +174,11 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
     const h=w.l>.05?S.yaw+Math.atan2(-w.x,-w.z):null,back=w.z>.6&&Math.abs(w.x)<.5&&stag.speed<1.5;if(input.jump&&stag.air===0){stag.vy=6.6;stag.air=.001;sound?.step(ground(stag.pos.x,stag.pos.z),1,true)}
     drive(dt,h,back?1.6*w.l:w.l*(w.run?Math.min(12.8,company?.pace??20):4.4));if(w.run&&stag.speed>8)S.learned.run=true;me.x=stag.pos.x;me.y=stag.pos.y;me.z=stag.pos.z;speed=stag.speed;follow(dt);
    }else{
-    const h=S.yaw+Math.atan2(-w.x,-w.z),max=w.l*(w.run?6.4:3.3)*(ground(me.x,me.z)==='water'&&me.y<world.poolY?.6:1);me.speed+=clamp((w.l>.05?max:0)-me.speed,-dt*26,dt*18);const mv=w.l>.05?h:S.facing;if(w.l>.05)S.facing=h;me.x+=Math.sin(mv)*me.speed*dt;me.z+=Math.cos(mv)*me.speed*dt;if(push(me,.35))edge();
-    if(S.calling<=0){const dx=me.x-stag.pos.x,dz=me.z-stag.pos.z,d=Math.hypot(dx,dz);if(d<1.05&&Math.abs(me.y-stag.pos.y)<1.5){me.x=stag.pos.x+dx/(d||1)*1.05;me.z=stag.pos.z+dz/(d||1)*1.05}}
-    const f=world.floor(me.x,me.z,me.y);if(input.jump&&me.grounded){me.vy=5;me.grounded=false}
-    if(me.grounded&&f>=me.y-.55)me.y+=(f-me.y)*(1-Math.exp(-dt*18));else{me.grounded=false;me.vy-=GRAVITY*dt;me.y+=me.vy*dt;if(me.y<=f){me.y=f;me.vy=0;me.grounded=true;sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.9,false)}}
-    speed=me.speed;me.stride+=me.speed*dt;if(me.grounded&&me.stride>(w.run?1.55:1.05)){me.stride=0;sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.42+me.speed*.05,false)}
+    const h=S.yaw+Math.atan2(-w.x,-w.z),max=w.l*(w.run?6.4:3.3)*(ground(me.x,me.z)==='water'&&me.y<world.poolY?.6:1);if(!onKit)me.speed+=clamp((w.l>.05?max:0)-me.speed,-dt*26,dt*18);const mv=w.l>.05?h:S.facing;if(onKit)afoot(dt,w,h);else{if(w.l>.05)S.facing=h;me.x+=Math.sin(mv)*me.speed*dt;me.z+=Math.cos(mv)*me.speed*dt;if(push(me,.35))edge()}
+    if(S.calling<=0&&!onKit){const dx=me.x-stag.pos.x,dz=me.z-stag.pos.z,d=Math.hypot(dx,dz);if(d<1.05&&Math.abs(me.y-stag.pos.y)<1.5){me.x=stag.pos.x+dx/(d||1)*1.05;me.z=stag.pos.z+dz/(d||1)*1.05}}
+    if(!onKit){const f=world.floor(me.x,me.z,me.y);if(input.jump&&me.grounded){me.vy=5;me.grounded=false}
+    if(me.grounded&&f>=me.y-.55)me.y+=(f-me.y)*(1-Math.exp(-dt*18));else{me.grounded=false;me.vy-=GRAVITY*dt;me.y+=me.vy*dt;if(me.y<=f){me.y=f;me.vy=0;me.grounded=true;sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.9,false)}}}
+    speed=me.speed;me.stride+=me.speed*dt;if(me.grounded&&me.stride>(onKit?me.speed<2.6?.72:me.speed<5?1.15:1.75:w.run?1.55:1.05)){me.stride=0;sound?.step(world.footing(me,meadow(me.x,me.z)) as Footing,.42+me.speed*.05,false)}
     // The stag, left alone or called
     if(S.calling>0){S.calling-=dt;const dx=me.x-stag.pos.x,dz=me.z-stag.pos.z,d=Math.hypot(dx,dz);if(d>130){const a=S.yaw+2.6;stag.pos.x=me.x+Math.sin(a)*55;stag.pos.z=me.z+Math.cos(a)*55;push(stag.pos,.75);stag.pos.y=land.height(stag.pos.x,stag.pos.z)}if(d<3.2){S.calling=0;drive(dt,null,0)}else drive(dt,Math.atan2(dx,dz),d>18?12:d>7?6:3)}else drive(dt,null,0);
     if(!S.first)behind(dt);else{const cy=Math.cos(S.pitch),bob=calm()?0:Math.sin(me.stride*(w.run?4.05:6))*.03*clamp(me.speed/3);eye.set(me.x,me.y+EYE+bob,me.z);camera.position.lerp(eye,camera.position.distanceToSquared(eye)>2?1-Math.exp(-dt*9):1);aim.copy(camera.position);aim.x+=Math.sin(S.yaw)*cy;aim.y+=Math.sin(S.pitch);aim.z+=Math.cos(S.yaw)*cy}
@@ -211,7 +217,7 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  /** Put down somewhere without walking there: beside a friend, or where a shared world last saw this player. */
  const arrive=(x:number,z:number)=>{if(S.ending>=0)return;if(S.mode==='title')begin();S.mode='foot';S.facing=S.yaw;stag.who.visible=false;me.x=x;me.z=z;me.y=land.height(x,z);me.vy=me.speed=0;push(me,.35);me.y=world.floor(me.x,me.z,me.y+1);stag.pos.set(me.x+3,0,me.z+2.4);push(stag.pos,.75);stag.pos.y=land.height(stag.pos.x,stag.pos.z);stag.speed=0;eye.set(me.x,me.y+EYE,me.z);camera.position.copy(eye);company?.leapt()};
  const draw=()=>{if(mates.now.length||crowd.all.size)camera.updateMatrixWorld();crowd.update(mates.now,me,camera,view2.w,view2.h,frame,S.time);renderer.render(scene,camera)};let frame=.016;
- let last=0,raf=0,acc=0,n=0;const loop=(t:number)=>{if(dead)return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);const real=t-last;last=t;frame=dt;step(dt);draw();
+ let last=0,raf=0,acc=0,n=0;const loop=(t:number)=>{if(dead)return;raf=requestAnimationFrame(loop);const dt=Math.min(onKit?.25:.05,(t-last)/1000||.016);const real=t-last;last=t;frame=dt;/* A slow picture is walked in short steps, so it still covers its whole time. */for(let left=dt;left>1e-4;left-=.05)step(Math.min(.05,left));draw();
   acc+=real;if(++n>=45){const ms=acc/n;S.frames=1000/ms;if(save.settings.fps)fpsEl.textContent=`${Math.round(S.frames)} fps`;if(save.settings.quality==='auto'&&!document.hidden&&real<400){S.slow=ms>21?S.slow+1:0;if(S.slow>=3&&S.level<3){S.level++;S.slow=0;detail()}}acc=n=0}};
  step(.016);trees.update(camera.position,dir,62,true);reef.update(camera.position.x,camera.position.z);renderer.compile(scene,camera);await breathe(100);draw();load.classList.add('off');setTimeout(()=>load.remove(),1000);if(!options.manual&&!dead)raf=requestAnimationFrame(t=>{last=t;loop(t)});
  if(options.call){const c=callOf(options.call);begin();if(c&&isOpen(c,save.calls))take(c)}

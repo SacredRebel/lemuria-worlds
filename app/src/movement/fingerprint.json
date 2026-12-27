@@ -8,6 +8,7 @@
   "canon.mjs",
   "climb.mjs",
   "core.mjs",
+  "figure.mjs",
   "follow.mjs",
   "index.mjs",
   "library.mjs",
@@ -20,5 +21,5 @@
   "table.mjs",
   "track.mjs"
  ],
- "sha256": "cf0416475f0c5ee84118b4740db48f21d95a55084167581731922595f1e64bc0"
+ "sha256": "365b592dc654b9eb99fa861526af2876dc85639a395aee0eae12fea642f5e4a1"
 }
