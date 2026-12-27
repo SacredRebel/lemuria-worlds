@@ -12,7 +12,8 @@ import {dropOwn,openOwn,ownNow} from './welcome';
 import {dressOwn} from './own-moves';
 import {posedBox} from './posed-box';
 import {personOf} from './people';
-import {pilotClipsFor} from './person-clips';
+import {PILOT_MOVES,pilotClipsFor} from './person-clips';
+import {oldWalker} from './old-walker';
 type Model={gltf:GLTF;name:string;rigged:boolean;animations:string[];pilotFile?:File;stockId?:string;lookId?:LookId;/** The id of a partner's sealed character (welcome.ts). */own?:string};
 /** The stock body on its way (or the one that did not make it). */
 type Arrival={id:string;percent:number;failed:boolean};
@@ -58,8 +59,8 @@ export function HumanAvatarProvider({children}:{children:ReactNode}){
    const manager=new LoadingManager();manager.setURLModifier(url=>{if(!url.startsWith('blob:')&&!url.startsWith('data:'))throw Error('External model resources denied');return url});
    const gltf=await new GLTFLoader(manager).parseAsync(bytes,'');
    if(own)await dressOwn(gltf);
-   const person=personOf(stockId);if(person)gltf.animations=await pilotClipsFor(gltf.scene,person.sex);
-   candidate={gltf,name:file.name,rigged:false,animations:gltf.animations.map(a=>a.name),...(stockId?{pilotFile:file,stockId}:{}),...(lookId&&!stockId?{lookId}:{}),...(own?{own}:{})};
+   const person=personOf(stockId),onKit=person&&!oldWalker();if(onKit)gltf.animations=[];else if(person)gltf.animations=await pilotClipsFor(gltf.scene,person.sex);
+   candidate={gltf,name:file.name,rigged:false,animations:onKit?Object.keys(PILOT_MOVES):gltf.animations.map(a=>a.name),...(stockId?{pilotFile:file,stockId}:{}),...(lookId&&!stockId?{lookId}:{}),...(own?{own}:{})};
    let vertices=0,tooLarge=false;gltf.scene.traverse(o=>{if(o instanceof Mesh){vertices+=o.geometry.getAttribute('position')?.count??0;if('isSkinnedMesh'in o&&o.isSkinnedMesh)candidate!.rigged=true;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(mat)){if(v&&typeof v==='object'&&'isTexture'in v&&v.isTexture){const t=v as Texture;const image=t.image as {width?:number;height?:number}|undefined;if((image?.width??0)>4096||(image?.height??0)>4096)tooLarge=true}}}});
    const size=posedBox(gltf.scene).getSize(new Vector3());
    if(tooLarge||vertices<1||vertices>250000||!Number.isFinite(size.y)||size.y<0.001)throw Error('Model is too large or has invalid geometry.');
