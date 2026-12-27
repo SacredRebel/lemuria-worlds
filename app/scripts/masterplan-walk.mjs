@@ -6,6 +6,7 @@
 // --every 1 --fps 20 records at true speed; --until stops at a district.
 // Output, never committed: test-results/masterplan/walk.json and, with --film, grand-walk.mp4 (one picture each `every` steps of .05 s).
 import assert from 'node:assert/strict';
+import {sacredRoute} from './sacred-route.mjs';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -17,10 +18,10 @@ const {chromium} = createRequire(import.meta.url)('playwright');
 
 const args = process.argv.slice(2), has = (n) => args.includes('--' + n), arg = (n, or) => { const i = args.indexOf('--' + n); return i < 0 ? or : args[i + 1]; };
 const app = fileURLToPath(new URL('..', import.meta.url)), dist = resolve(arg('dist', join(app, 'dist'))), out = join(app, 'test-results/masterplan'), film = has('film'), [W, H] = arg('size', film ? '960x540' : '256x144').split('x').map(Number), EVERY = Number(arg('every', 8)), FPS = Number(arg('fps', 24)), DT = .05; mkdirSync(out, {recursive: true});
-const world = JSON.parse(readFileSync(join(dist, 'worlds/living-earth/world.json'), 'utf8')), m = world.masterplan, last = arg('until', m.walk.at(-1)), walk = m.walk.slice(0, m.walk.indexOf(last) + 1), tag = has('until') ? '-to-' + last : ''; assert.ok(walk.length, 'no such stop: ' + last);
+const world = JSON.parse(readFileSync(join(dist, 'worlds/living-earth/world.json'), 'utf8')), m = world.masterplan, sacred = has('sacred'), last = arg('until', m.walk.at(-1)), tag = sacred ? '-sacred' : has('until') ? '-to-' + last : ''; assert.ok(!sacred || !has('until'), '--sacred requires the whole journey');
 const code = await build({stdin: {contents: "export {Net} from './src/worlds/living-earth/masterplan/route'", resolveDir: app, loader: 'ts'}, bundle: true, format: 'esm', write: false}), {Net} = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
-const net = new Net(world), stops = walk.map((id) => m.districts.find((d) => d.id === id)), road = world.ways.paths.find((p) => p.id === 'arrival-road').points, start = {x: road[0], z: road[1]}, points = [start], marks = [];
-{ let at = start; for (const d of stops) { const leg = net.walk(at, d.at); assert.ok(leg, 'no path to ' + d.name); for (const q of leg.points) if (Math.hypot(q.x - points.at(-1).x, q.z - points.at(-1).z) > .6) points.push(q); marks.push({id: d.id, name: d.name, i: points.length - 1}); at = d.at; } }
+const net = new Net(world);
+const {start,points,marks,walk}=sacred?sacredRoute(world,net):(()=>{const walk=m.walk.slice(0,m.walk.indexOf(last)+1);assert.ok(walk.length,'no such stop: '+last);const stops=walk.map(id=>m.districts.find(d=>d.id===id)),road=world.ways.paths.find(p=>p.id==='arrival-road').points,start={x:road[0],z:road[1]},points=[start],marks=[];let at=start;for(const d of stops){const leg=net.walk(at,d.at);assert.ok(leg,'no path to '+d.name);for(const q of leg.points)if(Math.hypot(q.x-points.at(-1).x,q.z-points.at(-1).z)>.6)points.push(q);marks.push({id:d.id,name:d.name,i:points.length-1});at=d.at}return{start,points,marks,walk}})();
 const metres = points.reduce((s, q, i) => i ? s + Math.hypot(q.x - points[i - 1].x, q.z - points[i - 1].z) : 0, 0);
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm'};
 const server = createServer((q, r) => { let f = resolve(join(dist, decodeURIComponent(new URL(q.url, 'http://x').pathname))); if (f !== dist && !f.startsWith(dist + sep)) { r.writeHead(403); return r.end(); } if (!existsSync(f) || statSync(f).isDirectory()) f = join(dist, 'index.html'); r.writeHead(200, {'content-type': types[extname(f)] ?? 'application/octet-stream'}); r.end(readFileSync(f)); });
@@ -39,9 +40,9 @@ try {
   let i = 1, turn = yaw(start, points[1]), me = await p.evaluate(() => window.__livingEarthFilm.me()), still = 0, walked = 0, steps = 0;
   while (i < points.length) {
     // Look a few metres ahead along the path, and turn no faster than a hand on a mouse.
-    while (i < points.length && Math.hypot(points[i].x - me.x, points[i].z - me.z) < 1.5) { for (const k of marks) if (k.i === i) { reached.push({id: k.id, name: k.name, seconds: +(steps * DT).toFixed(1), metres: Math.round(walked)}); console.log(`ok   ${k.name} after ${Math.round(walked)} m`); } i++; }
+    while (i < points.length && Math.hypot(points[i].x - me.x, points[i].z - me.z) < 1.5) { for (const k of marks) if (k.i === i) { reached.push({id: k.id, name: k.name, seconds: +(steps * DT).toFixed(1), metres: Math.round(walked)}); console.log(`ok   ${k.name} after ${Math.round(walked)} m`); if(sacred&&film)await p.screenshot({path:join(out,'sacred-'+k.id+'.png')}); } i++; }
     if (i >= points.length) break; const want = yaw(me, points[i]), off = Math.atan2(Math.sin(want - turn), Math.cos(want - turn)); turn += Math.max(-.2, Math.min(.2, off));
-    const draw = film && steps % EVERY === 0, r = await p.evaluate(async ([y, run, dt, draw]) => { const f = window.__livingEarthFilm; f.aim(y, -.06); f.hold(run ? ['forward', 'sprint'] : ['forward']); let url = null; if (draw) url = await f.frame(dt, 'image/jpeg', .9); else await f.run(dt, 1); return {me: f.me(), url}; }, [turn, Math.abs(off) < .5, DT, draw]);
+    const draw = film && (steps % EVERY === 0 || sacred && marks.some(k=>k.i===i) && Math.hypot(points[i].x-me.x,points[i].z-me.z)<3), r = await p.evaluate(async ([y, run, dt, draw]) => { const f = window.__livingEarthFilm; f.aim(y, -.06); f.hold(run ? ['forward', 'sprint'] : ['forward']); let url = null; if (draw) url = await f.frame(dt, 'image/jpeg', .9); else await f.run(dt, 1); return {me: f.me(), url}; }, [turn, Math.abs(off) < .5, DT, draw]);
     if (r.url) { if (!tape.stdin.write(Buffer.from(r.url.slice(r.url.indexOf(',') + 1), 'base64'))) await new Promise((k) => tape.stdin.once('drain', k)); frames++; }
     if (steps % 10 === 0) await calm(); const d = Math.hypot(r.me.x - me.x, r.me.z - me.z); walked += d; steps++; log.push([+r.me.x.toFixed(2), +r.me.y.toFixed(2), +r.me.z.toFixed(2)]);
     if (d > .8) throw Error(`the body jumped ${d.toFixed(1)} m at ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`); still = d < .03 ? still + 1 : 0; me = r.me;
