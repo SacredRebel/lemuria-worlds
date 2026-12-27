@@ -14,6 +14,8 @@
 import {mkdirSync, writeFileSync, readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
+import {detailedBox} from './physical-detail-geometry.mjs';
+
 export const FLOOR = 0.3;
 export const ENVELOPE = {width: 24, depth: 15, height: 8.5};
 export const SITE = {width: 32, depth: 26};
@@ -258,7 +260,7 @@ function furnish(m, v, y, lo, obstacles, hole, avoid) {
     return bx;
   };
   // Drawn at LOD0; anything taller than a 0.3 m step is also a walking obstacle.
-  const f = (k, bx0, by, bz, bw, bh, bd) => { const bx = clear(bx0, bz, bw, bd); if (!lo) m.box(k, bx, by, bz, bw, bh, bd); if (bh > 0.3) obstacle(obstacles, 'furniture', bx, by, bz, bw, bh, bd); };
+  const f = (k, bx0, by, bz, bw, bh, bd) => { const bx = clear(bx0, bz, bw, bd); if (!lo) { if(k==='linen'&&bh>=.15&&Math.min(bw,bd)>=.2){const radius=Math.min(.035,bw*.10,bh*.20,bd*.10);for(const t of detailedBox(bw,bh,bd,radius,true))m.tri(k,...t.map(p=>[p[0]+bx,p[1]+by+bh/2,p[2]+bz]));}else if((k==='timber'||k==='timber_light'||k==='limestone')&&bh>=.25&&Math.min(bw,bd)>=.2){const radius=Math.min(k==='limestone'?.012:.008,bw*.04,bh*.04,bd*.04);for(const t of detailedBox(bw,bh,bd,radius))m.tri(k,...t.map(p=>[p[0]+bx,p[1]+by+bh/2,p[2]+bz]));}else m.box(k, bx, by, bz, bw, bh, bd); } if (bh > 0.3) obstacle(obstacles, 'furniture', bx, by, bz, bw, bh, bd); };
   // finished floor; `floorLift` lifts it clear of a coplanar balcony slab (village studios; residences keep 0)
   holedSlab(m, 'limestone', x, y - 0.06 + (v.floorLift || 0), z, w - 0.5, 0.06, d - 0.5, hole, !lo);
   if (v.use === 'living' || v.use === 'study') {

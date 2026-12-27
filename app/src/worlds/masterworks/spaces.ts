@@ -6,8 +6,9 @@ export type Space = {id: string; slug: string; name: string; origin: string; ori
   /** False for a concept that has no place on the land; then `site` is null. */ placed?: boolean;
   site: {territory: string; slope_pct: number; archaeology_sensitive: boolean} | null; skyline: number[]; triangles: [number, number]};
 export type Manifest = {schema: 'l66-04-manifest/1'; status: string; held: Held[]; spaces: Space[]};
-export type Emitter = {kind: 'tube' | 'wind' | 'birds' | 'chime' | 'voice' | 'drip' | 'bees' | 'crickets' | 'water' | 'fire'; at: P3; gain?: number; hz?: number; name?: string};
-export type Interaction = {schema: string; spawn: P3; look: P3; pad_m: number; /** Sunken courts, [x0, z0, x1, z1]: open ground is not at 0 there. */ pits?: [number, number, number, number][]; /** Rooms where no sound is played. */ quiet?: string[]; audio: Emitter[]; stations: {title: string; text: string; at: P3}[]; tour: [P3, P3][]; rooms: {name: string; area_m2: number; at: [number, number]; note?: string}[]; hours: {h: number; at: P3}[] | null};
+export type AcousticZone = {name: string; at: P3; radius: number; seconds: number; wet: number};
+export type Emitter = {kind: 'gong' | 'drum' | 'instrument-chime' | 'flute' | 'tube' | 'wind' | 'birds' | 'chime' | 'voice' | 'drip' | 'bees' | 'crickets' | 'water' | 'fire'; at: P3; gain?: number; hz?: number; name?: string};
+export type Interaction = {schema: string; spawn: P3; look: P3; pad_m: number; /** Sunken courts, [x0, z0, x1, z1]: open ground is not at 0 there. */ pits?: [number, number, number, number][]; /** Rooms where no sound is played. */ quiet?: string[]; acousticZones?: AcousticZone[]; seats?: {id:string;room:string;at:P3;yaw:number;radius:number}[]; audio: Emitter[]; stations: {title: string; text: string; at: P3}[]; tour: [P3, P3][]; rooms: {name: string; area_m2: number; at: [number, number]; note?: string}[]; hours: {h: number; at: P3}[] | null};
 export const ROOT = '/worlds/masterworks/';
 export const modelUrl = (slug: string) => ROOT + slug + '.glb';
 /** Accepts a slug or an id (l66-mw-04, mw-04) in any case; null when unknown. */

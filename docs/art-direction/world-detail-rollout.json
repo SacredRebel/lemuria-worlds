@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "baseline": "7108c81f2466c357a4e703ab9248907a2d7ef429",
+  "repositories": {
+    "lemuria-worlds": "cbe6fa82500685bbbad7f4c130da996db8c0cc83",
+    "black-mountain-spatial": "1811c890a2b060c198f429af7a62e6778b28fab0",
+    "lemuria-life": "231d2b2a63e46520d4a478b879e43a41c5b1ea65",
+    "playground-app": "6b1884285c81dd1a6a96a4af23adceb4895c5cda",
+    "Tools-skills": "45a2d95ed45a9efeb469b165dedd9a770047be2d"
+  },
+  "method": "Source generator A/B; existing budgets, materials and draws unchanged. No full native runtime acceptance.",
+  "families": [
+    {
+      "kind": "landscape",
+      "id": "living-gardens",
+      "before": 3696,
+      "after": 3696,
+      "draws": 6,
+      "bytes": 270020,
+      "changed": true
+    },
+    {
+      "kind": "landscape",
+      "id": "water-sanctuary",
+      "before": 1968,
+      "after": 1968,
+      "draws": 5,
+      "bytes": 145036,
+      "changed": true
+    },
+    {
+      "kind": "landscape",
+      "id": "house-of-wisdom",
+      "before": 1320,
+      "after": 1608,
+      "draws": 4,
+      "bytes": 118536,
+      "changed": true
+    },
+    {
+      "kind": "landscape",
+      "id": "community-circle",
+      "before": 2832,
+      "after": 2832,
+      "draws": 5,
+      "bytes": 207252,
+      "changed": true
+    },
+    {
+      "kind": "landscape",
+      "id": "black-mountain-ranch",
+      "before": 2832,
+      "after": 2832,
+      "draws": 5,
+      "bytes": 207264,
+      "changed": true
+    },
+    {
+      "kind": "landscape",
+      "id": "future-earth",
+      "before": 3696,
+      "after": 3696,
+      "draws": 6,
+      "bytes": 270012,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "lemurian-sanctuary",
+      "before": 10944,
+      "after": 11264,
+      "draws": 7,
+      "bytes": 1221952,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "living-gardens",
+      "before": 3264,
+      "after": 4032,
+      "draws": 6,
+      "bytes": 440204,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "water-sanctuary",
+      "before": 3768,
+      "after": 4280,
+      "draws": 6,
+      "bytes": 467000,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "house-of-wisdom",
+      "before": 4292,
+      "after": 4580,
+      "draws": 4,
+      "bytes": 497856,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "community-circle",
+      "before": 2696,
+      "after": 3336,
+      "draws": 4,
+      "bytes": 363600,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "black-mountain-ranch",
+      "before": 1428,
+      "after": 1556,
+      "draws": 8,
+      "bytes": 174228,
+      "changed": true
+    },
+    {
+      "kind": "landmark",
+      "id": "future-earth",
+      "before": 8576,
+      "after": 8896,
+      "draws": 8,
+      "bytes": 966952,
+      "changed": true
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-01-oak-court",
+      "before": 4214,
+      "after": 4678,
+      "draws": 11,
+      "bytes": 689456,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-01-oak-court",
+      "before": 600,
+      "after": 600,
+      "draws": 2,
+      "bytes": 94356,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-02-long-bench",
+      "before": 1932,
+      "after": 2156,
+      "draws": 11,
+      "bytes": 323312,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-02-long-bench",
+      "before": 236,
+      "after": 236,
+      "draws": 2,
+      "bytes": 39028,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-03-twin-pavilions",
+      "before": 3412,
+      "after": 3732,
+      "draws": 11,
+      "bytes": 553128,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-03-twin-pavilions",
+      "before": 672,
+      "after": 672,
+      "draws": 2,
+      "bytes": 104652,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-04-hillside-terraces",
+      "before": 3748,
+      "after": 4068,
+      "draws": 12,
+      "bytes": 602536,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-04-hillside-terraces",
+      "before": 584,
+      "after": 584,
+      "draws": 2,
+      "bytes": 92128,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-05-butterfly-ridge",
+      "before": 2376,
+      "after": 2600,
+      "draws": 11,
+      "bytes": 387608,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-05-butterfly-ridge",
+      "before": 328,
+      "after": 328,
+      "draws": 2,
+      "bytes": 52632,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-06-stone-tower",
+      "before": 3388,
+      "after": 3836,
+      "draws": 11,
+      "bytes": 568816,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-06-stone-tower",
+      "before": 572,
+      "after": 572,
+      "draws": 2,
+      "bytes": 90924,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-07-l-pergola",
+      "before": 3148,
+      "after": 3468,
+      "draws": 11,
+      "bytes": 514732,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-07-l-pergola",
+      "before": 540,
+      "after": 540,
+      "draws": 2,
+      "bytes": 85224,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-08-cloister",
+      "before": 3102,
+      "after": 3566,
+      "draws": 12,
+      "bytes": 529724,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-08-cloister",
+      "before": 516,
+      "after": 516,
+      "draws": 2,
+      "bytes": 81800,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-09-earth-berm",
+      "before": 1986,
+      "after": 2210,
+      "draws": 11,
+      "bytes": 331128,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-09-earth-berm",
+      "before": 238,
+      "after": 238,
+      "draws": 2,
+      "bytes": 39364,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "residence-10-timber-loft",
+      "before": 3316,
+      "after": 3636,
+      "draws": 11,
+      "bytes": 538620,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "residence-10-timber-loft",
+      "before": 464,
+      "after": 464,
+      "draws": 2,
+      "bytes": 74108,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "village-01-farm-stand",
+      "before": 2476,
+      "after": 2556,
+      "draws": 9,
+      "bytes": 379984,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "village-01-farm-stand",
+      "before": 328,
+      "after": 328,
+      "draws": 2,
+      "bytes": 53120,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "village-02-visitor-centre",
+      "before": 3888,
+      "after": 4032,
+      "draws": 11,
+      "bytes": 595732,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "village-02-visitor-centre",
+      "before": 672,
+      "after": 672,
+      "draws": 2,
+      "bytes": 104016,
+      "changed": false
+    },
+    {
+      "kind": "residence0",
+      "id": "village-03-shop-row",
+      "before": 4732,
+      "after": 5196,
+      "draws": 12,
+      "bytes": 766992,
+      "changed": true
+    },
+    {
+      "kind": "residence1",
+      "id": "village-03-shop-row",
+      "before": 716,
+      "after": 716,
+      "draws": 2,
+      "bytes": 113104,
+      "changed": false
+    }
+  ],
+  "remaining": [
+    {
+      "family": "Living Earth masterplan and original Spatial architecture",
+      "owner": "L78-01 / Spatial",
+      "status": "coordinate, not replaced"
+    },
+    {
+      "family": "Sky Sea, Infinite Dream, Lyra, Celestial Kingdom, Lost Star Calendar",
+      "owner": "L78-04 / Worlds",
+      "status": "separate world-specific detail pass pending"
+    },
+    {
+      "family": "Atlantis, Golden Kingdom of the Sun, Kingdom of Eternal Nature",
+      "status": "canonical new-world sources not located per L78-04 receipt; distinguish from legacy concepts"
+    },
+    {
+      "family": "avatars, creatures, original imported architecture, resort interiors, physical XR",
+      "status": "separate validation and source-owner upgrade pending"
+    }
+  ],
+  "secondPass": {
+    "baseline": "87df6fa576df94d2d4579ed28f2b57db959a45f4",
+    "assertions": 1264,
+    "notes": "Existing material-group counts and non-mesh residence data preserved; same low-detail bytes. Closed coping and vertical furniture chamfers; full runtime pending."
+  }
+}

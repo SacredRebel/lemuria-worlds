@@ -19,6 +19,10 @@ export const SHOTS={
  interior:{eye:[2.5,2.9,33],look:[-9,2.6,28],on:true,fov:68,hour:10},
  character:{eye:[-3.2,1.5,-12.2],look:[-6,1.05,-16.4],fov:35,hour:9.6,player:[-6,-16.4,.6]},
  night:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:22.5},
+ // The district of the footpaths (L74-05): botanical garden, first bridge, lake lookout.
+ garden:{eye:[-44,6,178],look:[-68,.5,205],fov:50,hour:9.2},
+ bridge:{eye:[-34,2.4,262],look:[-51,1.2,257],fov:50,hour:15.8},
+ lookout:{eye:[-803,2.6,1030],look:[-770,1,1043],fov:54,hour:18.6},
  meadow:{eye:[-52,1.15,-96],look:[-70,.5,-124],fov:50,hour:17},
  wall:{eye:[4.5,1.65,8.5],look:[8,1.5,16],fov:50,hour:10.2,player:[-14,2,0]},
  masonry:{eye:[659,1.7,-79],look:[661.5,1.5,-92],fov:45,hour:16.8,player:[640,-60,0]},

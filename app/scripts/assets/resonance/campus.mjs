@@ -1,6 +1,6 @@
 // L71-01 v0.2. Original procedural architecture; local metres Y-up. No site placement or medical claims.
 function buildCampus(){
- const shapes=[],solid=[],rooms=[],seats=[],pi=Math.PI;
+ const shapes=[],solid=[],rooms=[],seats=[],instruments=[],pi=Math.PI;
  const mats={sand:'#c4a47c',ivory:'#e6d4b7',dark:'#8e7154',bronze:'#ae7e35',wood:'#70442b',water:'#438f97',grass:'#667b46',leaf:'#465e35',leaf2:'#839452',earth:'#a98a65',glass:'#9ab8ac',glow:'#ffc06a',cloth:'#ae9578',night:'#444b70'};
  const add=(kind,mat,p,size,rot=[0,0,0],extra={})=>{shapes.push({kind,mat,p,size,rot,...extra});};
  const box=(mat,x,y,z,w,h,d,yaw=0,block=false,pitch=0)=>{add('box',mat,[x,y,z],[w,h,d],[pitch,yaw,0]);if(block)solid.push({x,z,w,d,yaw,min:y-h/2,max:y+h/2});};
@@ -37,6 +37,25 @@ function buildCampus(){
   // seating arc leaves radial access clear; meditation seats are surface anchors, not collision obstacles.
   for(let i=0;i<12;i++){let a=i*pi/6+pi/12;if(doors.some(d=>angle(a,d)<.38))continue;let px=x+r*.56*Math.cos(a),pz=z+r*.56*Math.sin(a);cyl('cloth',px,y+.10,pz,.46,.49,.2,16);seats.push({id:id+'-'+i,room:id,x:px,y,z:pz});}
   if(id==='grand'||id==='resonance'){let gx=x,gz=z-r*.24;rod('wood',[gx-1.15,y,gz],[gx-1.15,y+2.9,gz],.08);rod('wood',[gx+1.15,y,gz],[gx+1.15,y+2.9,gz],.08);rod('wood',[gx-1.15,y+2.9,gz],[gx+1.15,y+2.9,gz],.08);add('gong','bronze',[gx,y+1.75,gz],[.88,.09]);for(let k=0;k<5;k++)cyl('bronze',gx-1.8+k*.9,y+.19,gz+1.7,.32,.23,.27,24);}
+  // L80 original fictional instrument stations in the existing Resonance pavilion, clear of the outer cushion arc.
+  if(id==='resonance'){
+   const dx=x-2.8,dz=z+.25;
+   cyl('wood',dx,y+.36,dz,.30,.27,.68,32,true);
+   cyl('bronze',dx,y+.69,dz,.32,.32,.045,32);
+   cyl('cloth',dx,y+.723,dz,.303,.303,.025,32);
+   for(let i=0;i<10;i++){const a=i*pi/5;rod('bronze',[dx+.30*Math.cos(a),y+.67,dz+.30*Math.sin(a)],[dx+.27*Math.cos(a+.20),y+.07,dz+.27*Math.sin(a+.20)],.012);}
+   instruments.push({id:'resonance-drum',kind:'drum',name:'Frame drum',hz:96,at:[dx,y+.7355,dz]});
+   const cx=x+2.8,cz=z+.25;
+   for(const a of [-.65,.65])box('wood',cx+a,y+1.0,cz,.10,2,.12,0,true);
+   box('wood',cx,y+1.96,cz,1.4,.12,.14);box('wood',cx,y+.10,cz,1.5,.20,.50,0,true);
+   for(let i=0;i<5;i++){const q=cx-.44+i*.22,h=.46+i*.10;rod('wood',[q,y+1.9,cz],[q,y+1.68,cz],.008);cyl('bronze',q,y+1.68-h/2,cz,.055,.055,h,16);}
+   instruments.push({id:'resonance-chimes',kind:'instrument-chime',name:'Bronze hanging chimes',hz:392,at:[cx,y+1.35,cz]});
+   const fx=x,fz=z+2.8;
+   cyl('dark',fx,y+.42,fz,.26,.32,.84,24,true);box('wood',fx,y+.87,fz,.78,.07,.26,0,true);
+   rod('wood',[fx-.32,y+.957,fz],[fx+.32,y+.957,fz],.038);
+   for(let i=0;i<6;i++)add('sphere','night',[fx-.19+i*.067,y+.993,fz],[.012,.004,.012]);
+   instruments.push({id:'resonance-flute',kind:'flute',name:'Wooden flute',hz:523.25,at:[fx,y+.995,fz]});
+  }
   if(id==='celestial'||id==='observatory'){for(let i=0;i<30;i++){let a=i*2.39996,rr=r*.75*Math.sqrt((i+.5)/30);cyl('glow',x+rr*Math.cos(a),y+.035,z+rr*Math.sin(a),.06,.06,.025,8);}}
  }
  // ground is actually cut around the open ramp and lower sanctuary courtyard.
@@ -69,7 +88,7 @@ function buildCampus(){
  // deterministic edge planting, outside visitor routes.
  for(let i=0;i<74;i++){let a=i*2.399963,rad=78+(i%4)*2.1,x=rad*Math.cos(a),z=rad*Math.sin(a);if(Math.abs(x)>83||Math.abs(z)>91||Math.abs(x)<14&&z>63||x<-29&&x>-59&&z>24||x>38&&z>43||x>61&&z<-33)continue;let h=3.1+(i%5)*.36;cyl('wood',x,h*.43,z,.19,.32,h*.86,9,true);add('sphere',i%3?'leaf':'leaf2',[x,h,z],[2.15,1.65,2.3]);add('sphere','leaf2',[x+.9,h-.45,z+.6],[1.4,1.2,1.6]);}
  const solidGrid=new Map();for(const b of solid){const co=Math.abs(Math.cos(b.yaw)),si=Math.abs(Math.sin(b.yaw)),rx=(co*b.w+si*b.d)/2+.31,rz=(si*b.w+co*b.d)/2+.31;for(let i=Math.floor((b.x-rx)/4);i<=Math.floor((b.x+rx)/4);i++)for(let j=Math.floor((b.z-rz)/4);j<=Math.floor((b.z+rz)/4);j++){const key=i+','+j;if(!solidGrid.has(key))solidGrid.set(key,[]);solidGrid.get(key).push(b);}}
- return {solidGrid,schema:'lemuria-resonance-campus/2',id:'L71-01-TOR',placement:null,spawn:[0,0,86],mats,shapes,solid,rooms,seats};
+ return {solidGrid,schema:'lemuria-resonance-campus/2',id:'L71-01-TOR',placement:null,spawn:[0,0,86],mats,shapes,solid,rooms,seats,instruments};
 }
 
 function ground(x,z){if(x<-86||x>86||z<-94||z>94)return null;if(x>-56&&x<-32&&z>30&&z<54)return -6;if(x>-47&&x<-41&&z>=54&&z<=84)return -6+(z-54)*.2;return 0;}

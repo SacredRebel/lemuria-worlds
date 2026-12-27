@@ -21,7 +21,7 @@ import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
 import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
 import {SpaceSound} from './spatial-audio';
-import {nearestBowl,nextSeal,clue,SHAPES,PRACTICE_PLACE,PRACTICE_MARK,PRACTICE_ROOMS} from './resonance-practice';
+import {nearestBowl,nearestInstrument,nextSeal,clue,SHAPES,PRACTICE_PLACE,PRACTICE_MARK,PRACTICE_ROOMS} from './resonance-practice';
 import {readPlaceProgress,updatePlaceProgress,placeRecord,recordVisit,encodePlaceProgress} from '../../game/place-interactions';
 import {finishBuilding, useLibrary} from '../living-earth/render/library';
 import type {Sun} from '../living-earth/render/Daylight';
@@ -35,7 +35,7 @@ import {nothingComing} from '../../game/new-menu/loaded';
 
 type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
 type Guide = {to: string; path: P3[]; at: number; look: P3; end: number};
-type Hud = {bowl:number|null; plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
+type Hud = {bowl:number|null; gong:number|null; plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
 declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number; guide: string | null; plant: string | null; sit: boolean; breath: number | null; canvases: number} } }
 /** Eyes of someone seated on the ground cushions and low benches the models carry. */
 const SIT_EYE = 1.12;
@@ -159,7 +159,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     const t = ck.elapsedTime, eye = c.getWorldPosition(new Vector3());
     if (t - m.at > .4 || (w.guide?.to ?? null) !== shown.current.guide || w.sit !== shown.current.sit || (w.tour !== null) !== shown.current.tour) {
       m.at = t; if (echo) { m.cast.set(eye, new Vector3(0, 1, 0)); m.roof = m.cast.intersectObject(building, true).some((h) => h.object.visible); }
-      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {bowl:slug==='temple-of-resonance'?nearestBowl(info.audio,w.p)?.index??null:null, room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
+      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {bowl:slug==='temple-of-resonance'?nearestBowl(info.audio,w.p)?.index??null:null, gong:slug==='temple-of-resonance'?nearestInstrument(info.audio,w.p)?.index??null:null, room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
       window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles, guide: w.guide?.to ?? null, plant, sit: w.sit, breath: breath ? breathAt((Date.now() - breath.start) / 1000, breath.pace).fill : null, canvases: document.querySelectorAll('canvas').length};
     }
     sound.current?.quiet(!!info.quiet?.includes(shown.current.room));
@@ -180,7 +180,7 @@ function stoodAt(slug: string, scope: string): {p: P3; yaw: number} | null {
 type Loaded = {info: Interaction; grid: WalkGrid; scene: Group; plants: Clump[]};
 
 const KEYED = typeof window !== 'undefined' && matchMedia('(pointer: fine)').matches;
-const STILL: Hud = {bowl:null, room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null};
+const STILL: Hud = {bowl:null,gong:null, room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null};
 
 export default function MasterworkView({space, keeper, about, onReturn}: {space: Space; keeper: Keeper; about?: ReactNode; onReturn?: () => void}) {
   const resting = useContext(WorldRest);
@@ -203,7 +203,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   useEffect(() => () => { sound.current?.close(); sound.current = null; delete window.__lemuriaMasterwork; }, []);
   useEffect(() => { const w = walker.current, clear = () => w.keys.clear(); window.addEventListener('blur', clear); return () => window.removeEventListener('blur', clear); }, []);
   useEffect(() => { if (!loaded) return; const w = walker.current, put = () => { try { sessionStorage.setItem(AT+':'+keeper.scope, JSON.stringify({slug: space.slug, p: w.p, yaw: w.yaw})); } catch { /* storage off */ } }; window.addEventListener('pagehide', put); return () => { window.removeEventListener('pagehide', put); put(); }; }, [loaded, space.slug, keeper.scope]);
-  const toggleSound = () => { if (sound.current) return stop(); if (!loaded || quiet) return; try { const s = sound.current = new SpaceSound(loaded.info.audio, space.acoustics?.rt60_500hz_s_occupied ?? null); s.level = volume; void s.ctx.resume(); setSoundOn(true); } catch { setSoundOn(false); } };
+  const toggleSound = () => { if (sound.current) return stop(); if (!loaded || quiet) return; try { const s = sound.current = new SpaceSound(loaded.info.audio, space.acoustics?.rt60_500hz_s_occupied ?? null, loaded.info.acousticZones); s.level = volume; void s.ctx.resume(); setSoundOn(true); } catch { setSoundOn(false); } };
   const toggleQuiet = () => { const on = !quiet; setQuiet(on); if (on) stop(); try { localStorage.setItem(QUIET, on ? '1' : '0'); } catch { /* lasts for this visit */ } };
   const goTo = (room: Interaction['rooms'][number]) => {
     const to = loaded && arrive(loaded.grid, loaded.info, room); if (!to) return;
@@ -233,6 +233,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const resonance=space.slug==='temple-of-resonance',sealStep=useRef(0),[sealText,setSealText]=useState('');
   const sealSaved=()=>placeRecord(readPlaceProgress(keeper.scope),PRACTICE_PLACE)?.rooms.includes(PRACTICE_MARK)===true;
   const nearBowl=()=>{const w=walker.current;return resonance&&loaded&&!quiet&&!xr&&!w.sit&&w.tour===null&&!w.guide?nearestBowl(loaded.info.audio,w.p):null};
+  const nearInstrument=()=>{const w=walker.current;return resonance&&loaded&&soundOn&&!quiet&&!xr&&!w.sit&&w.tour===null&&!w.guide?nearestInstrument(loaded.info.audio,w.p):null};
   const playBowl=()=>{const b=nearBowl();if(!b||resting)return;sound.current?.strike(b.index);if(sealSaved())return;sealStep.current=nextSeal(sealStep.current,b.index);if(sealStep.current<4){setSealText(b.name+' · '+clue(sealStep.current));return}
    const ok=updatePlaceProgress(keeper.scope,p=>{const after=recordVisit(p,PRACTICE_PLACE,{room:PRACTICE_MARK,inside:true},PRACTICE_ROOMS).progress;return encodePlaceProgress(after).length<=16384?after:p});
    sealStep.current=0;setSealText(ok&&sealSaved()?'Resonance seal complete. Fictional practice kept.':'Seal solved, but saving failed. Try again after resolving save capacity.');
@@ -276,12 +277,12 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   /** The plant the hand would look at now. */
   const hand = (): PlantId | null => { const h = shown.current; return loaded && !xr && !h.tour && !h.guide && !h.sit && h.plant && !kept.plants.includes(h.plant) ? h.plant : null; };
   /** E, a tap on the words, or the gamepad: stand up when sitting, else look closer. */
-  const use = () => { const plant = hand(); if (shown.current.sit) sitDown(false); else if (nearBowl()) playBowl(); else if (plant) mark(space.slug, {plant}); };
+  const use = () => { const plant = hand(); if (shown.current.sit) sitDown(false); else if (nearBowl()) playBowl(); else if (nearInstrument()) sound.current?.strikeInstrument(nearInstrument()!.index); else if (plant) mark(space.slug, {plant}); };
   // The one game menu: the space fills the screen; tour, sound, sun and rooms are rows and settings of the menu.
   const tour = () => { const w = walker.current; w.guide = null; w.sit = false; w.tour = w.tour === null ? 0 : null; }, again = () => { if (loaded) begin(loaded.info, loaded.grid); };
   useWorldSide({name: space.name, drawn: nothingComing,
     hud: () => { const hud = shown.current; return {goal: hud.guide ? {icon: 'foot', name: hud.guide, line: 'Walking there. Move to take over'} : quiet ? {icon: 'sacred', name: space.name, line: 'Quiet'} : !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},
-      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: nearBowl() ? {icon:'sound',name:'Play '+nearBowl()!.name+' · '+SHAPES[nearBowl()!.index],run:use} : hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
+      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: nearBowl() ? {icon:'sound',name:'Play '+nearBowl()!.name+' · '+SHAPES[nearBowl()!.index],run:use} : nearInstrument() ? {icon:'sound',name:'Play '+nearInstrument()!.name,run:use} : hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
       extra: loaded && !xr ? [...(hud.guide ? [{icon: 'out', name: 'Stop walking', run: stopGuide}] : []), ...(breath ? [{icon: 'out', name: 'Stop breathing', run: endBreath}] : []), ...(hud.sit ? [{icon: 'foot', name: KEYED ? 'E  Stand up' : 'Stand up', run: use}] : []), {icon: hud.tour ? 'out' : 'play', name: hud.tour ? 'Stop the tour' : 'Guided tour', run: tour}] : []}; },
     rows: {
       'map/places': loaded ? loaded.info.rooms.map((r): Row => ({id: 'room-' + r.name, icon: 'sacred', name: r.name, line: 'A place inside', group: space.name, text: 'You are brought there at once.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => goTo(r))}], main: {name: 'Go there', run: goLand(() => goTo(r))}})) : [],

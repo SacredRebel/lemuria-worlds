@@ -9,6 +9,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
 import {buildCampus} from './resonance/campus.mjs';
+import {isMeditationCushion, cushionSurface} from './resonance/cushion-detail.mjs';
 
 export const SLUG = 'temple-of-resonance', PAD = 104, FLOOR = .02, DEEP = -6;
 /** The sunken court and the ramp down to it, as [x0, z0, x1, z1]: here open ground is not at 0. */
@@ -49,7 +50,7 @@ function star(from, to, points, inside, outside) {
   return [to, {f: (u, a) => { const k = (a / TAU * points) % 1; return 1 - (u - from) / (to - from) - Math.abs(k - .5) * 2; }, inside, outside, steps: 8, sectors: points * 12}];
 }
 
-export function buildTemple() {
+export function buildTemple({physicalDetail = true} = {}) {
   const c = buildCampus(), parts = new Map(), out = (mat) => { if (!parts.has(mat)) parts.set(mat, {p: [], n: []}); return parts.get(mat); };
   const put = (mat, g, m) => { const q = g.index ? g.toNonIndexed() : g.clone(); q.applyMatrix4(m); const to = out(mat); to.p.push(q.getAttribute('position').array); to.n.push(q.getAttribute('normal').array); };
   const up = V(0, 1, 0), at = new T.Matrix4(), turn = new T.Quaternion(), shapes = [];
@@ -60,6 +61,10 @@ export function buildTemple() {
     if (s.kind === 'box' && s.size[1] < .036 && s.size[2] < .07) { const y = s.p[1] < -1 ? DEEP : 0; if (pos.y - y < .04) pos.y = y + FLOOR + .003 - s.size[1] / 2; }
     if (s.kind === 'box') g = new T.BoxGeometry(...s.size);
     else if (s.kind === 'cyl' && s.size[0] === s.size[1] && s.size[0] > 5 && s.mat === 'ivory') g = new T.CylinderGeometry(s.size[0], s.size[1], s.size[2], 64, 1, true).toNonIndexed(); // a room's slab: only its rim, the floor lies on top
+    else if (s.kind === 'cyl' && s.mat === 'bronze' && s.size[0] === .32 && s.size[1] === .23 && s.size[2] === .27) { // closed base and hollow bronze wall; same exterior envelope
+      g = new T.LatheGeometry([[0,-.135],[.23,-.135],[.27,-.09],[.32,.125],[.32,.135],[.309,.135],[.305,.115],[.257,-.08],[.218,-.12],[0,-.12]].map(p=>new T.Vector2(...p)),32);
+    }
+    else if (physicalDetail && isMeditationCushion(s)) { const q = cushionSurface(); g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.position, 3)); g.setAttribute('normal', new T.BufferAttribute(q.normal, 3)); }
     else if (s.kind === 'cyl') { const [rt, rb, h, n] = s.size; g = rb < .06 ? new T.CylinderGeometry(rt, rb, h, 5, 1, true) : new T.CylinderGeometry(rt, rb, h, n); }
     else if (s.kind === 'sphere') { g = new T.SphereGeometry(1, 12, 8); g.scale(...s.size); }
     else if (s.kind === 'rod') { const a = V(...s.p), b = V(...s.b), d = b.clone().sub(a); g = new T.CylinderGeometry(s.size[0], s.size[0], d.length(), 6, 1, true); turn.setFromUnitVectors(up, d.normalize()); pos = a.add(b).multiplyScalar(.5); }
@@ -113,8 +118,14 @@ export function interaction(c) {
   const area = {grand: 640, garden: 260, arrival: 90, amphitheatre: 120}, note = {
     grand: 'an eight-pointed star of honed stone under an open crown', earth: 'rammed earth, gravel and fieldstone', water: 'rings of stone, as from one drop', solar: 'twelve rays, bound in bronze', air: 'oak boards, open to the wind', resonance: 'the pattern a sounding plate draws in sand', celestial: 'dark stone set with small lights', silence: 'no sound is played here', underground: 'six metres down, reached by a ramp', observatory: 'twelve parts of the year', amphitheatre: 'a timber stage and six rows', garden: 'gravel paths between low beds', arrival: 'the gate and the two pools'};
   const rooms = c.rooms.map((r) => ({name: r.name, area_m2: area[r.id] ?? Math.round(Math.PI * r.r * r.r), at: [r.x, -r.z], note: note[r.id]}));
-  return {schema: 'lemuria-masterwork/1', spawn: [0, 0, 86], look: [0, 1.6, 0], pad_m: PAD, pits: PITS, quiet: ['Silence'],
-    audio: [...[146.8, 211.1, 327.7, 473.2].map((hz, i) => ({kind: 'tube', name: 'Bowl ' + (i + 1), hz, gain: .5, at: [-1.8 + i * .9, .5, -2.1]})), {kind: 'water', at: [8, .3, 42], gain: .35}, {kind: 'water', at: [-8, .3, 42], gain: .35}, {kind: 'birds', at: [-68, 4, 19], gain: .3}, {kind: 'wind', at: [20, 5, -58], gain: .5}],
+  const grand=c.rooms.find(r=>r.id==='grand'), bowls=c.shapes.filter(s=>s.kind==='cyl'&&s.mat==='bronze'&&s.size[0]===.32&&s.size[1]===.23&&s.size[2]===.27&&Math.hypot(s.p[0]-grand.x,s.p[2]-grand.z)<grand.r).sort((a,b)=>a.p[0]-b.p[0]);
+  if(bowls.length!==5)throw Error('Original Grand Temple bowl geometry changed');
+  // Three synthetic decay families, scaled to open-crown chamber design; no engineering prediction.
+  const profiles={grand:[2.4,.32],earth:[1.2,.20],water:[1.8,.30],solar:[1.8,.26],air:[1.2,.10],resonance:[2.4,.42],celestial:[2.4,.32],silence:[1.2,0],underground:[1.8,.28],observatory:[1.2,.10]};
+  const acousticZones=c.rooms.filter(r=>profiles[r.id]).map(r=>({name:r.name,at:[r.x,r.y,r.z],radius:r.r,seconds:profiles[r.id][0],wet:profiles[r.id][1]}));
+  const gongs=c.shapes.filter(s=>s.kind==='gong').map((s,i)=>({kind:'gong',name:i===0?'Grand Temple gong':'Resonance chamber gong',hz:i===0?110:130.8,gain:.45,at:s.p}));
+  return {schema: 'lemuria-masterwork/1', acousticZones, seats:c.seats.map(s=>{const room=c.rooms.find(r=>r.id===s.room);return {id:s.id,room:s.room,at:[s.x,s.y+.2,s.z],yaw:Math.atan2(s.x-room.x,s.z-room.z),radius:.46};}), spawn: [0, 0, 86], look: [0, 1.6, 0], pad_m: PAD, pits: PITS, quiet: ['Silence'],
+    audio: [...[146.8, 211.1, 327.7, 473.2].map((hz, i) => ({kind: 'tube', name: 'Bowl ' + (i + 1), hz, gain: .5, at: [bowls[i].p[0], bowls[i].p[1]+.135, bowls[i].p[2]]})), ...gongs, ...c.instruments.map(({id,kind,name,hz,at})=>({id,kind,name,hz,at,gain:.45})), {kind: 'water', at: [8, .3, 42], gain: .35}, {kind: 'water', at: [-8, .3, 42], gain: .35}, {kind: 'birds', at: [-68, 4, 19], gain: .3}, {kind: 'wind', at: [20, 5, -58], gain: .5}],
     stations: [], tour: tour(c), rooms, hours: null};
 }
 
@@ -181,7 +192,7 @@ export function buildResonance({out}) {
   for (const [name, b] of Object.values(files)) writeFileSync(join(out, name), b);
   const m = JSON.parse(readFileSync(file, 'utf8')), entry = {
     id: 'L71-01', slug: SLUG, name: 'Temple of Resonance', placed: false, origin: 'new concept', origin_note: 'L71-01 by Mark, version 0.2: original procedural architecture after the Crown of Harmonics boards. The seven chambers, craft designs and sounds of the full design are not in this version yet.',
-    idea: 'A round hall under an open crown, seven chambers on a ring, and a quiet court six metres down.', geometry: 'Everything turns about one centre. The Grand Temple is sixteen metres in radius; each chamber opens towards it. The floors draw what each room is named for.', arrival: 'Through the gate, along a straight path between two pools.', light: 'Every roof is open at its middle, so the sun moves across the floors.', sound: 'Four bowls can be struck. The Chamber of Silence stays silent.', land: 'No place on the land has been chosen.', materials: 'Limestone, travertine, honed sandstone, rammed earth, fieldstone, oak and bronze.',
+    idea: 'A round hall under an open crown, seven chambers on a ring, and a quiet court six metres down.', geometry: 'Everything turns about one centre. The Grand Temple is sixteen metres in radius; each chamber opens towards it. The floors draw what each room is named for.', arrival: 'Through the gate, along a straight path between two pools.', light: 'Every roof is open at its middle, so the sun moves across the floors.', sound: 'Four original bowls, two bronze gongs, a drum, hanging chimes and flute can be played. Synthetic room decay is illustrative. The Chamber of Silence stays silent.', land: 'No place on the land has been chosen.', materials: 'Limestone, travertine, honed sandstone, rammed earth, fieldstone, oak and bronze.',
     extent_m: [172, 188], top_m: 24.3, seats: t.campus.seats.length, rooms: interaction(t.campus).rooms.map(({name, area_m2, note}) => ({name, area_m2, note})), acoustics: null, site: null, skyline: Array(72).fill(4), triangles: [glb.triangles, glb.triangles], draws: [glb.draws, glb.draws],
     ...Object.fromEntries(Object.entries(files).map(([k, [name, b]]) => [k, {file: name, sha256: sha(b), bytes: b.length}])),
   };

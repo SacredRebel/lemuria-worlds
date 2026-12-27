@@ -2,13 +2,14 @@
 // Original authored detail layers; no replacement of the six base models or sanctuary kit.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {detailedBox} from './physical-detail-geometry.mjs';
 export function buildWorldDetail(id,c){
  const groups={terrain:[],accent:[],stone:[],gold:[],leaf:[],bark:[]};
  function tri(k,a,b,d){groups[k].push(...a,...b,...d)}
  function quad(k,a,b,d,e){tri(k,a,b,d);tri(k,a,d,e)}
- function box(k,x,y,z,w,h,d){const a=[x-w/2,y-h/2,z-d/2],b=[x+w/2,y-h/2,z-d/2],c=[x+w/2,y+h/2,z-d/2],e=[x-w/2,y+h/2,z-d/2],f=[x-w/2,y-h/2,z+d/2],g=[x+w/2,y-h/2,z+d/2],i=[x+w/2,y+h/2,z+d/2],j=[x-w/2,y+h/2,z+d/2];quad(k,b,a,e,c);quad(k,f,g,i,j);quad(k,a,f,j,e);quad(k,g,b,c,i);quad(k,e,j,i,c);quad(k,a,b,g,f)}
+ function box(k,x,y,z,w,h,d){if(k==='stone'&&h>=.15&&Math.min(w,d)>.2){for(const t of detailedBox(w,h,d,.035))tri(k,...t.map(p=>[p[0]+x,p[1]+y,p[2]+z]));return;}const a=[x-w/2,y-h/2,z-d/2],b=[x+w/2,y-h/2,z-d/2],c=[x+w/2,y+h/2,z-d/2],e=[x-w/2,y+h/2,z-d/2],f=[x-w/2,y-h/2,z+d/2],g=[x+w/2,y-h/2,z+d/2],i=[x+w/2,y+h/2,z+d/2],j=[x-w/2,y+h/2,z+d/2];quad(k,b,a,e,c);quad(k,f,g,i,j);quad(k,a,f,j,e);quad(k,g,b,c,i);quad(k,e,j,i,c);quad(k,a,b,g,f)}
  function ring(k,x,z,r,w,y){for(let i=0;i<48;i++){const a=i*Math.PI/24,b=(i+1)*Math.PI/24;quad(k,[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x+Math.cos(b)*(r-w),y,z+Math.sin(b)*(r-w)],[x+Math.cos(a)*(r-w),y,z+Math.sin(a)*(r-w)])}}
- function mound(k,x,z,w,d,h){const n=12;for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;const p=[x+Math.cos(a)*w/2,.055,z+Math.sin(a)*d/2],q=[x+Math.cos(b)*w/2,.055,z+Math.sin(b)*d/2],p2=[x+Math.cos(a)*w*.28,h*.78,z+Math.sin(a)*d*.28],q2=[x+Math.cos(b)*w*.28,h*.78,z+Math.sin(b)*d*.28];quad(k,q,p,p2,q2);tri(k,q2,p2,[x,h,z])}}
+ function mound(k,x,z,w,d,h){const n=12;for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;const p=[x+Math.cos(a)*w/2,.055,z+Math.sin(a)*d/2],q=[x+Math.cos(b)*w/2,.055,z+Math.sin(b)*d/2],shoulder=t=>.28+.035*Math.cos(t*3+x*.37+z*.19),elevation=t=>h*(.78+.045*Math.cos(t*2+x*.17)),p2=[x+Math.cos(a)*w*shoulder(a),elevation(a),z+Math.sin(a)*d*shoulder(a)],q2=[x+Math.cos(b)*w*shoulder(b),elevation(b),z+Math.sin(b)*d*shoulder(b)];quad(k,q,p,p2,q2);tri(k,q2,p2,[x,h,z])}}
  // All raised detail stays outside the 32 m collision envelope. No new player-height geometry inside.
  for(const side of [-1,1])for(let i=0;i<9;i++){const z=-28+i*7;const h=c.height*(.65+.35*Math.cos(i*1.8+side));mound('terrain',side*36.5,z,7,8,h);
   if(c.style==='wetland'){box('accent',side*36.3,.075,z,4.8,.03,4.2);for(let j=0;j<4;j++)box('leaf',side*(34.6+j*.35),.38,z+1.5,.08,.72,.08)}
