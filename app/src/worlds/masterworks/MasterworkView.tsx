@@ -121,7 +121,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     s.addEventListener('select', go); return () => s.removeEventListener('select', go);
   }, [xr, gl, aimFrom, walker]);
   useFrame(({clock: ck}, dt0, frame) => {
-    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const dt = Math.min(dt0, .05), K = w.keys, was = w.p; let look: Vector3;
+    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const dt = Math.min(dt0, xr ? .05 : .5), K = w.keys, was = w.p; let look: Vector3;
     if (xr && frame) {
       const f = frame as XRFrame, set = live.current.comfort, src = Array.from(f.session.inputSources), pads = src.filter((i) => i.gamepad).map((i) => ({handedness: i.handedness, axes: i.gamepad!.axes, buttons: i.gamepad!.buttons})) as PadInput[], head = new Vector3(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion);
       const stick = (h: string) => { const a = pads.find((q) => q.handedness === h)?.axes ?? []; return a.length >= 4 ? [a[2], a[3]] : [a[0] ?? 0, a[1] ?? 0]; }, [tx] = stick('right'), [mx, mz] = stick('left'); let turn = 0, speed = 0;
@@ -139,6 +139,8 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
       if (ray.current) { ray.current.visible = !!a; if (a) { ray.current.position.copy(a.from); ray.current.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), a.dir); } }
     } else {
       if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
+      // A slow picture is walked in short steps: the same pace on every device, and never a step wide enough to pass a wall.
+      let left = dt; do { const dt = Math.min(left, .05); left -= dt;
       const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt - comeRound(w.pad[0], dt);
       const seatWas=!!w.seat; if(seatWas)stepSeat(w,grid,dt,Math.hypot(fx,sx)>.05);
       if (!seatWas && (fx || sx)) { w.tour = null; w.guide = null; w.sit = false; }
@@ -156,6 +158,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
         const n = Math.hypot(fx, sx); if (!seatWas && n > .05) { const v = (K.has('run') ? 4.4 : 2.1) * dt * Math.min(1, n) / n, s = Math.sin(w.yaw), k = Math.cos(w.yaw); w.p = grid.walk(w.p, (-s * fx + k * sx) * v, (-k * fx - s * sx) * v); }
         const eye = w.p[1] + (w.seat?.eye ?? (w.sit ? SIT_EYE : EYE)); r.rotation.y = 0; r.position.set(w.p[0], 0, w.p[2]); c.position.set(0, c.position.y + (eye - c.position.y) * Math.min(1, dt * 10), 0); c.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); look = new Vector3(0, 0, -1).applyEuler(c.rotation);
       }
+      } while (left > 1e-4);
     }
     w.speed += (Math.hypot(w.p[0] - was[0], w.p[2] - was[2]) / Math.max(dt, .001) - w.speed) * .3;
     const t = ck.elapsedTime, eye = c.getWorldPosition(new Vector3());
