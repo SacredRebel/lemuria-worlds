@@ -19,7 +19,7 @@ case $1 in
 14) OLD=1 f lyra-old /worlds/lyra;;
 15) export MAP=../black-mountain; SIZE=480x300 EVERY=15 PLAY=short TURN=0,0,180 LIMIT=2400 T=2400 f map /twin/;;
 16) OLD=1 f dream-old /worlds/infinite-dream; OLD=1 f skysea-old /worlds/skysea;;
-18) export MAP=../black-mountain; timeout 1300 node scripts/movement/long-frames.mjs 45 sprint; timeout 900 node scripts/movement/long-frames.mjs 25 walk;;
+18) timeout 700 node scripts/movement/first-load.mjs; export MAP=../black-mountain; timeout 1300 node scripts/movement/long-frames.mjs 45 sprint; timeout 900 node scripts/movement/long-frames.mjs 25 walk;;
 17) OLD=1 f living-old /worlds/living-earth; THUMB=1 f living-thumb /worlds/living-earth;;
 esac
 show
