@@ -11,7 +11,7 @@ export const effectiveLevel = (level: number, quiet: boolean) => quiet ? 0 : Num
 
 
 export class SpaceSound {
-  readonly ctx: AudioContext; private out: GainNode; private hush = false; private requestedLevel = .8; private verbs: {seconds:number; wet:GainNode; echo:ConvolverNode}[] = []; private timers = new Set<number>(); private tubes: {name: string; hz: number; to: AudioNode}[] = []; private gongs: {hz:number; to:AudioNode}[] = [];
+  readonly ctx: AudioContext; private out: GainNode; private hush = false; private requestedLevel = .8; private verbs: {seconds:number; wet:GainNode; echo:ConvolverNode}[] = []; private timers = new Set<number>(); private tubes: {name: string; hz: number; to: AudioNode}[] = []; private instruments: {kind:Emitter['kind'];hz:number; to:AudioNode}[] = [];
   constructor(emitters: readonly Emitter[], echoSeconds: number | null, private zones: readonly AcousticZone[] = []) {
     const c = this.ctx = new AudioContext(); this.out = c.createGain(); this.out.gain.value = .8; const lim = c.createDynamicsCompressor(); this.out.connect(lim).connect(c.destination);
     for (const seconds of new Set(zones.length ? zones.filter(q=>q.wet>0).map(q=>q.seconds) : [echoSeconds ?? .3])) {
@@ -25,7 +25,7 @@ export class SpaceSound {
     const c = this.ctx, p = new PannerNode(c, {panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 2, rolloffFactor: 1.1, positionX: e.at[0], positionY: e.at[1], positionZ: e.at[2]}), g = c.createGain(); g.gain.value = e.gain ?? .5; g.connect(p); p.connect(this.out); this.verbs.forEach(v=>p.connect(v.echo));
     const every = (lo: number, hi: number, f: () => void) => { const go = () => { if (c.state === 'running' && !this.hush) f(); this.later(go,(lo + Math.random() * (hi - lo))*1000); }; this.later(go,Math.random()*hi*1000); };
     if (e.kind === 'tube') { const t = {name: e.name ?? '', hz: e.hz ?? 128, to: g}; g.gain.value = .5; this.tubes.push(t); if (!this.zones.length && this.tubes.length === 1) every(7, 13, () => { const q = this.tubes[Math.floor(Math.random() * this.tubes.length)]; this.bar(q.hz, .22, q.to); }); return; }
-    if (e.kind === 'gong') { this.gongs.push({hz:e.hz??110,to:g}); return; }
+    if (['gong','drum','instrument-chime','flute'].includes(e.kind)) { this.instruments.push({kind:e.kind,hz:e.hz??110,to:g}); return; }
     if (e.kind === 'wind') return this.noise(g, 'bandpass', 320, .7, .11, 140);
     if (e.kind === 'water') { this.noise(g, 'bandpass', 1900, .5, .3, 500); return this.noise(g, 'lowpass', 500, .4, .2, 90); }
     if (e.kind === 'fire') { this.noise(g, 'lowpass', 180, .5, .6, 60); return every(.08, .7, () => this.burst(g, 1800 + Math.random() * 2600, .02, .5)); }
@@ -53,7 +53,13 @@ export class SpaceSound {
   private lastStrike=-Infinity;
   private canStrike(){const t=this.ctx.currentTime;if(this.hush||this.ctx.state!=='running'||t-this.lastStrike<.12)return false;this.lastStrike=t;return true;}
   strike(i: number) { const t = this.tubes[i]; if (!t||!this.canStrike()) return; if(!this.zones.length){this.bar(t.hz,.45,t.to);return;} [[1,.28,5.6],[2.71,.12,3.2],[5.12,.055,1.6],[8.24,.025,.7]].forEach(([r,a,s])=>this.tone(t.to,t.hz*r,s,a)); }
-  strikeGong(i:number){const t=this.gongs[i];if(!t||!this.canStrike())return;[[1,.22,7],[1.51,.10,5],[2.16,.08,3.5],[3.07,.055,2],[4.72,.025,.8]].forEach(([r,a,s])=>this.tone(t.to,t.hz*r,s,a,1.003));}
+  strikeInstrument(i:number){
+    const t=this.instruments[i];if(!t||!this.canStrike())return;
+    if(t.kind==='drum'){[[1,.32,.45],[1.58,.13,.26],[2.14,.065,.16]].forEach(([r,a,s])=>this.tone(t.to,t.hz*r,s,a,.82));this.burst(t.to,1400,.045,.10);return;}
+    if(t.kind==='instrument-chime'){[1,1.25,1.5].forEach((r,i)=>this.tone(t.to,t.hz*r,2.5,.12,1,i*.035));return;}
+    if(t.kind==='flute'){[[1,.17],[2,.035],[3,.016]].forEach(([r,a])=>this.tone(t.to,t.hz*r,1.2,a,1.002));return;}
+    [[1,.22,7],[1.51,.10,5],[2.16,.08,3.5],[3.07,.055,2],[4.72,.025,.8]].forEach(([r,a,s])=>this.tone(t.to,t.hz*r,s,a,1.003));
+  }
   /** A single bell from a spot in the space, through the same panner and echo as everything else. */
   bell(at: readonly [number, number, number], hz = 262) { const p = new PannerNode(this.ctx, {panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 2, positionX: at[0], positionY: at[1], positionZ: at[2]}); p.connect(this.out); this.verbs.forEach(v=>p.connect(v.echo)); this.bar(hz, .3, p); this.later(() => p.disconnect(), 9000); }
   /** 0 to 1, eased so a change never clicks. */
