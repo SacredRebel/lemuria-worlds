@@ -1,0 +1,15 @@
+{
+  "assignment": "L80-05/L80-05B",
+  "assetPolicy": "Reuse existing PersonBody, motion kit and generated WaysData; no added assets or external dependencies",
+  "sources": [
+    "app/src/avatar-pack/people.ts",
+    "app/src/avatar-pack/person-body.ts",
+    "app/src/avatar-pack/data/motion-kit.v1.json",
+    "app/src/worlds/living-earth/ways.ts",
+    "app/src/worlds/living-earth/terrain.ts"
+  ],
+  "simulation": "Fictional inhabitants and activities; no physical access, verified ecological outcome or rewards",
+  "newBinaryAssets": [],
+  "nativeBuild": "not run",
+  "runtimeRecording": "not generated"
+}
