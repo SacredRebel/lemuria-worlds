@@ -1,4 +1,4 @@
-// Lemuria Signature Estate 1.2.0 (L69-B): the house, its walk mesh and its rooms, taken from the review package and written
+// Lemuria Signature Estate 1.2.0 (L69-B; furniture, cabinets and curtains remade in L83-02): the house, its walk mesh and its rooms, taken from the review package and written
 // as the same file as before (estate-lemuria-signature-estate.glb), so its name, card and address stay.
 // Every file must match its hash. What changes on the way in: 379 small draws become a few, one for each kind of surface,
 // with the colours kept on the corners; numbers are stored smaller (2.5 mm); the door leaves stay separate and swing.

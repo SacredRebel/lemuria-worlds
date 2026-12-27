@@ -4,6 +4,7 @@ import {describe, expect, it} from 'vitest';
 // @ts-expect-error plain ES module build script
 import {parseGlb} from '../scripts/assets/glb-audit.mjs';
 import {Group, Matrix4, Mesh} from 'three';
+import {padsFor, readWorld} from '../src/worlds/living-earth/terrain';
 import {regrow} from '../src/worlds/living-earth/nature/replant';
 import {readInteraction, residenceWorld, restingWalk, roomAt, stepResidence, walkRoute, type WalkState} from '../src/worlds/residences/residence-walk';
 
@@ -38,5 +39,10 @@ describe.skipIf(!made)('Signature Estate 1.2.0', () => {
     const root = new Group(), own = new Group(); own.add(new Mesh()); own.userData.trees = list; root.add(own);
     const grown = regrow(root, new Matrix4().setPosition(100, 5, -50), 1); expect(own.visible).toBe(false); expect(grown.length).toBe(122);
     grown.forEach((g, i) => { expect(g.x).toBeCloseTo(list[i][1] + 100); expect(g.z).toBeCloseTo(list[i][3] - 50); });
+  });
+  it('stands clear of the land: its floors, forecourt and garden paving are all above the ground under it', () => {
+    const w = JSON.parse(readFileSync(new URL('../../assets/export/worlds/living-earth/world.json', import.meta.url), 'utf8')), at = readWorld(w)!.buildings.find((b) => b.model === 'estate-lemuria-signature-estate')!;
+    const pad = padsFor(readWorld(w)!).reduce((a, b) => (Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a));
+    expect(at.pad - pad.y).toBeGreaterThan(.155); expect(at.pad - pad.y).toBeLessThan(.25);
   });
 });

@@ -44,6 +44,8 @@ export const SHOTS={
  'temple-wall':{eye:[549.5,60.2,744],look:[559.5,61.8,752],on:true,fov:60,hour:9.6,player:[547.5,741,0]},
  signature:{eye:[704,2.4,-409],look:[662,5,-424],fov:55,hour:9.4,player:[707,-408,0]},
  plaza:{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:9.6,player:[47,-82,0]},
+ 'signature-room':{eye:[655.99,2.85,-430.5],look:[649.72,1.9,-426.38],on:true,fov:68,hour:10.4,player:[651.7,-426.8,0]},
+ 'signature-kitchen':{eye:[646.81,2.8,-429.44],look:[641.09,2.1,-427.04],on:true,fov:68,hour:10.4,player:[641.6,-427.8,0]},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');

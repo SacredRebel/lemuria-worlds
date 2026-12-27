@@ -56,9 +56,12 @@ export function padWeight(p:Pad,x:number,z:number){
 /** Furthest a pad may change the ground from its middle; wider ground is laid as several pads side by side. */
 export const PAD_REACH=36;
 const FINE=3.6;
+/** How far the ground lies below a house's own floor, for a model that brings its forecourt and garden floor with it: the
+ * Signature Estate's lie up to 155 mm under its rooms, whose floor would else be at the very height of the land. */
+export const SUNK:Record<string,number>={'estate-lemuria-signature-estate':.17};
 /** Level ground for every walk-in building and for the two practice grounds. */
 export function padsFor(w:EarthWorld):Pad[]{
- const all:Pad[]=[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad,blend:b.blend??6})),
+ const all:Pad[]=[...w.buildings.map(b=>({x:b.x,z:b.z,yaw:b.yaw,hx:b.w/2+4,hz:b.d/2+4.5,y:b.pad-(SUNK[b.model]??0),blend:b.blend??6})),
   ...[w.grounds.garden,w.grounds.sanctuary].map(g=>({x:g.x,z:g.z,yaw:0,hx:g.r,hz:g.r,y:g.pad,blend:7})),
   ...(w.civic??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:5}]),
   ...(w.farm??[]).flatMap(s=>s.pad===null?[]:[{x:s.x,z:s.z,yaw:0,hx:s.r,hz:s.r,y:s.pad,blend:6,green:true}]),

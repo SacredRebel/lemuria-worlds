@@ -9,7 +9,7 @@ import {PlaceDoors} from '../../game/PlaceDoors';
 import {floorAt} from '../../game/place-interactions';
 import {AskAgain} from '../../shared/spatial/AskAgain';
 import {readInteraction} from '../residences/residence-walk';
-import {modelUrl,toLocal,type Placed} from './terrain';
+import {modelUrl,SUNK,toLocal,type Placed} from './terrain';
 import {finishBuilding,useLibrary} from './render/library';
 import {useRooms} from './render/rooms';
 import type {Sun} from './render/Daylight';
@@ -88,7 +88,7 @@ function Building({at,near,...p}:Shared&{at:Placed;near:boolean}){
  if(failed)return null;
  return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}>
   <Quiet onFail={()=>undefined}><Suspense fallback={waiting}><Far at={at} full={full} where={p.where} low={!p.shadow} finish={p.finish??null}/></Suspense></Quiet>
-  {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
+  {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04-(SUNK[at.model]??0)} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
   {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={waiting}><Near at={at} full={full} where={p.where} walker={p.walker} others={p.others} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow} finish={p.finish??null}/></Suspense></Quiet>}
  </group>;
 }
