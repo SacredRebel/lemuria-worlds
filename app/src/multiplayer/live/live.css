@@ -32,3 +32,8 @@
 @media (max-width:640px){.live-choices{grid-template-columns:1fr}.live-voice{max-width:60vw}}
 /* on a phone the goal stands on the left up here: the shared world starts below it */
 @media (max-width:760px){.live:not(.live-page){top:150px}}
+
+/* Keep the shared HUD outside the open menu and the mobile camera column. */
+html.menu-open .live:not(.live-page){z-index:59}
+@media (max-width:760px){.live:not(.live-page){right:calc(70px + env(safe-area-inset-right));top:calc(150px + env(safe-area-inset-top));max-width:calc(100vw - 82px - env(safe-area-inset-right))}}
+@media (max-width:760px) and (orientation:landscape) and (max-height:500px){.live:not(.live-page){top:calc(66px + env(safe-area-inset-top));right:calc(110px + env(safe-area-inset-right))}}
