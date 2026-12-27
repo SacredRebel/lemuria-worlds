@@ -36,7 +36,7 @@ def run(n):
             low=sorted(P[j][o+1] for j in q)[:max(1,len(q)//10)]; floor=low[len(low)//2] if low else 0; cur=[]
             for j in q+[None]:
                 if j is not None and P[j][o+1]<floor+.012: cur.append(j); continue
-                if len(cur)>5: cur=cur[1:-1]; each.append(max(math.dist((P[cur[0]][o],P[cur[0]][o+2]),(P[x][o],P[x][o+2])) for x in cur))
+                if len(cur)>6: cur=cur[2:-2]; each.append(max(math.dist((P[cur[0]][o],P[cur[0]][o+2]),(P[x][o],P[x][o+2])) for x in cur))
                 cur=[]
         if each: out.append(f'   {a:5} toe moves while it stands, step by step: '+' '.join(f'{x*100:.1f}' for x in each)+' cm')
     for a,b in(('walkstop','run'),('runstop','back')):
