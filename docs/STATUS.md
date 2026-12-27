@@ -4,6 +4,90 @@
 
 **Waiting for Paul:** `worlds/L64-genesis`, the Living Earth Genesis release candidate. What it holds, what to decide and how to undo it: HANDOFF.md, 22 December 2026.
 
+## Prototype candidate L80-02 (27 December 2026), branch `worlds/L80-02-prototype`, not merged, not deployed
+What it is, what was put right and what Paul must decide: [HANDOFF.md](../HANDOFF.md), 27 December 2026.
+
+**One adventure, start to finish.** Two accounts sign in, meet on Black Mountain, visit a house and the Temple of Resonance, answer Sky Sea's bell, wake Lyra's Two Lights, come back, and find their own progress in new, empty browsers. Everything was run by the session that built it, on a computer without a graphics card, against a throwaway copy of Playground's database: **this is not independent acceptance.**
+
+### Official gates M01 to M12
+The names come from the L63-00 receipt (`lemuria-life` issue 33). Their full definitions and thresholds were not found, so none is claimed. **Independently accepted: 0 of 12.** ● shown here by a check, ◐ partly, ○ not possible here.
+
+| Gate | Here | What was shown, what is missing |
+|---|---|---|
+| M01 registration and secure login | ◐ | Emailed code, two accounts, sign-out, outsiders refused, on the local stack. Hosted accounts not tried |
+| M02 stable Start Game | ● | `start-game-check`, desktop and 390 px |
+| M03 avatar movement and camera | ● | `walker-check` from 60 down to 8 pictures a second, water included |
+| M04 Living Earth geographic engine | ● | All 12 parts of `living-earth-check` |
+| M05 walkable Black Mountain architecture | ● | Masterworks, drawn buildings, a quarter of the homes; two walks from the gate to the Grand Portal along the paths. 17 buildings have no gentle path |
+| M06 regenerative gameplay | ● | Garden, plots, orchard to kitchen, The Seed of Tomorrow. Simulated, nothing physical |
+| M07 cooperative multiplayer | ◐ | Presence, chat, voice, shared beds, bell and lights with two real local accounts. Not hosted, not with Mark and Paul |
+| M08 persistent Personal OS | ◐ | Saves for each account, second device, new browser. The rest of a Personal OS is Playground's |
+| M09 desktop and mobile acceptance | ◐ | 1366 and 390 px in Chromium. No real phone or graphics card |
+| M10 physical-device AR | ○ | 16 of 16 imitated headset scenes only |
+| M11 original asset preservation | ◐ | Parity with the map holds (88 designs). The original L08 Blender file was not found |
+| M12 full regression and integrated release | ○ | Needs GitHub's CI on the merged head and Paul's release |
+
+### The fixed 12-gate evidence list (issue 33, 26 December 2026)
+Recorded there for `main`: 3 of 12. **On this branch, shown locally: 5 of 12.**
+
+| # | Gate | This branch |
+|---|---|---|
+| 1 | Worlds build and unit tests | Pass: 1,469 tests |
+| 2 | Full desktop and mobile | Pass: `browser-check`, 14 walks, Cedar Lane included |
+| 3 | Map to building to map | Pass, desktop and 390 px, against the map at `1811c89` |
+| 4 | Two travellers in one room | Pass, with two real accounts |
+| 5 | Imitated headset and phone input | Pass: 16 of 16 |
+| 6 | Worlds production | Not run: nobody has allowed a deployment |
+| 7 | Life website validation | Not this lane; a candidate is at `ac25363` |
+| 8 | Playground fresh and upgrade | Not this lane; a candidate is at `84aaac4` |
+| 9 | Hosted login and recovery | Not run: needs hosted test accounts |
+| 10 | Original L08 Blender file | Not found |
+| 11 | Place and AR on a real device | Not run: needs a phone |
+| 12 | Save, sign out, sign in, resume across the apps | Worlds alone passes; across the apps not run |
+
+### Release manifest
+| What | Which |
+|---|---|
+| Code | The head of `worlds/L80-02-prototype`, on `main` `cbe6fa8` |
+| Playground, for the database checks | `646a4e48` (needed by the shared Sky Sea bell) and `07c26b4f`; 25 of 25 rule groups on each |
+| Black Mountain map | `1811c89` |
+| Assets | Built by `npm run assets` from the pins in `assets/*.json`; nothing binary is committed |
+| Not in the build | Celestial Kingdom (19 MB) and Lost Star Calendar (128 MB): their models are not hosted |
+| To undo | Nothing is merged. Delete the branch |
+
+### Runs
+| Check | Result |
+|---|---|
+| Unit tests, types, lint | 1,469 passed, 1 skipped, 0 failed; 0 type errors; 0 lint errors, 117 warnings |
+| Database rules, fresh database | 25 of 25 groups, both Playground versions |
+| `journey-check`, two accounts: meet, talk, call, house, offline and back | 30 of 30 |
+| `skysea-live-check`, two accounts: the whole shared adventure, then new empty browsers | all 22 steps |
+| `seed-live-check`, two accounts: The Seed of Tomorrow, alone and together | 9 of 9 (needs a fresh database each time) |
+| `founder-check`, `lyra-live-check`, `more-check`, `network-check`, `load-check` | all pass |
+| Story, 12 quests | pass |
+| Arrival in Lemuria, 15 quests, 37 minutes of game time | pass in two sittings: the check lost its way beside a bench, was put right and went on from the save |
+| Temple quests; two tabs together | pass |
+| `browser-check`, `start-game-check`, `account-save-check`, `drawn-check`, `masterworks-check` | pass |
+| `living-earth-check`, 12 parts, 49 steps, with the longer waits of a slow machine | pass |
+| `walker-check`, `skysea-check`, `skysea-calls-check`, gate of Lyra, `district-life-audit`, a day of weather | pass |
+| `residence-check` | part 1 of 4 passes; parts 2 to 4 not run on this branch |
+| `xr-browser-check` | 16 of 16 |
+| `passport-check` | Lyra and the Dream pass; the Celestial Kingdom cannot, its models are missing |
+| GitHub, live, `266b003` | 6 of 8 jobs pass: rules, journey, founder, networks, load, tour. Relay and the shared adventure ran out of time (over 4 s for one picture of the Temple there); both pass here. Longer waits were added after |
+| GitHub, `ci` | queued, no result yet |
+
+Two players, one machine: seen after joining in 1.6 to 2.5 s, call set up in 4.8 to 5.8 s, a friend drawn within 1 cm of the true place at rest. 2 to 50 imitated players: no errors; with 50, updates arrive within 68 ms for 95 of 100, 30 KB/s for each player.
+
+| Drawing | Desktop | 390 px |
+|---|---|---|
+| Living Earth | 441 calls, 0.48 M triangles, 31 MB | 242, 0.37 M |
+| Sky Sea | 148, 0.61 M, 8 MB | 100, 0.40 M |
+| Lyra | 430, 1.40 M, 31 MB | 281, 1.43 M |
+
+The two-player adventure takes the automatic players 8 minutes, the arrival chapter 37. Whether people need the 20 to 30 minutes asked for has not been tried.
+
+**Not done:** a real phone, headset or graphics card (so no true pictures a second); hosted accounts; Mark and Paul themselves; someone listening to the sound; the account passport of the Celestial Kingdom (its models are missing here).
+
 ## Multiverse candidate L78-04 (26 December 2026), branch `worlds/L78-04-multiverse`, not merged, not deployed
 How it works: [design/MULTIVERSE.md](design/MULTIVERSE.md). Files by hash: `assets/realms.v1.json`.
 
