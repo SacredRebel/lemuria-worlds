@@ -3,7 +3,7 @@
 //   ANON_KEY=… SERVICE_ROLE_KEY=… node scripts/live/skysea-live-check.mjs
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {account,API,ANON,land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
+import {account,API,ANON,browserFor,land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
 import {BOT} from '../skysea-bot.mjs';
 import * as ui from '../menu-kit.mjs';
 const site=await serve(),errors=[],[A,B]=await Promise.all([player('mark',500,{errors,viewport:{width:720,height:440},video:true}),player('paul',1500,{errors,viewport:{width:720,height:440},video:true})]),m=A.page,p=B.page,both=f=>Promise.all([f(m),f(p)]);
@@ -138,6 +138,16 @@ try{
   await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
   for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal'),x.who.session.user.id),'local Temple completion missing')}
  });
+ // Not a reload: both browsers are closed, and new, empty ones know nothing but the sign-in.
+ await step('both browsers are closed; in new, empty ones each account finds its own progress again',async()=>{
+  await Promise.all([A,B].map(x=>x.context.close().then(()=>x.browser.close())));
+  const errs=errors,back=await Promise.all([[A,'mark',500],[B,'paul',1500]].map(async([x,tag,hz])=>({who:x.who,...await browserFor(tag,hz,{errors:errs,viewport:{width:720,height:440},session:(await x.who.again()).session})})));
+  try{
+   await Promise.all(back.map(({page:q})=>q.goto(site.base+'/worlds/living-earth',{waitUntil:'domcontentloaded'}).then(()=>until(q,()=>window.__live?.home,null,60000)).then(()=>land(q))));
+   await Promise.all(back.map(({page:q,who})=>until(q,uid=>{const l=JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}'),lyra=Object.entries(l).some(([k,v])=>k.startsWith('world-lyra')&&v.rooms?.includes('Side two-lights'));return l.skysea?.rooms?.includes('Call bell')&&l['resonance-practice']?.rooms?.includes('Resonance seal')&&lyra},who.session.user.id,60000)));
+   for(const{page:q,tag}of back){await shot(q,'awakening-new-browser-'+tag)}
+  }finally{await Promise.all(back.map(x=>x.context.close().then(()=>x.browser.close())))}
+ });
 }catch(e){failed=1;console.error('Native journey failed:',String(e?.message??e).slice(0,900))}
 if(errors.length){failed=1;console.log('Page errors:\n'+[...new Set(errors)].join('\n'))}
-await Promise.all([A.context.close(),B.context.close()]);await Promise.all([A.browser.close(),B.browser.close()]);await site.close();process.exit(failed);
+await Promise.all([A,B].map(x=>x.context.close().then(()=>x.browser.close()).catch(()=>{})));await site.close();process.exit(failed);
