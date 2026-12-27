@@ -332,6 +332,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  // ---- Keyboard ----
  const keysNow=useRef(keys);keysNow.current=keys;
  useWorldInput(()=>{sim.current.held.clear();sim.current.stick={x:0,z:0}},()=>true);
+ // The first key on a touch screen changes what `act` is; listening anew for that would let go of the very key that is down.
+ const actNow=useRef(act);actNow.current=act;
  useEffect(()=>{if(resting)return;let duck=0,slow=0;
   const s=sim.current,busy=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,select,textarea,[contenteditable]'));
   const down=(e:KeyboardEvent)=>{
@@ -340,13 +342,13 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    if(dialogs().some(d=>!d.classList.contains('earth-sheet')&&!d.closest('.earth-vr')))return;
    if(document.querySelector('.earth-shade .earth-sheet'))return;
    if((e.code==='Space')&&e.target instanceof HTMLElement&&e.target.closest('button,a'))return;
-   e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)act(a)}else if(!HELD.includes(a))act(a);if(a==='crouch')duck=s.crouch?e.timeStamp:0;slow=a==='walk'?e.timeStamp:0;/* when the key moved, not when a busy device got round to it */setTouch(false)};
+   e.preventDefault();if(HELD.includes(a)||a==='jump'||a==='crouch')s.held.add(a);if(e.repeat)return;if(a==='sprint'){if(!tuning.current.hold)actNow.current(a)}else if(!HELD.includes(a))actNow.current(a);if(a==='crouch')duck=s.crouch?e.timeStamp:0;slow=a==='walk'?e.timeStamp:0;/* when the key moved, not when a busy device got round to it */setTouch(false)};
   // Escape frees the mouse and closes sheets; while playing it never leaves the game. The bar's own keys do that.
   const stay=(e:KeyboardEvent)=>{if(e.key==='Escape'&&playing&&!dialogs().length)e.preventDefault()};window.addEventListener('keydown',stay,true);
   // Crouch: a tap stays down until the next one, a held key only while it is held. V changed the view until 25 December 2026: a short tap of it still does.
-  const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(!a)return;s.held.delete(a);const now=e.timeStamp;if(a==='crouch'){if(duck&&now-duck>350&&s.crouch)act(a);duck=0}if(a==='walk'){if(e.code==='KeyV'&&slow&&now-slow<250&&!s.held.size)act('view');slow=0}},clear=()=>{s.held.clear();s.stick={x:0,z:0}},typing=(e:Event)=>{if(busy(e.target))clear()};
+  const up=(e:KeyboardEvent)=>{const a=actionFor(keysNow.current,e.code);if(!a)return;s.held.delete(a);const now=e.timeStamp;if(a==='crouch'){if(duck&&now-duck>350&&s.crouch)actNow.current(a);duck=0}if(a==='walk'){if(e.code==='KeyV'&&slow&&now-slow<250&&!s.held.size)actNow.current('view');slow=0}},clear=()=>{s.held.clear();s.stick={x:0,z:0}},typing=(e:Event)=>{if(busy(e.target))clear()};
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);window.addEventListener('focusin',typing);return()=>{window.removeEventListener('focusin',typing);window.removeEventListener('keydown',stay,true);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);clear()};
- },[act,playing,resting]);
+ },[playing,resting]);
  useEffect(()=>{if(sheet){sim.current.held.clear();if(document.pointerLockElement)document.exitPointerLock?.()}},[sheet]);
 
  // ---- Mouse and touch look ----
