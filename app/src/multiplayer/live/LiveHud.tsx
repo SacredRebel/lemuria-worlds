@@ -27,7 +27,8 @@ export function LiveHud({live}:{live:Live}){
   {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {m.text}</li>)}</ul>}
   {live.inside&&live.typing&&!live.open&&<form className="live-quick" onSubmit={send}><input ref={box} aria-label="Message to everyone here" placeholder="Say something, then Enter" maxLength={280} value={line} onChange={e=>setLine(e.target.value)} onBlur={()=>{if(!line.trim()){live.typing=false;live.changed()}}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setLine('');live.typing=false;live.changed()}}}/><button type="submit">Send</button></form>}
   {meet&&!live.open&&<button type="button" className="live-yes" disabled={live.busy==='step'} onClick={()=>void live.run('step',()=>live.client.step(meet.activity.id,meet.step.step))}>{meet.step.label}</button>}
-  {(live.inside||s.phase==='entering')&&<div className="live-bar" role="group" aria-label="Play together">
+  {/* Its buttons are all pages of Neighbours, so while that is open the bar would only lie over the page's own tabs. */}
+  {(live.inside||s.phase==='entering')&&!live.open&&<div className="live-bar" role="group" aria-label="Play together">
    <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" onClick={e=>{e.currentTarget.blur();live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/>{state}</button>
    {live.inside&&<><button type="button" aria-label={'Chat'+(live.unread?', '+live.unread+' new':'')+' (Y)'} title="Chat (Y)" onClick={()=>live.show('chat')}><MessageCircle size={18}/>{live.unread>0&&<em>{live.unread}</em>}</button>
     {live.mode==='off'?<button type="button" aria-label="Voice is off. Open voice" title="Voice" onClick={()=>live.show('voice')}><MicOff size={18}/></button>

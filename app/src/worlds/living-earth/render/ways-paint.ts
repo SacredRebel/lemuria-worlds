@@ -12,7 +12,7 @@ import {lampsOn,paintWays} from '../ways';
 /** Metres a dot, dots a side, and how far the player goes before it is drawn afresh. */
 const DOT=1,SIDE=768,MOVE=96,FAR=4,LAMPS=10;
 export type Paint={uniforms:Record<string,IUniform>;lamps:readonly(readonly[number,number,number])[]};
-const picture=(data:Uint8Array,w:number,h:number)=>{const t=new DataTexture(data,w,h,RGBAFormat);t.minFilter=t.magFilter=LinearFilter;t.wrapS=t.wrapT=ClampToEdgeWrapping;t.needsUpdate=true;return t};
+const picture=(data:Uint8Array<ArrayBuffer>,w:number,h:number)=>{const t=new DataTexture(data,w,h,RGBAFormat);t.minFilter=t.magFilter=LinearFilter;t.wrapS=t.wrapT=ClampToEdgeWrapping;t.needsUpdate=true;return t};
 /** Where footpaths are laid in limestone: the village with its plaza, the estates' green, the temple's forecourt; x, z and how far. */
 const pavedOf=(g:Ground)=>{const m=g.world.masterplan?.places,q=(id:string,r:number)=>{const p=m?.find(o=>o.id===id);return p?new Vector3(p.x,p.z,r):new Vector3(0,0,0)},t=g.world.temple;return[q('plaza',190),q('estate-green',150),t?new Vector3(t.x,t.z,75):new Vector3()]};
 /** Height of the light above the ground. */
@@ -26,7 +26,7 @@ export function useWaysPaint(ground:Ground,channels:readonly(readonly number[])[
  },[ground,channels,far]);
  useEffect(()=>()=>{own.near.dispose();own.all.dispose()},[own]);
  useFrame(({camera},dt)=>{
-  const p=where();if(Math.hypot(p.x-own.at.x,p.z-own.at.z)>MOVE){own.at={x:p.x,z:p.z};const x=Math.round(p.x)-SIDE/2,z=Math.round(p.z)-SIDE/2;paintWays(ground.ways,channels,x,z,SIDE,SIDE,DOT,own.near.image.data as unknown as Uint8Array);own.near.needsUpdate=true;own.uniforms.uWaysAt.value.set(x,z,1/(SIDE*DOT))}
+  const p=where();if(Math.hypot(p.x-own.at.x,p.z-own.at.z)>MOVE){own.at={x:p.x,z:p.z};const x=Math.round(p.x)-SIDE/2,z=Math.round(p.z)-SIDE/2;paintWays(ground.ways,channels,x,z,SIDE,SIDE,DOT,own.near.image.data as unknown as Uint8Array<ArrayBuffer>);own.near.needsUpdate=true;own.uniforms.uWaysAt.value.set(x,z,1/(SIDE*DOT))}
   own.uniforms.uLampOn.value=glow(air);own.clock-=dt;if(own.clock>0)return;own.clock=.25;
   // The nearest ones; each fades to nothing before the next can take its place, so none is seen to jump.
   const c=camera.position,l=own.lamps.map(q=>[Math.hypot(q[0]-c.x,q[2]-c.z),q] as const).filter(q=>q[0]<140).sort((a,b)=>a[0]-b[0]).slice(0,LAMPS+1),rim=l.length>LAMPS?l[LAMPS][0]:140;
