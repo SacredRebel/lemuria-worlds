@@ -35,7 +35,7 @@ import {nothingComing} from '../../game/new-menu/loaded';
 
 type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
 type Guide = {to: string; path: P3[]; at: number; look: P3; end: number};
-type Hud = {bowl:number|null; plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
+type Hud = {bowl:number|null; gong:number|null; plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
 declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number; guide: string | null; plant: string | null; sit: boolean; breath: number | null; canvases: number} } }
 /** Eyes of someone seated on the ground cushions and low benches the models carry. */
 const SIT_EYE = 1.12;
@@ -159,7 +159,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     const t = ck.elapsedTime, eye = c.getWorldPosition(new Vector3());
     if (t - m.at > .4 || (w.guide?.to ?? null) !== shown.current.guide || w.sit !== shown.current.sit || (w.tour !== null) !== shown.current.tour) {
       m.at = t; if (echo) { m.cast.set(eye, new Vector3(0, 1, 0)); m.roof = m.cast.intersectObject(building, true).some((h) => h.object.visible); }
-      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {bowl:slug==='temple-of-resonance'?nearestBowl(info.audio,w.p)?.index??null:null, room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
+      const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {bowl:slug==='temple-of-resonance'?nearestBowl(info.audio,w.p)?.index??null:null, gong:slug==='temple-of-resonance'?nearestGong(info.audio,w.p)?.index??null:null, room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
       window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles, guide: w.guide?.to ?? null, plant, sit: w.sit, breath: breath ? breathAt((Date.now() - breath.start) / 1000, breath.pace).fill : null, canvases: document.querySelectorAll('canvas').length};
     }
     sound.current?.quiet(!!info.quiet?.includes(shown.current.room));
@@ -180,7 +180,7 @@ function stoodAt(slug: string, scope: string): {p: P3; yaw: number} | null {
 type Loaded = {info: Interaction; grid: WalkGrid; scene: Group; plants: Clump[]};
 
 const KEYED = typeof window !== 'undefined' && matchMedia('(pointer: fine)').matches;
-const STILL: Hud = {bowl:null, room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null};
+const STILL: Hud = {bowl:null,gong:null, room: 'Outside', note: '', tour: false, station: null, plant: null, sit: false, guide: null};
 
 export default function MasterworkView({space, keeper, about, onReturn}: {space: Space; keeper: Keeper; about?: ReactNode; onReturn?: () => void}) {
   const resting = useContext(WorldRest);

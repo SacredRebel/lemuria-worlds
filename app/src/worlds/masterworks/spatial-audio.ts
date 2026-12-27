@@ -61,7 +61,7 @@ export class SpaceSound {
   get notes() { return this.tubes.map(({name, hz}) => ({name, hz})); }
   /** Moves the ears. `inside` fades the echo in under a roof. */
   hear(x: number, y: number, z: number, f: readonly number[], u: readonly number[], inside: boolean) {
-    if (![x,y,z,...f,...u].every(Number.isFinite)) return; const L = this.ctx.listener, t = this.ctx.currentTime, zone=acousticZoneAt(this.zones,x,y,z); this.verbs.forEach(v=>v.wet.gain.setTargetAtTime(this.zones.length ? (zone?.seconds===v.seconds ? zone.wet : 0) : inside?.5:0,t,.3));
+    if (![x,y,z,...f,...u].every(Number.isFinite)) return; const L = this.ctx.listener, t = this.ctx.currentTime, zone=acousticZoneAt(this.zones,x,y,z); this.verbs.forEach(v=>v.wet.gain.setTargetAtTime(this.zones.length ? (zone && zone.seconds===v.seconds ? zone.wet : 0) : (inside ? .5 : 0),t,.3));
     if (L.positionX) { const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, .03); set(L.positionX, x); set(L.positionY, y); set(L.positionZ, z); set(L.forwardX, f[0]); set(L.forwardY, f[1]); set(L.forwardZ, f[2]); set(L.upX, u[0]); set(L.upY, u[1]); set(L.upZ, u[2]); }
     else { L.setPosition(x, y, z); L.setOrientation(f[0], f[1], f[2], u[0], u[1], u[2]); }
   }
