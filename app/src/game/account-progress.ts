@@ -5,6 +5,7 @@ import {placeProgressKey} from './place-interactions';
 import {campaignKey} from './sanctuary-campaign';
 import {isDestination, readStart, startKey} from './start-game';
 import {addToEarth, adoptPlace, deviceMarks, dropFromEarth, EARTH_WORLD, isEarthMark, placeOf} from '../worlds/living-earth/account';
+import {clearSkysea} from '../worlds/skysea/account';
 import {legacyStewardshipKey, stewardshipKey} from '../worlds/sanctuary/stewardship-progress';
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -66,5 +67,6 @@ export function adoptStart(store: Store, scope: string, save: GameSave, savedAt:
 }
 export function clearDevice(store: Store, scope: string) {
   dropFromEarth(store, scope);
+  clearSkysea(store, scope);
   for (const k of [campaignKey(scope), placeProgressKey(scope), stewardshipKey(scope), startKey(scope)]) store.removeItem(k);
 }

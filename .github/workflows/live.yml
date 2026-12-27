@@ -27,6 +27,7 @@ jobs:
           - {name: 'phone and relay', run: 'node scripts/live/more-check.mjs phone relay'}
           - {name: 'tour, activities and second device', run: 'node scripts/live/more-check.mjs tour limits'}
           - {name: 'founder journey, two new accounts', run: 'node scripts/live/founder-check.mjs'}
+          - {name: 'native Temple to Skysea, two fixture accounts', run: 'node scripts/live/skysea-live-check.mjs', playground_ref: '646a4e487dc82f43fd7991767b4ca2f29623c1fe'}
           - {name: 'slow and lossy networks', run: 'node scripts/live/network-check.mjs'}
           - {name: '2 to 50 simulated players', run: 'node scripts/live/load-check.mjs'}
     env:
@@ -44,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SacredRebel/playground-app
-          ref: 07c26b4f39295ee986c03cad8cd1632f79446768
+          ref: ${{ matrix.part.playground_ref || '07c26b4f39295ee986c03cad8cd1632f79446768' }}
           path: playground
           persist-credentials: false
       - uses: actions/setup-node@v4
