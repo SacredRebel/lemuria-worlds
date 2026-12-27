@@ -18,7 +18,8 @@ import type {KitMove} from '../../../avatar-pack/motion-kit';
 import {posedBox} from '../../../avatar-pack/posed-box';
 import {readBody} from '../../../avatar-pack/wardrobe';
 import {isWorldInputPaused} from '../../../plugs/world-input';
-import {TRADES,lineFor,taskAt,type Task,type Topic,type Trade} from './routines';
+import {TRADES,destinationIndex,lineFor,routinePhase,taskAt,type Task,type Topic,type Trade} from './routines';
+import DistrictLife from './DistrictLife';
 import {inRect} from '../../residences/residence-walk';
 import type {Solid} from '../movement';
 import type {Near,Sim} from '../Play';
@@ -43,12 +44,12 @@ type Species=keyof typeof SPECIES;
 const CAST={high:{humans:14,animals:['dog','cow','horse','goat','donkey','cow','goat'] as Species[]},low:{humans:4,animals:['dog','cow','horse'] as Species[]}};
 /** Log seats round the square: metres from the centre, and which way the sitter faces. */
 const SEAT={h:.44,r:.24},TALK=2.6,HEAR=9;
-type Soul={who:PersonBody;name:string;trade:Trade;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
+type Soul={who:PersonBody;name:string;trade:Trade;phase:number;task:Task;seat:number;met:number;said:number;/** Speaking until `until`: the mouth follows `shapes`. */line:{text:string;shapes:Said;at:number;until:number}|null;mate:Agent|null;turnAt:number;aside:number;indoors:boolean;/** Getting up from a seat. */up:boolean};
 type Agent={kind:'human'|'animal';root:Group;/** The posed body, and its own skeletons: kept here because the scene is emptied before the clean-up runs. */body:Object3D;skeletons:Skeleton[];mixer:AnimationMixer|null;acts:Partial<Record<'idle'|'walk'|'talk'|'wave'|'eat'|'idle2',AnimationAction>>;now:AnimationAction|null;
  x:number;z:number;yaw:number;face:number;speed:number;/** Metres a second right now, easing in and out of a walk. */pace:number;soul?:Soul;path:Vector3[];at:number;state:'walk'|'pause';wait:number;home:{x:number;z:number};range:number;near:boolean;waved:number;stuck?:number;
  species?:Species;/** The horse to ride. */horse?:Horse;/** Seconds since the player greeted it; below zero it has not begun to eat. */greeted?:number|null};
 type LifeReport={state:string;/** Milliseconds Recast took for the finer ways; 0 while everyone walks on the quick mesh. */fine:number;tris:number;groups:number;pois:number;agents:Agent[]};
-declare global{interface Window{__life?:{/** For checks: sets an animal down here, standing. */put:(species:string,x:number,z:number)=>void;ground:(x:number,z:number)=>number;/** Each hoof of the ridden horse above the ground under it, in metres. */hooves:()=>number[];near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{fine:number;/** The way they would walk from one place to another. */way:(a:{x:number;z:number},b:{x:number;z:number})=>Vector3[]|null;places:{x:number;z:number}[];tris:number;groups:number;pois:number};sample:()=>{kind:string;species?:string;yaw:number;bob?:number;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
+declare global{interface Window{__life?:{/** For checks: sets an animal down here, standing. */put:(species:string,x:number,z:number)=>void;ground:(x:number,z:number)=>number;/** Each hoof of the ridden horse above the ground under it, in metres. */hooves:()=>number[];near:()=>{x:number;y:number;z:number}[];talk:()=>string|null;day:()=>{hour:number;rain:number;people:{trade:Trade;doing:string;indoors:boolean;visible:boolean;x:number;z:number}[]};state:()=>string;screen:(i:number)=>Vector3|null;nav:()=>{fine:number;/** The way they would walk from one place to another. */way:(a:{x:number;z:number},b:{x:number;z:number})=>Vector3[]|null;places:{x:number;z:number}[];tris:number;groups:number;pois:number};sample:()=>{kind:string;species?:string;trade?:Trade;doing?:string;indoors?:boolean;yaw:number;bob?:number;x:number;y:number;z:number;ground:number;feet:number;state:string;clip:string;visible:boolean}[]}}}
 
 /** three-pathfinding's typings say getRandomNode returns a Node; its code returns that node's centroid. */
 const randomNear=(pf:Ways,group:number,near:Vector3,range:number)=>pf.getRandomNode(ZONE,group,near,range) as unknown as Vector3;
@@ -72,19 +73,19 @@ function fitted(scene:Object3D,height:number,shadow:boolean){
  const root=new Group();root.add(inner);root.visible=false;return{root,inner};
 }
 
-export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** Hour of the game's day, 0..24. */hour:()=>number;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
- const hours=useRef(hour);hours.current=hour;const size=useThree(q=>q.size);
+export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()=>0,onMeet}:{/** Playing alone, the save remembers whom one has met; it answers with a greeting that shows it. */onMeet?:(id:string,name:string,role:string,x:number,z:number)=>string;/** Hour of the game's day, 0..24. */hour:()=>number;rain?:()=>number;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;sim:MutableRefObject<Sim>;shadow?:boolean}){
+ const hours=useRef(hour);hours.current=hour;const rainfall=useRef(rain);rainfall.current=rain;const size=useThree(q=>q.size);
  const seats=useRef<{x:number;z:number;face:number;by:Agent|null}[]>([]),[stools,setStools]=useState<{x:number;y:number;z:number}[]>([]),[chat,setChat]=useState<{a:Agent;text:string;open:boolean}|null>(null),talkTo=useRef<{a:Agent;text:string;open:boolean}|null>(null);
  const camera=useThree(s=>s.camera),gl=useThree(s=>s.gl),scene=useThree(s=>s.scene),warm=useRef(false),holder=useRef<Group>(null),life=useRef<LifeReport>({state:'waiting',fine:0,tris:0,groups:0,pois:0,agents:[]});
- const nav=useRef<{pf:Ways;group:number;pois:Vector3[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
+ const nav=useRef<{pf:Ways;group:number;pois:Vector3[];names:string[]}|null>(null),tmp=useRef({a:new Vector3(),b:new Vector3()}),free=useRef<(x:number,z:number)=>boolean>(()=>true);
 
  useEffect(()=>{
   let live=true,quietSince=0,lastHouses=-1,timer=0;const L=life.current,owned:GLTF[]=[],coats:(()=>void)[]=[];
-  window.__life={hooves:()=>L.agents.find(a=>a.horse)?.horse!.hooves().map(v=>v.y-ground.height(v.x,v.z))??[],ground:(x,z)=>ground.height(x,z),put:(s,x,z)=>{const a=L.agents.find(q=>q.species===s);if(a){a.x=x;a.z=z;a.state='pause';a.wait=20;a.greeted=null;play(a,'idle')}},near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({fine:L.fine,way:(a,b)=>nav.current?.pf.findPath(new Vector3(a.x,ground.height(a.x,a.z),a.z),new Vector3(b.x,ground.height(b.x,b.z),b.z),ZONE,nav.current.group)??null,places:nav.current?.pois.map(q=>({x:q.x,z:q.z}))??[],tris:L.tris,groups:L.groups,pois:L.pois}),
+  window.__life={hooves:()=>L.agents.find(a=>a.horse)?.horse!.hooves().map(v=>v.y-ground.height(v.x,v.z))??[],ground:(x,z)=>ground.height(x,z),put:(s,x,z)=>{const a=L.agents.find(q=>q.species===s);if(a){a.x=x;a.z=z;a.state='pause';a.wait=20;a.greeted=null;play(a,'idle')}},near:()=>L.agents.filter(a=>a.soul&&!a.soul.indoors).map(a=>({x:a.x,y:a.root.position.y+(a.soul!.seat>=0?1.15:a.soul!.who.look.height*.93),z:a.z})),talk:()=>talkTo.current?.text??null,day:()=>({hour:hours.current(),rain:rainfall.current(),people:L.agents.flatMap(a=>a.soul?[{trade:a.soul.trade,doing:a.soul.task.doing,indoors:a.soul.indoors,visible:a.root.visible,x:a.x,z:a.z}]:[])}),state:()=>L.state,screen:i=>{const a=L.agents[i];return a?new Vector3(a.x,a.root.position.y+1,a.z).project(camera):null},nav:()=>({fine:L.fine,way:(a,b)=>nav.current?.pf.findPath(new Vector3(a.x,ground.height(a.x,a.z),a.z),new Vector3(b.x,ground.height(b.x,b.z),b.z),ZONE,nav.current.group)??null,places:nav.current?.pois.map(q=>({x:q.x,z:q.z}))??[],tris:L.tris,groups:L.groups,pois:L.pois}),
    sample:()=>L.agents.map(a=>{
     // the lowest point of the skinned body as the clip poses it now: the soles / hooves
     let feet=Infinity;a.root.updateMatrixWorld(true);a.root.traverse(o=>{if(o instanceof SkinnedMesh){o.computeBoundingBox();feet=Math.min(feet,o.boundingBox!.clone().applyMatrix4(o.matrixWorld).min.y)}});
-    return{kind:a.kind,species:a.species,yaw:a.yaw,bob:a.horse?.bob,x:a.x,y:a.root.position.y,z:a.z,ground:ground.height(a.x,a.z),feet,state:a.state,clip:clipName(a),visible:a.root.visible}})};
+    return{kind:a.kind,species:a.species,trade:a.soul?.trade,doing:a.soul?.task.doing,indoors:a.soul?.indoors,yaw:a.yaw,bob:a.horse?.bob,x:a.x,y:a.root.position.y,z:a.z,ground:ground.height(a.x,a.z),feet,state:a.state,clip:clipName(a),visible:a.root.visible}})};
   const corners=[[0,0],[-1,-1],[1,-1],[-1,1],[1,1]].map(([i,k])=>({x:CENTRE.x+i*(HALF-2),z:CENTRE.z+k*(HALF-2)}));
   // What a villager or an animal may not step on: footprints (with a margin), the houses' own colliders, trunks.
   const near=ground.world.buildings.filter(b=>Math.abs(b.x-CENTRE.x)<HALF+30&&Math.abs(b.z-CENTRE.z)<HALF+30);
@@ -105,12 +106,12 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    const t0=performance.now(),geo=navGeometry({cx:CENTRE.x,cz:CENTRE.z,half:HALF,cell:CELL,height:(x,z)=>ground.height(x,z),blocked});
    const pf=new Pathfinding(),zone=Pathfinding.createZone(geo);pf.setZoneData(ZONE,zone);
    // Places people go: in front of each building (towards the village square), the garden, the farm stand, the sanctuary.
-   const spots=[...near.map(b=>{const dx=CENTRE.x-b.x,dz=CENTRE.z-b.z,l=Math.hypot(dx,dz)||1,r=Math.max(b.w,b.d)/2+5;return{x:b.x+dx/l*r,z:b.z+dz/l*r}}),
-    {x:ground.world.grounds.garden.x,z:ground.world.grounds.garden.z+ground.world.grounds.garden.r+3},{x:ground.world.grounds.sanctuary.x,z:ground.world.grounds.sanctuary.z+ground.world.grounds.sanctuary.r+3},{x:CENTRE.x,z:CENTRE.z}];
+   const spots=[...near.map(b=>{const dx=CENTRE.x-b.x,dz=CENTRE.z-b.z,l=Math.hypot(dx,dz)||1,r=Math.max(b.w,b.d)/2+5;return{x:b.x+dx/l*r,z:b.z+dz/l*r,name:b.name}}),
+    {x:ground.world.grounds.garden.x,z:ground.world.grounds.garden.z+ground.world.grounds.garden.r+3,name:'Garden'},{x:ground.world.grounds.sanctuary.x,z:ground.world.grounds.sanctuary.z+ground.world.grounds.sanctuary.r+3,name:'Sanctuary'},{x:CENTRE.x,z:CENTRE.z,name:'Village square'}];
    const count=new Map<number,number>(),groupOf=spots.map(s=>{const g=pf.getGroup(ZONE,new Vector3(s.x,ground.height(s.x,s.z),s.z));if(g!==null)count.set(g,(count.get(g)??0)+1);return g});
    const group=[...count.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]??0;
    const pois=spots.filter((_,i)=>groupOf[i]===group).map(s=>pf.getClosestNode(new Vector3(s.x,ground.height(s.x,s.z),s.z),ZONE,group).centroid.clone());
-   nav.current={pf,group,pois};L.tris=geo.index!.count/3;L.groups=zone.groups.length;L.pois=pois.length;geo.dispose();finer();
+   nav.current={pf,group,pois,names:spots.filter((_,i)=>groupOf[i]===group).map(s=>s.name)};L.tris=geo.index!.count/3;L.groups=zone.groups.length;L.pois=pois.length;geo.dispose();finer();
    console.info(`Life: navmesh ${L.tris} triangles, ${L.groups} groups, ${pois.length} places, ${Math.round(performance.now()-t0)} ms`);
   };
   const add=(kind:Agent['kind'],root:Group,mixer:AnimationMixer|null,acts:Agent['acts'],speed:number,home:{x:number;z:number},range:number,soul?:Soul)=>{
@@ -144,8 +145,8 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
     const look:PersonLook={id:p.id,height:Math.round(p.height*rand(.97,1.03)*100)/100,build:Math.round(rand(-.35,.55)*100)/100,skin:again?wear(tones.skin,1):null,hair:again?wear(tones.hair,2):null,top:again||i%3===1?wear(tones.cloth,3):null,bottom:again?wear(tones.cloth,5):null};
     let who:PersonBody;try{who=await PersonBody.make(look,shadow)}catch(e){console.warn('Life: a villager could not load',e);continue}
     if(!live){who.dispose();return}
-    const trade=TRADES[i%TRADES.length],task=taskAt(trade,hours.current());
-    add('human',who.group,null,{},rand(1.05,1.4),CENTRE,60,{who,name:again?personOf(p.id)!.label+' II':p.label,trade,task,seat:-1,met:-99,said:0,line:null,mate:null,turnAt:0,aside:rand(4,9),indoors:false,up:false});
+    const trade=TRADES[i%TRADES.length],phase=routinePhase(i),task=taskAt(trade,hours.current(),phase,rainfall.current());
+    add('human',who.group,null,{},rand(1.05,1.4),CENTRE,60,{who,name:again?personOf(p.id)!.label+' II':p.label,trade,phase,task,seat:-1,met:-99,said:0,line:null,mate:null,turnAt:0,aside:rand(4,9),indoors:false,up:false});
    }
    L.state='ready';
   };
@@ -170,7 +171,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
  },[ground,houses,solids,sim,shadow,camera]);
 
  /** The player's words to a villager, and the villager's written answer. */
- function ask(a:Agent,topic:Topic){const q=a.soul!;const text=lineFor(topic,q.name,q.task,hours.current(),q.said++);say(a,text);if(!q.who.acting?.startsWith('sit'))q.who.play(topic==='hello'?(q.said>2?'nod':'wave'):topic==='bye'?'nod':q.said%2?'talkWarm':'talkLively');
+ function ask(a:Agent,topic:Topic){const q=a.soul!;const known=topic==='hello'?onMeet?.(q.name.toLowerCase(),q.name,q.trade,a.x,a.z):undefined,line=lineFor(topic,q.name,q.task,hours.current(),q.said++),text=known?.startsWith('Welcome back')?known:line;say(a,text);if(!q.who.acting?.startsWith('sit'))q.who.play(topic==='hello'?(q.said>2?'nod':'wave'):topic==='bye'?'nod':q.said%2?'talkWarm':'talkLively');
   talkTo.current={a,text,open:topic!=='bye'};setChat(talkTo.current)}
  const asking=useRef(ask);asking.current=ask;
  useEffect(()=>{const topics:Topic[]=['doing','place','bye'];let n=0;const key=(e:KeyboardEvent)=>{const c=talkTo.current;if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!c?.open||isWorldInputPaused()||(e.target instanceof HTMLElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;asking.current(c.a,topics[n++%2])};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[]);
@@ -180,6 +181,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
   const L=life.current,n=nav.current;if(!n||!L.agents.length)return;
   const dt=Math.min(raw,.1),S=sim.current,p=S.walker.body,ride=S.ride??null,{a:from,b:to}=tmp.current,now=performance.now()/1000,E=eye.current;
   E.frustum.setFromProjectionMatrix(E.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));was.current.speed=Math.hypot(p.vx,p.vz);
+  const currentHour=hours.current(),currentRain=rainfall.current();
   const calm=S.arrived&&!S.walker.inside&&!ride;let best:Near|null=null,reach=Infinity;
   // who is near whom this frame: the visible bodies and the player
   const goes=(a:Agent)=>a.state!=='walk'?0:a.soul?a.pace:a.speed,bodies=L.agents.filter(a=>!a.soul?.indoors).map(a=>({x:a.x,z:a.z,vx:Math.sin(a.yaw)*goes(a),vz:Math.cos(a.yaw)*goes(a),r:radius(a),a}));bodies.push({x:p.x,z:p.z,vx:p.vx,vz:p.vz,r:.45,a:null as unknown as Agent});
@@ -242,8 +244,8 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
 
   /** One villager, one frame: where they are going, what they are at, whom they look at. */
   function villager(a:Agent,q:Soul){
-   const d=Math.hypot(a.x-camera.position.x,a.z-camera.position.z),mine=talkTo.current?.a===a,task=taskAt(q.trade,hours.current());
-   if(task!==q.task&&!mine){q.task=task;a.wait=Math.min(a.wait,rand(0,6))}
+   const d=Math.hypot(a.x-camera.position.x,a.z-camera.position.z),mine=talkTo.current?.a===a,task=taskAt(q.trade,currentHour,q.phase,currentRain);
+   if(task!==q.task&&!mine){q.task=task;a.wait=Math.min(a.wait,rand(0,6));if(a.state==='walk'){const reserved=seats.current.find(s=>s.by===a);if(reserved)reserved.by=null;a.path=[];a.at=0;a.state='pause';a.face=a.yaw}}
    a.near=d<NEAR;const fine=quality()==='high',was=q.who.detail,at=detailAt(d,was,fine?1:.6);
    // On Low the full body, with its fingers and speaking face, is for someone one stands before.
    q.who.setDetail(q.indoors?'none':!fine&&at==='near'&&d>(was==='near'?5.4:4.8)?'mid':at);
@@ -290,7 +292,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    const spot=q.task.spot,g=ground.world.grounds,seat=spot==='seat'?seats.current.findIndex(s=>!s.by):-1;let goal:{x:number;z:number}=CENTRE,range=6;
    if(seat>=0){const s=seats.current[seat];s.by=a;goal={x:s.x+Math.sin(s.face)*.4,z:s.z+Math.cos(s.face)*.4};range=0}
    else if(spot==='garden')goal={x:g.garden.x+rand(-1,1)*g.garden.r,z:g.garden.z+g.garden.r+2};else if(spot==='sanctuary')goal={x:g.sanctuary.x,z:g.sanctuary.z+g.sanctuary.r+3};
-   else if(spot==='buildings'||spot==='indoors'||Math.random()<.25){const v=n!.pois[Math.floor(Math.random()*n!.pois.length)];goal={x:v.x,z:v.z};range=spot==='indoors'?1:4}
+   else if(spot==='buildings'||spot==='indoors'||Math.random()<.25){const named=destinationIndex(q.task,n!.names),v=n!.pois[named>=0?named:Math.floor(Math.random()*n!.pois.length)];if(v){goal={x:v.x,z:v.z};range=spot==='indoors'?1:4}}
    from.set(a.x,ground.height(a.x,a.z),a.z);const end=range?randomNear(n!.pf,n!.group,to.set(goal.x,ground.height(goal.x,goal.z),goal.z),range):to.set(goal.x,ground.height(goal.x,goal.z),goal.z).clone();
    let path=end&&n!.pf.findPath(from,end,ZONE,n!.group);if(!path){const c=n!.pf.getClosestNode(from,ZONE,n!.group);path=c&&end?[c.centroid.clone(),...(n!.pf.findPath(c.centroid,end,ZONE,n!.group)??[])]:null}
    if(path&&path.length){if(seat>=0)path.push(new Vector3(goal.x,0,goal.z));a.path=path;a.at=0;a.state='walk';a.wait=0;q.who.play(null)}else{if(seat>=0)seats.current[seat].by=null;a.wait=rand(1,3)}
@@ -309,6 +311,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour}:{/** H
    say(a,t[Math.floor(Math.random()*t.length)]);q.who.play(Math.random()<.5?'talkWarm':'talkLively');m.who.play((['listen','listen','nod','laugh'] as const)[Math.floor(Math.random()*4)],'listen');m.aside=rand(.3,1);q.aside=6}
  });
  return<><group ref={holder}/>
+  <DistrictLife ground={ground} sim={sim} solids={solids} hour={hour} shadow={shadow}/>
   {stools.map((q,i)=><mesh key={i} position={[q.x,q.y+SEAT.h/2-.03,q.z]} castShadow={shadow} receiveShadow={shadow}><cylinderGeometry args={[SEAT.r,SEAT.r*1.08,SEAT.h,14]}/><meshStandardMaterial color="#7b5b3c" roughness={.95}/></mesh>)}
   {chat&&<Talk chat={chat} narrow={size.width<640} ask={t=>asking.current(chat.a,t)}/>}</>;
 }

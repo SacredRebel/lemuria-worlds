@@ -1,0 +1,15 @@
+import type {EarthWorld} from '../terrain';
+import type {WaysData} from '../ways';
+type P={x:number;z:number};
+type Node=P&{y:number;deck:boolean;path:string};
+type Graph={nodes:Node[];links:{to:number;d:number}[][];byPath:Map<string,number[]>};
+export type Route={points:Node[];metres:number[];length:number};
+export type Resident={id:string;district:string;name:string;role:string;seed:number;route:Route;offset:number};
+export const WALK_SPEED:number,HOURS_TO_SECONDS:number,LIMITS:{low:number;high:number};
+export function pathNetwork(ways?:WaysData):Graph;
+export function nearestNode(g:Graph,p:P|undefined,max?:number,ids?:number[]|null):number;
+export function routeBetween(g:Graph,a:number,b:number):Route|null;
+export function createPopulation(world:EarthWorld):{residents:Resident[];skipped:{id:string;reason:string}[];foodRoute:Route|null;nodes:number};
+export function onRoute(route:Route,distance:number):P&{yaw:number};
+export function intention(r:Resident,hour:number):P&{yaw:number;distance:number;activity:string;moving:boolean;awake:boolean};
+export function nearbyResidents(residents:Resident[],hour:number,p:P,high:boolean,held?:string[]):Resident[];

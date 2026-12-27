@@ -23,7 +23,7 @@ export function levels(h:Hearing):Levels{
   // Drainage lines are heard only while it rains: the map records no stream in them. The pond laps at its shore, more in wind.
   water:Math.max(clamp(h.rain*1.4)*clamp(1-h.channel/34),clamp(1-(h.shore??99)/26)**2*(.16+.3*clamp(h.wind))*(h.indoors?.4:1)),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000,
   // the market is busier by day, the hearth's drone is always there but stays low
-  murmur:h.area==='village'?(.25+.75*day)*(.4+.6*clamp(h.life))*(1-clamp(h.rain)*.6):0,drone:h.area==='sacred'?.6:0};
+  murmur:h.area==='village'?(.035+.965*day)*(.4+.6*clamp(h.life))*(1-clamp(h.rain)*.6):0,drone:h.area==='sacred'?.6:0};
 }
 /** Metres between footfalls. */
 export const stride=(g:Gait)=>g==='crouch'?.55:g==='walk'?.72:g==='jog'?1.15:g==='sprint'?1.7:Infinity;
