@@ -211,7 +211,9 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  /** Put down somewhere without walking there: beside a friend, or where a shared world last saw this player. */
  const arrive=(x:number,z:number)=>{if(S.ending>=0)return;if(S.mode==='title')begin();S.mode='foot';S.facing=S.yaw;stag.who.visible=false;me.x=x;me.z=z;me.y=land.height(x,z);me.vy=me.speed=0;push(me,.35);me.y=world.floor(me.x,me.z,me.y+1);stag.pos.set(me.x+3,0,me.z+2.4);push(stag.pos,.75);stag.pos.y=land.height(stag.pos.x,stag.pos.z);stag.speed=0;eye.set(me.x,me.y+EYE,me.z);camera.position.copy(eye);company?.leapt()};
  const draw=()=>{if(mates.now.length||crowd.all.size)camera.updateMatrixWorld();crowd.update(mates.now,me,camera,view2.w,view2.h,frame,S.time);renderer.render(scene,camera)};let frame=.016;
- let last=0,raf=0,acc=0,n=0;const loop=(t:number)=>{if(dead)return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);const real=t-last;last=t;frame=dt;step(dt);draw();
+ // Steps stay short enough for walls and slopes, but a slow frame takes several: friends in one world walk at one speed
+ // whatever their machines draw, down to four pictures a second.
+ let last=0,raf=0,acc=0,n=0;const loop=(t:number)=>{if(dead)return;raf=requestAnimationFrame(loop);const real=t-last;last=t;frame=Math.min(.25,real/1000||.016);for(let n=Math.ceil(frame/.05),i=n;i>0;i--)step(frame/n);draw();
   acc+=real;if(++n>=45){const ms=acc/n;S.frames=1000/ms;if(save.settings.fps)fpsEl.textContent=`${Math.round(S.frames)} fps`;if(save.settings.quality==='auto'&&!document.hidden&&real<400){S.slow=ms>21?S.slow+1:0;if(S.slow>=3&&S.level<3){S.level++;S.slow=0;detail()}}acc=n=0}};
  step(.016);trees.update(camera.position,dir,62,true);reef.update(camera.position.x,camera.position.z);renderer.compile(scene,camera);await breathe(100);draw();load.classList.add('off');setTimeout(()=>load.remove(),1000);if(!options.manual&&!dead)raf=requestAnimationFrame(t=>{last=t;loop(t)});
  if(options.call){const c=callOf(options.call);begin();if(c&&isOpen(c,save.calls))take(c)}
