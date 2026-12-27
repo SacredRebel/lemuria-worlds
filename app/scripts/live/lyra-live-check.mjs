@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
 import * as ui from '../menu-kit.mjs';
 const site=await serve(),errors=[],view={width:720,height:440},[A,B]=await Promise.all([player('mark',500,{errors,viewport:view}),player('paul',1500,{errors,viewport:view})]),m=A.page,p=B.page,both=f=>Promise.all([f(m),f(p)]);
-let failed=0;const step=async(name,f)=>{const t=Date.now();try{await f();console.log(`ok   ${name} (${Date.now()-t} ms)`)}catch(e){failed=1;console.log('FAIL '+name+'\n     '+String(e.message).slice(0,900));await both(q=>q.screenshot({path:join(out,'lyra-failed-'+(q===m?'m':'p')+'.png')}).catch(()=>{}));throw e}};
+let failed=0;const step=async(name,f)=>{const t=Date.now();try{await f();console.log(`ok   ${name} (${Date.now()-t} ms)`)}catch(e){failed=1;console.log('FAIL '+name+'\n     '+String(e.message).slice(0,900));await both(q=>q.screenshot({path:join(out,'lyra-failed-'+(q===m?'m':'p')+'.png'),timeout:120000}).catch(()=>{}));throw e}};
 const shot=(q,n)=>q.screenshot({path:join(out,n+'.png')});
 const ready=q=>until(q,()=>[...document.querySelectorAll('div')].some(d=>d.lyra&&(window.ly=d.lyra))&&window.ly.company?.kind==='live',null,90000).then(()=>playing(q));
 /** Walks there in steps the server accepts, rather than appearing there. */

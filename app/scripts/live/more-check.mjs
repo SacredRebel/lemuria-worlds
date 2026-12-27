@@ -10,7 +10,7 @@ import {account,hearing,land,mics,openPanel,out,panel,player,playing,serve,shut,
 import * as ui from '../menu-kit.mjs';
 const site=await serve(),want=process.argv.slice(2),results=[];
 const sql=t=>execFileSync('docker',['exec','-i','-e','PGPASSWORD=postgres','lemlive-db','psql','-h','localhost','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-qAt'],{input:t,encoding:'utf8'});
-const shot=(q,n)=>q.screenshot({path:join(out,n+'.png')}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const shot=(q,n)=>q.screenshot({path:join(out,n+'.png'),timeout:120000}),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const go=async q=>{await q.goto(site.base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await until(q,()=>window.__live?.home,null,60000)};
 const connected=q=>until(q,()=>[...window.__live.voice.links.values()].some(l=>l.state==='connected'),null,40000);
 /** A second person without a browser: the same calls the app makes, one position a second. */

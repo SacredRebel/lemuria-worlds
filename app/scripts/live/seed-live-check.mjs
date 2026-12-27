@@ -36,7 +36,7 @@ async function walk(p,[x,z],near=.6,ms=40000){
  finally{await p.evaluate(()=>clearInterval(window.__letGo)).catch(()=>{});if(down)await p.keyboard.up('KeyW')}
 }
 const step=async(name,f)=>{const t=Date.now();try{await f();steps.push({name,ok:true,ms:Date.now()-t});console.log('PASS '+name)}catch(e){steps.push({name,ok:false,ms:Date.now()-t});throw e}};
-const shot=(p,n)=>p.screenshot({path:join(out,'seed-'+n+'.png')});
+const shot=(p,n)=>p.screenshot({path:join(out,'seed-'+n+'.png'),timeout:120000});
 const key=x=>'lemuria:living-earth:v1:'+x.who.session.user.id;
 const saved=x=>x.page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'null'),key(x));
 const has=(x,k,ms=30000)=>until(x.page,([id,k])=>Boolean(JSON.parse(localStorage.getItem(id)??'{}').progress?.['seed-of-tomorrow']?.[k]?.length),[key(x),k],ms);
