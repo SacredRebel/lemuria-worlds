@@ -21,7 +21,7 @@ import {EYE, WalkGrid, type P3} from './walk-grid';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
 import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
 import {SpaceSound} from './spatial-audio';
-import {nearestBowl,nearestInstrument,nextSeal,clue,SHAPES,PRACTICE_PLACE,PRACTICE_MARK,PRACTICE_ROOMS} from './resonance-practice';
+import {nearestBowl,nearestInstrument,nextSeal,clue,SHAPES,SEAL,PRACTICE_PLACE,PRACTICE_MARK,PRACTICE_ROOMS} from './resonance-practice';
 import {readPlaceProgress,updatePlaceProgress,placeRecord,recordVisit,encodePlaceProgress} from '../../game/place-interactions';
 import {finishBuilding, useLibrary} from '../living-earth/render/library';
 import type {Sun} from '../living-earth/render/Daylight';
@@ -234,6 +234,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const sealSaved=()=>placeRecord(readPlaceProgress(keeper.scope),PRACTICE_PLACE)?.rooms.includes(PRACTICE_MARK)===true;
   const nearBowl=()=>{const w=walker.current;return resonance&&loaded&&!quiet&&!xr&&!w.sit&&w.tour===null&&!w.guide?nearestBowl(loaded.info.audio,w.p):null};
   const nearInstrument=()=>{const w=walker.current;return resonance&&loaded&&soundOn&&!quiet&&!xr&&!w.sit&&w.tour===null&&!w.guide?nearestInstrument(loaded.info.audio,w.p):null};
+  const guideBowl=()=>{if(!loaded||resting||quiet||xr||sealSaved())return;const w=walker.current,index=SEAL[sealStep.current],b=loaded.info.audio.filter(q=>q.kind==='tube')[index];if(!b)return;const path=loaded.grid.route(w.p,b.at,1.2),end=path?.at(-1);if(!path||!end||nearestBowl(loaded.info.audio,end)?.index!==index){setSealText('No safe walking route found. Walk to '+SHAPES[index]+' using the clue.');return}w.keys.clear();w.pad=[0,0];w.tour=null;w.sit=false;const name='Resonance: '+SHAPES[index];w.guide=path.length>1?{to:name,path,at:0,look:[...b.at] as P3,end:0}:null;tell({tour:false,sit:false,guide:w.guide?.to??null});stage.current?.focus({preventScroll:true});setSealText(clue(sealStep.current))};
   const playBowl=()=>{const b=nearBowl();if(!b||resting)return;sound.current?.strike(b.index);if(sealSaved())return;sealStep.current=nextSeal(sealStep.current,b.index);if(sealStep.current<4){setSealText(b.name+' · '+clue(sealStep.current));return}
    const ok=updatePlaceProgress(keeper.scope,p=>{const after=recordVisit(p,PRACTICE_PLACE,{room:PRACTICE_MARK,inside:true},PRACTICE_ROOMS).progress;return encodePlaceProgress(after).length<=16384?after:p});
    sealStep.current=0;setSealText(ok&&sealSaved()?'Resonance seal complete. Fictional practice kept.':'Seal solved, but saving failed. Try again after resolving save capacity.');
@@ -305,7 +306,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
       </Canvas>
       {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[#10211e] text-sm text-[#e4dccb]">Opening {space.name}…</p>}
       {breath && <BreathLine run={breath} onDone={endBreath}/>}
-      {resonance&&loaded&&!quiet&&!resting&&!xr&&<div className="absolute left-3 top-3 max-w-[min(22rem,90vw)] rounded-xl bg-[#10211e]/90 p-3 text-sm text-[#e4dccb]" data-testid="resonance-seal" role="status" aria-live="polite">{sealSaved()?'Resonance seal complete. Fictional practice kept.':sealText||clue(sealStep.current)}<span className="block text-xs">Triangle → Hexagon → Circle → Fourfold. Sound is optional; use E or the interaction action.</span></div>}
+      {resonance&&loaded&&!quiet&&!resting&&!xr&&<div className="absolute left-3 top-3 max-w-[min(22rem,90vw)] rounded-xl bg-[#10211e]/90 p-3 text-sm text-[#e4dccb]" data-testid="resonance-seal" role="status" aria-live="polite">{sealSaved()?'Resonance seal complete. Fictional practice kept.':sealText||clue(sealStep.current)}<span className="block text-xs">Triangle → Hexagon → Circle → Fourfold. Sound is optional; use E or the interaction action.</span>{!sealSaved()&&<button type="button" data-testid="resonance-guide" disabled={hud.guide!==null} className="mt-2 rounded border border-[#b8a77b] px-3 py-1 disabled:opacity-50" onClick={guideBowl}>Walk to next bowl</button>}</div>}
       <WalkStick disabled={resting} onMove={(v) => { walker.current.pad = [v.x, -v.z]; }}/>
     </div>
   </>;
