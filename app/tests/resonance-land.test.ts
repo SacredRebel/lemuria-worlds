@@ -5,6 +5,7 @@ import {pushOut,type Solid} from '../src/worlds/living-earth/movement';
 import {Ground,readWorld} from '../src/worlds/living-earth/terrain';
 import {boxesMeet} from '../scripts/assets/living-earth-pack.mjs';
 import {Net} from '../src/worlds/living-earth/masterplan/route';
+import {sacredRoute} from '../scripts/sacred-route.mjs';
 
 describe('Spatial L72-06 on the generated land',()=>{
  const world=readWorld(JSON.parse(readFileSync('../assets/export/worlds/living-earth/world.json','utf8')));
@@ -45,6 +46,17 @@ describe('Spatial L72-06 on the generated land',()=>{
   const u16=(name:string)=>{const b=readFileSync(dir+'/'+name);return new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))};
   const g=new Ground(world,u16('overview.bin'));for(const f of readdirSync(dir+'/tiles'))if(f.endsWith('.bin'))g.add(f.slice(0,-4),u16('tiles/'+f));
   for(const b of sites)for(const x of [-.49,0,.49])for(const z of [-.49,0,.49])expect(Math.abs(g.height(b.x+x*b.w,b.z+z*b.d)-b.pad),b.id+' floor '+x+','+z).toBeLessThan(.1);
+ });
+ it('plans the complete sacred acceptance walk on the actual generated graph, including the hall and exit',()=>{
+  const route=sacredRoute(world,new Net(world));
+  expect(route.walk).toEqual(['arrival','village','botanical','temples','temple-exterior','temple-interior','temple-exit','portal']);
+  const mark=(id:string)=>route.points[route.marks.find((m:{id:string;i:number})=>m.id===id)!.i];
+  expect(mark('temple-interior')).toEqual({x:hall.x,z:hall.z});
+  expect(mark('temple-exterior')).toEqual({x:hall.x,z:hall.z-25});
+  expect(mark('temple-exit')).toEqual(mark('temple-exterior'));
+  const portal=world.masterplan!.districts.find(d=>d.id==='portal')!.at;
+  expect(mark('portal')).toEqual({x:portal.x,z:portal.z});
+  expect(route.marks.every((m:{i:number},i:number)=>i===0||m.i>=route.marks[i-1].i)).toBe(true);
  });
  it('offers each bowl independently only within reach',()=>{
   expect(instrument(sites,hall)).toBeNull();
