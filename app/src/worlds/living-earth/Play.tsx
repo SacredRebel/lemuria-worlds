@@ -14,8 +14,11 @@ import {useFilmHook} from './film-hook';
 import {padLook,readPad,RIM,type Action} from './input';
 import {pose,type Gait,type Land,type Move,type Solid} from './movement';
 import type {Ground} from './terrain';
+import {feetOn,stepKit,type Bed} from './kit-walk';
+import {oldWalker} from '../../avatar-pack/old-walker';
+import {runs} from '../../game/walk-thumb';
 import type {Ride} from './kit/ride';
-import {depthAt,footing,footingSlope,overWater,wading} from './water';
+import {depthAt,footing,footingSlope,overWater,wading,waterAt} from './water';
 import {back,boom,easeBoom,flyover,holdFree,type V3,type View} from './view';
 import {placeWalker,roomOf,stepWalker,type House,type Walker} from './world-walk';
 
@@ -37,6 +40,7 @@ const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
 export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onReport}:{act?:{readonly current:string};sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;tuning:MutableRefObject<Tuning>;self:HigherSelf;tour:readonly{x:number;z:number}[];onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
+ const bed=useMemo<Bed>(()=>({height:(x,z)=>ground.height(x,z),water:(x,z)=>waterAt(ground,x,z)?.water.level??-Infinity}),[ground]);
  const rim=useRef(0),motion=useRef<BodyMotion['current']>({x:sim.current.walker.body.x,y:sim.current.walker.body.y,z:sim.current.walker.body.z,yaw:0,speed:0}),body=useRef<Group>(null),length=useRef(4),lift=useRef(0),pivotY=useRef<number|null>(null),since=useRef(1),fps=useRef(60),frames=useRef(0),side=useRef(0),drift=useRef(0),ahead=useRef(new Vector3());
  const camera=useThree(s=>s.camera);useFilmHook(sim,ground,()=>houses.current.length);
  useEffect(()=>()=>{delete window.__livingEarth},[]);
@@ -46,25 +50,25 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
   if(s.goto){if(ground.ready(s.goto.x,s.goto.z)){s.walker=placeWalker(land,houses.current,s.goto.x,s.goto.z,s.goto.yaw);s.goto=null;s.arrived=true;pivotY.current=null}else s.arrived=false}
   let pad:ReturnType<typeof readPad>|null=null;
   if(!document.hidden&&document.hasFocus()){try{const p=Array.from(navigator.getGamepads?.()??[]).find(q=>q?.connected&&q.mapping==='standard');if(p){pad=readPad(p,s.padHeld);s.padHeld=pad.held;for(const a of pad.pressed)if(!paused)onAction(a)}else s.padHeld=0}catch{/* gamepads blocked */}}
-  let mx=0,mz=0,sprint=false,walk=false;
+  let mx=0,mz=0,sprint=false,walk=false,run=false;const kit=!oldWalker();
   if(!paused){
    const k=s.held;mx=Number(k.has('right'))-Number(k.has('left'));mz=Number(k.has('back'))-Number(k.has('forward'));
-   if(!mx&&!mz){mx=s.stick.x;mz=s.stick.z;if(Math.hypot(mx,mz)>=RIM)sprint=true}
-   if(!mx&&!mz&&pad){mx=pad.move.x;mz=pad.move.z}
+   if(!mx&&!mz){mx=s.stick.x;mz=s.stick.z;if(kit)run=runs({x:mx,z:mz});else if(Math.hypot(mx,mz)>=RIM)sprint=true}
+   if(!mx&&!mz&&pad){mx=pad.move.x;mz=pad.move.z;run=runs({x:mx,z:mz})}
    sprint=sprint||(t.hold?k.has('sprint'):s.sprintOn)||Boolean(pad?.sprint);walk=k.has('walk')||Boolean(pad?.walk);
    let lx=s.look.x,ly=s.look.y;if(pad){const l=padLook(pad.look,dt,rim.current);rim.current=l.rim;lx+=l.x;ly+=l.y}else rim.current=0;
    if(lx||ly){s.yaw-=lx*t.sensitivity;s.pitch=Math.max(-1.25,Math.min(.75,s.pitch-ly*t.sensitivity*(t.invert?-1:1)));s.turned+=Math.abs(lx)+Math.abs(ly);drift.current=0}
   }
   s.look.x=s.look.y=0;
   // Water slows everybody: no running in it, and out of depth no jumping or ducking either.
-  const afloat=s.walker.inside?'dry':wading(depthAt(ground,s.walker.body.x,s.walker.body.z)),here=s.walker.body.grounded?afloat:'dry';if(here!=='dry'){sprint=false;walk=true}if(here==='swim'){s.crouch=false;s.jump=false}
+  const afloat=s.walker.inside?'dry':wading(depthAt(ground,s.walker.body.x,s.walker.body.z)),here=s.walker.body.grounded?afloat:'dry';if(here!=='dry'&&(!kit||here==='wade')){sprint=run=false;walk=!kit}if(here==='swim'){s.crouch=false;s.jump=false}
   const dir=relative(mx,mz,s.yaw),filming=t.view==='free'||t.view==='flyover',move:Move={x:filming?0:dir.x,z:filming?0:dir.z,sprint,crouch:s.crouch&&!filming,walk,jump:s.jump&&!filming&&!paused};
   if(move.jump)s.jumped++;
   const was=s.walker.body;
-  if(s.arrived&&!paused)s.walker=stepWalker(land,houses.current,s.walker,move,dt);
+  if(s.arrived&&!paused)s.walker=kit?stepKit(land,bed,houses.current,s.walker,{...move,run},dt):stepWalker(land,houses.current,s.walker,move,dt);
   const wantsUp=s.jump||s.held.has('jump');s.jump=false;
   const b=s.walker.body,speed=Math.hypot(b.vx,b.vz),gone=Math.hypot(b.x-was.x,b.z-was.z);if(gone<5){s.moved+=gone;if(b.gait==='sprint')s.sprinted+=gone}
-  const m=motion.current;m.x=b.x;m.y=b.y;m.z=b.z;m.yaw=b.yaw;m.speed=paused?0:b.grounded?speed:Math.min(speed,1);
+  const m=motion.current;m.x=b.x;m.y=b.y;m.z=b.z;m.yaw=b.yaw;m.speed=paused?0:b.grounded?speed:Math.min(speed,1);m.mover=s.walker.mover;m.ground=kit?feetOn(bed,houses.current,s.walker):null;
 
   // Camera
   const place=roomOf(s.walker,houses.current),interior=Boolean(place?.room&&isInterior(place.room)),shown:Shown=s.film?.shot.keys.length?'film':t.view==='third'&&interior&&t.indoorFirst?'first':t.view;let filmHour:number|null=null;

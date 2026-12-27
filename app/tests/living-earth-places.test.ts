@@ -6,6 +6,7 @@ import {held,REACH} from '../src/worlds/living-earth/Buildings';
 import {standing,type Land,type Move} from '../src/worlds/living-earth/movement';
 import {FOLDERS,Ground,modelUrl,PAD_REACH,readWorld,toLocal,toWorld,type EarthWorld} from '../src/worlds/living-earth/terrain';
 import {enter,outdoors,placeHouse,placeWalker,roomOf,shut,stepWalker,type House,type Walker} from '../src/worlds/living-earth/world-walk';
+import {stepKit,type Bed} from '../src/worlds/living-earth/kit-walk';
 import {canWalk} from '../src/worlds/sanctuary/sanctuary';
 import {inRect,planRoute,readInteraction} from '../src/worlds/residences/residence-walk';
 
@@ -77,8 +78,8 @@ describe.runIf(made)('places on the open land',()=>{
    for(const p of plain.pads){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),dx=x-p.x,dz=z-p.z,o=Math.hypot(Math.max(0,Math.abs(c*dx-s*dz)-p.hx),Math.max(0,Math.abs(s*dx+c*dz)-p.hz)),t=Math.max(0,1-o/p.blend),k=t*t*(3-2*t);if(k>0){top=Math.max(top,k);sum+=k;mix+=k*p.y}}
    const n=g.natural(x,z);expect(g.height(x,z)).toBeCloseTo(top?n+(mix/sum-n)*top:n,6)}
  });
- it('lets a player walk through the front door into a room of every one',()=>{
-  const g=ground(),land:Land={height:(x,z)=>g.height(x,z),slope:(x,z)=>g.slope(x,z),ready:(x,z)=>g.ready(x,z),solids:()=>houses.flatMap(h=>h.solids)};
+ for(const kit of[true,false])it('lets a player walk through the front door into a room of every one, on '+(kit?'the movement kit':'the walker from before'),()=>{
+  const g=ground(),land:Land={height:(x,z)=>g.height(x,z),slope:(x,z)=>g.slope(x,z),ready:(x,z)=>g.ready(x,z),solids:()=>houses.flatMap(h=>h.solids)},bed:Bed={height:land.height,water:()=>-Infinity};
   for(const h of houses){
    const e=h.ix.markers.entry,inside=h.ix.markers.insideSpawn;
    const n=h.ix.doors.find(d=>d.interaction==='enter')!,past={x:n.position[0]-n.normal[0]*.8,z:n.position[2]-n.normal[1]*.8};
@@ -89,7 +90,7 @@ describe.runIf(made)('places on the open land',()=>{
    const points=[...round.flatMap(l=>l.points),{x:e[0],z:e[2]},...way!.flatMap(l=>l.points),past,...legs!.flatMap(l=>l.points)].map(p=>toWorld(p,h.at));
    expect(inRect(h.core,toLocal(s.body,h.at)),h.at.id+' starts outside').toBe(false);
    let door=false;
-   for(const p of points){let near=false;for(let i=0;i<1500&&!near;i++){const dx=p.x-s.body.x,dz=p.z-s.body.z,d=Math.hypot(dx,dz);near=d<.25;const pace=Math.min(1,Math.max(.25,d));if(!near)s=stepWalker(land,houses,s,{...still,x:dx/d*pace,z:dz/d*pace},1/60);
+   for(const p of points){let near=false;for(let i=0;i<1500&&!near;i++){const dx=p.x-s.body.x,dz=p.z-s.body.z,d=Math.hypot(dx,dz);near=d<.25;const pace=Math.min(1,Math.max(.25,d));if(!near)s=kit?stepKit(land,bed,houses,s,{...still,x:dx/d*pace,z:dz/d*pace},1/60):stepWalker(land,houses,s,{...still,x:dx/d*pace,z:dz/d*pace},1/60);
     const q=toLocal(s.body,h.at);if(s.inside&&Math.hypot(q.x-n.position[0],q.z-n.position[2])<1.3)door=true}
     expect(near,`${h.at.id} ${h.at.model} stopped at ${JSON.stringify(toLocal(s.body,h.at))}`).toBe(true)}
    expect(door,h.at.id+' by its front door').toBe(true);expect(roomOf(s,houses)?.room,h.at.id+' room').toBeTruthy();

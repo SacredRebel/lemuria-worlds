@@ -6,7 +6,7 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {AnimationMixer,Bone,Group,LoopOnce,Mesh,SkinnedMesh,Vector3,type Object3D,type Skeleton} from 'three';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {isWorldInputPaused} from '../plugs/world-input';
-import {carried,chase,createMover,createPerson,LIBRARY,ownMove,stand,stepMover,type Mover,type Person} from '../movement/index.mjs';
+import {carried,chase,heard,createMover,createPerson,LIBRARY,ownMove,stand,stepMover,type Mover,type Person} from '../movement/index.mjs';
 import {BodyLayer,type LayerInput} from './body-layer';
 import {bodyStep} from './body-step';
 import type {BodyMotion} from './Character';
@@ -72,6 +72,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   const p=made?.kit;if(!made||!p||controlledInput&&isWorldInputPaused())return;const dt=bodyStep(delta),live=motion?.current,body=p.body;if(!dt)return;
   // Where it is: the world's own mover, a place that somebody else moves, or a spot to walk to (shared rooms go in whole steps).
   let m:Mover;if(live?.mover)m=live.mover;else{m=mine.current??=createMover(live?.x??position.x,live?.y??0,live?.z??position.z,live?.yaw??0);if(live)carried(m,{x:live.x,y:live.y,z:live.z,yaw:live.yaw,air:live.air,swim:live.swim,crouch:(bend?.()??0)>.5},dt);else chase(m,{x:position.x,y:0,z:position.z,speed:sprint?3.6:0},{ground:flat},dt,stepMover)}
+  if(kit?.current.seat&&kit.current.seat.k>0){m.vx=m.vz=m.speed=m.want=0;m.mode='ground'}// carried by a horse: no steps
   m.scale=p.scale;
   const lean=live?.lean;if(live&&(live.mover||lean)){stand(made.frame,live.mover?m:{...m,tilt:null});if(live.mover&&(Math.abs(live.x-m.x)+Math.abs(live.z-m.z)+Math.abs(live.y-m.y)>1e-4||live.yaw!==m.yaw)){made.frame.position.set(live.x,live.y,live.z);made.frame.rotation.set(0,live.yaw,0)}if(lean){made.frame.rotation.order='YXZ';made.frame.rotation.x+=lean.x;made.frame.rotation.z+=lean.z}}else stand(made.frame,m);
   onRenderedPosition?.({x:made.frame.position.x,z:made.frame.position.z});
@@ -85,6 +86,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   made.layer.restore();
   const reach=feel?.reach,hand=reach?[reach.side==='Left'?{x:reach.at.x,y:reach.at.y,z:reach.at.z,w:reach.weight,rate:6}:null,reach.side==='Right'?{x:reach.at.x,y:reach.at.y,z:reach.at.z,w:reach.weight,rate:6}:null]:undefined;
   p.update(m,dt,{ground:live?.ground??(feel?.ground?(x,z)=>feel.ground!(x,z):live?null:flat),look:feel?.look,hand});
+  if(live?.foot)heard(body,m,(what,f)=>{if(what==='step')live.foot!(f??0)});
   if(seat&&seat.k>0)made.saddle?.sit(seat,made.frame);
   const clip=worldAction==='Smile'||previewAction==='Smile'&&!animated?1:0;if((worldAction==='Blink'||previewAction==='Blink'&&!animated)&&(blink.current-=dt)<0){blink.current=1.1;made.layer.wink()}
   made.layer.update(dt,{planted:false,speed:m.speed,look:feel?.look,mouth:feel?.mouth,warmth:Math.max(clip,feel?.warmth??0),face:true});

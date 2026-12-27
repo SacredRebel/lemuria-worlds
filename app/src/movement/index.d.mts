@@ -1,6 +1,6 @@
 export type Ground = (x: number, z: number, fromY: number) => number;
 export type Place = { ground: Ground; move?: (from: { x: number; y: number; z: number }, by: { x: number; z: number }) => { x: number; z: number }; water?: (x: number, z: number) => number; climb?: Climbable[]; glide?: boolean; doubleJump?: boolean; dash?: boolean; edge?: boolean };
-export type Push = { x: number; z: number; run?: boolean; sprint?: boolean; crouch?: boolean; jump?: boolean; dash?: boolean; face?: number; pace?: number; action?: boolean; hold?: boolean; up?: number; away?: boolean };
+export type Push = { x: number; z: number; run?: boolean; sprint?: boolean; crouch?: boolean; jump?: boolean; dash?: boolean; face?: number; look?: number; pace?: number; action?: boolean; hold?: boolean; up?: number; away?: boolean };
 export type Climbable = { kind: string; [k: string]: any };
 export type Mover = { x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number; speed: number; want: number; aim: number; mode: 'ground' | 'air' | 'swim' | 'held'; crouch: boolean; slope: number; events: string[]; scale?: number; balance?: boolean; wing?: boolean; hit?: number; facing?: boolean; ropeEnd?: { x: number; y: number; z: number; thing: any }; tilt?: { x: number; z: number; high?: number } | null; pose?: any; turn?: any; [k: string]: any };
 export type Offer = { act: string; word: string; thing?: any } | null;

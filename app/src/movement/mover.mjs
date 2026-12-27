@@ -17,7 +17,7 @@ export const place = (m, x, y, z, yaw = m.yaw) => { Object.assign(m, createMover
 const free = (_, d) => d;
 /**
  * One frame. push: {x, z} the way asked for in the world, length 0…1; run, sprint, crouch held; jump, dash pressed this frame.
- * pace: an exact speed instead (someone who is led). face: a yaw to keep looking at (first person, talking): the body then goes sideways and backwards instead of turning.
+ * pace: an exact speed instead (someone who is led). look: a yaw to turn to on the spot while nothing is asked for (somebody talks). face: a yaw to keep looking at (first person, talking): the body then goes sideways and backwards instead of turning.
  * Long frames are walked in short steps, so a slow computer covers the same ground.
  */
 export function stepMover(m, push, world, dt, t = TABLE) {
@@ -42,6 +42,7 @@ function stepOnce(m, push, world, dt, t) {
     if (moving && Math.abs(wrap(m.aim - m.turn.to)) > .5 && m.turn.t < m.turn.time * .8) startTurn(m, t);
     const u = m.turn; u.t = Math.min(u.time, u.t + dt); m.yaw = u.from + u.by * turning(u.t / u.time); if (u.t >= u.time) { m.yaw = u.to; m.turn = null; }
   } else if (moving && m.mode === 'ground' && speed < 1 && Math.abs(off) > .95) startTurn(m, t);
+  else if (!moving && push.look !== undefined && m.mode === 'ground' && speed < .1 && Math.abs(wrap(push.look - m.yaw)) > .45) { m.aim = push.look; startTurn(m, t); }
   else if (moving) { const rate = m.mode === 'air' ? 3 : t.steer + (t.steerFast - t.steer) * clamp((speed - t.run) / (t.sprint - t.run), 0, 1); m.yaw += clamp(off * ease(16, dt), -rate * dt, rate * dt); }
   m.yaw = wrap(m.yaw);
 
