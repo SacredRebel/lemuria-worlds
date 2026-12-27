@@ -5,7 +5,8 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {PerspectiveCamera,Vector3} from 'three';
 import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
 import type {Collider,Point} from './sanctuary';
-import {comeRound,level,LEVEL_AFTER} from '../../game/walk-thumb';
+import {comeRound,level,LEVEL_AFTER,runs} from '../../game/walk-thumb';
+import {advanceKit,handsOf,oldWalker} from '../../game/kit-walk';
 import {armRise,armRoom,newArm} from '../seven-worlds/gallery-camera';
 import {armPastLowObjects,advance,cameraRelative,comeBehind,quarterOf,resolve,groundHeight,tallColliders,wrap,type Motion} from './courtyard-motion';
 import {courtyardOccluders,landHeight} from './courtyard-land';
@@ -21,13 +22,13 @@ const courtyard:Place={blockers:[...tallColliders,...courtyardOccluders],land:la
 export const holdFrom=(m:Motion):Point=>{const p=m.path[m.path.length-1]??m;return{x:p.x,z:p.z}};
 
 export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,onMove,onQuarter,place=courtyard,above=false}:{
- motion:MutableRefObject<Motion>;holds:MutableRefObject<Holds>;run:MutableRefObject<boolean>;
+ motion:MutableRefObject<Motion>;holds:MutableRefObject<Holds>;run:{readonly current:boolean;/** The Run button is on, whatever the thumb does. */readonly keep?:boolean};
  enabled:boolean;follow:boolean;calm:boolean;position:Point;
  onMove:(p:Point)=>void;onQuarter:(quarter:number,yaw:number)=>void;place?:Place;/** Another camera has the picture; forward follows that one. */above?:boolean;
 }){
  const {gl,camera,size}=useThree();
  // The picture is built again after another page was open: it looks where it looked before, and arrows and compass hear it.
- const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,arm:newArm(),looked:-1e9,placed:false,quarter:quarterOf(yaw,0),told:0,behind:false,revision:worldInputRevision()});
+ const yaw=motion.current.view??0,view=useRef({yaw,pitch:place.pitch,back:place.back,zoom:0,arm:newArm(),looked:-1e9,placed:false,high:NaN,quarter:quarterOf(yaw,0),told:0,behind:false,revision:worldInputRevision()});
  useEffect(()=>{onQuarter(view.current.quarter,view.current.yaw)},[]);// eslint-disable-line react-hooks/exhaustive-deps -- once, when it stands
  const published=useRef({x:NaN,z:NaN,at:0}),sent=useRef(new WeakSet<Point>());
  const eye=useRef(new Vector3()),aim=useRef(new Vector3());
@@ -80,7 +81,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
   const thumb=holds.current.get('thumb');if(thumb&&!v.behind)v.yaw-=comeRound(thumb.x,dt);
   if((x||z)&&now-v.looked>LEVEL_AFTER)v.pitch=level(v.pitch,place.pitch,dt);
   m.view=v.yaw;const dir=cameraRelative(x,z,v.yaw);
-  if(!isWorldInputPaused())advance(m,{...dir,run:run.current},delta);
+  if(!isWorldInputPaused()){if(oldWalker())advance(m,{...dir,run:run.current},delta);else{const stick=holds.current.get('thumb')??holds.current.get('gamepad'),full=Boolean(stick&&runs(stick));advanceKit(m,handsOf(dir.x,dir.z,{full,fast:Boolean(run.keep)||run.current&&!full}),delta)}}
   if(v.behind){v.yaw=calm?wrap(m.yaw+Math.PI):comeBehind(v.yaw,m,dt);v.behind=Math.abs(wrap(m.yaw+Math.PI-v.yaw))>.01}
   const quarter=quarterOf(v.yaw,v.quarter);
   if(quarter!==v.quarter||(v.behind||thumb)&&now-v.told>120||now-v.looked<250&&now-v.told>120){v.quarter=quarter;v.told=now;onQuarter(quarter,v.yaw)}
@@ -93,7 +94,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
   const low=armPastLowObjects(m,offset,(LOOK_HEIGHT-.4+Math.sin(v.pitch)*back)/Math.max(.05,Math.tan(v.pitch+(upright?.52:.42))),place.low);
   if(!v.placed)v.arm=newArm();
   const room=Math.max(.24,armRoom(v.arm,m,offset,place.blockers,dt,.2,low));
-  const lift=m.y+LOOK_HEIGHT;
+  v.high=Number.isFinite(v.high)&&Math.abs(v.high-m.y)<2?v.high+(m.y-v.high)*(1-Math.exp(-11*dt)):m.y;const lift=v.high+LOOK_HEIGHT;
   aim.current.set(m.x+sx*room,lift,m.z+sz*room);
   eye.current.set(m.x+offset.x*room,lift+Math.sin(v.pitch)*back*room+armRise(flat*room),m.z+offset.z*room);
   eye.current.y=Math.max(eye.current.y,place.land(eye.current.x,eye.current.z)+.35);

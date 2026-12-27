@@ -17,6 +17,7 @@ import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {WalkStick} from '../../game/WalkStick';
 import {comeRound, runs} from '../../game/walk-thumb';
+import {oldWalker, stepHouse, treadAt} from '../../game/kit-walk';
 import {alongView, turn, useMouseLook} from '../../game/mouse-look';
 import {floorAt} from '../../game/place-interactions';
 import {chooseView, drawn, GHOST_OPACITY, occluder, openYaw, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
@@ -198,7 +199,7 @@ function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, wher
 function Walker({world, state, input, heading, body, guide, onCommit, onArrive}: {
   /** The figure, moved every frame like the camera behind it. */ body: BodyMotion;
   /** Where forward goes: along the view. */ heading: () => number;
-  world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean}>;
+  world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>;
   guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
 }) {
   const since = useRef(0);
@@ -208,12 +209,14 @@ function Walker({world, state, input, heading, body, guide, onCommit, onArrive}:
     if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
     if (guide.current) {
       // The guide steers in small steps of its own, so on a slow device it keeps walking pace instead of slow motion.
-      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5));
+      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5), oldWalker() ? undefined : stepHouse);
       state.current = r.state; guide.current = r.guide.legs.length ? r.guide : null;
       if (!guide.current) onArrive();
-    } else state.current = stepResidence(world, state.current, i, t);
+    } else state.current = oldWalker() ? stepResidence(world, state.current, {...i, run: i.run || !!i.sprint}, t) : stepHouse(world, state.current, i, t);
+    input.current.jump = false;
     const s = state.current, {x, z} = s.loco.position, v = s.loco.velocity, speed = Math.hypot(v.x, v.z), b = body.current, by = speed > .2 ? Math.atan2(v.x, v.z) - b.yaw : 0;
-    Object.assign(b, {x, y: s.y ?? heightAt(world.ix, s.level, s.loco.position), z, speed, yaw: b.yaw + Math.atan2(Math.sin(by), Math.cos(by)) * (1 - Math.exp(-14 * t))});
+    if (s.loco.mover) { const m = s.loco.mover, ix = world.ix; Object.assign(b, {x, y: m.y, z, speed: m.speed, yaw: m.yaw, mover: m, ground: world.mesh ? ((px: number, pz: number, py: number) => world.mesh!.grid.floor(px, pz, py)) : (px: number, pz: number) => treadAt(ix, s.level, {x: px, z: pz})}); }
+    else Object.assign(b, {mover: undefined, x, y: s.y ?? heightAt(world.ix, s.level, s.loco.position), z, speed, yaw: b.yaw + Math.atan2(Math.sin(by), Math.cos(by)) * (1 - Math.exp(-14 * t))});
     since.current += dt;
     if (since.current > 1 / 30) { since.current = 0; onCommit(state.current); }
   });
@@ -230,7 +233,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   const opened = useMemo(() => (next: ResidenceInteraction, walk: Float32Array | null) => { setMesh(walk); setIx(next); }, []);
   useEffect(() => { if (ix) { onRooms?.(ix.rooms); onInteraction?.(ix); } }, [ix, onRooms, onInteraction]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
-  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
+  const state = useRef<WalkState>(restingWalk(start)), input = useRef<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
   const target = useRef(new Vector3(0, 0, 12));
   // A guide shows the way from above; the first step or look of one's own comes back to the own eyes: into the room, or where the body faces outdoors.
   const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes === 'own'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
@@ -296,8 +299,8 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
 
   // Keyboard: arrows or WASD walk where the view looks, Shift runs; typing in a field never moves the traveller.
   useEffect(() => {
-    const sync = () => { let x = 0, z = 0; for (const k of held.current) { const v = keys[k]; if (v) { x += v[0]; z += v[1]; } } input.current = {...input.current, x, z, run: [...RUN].some((k) => held.current.has(k))}; if (x || z) mine(); };
-    const down = (e: KeyboardEvent) => { if (isWorldInputPaused() || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]'))) return; const k = e.code; if (keys[k] || TURN[k] || RUN.has(k)) { if (!RUN.has(k)) e.preventDefault(); held.current.add(k); if (TURN[k]) mine(); sync(); } };
+    const sync = () => { let x = 0, z = 0; for (const k of held.current) { const v = keys[k]; if (v) { x += v[0]; z += v[1]; } } input.current = {...input.current, x, z, run: false, sprint: [...RUN].some((k) => held.current.has(k))}; if (x || z) mine(); };
+    const down = (e: KeyboardEvent) => { if (isWorldInputPaused() || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]'))) return; const k = e.code; if (k === 'Space' && !(e.target instanceof HTMLElement && e.target.closest('button,a,[role=button]'))) { e.preventDefault(); if (!e.repeat && !guide.current) { input.current.jump = true; mine(); } return; } if (keys[k] || TURN[k] || RUN.has(k)) { if (!RUN.has(k)) e.preventDefault(); held.current.add(k); if (TURN[k]) mine(); sync(); } };
     const up = (e: KeyboardEvent) => { held.current.delete(e.code); sync(); };
     const blur = () => { held.current.clear(); sync(); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', blur);

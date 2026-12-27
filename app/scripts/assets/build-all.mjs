@@ -153,6 +153,14 @@ for (const a of stock.assets) { copyFileSync(join(cache, a.name), join(out, 'ass
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// The movement library (src/movement/library.mjs): one small file per move, for every person in every world and on the map.
+{
+  const t = Date.now(); process.stdout.write('Movement library … ');
+  const {buildMoves} = await import('../movement/build-moves.mjs');
+  await buildMoves({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // Lemuria's people (Microsoft Rocketbox, MIT): ten bodies with speaking faces and lighter copies for a distance (people.ts).
 {
   const t = Date.now(); process.stdout.write('People … ');

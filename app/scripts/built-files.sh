@@ -10,6 +10,8 @@ need assets/avatars/lemurian-linen-masculine.glb
 # build-all.mjs above and are not in git. Without them the walker, villagers and sound 404 in production, so fail instead.
 need assets/motion/masculine-kick.glb
 need assets/motion/feminine-block.glb
+# The movement library: the first steps of a man and a woman, and one move of each source.
+for f in core-m.moves core-f.moves moves.json m-sit.move climb-ladder.move animals/horse-walk.glb; do need "assets/moves/$f"; done
 # Lemuria's people: the villagers and ten of the bodies anyone can wear.
 for who in wren hazel iris coral willow alder rowan jasper reed sol; do need "assets/people/$who.glb"; need "assets/people/$who-far.glb"; done
 need assets/life/cow.glb

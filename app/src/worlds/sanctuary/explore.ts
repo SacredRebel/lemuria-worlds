@@ -14,7 +14,7 @@ export function relative(x:number,z:number,yaw:number):Point {
 
 export function controls(){
  return {move:stick(),look:stick(),yaw:0,pitch:0,sensitivity:1,invert:false,first:false,reduced:false,
-  jump:-Infinity,pressed:false,crouch:false,layout:'wasd'};
+  jump:-Infinity,/** How high the feet are, with the movement kit; null: the old hop's own arc. */high:null as number|null,pressed:false,crouch:false,layout:'wasd'};
 }
 
 // A flat-floor hop. Horizontal collision stays active throughout the arc.

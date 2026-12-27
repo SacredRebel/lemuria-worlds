@@ -11,7 +11,7 @@ import {CourtyardGates} from '../sanctuary/CourtyardDetails';
 import {CourtyardLife} from '../sanctuary/CourtyardLife';
 import {startCourtyardSound} from '../sanctuary/courtyard-sound';
 import {sanctuaryBasin} from '../sanctuary/sanctuary-movement';
-import {WalkStick} from '../../game/WalkStick';import {runs} from '../../game/walk-thumb';
+import {WalkStick} from '../../game/WalkStick';import {oldWalker,type KitMotion} from '../../game/kit-walk';import {runs} from '../../game/walk-thumb';
 import {addStep,letGo,restingMotion,sliding} from '../sanctuary/courtyard-motion';
 import {ExplorerBody} from '../sanctuary/ExploreRig';import {bend,controls} from '../sanctuary/explore';
 import {useIdentity} from '../../plugs/identity';
@@ -98,8 +98,8 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  const smooth=!shared&&!online&&!xr;
  const [firstMotion]=useState(()=>restingMotion({x:0,z:0},sanctuary?undefined:sliding(moveInWorld))),motion=useRef(firstMotion),holds=useRef<Holds>(new Map()),running=useRef(false),longPress=useRef(false);
  // The thumbs: the jump of the village (../sanctuary), and Run stays on until it is pressed again, as there. Alone only: a shared room knows whole steps.
- const [body]=useState(()=>({...controls(),reduced:reducedMotion})),[runOn,setRunOn]=useState(false),keep=useRef(false),[run]=useState(()=>({get current(){return running.current||keep.current}}));
- const hop=()=>{const now=performance.now();if(!isWorldInputPaused()&&now-body.jump>=800){setWorldAction('Idle');body.jump=now}};
+ const [body]=useState(()=>({...controls(),reduced:reducedMotion})),[runOn,setRunOn]=useState(false),keep=useRef(false),[run]=useState(()=>({get current(){return running.current||keep.current},get keep(){return keep.current}}));
+ const hop=()=>{const now=performance.now();if(!isWorldInputPaused()&&now-body.jump>=800){setWorldAction('Idle');body.jump=now;if(!oldWalker()){(motion.current as KitMotion).jump=true;body.high=0}}};
  const toggleRun=()=>{keep.current=!keep.current;setRunOn(keep.current)};
  // The full landscape is for the flat screen; AR and VR keep the light one.
  const landscape=sanctuary&&!xr;const [small]=useState(()=>window.matchMedia('(pointer: coarse), (max-width: 640px)').matches);const [lighter,setLighter]=useState(0);const detail:Detail=economy?'saver':(['full','phone','saver'] as const)[Math.min(2,lighter+(small?1:0))];

@@ -28,7 +28,7 @@ export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Poin
   const distance=c.first?0:back*armRoom(arm.current,p,{x:back*x,z:back*z},blockers,dt);
   if(c.first)arm.current=newArm();
   const t=(performance.now()-c.jump)/1000;
-  const eye=(c.first?1.55:1.8+distance*.28+armRise(distance))-(c.crouch ? .32 : 0)+(c.reduced?0:lift(t)*.65);
+  const eye=(c.first?1.55:1.8+distance*.28+armRise(distance))-(c.crouch ? .32 : 0)+(c.reduced?0:c.high===null?lift(t)*.65:c.high*.65);
   const pitch=c.pitch-(c.first?0:Math.atan2(eye-1.25,distance+2-armRise(distance)*.9));
   camera.position.set(p.x+x*distance,eye,p.z+z*distance);
   camera.lookAt(camera.position.x-x,eye+Math.tan(pitch),camera.position.z-z);
@@ -43,7 +43,7 @@ export function ExplorerBody({c,children}:{c:Controls|null;children:ReactNode}){
   const q=body.current;
   q.visible=!c?.first;
   const t=c?(performance.now()-c.jump)/1000:Infinity;
-  q.position.y=lift(t);
+  q.position.y=c&&c.high!==null?0:lift(t);
  });
  return <group ref={body}>{children}</group>;
 }

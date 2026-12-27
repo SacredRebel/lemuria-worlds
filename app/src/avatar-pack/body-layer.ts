@@ -14,7 +14,7 @@ export function twoBone(a:Vector3,b:Vector3,c:Vector3,target:Vector3,pole:Vector
  return{mid:a.clone().addScaledVector(dir,along).addScaledVector(bend,up),end:a.clone().addScaledVector(dir,d)};
 }
 export type Reach={side:'Left'|'Right';at:Vector3;weight:number};
-export type LayerInput={/** Ground height at a world point; leave out where there is no ground to follow. */ground?:(x:number,z:number)=>number;planted:boolean;speed:number;/** World point to look at. */look?:Vector3|null;mouth?:Mouth|null;reach?:Reach|null;/** Smile, 0..1. */warmth?:number};
+export type LayerInput={/** Ground height at a world point; leave out where there is no ground to follow. */ground?:(x:number,z:number)=>number;planted:boolean;speed:number;/** World point to look at. */look?:Vector3|null;mouth?:Mouth|null;reach?:Reach|null;/** Smile, 0..1. */warmth?:number;/** The movement kit has the body: only eyes, lids, mouth and smile are left to do here. */face?:boolean};
 
 const LEG=['UpLeg','Leg','Foot'] as const,ARM=['Arm','ForeArm','Hand'] as const,UP=new Vector3(0,1,0);
 type Morph={mesh:Mesh;i:number};
@@ -24,6 +24,8 @@ export class BodyLayer{
  /** Where each sole came down (null while it swings), how far it is being held back from its clip, and where the clip had it last. */
  private pin:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};private hold={Left:new Vector3(),Right:new Vector3()};private stood:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};private wasAt:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};
  private blink=1.5;private shut=0;private dart=0;private dartAt={x:0,y:0};private idle=0;private idleAt={yaw:0,pitch:0};private speed=0;private lean=0;private roll=0;private heading:number|null=null;private hand=0;private mouth:Record<string,number>={};private smile=0;
+/** Shuts the eyes once, now. */
+ wink(){this.blink=0}
  /** What the last frame did, for checks: how far each foot was moved and how far the hips dropped (m). */
  report={left:0,right:0,drop:0,gaze:0,/** Metres the soles would have slid while they carried weight, and metres they did. */slidRaw:0,slid:0,/** The same, along the way the body goes: above 0 the clip is too slow for the ground, below 0 too fast. */ahead:0};
  constructor(public root:Object3D){
@@ -56,9 +58,9 @@ export class BodyLayer{
   // Weight: the trunk leans into a start, back into a stop, and into a bend.
   const push=clamp((o.speed-this.speed)/Math.max(dt,.004),-9,9),swing=this.heading===null?0:clamp(Math.atan2(Math.sin(heading-this.heading),Math.cos(heading-this.heading))/Math.max(dt,.004),-5,5);this.speed=o.speed;this.heading=heading;
   this.lean+=((o.planted?push*.018:0)-this.lean)*ease(7,dt);this.roll+=((o.planted?-swing*Math.min(o.speed,6)*.007:0)-this.roll)*ease(6,dt);
-  if(spine&&Math.abs(this.lean)+Math.abs(this.roll)>.002){this.spin(spine,new Quaternion().setFromAxisAngle(new Vector3(1,0,0).applyQuaternion(turn),this.lean).multiply(new Quaternion().setFromAxisAngle(front,this.roll)))}
+  if(!o.face&&spine&&Math.abs(this.lean)+Math.abs(this.roll)>.002){this.spin(spine,new Quaternion().setFromAxisAngle(new Vector3(1,0,0).applyQuaternion(turn),this.lean).multiply(new Quaternion().setFromAxisAngle(front,this.roll)))}
   // Feet: each foot keeps the height its clip gives it, measured from the ground under it; the hips drop so the lower foot can reach.
-  if(hips){
+  if(hips&&!o.face){
    const want={Left:0,Right:0};for(const side of['Left','Right'] as const){const f=this.bone.get(side+'Foot');if(!f)continue;const p=this.at(f);let g=0;
     if(o.ground&&o.planted){const toe=p.clone().addScaledVector(front,.13*scale);const a=o.ground(p.x,p.z)-base.y,b=o.ground(toe.x,toe.z)-base.y;g=clamp(Math.abs(b-a)<.12?Math.max(a,(a+b)/2):a,-.42,.42);
      const e=.09*scale,nx=o.ground(p.x-e,p.z)-o.ground(p.x+e,p.z),nz=o.ground(p.x,p.z-e)-o.ground(p.x,p.z+e),n=new Vector3(nx/(2*e),1,nz/(2*e));if(Math.hypot(n.x,n.z)>.9)n.set(0,1,0);this.tilt[side].lerp(n.normalize(),ease(14,dt)).normalize()}else this.tilt[side].lerp(UP,ease(14,dt)).normalize();
@@ -96,9 +98,9 @@ export class BodyLayer{
    const hy=clamp(yaw,-1.15,1.15)*(o.look?.8:.6),hp=clamp(pitch,-.55,.5)*.7;this.yaw+=(hy-this.yaw)*ease(o.look?5:2.4,dt);this.pitch+=(hp-this.pitch)*ease(o.look?5:2.4,dt);
    // clips already move the head; when watching someone most of that is steadied so the eyes stay on them
    const steady=o.look?.65:0;
-   const share=(b:Object3D|undefined,k:number)=>{if(b)this.spin(b,new Quaternion().setFromAxisAngle(UP,this.yaw*k).multiply(new Quaternion().setFromAxisAngle(right,this.pitch*k)))};
+   const share=(b:Object3D|undefined,k:number)=>{if(b&&!o.face)this.spin(b,new Quaternion().setFromAxisAngle(UP,this.yaw*k).multiply(new Quaternion().setFromAxisAngle(right,this.pitch*k)))};
    share(this.bone.get('Spine2'),.12);share(neck,.38);
-   if(steady&&this.rest){const hold=turn.clone().multiply(this.rest),now=head.getWorldQuaternion(new Quaternion()),level=new Quaternion().setFromAxisAngle(UP,this.yaw*.5).multiply(new Quaternion().setFromAxisAngle(right,this.pitch*.5)).multiply(hold);this.spin(head,new Quaternion().slerp(level.multiply(now.invert()),steady*.5))}
+   if(steady&&this.rest&&!o.face){const hold=turn.clone().multiply(this.rest),now=head.getWorldQuaternion(new Quaternion()),level=new Quaternion().setFromAxisAngle(UP,this.yaw*.5).multiply(new Quaternion().setFromAxisAngle(right,this.pitch*.5)).multiply(hold);this.spin(head,new Quaternion().slerp(level.multiply(now.invert()),steady*.5))}
    share(head,.5);
    this.dart-=dt;if(this.dart<0){this.dart=.5+Math.random()*2.2;this.dartAt={x:(Math.random()-.5)*(o.look?.05:.2),y:(Math.random()-.5)*(o.look?.03:.08)};if(Math.random()<.2)this.blink=0}
    const ey=clamp(yaw-this.yaw+this.dartAt.x,-.45,.45),ep=clamp(pitch-this.pitch+this.dartAt.y,-.3,.25);
@@ -107,7 +109,7 @@ export class BodyLayer{
   }
   // Blinks every few seconds; a hand that reaches; a mouth that speaks.
   this.blink-=dt;if(this.blink<=0){this.blink=2+Math.random()*4;this.shut=.17}if(this.shut>0){this.shut-=dt;const k=Math.sin(clamp(this.shut/.17,0,1)*Math.PI);this.shape('eyeBlinkLeft',k);this.shape('eyeBlinkRight',k)}
-  this.hand+=((o.reach?.weight??0)-this.hand)*ease(6,dt);if(o.reach)this.last=o.reach;if(this.last&&this.hand>.01)this.bend(this.last.side,ARM,this.last.at,new Vector3().copy(front).multiplyScalar(-1).addScaledVector(UP,-.6),this.hand);
+  this.hand+=((o.reach?.weight??0)-this.hand)*ease(6,dt);if(o.reach)this.last=o.reach;if(!o.face&&this.last&&this.hand>.01)this.bend(this.last.side,ARM,this.last.at,new Vector3().copy(front).multiplyScalar(-1).addScaledVector(UP,-.6),this.hand);
   const names=new Set([...Object.keys(this.mouth),...Object.keys(o.mouth??{})]);for(const n of names){const v=this.mouth[n]=(this.mouth[n]??0)+(((o.mouth as Record<string,number>|null|undefined)?.[n]??0)-(this.mouth[n]??0))*ease(24,dt);if(v<.004)delete this.mouth[n];else this.shape('viseme_'+n,v)}
   this.smile+=((o.warmth??0)-this.smile)*ease(4,dt);if(this.smile>.01)for(const s of['Left','Right']){this.shape('mouthSmile'+s,this.smile*.55);this.shape('cheekSquint'+s,this.smile*.4)}
  }
