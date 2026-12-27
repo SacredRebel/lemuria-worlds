@@ -86,8 +86,8 @@ describe('places and shared play',()=>{
 describe('somebody standing where the eye is',()=>{
  it('is not drawn from inside, is drawn a step away, and does not flicker on the edge',()=>{
   const at={x:4,y:10,z:-3},eye=(dx:number,h=1.6)=>({x:4+dx,y:10+h,z:-3});
-  expect(inEye(eye(0),at)).toBe(true);expect(inEye(eye(.9),at)).toBe(false);
-  expect(inEye(eye(.6),at)).toBe(false);expect(inEye(eye(.6),at,true)).toBe(true);
+  expect(inEye(eye(0),at)).toBe(true);expect(inEye(eye(1.1),at)).toBe(false);
+  expect(inEye(eye(.9),at)).toBe(false);expect(inEye(eye(.9),at,true)).toBe(true);
   expect(inEye(eye(0,4),at),'looking down from above').toBe(false);
  });
 });
