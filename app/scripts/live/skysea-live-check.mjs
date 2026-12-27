@@ -51,13 +51,19 @@ try{
   }
   await shot(m,'awakening-temple-together');
  });
- await step('both walk to and play each bowl, earning their own resonance seal',async()=>{
-  await both(async q=>{for(let i=0;i<4;i++){
+ await step('Temple seals are individually earned: Mark first, then Paul',async()=>{
+  const hasSeal=x=>x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal')===true,x.who.session.user.id);
+  const earn=async q=>{for(let i=0;i<4;i++){
    await q.getByTestId('resonance-guide').click();
    await until(q,()=>window.__lemuriaMasterwork?.guide===null,null,120000);
    await q.getByTestId('masterwork-stage').focus();await q.keyboard.press('KeyE');
    await until(q,t=>document.querySelector('[data-testid=resonance-seal]')?.textContent.includes(t),i===3?'Resonance seal complete':'Seal '+(i+1)+'/4',30000);
-  }});await shot(m,'awakening-resonance-complete');
+  }};
+  assert.equal(await hasSeal(A),false);assert.equal(await hasSeal(B),false);
+  await earn(m);assert.equal(await hasSeal(A),true);
+  assert.equal(await hasSeal(B),false,'a personal Temple seal leaked into the other account');
+  await earn(p);assert.equal(await hasSeal(B),true);
+  await shot(m,'awakening-resonance-complete');
  });
  await step('both return to the held Living Earth scene in the same room',async()=>{
   await both(q=>q.evaluate(()=>window.__live.way('/worlds/living-earth')));
@@ -125,7 +131,7 @@ try{
   await both(q=>q.reload({waitUntil:'domcontentloaded'}));
   await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000));await both(land);
   await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
-  for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing')}
+  for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal'),x.who.session.user.id),'local Temple completion missing')}
  });
 }catch{/* told above */}
 if(errors.length){failed=1;console.log('Page errors:\n'+[...new Set(errors)].join('\n'))}
