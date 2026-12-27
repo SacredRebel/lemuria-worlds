@@ -48,12 +48,12 @@ export const MISSIONS:readonly Mission[]=[
   {id:'in',text:'Walk into a founders home on the hillside',need:1,count:d=>d.kind==='enter'&&d.folder==='residences'?'in':null,where:'folder:residences'},
   {id:'rooms',text:'Discover four rooms in founders homes',need:4,count:d=>d.kind==='room'&&d.folder==='residences'?d.room:null,where:'folder:residences'}]},
  {id:'seed-of-tomorrow',chapter:2,theme:'Ecology',title:'THE SEED OF TOMORROW',why:'Choose an empty digital practice bed on gentle ground away from drainage. Read its modeled soil and water, prepare it, and select a low-water plant. This is a teaching garden, not a field survey or planting plan.',learned:'You surveyed one practice bed, improved its soil and cover, managed water, chose a low-water plant and observed modeled growth. Real planting requires site-specific species identification, water and soil assessment, permission and follow-up. A virtual plant is not a physical tree.',steps:[
-  {id:'survey',text:'At the garden, stand near an empty bed and take a field note. Choose gentle ground away from drainage.',need:1,count:()=>null,where:'garden'},
+  {id:'survey',text:'Take a field note at an empty garden bed on gentle ground',need:1,count:()=>null,where:'garden'},
   {id:'compost',text:'Compost that same bed (modeled soil life at least 40%)',need:1,count:()=>null,where:'garden'},
   {id:'mulch',text:'Mulch the surveyed bed',need:1,count:()=>null,where:'garden'},
-  {id:'water',text:'Water that bed to modeled moisture between 30% and 75%; wait if too wet',need:1,count:()=>null,where:'garden'},
-  {id:'plant',text:'Plant sage or yarrow in that bed, with cover and suitable modeled moisture',need:1,count:()=>null,where:'garden'},
-  {id:'observe',text:'Rest or let a garden day pass, then take another field note at that bed after visible growth',need:1,count:()=>null,where:'garden'}]},
+  {id:'water',text:'Water that bed to 30–75% moisture (modeled)',need:1,count:()=>null,where:'garden'},
+  {id:'plant',text:'Plant sage or yarrow in that bed',need:1,count:()=>null,where:'garden'},
+  {id:'observe',text:'Let it grow for a day, then take a field note there again',need:1,count:()=>null,where:'garden'}]},
  {id:'living-soil',chapter:2,theme:'Ecology',title:'Wake the soil',why:'Healthy soil holds water and feeds everything above it.',learned:'Compost feeds soil life, mulch keeps its water, and both cost less effort than watering bare ground.',steps:[
   {id:'compost',text:'Add compost to three beds',need:3,count:act('compost'),where:'garden'},
   {id:'mulch',text:'Mulch three beds',need:3,count:act('mulch'),where:'garden'},

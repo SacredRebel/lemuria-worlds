@@ -300,7 +300,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()
   /** Arrived: sit, go in, join someone, or get on with the task. */
   function settle(a:Agent,q:Soul){
    a.state='pause';a.face=a.yaw;const seat=seats.current.findIndex(s=>s.by===a),[lo,hi]=q.task.stay;a.wait=rand(lo,hi);
-   if(seat>=0){q.seat=seat;q.turnAt=0;void q.who.need('standUp');void q.who.need('sitDown').then(()=>{q.turnAt=0;q.who.play('sitDown','sitLook',.25)});return}
+   if(seat>=0){q.seat=seat;q.turnAt=0;q.who.need('standUp').catch(()=>{});q.who.need('sitDown').then(()=>{q.turnAt=0;q.who.play('sitDown','sitLook',.25)},()=>{q.turnAt=0});return}
    if(q.task.spot==='indoors'){q.indoors=true;return}
    const mate=L.agents.find(o=>o!==a&&o.soul&&!o.soul.indoors&&o.soul.seat<0&&!o.soul.mate&&o.state==='pause'&&talkTo.current?.a!==o&&o.soul.task.move!=='work'&&Math.hypot(o.x-a.x,o.z-a.z)<6);
    if(mate&&q.task.move!=='work'){q.mate=mate;mate.soul!.mate=a;a.wait=mate.wait=rand(14,26);q.aside=0;return}

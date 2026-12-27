@@ -32,14 +32,19 @@ export function CHILD(n: string): string | undefined {
 export const kitBoneName = (name: string) => (kitBones.has(name) ? name : undefined);
 
 const files = new Map<string, Promise<GLTF>>();
+/** A file that could not be fetched (the connection was gone) may be asked for again after this many milliseconds. */
+const AGAIN = 4000;
 const loadFile = (url: string) => {
   let p = files.get(url);
-  if (!p) files.set(url, p = new GLTFLoader().loadAsync(url));
+  if (!p) { files.set(url, p = new GLTFLoader().loadAsync(url)); p.catch(() => setTimeout(() => files.delete(url), AGAIN)); }
   return p;
 };
 type Rest = Record<string, {p: number[]; q: number[]}>;
 let restFile: Promise<Record<string, Rest>> | undefined;
-const loadRest = () => (restFile ??= fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }));
+const loadRest = () => {
+  if (!restFile) { restFile = fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }); restFile.catch(() => setTimeout(() => { restFile = undefined; }, AGAIN)); }
+  return restFile;
+};
 /** Each source has its own rest pose in rest.json: one per body for Rocketbox, one for Quaternius. */
 const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => {
   const rig = (manifest.moves[move] as {rig?: string}).rig;

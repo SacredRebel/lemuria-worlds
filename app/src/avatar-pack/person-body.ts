@@ -48,6 +48,8 @@ export class PersonBody{
  private height=0;private tall(){if(!this.height){const g=this.mid[0] as SkinnedMesh,b=new Box3();for(const m of[...this.mid,...this.far])b.union(new Box3().setFromBufferAttribute((m as Mesh).geometry.attributes.position as never));this.height=g?b.max.y:1.75}return this.height}
  /** Loads a move ahead of its use. */
  async need(m:KitMove){this.wanted.add(m);const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
+ /** The same for a move that is only wished for: without a connection the body goes on as it is, and the move is asked for again later. */
+ private wish(m:KitMove){return this.need(m).catch(()=>{setTimeout(()=>this.wanted.delete(m),5000)})}
  has(m:KitMove){return this.acts.has(m)}
  /** Seconds a move takes here. The captured sitters take their time (up to 5 s); a player would not wait for that. */
  lengthOf(m:KitMove){const d=this.acts.get(m)?.getClip().duration??0;return m==='sitDown'||m==='standUp'?Math.min(d,2.3):d}
@@ -65,7 +67,7 @@ export class PersonBody{
  /** Plays a one-off or a held move on top of standing and walking; null goes back to them. */
  play(m:KitMove|null,then:KitMove|null=null,fade=.3){
   this.after=then;if(!m){this.act?.fadeOut(fade);this.act=null;return}
-  const a=this.acts.get(m);if(!a){void this.need(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
+  const a=this.acts.get(m);if(!a){void this.wish(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
   if(this.act===a&&KIT_LOOPS.has(m))return;const loop=KIT_LOOPS.has(m);this.act?.fadeOut(fade);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(a.getClip().duration/(this.lengthOf(m)||1)).setEffectiveWeight(1).fadeIn(fade).play();this.act=a;
  }
  get acting(){return this.act?.getClip().name??null}
@@ -75,11 +77,11 @@ export class PersonBody{
   this.layer.restore();
   const state=o.state??'ground',fam=state==='crouch'?'crouch':state==='ground'?'ground':null;
   if(this.act&&this.act.loop===LoopOnce&&this.act.time>=this.act.getClip().duration-.2){if(this.after)this.play(this.after);else this.play(null)}
-  const jump=fam?null:this.acts.get(state as KitMove)??null;if(!fam&&!jump)void this.need(state as KitMove);
+  const jump=fam?null:this.acts.get(state as KitMove)??null;if(!fam&&!jump&&!this.wanted.has(state as KitMove))void this.wish(state as KitMove);
   if(jump!==this.base){this.base?.fadeOut(.16);if(jump){jump.reset().setLoop(LoopOnce,1).setEffectiveWeight(1).fadeIn(.12).play();jump.clampWhenFinished=true}this.base=jump}
   const points=fam?KIT_LOCO[fam]:[],target=fam&&!this.act?locoWeights(points,o.speed<.08?0:o.speed):{},rate=1-Math.exp(-9*dt);let lead:AnimationAction|null=null,best=0;const mix:{weight:number;pace:number;seconds:number}[]=[];
   for(const[n]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){
-   if((target[n]??0)>.01&&!this.wanted.has(n))void this.need(n);const a=this.acts.get(n);if(!a)continue;const w=this.w[n]=(this.w[n]??0)+((target[n]??0)-(this.w[n]??0))*rate;
+   if((target[n]??0)>.01&&!this.wanted.has(n))void this.wish(n);const a=this.acts.get(n);if(!a)continue;const w=this.w[n]=(this.w[n]??0)+((target[n]??0)-(this.w[n]??0))*rate;
    if(w<.004&&!target[n]){if(a.isRunning())a.stop();this.w[n]=0;continue}if(!a.isRunning())a.reset().setLoop(LoopRepeat,Infinity).play();a.setEffectiveWeight(w);
    const pace=this.gaits.get(n)?.pace||paceOf(n,this.sex);mix.push({weight:w,pace:pace??0,seconds:a.getClip().duration});if(w>best){best=w;if(pace){lead=a;this.leading=n}this.showing=n}
   }
