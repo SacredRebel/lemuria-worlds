@@ -105,3 +105,7 @@ These are open. Nothing here should be reported as done.
 - **Fantasy worlds** (Sky Sea, Celestial Kingdom, Star Calendar, Lyra, Infinite Dream) use other surface names and their own shaders, so none of this reaches them.
 - **Dust on glass.**
 - **Origin of the numbers:** ordinary building practice, chosen for this project. They are not measured from samples and are not a building specification.
+
+## See also
+
+[`L79-01-PRODUCTION-RECORD.md`](L79-01-PRODUCTION-RECORD.md): the production record for new assets, written in the other L79-01 lane. Where the two differ, the numbers on this page win, because a test holds them to the code.
