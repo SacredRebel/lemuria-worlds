@@ -20,11 +20,12 @@ export function createPerson(frame, { sex = 'masculine', rename, base, any, get 
 }
 /**
  * A move that a body brings along itself (a greeting made for it, say), taken over so that it plays like every other one.
+ * feet: false for a pose that no foot stands in (flying, sitting). Returns the move, so that others of the same build can share it: other.body.own.set(name, move).
  * pose(t): puts the skeleton where it is at t seconds and brings its world matrices up to date. Call right after createPerson, before the frame is moved.
  */
-export function ownMove(p, name, { seconds, fps = 20, loop = false, pose }) {
-  const n = Math.max(2, Math.round(seconds * fps) + 1), turns = new Float32Array(n * COUNT * 4), hips = new Float32Array(n * 3), all = [[[0, n - 1]], [[0, n - 1]]]; for (let f = 0; f < n; f++) { pose(Math.min(seconds, f / fps)); p.rig.read(turns.subarray(f * COUNT * 4, (f + 1) * COUNT * 4), hips.subarray(f * 3, f * 3 + 3)); }
-  p.body.own.set(name, new Track({ name, fps, n, loop, contacts: all, seconds: (n - 1) / fps, turns, hips, root: new Float32Array(n * 4) }, p.rig));
+export function ownMove(p, name, { seconds, fps = 20, loop = false, feet = true, pose }) {
+  const n = Math.max(2, Math.round(seconds * fps) + 1), turns = new Float32Array(n * COUNT * 4), hips = new Float32Array(n * 3), all = feet ? [[[0, n - 1]], [[0, n - 1]]] : [[], []]; for (let f = 0; f < n; f++) { pose(Math.min(seconds, f / fps)); p.rig.read(turns.subarray(f * COUNT * 4, (f + 1) * COUNT * 4), hips.subarray(f * 3, f * 3 + 3)); }
+  const track = new Track({ name, fps, n, loop, contacts: all, seconds: (n - 1) / fps, turns, hips, root: new Float32Array(n * 4) }, p.rig); p.body.own.set(name, track); return track;
 }
 /** Puts a frame where the mover is, with the lean of a rope, a slide or a dive. */
 export function stand(frame, m) {

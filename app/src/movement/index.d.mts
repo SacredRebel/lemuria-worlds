@@ -21,7 +21,7 @@ export type How = { upper?: boolean; then?: string | null; half?: number; from?:
 export type Moves = { get(name: string): any; has(name: string): boolean; need(name: string): Promise<any>; core(): Promise<void>; ahead(...names: string[]): Promise<any> };
 export type Person = { rig: any; moves: Moves; body: any; ready: Promise<void>; scale: number; update(m: Mover, dt: number, env?: Sense, detail?: number): void; play(name: string, how?: How): boolean; stop(): void };
 export function createPerson(frame: any, o?: { sex?: string; rename?: (name: string) => string; base?: string; any?: boolean; get?: (url: string) => Promise<ArrayBuffer> }): Person | null;
-export function ownMove(p: Person, name: string, o: { seconds: number; fps?: number; loop?: boolean; pose(t: number): void }): void;
+export function ownMove(p: Person, name: string, o: { seconds: number; fps?: number; loop?: boolean; feet?: boolean; pose(t: number): void }): unknown;
 export function stand(frame: any, m: Mover): void;
 export function detailFor(metres: number, phone?: boolean): 0 | 1 | 2;
 export function heard(body: any, m: Mover, to: (what: string, foot?: number) => void): void;
