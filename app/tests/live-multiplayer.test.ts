@@ -29,6 +29,7 @@ describe('protocol',()=>{
 });
 describe('remote movement',()=>{
  const pose=(x:number,speed=4)=>({place:'earth',x,y:0,z:0,yaw:0,speed,act:'run' as const});
+ it('settles as fast on a slow screen as on a quick one',()=>{const delay=(fps:number)=>{const t=new Track();for(let i=0;i<=20;i++)t.add({place:'earth',x:i*.1,y:0,z:0,yaw:0,speed:1,act:'walk'} as never,i*100);for(let n=0;n<=3*fps;n++)t.at(2000+n*1000/fps);return t.delay};expect(Math.abs(delay(4)-delay(60))).toBeLessThan(5)});
  it('glides between arrivals and ends exactly where the traveller stopped',()=>{const t=new Track();for(let n=0;n<=10;n++)t.add(pose(n*.8,n===10?0:4),n*200);let last=t.at(384)!.x;for(let now=400;now<4000;now+=16){const p=t.at(now)!;expect(p.x-last).toBeLessThan(.2);expect(p.x).toBeGreaterThanOrEqual(last-1e-6);last=p.x}expect(last).toBeCloseTo(8,2)});
  it('never blinks across after a gap, but does for real travel',()=>{const t=new Track();t.add(pose(0),0);t.add(pose(1),250);for(let n=300;n<1500;n+=16)t.at(n);t.add(pose(7),1500);let prev=t.at(1500)!.x,most=0;for(let n=1516;n<4000;n+=16){const x=t.at(n)!.x;most=Math.max(most,x-prev);prev=x}expect(most).toBeLessThan(.2);expect(prev).toBeCloseTo(7,1);t.add(pose(500),4000);expect(t.at(4016)!.x).toBe(500)});
  it('keeps a walker moving when the news is late: 260 ms each way, both sides asking twice a second',()=>{const t=new Track();let still=0,frames=0,last=0;const news:{t:number;now:number}[]=[];for(let n=0;n<60;n++)news.push({t:n*520,now:n*520+260+(n%3)*170});

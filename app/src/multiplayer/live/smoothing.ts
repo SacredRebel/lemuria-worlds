@@ -6,7 +6,7 @@ const turn=(a:number,b:number,k:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a
 /** One traveller's recent path. `t` is when the traveller was there, on this device's clock, in milliseconds;
  * `now` is when the news arrived. How old the last news had become by then is how far in the past they must be drawn. */
 export class Track{
- private s:Sample[]=[];private gap=250;private place='';private shift=0;delay=300;private directAt=-1e9;private wall=-Infinity;
+ private s:Sample[]=[];private gap=250;private place='';private shift=0;delay=300;private directAt=-1e9;private wall=-Infinity;private asked=-Infinity;
  add(p:Pose,t:number,direct=false,now=t){
   if(direct)this.directAt=t;else if(t-this.directAt<600)return;// straight from the traveller beats news by way of the server
   const l=this.s[this.s.length-1];if(l&&t<=l.t)return;
@@ -24,7 +24,8 @@ export class Track{
   this.shown={x,y:q.y,z,now,place:this.place};return{...q,x,z,speed};
  }
  private path(now:number):Drawn|null{
-  const s=this.s;if(!s.length)return null;const want=Math.min(MOST,Math.max(LEAST,this.gap*1.1));this.delay+=(want-this.delay)*.02;
+  const s=this.s;if(!s.length)return null;const want=Math.min(MOST,Math.max(LEAST,this.gap*1.1));// Settles over the same second or so of real time, whether the screen draws 5 pictures a second or 120.
+  this.delay+=(want-this.delay)*(1-Math.exp(-1.2*Math.min(1,Math.max(0,Number.isFinite(this.asked)?(now-this.asked)/1000:1/60))));this.asked=now;
   // The clock may slow or hurry a little as the delay settles, but it never runs backwards.
   const t=Math.max(this.wall,now-this.delay);this.wall=t;if(t<=s[0].t)return s[0];
   for(let i=s.length-1;i>0;i--)if(s[i-1].t<=t&&t<=s[i].t){const a=s[i-1],b=s[i],k=(t-a.t)/(b.t-a.t),d=Math.hypot(b.x-a.x,b.z-a.z)/((b.t-a.t)/1000);return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k,yaw:turn(a.yaw,b.yaw,k),speed:Math.min(12,d)}}
