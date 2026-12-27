@@ -29,6 +29,16 @@ def run(n):
             
             slid+=math.hypot(f[1][0]-f[0][0],f[1][2]-f[0][2]); dist+=V[j]*dt[j]
         out.append(f'   {a:5} {v:.2f} m/s  first move {("%.0f"%(t*1000)) if t is not None else "-"}ms  90% speed {("%.0f"%(t9*1000)) if t9 is not None else "-"}ms  standing foot slides {slid/max(1e-3,sum(1 for j in late)*sum(dt)/len(dt))*100:.0f} cm each second ({100*slid/max(dist,.01):.0f}% of the way while down) ({dist:.1f} m)')
+    # Step by step: how far a toe goes from where it came down until it lifts, the task's own limit (2 cm). A step counts from the picture after touching down to the one before the heel pulls it up.
+    for a,b in (('walk','walkstop'),('run','runturn')):
+        q=seg(a,b); q=q[len(q)//3:]; each=[]
+        for o in (1,4):
+            low=sorted(P[j][o+1] for j in q)[:max(1,len(q)//10)]; floor=low[len(low)//2] if low else 0; cur=[]
+            for j in q+[None]:
+                if j is not None and P[j][o+1]<floor+.012: cur.append(j); continue
+                if len(cur)>5: cur=cur[1:-1]; each.append(max(math.dist((P[cur[0]][o],P[cur[0]][o+2]),(P[x][o],P[x][o+2])) for x in cur))
+                cur=[]
+        if each: out.append(f'   {a:5} toe moves while it stands, step by step: '+' '.join(f'{x*100:.1f}' for x in each)+' cm')
     for a,b in(('walkstop','run'),('runstop','back')):
         q=seg(a,b); v0=V[q[0]]; e=next((P[j][0]-T[a]/1000 for j in q if V[j]<.05*max(v0,.2)),None); far=math.hypot(H[q[-1]][0]-H[q[0]][0],H[q[-1]][2]-H[q[0]][2]); out.append(f'   {a} still after {("%.0f"%(e*1000)) if e else "-"}ms, {far:.2f} m on')
     q=seg('jump','end'); y0=H[q[0]][1]; out.append(f'   jump hips up {max(H[j][1] for j in q)-y0:.2f} m')
