@@ -38,7 +38,7 @@ export const land=async p=>{await until(p,()=>window.__lemuriaMenu&&document.que
 /** The menu is closed and the player is in the world. */
 export const playing=p=>until(p,()=>window.__lemuriaMenu?.part==='hud'&&!window.__lemuriaMenu.over,null,60000);
 export const panel=q=>q.getByTestId('live-panel');
-/** Playing together is a page of the menu: Journey, Neighbours. While it is open over the open land, the others read "in the menus". */
+/** Playing together is a page of the menu: Journey, Neighbours. While it is open the others go on seeing this player where they stand. */
 export const openPanel=async(q,tab)=>{if(!await panel(q).isVisible()){await q.evaluate(()=>window.__lemuriaMenu.show('journey','people','live'));await panel(q).waitFor()}if(tab)await panel(q).getByRole('tab',{name:new RegExp('^'+tab)}).click()};
 export const shut=async q=>{await q.evaluate(()=>window.__lemuriaMenu.show('hud'));await playing(q)};
 /** Starts a shared world from the page. The land comes back by itself once it stands. */

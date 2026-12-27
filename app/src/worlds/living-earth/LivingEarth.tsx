@@ -122,7 +122,7 @@ import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
 import {isWorldGate,useWorldGates,WorldGatesView} from './WorldGates';
-import {askInGame,gleam,hearKey,slideIn,useDesk,useWorldSide} from '../../game/new-menu/side';
+import {HereContext,askInGame,gleam,hearKey,slideIn,useDesk,useWorldSide} from '../../game/new-menu/side';
 import {drawMini,earthSide,practise} from './EarthSide';
 import './living-earth.css';
 
@@ -180,7 +180,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  sim.current.shared=bedsShown?.map(b=>b.crop)??[];
  const pausedNow=!playing||sheet!==null;
  // The side menu's sound button mutes the Settings level and gives back the level it had.
- const resting=useContext(WorldRest)&&!xr;// a menu is open over the world; in a headset the world goes on
+ const here=useContext(HereContext),resting=useContext(WorldRest)&&!xr;// a menu is open over the world; in a headset the world goes on
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:resting||(playing&&sheet!==null)};
 
  // ---- Things that stop the player ----
@@ -399,7 +399,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  };
 
  // ---- Live: where this player is, for everyone else ----
- useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait]}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you')})},[live,playing,resting]);
+ /* A menu over the land takes nobody off it: friends go on seeing them where they stand. Only another place does. */useEffect(()=>{if(!live||!playing||!here)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body,still=tuning.current.paused;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:still?0:Math.min(20,Math.hypot(b.vx,b.vz)),act:still&&/walk|run/.test(LIVE_ACT[b.gait])?'idle':LIVE_ACT[b.gait]}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you')})},[live,playing,here]);
  travelNow.current=travel;const toGoal=useRef(false);
  // The guide speaks once the ground of the next stop stands.
  useEffect(()=>{if(playing&&report.arrived&&!sheet)taleNow.current.visit.arrived()},[playing,report.arrived,sheet]);
