@@ -214,7 +214,7 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  // Steps stay short enough for walls and slopes, but a slow frame takes several: friends in one world walk at one speed
  // whatever their machines draw, down to four pictures a second.
  let last=0,raf=0,acc=0,n=0;const loop=(t:number)=>{if(dead)return;raf=requestAnimationFrame(loop);const real=t-last;last=t;frame=Math.min(.25,real/1000||.016);for(let n=Math.ceil(frame/.05),i=n;i>0;i--)step(frame/n);draw();
-  acc+=real;if(++n>=45){const ms=acc/n;S.frames=1000/ms;if(save.settings.fps)fpsEl.textContent=`${Math.round(S.frames)} fps`;if(save.settings.quality==='auto'&&!document.hidden&&real<400){S.slow=ms>21?S.slow+1:0;if(S.slow>=3&&S.level<3){S.level++;S.slow=0;detail()}}acc=n=0}};
+  acc+=real;if(++n>=45){const ms=acc/n;S.frames=1000/ms;if(save.settings.fps)fpsEl.textContent=`${Math.round(S.frames)} fps`;if(save.settings.quality==='auto'&&!document.hidden&&real<400){S.slow=ms>21?S.slow+1:0;if(S.slow>=3&&S.level<3){S.level++;S.slow=0;detail();/* a resized canvas is empty: fill it before it is shown */draw()}}acc=n=0}};
  step(.016);trees.update(camera.position,dir,62,true);reef.update(camera.position.x,camera.position.z);renderer.compile(scene,camera);await breathe(100);draw();load.classList.add('off');setTimeout(()=>load.remove(),1000);if(!options.manual&&!dead)raf=requestAnimationFrame(t=>{last=t;loop(t)});
  if(options.call){const c=callOf(options.call);begin();if(c&&isOpen(c,save.calls))take(c)}
  callScene.setPosts(save.calls);
