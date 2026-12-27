@@ -74,7 +74,10 @@ async function walk(p,[x,z],near=.6,ms=40000){
   if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} (${d.toFixed(1)} m away) in ${s.room??'the open'}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want)),px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));
   if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p,2);if(d<1.6&&Math.abs(off)>.3)continue}
-  if(Math.abs(off)<.7&&!down&&d>=1.6){await p.keyboard.down('KeyW');down=true}
+  if(Math.abs(off)<.7&&!down&&d>=1.6){await p.keyboard.down('KeyW');down=true;
+   /* On a busy computer this loop may look only once a second, and a jog covers three metres in that time: the page itself lets go close to the mark, or once past it. */
+   await p.evaluate(([x,z])=>{clearInterval(window.__letGo);window.__let=false;let n=1e9;window.__letGo=setInterval(()=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z);n=Math.min(n,d);if(d<1.5||d>n+.6){clearInterval(window.__letGo);window.__let=true;window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))}},16)},[x,z])}
+  else if(down&&await p.evaluate(()=>window.__let)){await p.keyboard.up('KeyW');down=false;await frames(p,2);continue}
   if(d<best-.05){best=d;stuck=0}else stuck++;
   if(d<1.6){// the last steps: walk slowly and let go on arrival, or once the distance stops closing
    if(down){await p.keyboard.up('KeyW');down=false}
@@ -82,7 +85,7 @@ async function walk(p,[x,z],near=.6,ms=40000){
    await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);if(!(d<r||d>n+.05))return false;/* a player lets go on arriving, not when a busy browser gets round to it */window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return true},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
    await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p,2)}
   else await p.waitForTimeout(90)}}
- finally{if(down)await p.keyboard.up('KeyW')}
+ finally{await p.evaluate(()=>clearInterval(window.__letGo)).catch(()=>{});if(down)await p.keyboard.up('KeyW')}
 }
 const travel=async(p,name)=>{await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to '+name}).first().click();await closed(p);/* on a slow frame the last report still says arrived, at the old place */await frames(p,2);await until(p,()=>window.__livingEarth.arrived);await p.waitForTimeout(350)};
 const shot=(p,n)=>p.screenshot({path:join(out,'living-earth-'+n+'.png')});

@@ -22,7 +22,10 @@ async function walk(p,[x,z],near=.6,ms=40000){
   if(Date.now()>end)throw Error(`did not reach ${x.toFixed(1)}, ${z.toFixed(1)}: at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} (${d.toFixed(1)} m away) in ${s.room??'the open'}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want)),px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));
   if(Math.abs(off)>.05){if(Math.abs(off)>.7&&down){await p.keyboard.up('KeyW');down=false}await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(110);await frames(p,2);if(d<1.6&&Math.abs(off)>.3)continue}
-  if(Math.abs(off)<.7&&!down&&d>=1.6){await p.keyboard.down('KeyW');down=true}
+  if(Math.abs(off)<.7&&!down&&d>=1.6){await p.keyboard.down('KeyW');down=true;
+   /* On a busy computer this loop may look only once a second, and a jog covers three metres in that time: the page itself lets go close to the mark, or once past it. */
+   await p.evaluate(([x,z])=>{clearInterval(window.__letGo);window.__let=false;let n=1e9;window.__letGo=setInterval(()=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z);n=Math.min(n,d);if(d<1.5||d>n+.6){clearInterval(window.__letGo);window.__let=true;window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))}},16)},[x,z])}
+  else if(down&&await p.evaluate(()=>window.__let)){await p.keyboard.up('KeyW');down=false;await frames(p,2);continue}
   if(d<best-.05){best=d;stuck=0}else stuck++;
   if(d<1.6){// the last steps: walk slowly and let go on arrival, or once the distance stops closing
    if(down){await p.keyboard.up('KeyW');down=false}
@@ -30,7 +33,7 @@ async function walk(p,[x,z],near=.6,ms=40000){
    await p.evaluate(()=>{window.__nearest=1e9});await p.waitForFunction(([x,z,r])=>{const s=window.__livingEarth,d=Math.hypot(x-s.x,z-s.z),n=window.__nearest;window.__nearest=Math.min(n,d);if(!(d<r||d>n+.05))return false;/* a player lets go on arriving, not when a busy browser gets round to it */window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return true},[x,z,near*.9],{timeout:1500*slow,polling:30}).catch(()=>{});
    await p.keyboard.up('KeyW');await p.keyboard.up('KeyZ');await p.waitForTimeout(110);await frames(p,2)}
   else await p.waitForTimeout(90)}}
- finally{if(down)await p.keyboard.up('KeyW')}
+ finally{await p.evaluate(()=>clearInterval(window.__letGo)).catch(()=>{});if(down)await p.keyboard.up('KeyW')}
 }
 const step=async(name,f)=>{const t=Date.now();try{await f();steps.push({name,ok:true,ms:Date.now()-t});console.log('PASS '+name)}catch(e){steps.push({name,ok:false,ms:Date.now()-t});throw e}};
 const shot=(p,n)=>p.screenshot({path:join(out,'seed-'+n+'.png')});
@@ -40,11 +43,13 @@ const has=(x,k,ms=30000)=>until(x.page,([id,k])=>Boolean(JSON.parse(localStorage
 const press=async(p,k)=>{await card(p);await p.keyboard.press(k,{delay:70});await p.waitForTimeout(220)};
 const journal=async p=>(await ui.open(p,'journey','done','genesis')).locator('[data-mission=seed-of-tomorrow]');
 const closeMenu=async p=>{await ui.show(p,'hud');await playing(p)};
-const travelGarden=async p=>{await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to Garden'}).first().click();await closeMenu(p);await frames(p,2);await until(p,()=>window.__livingEarth?.arrived,null,60000)};
+const travelGarden=async p=>{/* a side mission's card may open over the page: put it away and choose again */for(let n=0;;n++){try{await card(p);await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to Garden'}).first().click({timeout:6000});break}catch(e){if(n>4)throw e}}await closeMenu(p);await frames(p,2);await until(p,()=>window.__livingEarth?.arrived,null,60000)};
 const point=i=>[G.x-6+4*(i%4),G.z+(i<4?-3.9:3.9)];
 const bed=async(p,i)=>{const [x,z]=point(i);await walk(p,[x,z+(i<4?-.35:.35)],.55);await walk(p,[x,z],.45)};
 const tool=async(p,name)=>{await card(p);await p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name,exact:true}).click();await until(p,()=>document.querySelector('main.earth')?.dataset.use==='bed',null,30000);await press(p,'KeyE')};
-const rest=async x=>{const p=x.page;/* up to the bench from the beds, no nearer than needed: on slow frames a last step could end behind it */await walk(p,[G.x+.2,G.z+5.2],.8);await walk(p,[G.x+.2,G.z+6.6],1.2);await until(p,()=>document.querySelector('main.earth')?.dataset.use==='station');const d=(await saved(x)).garden.day;await press(p,'KeyE');await until(p,([k,d])=>JSON.parse(localStorage.getItem(k)??'{}').garden?.day>d,[key(x),d])};
+const rest=async x=>{const p=x.page;/* up to the bench from the beds, no nearer than needed: on slow frames a last step could end behind it */await walk(p,[G.x+.2,G.z+5.2],.8);for(const near of [1.2,.8,.5]){await walk(p,[G.x+.2,G.z+6.6],near);/* one more step if the bench is not in reach yet */if(await until(p,()=>document.querySelector('main.earth')?.dataset.use==='station',null,near>.5?2500:25000).then(()=>true,e=>{if(near>.5)return false;throw e}))break}const d=(await saved(x)).garden.day;await press(p,'KeyE');await until(p,([k,d])=>JSON.parse(localStorage.getItem(k)??'{}').garden?.day>d,[key(x),d])};
+/** Playing again: a side mission may be finished at any moment, and its card waits for the player. */
+const onLand=async p=>{for(let n=0;n<40;n++){await card(p);if(await p.evaluate(()=>window.__lemuriaMenu?.part==='hud'&&!window.__lemuriaMenu.over))return;await p.waitForTimeout(500)}await playing(p)};
 const personal=async(x,choices)=>{
  const p=x.page,row=await journal(p);await row.locator('summary').click();await row.getByRole('button',{name:'Follow this mission'}).click();await closeMenu(p);await travelGarden(p);
  let i=null;for(const k of choices){await bed(p,k);await press(p,'KeyN');if(await has(x,'survey',3500).then(()=>true,()=>false)){i=Number((await saved(x)).progress['seed-of-tomorrow'].survey[0].slice(4));break}}
@@ -90,9 +95,9 @@ try{
  });
  await step('two accounts enter a real private shared world; outsider denied',async()=>{
   const [a,b]=[A.page,B.page];
-  await a.evaluate(()=>window.__live.start({title:'Seed fixture garden',kind:'invited',guided:false}));await until(a,()=>window.__live.snap.shared?.code,null,60000);await playing(a);
+  await a.evaluate(()=>window.__live.start({title:'Seed fixture garden',kind:'invited',guided:false}));await until(a,()=>window.__live.snap.shared?.code,null,60000);await onLand(a);
   const code=await a.evaluate(()=>window.__live.snap.shared.code);
-  await b.evaluate(c=>window.__live.join({code:c},null),code);await playing(b);
+  await b.evaluate(c=>window.__live.join({code:c},null),code);await onLand(b);
   await Promise.all([a,b].map(p=>until(p,()=>window.__live.snap.peers.length===1&&window.__live.snap.peers[0].place==='earth',null,60000)));
   room=await a.evaluate(()=>window.__live.snap.world);assert.equal(await b.evaluate(()=>window.__live.snap.world),room);
   await assert.rejects(()=>outsider.rpc('enter',{world:room}),/not available/i);
