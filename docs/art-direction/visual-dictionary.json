@@ -1,0 +1,900 @@
+{
+ "version": 1,
+ "about": "What each visual word means in Lemuria, in numbers, and where it lives in the game. Checked against the source by app/scripts/visual-dictionary.mjs. Material numbers stay in assets/physical-detail.v1.json.",
+ "banned": [
+  "realistic",
+  "photorealistic",
+  "ultra-realistic",
+  "hyperrealistic",
+  "cinematic quality",
+  "AAA"
+ ],
+ "entries": [
+  {
+   "id": "parallax-occlusion",
+   "keyword": "Parallax occlusion mapping",
+   "definition": "The line of sight is followed below a flat surface through a stored height, so joints hide and shade what lies behind them. It cannot change an outline.",
+   "categories": [
+    "architecture",
+    "landscape"
+   ],
+   "sourceGeometry": "A flat surface laid out in metres (layFlat), and a height in the alpha of its colour picture.",
+   "parameters": {
+    "depthM": {
+     "limestone": 0.026,
+     "travertine": 0.008,
+     "fieldstone": 0.07,
+     "stone": 0.06,
+     "weathered_cedar": 0.014
+    },
+    "fullToM": 7,
+    "goneByM": 12,
+    "steps": "6 facing to 18 slanting",
+    "sunSteps": 4
+   },
+   "implementation": "render/depth.ts, used by the building material and by paved ground.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/depth.ts",
+     "has": "export const DEEP"
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/library.ts",
+     "has": "deepOf(name)"
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/ground.ts",
+     "has": "deepOf('limestone')"
+    }
+   ],
+   "runtimeCost": "COST_DEEP",
+   "mobileFallback": "Off: phones and headsets draw no library pictures.",
+   "validation": "npx vitest run tests/physical-depth.test.ts; shots temple-stone and paving.",
+   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "state": "in-game",
+   "source": "Reel DhcIL_nzf7C (named in its caption)"
+  },
+  {
+   "id": "crepuscular-rays",
+   "keyword": "Crepuscular rays (sunbeams, volumetric light scattering)",
+   "definition": "Dust in air scatters sunlight toward the eye wherever the sun reaches it, so an opening throws a visible beam.",
+   "categories": [
+    "architecture"
+   ],
+   "sourceGeometry": "Real openings in the model. A dark slab behind glass lets nothing in.",
+   "parameters": {
+    "scatteringPerM": 0.02,
+    "phaseG": 0.62,
+    "forwardShare": 0.6,
+    "steps": {
+     "desktop": 20,
+     "ultra": 20,
+     "cinematic": 40
+    }
+   },
+   "implementation": "The finishing pass follows the view line through the air of one hall and asks the middle sun shadow picture at each step.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Finish.tsx",
+     "has": "const SHAFTS="
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/profiles.ts",
+     "has": "shafts:20"
+    },
+    {
+     "file": "app/src/worlds/living-earth/craft/CraftView.tsx",
+     "has": "HALL="
+    }
+   ],
+   "runtimeCost": "COST_SHAFTS",
+   "mobileFallback": "Off (0 steps).",
+   "validation": "npx vitest run tests/physical-depth.test.ts; shot temple-beams.",
+   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "state": "in-game",
+   "source": "Reels DhYORTdzDAp and Dhcmrspt7hD (named in their captions)"
+  },
+  {
+   "id": "microfacet-ggx",
+   "keyword": "Microfacet BRDF with GGX distribution",
+   "definition": "A surface is treated as many tiny mirrors; roughness is how widely they are tilted.",
+   "categories": [
+    "architecture",
+    "furniture",
+    "instrument",
+    "prop"
+   ],
+   "sourceGeometry": "Smooth normals on curved parts, hard ones at real corners.",
+   "parameters": {
+    "roughness": "one value a material plus the picture's own variation"
+   },
+   "implementation": "three.js MeshStandardMaterial with the library's roughness and specular anti-aliasing.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/library.ts",
+     "has": "finishBuilding"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Same BRDF, one roughness a material.",
+   "validation": "npx vitest run tests/physical-detail.test.ts; node scripts/material-bench.mjs",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "fresnel",
+   "keyword": "Fresnel reflectance",
+   "definition": "Every surface mirrors more at a slant. How much it mirrors when faced follows from its index of refraction.",
+   "categories": [
+    "architecture",
+    "furniture",
+    "instrument",
+    "water"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "ior": {
+     "calcite stone": 1.6,
+     "quartz stone": 1.544,
+     "wood": 1.53,
+     "wool": 1.55,
+     "glass": 1.52
+    }
+   },
+   "implementation": "One table of indices, turned into reflectance by f0Of.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/response.ts",
+     "has": "export const f0Of"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "three.js default of 0.04 for all.",
+   "validation": "npx vitest run tests/physical-detail.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "metal-tarnish",
+   "keyword": "Metallic reflectance and surface oxidation",
+   "definition": "Bare metal has a coloured mirror and no diffuse light; tarnish is not metal. A point is one or the other.",
+   "categories": [
+    "architecture",
+    "instrument"
+   ],
+   "sourceGeometry": "Edges modelled, so that rubbed metal can show there.",
+   "parameters": {
+    "bronzeF0": "estimate from copper and brass, marked as one in the source"
+   },
+   "implementation": "RESPONSE.metal and the patina in wear.ts.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/response.ts",
+     "has": "export const BRONZE"
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/wear.ts",
+     "has": "roof_metal:"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Flat colour and metalness of the model.",
+   "validation": "npx vitest run tests/physical-detail.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "anisotropic-roughness",
+   "keyword": "Anisotropic roughness",
+   "definition": "Marks drawn in one direction pull the glint out across them.",
+   "categories": [
+    "architecture",
+    "instrument"
+   ],
+   "sourceGeometry": "Surface laid out along the direction of the marks.",
+   "parameters": {
+    "drawn": "0 to 1 a material"
+   },
+   "implementation": "RESPONSE.drawn.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/response.ts",
+     "has": "drawn?:number"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Round glint.",
+   "validation": "npx vitest run tests/physical-detail.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "sheen",
+   "keyword": "Sheen",
+   "definition": "Loose fibres catch light at a slant and give cloth a pale rim.",
+   "categories": [
+    "furniture",
+    "character"
+   ],
+   "sourceGeometry": "Rounded edges; a hard-edged slab never reads as cloth.",
+   "parameters": {
+    "wool": [
+     0.8,
+     0.7
+    ],
+    "linen": [
+     0.5,
+     0.55
+    ]
+   },
+   "implementation": "RESPONSE.fuzz.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/response.ts",
+     "has": "fuzz?:"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "None.",
+   "validation": "npx vitest run tests/physical-detail.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "textile-construction",
+   "keyword": "Textile construction (weave, seam cord, radial pleats, compressed filling)",
+   "definition": "What shows that an object was sewn: a band gathered into two panels, a cord where they meet, a filling sunk under use.",
+   "categories": [
+    "furniture"
+   ],
+   "sourceGeometry": "30 pleats of 9 mm round a band, 7 mm cords, a base pressed flat, a top sunk 13 mm.",
+   "parameters": {
+    "envelopeM": [
+     0.742,
+     0.196,
+     0.742
+    ],
+    "yarnMm": 2.5
+   },
+   "implementation": "The importer sews it in place of a plain ellipsoid; the library adds the wool.",
+   "code": [
+    {
+     "file": "app/scripts/assets/resonance/floor-cushion.mjs",
+     "has": "export function floorCushion"
+    },
+    {
+     "file": "app/scripts/assets/import-resonance.mjs",
+     "has": "floorCushion()"
+    }
+   ],
+   "runtimeCost": "1,680 triangles each, 12 in the hall, no extra draw. It does not yet give way under a seated visitor.",
+   "mobileFallback": "Same shape, plain colour.",
+   "validation": "node --test scripts/assets/resonance/floor-cushion.test.mjs; shot temple-cushion",
+   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "micro-normal",
+   "keyword": "Micro-normal detail",
+   "definition": "Relief smaller than a texel of the tiling picture, made at run time from the position in metres.",
+   "categories": [
+    "architecture",
+    "furniture"
+   ],
+   "sourceGeometry": "Positions in metres.",
+   "parameters": {
+    "grain": "0.4 mm yarn to 3 mm bark"
+   },
+   "implementation": "micro.ts",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/micro.ts",
+     "has": "export type Micro"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Off.",
+   "validation": "npx vitest run tests/physical-detail.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "weathering",
+   "keyword": "Material weathering, mineral deposits, directional grain",
+   "definition": "Rubbed corners, soil splashed up the foot of a wall, rain marks and uneven tone.",
+   "categories": [
+    "architecture"
+   ],
+   "sourceGeometry": "No index sharing across corners: layRims reads each triangle.",
+   "parameters": {
+    "plaster": [
+     1,
+     0.55,
+     0.014
+    ],
+    "units": "dirt, rub, corner radius in m"
+   },
+   "implementation": "wear.ts",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/wear.ts",
+     "has": "export const WEAR"
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/wear.ts",
+     "has": "export function layRims"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Off.",
+   "validation": "npx vitest run tests/living-earth-render.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "localized-moisture",
+   "keyword": "Localized moisture",
+   "definition": "Water fills pores: the surface gets darker and smoother, most of all in hollows.",
+   "categories": [
+    "landscape",
+    "architecture"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "darkening": 0.38
+   },
+   "implementation": "Rain wets the ground, and the pond keeps its bank wet.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/ground.ts",
+     "has": "wetHere"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Colour only.",
+   "validation": "shot terrain with rain",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "carved-relief",
+   "keyword": "Carved relief and fluting",
+   "definition": "Ornament cut into stone, with an outline of its own.",
+   "categories": [
+    "architecture",
+    "instrument"
+   ],
+   "sourceGeometry": "Real geometry where the outline shows; a normal map for what is finer.",
+   "parameters": {
+    "chamferMm": "10 to 30",
+    "standsProudMaxM": 0.35
+   },
+   "implementation": "The twelve sanctuary buildings of L83-02, imported by pinned hash.",
+   "code": [
+    {
+     "file": "app/scripts/assets/import-resonance.mjs",
+     "has": "80a5995beb4d9541eeaf837a1d9ebe5eab49dc9e"
+    }
+   ],
+   "runtimeCost": "COST_CARVED",
+   "mobileFallback": "Same model near by, its far model at a distance.",
+   "validation": "shots temple-door, temple-column, temple-hall",
+   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "structural-joints",
+   "keyword": "Structural joints, roof tiles, ridge caps, frames",
+   "definition": "Parts that meet with a gap, an overlap or a cover, as they are built.",
+   "categories": [
+    "architecture",
+    "furniture"
+   ],
+   "sourceGeometry": "Modelled where wider than 5 mm.",
+   "parameters": {
+    "recessedJointMm": "4 to 14"
+   },
+   "implementation": "meso.ts lays seams into roofs and boards; larger parts are modelled.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/meso.ts",
+     "has": "withSeams"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Modelled parts only.",
+   "validation": "node scripts/detail-audit.mjs",
+   "evidence": "docs/art-direction/L79-02-WORLD-DETAIL-ROLLOUT.md",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "baked-indirect",
+   "keyword": "Global illumination (stored indirect light)",
+   "definition": "Light that has bounced at least once before it reaches the eye.",
+   "categories": [
+    "architecture"
+   ],
+   "sourceGeometry": "Closed rooms with real openings.",
+   "parameters": {
+    "cellM": 0.9,
+    "rays": 72,
+    "bounces": 3
+   },
+   "implementation": "Three bounces are worked out at build time into a .light file for each building.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/rooms.ts",
+     "has": "export"
+    },
+    {
+     "file": "app/scripts/assets/build-room-light.mjs",
+     "has": "BOUNCES=3"
+    }
+   ],
+   "runtimeCost": "Nothing to work out at run time; 0.03 to 0.5 MB a building.",
+   "mobileFallback": "Off: flat fill light.",
+   "validation": "npx vitest run tests/living-earth-render.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "soft-shadow",
+   "keyword": "Soft-shadow penumbra",
+   "definition": "The sun is half a degree wide, so an edge gets softer with distance from what casts it.",
+   "categories": [
+    "architecture",
+    "landscape",
+    "character"
+   ],
+   "sourceGeometry": "Closed casters.",
+   "parameters": {
+    "cascadesM": [
+     24,
+     130,
+     1000
+    ]
+   },
+   "implementation": "cascades.ts: one sun, three pictures.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/cascades.ts",
+     "has": "sunSoft"
+    }
+   ],
+   "runtimeCost": "About 175 draws and 1.1 M triangles a frame in the temple.",
+   "mobileFallback": "No sun shadows; painted contact shade.",
+   "validation": "shot temple-hall",
+   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "ambient-occlusion",
+   "keyword": "Ambient occlusion and contact shadows",
+   "definition": "Corners and undersides see less sky.",
+   "categories": [
+    "architecture",
+    "furniture",
+    "landscape",
+    "character"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "ao": {
+     "desktop": "half size",
+     "ultra": "full size"
+    }
+   },
+   "implementation": "N8AO and a short march toward the sun in the finishing pass.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Finish.tsx",
+     "has": "N8AO"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Off.",
+   "validation": "render-check.mjs with and without ?without=ao, same camera",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "ibl",
+   "keyword": "Image-based lighting and reflection probes",
+   "definition": "The sky itself lights and is mirrored.",
+   "categories": [
+    "architecture",
+    "furniture",
+    "instrument",
+    "water"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "refreshOnSunMoveRad": 0.03
+   },
+   "implementation": "The sky picture is filtered into an environment, with a light probe for shade.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Daylight.tsx",
+     "has": "PMREMGenerator"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Painted sky colours.",
+   "validation": "shot masonry",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "aerial-perspective",
+   "keyword": "Atmospheric extinction and aerial perspective",
+   "definition": "Air adds its own light and takes away the light of far things.",
+   "categories": [
+    "landscape"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "model": "atmosphere.ts"
+   },
+   "implementation": "AirEffect in the finishing pass.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Finish.tsx",
+     "has": "AirEffect"
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/atmosphere.ts",
+     "has": "SKY_GLSL"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Plain fog.",
+   "validation": "shot vista",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "filmic-tone",
+   "keyword": "Filmic tone mapping, highlight roll-off and exposure adaptation",
+   "definition": "Bright light is pressed into the screen's range without clipping, and the eye adapts over about a second.",
+   "categories": [
+    "landscape",
+    "architecture"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "meter": "1x1 picture of the frame"
+   },
+   "implementation": "AgX and a meter in Finish.tsx.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Finish.tsx",
+     "has": "uMeter"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Fixed exposure.",
+   "validation": "shots interior and dusk",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "layered-clouds",
+   "keyword": "Layered cloud density (ray-marched clouds)",
+   "definition": "Sunlight dying inside a layer 1.5 to 2.6 km up.",
+   "categories": [
+    "landscape"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "strips": 48
+   },
+   "implementation": "Drawn a strip a frame into a picture.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Daylight.tsx",
+     "has": "CLOUD_FRAG"
+    }
+   ],
+   "runtimeCost": "render-check.mjs with and without ?without=clouds, same camera",
+   "mobileFallback": "Painted clouds.",
+   "validation": "shot vista",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "Reel Dhcmrspt7hD (named in its caption)"
+  },
+  {
+   "id": "leaf-translucency",
+   "keyword": "Leaf translucency",
+   "definition": "Sunlight passes through a leaf and leaves it yellower.",
+   "categories": [
+    "landscape"
+   ],
+   "sourceGeometry": "Leaves as single sheets, marked by the leaf attribute.",
+   "parameters": {
+    "tint": [
+     1.12,
+     1.2,
+     0.55
+    ]
+   },
+   "implementation": "THROUGH in flora.ts.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/flora.ts",
+     "has": "directLight.direction"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "A cheaper term in the painted leaf material.",
+   "validation": "shot meadow",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "procedural-branching",
+   "keyword": "Procedural branching (L-systems belong here)",
+   "definition": "A plant grown from rules: every branch thinner than the one it leaves.",
+   "categories": [
+    "landscape"
+   ],
+   "sourceGeometry": "Trunk, branches and leaf sprays by species.",
+   "parameters": {
+    "method": "the game's own growth rules, not an L-system"
+   },
+   "implementation": "nature/models.ts and species.ts",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/nature/models.ts",
+     "has": "export"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "Fewer leaves.",
+   "validation": "shot garden",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "Reel DhcIL_nzf7C names L-systems"
+  },
+  {
+   "id": "instancing-lod",
+   "keyword": "GPU instancing, adaptive LOD, spatial partitioning, culling",
+   "definition": "Repeated things are drawn in one call, far things from lighter models, and hidden land not at all.",
+   "categories": [
+    "landscape",
+    "architecture"
+   ],
+   "sourceGeometry": "A far model for every building.",
+   "parameters": {
+    "templeNearM": 165
+   },
+   "implementation": "occlusion.ts, REACH in Buildings.tsx, NEAR in CraftView.tsx.",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/occlusion.ts",
+     "has": "export function hidden"
+    },
+    {
+     "file": "app/src/worlds/living-earth/craft/CraftView.tsx",
+     "has": "NEAR=165"
+    }
+   ],
+   "runtimeCost": "Saves work.",
+   "mobileFallback": "Shorter distances.",
+   "validation": "render-check.mjs draw and triangle counts",
+   "evidence": "docs/art-direction/L84-01-EVIDENCE.md",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "texture-compression",
+   "keyword": "Texture compression (KTX2, Basis Universal)",
+   "definition": "Pictures that stay compressed in graphics memory.",
+   "categories": [
+    "architecture",
+    "landscape"
+   ],
+   "sourceGeometry": "Tiling pictures at one scale for each material.",
+   "parameters": {
+    "sizesPx": [
+     512,
+     1024,
+     2048
+    ]
+   },
+   "implementation": "build-surfaces.mjs",
+   "code": [
+    {
+     "file": "app/scripts/assets/build-surfaces.mjs",
+     "has": "KTX2Container"
+    }
+   ],
+   "runtimeCost": "Saves memory.",
+   "mobileFallback": "Not loaded.",
+   "validation": "npx vitest run tests/living-earth-render.test.ts",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "adaptive-resolution",
+   "keyword": "Adaptive resolution and temporal stability",
+   "definition": "Fewer pixels when frames come late, more when there is room.",
+   "categories": [
+    "landscape",
+    "architecture"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {
+    "floor": {
+     "mobile": 0.6,
+     "desktop": 0.7
+    }
+   },
+   "implementation": "Adaptive.tsx",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/render/Adaptive.tsx",
+     "has": "export"
+    }
+   ],
+   "runtimeCost": "Saves work.",
+   "mobileFallback": "Same.",
+   "validation": "npx vitest run tests/living-earth-render.test.ts",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "water-optics",
+   "keyword": "Refraction, depth-dependent absorption, caustics, ripples",
+   "definition": "Water bends the view, takes red light first and throws moving light on its bed.",
+   "categories": [
+    "water"
+   ],
+   "sourceGeometry": "A bed below the surface.",
+   "parameters": {
+    "code": "water-look.ts"
+   },
+   "implementation": "water-look.ts and Mirror.tsx",
+   "code": [
+    {
+     "file": "app/src/worlds/living-earth/water-look.ts",
+     "has": "caustic"
+    }
+   ],
+   "runtimeCost": "Not measured on its own.",
+   "mobileFallback": "No mirror.",
+   "validation": "shot water",
+   "evidence": "none",
+   "state": "in-game",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "interior-mapping",
+   "keyword": "Interior mapping",
+   "definition": "Rooms drawn inside flat glass by following the view line into an imagined box.",
+   "categories": [
+    "architecture"
+   ],
+   "sourceGeometry": "Flat glass.",
+   "parameters": {},
+   "implementation": "Not used: near windows look into real rooms, and far models are too small on screen to show one.",
+   "code": [],
+   "runtimeCost": "None.",
+   "mobileFallback": "None.",
+   "validation": "None.",
+   "evidence": "none",
+   "state": "not-used",
+   "source": "Reel DhYORTdzDAp (named in its caption)"
+  },
+  {
+   "id": "hydraulic-erosion",
+   "keyword": "Hydraulic erosion",
+   "definition": "Simulated rain that cuts valleys into a height field.",
+   "categories": [
+    "landscape"
+   ],
+   "sourceGeometry": "A made-up height field.",
+   "parameters": {},
+   "implementation": "Not used on Black Mountain: its land comes from survey data, and carving it would falsify the place. A candidate for Sky Sea rock.",
+   "code": [],
+   "runtimeCost": "None at run time if worked out at build time.",
+   "mobileFallback": "None.",
+   "validation": "None.",
+   "evidence": "none",
+   "state": "not-used",
+   "source": "Reel DhYORTdzDAp (named in its caption)"
+  },
+  {
+   "id": "marching-cubes",
+   "keyword": "Marching cubes",
+   "definition": "A mesh drawn around a volume.",
+   "categories": [
+    "landscape"
+   ],
+   "sourceGeometry": "A density volume.",
+   "parameters": {},
+   "implementation": "Not used: nothing in the game needs a changing volume.",
+   "code": [],
+   "runtimeCost": "None.",
+   "mobileFallback": "None.",
+   "validation": "None.",
+   "evidence": "none",
+   "state": "not-used",
+   "source": "Reel DhcIL_nzf7C (named in its caption)"
+  },
+  {
+   "id": "fft-ocean",
+   "keyword": "FFT ocean",
+   "definition": "A sea surface summed from thousands of waves by Fourier transform.",
+   "categories": [
+    "water"
+   ],
+   "sourceGeometry": "A fine water grid.",
+   "parameters": {},
+   "implementation": "Not used: Black Mountain has ponds and streams. A candidate for Atlantis and Sky Sea.",
+   "code": [],
+   "runtimeCost": "Unknown.",
+   "mobileFallback": "None.",
+   "validation": "None.",
+   "evidence": "none",
+   "state": "not-used",
+   "source": "Reel Dhcmrspt7hD (named in its caption)"
+  },
+  {
+   "id": "foot-planting",
+   "keyword": "Foot planting and inverse kinematics",
+   "definition": "Feet hold their place on the ground while the body passes over them.",
+   "categories": [
+    "character"
+   ],
+   "sourceGeometry": "A rig with separate feet.",
+   "parameters": {},
+   "implementation": "Being worked on by Paul in duet/M1-movement. Do not build a second one.",
+   "code": [],
+   "runtimeCost": "Unknown.",
+   "mobileFallback": "Unknown.",
+   "validation": "The movement checks on that branch.",
+   "evidence": "none",
+   "state": "elsewhere",
+   "source": "L84-01 brief"
+  },
+  {
+   "id": "depth-of-field",
+   "keyword": "Optical depth of field and motion blur",
+   "definition": "Blur by distance from the focus, or along movement.",
+   "categories": [
+    "landscape",
+    "character"
+   ],
+   "sourceGeometry": "None.",
+   "parameters": {},
+   "implementation": "Not in play: it hides what a player is looking for. Only for films, and off with reduced motion.",
+   "code": [],
+   "runtimeCost": "Unknown.",
+   "mobileFallback": "None.",
+   "validation": "None.",
+   "evidence": "none",
+   "state": "not-used",
+   "source": "L84-01 brief"
+  }
+ ]
+}

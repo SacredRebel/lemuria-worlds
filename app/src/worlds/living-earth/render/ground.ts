@@ -2,14 +2,15 @@
 // stones stand out of soil and grass thins between them. Far away only its average colour is left, so nothing shimmers.
 import {MeshStandardMaterial} from 'three';
 import type {Air} from '../air';
+import {DEEP_REACH,DEPTH_GLSL,deepOf} from './depth';
 import {LAYERS,LIBRARY_GLSL,METRES,matte,type Library} from './library';
 import {LAMP_GLSL,WAYS_GLSL,type Paint} from './ways-paint';
 export function groundSurface(air:Air,lib:Library,noise:string,grass:string,paint:Paint){
  const fine=lib.size>512,m=new MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),n=(k:typeof LAYERS[number])=>LAYERS.indexOf(k)+'.';
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{uGreen:air.green,uBloom:air.bloom,uWet:air.wet,uColour:{value:lib.colour},uRelief:{value:lib.relief}},paint.uniforms);
+  Object.assign(s.uniforms,{uGreen:air.green,uBloom:air.bloom,uWet:air.wet,uColour:{value:lib.colour},uRelief:{value:lib.relief},uDeep:{value:deepOf('limestone')}},paint.uniforms);
   s.vertexShader='attribute vec3 cover;attribute vec3 hard;varying vec3 vWorld,vCover,vUpN,vHard;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCover=cover;vHard=hard;vUpN=normal;vWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='varying vec3 vWorld,vCover,vUpN,vHard;\n'+noise+grass+LIBRARY_GLSL+WAYS_GLSL+LAMP_GLSL+`Surf gs;float wetHere,away;// Rain, and the bank that the pond keeps wet
+  s.fragmentShader='varying vec3 vWorld,vCover,vUpN,vHard;\n'+noise+grass+LIBRARY_GLSL+DEPTH_GLSL+WAYS_GLSL+LAMP_GLSL+`Surf gs;float wetHere,away;// Rain, and the bank that the pond keeps wet
 // Two lays of one tile, turned and sized apart and joined by slow noise: the eye finds no grid.
 // Where the noise is sure of one of them, only that one is read.
 float relief;Surf twice(vec2 p,float metres,float layer,float k){vec2 a=p/metres,b=mat2(.809,.588,-.588,.809)*p/(metres*1.37)+.37,ax=dFdx(a),ay=dFdy(a),bx=dFdx(b),by=dFdy(b);if(k<.3||away>45.)return surf(a,layer,ax,ay,relief);Surf t=surf(b,layer,bx,by,relief);t.bend.xy=mat2(.809,-.588,.588,.809)*t.bend.xy;if(k>.7&&away<28.)return t;Surf s=surf(a,layer,ax,ay,relief);float w=smoothstep(.42,.58,k+(t.high-s.high)*.1)*(1.-smoothstep(28.,45.,away));return Surf(mix(s.tint,t.tint,w),mix(s.high,t.high,w),normalize(mix(s.bend,t.bend,w)),mix(s.rough,t.rough,w),mix(s.open,t.open,w));}
@@ -35,7 +36,11 @@ void lay(inout float best,inout vec4 w,int i,float share,float high){w[i]=share<
  // Streets of the settlement: sawn limestone with sunk joints, warmer where feet and rain have worn it.
  float paved=walk>.01?walk*pavedAt(vWorld.xz,gn(p*.9+41.)):0.;gravel=mix(gravel,vec3(.33,.285,.205)*(.86+.28*mid),paved);
  relief=1.-smoothstep(${fine?'110.,150.':'20.,42.'},away);if(away<150.){vec3 dead=vec3(.105,.066,.036);Surf none=Surf(vec3(1.),0.,vec3(0.,0.,1.),0.,.86),a=none;/* A layer that hardly shows is not read. */if(g>.02)a=twice(p,${METRES.grass.toFixed(2)},${n('grass')},join);Surf b=a,c=none,d=none,e=none;if(soil>${fine?'.02':'.1'})b=twice(p,${METRES.soil.toFixed(2)},${n('soil')},join);if(rock>.02)c=twice(p,${METRES.rock.toFixed(2)},${n('rock')},join);if(grit>.02)d=twice(p,${METRES.gravel.toFixed(2)},${n('gravel')},join);
-  if(paved>.02){vec2 q=p/${(METRES.ashlar*.8).toFixed(2)};Surf s=surf(q,${n('ashlar')},dFdx(q),dFdy(q),relief);s.bend.xy*=1.9;s.tint=mix(vec3(1.),s.tint,1.35);d=Surf(mix(d.tint,s.tint,paved),mix(d.high,s.high,paved),normalize(mix(d.bend,s.bend,paved)),mix(d.rough,s.rough-.12,paved),mix(d.open,s.open,paved));}
+  if(paved>.02){vec2 q=p/${(METRES.ashlar*.8).toFixed(2)},qx=dFdx(q),qy=dFdy(q);/* p.x and p.y run along the ground's x and z. */if(uDeep>0.&&away<${DEEP_REACH[1].toFixed(1)}){vec3 V=(cameraPosition-vWorld)/away,L=vec3(0.);
+#if NUM_DIR_LIGHTS > 0
+L=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+#endif
+q=sink(q,${n('ashlar')},qx,qy,V.xzy,L.xzy,uDeep/${(METRES.ashlar*.8).toFixed(2)}*paved*(1.-smoothstep(${DEEP_REACH[0].toFixed(1)},${DEEP_REACH[1].toFixed(1)},away)));}Surf s=surf(q,${n('ashlar')},qx,qy,relief);s.bend.xy*=1.9;s.tint=mix(vec3(1.),s.tint,1.35);d=Surf(mix(d.tint,s.tint,paved),mix(d.high,s.high,paved),normalize(mix(d.bend,s.bend,paved)),mix(d.rough,s.rough-.12,paved),mix(d.open,s.open,paved));}
   if(fall>.02)e=twice(p,${METRES.litter.toFixed(2)},${n('litter')},join);
   vec4 w=vec4(0.);float we=0.;float best=0.;lay(best,w,0,g,a.high);lay(best,w,1,soil,b.high);lay(best,w,2,rock,c.high);lay(best,w,3,grit,d.high);if(fall>.02)we=fall+e.high*.55*min(1.,fall*5.);best=max(best,we);w=max(w-best+.16,0.);we=max(we-best+.16,0.)*step(.02,fall);{float all=dot(w,vec4(1.))+we;w/=all;we/=all;}
   vec3 near3=grass*a.tint*w.x+earth*b.tint*w.y+vec3(.17,.155,.115)*c.tint*w.z+gravel*d.tint*w.w+dead*e.tint*we,far3=grass*g+earth*soil+vec3(.17,.155,.115)*rock+gravel*grit+dead*fall;far3/=max(g+bed+rock+grit,.01);
@@ -44,7 +49,7 @@ void lay(inout float best,inout vec4 w,int i,float share,float high){w[i]=share<
  diffuseColor.rgb*=(.78+.26*mid+.2*broad)*(1.-.38*wetHere);}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+gs.rough*.5-wetHere*(.35+.3*vHard.y),.18,1.);')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 wn=normalize(vUpN);normal=normalize((viewMatrix*vec4(normalize(wn*gs.bend.z+vec3(1.,0.,0.)*gs.bend.x+vec3(0.,0.,1.)*gs.bend.y),0.)).xyz);}')
-   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gs.open;reflectedLight.indirectSpecular*=gs.open*.6;reflectedLight.directDiffuse*=mix(1.,gs.open,.5);reflectedLight.directDiffuse+=diffuseColor.rgb*lampsAt(vWorld,normalize(vUpN))*1.1;');
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gs.open;reflectedLight.indirectSpecular*=gs.open*.6;reflectedLight.directDiffuse*=mix(1.,gs.open,.5)*sunk;reflectedLight.directDiffuse+=diffuseColor.rgb*lampsAt(vWorld,normalize(vUpN))*1.1;');
   if(!fine)s.fragmentShader=matte(s.fragmentShader)};
  m.customProgramCacheKey=()=>'earth-ground-real'+(fine?'-fine':'');return m;
 }

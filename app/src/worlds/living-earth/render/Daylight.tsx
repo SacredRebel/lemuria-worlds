@@ -3,7 +3,7 @@
 // Low, phones and headsets keep the painted sky in ../Sky.tsx.
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {BackSide,ClampToEdgeWrapping,Color,DirectionalLight,Fog,HalfFloatType,LightProbe,LinearFilter,Mesh,NoToneMapping,OrthographicCamera,PlaneGeometry,PMREMGenerator,RepeatWrapping,Scene,ShaderMaterial,SphereGeometry,Vector3,WebGLRenderTarget,type IUniform} from 'three';
+import {BackSide,ClampToEdgeWrapping,Color,DirectionalLight,Fog,HalfFloatType,LightProbe,LinearFilter,Matrix4,Mesh,NoToneMapping,OrthographicCamera,PlaneGeometry,PMREMGenerator,RepeatWrapping,Scene,ShaderMaterial,SphereGeometry,Vector3,Vector4,WebGLRenderTarget,type IUniform} from 'three';
 import type {Air} from '../air';
 import {lightAt} from '../Sky';
 import {AIR,daylight,exposureFor,skyLight,SKY_GLSL,SKY_MAP,sunThrough,type Daylight as Day} from './atmosphere';
@@ -13,8 +13,9 @@ import type {Profile} from './profiles';
 import {off} from './parts';
 
 /** What the finishing pass and the water read. Written here once a frame. */
-export type Sun={sky:IUniform;sun:IUniform<Vector3>;light:IUniform<Color>;haze:IUniform<number>;exposure:IUniform<number>;/** Sun and sky on level ground, for light that bounces indoors. */bounce:IUniform<Color>;/** 0 when no sun reaches the ground. */direct:IUniform<number>};
-export const newSun=():Sun=>({sky:{value:null},sun:{value:new Vector3(0,1,0)},light:{value:new Color(1,1,1)},haze:{value:1},exposure:{value:1},bounce:{value:new Color(.5,.5,.5)},direct:{value:1}});
+export type Sun={sky:IUniform;sun:IUniform<Vector3>;light:IUniform<Color>;haze:IUniform<number>;exposure:IUniform<number>;/** Sun and sky on level ground, for light that bounces indoors. */bounce:IUniform<Color>;/** 0 when no sun reaches the ground. */direct:IUniform<number>;
+ /** The middle shadow picture and how to find a place in it, for sunbeams. */shade:IUniform;into:IUniform<Matrix4>;/** The hall whose air is lit: middle and floor, then radius; radius 0 is none. */hall:IUniform<Vector4>;/** How high its air reaches. */hallTop:IUniform<number>};
+export const newSun=():Sun=>({sky:{value:null},sun:{value:new Vector3(0,1,0)},light:{value:new Color(1,1,1)},haze:{value:1},exposure:{value:1},bounce:{value:new Color(.5,.5,.5)},direct:{value:1},shade:{value:null},into:{value:new Matrix4()},hall:{value:new Vector4(0,0,0,0)},hallTop:{value:0}});
 const EARTH=[.105,.115,.055] as const;
 const FLAT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const NOISE=`float h2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -103,7 +104,7 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
   // Haze is laid over the finished picture (Finish.tsx); the scene's own fog stands aside.
   if(scene.fog instanceof Fog){scene.fog.near=1e6;scene.fog.far=2e6}
   const bySun=air.sun.y>-.045,dir=bySun?air.sun:air.moon,p=where();
-  t.z.set(dir.x,Math.max(.035,dir.y),dir.z).normalize();t.x.crossVectors(Math.abs(t.z.y)>.99?t.side:t.up,t.z).normalize();t.y.crossVectors(t.z,t.x);camera.getWorldDirection(t.f);t.f.y*=.3;
+  t.z.set(dir.x,Math.max(.035,dir.y),dir.z).normalize();t.x.crossVectors(Math.abs(t.z.y)>.99?t.side:t.up,t.z).normalize();t.y.crossVectors(t.z,t.x);camera.getWorldDirection(t.f);t.f.y*=.3;{const m=lamps.current[1]?.shadow;sun.shade.value=bySun?m?.map?.texture??null:null;if(m)sun.into.value.copy(m.matrix)}
   profile.shadows.forEach(([half,size,every],i)=>{const lamp=lamps.current[i];if(!lamp)return;
    if(i===0){if(bySun)lamp.color.setRGB(d.sun[0],d.sun[1],d.sun[2]);else lamp.color.setRGB(.7,.78,.95);lamp.intensity=bySun?1:.42*Math.min(1,(-.045-air.sun.y)/.12)*Math.min(1,Math.max(0,air.moon.y/.12))*(1-w.cloud*.5)*(1-w.rain*.7)}
    const sh=lamp.shadow,due=l.frame%every===i%every||moved||sh.map===null||gl.shadowMap.needsUpdate;sh.autoUpdate=false;if(!due||(sh.map!==null&&off((['near','mid','far'] as const)[i])))return;

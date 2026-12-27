@@ -34,7 +34,7 @@ function Beds({ground}:{ground:Ground}){
  useEffect(()=>{const l=laid.current;return()=>{for(const id of l.keys())settle(id,null);l.clear()}},[]);return null;
 }
 
-const ROOT='/worlds/resonance/grand-temple',NEAR=165,SEEN=1500;
+const ROOT='/worlds/resonance/grand-temple',NEAR=165,SEEN=1500,/** Inner radius of the round hall, and how high its air reaches under the lantern, in metres. */HALL={r:14,top:19};
 class Quiet extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?null:this.props.children}}
 function Hall({t,near,finish}:{t:Temple;near:boolean;finish:Finish|null}){
  const url=ROOT+(near?'':'-lod1')+'.glb',{scene}=useGLTF(url);
@@ -45,7 +45,10 @@ function Hall({t,near,finish}:{t:Temple;near:boolean;finish:Finish|null}){
  useFinish(made.o,url,finish,false);return<primitive object={made.o} dispose={null}/>;
 }
 function TempleView({t,where,finish,words}:{t:Temple;where:()=>P;finish:Finish|null;words:boolean}){
- const [d,set]=useState(2),clock=useRef(0);useFrame((_,dt)=>{clock.current-=dt;if(clock.current>0)return;clock.current=.25;const p=where(),m=Math.hypot(p.x-t.x,p.z-t.z),gap=d===0?20:0,next=m<NEAR+gap?0:m<SEEN+(d<2?80:0)?1:2;if(next!==d)set(next)});
+ const [d,set]=useState(2),clock=useRef(0);useFrame((_,dt)=>{clock.current-=dt;if(clock.current>0)return;clock.current=.25;const p=where(),m=Math.hypot(p.x-t.x,p.z-t.z),gap=d===0?20:0,next=m<NEAR+gap?0:m<SEEN+(d<2?80:0)?1:2;if(next!==d)set(next);
+  // The air of the hall, for the sunbeams that come in by its windows and lantern.
+  const s=finish?.sun;if(s){s.hall.value.set(t.x,t.pad+.05,t.z,m<90?HALL.r:0);s.hallTop.value=HALL.top}});
+ useEffect(()=>()=>{finish?.sun.hall.value.setW(0)},[finish]);
  const [close,setClose]=useState(false);useFrame(()=>{const p=where(),r=Math.hypot(p.x-t.x,p.z-t.z),on=words&&r<34&&r>17;if(on!==close)setClose(on)});
  return<group position={[t.x,t.pad+.03,t.z]} rotation={[0,t.yaw,0]} name="temple-of-resonance">{d<2&&<Quiet><Suspense fallback={null}><Hall key={d} t={t} near={d===0} finish={finish}/></Suspense></Quiet>}
   {close&&<Html position={[0,4.2,t.d/2+1]} center zIndexRange={[4,0]}><div className="earth-sign"><strong>{t.name}</strong><span>{t.line}</span><span>{t.note}</span></div></Html>}</group>;

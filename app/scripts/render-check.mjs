@@ -31,6 +31,19 @@ export const SHOTS={
  'near-door':{eye:[-7.43, 2.76, 20.25],look:[-7.27, 2.46, 22.36],on:true,fov:50,hour:10.2,player:[-14,2,0]},
  'near-post':{eye:[12.43, 2.26, 30.74],look:[10.96, 2.06, 31.46],on:true,fov:40,hour:10.2,player:[-14,2,0]},
  'near-roof':{eye:[9.35, 7.76, 22.15],look:[0.0, 5.26, 30.0],on:true,fov:50,hour:10.2,player:[-14,2,0]},
+ // The three places every visual change is measured at (L84-01): the Temple of Resonance, the Signature Estate, the village.
+ // Against the light: beams across the hall, a floor cushion at arm's length, and stone near enough to see into its joints.
+ 'temple-beams':{eye:[557.5,60.6,738.5],look:[535,63.6,745],on:true,fov:68,hour:16.6,player:[533,793,0]},
+ 'temple-cushion':{eye:[553.4,59.5,740.2],look:[552.45,58.6,737.55],on:true,fov:42,hour:16.2,player:[533,793,0]},
+ 'temple-stone':{eye:[537.6,60.1,762.8],look:[541.2,59.3,760.2],on:true,fov:46,hour:16.2,player:[533,793,0]},
+ paving:{eye:[66,1.1,-93],look:[70,0,-97],fov:52,hour:9.6},
+ 'temple-approach':{eye:[531,2.2,790],look:[547.5,8,742.5],fov:55,hour:16.2,player:[533,793,0]},
+ 'temple-door':{eye:[543.2,61.2,775],look:[547.5,63.6,760],on:true,fov:60,hour:15.2,player:[545,778,0]},
+ 'temple-column':{eye:[535.2,60.2,766.5],look:[540.2,62.6,757.6],on:true,fov:50,hour:15.6,player:[532,769,0]},
+ 'temple-hall':{eye:[547.5,60.4,754],look:[547.5,63.4,732],on:true,fov:72,hour:9.6,player:[547.5,755.5,0]},
+ 'temple-wall':{eye:[549.5,60.2,744],look:[559.5,61.8,752],on:true,fov:60,hour:9.6,player:[547.5,741,0]},
+ signature:{eye:[704,2.4,-409],look:[662,5,-424],fov:55,hour:9.4,player:[707,-408,0]},
+ plaza:{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:9.6,player:[47,-82,0]},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
