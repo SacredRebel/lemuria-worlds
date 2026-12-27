@@ -32,3 +32,9 @@
 @media (max-width:640px){.live-choices{grid-template-columns:1fr}.live-voice{max-width:60vw}}
 /* on a phone the goal stands on the left up here: the shared world starts below it */
 @media (max-width:760px){.live:not(.live-page){top:150px}}
+
+/* Keep the portrait live controls out of the native camera/menu column. */
+@media (max-width:760px) and (min-height:501px){
+ .live:not(.live-page){top:calc(150px + env(safe-area-inset-top));right:calc(68px + env(safe-area-inset-right));max-width:calc(100vw - 80px - env(safe-area-inset-right) - env(safe-area-inset-left))}
+ .live-bar{max-width:100%;box-sizing:border-box;flex-wrap:wrap;justify-content:flex-end}
+}

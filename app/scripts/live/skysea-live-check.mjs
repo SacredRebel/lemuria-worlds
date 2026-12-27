@@ -19,11 +19,14 @@ try{
   for(const[q,n]of[[m,'Mark'],[p,'Paul']]){await openPanel(q);await q.getByLabel('Your name here').fill(n);await q.getByRole('button',{name:'Save',exact:true}).click();await until(q,n=>window.__live.home?.me.name===n,n)}
   const code=await startWorld(m,'Tide walk');
   await p.getByLabel('World code').fill(code);await p.getByRole('button',{name:'Join',exact:true}).click();await both(q=>until(q,()=>window.__live.snap.peers.length===1));await both(playing)});
- const world=await m.evaluate(()=>window.__live.snap.world);
+ const world=await m.evaluate(()=>window.__live.snap.world);let outsider;
+ const resume=async who=>{const res=await fetch(API+'/rest/v1/rpc/lemuria_resume_v1',{method:'POST',headers:{apikey:ANON,authorization:'Bearer '+who.session.access_token,'content-type':'application/json'},body:'{}'});assert.ok(res.ok,'authenticated resume failed: '+res.status);return res.json()};
+ const bellSaved=data=>data.saves?.some(s=>s.slot==='auto'&&s.save?.progress?.places?.skysea?.rooms?.includes('Call bell'))===true;
  await step('independent accounts and outsider denial',async()=>{
   assert.notEqual(A.who.session.user.id,B.who.session.user.id);
-  const x=await account('outsider');
-  await assert.rejects(()=>x.rpc('enter',{world}),/not available/i);
+  outsider=await account('outsider');
+  await assert.rejects(()=>outsider.rpc('enter',{world}),/not available/i);
+  for(const who of [A.who,B.who,outsider])assert.equal(bellSaved(await resume(who)),false,'fresh account already has bell credit');
  });
  await step('both enter the original Temple of Resonance without a page reload',async()=>{
   await both(q=>q.evaluate(()=>{window.__journeyMarker=crypto.randomUUID();window.__live.way('/worlds/masterworks?space=temple-of-resonance')}));
@@ -68,15 +71,17 @@ try{
   await shot(m,'awakening-back-together');
  });
  await step('both completed calls reach each independent account save',async()=>{
-  for(const who of [A.who,B.who]){
+  for(const original of [A.who,B.who]){
+   const who=await original.again();assert.equal(who.session.user.id,original.session.user.id);
    let ok=false;
    for(let n=0;n<40&&!ok;n++){
-    const res=await fetch(API+'/rest/v1/rpc/lemuria_resume_v1',{method:'POST',headers:{apikey:ANON,authorization:'Bearer '+who.session.access_token,'content-type':'application/json'},body:'{}'});
-    if(res.ok){const data=await res.json();ok=data.saves?.some(s=>s.slot==='auto'&&s.save?.progress?.places?.skysea?.rooms?.includes('Call bell'))===true}
+    ok=bellSaved(await resume(who));
     if(!ok)await new Promise(r=>setTimeout(r,1500));
    }
    assert.ok(ok,'account save did not retain the completed bell call');
   }
+  const freshOutsider=await outsider.again();assert.equal(freshOutsider.session.user.id,outsider.session.user.id);assert.equal(bellSaved(await resume(freshOutsider)),false,'outsider received bell credit');
+  await assert.rejects(()=>freshOutsider.rpc('enter',{world}),/not available/i);
  });
  await step('both reload and reconnect, preserving their separate progress',async()=>{
   await both(q=>q.reload({waitUntil:'domcontentloaded'}));
@@ -84,6 +89,6 @@ try{
   await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
   for(const x of [A,B])assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');
  });
-}catch{/* told above */}
+}catch(e){failed=1;console.error('Native journey failed:',String(e?.message??e).slice(0,900))}
 if(errors.length){failed=1;console.log('Page errors:\n'+[...new Set(errors)].join('\n'))}
 await Promise.all([A.context.close(),B.context.close()]);await Promise.all([A.browser.close(),B.browser.close()]);await site.close();process.exit(failed);
