@@ -47,9 +47,10 @@ try {
     if (/living-earth/.test(url)) { const o = p.getByRole('option', {name: 'Skip the prologue'}); await o.click({timeout: 60000}).catch(() => {}); }
     await p.evaluate(() => { const t = window.__twin; if (t && t.rig?.mode !== 'third') { t.startWalk?.(t.walkPos?.x ?? 5000, t.walkPos?.y ?? 2400, 0); } }).catch(() => {}); }
   await W(2500); for (let k = 0; k < 4 && !course; k++) { const ok = await p.getByText(/^skip/i).first().click({timeout: 1500}).then(() => true, () => false); if (ok) await W(1500); else break; }
+  if (/world-builder/.test(url)) { await click(/Keep mine/); await W(800); const walk = p.getByRole('button', {name: /^Walk/i}).first(); await walk.scrollIntoViewIfNeeded().catch(() => {}); await walk.click({timeout: 5000}).catch((e) => say('no walk button', e.message.split('\n')[0])); await W(6000); const area = p.getByLabel('World movement area'); await area.scrollIntoViewIfNeeded().catch(() => {}); await area.focus().catch((e) => say('no area', e.message.split('\n')[0])); await p.evaluate(() => __mv.scan()); }
   if (env.TURN) await p.evaluate((a) => { const t = window.__twin; if (t) { const [x, y, o] = a.split(',').map(Number); t.startWalk(t.walkPos.x + x, t.walkPos.y + y, o); } }, env.TURN);
   if (!course) await p.evaluate(() => window.__lemuriaMenu?.show?.('hud')).catch(() => {}); if (env.PUT) await p.evaluate(env.PUT);
-  await W(+(env.SETTLE || 4000)); if (!thumb && !course) await p.mouse.click(w / 2, h * .45).catch(() => {}); await W(700);
+  await W(+(env.SETTLE || 4000)); if (!thumb && !course && !/world-builder/.test(url)) await p.mouse.click(w / 2, h * .45).catch(() => {}); await W(700);
   say('bodies', await p.evaluate(() => __mv.scan()), 'ready after', Math.round((Date.now() - T0) / 1000) + ' s');
   await p.evaluate(() => __mv.hold()); await p.evaluate(() => { __mv.on = true; });
   const shoot = async () => { const f = `${out}/${name}-${String(n).padStart(4, '0')}.jpg`; await p.screenshot({path: f, type: 'jpeg', quality: 72, timeout: 60000, animations: 'allow'}).then(() => shots.push(f), () => {}); };
