@@ -1,8 +1,9 @@
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {instrument,templeSolids} from '../src/worlds/living-earth/masterplan/resonance';
 import {pushOut,type Solid} from '../src/worlds/living-earth/movement';
-import {readWorld} from '../src/worlds/living-earth/terrain';
+import {Ground,readWorld} from '../src/worlds/living-earth/terrain';
+import {boxesMeet} from '../scripts/assets/living-earth-pack.mjs';
 import {Net} from '../src/worlds/living-earth/masterplan/route';
 
 describe('Spatial L72-06 on the generated land',()=>{
@@ -24,6 +25,26 @@ describe('Spatial L72-06 on the generated land',()=>{
    const x=hall.x,z=hall.z+dz,p=pushOut(x,z,walls);
    expect(Math.hypot(p.x-x,p.z-z)).toBeLessThan(.001);
   }
+ });
+ it('reserves the sacred footprints against the existing generated masterplan and uses the real hall as the district stop',()=>{
+  const m=world.masterplan!,d=m.districts.find(q=>q.id==='temples')!;
+  expect(d.at.to).toEqual({x:hall.x,z:hall.z});
+  for(const b of sites)expect(d.members).toContain(b.id);
+  expect(Math.hypot(d.at.x-hall.x,d.at.z-(hall.z-25))).toBeLessThanOrEqual(5);
+  const core=(b:{x:number;z:number;w:number;d:number;yaw:number})=>({...b,core:{x0:-b.w/2,x1:b.w/2,z0:-b.d/2,z1:b.d/2}});
+  for(const b of sites){
+   const a=core({...b,yaw:0});
+   for(const q of world.buildings)expect(boxesMeet(a,core(q)),b.id+' / '+q.id).toBe(false);
+   for(const q of m.places)expect(boxesMeet(a,core({...q,w:2*q.r,d:2*q.r})),b.id+' / '+q.id).toBe(false);
+  }
+  const net=new Net(world),stops=['arrival','village','botanical','lake','wellness','temples','portal'].map(id=>m.districts.find(q=>q.id===id)!.at);
+  for(let i=1;i<stops.length;i++)expect(net.walk(stops[i-1],stops[i]),'district leg '+i).not.toBeNull();
+ });
+ it('keeps original temple floors level in the actual generated terrain',()=>{
+  const dir='../assets/export/worlds/living-earth';
+  const u16=(name:string)=>{const b=readFileSync(dir+'/'+name);return new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))};
+  const g=new Ground(world,u16('overview.bin'));for(const f of readdirSync(dir+'/tiles'))if(f.endsWith('.bin'))g.add(f.slice(0,-4),u16('tiles/'+f));
+  for(const b of sites)for(const x of [-.49,0,.49])for(const z of [-.49,0,.49])expect(Math.abs(g.height(b.x+x*b.w,b.z+z*b.d)-b.pad),b.id+' floor '+x+','+z).toBeLessThan(.1);
  });
  it('offers each bowl independently only within reach',()=>{
   expect(instrument(sites,hall)).toBeNull();

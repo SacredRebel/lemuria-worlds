@@ -92,7 +92,13 @@ export async function buildLivingEarth({cache, out}) {
     const h = (a, b) => metres(grid.data[b * grid.width + a]) - base;
     return (h(i, k) * (1 - u) + h(i + 1, k) * u) * (1 - v) + (h(i, k + 1) * (1 - u) + h(i + 1, k + 1) * u) * v;
   };
-  const footprints = twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), r: Math.hypot(b.w, b.d) / 2}));
+  // Reserve the original L72-06 candidate footprints before any game-only sites or paths are chosen.
+  // Their coordinates never move. A conflict with a fixed twin record is a build blocker, not permission to move either.
+  const resonance = await district(cache,out,X,Z,height);
+  const core = (b) => ({...b,core:{x0:-b.w/2,x1:b.w/2,z0:-b.d/2,z1:b.d/2}});
+  const templeBoxes = resonance.map(b=>({...b,yaw:0}));
+  for (const a of templeBoxes) for (const b of twin.buildings) if (boxesMeet(core(a),core({id:b.id,x:X(b.x),z:Z(b.y),yaw:b.rot,w:b.w,d:b.d}))) throw Error('Temple footprint meets fixed twin record '+a.id+' / '+b.id);
+  const footprints = [...twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), r: Math.hypot(b.w, b.d) / 2})), ...templeBoxes.map(b=>({x:b.x,z:b.z,r:Math.hypot(b.w,b.d)/2+9}))];
   const spot = (radius, taken) => levelSpot({height, footprints, near: {x: 0, z: 0}, min: 45, max: 170, clear: 6, radius, taken});
   const garden = spot(13, []), sanctuary = spot(15, [garden]);
 
@@ -113,6 +119,7 @@ export async function buildLivingEarth({cache, out}) {
     if (!Number.isFinite(cut)) return id + ': outside the mapped ground';
     if (cut > MOST_CUT) return id + ': levelling would cut and fill ' + cut.toFixed(1) + ' m';
     const mine = {...at, core: m.core};
+    for (const o of templeBoxes) if (boxesMeet(mine, core(o), 9)) return id + ': meets reserved temple ground ' + o.id;
     for (const o of solid) if (boxesMeet(mine, o, 5)) return id + ': too close to ' + o.id;
     for (const o of twin.buildings) if (o.id !== id && boxesMeet(mine, {x: X(o.x), z: Z(o.y), yaw: o.rot, core: {x0: -o.w / 2, x1: o.w / 2, z0: -o.d / 2, z1: o.d / 2}}, 1)) return id + ': meets ' + o.id + ' (' + o.type + ')';
     for (const [kind, g] of Object.entries({garden, sanctuary})) if (boxesMeet(mine, {x: g.x, z: g.z, yaw: 0, core: {x0: -g.r, x1: g.r, z0: -g.r, z1: g.r}}, 8)) return id + ': meets the ' + kind;
@@ -197,7 +204,7 @@ export async function buildLivingEarth({cache, out}) {
     footprints: [...footprints, ...[...placed, ...yard, ...resort].map((b) => ({x: b.x, z: b.z, r: Math.hypot(b.w, b.d) / 2}))],
     taken: [...shown, ...civic, ...'ABCDEFHIJKLMNOPQ'.split('').map((l) => ({...point(l), r: 5})), {x: bank.x, z: bank.z, r: 20}, ...outline.map(([x, z]) => ({x, z, r: 14}))]});
   // The ways come last of all: they go round what stands, and move nothing.
-  const stands = [...placed, ...yard, ...resort], every = [...stands, ...twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), yaw: b.rot, w: b.w, d: b.d}))];
+  const stands = [...placed, ...yard, ...resort], every = [...stands, ...templeBoxes, ...twin.buildings.map((b) => ({x: X(b.x), z: Z(b.y), yaw: b.rot, w: b.w, d: b.d}))];
   const story = await storySpots(), realmGates = story.filter(g => g.id?.startsWith('realm-gate-'));
   const rounds = [...realmGates, ...worlds.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...civic.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), ...farm.map((g) => ({id: g.id, x: g.x, z: g.z, r: g.r})), {id: 'garden', ...garden}, {id: 'sanctuary', ...sanctuary}];
   const hall = placed.find((b) => b.id === 's-l63-ce-03'), G = point('G'), corridor = channels.map((c) => c.flat());
@@ -230,9 +237,8 @@ export async function buildLivingEarth({cache, out}) {
   // Supply spur uses the same protected-site-aware path solver. No new placement; reject steep or missing routes.
   const orchard = farm.find(p => p.id === 'orchard'), joinOrchard = orchard && net.nearest(orchard);
   if (orchard && joinOrchard) net.walk([{id: 'orchard-supply', name: 'Orchard supply path', half: 1.2, ...edge(orchard, joinOrchard), reach: 460, cell: 3, steepest: .19}]);
-  const resonance = await district(cache,out,X,Z,height);
-  for (const b of resonance) net.block('boxes',{...b,yaw:0});
   const temple = resonance.find(b=>b.id==='grand-temple');
+  if (!temple) throw Error('Missing original Grand Temple');
   net.walk([{id:'resonance-walk',name:'Temple of Resonance',half:1.6,x:temple.x,z:temple.z-25,reach:900,cell:3,steepest:.19}]);
   if (!net.paths.some(p=>p.id==='resonance-walk')) throw Error('No pedestrian approach to the Temple');
   openGates(places, net.paths);
@@ -263,7 +269,7 @@ export async function buildLivingEarth({cache, out}) {
     buildings: placed, notPlaced: dropped,
     gardens: Object.fromEntries(Object.entries(gardens).filter(([id]) => placed.some((b) => b.model === id) || yard.some((b) => b.model === id))),
     yard, worlds, resort, estates: manors,
-    masterplan: masterplan({height, channels: corridor, recorded: roads, net, places, furniture, buildings: [...placed, ...yard, ...resort, ...manors], worlds, civic, farm, botanical, bank, ring: outline, areaAt, away: G}),
+    masterplan: masterplan({height, channels: corridor, recorded: roads, net, places, furniture, resonance, buildings: [...placed, ...yard, ...resort, ...manors], worlds, civic, farm, botanical, bank, ring: outline, areaAt, away: G}),
     areas: AREAS.map((letter) => { const v = twin.vision.find((t) => t.letter === letter); if (!v) throw Error('Missing area ' + letter); return {id: 'area-' + letter.toLowerCase(), name: v.name, type: v.type, ...(letter === 'L' ? {x: r1(X(v.x)), z: r1(Z(v.y))} : inFront({x: r1(X(v.x)), z: r1(Z(v.y))}))}; }),
     // Drainage lines only: the pack records no flow for any of them, so the game never says they carry water.
     channels: channels.map((c) => c.flat()), waters, civic, farm, ways,

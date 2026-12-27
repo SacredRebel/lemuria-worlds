@@ -45,7 +45,7 @@ export function walks({net, places, estates, placed, resort, yard, front, edge, 
 }
 
 /** The plan as the game reads it. */
-export function masterplan({height, channels, recorded, net, places, furniture, buildings, worlds, civic, farm, botanical, bank, ring, areaAt, away}) {
+export function masterplan({height, channels, recorded, net, places, furniture, buildings, worlds, civic, farm, botanical, bank, ring, areaAt, away, resonance=[]}) {
   // The ceremonial proposal is not in the plan; only how far the nearest new thing stays from it is kept.
   const apart = Math.floor(Math.min(...places.map((p) => Math.hypot(p.x - away.x, p.z - away.z) - p.r), ...furniture.map((f) => Math.hypot(f[1] - away.x, f[2] - away.z)), ...net.paths.flatMap((p) => p.points.map((q) => Math.hypot(q[0] - away.x, q[1] - away.z))))); if (apart < 199) throw Error(`the plan comes within ${apart} m of the ceremonial proposal`);
   const lines = recorded.map((w) => w.line), front = (b) => ({x: r1(b.x + Math.sin(b.yaw) * (b.d / 2 + 5)), z: r1(b.z + Math.cos(b.yaw) * (b.d / 2 + 5))});
@@ -54,11 +54,12 @@ export function masterplan({height, channels, recorded, net, places, furniture, 
   // How each building is reached: by a path that ends at its door, or, where the ground is too steep, in the explorer that shows its family.
   const show = {estates: 'signature', resort: 'resort', residences: 'homes', sacred: 'sacred', village: 'black-mountain', drawn: 'black-mountain'};
   const access = buildings.map((b) => { const f = {x: b.x + Math.sin(b.yaw) * (b.d / 2 + 8), z: b.z + Math.cos(b.yaw) * (b.d / 2 + 8)}, near = reach(b.id.startsWith('yard-') ? b : f, b.id.startsWith('yard-') ? 45 : 9).sort((p, q) => p.d - q.d)[0]; return near ? {id: b.id, name: b.name, by: 'path', via: near.id, metres: Math.round(near.d)} : {id: b.id, name: b.name, by: 'explorer', via: show[b.folder], metres: 0}; });
+  const grandTemple=resonance.find(b=>b.id==='grand-temple');
   const districts = DISTRICTS.map((d) => {
     const names = [...(d.letters ?? '')].map((l) => LETTERS[l]), own = buildings.filter((b) => names.includes(b.district) || d.families?.some((f) => b.id.startsWith(f)) || d.extra?.includes(b.id) || b.model === d.model || d.hq && b.name === 'Lemuria Headquarters');
-    const mine = (d.places ?? []).flatMap((id) => places.filter((p) => p.id === id)), more = [...worlds.filter((w) => d.worlds?.includes(w.id)), ...civic.filter((c) => d.civic?.includes(c.id)), ...(d.farm ? farm : []), ...(d.botanical ? [{id: 'botanical', ...botanical}] : []), ...(d.lake ? [{id: 'pond', x: bank.x, z: bank.z, r: 20}] : [])];
-    const heart = d.botanical ? {...botanical} : d.lake ? {x: bank.x, z: bank.z, r: 2} : d.id === 'village' ? {x: 14, z: 6, r: 8} : mine[0] ?? more[0] ?? {...own[0], r: 12};
-    const all = [...own, ...mine, ...more], near = all.map((q) => Math.hypot(q.x - heart.x, q.z - heart.z)).filter((v) => v < 420), way = net.nearest(heart), stand = d.id === 'village' ? {x: 14, z: -21} : d.lake ? {x: bank.x, z: bank.z} : {x: r1(way.x), z: r1(way.z)}, r = reading({height, channels, recorded: lines, x: heart.x, z: heart.z});
+    const mine = (d.places ?? []).flatMap((id) => places.filter((p) => p.id === id)), more = [...worlds.filter((w) => d.worlds?.includes(w.id)), ...civic.filter((c) => d.civic?.includes(c.id)), ...(d.farm ? farm : []), ...(d.botanical ? [{id: 'botanical', ...botanical}] : []), ...(d.lake ? [{id: 'pond', x: bank.x, z: bank.z, r: 20}] : []), ...(d.id==='temples'?resonance:[])];
+    const heart = d.id==='temples'&&grandTemple ? {...grandTemple,r:Math.hypot(grandTemple.w,grandTemple.d)/2} : d.botanical ? {...botanical} : d.lake ? {x: bank.x, z: bank.z, r: 2} : d.id === 'village' ? {x: 14, z: 6, r: 8} : mine[0] ?? more[0] ?? {...own[0], r: 12};
+    const all = [...own, ...mine, ...more], near = all.map((q) => Math.hypot(q.x - heart.x, q.z - heart.z)).filter((v) => v < 420), way = net.nearest(d.id==='temples'&&grandTemple?{x:grandTemple.x,z:grandTemple.z-25}:heart), stand = d.id === 'village' ? {x: 14, z: -21} : d.lake ? {x: bank.x, z: bank.z} : {x: r1(way.x), z: r1(way.z)}, r = reading({height, channels, recorded: lines, x: heart.x, z: heart.z});
     const arrive = new Set(reach(heart, (heart.r ?? 12) + 12).map((q) => q.id)).size;
     return {n: d.n, id: d.id, name: d.name, standing: d.standing, letters: d.letters ?? '', at: {...stand, to: {x: r1(heart.x), z: r1(heart.z)}}, r: Math.round(Math.max(40, ...near) + 18), members: [...mine, ...own, ...more].map((q) => q.id).filter((v, i, l) => l.indexOf(v) === i), reading: r, ways: arrive, harmony: harmony(r, {gates: arrive, ways: arrive})};
   }); void front; void areaAt;
