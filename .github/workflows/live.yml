@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/**', 'community/**', '.github/workflows/live.yml']
   push:
-    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-XR-living-vr', 'worlds/L70-07-live']
+    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-XR-living-vr', 'worlds/L70-07-live', 'worlds/L80-coherent-prototype-review']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
           - {name: 'phone and relay', run: 'node scripts/live/more-check.mjs phone relay'}
           - {name: 'tour, activities and second device', run: 'node scripts/live/more-check.mjs tour limits'}
           - {name: 'founder journey, two new accounts', run: 'node scripts/live/founder-check.mjs'}
-          - {name: 'native Temple to Skysea, two fixture accounts', run: 'node scripts/live/skysea-live-check.mjs', playground_ref: '646a4e487dc82f43fd7991767b4ca2f29623c1fe'}
+          - {name: 'native architecture, Temple, Skysea and Lyra, two fixture accounts', run: 'node scripts/live/skysea-live-check.mjs', playground_ref: '646a4e487dc82f43fd7991767b4ca2f29623c1fe'}
           - {name: 'slow and lossy networks', run: 'node scripts/live/network-check.mjs'}
           - {name: '2 to 50 simulated players', run: 'node scripts/live/load-check.mjs'}
     env:
