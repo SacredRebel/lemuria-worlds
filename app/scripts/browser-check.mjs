@@ -343,7 +343,7 @@ try {
       const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
       const errors = [];
       try {
-        const host = 'http://127.0.0.1:4174/';
+        const host = 'http://127.0.0.1:4175/';
         const card = {v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
         const encoded = Buffer.from(JSON.stringify(card)).toString('base64url');
         const target = base + '/portal?depth=portal#character=' + encoded;
@@ -355,7 +355,9 @@ try {
         page.on('pageerror',e=>errors.push(tag+' embedded pageerror: '+e.message));
         const requests = [];
         page.on('request',r=>{if(new URL(r.url()).origin===base)requests.push(r.url())});
-        await page.route(host,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"><iframe title="Worlds" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe></body></html>'}));
+// A real server on another origin: a newer Chromium lets no made-up page load anything from this machine.
+        const hosting = createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'});r.end('<!doctype html><html><body style="margin:0"><iframe title="Worlds" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe></body></html>')});
+        await new Promise(k=>hosting.listen(4175,'127.0.0.1',k));context.on('close',()=>hosting.close());
         await page.goto(host);
         const iframe = await page.getByTitle('Worlds').elementHandle();
         assert.ok(iframe,'Missing world frame');

@@ -2,6 +2,22 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-27 — `worlds/L80-02-prototype`: the whole adventure in one branch, played by two accounts (L80-02 → Paul, Mark)
+
+- **What it is**: one branch with every open candidate in it: PR #39 (88f267e), `L80-coherent-prototype-review` (61aba1e), `l78-sanctuary-guide-slow-frames` (a5f92c3), L78-01, L78-04, L79-01, L79-02, L79-04, L80-05B/C (89993e1), L80-07 (f16b84d). No pull request was opened, because the lane has one open. Nothing was deployed. What passes and what does not: `docs/STATUS.md`.
+- **What two accounts can do now**: sign in, meet on the land, talk and call, go into a house and the Temple of Resonance, play its four bowls, go through the tide door to Sky Sea, answer the bell together, wake Lyra's Two Lights, come back, close both browsers, sign in again and find their own progress.
+- **New for one player**: the chapter "Arrival in Lemuria", 15 quests from the gate to the Grand Portal.
+- **Faults put right**: the walker slid on for up to 17 m after travelling by map; the first key held down on a touch screen with keys did nothing (the note of 26 December below); Sky Sea and Lyra showed an empty picture when the quality stepped down; the Temple's guide found no way to a bowl from most of the campus; friends in the Temple and in houses were measured from the wrong point, so their detail and names were wrong and a friend on one's own spot filled the picture; going offline while a person's movement was loading threw errors, and that movement never came back.
+- **L80-05B at b8c4111 did not compile** (two things called `Community`, and a `remember` that hid another). Repaired in the merge. From 89993e1, residents are remembered by their id.
+- **Checks changed, none made easier for the game**: the walking helpers let go of the key near a mark and look again after stopping; they put away the card of a side mission; the lake is entered beside the lookout, whose rail stops a walker; the tour is stopped with a real press; the two-tab check closes the whole menu. The new browser step in `skysea-live-check` is an addition. The campus count in the places test went from 12 to 11, and the arrival test follows the masterplan's gate and paths.
+- **For Paul to decide**:
+  1. Merge order. This branch holds #39; merging #39 first is just as good.
+  2. The Temple stands on the map's candidate site (`s-l72-grand-temple`), not surveyed and not approved.
+  3. The masterplan's paths use OpenStreetMap lines (ODbL). Is the notice we give enough?
+  4. Where the models of the Celestial Kingdom (19 MB) and the Lost Star Calendar (128 MB) are hosted. Without them both worlds are left out.
+  5. The graphics changes of L79, before they reach `main`.
+- **For the owner of the shared menu** (`app/src/menu`, not changed here): it sometimes puts an equal button in the place of a small button at the top left, and a press under way at that moment is lost.
+
 ## 2026-12-26 — `worlds/L78-04-multiverse` (main at cbe6fa8 and PR #39 at eab2874 merged in): five worlds, one passport (L78-04 → Paul, Mark, and L78-01)
 
 - **What it is**: Lyra (L75-10), the Dream, the Celestial Kingdom (L75-05) and the Lost Star Calendar (L75-02) each stand behind a gate in Living Earth, next to Sky Sea's tide doors, and lead back to that gate. Progress is kept for each account and travels between its devices through the existing practice save. No new renderer, server call or save format. Read `docs/design/MULTIVERSE.md`; what passes and what does not is in `docs/STATUS.md`.

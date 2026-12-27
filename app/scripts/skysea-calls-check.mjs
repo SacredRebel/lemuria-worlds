@@ -60,7 +60,7 @@ const jobs={
   const c=await context(b,{viewport:{width:900,height:560}}),p=await page(c,'one'),q=await page(c,'two');
   for(const x of[p,q]){await x.bringToFront();await x.goto(base+'/worlds/skysea');await ready(x);await ui.show(x,'journey','people','sky-together');await ui.press(x,'Share with another tab');await closed(x)}
   for(const x of[p,q])await until(x,()=>window.sky.mates.now.length===1);
-  await p.bringToFront();await ui.show(p,'journey','people','sky-together');assert.match(await ui.reading(p),/One other tab is here/);await ui.show(p,'journey','missions','call-bell');await ui.press(p,'Answer it');await closed(p);assert.equal(await p.evaluate(()=>window.sky.run?.call.id),'bell');await q.bringToFront();await until(q,()=>window.sky.mates.now[0].run?.startsWith('bell'));
+  await p.bringToFront();await ui.show(p,'journey','people','sky-together');assert.match(await ui.reading(p),/One other tab is here/);await ui.show(p,'journey','missions','call-bell');await ui.press(p,'Answer it');await closed(p);await until(p,()=>window.sky.run?.call.id==='bell');await q.bringToFront();await until(q,()=>window.sky.mates.now[0].run?.startsWith('bell'));
   // The second traveller sees the first and is asked to help.
   await q.evaluate(async()=>{const b=await window.bot('two',{real:true}),m=()=>window.sky.mates.now[0];await b.go(m().x,m().z,6,{run:false});await b.tick(8);await b.use(/^E?Help .*Answer the bell/)});await until(q,()=>window.sky.run?.call.id==='bell');await q.waitForTimeout(400);await shot(q,'together-desktop');
   await Promise.all([p.evaluate(async()=>{const b=await window.bot('one',{real:true}),s=b.step();await b.near(s.spots[0],3.6);if(b.step()===s)await b.use(/Ring/)}),until(q,()=>window.sky.run.index>=1,null,240000)]);
