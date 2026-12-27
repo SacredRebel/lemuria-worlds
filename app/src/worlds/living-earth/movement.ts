@@ -54,7 +54,7 @@ function slice(land:Land,b:Body,m:Move,dt:number):Body{
  const sinceJump=b.sinceJump+dt;let sinceGround=grounded?0:b.sinceGround+dt,jumped=sinceJump;
  if(sinceJump<=BUFFER&&sinceGround<=COYOTE&&vy<=0){vy=JUMP;grounded=false;sinceGround=Infinity;jumped=Infinity}
 
- let nx=x+vx*dt,nz=z+vz*dt;
+ const own=Math.hypot(vx,vz);let nx=x+vx*dt,nz=z+vz*dt;
  const p=pushOut(nx,nz,land.solids(nx,nz));nx=p.x;nz=p.z;
  // Ground that has not arrived, or the edge of the map, is a wall.
  if(!land.ready(nx,nz)){if(land.ready(nx,z))nz=z;else if(land.ready(x,nz))nx=x;else{nx=x;nz=z}}
@@ -68,6 +68,8 @@ function slice(land:Land,b:Body,m:Move,dt:number):Body{
   }
  }
  vx=dt>0?(nx-x)/dt:vx;vz=dt>0?(nz-z)/dt:vz;
+ // Something solid may shove the body clear of itself (it arrived there, or a door closed): that moves it, but it is no run-up.
+ const got=Math.hypot(vx,vz);if(got>own){const q=own/got;vx*=q;vz*=q}
  let landed=b.landed+dt;
  if(grounded){if(h>=y-.45-Math.hypot(vx,vz)*dt*1.4)y=h;else grounded=false}
  if(!grounded){vy-=GRAVITY*dt;y+=vy*dt;if(y<=h&&vy<=0){y=h;vy=0;grounded=true;sinceGround=0;landed=0}}

@@ -147,7 +147,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
   if(l.shadow){const c=S.mode==='title'?ISLES[0]:body,g=62/l.shadow*2*4;sun.target.position.set(Math.round(c.x/g)*g,Math.round(c.y/g)*g,Math.round(c.z/g)*g);sun.position.copy(sun.target.position).addScaledVector(SUN,210);if(manual||++shadowAt%(S.level>1?2:1)===0)renderer.shadowMap.needsUpdate=true}
   sky.sea(renderer,camera,l.sea);if(composer)composer.render();else renderer.render(scene,camera);words()};
  let raf=0,last=0,slow=0,count=0,settleT=0;
- const frame=(now:number)=>{raf=requestAnimationFrame(frame);const ms=last?now-last:16;last=now;if(document.hidden||resting)return;const dt=Math.min(.05,ms/1000);step(dt);draw();
+ const frame=(now:number)=>{raf=requestAnimationFrame(frame);const ms=last?now-last:16;last=now;if(document.hidden||resting)return;/* a slow picture is taken in short steps, so everyone walks at the same pace */const dt=Math.min(.25,ms/1000),parts=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<parts;i++)step(dt/parts);draw();
   if(save.settings.quality==='auto'&&S.mode!=='title'&&ms<400){slow+=ms;count++;settleT+=ms;if(count>=70){const a=slow/count;slow=count=0;if(a>25&&S.level<3&&settleT>2500){S.level++;settleT=0;quality()}}}};
  let resting=false;
  const api={S,body,save,land,world:()=>world,step:(dt:number)=>{step(dt)},draw,use:press,input,ui,renderer,camera,scene,get run(){return S.run},get mates(){return mates},setCompany,get company(){return company},
