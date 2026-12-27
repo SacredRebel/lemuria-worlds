@@ -15,7 +15,7 @@ export async function otherMover({look,scene,camera,solid,at}:{look:PersonLook;s
  const dress=dressPerson(model);dress.apply(look);model.traverse(o=>{const l=/^(Mid|Far)/.exec(o.name);if(l)o.visible=l[1]==='Mid';o.frustumCulled=false;o.castShadow=true});
  const player=new playerController(),before=new Set(scene.children);
  await player.init({scene,camera,controls:{enabled:false,target:new Vector3(),update(){}},manageCamera:false,bindKeyboardEvents:false,bindLookEvents:false,isShowMobileControls:false,initPos:new Vector3(at.x,at.y+1,at.z),
-  playerModelConfig:{model,animations,scale:1,idleAnim:'idle',walkAnim:'walk',runAnim:'jog',jumpAnim:['jumpStart','jumpAir','jumpLand'],headBoneName:'Head',gravity:-TABLE.gravity,speed:TABLE.walk,runSpeed:TABLE.run,jumpHeight:Math.sqrt(2*TABLE.gravity*TABLE.jump)},
+  playerModelConfig:{model,animations,/* it counts in centimetres: a person of 180, made smaller by scale */scale:.01,idleAnim:'idle',walkAnim:'walk',runAnim:'jog',jumpAnim:['jumpStart','jumpAir','jumpLand'],headBoneName:'Head',gravity:-TABLE.gravity*100,speed:TABLE.walk*100,runSpeed:TABLE.run*100,jumpHeight:Math.sqrt(2*TABLE.gravity*TABLE.jump)*100},
   colliders:[{motion:'static',shape:{kind:'mesh',source:solid},useWorker:false}]});
  const legs=(s:string)=>({upper:s+'UpLeg',lower:s+'Leg',foot:s+'Foot',toe:s+'ToeBase'});
  player.use(new FootIK({skeleton:{hips:'Hips',legs:{left:legs('Left'),right:legs('Right')}},predictivePlacement:true,straightPoleEnabled:true}));
