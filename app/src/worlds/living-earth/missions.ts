@@ -2,6 +2,7 @@
 // actually did in the world. They record practice only: no XP, no tokens, no verified impact. Real contribution happens
 // on Playground.
 import type {SpeciesId} from './garden';
+import {seedCredit,type SeedStage} from './seed-tomorrow.mjs';
 import type {WorkId} from './civic';
 export type Theme='Architecture'|'Ecology'|'Education'|'Creativity'|'Community';
 export type Doing=
@@ -10,6 +11,7 @@ export type Doing=
  |{kind:'area';id:string}|{kind:'note';topic:'channel'|'gentle'|'middling'|'steep'|'soil'}|{kind:'answer';id:string}
  |{kind:'place';piece:string}|{kind:'style';what:'ground'|'accent'|'name'}|{kind:'photo';spot:string}
  |{kind:'share'}|{kind:'greet'}|{kind:'rest'}|{kind:'work';id:WorkId;stage:number}|{kind:'choice';about:string}
+ |{kind:'seed-tomorrow';stage:SeedStage;bed:number}
  |{kind:'seen';species:string}|{kind:'hour';part:'dawn'|'dusk'|'night'}|{kind:'film'}|{kind:'raise'}|{kind:'balance'};
 export type Step={id:string;text:string;need:number;/** Counted once per value returned; null means the action does not count. */count:(d:Doing)=>string|null;where:string|null};
 export type Chapter=1|2|3|4;
@@ -45,6 +47,13 @@ export const MISSIONS:readonly Mission[]=[
  {id:'founders-home',chapter:1,theme:'Architecture',title:'Inside a founders home',why:'See how a concept home could sit with its slope, its courtyard and its light.',learned:'A home that follows the ground needs less of it moved.',steps:[
   {id:'in',text:'Walk into a founders home on the hillside',need:1,count:d=>d.kind==='enter'&&d.folder==='residences'?'in':null,where:'folder:residences'},
   {id:'rooms',text:'Discover four rooms in founders homes',need:4,count:d=>d.kind==='room'&&d.folder==='residences'?d.room:null,where:'folder:residences'}]},
+ {id:'seed-of-tomorrow',chapter:2,theme:'Ecology',title:'THE SEED OF TOMORROW',why:'Choose an empty digital practice bed on gentle ground away from drainage. Read its modeled soil and water, prepare it, and select a low-water plant. This is a teaching garden, not a field survey or planting plan.',learned:'You surveyed one practice bed, improved its soil and cover, managed water, chose a low-water plant and observed modeled growth. Real planting requires site-specific species identification, water and soil assessment, permission and follow-up. A virtual plant is not a physical tree.',steps:[
+  {id:'survey',text:'At the garden, stand near an empty bed and take a field note. Choose gentle ground away from drainage.',need:1,count:()=>null,where:'garden'},
+  {id:'compost',text:'Compost that same bed (modeled soil life at least 40%)',need:1,count:()=>null,where:'garden'},
+  {id:'mulch',text:'Mulch the surveyed bed',need:1,count:()=>null,where:'garden'},
+  {id:'water',text:'Water that bed to modeled moisture between 30% and 75%; wait if too wet',need:1,count:()=>null,where:'garden'},
+  {id:'plant',text:'Plant sage or yarrow in that bed, with cover and suitable modeled moisture',need:1,count:()=>null,where:'garden'},
+  {id:'observe',text:'Rest or let a garden day pass, then take another field note at that bed after visible growth',need:1,count:()=>null,where:'garden'}]},
  {id:'living-soil',chapter:2,theme:'Ecology',title:'Wake the soil',why:'Healthy soil holds water and feeds everything above it.',learned:'Compost feeds soil life, mulch keeps its water, and both cost less effort than watering bare ground.',steps:[
   {id:'compost',text:'Add compost to three beds',need:3,count:act('compost'),where:'garden'},
   {id:'mulch',text:'Mulch three beds',need:3,count:act('mulch'),where:'garden'},
@@ -114,7 +123,7 @@ export const doneCount=(p:Progress)=>MISSIONS.filter(m=>missionDone(p,m)).length
 export function record(p:Progress,d:Doing):{progress:Progress;stepped:{mission:Mission;step:Step}[];finished:Mission[]}{
  let next=p;const stepped:{mission:Mission;step:Step}[]=[],finished:Mission[]=[];
  for(const m of MISSIONS){const before=missionDone(p,m);
-  for(const s of m.steps){const v=s.count(d);if(v===null)continue;
+  for(const s of m.steps){const v=m.id==='seed-of-tomorrow'?(d.kind==='seed-tomorrow'&&s.id===d.stage?seedCredit(next[m.id]??{},d.stage,d.bed):null):s.count(d);if(v===null)continue;
    const have=got(next,m.id,s.id);if(have.length>=s.need||(v!=='each'&&have.includes(v)))continue;
    next={...next,[m.id]:{...(own(next,m.id)?next[m.id]:{}),[s.id]:[...have,v]}};
    if(stepDone(next,m,s))stepped.push({mission:m,step:s});

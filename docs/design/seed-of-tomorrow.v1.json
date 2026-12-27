@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "seed-of-tomorrow",
+  "status": "review-candidate",
+  "base": "cbe6fa82500685bbbad7f4c130da996db8c0cc83",
+  "dependsOn": {
+    "worlds": "existing Living Earth garden and Genesis record/account marks",
+    "spatial": "1811c890a2b060c198f429af7a62e6778b28fab0",
+    "playground": "existing account practice and approved mission catalog; no new RPC"
+  },
+  "layers": {
+    "existing": "recorded map; no edits",
+    "proposed": "existing phase list",
+    "alternative": "World Builder concept",
+    "fictional": "Living Earth practice"
+  },
+  "practice": {
+    "steps": [
+      "survey",
+      "compost",
+      "mulch",
+      "water",
+      "plant",
+      "observe"
+    ],
+    "scope": "personal",
+    "local": "existing account-scoped Earth save",
+    "cloud": "completed mark only via existing bounded save; no verified reward",
+    "cooperation": "existing authenticated Grow a shared garden; separate shared activity, not seed quest completion",
+    "physical": "soil-01 draft reference, approval and permission required; no on-site access"
+  },
+  "evidence": {
+    "pureRuleAssertions": 17,
+    "nativeBuild": "not run",
+    "nativeBrowser": "not run",
+    "gameplayRecording": "not captured"
+  },
+  "restrictions": [
+    "no production change",
+    "no private site coordinates",
+    "no token or wallet requirement",
+    "no physical impact claims"
+  ]
+}

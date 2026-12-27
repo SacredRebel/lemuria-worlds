@@ -39,7 +39,7 @@ import {people} from '../../avatar-pack/people';
 import {hourOf,SUN_SECONDS} from './climate';
 import {Community} from './Community';
 import {browserTransport,farmOn,PARTS,Session,type Peer,type SharedBed,type SharedPatch} from './coop';
-import {DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
+import {bedSpots,DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
 import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
 import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
@@ -57,6 +57,7 @@ import {Light} from './kit/Light';
 import {emitKit,kitSound} from './kit/events';
 import {autoQuality,setQuality} from './kit/quality';
 import {Cinema} from './Cinema';
+import {eligible,type SeedStage} from './seed-tomorrow.mjs';
 import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,skill,stepCount,stepDone,takeWish,THEMES,type Chapter,type Doing} from './missions';
 import {standing,type Solid} from './movement';
 import {Play,type Report,type Sim,type Tuning} from './Play';
@@ -275,7 +276,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    if(t.kind==='place'){if(!t.ok){say(t.detail);return}void live.run('place',async()=>{await live.client.place(t.item);say(piece(t.item.piece).label+' placed for everyone.')});return}
    if(t.kind==='remove'){const q=liveWorld.pieces.filter(z=>isPiece(z.piece))[t.index];if(!q)return;if(!q.mine&&!liveWorld.host){say('Someone else placed this. Only they or the host can take it back.');return}void live.run('take',async()=>{await live.client.take(q.id);say('Taken back.')});return}
   }
-  if(t.kind==='bed'){const r=work(g,t.bed,t.tool,seed);say(r.text);if(r.ok){change(e=>({...e,garden:r.garden}));did({kind:'garden',act:t.tool,bed:t.bed,species:t.tool==='plant'?seed:null})}}
+  if(t.kind==='bed'){const r=work(g,t.bed,t.tool,seed);say(r.text);if(r.ok){change(e=>({...e,garden:r.garden}));did({kind:'garden',act:t.tool,bed:t.bed,species:t.tool==='plant'?seed:null});if(t.tool!=='harvest'&&eligible(t.tool,r.garden.beds[t.bed]))did({kind:'seed-tomorrow',stage:t.tool,bed:t.bed})}}
   else if(t.kind==='station'){
    if(t.id==='bench'){change(e=>newDay({...e,garden:nextDay(e.garden)}));say('Day '+(g.day+1)+'. '+(latest.current.garden.stores.water>g.stores.water&&g.stores.water<12?'It rained in the night.':'A new morning in the garden.'));did({kind:'rest'});if(balanced(latest.current.civic))did({kind:'balance'})}
    else{const r=t.id==='tank'?refill(g):t.id==='heap'?gather(g):share(g);if(r.ok)change(e=>({...e,garden:r.garden}));say(r.text);if(r.ok&&t.id==='table'){change(e=>({...e,civic:shareIn(e.civic)}));did({kind:'share'})}}}
@@ -297,7 +298,12 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   const line='Slope about '+degrees(steep)+'°'+(found.includes('channel')?', beside a drainage line':'')+(found.includes('gentle')?', gentle ground':found.includes('steep')?', steep ground':'');
   if(sim.current.walker.inside){say('Field notes are for outdoors.');return}
   if(!r.notes.includes(line))change(e=>({...e,notes:[...e.notes,line].slice(-40)}));say('Field note: '+line+'.');for(const topic of found)did({kind:'note',topic});
- },[change,channels,did,ground,say]);
+  const garden=world.grounds.garden,near=bedSpots.map((q,bed)=>({bed,x:garden.x+q.x,z:garden.z+q.z})).map(q=>({...q,d:Math.hypot(q.x-b.x,q.z-b.z)})).sort((a,c)=>a.d-c.d)[0];
+  if(near&&near.d<2.9){const bed=latest.current.garden.beds[near.bed],s=ground.slope(near.x,near.z),slope=Math.hypot(s.x,s.z),channel=channels.near(near.x,near.z),stage:SeedStage=bed.crop===null?'survey':'observe';
+   say('Practice bed '+(near.bed+1)+' · '+soilLine(bed)+' · growth '+Math.round(bed.growth*100)+'% · modeled slope '+degrees(slope)+'°'+(channel<9?' · near drainage':'')+'. '+(eligible(stage,bed,slope,channel)?'Field observation made.':'Choose gentle empty ground away from drainage, or return after growth.'));
+   if(eligible(stage,bed,slope,channel))did({kind:'seed-tomorrow',stage,bed:near.bed});
+  }
+ },[change,channels,did,ground,say,world]);
  /** Plays a one-off move on the body (the kit walker reads it; the classic walker ignores it). */
  const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1};live?.showGesture(m)},[live]);
  const act=useCallback((a:Action)=>{
@@ -581,7 +587,7 @@ function Journal({leading:led,earth,follow,answer,wait}:{leading:boolean;wait:(u
   <ul className="earth-skills" aria-label="What you have practised">{THEMES.map(t=>{const q=skill(earth.progress,t);return<li key={t} data-theme={t}><b>{t}</b> {q.level}<small>{q.done} of {q.all}</small></li>})}</ul>
   {([1,2,3,4] as Chapter[]).map(n=><section key={n}><h3>{n}. {CHAPTERS[n].title}</h3><p className="earth-dim">{CHAPTERS[n].about}</p><ul className="earth-missions">{MISSIONS.filter(m=>m.chapter===n).map(m=>{const done=missionDone(earth.progress,m);return<li key={m.id} data-done={done||undefined} data-mission={m.id}><details open={m.id===followed}><summary><span aria-hidden="true">{done?'✓':'○'}</span> <b>{m.title}</b> <small>{m.theme}{done?' · complete':''}</small></summary><p>{m.why}</p><ol>{m.steps.map(s=><li key={s.id} data-done={stepDone(earth.progress,m,s)||undefined}>{s.text}{s.need>1?' ('+stepCount(earth.progress,m,s)+' of '+s.need+')':''}</li>)}</ol>
    {m.id==='read-slope'&&!stepDone(earth.progress,m,m.steps[2])&&<fieldset><legend>{QUESTION.ask}</legend>{QUESTION.options.map(o=><button key={o.text} type="button" onClick={()=>{setReply(o.reply);answer(o.right)}}>{o.text}</button>)}</fieldset>}{m.id==='read-slope'&&reply&&<p role="status">{reply}</p>}
-   {done?<p><i>{m.learned}</i></p>:<button type="button" aria-pressed={m.id===followed} onClick={()=>follow(m.id)}>{m.id===followed?'Following':'Follow this mission'}</button>}{m.id==='night-walk'&&!done&&<span className="earth-row"><button type="button" onClick={()=>wait(18)}>Rest until dusk</button><button type="button" onClick={()=>wait(21)}>Rest until dark</button></span>}</details></li>})}</ul></section>)}
+   {m.id==='seed-of-tomorrow'&&<p className="earth-dim">{earth.progress[m.id]?.survey?.[0]?.startsWith('bed-')?'Selected practice bed '+(Number(earth.progress[m.id].survey[0].slice(4))+1)+'. ':''}For optional cooperation, open Together and use Grow a shared garden with another signed-in traveller. Shared garden progress is separate from this personal learning mission. For physical participation, use Playground’s reviewed missions on a permitted site only. No ranch access is authorized.</p>}{done?<p><i>{m.learned}</i></p>:<button type="button" aria-pressed={m.id===followed} onClick={()=>follow(m.id)}>{m.id===followed?'Following':'Follow this mission'}</button>}{m.id==='night-walk'&&!done&&<span className="earth-row"><button type="button" onClick={()=>wait(18)}>Rest until dusk</button><button type="button" onClick={()=>wait(21)}>Rest until dark</button></span>}</details></li>})}</ul></section>)}
   <h3>Wildlife</h3><p className="earth-dim">Noticed {earth.seen.length} of {WILDLIFE.length} kinds. Illustrative life of the California coast ranges, not a survey of this land.</p><ul className="earth-list">{WILDLIFE.map(w=>earth.seen.includes(w.id)?<li key={w.id} data-seen><span><b>{w.name}</b> <i>{w.latin}</i><br/>{w.note}</span></li>:<li key={w.id}><span>Not yet noticed <small>{w.where}, {w.when}</small></span></li>)}</ul>
   <h3>Field notes</h3>{earth.notes.length?<ul>{earth.notes.slice().reverse().map(n=><li key={n}>{n}</li>)}</ul>:<p className="earth-dim">None yet. Take one outdoors to record the slope under your feet.</p>}</>;
 }
