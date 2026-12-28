@@ -14,6 +14,13 @@ import {kitMoves} from '../src/avatar-pack/motion-kit';
 import {TRADES, lineFor, taskAt} from '../src/worlds/living-earth/kit/routines';
 
 describe('people', () => {
+  it('keeps limb lengths when a contact target coincides with its root or pole',()=>{
+    const a=new Vector3(0,0,0),b=new Vector3(1,0,0),c=new Vector3(2,0,0);
+    for(const target of [a.clone(),new Vector3(.5,0,0),new Vector3(5,0,0),new Vector3(0,1,0)]){
+      const r=twoBone(a,b,c,target,new Vector3(1,0,0));expect(r.mid.distanceTo(a)).toBeCloseTo(1,5);expect(r.mid.distanceTo(r.end)).toBeCloseTo(1,5);expect([...r.mid.toArray(),...r.end.toArray()].every(Number.isFinite)).toBe(true);
+    }
+    const folded=twoBone(a,b,a,a,new Vector3(0,0,0));expect(folded.mid.distanceTo(a)).toBeCloseTo(1,5);expect(folded.mid.distanceTo(folded.end)).toBeCloseTo(1,5);
+  });
   it('are ten pinned bodies under a licence that allows them here', () => {
     expect(people).toHaveLength(10); expect(new Set(people.map((p) => p.id)).size).toBe(10);
     expect(manifest.license).toMatch(/^MIT/); expect(manifest.source).toBe('https://github.com/microsoft/Microsoft-Rocketbox');

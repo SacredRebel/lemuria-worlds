@@ -6,11 +6,16 @@ import type {Mouth} from './lip-sync';
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v)),ease=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 /** Two-bone reach: where the middle joint goes so that the end lands on `target`, bending the way it already bends. Pure. */
 export function twoBone(a:Vector3,b:Vector3,c:Vector3,target:Vector3,pole:Vector3){
- const l1=a.distanceTo(b),l2=b.distanceTo(c),to=target.clone().sub(a),d=clamp(to.length(),Math.abs(l1-l2)+1e-4,(l1+l2)*.999),dir=to.normalize();
- const straight=c.clone().sub(a).normalize(),off=b.clone().sub(a);off.addScaledVector(straight,-off.dot(straight));
+ const l1=a.distanceTo(b),l2=b.distanceTo(c),to=target.clone().sub(a);
+ if(!Number.isFinite(l1+l2+to.length())||l1<1e-8||l2<1e-8)return{mid:b.clone(),end:c.clone()};
+ const margin=Math.min(1e-4,Math.min(l1,l2)*.1),d=clamp(to.length(),Math.abs(l1-l2)+margin,l1+l2-margin);
+ const straight=c.clone().sub(a);if(straight.lengthSq()<1e-16)straight.copy(b).sub(a);straight.normalize();
+ const dir=to.lengthSq()<1e-16?straight.clone():to.normalize(),off=b.clone().sub(a);off.addScaledVector(straight,-off.dot(straight));
  // The bend turns with the limb, so a nearly straight knee keeps facing forward; a fully straight one bends towards the pole.
  const bend=off.length()<.01*l1?pole.clone():off.clone().applyQuaternion(new Quaternion().setFromUnitVectors(straight,dir));
- bend.addScaledVector(dir,-bend.dot(dir)).normalize();const along=(l1*l1-l2*l2+d*d)/(2*d),up=Math.sqrt(Math.max(0,l1*l1-along*along));
+ bend.addScaledVector(dir,-bend.dot(dir));
+ if(bend.lengthSq()<1e-12){bend.copy(pole).addScaledVector(dir,-pole.dot(dir));if(bend.lengthSq()<1e-12){bend.set(Math.abs(dir.x)<.7?1:0,Math.abs(dir.x)<.7?0:1,0);bend.addScaledVector(dir,-bend.dot(dir))}}
+ bend.normalize();const along=(l1*l1-l2*l2+d*d)/(2*d),up=Math.sqrt(Math.max(0,l1*l1-along*along));
  return{mid:a.clone().addScaledVector(dir,along).addScaledVector(bend,up),end:a.clone().addScaledVector(dir,d)};
 }
 export type Reach={side:'Left'|'Right';at:Vector3;weight:number};
@@ -37,7 +42,7 @@ export class BodyLayer{
  /** Call again when a detailed face was added to the body. */
  faces(){this.morphs.clear();this.root.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&o.morphTargetInfluences)for(const[n,i]of Object.entries(o.morphTargetDictionary)){const l=this.morphs.get(n)??[];l.push({mesh:o,i:i as number});this.morphs.set(n,l)}})}
  /** Puts back what the last frame changed. Call before the mixer. */
- restore(){for(const[o,q,p]of this.kept){o.quaternion.copy(q);o.position.copy(p)}this.kept.length=0;for(const[m,v]of this.was)m.mesh.morphTargetInfluences![m.i]=v;this.was.length=0}
+ restore(){for(const[o,q,p]of this.kept){o.quaternion.copy(q);o.position.copy(p)}this.kept.length=0;for(let i=this.was.length-1;i>=0;i--){const[m,v]=this.was[i];m.mesh.morphTargetInfluences![m.i]=v}this.was.length=0}
  private keep(o:Object3D){if(!this.kept.some(k=>k[0]===o))this.kept.push([o,o.quaternion.clone(),o.position.clone()])}
  private shape(name:string,v:number){if(v<.004)return;for(const m of this.morphs.get(name)??[]){const a=m.mesh.morphTargetInfluences!;this.was.push([m,a[m.i]]);a[m.i]=clamp(Math.max(a[m.i],v),0,1)}}
  /** Turns a bone by a world rotation. */

@@ -5,6 +5,7 @@
 // This is a software-drawn browser on a computer. It is not a phone or a headset, and its frame rate says nothing about theirs.
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {createServer} from 'node:http';import {existsSync,mkdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs';import {extname,join,normalize,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {chromium} from 'playwright';
 import * as ui from './menu-kit.mjs';
+import {guideLine,topicsFor} from '../src/worlds/living-earth/kit/citizen-intelligence.mjs';
 const app=fileURLToPath(new URL('..',import.meta.url)),dist=process.env.DIST||join(app,'dist'),out=process.env.OUT||join(app,'test-results/people');mkdirSync(out,{recursive:true});
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.wasm':'application/wasm','.ktx2':'image/ktx2'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
@@ -41,6 +42,7 @@ const parts={
     if(s.n.d>1.9&&Math.abs(off)<.8){if(!down){await p.keyboard.down('KeyW');down=true}}else if(down){await p.keyboard.up('KeyW');down=false}await p.waitForTimeout(120)}
    if(down)await p.keyboard.up('KeyW');const box=p.getByTestId('villager-talk');await box.waitFor();assert.match(await box.innerText(),/villager, written lines/);await p.waitForTimeout(600);await p.screenshot({path:join(out,'talk.png')});const turn=await p.evaluate(()=>window.__livingEarth.yaw),q=await box.boundingBox();await p.mouse.move(q.x+q.width/2,q.y+q.height/2);await p.mouse.down();await p.mouse.move(q.x+q.width/2+60,q.y+q.height/2);await p.mouse.up();await p.waitForFunction(y=>Math.abs(window.__livingEarth.yaw-y)>.1,turn);// looking around still works across the words
    const was=await p.evaluate(()=>window.__life.talk());await p.getByTestId('villager-answers').getByRole('button',{name:'What are you doing?'}).click();await p.waitForFunction(w=>window.__life.talk()!==w,was);await p.waitForTimeout(500);await p.screenshot({path:join(out,'talk-2.png')})});
+  await step('native villager teaches an authored lesson',async()=>{const expected=[...new Set(['gardener','maker','greeter','elder','wanderer','marketkeeper','cook','musician'].flatMap(r=>topicsFor(r,'trade').map((_,i)=>guideLine(r,'trade',i))))];await p.getByTestId('villager-answers').getByRole('button',{name:'Learn with me'}).click();await p.waitForFunction(lines=>lines.includes(window.__life.talk()),expected);await p.screenshot({path:join(out,'talk-learn.png')})});
   await p.context().close();
  },
  async phone(){
