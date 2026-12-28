@@ -1,7 +1,7 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
   "teaser_duration_target": "60-70s",
-  "status": "research_updated",
+  "series_status": "mini_series_outline_created",
   "last_updated": "2026-12-28",
   "shots": [
     {
@@ -19,14 +19,20 @@
     {
       "topic": "Lyra-Vega cosmic mythology",
       "file": "media/production/research/lyra-vega-mythology.md",
-      "date": "2026-12-28",
-      "summary": "Scientific facts separated from channeled starseed lore. Aligns with Sequence 3 and regenerative themes."
+      "date": "2026-12-28"
     }
   ],
+  "prompts": {
+    "magnific": [
+      "media/production/prompts/magnific/sequence-1-upscale.md",
+      "media/production/prompts/magnific/character-consistency.md"
+    ]
+  },
+  "series": "media/production/series/mini-series-outline.md",
   "characters_established": ["wren", "hazel", "iris", "coral", "willow", "alder", "rowan", "jasper", "reed", "sol"],
   "next_steps": [
-    "Sequence 2 test shot (protagonist awakening to celestial signal)",
-    "Lyra-Vega establishing visual for Sequence 3",
-    "Magnific connection if enhancement needed"
+    "Sequence 2 test shot (protagonist awakening)",
+    "Character keyframe consistency pass",
+    "Apply Magnific to approved frames"
   ]
 }
