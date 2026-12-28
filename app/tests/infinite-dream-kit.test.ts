@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {createMover, Robe, stepMover, TABLE} from '../src/movement/index.mjs';
 import {tree} from '../src/worlds/infinite-dream/kit';
-import {clearTo, floorOf} from '../src/worlds/infinite-dream/kit-walk';
+import {clearTo, floorOf, rise} from '../src/worlds/infinite-dream/kit-walk';
 
 describe('the dream on the movement kit', () => {
   it('walks up the high stones it always walked up, over a bridge, and under one', () => {
@@ -18,6 +18,12 @@ describe('the dream on the movement kit', () => {
     const over: {x: number; y: number; z: number; r: number}[] = []; tree({add() {}, light() {}} as never, [], 0, .4, 0, {over, h: 15, r: 1.35, seed: 4, levels: 4, leaves: 0}); expect(over.length).toBeGreaterThan(20);
     for (let a = 0; a < 6.28; a += .1) for (const away of [2.6, 4, 6]) { const head = {x: Math.sin(a) * away, y: 2, z: Math.cos(a) * away}, back = {x: -Math.sin(a) * (5.2 - away), y: 2.9, z: -Math.cos(a) * (5.2 - away)}; if (away > 5) { back.x = Math.sin(a) * (away - 5.2); back.z = Math.cos(a) * (away - 5.2); }
       const f = clearTo(head, back, over), x = head.x + (back.x - head.x) * f, z = head.z + (back.z - head.z) * f; expect(Math.hypot(x, z)).toBeGreaterThan(1); expect(x * head.x + z * head.z).toBeGreaterThan(0); }
+  });
+  it('looks over a root instead of squeezing up to the hood: from anywhere round the tree, whichever way one looks', () => {
+    const over: {x: number; y: number; z: number; r: number}[] = []; tree({add() {}, light() {}} as never, [], 0, .4, 0, {over, h: 15, r: 1.35, seed: 4, levels: 4, leaves: 0}); let near = 0, squeezed = 0, n = 0;
+    for (let a = 0; a < 6.28; a += .1) for (const away of [2.6, 3.5, 5, 7]) for (let yaw = 0; yaw < 6.28; yaw += .2) { const head = {x: Math.sin(a) * away, y: 1.95, z: Math.cos(a) * away}, at = (p: number) => ({x: head.x + Math.sin(yaw) * 5.2 * Math.cos(p), y: head.y + Math.sin(p) * 5.2 + .15, z: head.z + Math.cos(yaw) * 5.2 * Math.cos(p)});
+      n++; if (clearTo(head, at(.16), over) < .3) squeezed++; if (clearTo(head, at(.16 + rise(head, yaw, .16, 5.2, over)), over) < .3) near++; }
+    expect(squeezed / n).toBeGreaterThan(.1); /* without it, one look in five */ expect(near / n).toBeLessThan(.02);
   });
   it('lets the robe hang as it always did while the traveller stands, trails it while running and brings it to rest after', () => {
     const r = new Robe(), at = {x: 0, y: 0, z: 0, ry: 0}; for (let i = 0; i < 30; i++) r.step(at, 1 / 60); expect([r.back, r.side, r.twist, r.wide, r.lean, r.roll, r.bob].every((v) => Math.abs(v) < 1e-9)).toBe(true); expect(r.still).toBe(true);

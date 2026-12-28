@@ -19,3 +19,8 @@ export function clearTo(from: {x: number; y: number; z: number}, to: {x: number;
   }
   return Math.max(.12, best);
 }
+/** Where the camera has a root right behind the traveller it looks over it: how much higher it goes (added to the pitch) to stand at least `far` of the way back. */
+export function rise(head: {x: number; y: number; z: number}, yaw: number, pitch: number, d: number, over: readonly {x: number; y: number; z: number; r: number}[], far = .6): number {
+  let best = 0, most = -1; for (const up of [0, .25, .5, .75, 1, 1.25]) { const p = Math.min(1.4, pitch + up), f = clearTo(head, {x: head.x + Math.sin(yaw) * d * Math.cos(p), y: head.y + Math.sin(p) * d + .15, z: head.z + Math.cos(yaw) * d * Math.cos(p)}, over); if (f >= far) return p - pitch; if (f > most + .05) { most = f; best = p - pitch; } }
+  return best;
+}
