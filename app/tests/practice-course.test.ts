@@ -28,6 +28,6 @@ describe('the practice course, walked by the kit',()=>{
  it('runs along the wall',()=>{const r=play('Wall run',t=>({...north,sprint:true,action:tap(t,.9)}),2.6);expect(r.did).toContain('run');expect(r.top).toBeGreaterThan(.8)});
  it('falls three metres and is on its feet again',()=>{const r=play('Roll',()=>({...north,run:true}),2.5);expect(r.m.y).toBe(0);expect(r.m.mode).toBe('ground')});
  it('dives from the pier, swims, and wades out over the beach',()=>{const r=play('Dive',(t,m)=>({...(t<2.2?south:{x:1,z:0}),action:tap(t,.5)}),14);expect(r.did).toEqual(expect.arrayContaining(['dive','swim','ground']));expect(r.m.x).toBeGreaterThan(-15);expect(r.low).toBeLessThan(-1);expect(r.low).toBeGreaterThan(POOL.deep)});
- it('glides from the tower and lands walking',()=>{const r=play('Glide',(t,m)=>({...south,run:true,jump:m.z>-4.9&&m.mode==='ground'&&m.y>5,action:m.mode==='air'&&m.vy<0&&m.y>3}),8);expect(r.did).toContain('glide');expect(r.m.y).toBeLessThan(1.3);expect(r.m.z).toBeGreaterThan(4)});
+ it('glides from the tower and lands walking',()=>{const r=play('Glide',(t,m)=>({...north,run:true,jump:m.z<-9.1&&m.mode==='ground'&&m.y>5,action:m.mode==='air'&&m.vy<0&&m.y>3}),8);expect(r.did).toContain('glide');expect(r.m.y).toBeLessThan(1.3);expect(r.m.z).toBeLessThan(-18)});
  it('keeps the speeds of the table on flat ground',()=>{const r=play('Start',()=>({x:-1,z:.4,run:true}),1.5);expect(r.m.speed).toBeCloseTo(TABLE.run,0)});
 });

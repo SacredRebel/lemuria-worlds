@@ -80,5 +80,5 @@ export function clear(from:number[],to:number[]):number{const n=14;for(let i=1;i
 export const SPOTS:Record<string,readonly[number,number,number,number?]>={
  'Start':[0,3,Math.PI],'Gentle slope':[-4,1.2,Math.PI],'Steep slope':[-9.4,3.6,Math.PI],'Stairs':[-.6,-3.6,Math.PI],'Narrow door':[-8,11.6,Math.PI],'Crate':[10.4,7,Math.PI],'Low wall':[10.4,1.7,Math.PI],'Gap':[10.4,8.1,0,1],
  'Chest-high wall':[15.4,6.4,Math.PI],'High wall':[15.4,1,Math.PI],'Two ledges':[21,7,Math.PI],'Ladder':[19.9,-3,Math.PI],'Climbing wall':[25.6,-7,-Math.PI/2],'Pole':[12,8.8,Math.PI/2],'Rope':[17.4,12,Math.PI],'Beam':[22,8.6,0,1.2],
- 'Slide':[21,-7,-Math.PI/2,6],'Wall run':[29,6.5,Math.PI],'Roll':[-9.4,-3.6,Math.PI,3.2],'Dive':[-24,-12.6,0,2.4],'Swim':[-15,-1,-Math.PI/2],'Glide':[21.4,-6,0,6],
+ 'Slide':[21,-7,-Math.PI/2,6],'Wall run':[29,6.5,Math.PI],'Roll':[-9.4,-3.6,Math.PI,3.2],'Dive':[-24,-12.6,0,2.4],'Swim':[-15,-1,-Math.PI/2],'Glide':[21.4,-6.6,Math.PI,6],
 };
