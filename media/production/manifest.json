@@ -1,20 +1,16 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
-  "teaser_duration_target": "180s theatrical trailer",
-  "series_status": "permanent_audio_completed_on_magnific_mp3s_not_imported",
+  "series_status": "integration_blocked_audio_and_gateway_not_on_disk",
   "last_updated": "2026-12-28",
-  "audio_completed_commit": "ad21a892d4ca9cc9f582ad180438de82bde35208",
   "animatic_v1": {
-    "file": "lemuria_180s_animatic.mp4",
-    "location": "/workspace/artifacts/lemuria_180s_animatic.mp4",
-    "preserved": true,
-    "notes": "Scratch voices and sine bed. Not overwritten."
+    "file": "/workspace/artifacts/lemuria_180s_animatic.mp4",
+    "preserved": true
   },
   "animatic_v2": {
     "exists": false,
-    "blocker": "Eight Magnific MP3s are personal assets and were not exported to this machine or the repo."
+    "reason": "Eight Magnific MP3s and gateway plate were not exported to this machine or the repo."
   },
-  "files_required": [
+  "files_still_required": [
     "DX_Hazel.mp3",
     "DX_Wren.mp3",
     "DX_Willow.mp3",
@@ -22,8 +18,12 @@
     "DX_Reed.mp3",
     "DX_Coral.mp3",
     "DX_Rowan.mp3",
-    "MX_Score_180.mp3"
+    "MX_Score_180.mp3",
+    "gateway_reveal.mp4"
   ],
-  "import_note": "media/production/trailer/audio-import-required.md",
-  "render_policy": "No new generation. No merge to main. Do not claim V2 until the file exists."
+  "characters_locked": ["hazel", "wren", "willow"],
+  "characters_proposed_not_approved": ["alder", "reed", "coral", "rowan"],
+  "character_stills": "not generated; image credits exhausted",
+  "status_note": "media/production/trailer/integration-status.md",
+  "render_policy": "No credit purchase. No regeneration. No merge. Do not animate unapproved faces."
 }
