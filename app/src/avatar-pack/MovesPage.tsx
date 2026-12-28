@@ -3,8 +3,9 @@
 import {Suspense,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
-import {AnimationMixer,CapsuleGeometry,Group,Mesh,MeshStandardMaterial,Quaternion,Vector3,type Object3D} from 'three';
+import {AnimationMixer,Box3,CapsuleGeometry,Group,Mesh,MeshStandardMaterial,Quaternion,Vector3,type Object3D} from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {ANIMALS,animalFile,createMover,LIBRARY,type Line} from '../movement/index.mjs';
 import {PersonBody} from './person-body';
 import type {PersonLook} from './people';
@@ -29,8 +30,10 @@ function Animal({animal,way,onTime}:{animal:string;way:MutableRefObject<Way>;onT
  const holder=useRef<Group>(null),now=useRef<{mixer:AnimationMixer;long:number;sticks:[Mesh,Object3D,Object3D][];root:Object3D;id:number;time:number}|null>(null),asked=useRef(-1),told=useRef(0);
  const look=useMemo(()=>({m:new MeshStandardMaterial({color:'#8d6c46',roughness:.8}),a:new Vector3(),b:new Vector3(),q:new Quaternion(),up:new Vector3(0,1,0)}),[]);
  useEffect(()=>()=>{now.current?.mixer.stopAllAction();now.current?.sticks.forEach(s=>s[0].geometry.dispose());holder.current?.clear();now.current=null;asked.current=-1},[animal]);
- useFrame((_,delta)=>{const w=way.current;if(asked.current!==w.id){const id=asked.current=w.id;void new GLTFLoader().loadAsync(animalFile(animal,w.name)).then(g=>{if(asked.current!==id||!holder.current)return;now.current?.sticks.forEach(s=>s[0].geometry.dispose());holder.current.clear();const root=g.scene,mixer=new AnimationMixer(root),clip=g.animations[0];mixer.clipAction(clip).play();
-   const sticks:[Mesh,Object3D,Object3D][]=[];root.traverse(o=>{if((o as {isBone?:boolean}).isBone)for(const c of o.children)if((c as {isBone?:boolean}).isBone){const s=new Mesh(new CapsuleGeometry(.5,1,3,8),look.m);s.castShadow=true;sticks.push([s,o,c]);holder.current!.add(s)}});holder.current.add(root);now.current={mixer,long:clip.duration,sticks,root,id,time:0}},()=>onTime(0,0,false))}
+ useFrame((_,delta)=>{const w=way.current;if(asked.current!==w.id){const id=asked.current=w.id;void new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(animalFile(animal,w.name)).then(g=>{if(asked.current!==id||!holder.current)return;now.current?.sticks.forEach(s=>s[0].geometry.dispose());holder.current.clear();const root=g.scene,mixer=new AnimationMixer(root),clip=g.animations[0];mixer.clipAction(clip).play();mixer.update(0);root.updateMatrixWorld(true);
+   // A dragon is six metres long: the big ones are shown smaller, and those that swim are lifted off the floor.
+   const box=new Box3();root.traverse(o=>{if((o as {isBone?:boolean}).isBone)box.expandByPoint(o.getWorldPosition(look.a))});const wide=box.getSize(look.b),fit=Math.min(1,2.4/Math.max(wide.x,wide.y,wide.z));root.scale.setScalar(fit);root.position.set(-(box.min.x+box.max.x)/2*fit,Math.max(0,-box.min.y)*fit,-(box.min.z+box.max.z)/2*fit);
+   const sticks:[Mesh,Object3D,Object3D][]=[];root.traverse(o=>{if((o as {isBone?:boolean}).isBone)for(const c of o.children)if((c as {isBone?:boolean}).isBone){const s=new Mesh(new CapsuleGeometry(.5,1,3,8),look.m);s.castShadow=true;sticks.push([s,o,c]);holder.current!.add(s)}});holder.current.add(root);now.current={mixer,long:clip.duration,sticks,root,id,time:0}},(e:Error)=>console.warn('A move could not be shown: '+e.message))}
   const n=now.current;if(!n)return;const dt=w.paused?0:Math.min(delta,.1)*w.speed;n.time+=dt;n.mixer.update(dt);n.root.updateMatrixWorld(true);
   for(const[s,a,b]of n.sticks){a.getWorldPosition(look.a);b.getWorldPosition(look.b);const l=look.a.distanceTo(look.b);s.visible=l>.004;s.position.copy(look.a).add(look.b).multiplyScalar(.5);s.quaternion.copy(look.q.setFromUnitVectors(look.up,look.b.sub(look.a).normalize()));const r=Math.min(.09,l*.22);s.scale.set(r*2,l/2,r*2)}
   told.current+=delta;if(told.current>.1){told.current=0;onTime(n.time%n.long,n.long,n.id===w.id)}});
