@@ -65,6 +65,8 @@ jobs:
         run: npm run typecheck
       - if: matrix.part == 'land'
         run: npm test
+      - if: matrix.part == 'land'
+        run: node --test scripts/*.test.mjs scripts/assets/*.test.mjs scripts/assets/resonance/*.test.mjs
       - run: npm run build
         env:
           VITE_LOCAL_VOICE_TEST: 'true'
