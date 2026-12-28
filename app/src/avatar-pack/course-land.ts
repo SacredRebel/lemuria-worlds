@@ -74,11 +74,13 @@ export const MARKS:readonly object[]=[
 ];
 export const CLIMB:Climbable[]=markClimb(MARKS as object[]);
 export const COURSE:Place={ground:courseHeight,move,water,climb:CLIMB,glide:true};
+/** The posts of the rope and the climbing pole: thin, but right in front of the lens they hide everybody. */
+const POSTS=[[ROPE.x-1.7,ROPE.z],[ROPE.x+1.7,ROPE.z],[POLE.x,POLE.z]] as const;
 /** How much of the way from the head to the camera is free of the big things. */
-export function clear(from:number[],to:number[]):number{const n=14;for(let i=1;i<=n;i++){const u=i/n,x=from[0]+(to[0]-from[0])*u,y=from[1]+(to[1]-from[1])*u,z=from[2]+(to[2]-from[2])*u,b=boxAt(x,z,.12);if(b&&y<b.top+.12)return(i-1)/n}return 1}
+export function clear(from:number[],to:number[]):number{const n=14;for(let i=1;i<=n;i++){const u=i/n,x=from[0]+(to[0]-from[0])*u,y=from[1]+(to[1]-from[1])*u,z=from[2]+(to[2]-from[2])*u,b=boxAt(x,z,.12);if(b&&y<b.top+.12||POSTS.some(p=>Math.hypot(x-p[0],z-p[1])<.42))return(i-1)/n}return 1}
 /** Places to begin at, for the menu of the course and for films. x, z, yaw (0 looks along +z), height. */
 export const SPOTS:Record<string,readonly[number,number,number,number?]>={
  'Start':[0,3,Math.PI],'Gentle slope':[-4,1.2,Math.PI],'Steep slope':[-9.4,3.6,Math.PI],'Stairs':[-.6,-3.6,Math.PI],'Narrow door':[-8,11.6,Math.PI],'Crate':[10.4,7,Math.PI],'Low wall':[10.4,1.7,Math.PI],'Gap':[10.4,8.1,0,1],
- 'Chest-high wall':[15.4,6.4,Math.PI],'High wall':[15.4,1,Math.PI],'Two ledges':[21,7,Math.PI],'Ladder':[19.9,-3,Math.PI],'Climbing wall':[25.6,-7,-Math.PI/2],'Pole':[12,8.8,Math.PI/2],'Rope':[17.4,12,Math.PI],'Beam':[22,8.6,0,1.2],
+ 'Chest-high wall':[15.4,6.2,Math.PI],'High wall':[15.4,1,Math.PI],'Two ledges':[21,7,Math.PI],'Ladder':[19.9,-3,Math.PI],'Climbing wall':[25.6,-7,-Math.PI/2],'Pole':[12,8.8,Math.PI/2],'Rope':[17.4,12,Math.PI],'Beam':[22,8.6,0,1.2],
  'Slide':[21,-7,-Math.PI/2,6],'Wall run':[29,6.5,Math.PI],'Roll':[-9.4,-3.6,Math.PI,3.2],'Dive':[-24,-12.6,0,2.4],'Swim':[-15,-1,-Math.PI/2],'Glide':[21.4,-6.6,Math.PI,6],
 };
