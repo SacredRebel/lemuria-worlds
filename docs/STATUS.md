@@ -4,6 +4,34 @@
 
 **Waiting for Paul:** `worlds/L64-genesis`, the Living Earth Genesis release candidate. What it holds, what to decide and how to undo it: HANDOFF.md, 22 December 2026.
 
+## Physical detail L84-01 (27 December 2026), branch `worlds/L84-01-physical`, not merged, not deployed
+On top of `worlds/L80-02-prototype` (33d0069). What Paul must decide: [HANDOFF.md](../HANDOFF.md). Run by the session that built it: **not independent acceptance**.
+
+| Place | Before | Now |
+|---|---|---|
+| Temple of Resonance | plain drums, dark slabs behind the glass, a blank floor, planting inside the walls | carved columns, reliefs, open windows, a star floor, sunbeams, twelve sewn cushions with 24 gathers |
+| Signature Estate | its hidden walking surface was drawn: white slabs outside, white blocks and a black great room inside; ground through the floor; torn leaves | the house as drawn, L83-02 rooms and furniture, 122 living trees where the model names them, stored light indoors |
+| Village plaza | one blank round | flags cut in rings with open 14 mm joints |
+| All ten estate models | no stored light indoors | stored light, 1.07 MB together |
+
+**Cost.** Chromium with a software renderer, 1280 x 720, `rich`, one run each with nothing else running; good for comparing, not for a frame rate. The estate was measured before its new rooms went in.
+
+| View | Draw before | Draw after | Triangles before | Triangles after | Draws before and after |
+|---|---|---|---|---|---|
+| Temple, inside, evening sun | 2,490 ms | 2,809 ms | 1,859,843 | 1,688,128 | 508, 513 |
+| Temple, front door | 2,662 ms | 2,428 ms | 2,174,954 | 1,858,321 | 393, 396 |
+| Signature Estate, front | 2,539 ms | 2,750 ms | 2,012,799 | 1,931,254 | 533, 546 |
+| Village plaza | 1,964 ms | 2,321 ms | 1,499,496 | 1,502,792 | 370, 372 |
+| Phone detail, 390 x 844: temple door | 115 ms | 104 ms | 325,870 | 331,255 | 95, 95 |
+| Phone detail: Signature Estate | 95 ms | 108 ms | 413,495 | 406,051 | 177, 178 |
+| Phone detail: temple hall | 86 ms | 80 ms | 335,586 | 362,782 | 107, 100 |
+
+Sunbeams alone: about 250 ms of the 2,809 ms. Depth in the joints: too small to measure. Files: temple 3.12 to 4.92 MB, Signature Estate 8.07 to 8.77 MB.
+
+**Not done:** faces, fur, foot planting (Paul's `duet/M1-movement` has movement), water, wildlife, Sky Sea and Lyra beyond the tide door, 4K sources. **Not seen or measured:** a phone, a headset, a graphics card, GPU time, frame stability, loading time over a network. **Weak spots:** depth in the paving is hardly visible; the weave of the cushions does not show from standing height; cushions do not give under a visitor; the estate's rooms are rather dark and their walls blotchy. The five reels gave only their captions.
+
+**Checks on the code of 382d195.** Unit tests 1,483 passed, 1 skipped, 0 failed; types clean; lint 0 errors. Two players with real local accounts (`journey-check`): 30 of 30. `living-earth-check`: 12 of 12 parts, the garden at the second try (the first ran out of its 20 s while two checks shared the computer). Also passed: `walker`, `skysea`, `masterworks`, `start-game`, `physical-detail`, `tale` parts near, quiet, together, phone, shore and arrival (all fifteen quests, through the carved temple); the shared Sky Sea adventure for two accounts (`skysea-live-check`). GitHub's own runs: not awaited.
+
 ## Prototype candidate L80-02 (27 December 2026), branch `worlds/L80-02-prototype`, not merged, not deployed
 What it is, what was put right and what Paul must decide: [HANDOFF.md](../HANDOFF.md), 27 December 2026.
 

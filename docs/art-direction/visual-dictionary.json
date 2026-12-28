@@ -385,7 +385,7 @@
      "has": "80a5995beb4d9541eeaf837a1d9ebe5eab49dc9e"
     }
    ],
-   "runtimeCost": "Temple of Resonance: 152,966 to 200,354 triangles, 3.12 to 4.98 MB, 0 to 2 pictures. Within run-to-run noise in draw time: temple-door 2,662 ms before, 2,428 ms after (software renderer).",
+   "runtimeCost": "Temple of Resonance: 152,966 to 200,354 triangles, 3.12 to 4.92 MB, 0 to 2 pictures. Within run-to-run noise in draw time: temple-door 2,662 ms before, 2,428 ms after (software renderer).",
    "mobileFallback": "Same model near by, its far model at a distance.",
    "validation": "shots temple-door, temple-column, temple-hall",
    "evidence": "docs/STATUS.md",

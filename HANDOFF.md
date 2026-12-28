@@ -2,6 +2,20 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-27 — `worlds/L84-01-physical`: the temple, the Signature Estate and the plaza in finer detail (L84-01 → Paul, Mark)
+
+- **What it is**: work on the existing renderer, on top of `worlds/L80-02-prototype` (33d0069). No second renderer, no pull request (the lane has one open), no deployment. Costs, checks and what is missing: `docs/STATUS.md`.
+- **A fault in the game today**: `Buildings.tsx` drew the Signature Estate's walking mesh (`collider`). Visitors saw white slabs. The fix is one line in `useStanding`, and worth taking even if nothing else here is.
+- **Taken in from L83-02**: the carved temple and its campus (`resonance-campus.json`, 80a5995) and the finished rooms of the estate (`signature.json`, ee5ccc2). `assets/structures.v1.json` was written again to match.
+- **Renderer files touched**: `depth.ts` (new), `library.ts`, `ground.ts`, `micro.ts`, `response.ts`, `Finish.tsx`, `Daylight.tsx`, `profiles.ts`, `parts.ts`. Switches: `--off deep`, `--off shafts` in `render-check.mjs`. Beams: 0 steps on phones and headsets, 32 on `desktop` (High in Settings), 48 `ultra`, 64 `cinematic`.
+- **Room light**: `build-room-light.mjs` never covered `estates`; now it does. The other 90 files keep the same bytes.
+- **The land lies 17 cm lower under the Signature Estate** (`SUNK` in `terrain.ts`): its forecourt was drawn below the ground.
+- **Permanent**: `docs/art-direction/visual-dictionary.json` (32 entries), `app/scripts/visual-dictionary.mjs` (`--for <kind>`, `--asset <file.glb>`), a test that fails when an entry names code that is gone, and the skill `.claude/skills/lemuria-visual-language`.
+- **Paul, please decide**:
+  1. One temple only: `worlds/L81-05-sacred-integration` draws the same one. Do not merge both.
+  2. One dictionary only: `worlds/L84-01-temple-craft-pin-review` has its own `l84-visual-dictionary.json`. Its three tide-door commits are already here (`cherry-pick -x`).
+  3. Whether beams and joint depth stay on at High, once seen on a real graphics card.
+
 ## 2026-12-27 — `worlds/L80-02-prototype`: the whole adventure in one branch, played by two accounts (L80-02 → Paul, Mark)
 
 - **What it is**: one branch with every open candidate in it: PR #39 (88f267e), `L80-coherent-prototype-review` (61aba1e), `l78-sanctuary-guide-slow-frames` (a5f92c3), L78-01, L78-04, L79-01, L79-02, L79-04, L80-05B/C (89993e1), L80-07 (f16b84d). No pull request was opened, because the lane has one open. Nothing was deployed. What passes and what does not: `docs/STATUS.md`.
