@@ -73,6 +73,7 @@ export function stoneSurface(lib:Library|null,size:number):MeshLambertMaterial{
 const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number,/** Brings a colour picked for a brighter light down to what the real thing reflects. */dim?:number,/** How deep its joints and grain look; 1 is as made. */depth?:number]>={
  plaster:['plaster',1,.9],rammed_earth:['plaster',1.4,1],travertine:['ashlar',.6,1.1,1,1],paper:['plaster',.5,.6],/* sawn blocks: the scan's joints are fine, so they are drawn a little deeper */limestone:['ashlar',.8,1.5,1,2.2],fieldstone:['masonry',1,1],
  timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['boards',1,.6,1.1,.6],charcoal:['timber',.7,.6],
+ wool:['cloth',1.5,.72,1,.85],metal_bronze:['metal',.36,.32,1,.18],
  linen:['cloth',1,.8],white_linen:['cloth',1,.7],clay_cloth:['cloth',1,.8],sage_cloth:['cloth',1,.8],sand_wool:['cloth',1.8,.9],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
  // Cast metal and glaze: no pattern of their own, only the unevenness of a made thing.
  bronze:['plaster',.7,.8,1,.25],copper:['plaster',.7,.8,1,.25],tile_teal:['plaster',.4,.35,1,.2],

@@ -14,6 +14,7 @@
 import {mkdirSync, writeFileSync, readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
+import {joinery} from './physical-library.mjs';
 import {detailedBox} from './physical-detail-geometry.mjs';
 
 export const FLOOR = 0.3;
@@ -581,7 +582,17 @@ export function buildResidence(c, lod = 0) {
   if (c.terrace) {
     const T = c.terrace; m.box('limestone', T.x, 0, T.z, T.w, FLOOR - 0.02, T.d);
     if (T.pergola) {
-      for (const sx of [-1, 1]) for (let k = 0; k <= Math.round(T.w / 3.5); k++) { const px = T.x - T.w / 2 + 0.2 + k * (T.w - 0.4) / Math.round(T.w / 3.5); if (!postGap(c, T, px)) m.box('timber', px, FLOOR, T.z + sx * (T.d / 2 - 0.2), 0.18, 2.7, 0.18); }
+      for (const sx of [-1, 1]) for (let k = 0; k <= Math.round(T.w / 3.5); k++) { const px = T.x - T.w / 2 + 0.2 + k * (T.w - 0.4) / Math.round(T.w / 3.5); if (postGap(c,T,px)) continue;
+        const pz = T.z + sx * (T.d / 2 - 0.2);
+        const detail = !lo && c.id.startsWith('village-');
+        const [w,h,d] = joinery.plate;
+        m.box('timber', px, FLOOR, pz, .18, detail ? 2.7-h : 2.7, .18);
+        if (detail) {
+          for (const tri of detailedBox(w,h,d,joinery.bevel))
+            m.tri('timber_light', ...tri.map(([x,y,z])=>[px+x,FLOOR+2.7-h/2+y,pz+z]));
+          m.box('bronze',px,FLOOR+2.79,pz,...joinery.pin);
+        }
+      }
       for (const sx of [-1, 1]) m.box('timber', T.x, FLOOR + 2.7, T.z + sx * (T.d / 2 - 0.2), T.w, 0.22, 0.2);
       if (!lo) for (let k = 0; k < Math.round(T.w / 0.6); k++) m.box('timber_light', T.x - T.w / 2 + 0.3 + k * 0.6, FLOOR + 2.92, T.z, 0.07, 0.12, T.d + 0.4);
       // Grape and native wild-grape (Vitis californica) canopy draped along the beams, rooted in planters.
@@ -670,9 +681,11 @@ export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(
   meshes: [{name: c.id, primitives: []}], materials: [], accessors: [], bufferViews: [], buffers: [{byteLength: 0}]};
   const chunks = []; let length = 0, triangles = 0;
   const acc = (arr, type, comps, bounds) => {
-    const f = new Float32Array(arr), b = new Uint8Array(f.buffer), view = j.bufferViews.push({buffer: 0, byteOffset: length, byteLength: b.length, target: 34962}) - 1;
+    // glTF normalized colour keeps all four channels within half a byte of the source.
+    const packed = type === 'VEC4' && c.id.startsWith('village-');
+    const f = packed ? Uint8Array.from(arr, x => Math.round(255 * Math.max(0,Math.min(1,x)))) : new Float32Array(arr), b = new Uint8Array(f.buffer), view = j.bufferViews.push({buffer: 0, byteOffset: length, byteLength: b.length, target: 34962}) - 1;
     length += b.length; chunks.push(b);
-    const a = {bufferView: view, componentType: 5126, count: arr.length / comps, type};
+    const a = {bufferView: view, componentType: packed ? 5121 : 5126, ...(packed ? {normalized:true} : {}), count: arr.length / comps, type};
     if (bounds) { a.min = [Infinity, Infinity, Infinity]; a.max = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < f.length; i++) { a.min[i % 3] = Math.min(a.min[i % 3], f[i]); a.max[i % 3] = Math.max(a.max[i % 3], f[i]); } }
     return j.accessors.push(a) - 1;
   };

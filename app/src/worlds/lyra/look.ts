@@ -27,7 +27,7 @@ export function makeSky(){
 ${NOISE}
 void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uLow,uMid,smoothstep(0.,.34,y));c=mix(c,uTop,smoothstep(.2,.75,y));
 float nb=fbm3(d*2.3+vec3(0.,uTime*.0015,0.)),n2=fbm3(d*5.1+nb*2.);float cloud=smoothstep(.45,.82,nb*.75+n2*.35)*smoothstep(-.02,.3,y);c+=uNeb*cloud*(.35+.9*n2*n2);
-vec3 q=d*190.;vec3 id=floor(q);float r=h31(id);vec3 f=fract(q)-.5;float st=step(.985,r)*smoothstep(.34,.0,length(f));c+=st*uStars*smoothstep(.05,.45,y)*(.5+1.6*fract(r*917.))*mix(vec3(1.,.8,.6),vec3(.7,.85,1.),fract(r*331.));
+vec3 q=d*190.;vec3 id=floor(q);float r=h31(id);vec3 f=fract(q)-.5;float st=step(.985,r)*(1.-smoothstep(0.,.34,length(f)));c+=st*uStars*smoothstep(.05,.45,y)*(.5+1.6*fract(r*917.))*mix(vec3(1.,.8,.6),vec3(.7,.85,1.),fract(r*331.));
 float s=max(0.,dot(d,uSun));c+=uSunC*(pow(s,900.)*22.+pow(s,60.)*.45+pow(s,7.)*.16);
 for(int i=0;i<${n};i++){float R=uP[i].w;if(R<=0.)continue;vec3 a=uP[i].xyz;float k=dot(d,a);if(k<.2)continue;vec3 off=d/k-a;float l=length(off)/R;
  vec3 nn=vec3(0.);if(l<1.){vec3 e=off/R;nn=normalize(e-a*sqrt(1.-l*l));float t=fbm3(nn*3.2+a*9.);t=mix(t,.5+.5*sin(nn.y*16.+t*7.),.42);float li=smoothstep(-.18,.75,dot(nn,uSun)),ed=1.-smoothstep(.985,1.,l);vec3 pc=mix(uPD[i],uPC[i],smoothstep(.22,.75,t))*(.1+1.05*li)+uPC[i]*pow(l,7.)*.5*li;c=mix(c,pc+c*.32,ed);}
@@ -88,8 +88,9 @@ export function waterMaterial(s:Shared,ripples:THREE.Texture,o:{deep:C;shine:C;t
   vertexShader:`varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
   fragmentShader:`uniform float uTime,uThreads,uFlow;uniform sampler2D uRip;uniform vec3 uDeep,uShine,uSky,uSun,uSunC,uNear;varying vec3 vW;\n#include <common>\n#include <fog_pars_fragment>\n${NOISE}
 void main(){vec2 p=vW.xz;vec3 a=texture2D(uRip,p*.06+vec2(uTime*uFlow*.012,uTime*.006)).xyz*2.-1.,b=texture2D(uRip,p*.17+vec2(uTime*uFlow*.02,-uTime*.013)).xyz*2.-1.;vec3 n=normalize(vec3((a.x+b.x)*.42,1.,(a.y+b.y)*.42)),v=normalize(cameraPosition-vW);if(v.y<0.)n=-n;
-float fr=.03+.97*pow(1.-max(0.,dot(n,v)),5.);vec3 r=reflect(-v,n);vec3 sky=mix(uSky,uShine*.6+uSky*.4,clamp(r.y,0.,1.));vec3 c=mix(uDeep,sky,fr);c+=uSunC*pow(max(0.,dot(r,uSun)),240.)*6.;
-float t=vn(vec2(p.x*.05-uTime*uFlow*.12+a.x*.6,p.y*.42+b.y*.5));float th=smoothstep(.045,0.,abs(t-.5))*uThreads;c+=uShine*th*(.35+1.4*exp(-dot(vW-uNear,vW-uNear)*.012));gl_FragColor=vec4(c,mix(.86,1.,fr));
+// Air to water, n = 1.333. Keep the existing ripple normal and realm colours.
+float fr=.02037+.97963*pow(1.-clamp(dot(n,v),0.,1.),5.);vec3 r=reflect(-v,n);vec3 sky=mix(uSky,uShine*.6+uSky*.4,clamp(r.y,0.,1.));vec3 c=mix(uDeep,sky,fr);c+=uSunC*pow(max(0.,dot(r,uSun)),240.)*6.;
+float t=vn(vec2(p.x*.05-uTime*uFlow*.12+a.x*.6,p.y*.42+b.y*.5));float th=(1.-smoothstep(0.,.045,abs(t-.5)))*uThreads;c+=uShine*th*(.35+1.4*exp(-dot(vW-uNear,vW-uNear)*.012));gl_FragColor=vec4(c,mix(.86,1.,fr));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>

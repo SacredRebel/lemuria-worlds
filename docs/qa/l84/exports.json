@@ -1,0 +1,188 @@
+[
+  {
+    "path": "resonance/grand-temple.glb",
+    "sha256": "a1dd722092ffcc737bea5e652c595b3acf2b641f85e906dcef530d3ee1be9a4f",
+    "bytes": 5528964,
+    "meshes": 24
+  },
+  {
+    "path": "resonance/grand-temple-lod1.glb",
+    "sha256": "a375a1a2589800d1164038ed22d2aaf9a8de069a4969cf0015eaad9f2a2b0488",
+    "bytes": 154076,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/lotus-court.glb",
+    "sha256": "3d8731dc34fdf93e47c27e0374c3413c0aad30b48c58b2829ff9353a2b2ce173",
+    "bytes": 3441436,
+    "meshes": 19
+  },
+  {
+    "path": "resonance/lotus-court-lod1.glb",
+    "sha256": "a70338e18faadf309e016486cc7583c6e99899bc495f92eb1bc901d83038e690",
+    "bytes": 95412,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/resonance-chamber.glb",
+    "sha256": "9547faed04da74f97351d90474b2a110c0989350c767a58ab8353a010ce782c8",
+    "bytes": 3012980,
+    "meshes": 22
+  },
+  {
+    "path": "resonance/resonance-chamber-lod1.glb",
+    "sha256": "76b9da123dcd49a91ddffe70900d32b4e48219a4b742df5dba17d14a5609bb33",
+    "bytes": 69504,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/celestial-chamber.glb",
+    "sha256": "a17b139c0182475e35b05cd0ea9e350a3aa46dbed91ad09840eaf0e44163f00e",
+    "bytes": 2720276,
+    "meshes": 22
+  },
+  {
+    "path": "resonance/celestial-chamber-lod1.glb",
+    "sha256": "6c82a798f22f40ee44be37ce428b03d037047fbb3c78fc52bfd07a15d74c41e2",
+    "bytes": 66388,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/thermal-courts.glb",
+    "sha256": "c8e85a5d1d341a028c399a21438fd4e5ebfd5c03895480132d93d58f1187539c",
+    "bytes": 1304880,
+    "meshes": 18
+  },
+  {
+    "path": "resonance/thermal-courts-lod1.glb",
+    "sha256": "d5436a541dc59826dfda876eaab5948e256a4667c683519d045151cde7b57038",
+    "bytes": 51360,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/earth-chamber.glb",
+    "sha256": "b7243556d852f5bdfe87155cf37c591cdf03267daca6699b0b55ef129232b153",
+    "bytes": 2911776,
+    "meshes": 23
+  },
+  {
+    "path": "resonance/earth-chamber-lod1.glb",
+    "sha256": "df9e0a7ea8a15887153b3f3ea1b511fbc089964eb10e50384dee3cf32c355749",
+    "bytes": 66084,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/water-chamber.glb",
+    "sha256": "338819054464626423780914f4f1b6145d3d337f914dfc17d0c561c7f19277bb",
+    "bytes": 2879712,
+    "meshes": 23
+  },
+  {
+    "path": "resonance/water-chamber-lod1.glb",
+    "sha256": "eceab1e821cda2d06e8a45a65d0333b05288bc43fb5ae46d109a9f8fe603f490",
+    "bytes": 66084,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/solar-chamber.glb",
+    "sha256": "9e4d11340bed9dd043013441a444038c8747f83091475236d90ff34fc3bc7e4f",
+    "bytes": 2662064,
+    "meshes": 22
+  },
+  {
+    "path": "resonance/solar-chamber-lod1.glb",
+    "sha256": "2600a951be33cc47f61e049c3301f00b41362fd54c69be93b7af7ce7a0814032",
+    "bytes": 66084,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/air-chamber.glb",
+    "sha256": "7c8d6f601e88fd1d757a492ede2478a458a1e991b3aac38d7f94ba410ac21c1f",
+    "bytes": 2439580,
+    "meshes": 20
+  },
+  {
+    "path": "resonance/air-chamber-lod1.glb",
+    "sha256": "de2cb09daeae5fd701491d453d65cb1222d292c74973c51099abe0c226e01385",
+    "bytes": 46868,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/silence-chamber.glb",
+    "sha256": "5361b078ba6d2d862e54035f149285162d8e54078cf060896a1bdb9554808f96",
+    "bytes": 2671664,
+    "meshes": 21
+  },
+  {
+    "path": "resonance/silence-chamber-lod1.glb",
+    "sha256": "c6bacdb51b3cbd2205200d7d1d69f6d1980b3e6ae745dc8b1d50c08e5bbb9457",
+    "bytes": 66084,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/secluded-pavilions.glb",
+    "sha256": "3b8e55d33aa16e0f2a2bebd928c127185022dc9fc43fb0c52b69918fb8f8b1ce",
+    "bytes": 1445068,
+    "meshes": 13
+  },
+  {
+    "path": "resonance/secluded-pavilions-lod1.glb",
+    "sha256": "1030f3ce3dc3b59fd00a51f88b8fdeff69c552e715ba7a87eb232c4a30bdd1cc",
+    "bytes": 44844,
+    "meshes": 1
+  },
+  {
+    "path": "resonance/botanical-court.glb",
+    "sha256": "f83451c10a3aced71af24e0501a5c2858ccab2f4d56584f005ab1c9b6418f019",
+    "bytes": 1739768,
+    "meshes": 13
+  },
+  {
+    "path": "resonance/botanical-court-lod1.glb",
+    "sha256": "0696ac778d074d0e1d72b1300d96b89e99481d2ea944bfd05e38698d54f8b8d0",
+    "bytes": 32212,
+    "meshes": 1
+  },
+  {
+    "path": "village/village-01-farm-stand.glb",
+    "sha256": "7d1b6ff220dbf69c0fbbbc0de80eafed9608e4f10a23fab7f2e02e61a2c3e133",
+    "bytes": 314048,
+    "meshes": 1
+  },
+  {
+    "path": "village/village-01-farm-stand-lod1.glb",
+    "sha256": "9da69bde995e97ebbeaf3052152f7766d2b3ac0d278b0fab2744f72c7712e342",
+    "bytes": 41348,
+    "meshes": 1
+  },
+  {
+    "path": "village/village-02-visitor-centre.glb",
+    "sha256": "c7fadc0439079ca5be91626d657c949cdbb32d492597e31b53687f59650285b9",
+    "bytes": 502616,
+    "meshes": 1
+  },
+  {
+    "path": "village/village-02-visitor-centre-lod1.glb",
+    "sha256": "5ed321dd93e7debd06167931dae44210bdb999ece734181403e51833a7d8b14c",
+    "bytes": 79860,
+    "meshes": 1
+  },
+  {
+    "path": "village/village-03-shop-row.glb",
+    "sha256": "3374db8b9bf7362403389ea808c44694c7511fb1e81b2df8d8983ef20c8b4777",
+    "bytes": 580140,
+    "meshes": 1
+  },
+  {
+    "path": "village/village-03-shop-row-lod1.glb",
+    "sha256": "4c3bb93c92f6cd618c6cd759c293bfa30c778aa246aa99819079fb8c8a0d0e69",
+    "bytes": 87360,
+    "meshes": 1
+  },
+  {
+    "path": "estates/estate-lemuria-signature-estate.glb",
+    "sha256": "e5cea50df47a763cc72725823509155e5814ec9d5cbacb945904508f4bc1d6e9",
+    "bytes": 8077424,
+    "meshes": 61
+  }
+]

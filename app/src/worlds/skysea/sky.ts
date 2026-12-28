@@ -21,7 +21,7 @@ export function buildSky(){
   fragmentShader:`uniform vec3 uZen,uMid,uHor,uSun,uDir,uCam;uniform float uTime,uNight,uHigh,uLow;varying vec3 vD;
 #include <common>
 ${WATER}
-float dots(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5);f+=.35*vec2(sin(h*40.+uTime*.2),cos(h*70.+uTime*.17));return step(.72,h)*smoothstep(.09,.0,length(f))*(.5+.5*sin(uTime*(.6+h)+h*50.));}
+float dots(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5);f+=.35*vec2(sin(h*40.+uTime*.2),cos(h*70.+uTime*.17));return step(.72,h)*(1.-smoothstep(.0,.09,length(f)))*(.5+.5*sin(uTime*(.6+h)+h*50.));}
 void main(){vec3 d=normalize(vD);float y=max(d.y,0.),h=1.-uLow*.6;
 vec3 c=mix(uHor,uMid,smoothstep(0.,.3,y));c=mix(c,uZen,smoothstep(.2,.95,y));
 float s=dot(d,uDir),a=acos(clamp(s,-1.,1.)),up=smoothstep(-.12,.05,uDir.y);
@@ -30,7 +30,7 @@ float fade=smoothstep(.02,.34,y),l=seaLines(p,uTime*.55)*fade;
 c*=1.+swell*.13*fade;c+=mix(uMid,uSun,.55)*l*(.32+.5*uLow+1.1*exp(-a*2.6)*up);
 c+=uSun*up*(.5*exp(-a*5.)+.2*exp(-a*1.7));
 float wob=.0014*sin(d.x*46.+uTime)*sin(d.z*41.-uTime*.8);
-float ring=smoothstep(.011,.0,abs(a-.135-wob)),ring2=smoothstep(.007,.0,abs(a-.2+wob))*uHigh,disc=smoothstep(.078,.07,a);
+float ring=(1.-smoothstep(.0,.011,abs(a-.135-wob))),ring2=(1.-smoothstep(.0,.007,abs(a-.2+wob)))*uHigh,disc=(1.-smoothstep(.07,.078,a));
 vec3 nacre=mix(vec3(1.,.93,.86),vec3(.8,.93,.95),.5+.5*sin(a*90.+d.x*30.+uTime*.2));nacre=mix(nacre,vec3(1.,.8,.82),.35*smoothstep(.02,.075,a));
 c=mix(c,nacre*(2.1+.9*uHigh),disc*up*.96);c+=(uSun*1.1+.2)*(ring*(.75+uHigh)+ring2)*up;
 c+=vec3(.35,.8,1.)*dots(d.xz/(y+.12)*9.)*uNight*smoothstep(.05,.3,y)*1.6;
@@ -57,7 +57,7 @@ export function buildShafts(land:Land,count=26){
  const m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,vertexShader:`varying float vY;varying float vF;varying float vS;varying vec3 vV;varying vec3 vN2;uniform vec3 uCam;
 void main(){vY=position.y;vec4 w=instanceMatrix*vec4(position,1.);vec3 o=instanceMatrix[3].xyz;vS=o.x*.7+o.z;vF=smoothstep(14.,60.,distance(o.xz,uCam.xz))*(1.-smoothstep(170.,300.,distance(o.xz,uCam.xz)));vV=normalize(uCam-w.xyz);vN2=normalize(vec3(position.x,0.,position.z));gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 uSun;uniform float uAmount,uTime;varying float vY,vF,vS;varying vec3 vV,vN2;
-void main(){float e=pow(abs(dot(normalize(vV.xz+1e-4),vN2.xz)),4.);float a=e*smoothstep(0.,.18,vY)*smoothstep(1.,.3,vY)*vF*(.5+.5*sin(uTime*.35+vS))*uAmount*.036;gl_FragColor=vec4(uSun*a,1.);
+void main(){float e=pow(abs(dot(normalize(vV.xz+1e-4),vN2.xz)),4.);float a=e*smoothstep(0.,.18,vY)*(1.-smoothstep(.3,1.,vY))*vF*(.5+.5*sin(uTime*.35+vS))*uAmount*.036;gl_FragColor=vec4(uSun*a,1.);
 #include <colorspace_fragment>
 }`}),count);
  const o=new THREE.Object3D();for(let i=0;i<count;i++){const a=i/count*6.283+r()*.3,d=30+Math.sqrt(r())*230,x=Math.cos(a)*d,z=Math.sin(a)*d,w=2.5+r()*5;o.position.set(x,land.height(x,z)-2,z);o.rotation.set((r()-.5)*.16,r()*6,(r()-.5)*.16);o.scale.set(w,125,w);o.updateMatrix();m.setMatrixAt(i,o.matrix)}

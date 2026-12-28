@@ -557,7 +557,7 @@ function Scene(p:SceneProps){
   <Suspense fallback={null}><ConceptWorlds world={p.ground.world} where={where} onSolids={p.onPlaceSolids} finish={finish}/></Suspense>
   {!off('ways')&&<WaysView ground={p.ground} air={air} where={where} finish={finish} words={!p.filming}/>}
   {!off('plan')&&<MasterplanView ground={p.ground} where={where} finish={finish} words={!p.filming}/>}
-  {p.ground.world.resonance&&<TempleDistrict sites={p.ground.world.resonance} where={where} words={!p.filming}/>}
+  {p.ground.world.resonance&&<TempleDistrict finish={finish} sites={p.ground.world.resonance} where={where} words={!p.filming}/>}
   <TaleThings ground={p.ground} tale={p.tale.state} day={p.garden.day} evening={p.tale.evening} at={spot}/>
   <TalePeople ground={p.ground} tale={p.tale.state} evening={p.tale.evening} at={spot} me={standHere} talking={p.tale.talking} wants={p.tale.wants}/>
   <CivicThings ground={p.ground} civic={p.civic} parts={p.parts} open={p.shared!==null&&!p.live?.inside} at={spot}/>

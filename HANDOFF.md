@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## L84-01 physical fidelity review for Paul
+
+Keep L82 authentication, persistence and multiplayer acceptance ahead of these changes. This isolated branch extends e05e2bc on f28a752. It carries the camera LOD rule and tests from 18ee309. The native Temple uses Spatial 80a5995 and keeps all 12 original sites, both LODs and the consultation exclusions. The separate Grand Portal has no placement authority in that source.
+
+Compare the estate importer, collider exclusion and surface keys with worlds/L84-01-physical before taking either branch. Do not apply both implementations wholesale. No release, multiplayer migration or deployment change is requested. See [matched camera frames and costs](docs/qa/l84/README.md). Real device, signed-in shared journey, full asset regeneration and hardware profiling remain release checks.
+
 ## 2026-12-26 — `worlds/L78-04-multiverse` (main at cbe6fa8 and PR #39 at eab2874 merged in): five worlds, one passport (L78-04 → Paul, Mark, and L78-01)
 
 - **What it is**: Lyra (L75-10), the Dream, the Celestial Kingdom (L75-05) and the Lost Star Calendar (L75-02) each stand behind a gate in Living Earth, next to Sky Sea's tide doors, and lead back to that gate. Progress is kept for each account and travels between its devices through the existing practice save. No new renderer, server call or save format. Read `docs/design/MULTIVERSE.md`; what passes and what does not is in `docs/STATUS.md`.

@@ -36,7 +36,7 @@ function free(url:string,scene:Group){
  scene.traverse(o=>{if(!(o instanceof Mesh))return;o.geometry.dispose();for(const m of(Array.isArray(o.material)?o.material:[o.material]) as Material[]){for(const v of Object.values(m))if(v instanceof Texture)v.dispose();m.dispose()}});
  useGLTF.clear(url);
 }
-function useModel(url:string){
+export function useModel(url:string){
  const g=useGLTF(url,true,true,sizedPictures) as unknown as Loaded;
  useEffect(()=>{users.set(url,(users.get(url)??0)+1);return()=>{const n=(users.get(url)??1)-1;users.set(url,n);window.setTimeout(()=>{if(users.get(url)===0){users.delete(url);free(url,g.scene)}},0)}},[url,g]);
  return g;
@@ -59,8 +59,12 @@ export function useFinish(o:Group,url:string,f:Finish|null,near:boolean,/** Its 
  useEffect(()=>f&&doors?.current?finishBuilding(doors.current,lib,rooms,f.sun,'timber_light'):undefined,[doors,lib,rooms,f]);
 }
 /** A building's own copy of a loaded model, as it stands on the land. */
-function useStanding(from:Group,light:'none'|'near'|'far',/** Given for the near model: vines on its pergolas are grown on the land. */at?:Placed){
- const made=useMemo(()=>{const o=from.clone(true);if(light!=='none')bakeLight(o,light==='far');const drop=unplanted(o);return{o,drop,vines:at?replant(o,new Matrix4().makeRotationY(at.yaw).setPosition(at.x,at.pad,at.z),Math.round(at.x*3+at.z),true):[]}},[from,light,at]);
+function useStanding(from:Group,light:'none'|'near'|'far',/** Given for the near model: vines on its pergolas are grown on the land. */at?:Placed,walk?:string){
+ const made=useMemo(()=>{const o=from.clone(true);
+  // Same walk mesh as the residence explorer. Keep it for navigation only.
+  const collider=walk?o.getObjectByName(walk):null;
+  if(collider instanceof Mesh)collider.removeFromParent();
+  if(light!=='none')bakeLight(o,light==='far');const drop=unplanted(o);return{o,drop,vines:at?replant(o,new Matrix4().makeRotationY(at.yaw).setPosition(at.x,at.pad,at.z),Math.round(at.x*3+at.z),true):[]}},[from,light,at,walk]);
  useEffect(()=>{if(!at||!made.vines.length)return;settle('vines-'+at.id,{plants:made.vines,lawn:null,x:at.x,z:at.z});return()=>settle('vines-'+at.id,null)},[made,at]);
  useEffect(()=>made.drop,[made]);return made.o;
 }
@@ -71,7 +75,7 @@ function Far({at,full,where,low,finish}:{at:Placed;full:{current:boolean};where:
  return<primitive object={o} dispose={null}/>;
 }
 function Near({at,full,where,walker,others,onReady,onGone,shadow,finish}:{finish:Finish|null;at:Placed;full:{current:boolean};where:()=>P;walker:()=>Walker;others?:Shared['others'];onReady:(h:House)=>void;onGone?:(id:string)=>void;shadow:boolean}){
- const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near',shadow?at:undefined/* slow computers keep the model's own simple vines */),doors=useRef<Group>(null);useFinish(o,modelUrl(at),finish,true,doors);
+ const g=useModel(modelUrl(at)),ix=useMemo(()=>readInteraction(g.parser.json),[g]),o=useStanding(g.scene,shadow?'none':'near',shadow?at:undefined/* slow computers keep the model's own simple vines */,ix?.walk),doors=useRef<Group>(null);useFinish(o,modelUrl(at),finish,true,doors);
  useEffect(()=>{if(!ix)throw Error('This building has no walk-in data');onReady(placeHouse(at,ix));shut.delete(at.id);full.current=true;return()=>{full.current=false;shut.set(at.id,at);onGone?.(at.id)}},[ix,at,onReady,onGone,full]);
  useEffect(()=>{o.traverse(m=>{if(m instanceof Mesh){const glass=(m.material as Material).name==='glass';m.castShadow=shadow&&!glass;m.receiveShadow=shadow}})},[o,shadow]);
  useFrame(()=>{const p=where(),d=Math.hypot(p.x-at.x,p.z-at.z);o.visible=d<REACH.swap;if(doors.current)doors.current.visible=d<45});

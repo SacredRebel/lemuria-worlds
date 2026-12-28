@@ -63,3 +63,9 @@ Each generator was checked against the archived playground-app binaries at `53bf
 ### L72-06 sanctuary district on Living Earth
 
 The original [Spatial district](https://github.com/SacredRebel/black-mountain-spatial/tree/1811c890a2b060c198f429af7a62e6778b28fab0/docs/master-plan/l72-06) by SacredRebel is used within Lemuria under the source repository's terms. The pinned models, walk and sites manifests supply two GLBs and collision boxes per candidate site. The register includes Grand Temple of Resonance, Earth, Water, Solar, Air, Resonance, Celestial and Silence chambers, Lotus Court, Thermal Courts, Secluded Pavilions and Botanical Court. No placement approval or redistribution rights are implied. The L71-01 masterwork remains available separately. The existing Grand Portal Sanctuary uses the original Worlds generator and Portal Walk. White Buffalo and the Indigenous Wisdom Center remain held.
+
+### L84 exports
+
+- Sacred district near and far GLBs use SacredRebel/black-mountain-spatial at 80a5995beb4d9541eeaf837a1d9ebe5eab49dc9e, docs/master-plan/l72-06. Site, walk and model digests are enforced by temple-district.mjs. Existing project asset terms apply.
+- Signature Estate uses the L69-B review package pinned in signature.json at 35ed7c6b627d0abf1b015baf5d65343a1cc59375. Existing project asset terms apply. Finish grouping, joinery and village colour packing are project-original generator changes.
+- The comparison images in docs/qa/l84 are test captures from the local game. They are excluded from runtime assets.

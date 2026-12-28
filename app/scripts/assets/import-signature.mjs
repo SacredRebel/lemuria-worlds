@@ -10,6 +10,7 @@ import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Color, Matrix4, Vector3} from 'three';
+import {estateFinish,estatePbr} from './physical-library.mjs';
 import {parseGlb} from './glb-audit.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url)), sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -20,8 +21,8 @@ const KINDS = [
   [/^leaf|^flower|^blade|thyme|sedum/, 'oak_leaf'], [/^bark$/, 'timber'], [/oak|book/, 'timber'], [/linen|wool|rug|leather/, 'linen'], [/soil/, 'soil'], [/^dg$|setts|paving/, 'gravel'],
   [/basalt/i, 'fieldstone'], [/travertine|limecrete|concrete|mosaic|ceramic|charcoal|produce|terracotta/, 'travertine'], [/plaster|limewash/i, 'plaster'], [/limestone|stone/i, 'limestone'],
 ];
-const LOOK = {glass: {rough: .04, alpha: .22}, water: {rough: .05, alpha: .8}, glow: {rough: .6, glow: 1}, mirror: {rough: .05, metal: 1}, metal_bronze: {rough: .4, metal: .9}, oak_leaf: {rough: .8, both: 1}, timber: {rough: .5}, linen: {rough: .93}, soil: {rough: .95}, gravel: {rough: .88}, fieldstone: {rough: .6}, travertine: {rough: .5}, plaster: {rough: .88}, limestone: {rough: .7}};
-const kindOf = (name) => { for (const [re, k] of KINDS) if (re.test(name)) return k; throw Error('No surface for ' + name); };
+const LOOK = {glass: {rough: .04, alpha: .22}, water: {rough: .05, alpha: .8}, glow: {rough: .6, glow: 1}, mirror: {rough: .05, metal: 1}, metal_bronze: {rough: .4, metal: .9}, oak_leaf: {rough: .8, both: 1}, timber: {rough: .5}, linen: {rough: .93}, soil: {rough: .95}, gravel: {rough: .88}, fieldstone: {rough: .6}, travertine: {rough: .5}, plaster: {rough: .88}, limestone: {rough: .7}, ...estatePbr};
+const kindOf = (name) => { if (estateFinish.has(name)) return estateFinish.get(name); for (const [re, k] of KINDS) if (re.test(name)) return k; throw Error('No surface for ' + name); };
 
 /** All triangles of a node as flat corners. */
 function read({json, bin}) {
@@ -73,7 +74,7 @@ export function buildSignature({model, collision, navigation, before}) {
   for (const d of doors) { const i = nodes.length; nodes.push({name: d.name, translation: d.at, children: [i + 1]}); node(d.name + '-leaf', [...d.own].map(([k, o]) => primitive(o, material(k), .0002)), .0002); }
   node('collider', [primitive({P: walk, N: walk.map(() => 0), C: null}, null, .0025)], .0025);
   const inner = new Set(nodes.flatMap((n) => (n.name === ID ? [] : n.children ?? []))); nodes[0].children = nodes.map((_, i) => i).filter((i) => i && !inner.has(i));
-  const json = {asset: {version: '2.0', generator: 'Lemuria signature estate import v1', extras: {...old.asset.extras, version: '1.2.0', provenance: 'L69-B review package, compact model'}}, extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{nodes: [0]}], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{byteLength: size}]};
+  const json = {asset: {version: '2.0', generator: 'Lemuria signature estate import v1', extras: {...old.asset.extras, version: '1.2.0', finishRevision: 'L84-01', provenance: 'L69-B review package, compact model'}}, extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{nodes: [0]}], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{byteLength: size}]};
   let j = Buffer.from(JSON.stringify(json)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 32)]); const head = Buffer.alloc(20), mid = Buffer.alloc(8); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + j.length + size, 8); head.writeUInt32LE(j.length, 12); head.writeUInt32LE(0x4e4f534a, 16); mid.writeUInt32LE(size, 0); mid.writeUInt32LE(0x004e4942, 4);
   return {bytes: Buffer.concat([head, j, mid, ...bin]), triangles, draws, ix};
 }
@@ -82,8 +83,17 @@ export async function importSignature({out = join(here, '../../../assets/export/
   const pin = JSON.parse(readFileSync(join(here, 'signature.json'), 'utf8')), base = `https://raw.githubusercontent.com/${pin.repository}/${pin.commit}/${pin.folder}/`, cache = join(here, '../../.cache/signature'); mkdirSync(cache, {recursive: true});
   const get = async ([file, hash]) => { const local = process.env.SIGNATURE_DIR ? join(process.env.SIGNATURE_DIR, file) : join(cache, file); if (existsSync(local)) { const b = readFileSync(local); if (sha(b) === hash) return b; } const res = await download(base + file); if (!res.ok) throw Error(`Download failed (${res.status}): ${base + file}`); const b = Buffer.from(await res.arrayBuffer()); if (sha(b) !== hash) throw Error('Pinned source hash mismatch for ' + file); writeFileSync(join(cache, file), b); return b; };
   const file = join(out, ID + '.glb'), [model, collision, navigation] = await Promise.all([pin.model, pin.collision, pin.navigation].map(get)), before = readFileSync(file);
-  if (parseGlb(before).json.asset.extras?.version === '1.2.0') return null; // already in place
-  const r = buildSignature({model, collision, navigation: JSON.parse(navigation.toString()), before}); writeFileSync(file, r.bytes);
+  const source = parseGlb(before).json.asset.extras;
+
+  if (source?.finishRevision === 'L84-01') return null; // already in place
+  // Rebuild the old room outlines when updating an existing 1.2 export. Feeding
+  // the augmented walk data back into interaction() would duplicate the roof.
+  let template=before;
+  if(source?.version==='1.2.0'){
+    const {compileEstate,ESTATES}=await import('./founding-estate-generator.mjs');
+    template=compileEstate(ESTATES.find(b=>b.id==='bm-l60/estate/lemuria-signature-estate'),0).bytes;
+  }
+  const r = buildSignature({model, collision, navigation: JSON.parse(navigation.toString()), before:template}); writeFileSync(file, r.bytes);
   const list = join(out, 'manifest.json'), m = JSON.parse(readFileSync(list, 'utf8')), a = m.assets.find((q) => q.id === ID && q.lod === 0); Object.assign(a, {version: '1.2.0', triangles: r.triangles, drawCalls: r.draws, bytes: r.bytes.length, rooms: r.ix.rooms.length, floors: 2, roomNames: r.ix.rooms.map((q) => q.name)}); writeFileSync(list, JSON.stringify(m, null, 2) + '\n');
   return r;
 }

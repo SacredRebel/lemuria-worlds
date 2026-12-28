@@ -109,12 +109,15 @@ export function buildPlaces(land:Land,trees:Tree[]){
  {
   const water=new THREE.Mesh(new THREE.CircleGeometry(21.6,72).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:{uTime:U.time,uCam:U.cam},vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`uniform float uTime;uniform vec3 uCam;varying vec3 vW;
 #include <common>
-float star(vec2 p,float n){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(41.3,289.1))+n)*45758.5);f+=.6*(vec2(fract(h*17.),fract(h*91.))-.5);return step(.62,h)*smoothstep(.13*h,.0,length(f))*(.7+.3*sin(uTime*(1.+h*2.)+h*60.));}
+float star(vec2 p,float n){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(41.3,289.1))+n)*45758.5);f+=.6*(vec2(fract(h*17.),fract(h*91.))-.5);return step(.62,h)*(1.-smoothstep(0.,max(.001,.13*h),length(f)))*(.7+.3*sin(uTime*(1.+h*2.)+h*60.));}
 void main(){vec3 v=normalize(vW-uCam);vec2 c=vW.xz-vec2(${P.x.toFixed(1)},${P.z.toFixed(1)});float d=length(c);vec2 rip=vec2(sin(d*2.2-uTime*1.3),cos(d*1.7-uTime))*.012*smoothstep(0.,6.,d);
-vec3 q=normalize(vec3(v.x+rip.x,-v.y,v.z+rip.y));vec2 s=q.xz/(q.y+.22);float band=exp(-pow((s.x*.7+s.y*.7+.25*sin(s.x*3.))*1.7,2.));
+vec3 q=normalize(vec3(v.x+rip.x,-v.y,v.z+rip.y));vec2 s=q.xz/(q.y+.22);float axis=(s.x*.7+s.y*.7+.25*sin(s.x*3.))*1.7;float band=exp(-axis*axis);
 vec3 col3=mix(vec3(.16,.12,.36),vec3(.012,.02,.09),smoothstep(0.,.7,q.y));col3+=band*vec3(.2,.13,.33)*(.7+.3*sin(s.x*9.+s.y*7.));
 col3+=vec3(1.,.95,.86)*(star(s*13.,1.)*1.5+star(s*27.,2.)+star(s*50.,3.)*(.4+band));col3+=vec3(1.,.62,.5)*exp(-q.y*9.)*.7;
-float fr=pow(1.-max(0.,-v.y),4.);col3=mix(col3,vec3(.85,.72,.66),fr*.3+smoothstep(20.6,21.6,d)*.45);gl_FragColor=vec4(col3,1.);
+// The pool keeps its star field below the surface. At grazing angles it reflects the horizon.
+float fr=.02037+.97963*pow(1.-clamp(q.y,0.,1.),5.);
+float shore=smoothstep(20.6,21.6,d);
+col3=mix(col3,vec3(.85,.72,.66),fr+(1.-fr)*shore*.45);gl_FragColor=vec4(col3,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}));water.position.set(P.x,Py,P.z);group.add(water);

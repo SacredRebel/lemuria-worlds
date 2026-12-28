@@ -12,7 +12,7 @@
       "cost": "existing PBR pass",
       "mobile": "same PBR without optional lobes",
       "validation": "matched grazing-angle view",
-      "evidence": null
+      "evidence": "docs/qa/l84/frames.json"
     },
     {
       "keyword": "Fresnel",
@@ -96,7 +96,7 @@
       "cost": "extra resident mesh",
       "mobile": "earlier far switch",
       "validation": "walk across threshold both ways",
-      "evidence": null
+      "evidence": "docs/qa/l84/frames.json"
     },
     {
       "keyword": "Foot IK",
@@ -121,6 +121,30 @@
       "mobile": "same exposure",
       "validation": "matched camera and highlight clipping",
       "evidence": null
+    },
+    {
+      "keyword": "pegged shoulder",
+      "definition": "A bearing plate spreads beam load across a post. A transverse metal pin restrains slip.",
+      "categories": "village pergola",
+      "sourceGeometry": "180 mm square timber post, 220 mm beam",
+      "materialParameters": "Light timber shoulder, bronze pin. Plate, pin and bevel dimensions in physical-library.mjs",
+      "method": "chamfered timber plate and bronze pin, shared material groups",
+      "cost": "40 triangles per joint, zero new batches on farm stand",
+      "mobile": "omit in far model",
+      "validation": "compare both LODs and interaction nodes",
+      "evidence": "docs/qa/l84/light-village-after.png"
+    },
+    {
+      "keyword": "Surface finish grouping",
+      "definition": "Group triangles by base substance and finish while keeping the vertex colour and node transform.",
+      "categories": "Signature Estate",
+      "sourceGeometry": "L69-B metres, 2.5 mm body grid, 0.2 mm door grid",
+      "materialParameters": "physical-library.mjs exports estatePbr by source finish",
+      "method": "Match exact source names before broad material families in import-signature.mjs",
+      "cost": "6 additional batches for the estate source model",
+      "mobile": "glTF metallic-roughness",
+      "validation": "check exported PBR factors and walk every room",
+      "evidence": "docs/qa/l84/frames.json"
     }
   ],
   "materials": {
