@@ -3,7 +3,7 @@
   "teaser_duration_target": "180s theatrical trailer",
   "series_status": "full_treatment_and_trailer_complete",
   "last_updated": "2026-12-28",
-  "last_commit": "dc1d0f9c5c358fc250c8086a771140e384d100f0",
+  "last_commit": "47541b112aaa1f65eff92d26c329a1a3e3287b05",
   "shots": [
     {
       "id": "seq1_establishing_test",
@@ -21,6 +21,16 @@
       "duration_s": 6,
       "resolution": "480p",
       "notes": "Character references locked."
+    },
+    {
+      "id": "guardians_encounter_shot2_crystal",
+      "sequence": 3,
+      "description": "Hazel places palm on turquoise crystal; delicate light pulse illuminates root network. Wren and Willow react.",
+      "generated_video": "imagine_videos/EQ85p.mp4",
+      "duration_s": 6,
+      "resolution": "480p",
+      "prompt": "Seamless continuation: continuous camera approaches Hazel; she touches crystal; subtle network illuminates; emotional reactions.",
+      "notes": "One generation. Characters locked."
     }
   ],
   "characters_locked": ["hazel", "wren", "willow"],
