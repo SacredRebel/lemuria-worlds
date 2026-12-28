@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,type MutableRefObject,type ReactNode} from 'rea
 import {useFrame,useThree} from '@react-three/fiber';
 import {Vector3,type Group,type PerspectiveCamera} from 'three';
 import {armRise,armRoom,newArm} from '../seven-worlds/gallery-camera';
-import type {Point,SanctuaryManifest} from './sanctuary';
+import type {Collider,Point,SanctuaryManifest} from './sanctuary';
 import {controls,lift} from './explore';
 
 type Controls=ReturnType<typeof controls>;
@@ -15,13 +15,16 @@ export function FromAbove({to}:{to:MutableRefObject<number>}){
  return null;
 }
 
-/** How high the camera may stand in the village: it goes under the beam and the roundel of the arrival gate and stays below the temple's ceiling, never through them. */
-const underRoof=(x:number,z:number)=>Math.min(Math.abs(x)<3.5?2.4+Math.max(0,Math.abs(z-24)-.55)*.7:Infinity,Math.hypot(x,z+13)<8.2?3.02:Infinity);
+/** How high the camera may stand in the village: it goes under the beam and the roundel of the arrival gate, low enough to see the walker beneath them, and stays below the temple's ceiling, never through them. */
+const underRoof=(x:number,z:number)=>Math.min(Math.abs(x)<3.5?2.4+Math.max(0,Math.abs(z-24)-.55)*.2:Infinity,Math.hypot(x,z+13)<8.2?3.02:Infinity);
+
+/** Benches, garden beds, basins and the pond are lower than the camera: it looks over them instead of coming close. The land plan knows them by their size only. */
+const LOW=['1.1','0.88','5.35','2.5x3.1','0.55x2.3','2.75x0.65','3.45x0.75'],low=(c:Collider)=>LOW.includes(c.kind==='circle'?String(+c.r.toFixed(2)):`${+c.w.toFixed(2)}x${+c.d.toFixed(2)}`);
 
 /** `at` is where the body is drawn, every frame; `p` only until it is drawn for the first time. */
 export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Point|null>;m:SanctuaryManifest;c:Controls}){
  const arm=useRef(newArm());
- const blockers=useMemo(()=>[...m.colliders,...m.cameraOccluders??[]],[m]);
+ const blockers=useMemo(()=>[...m.colliders.filter(c=>!low(c)),...m.cameraOccluders??[]],[m]);
  // Where trees or walls hold the camera close, a wider lens gives an upright phone the room it has no width for.
  const lens=useThree(s=>s.camera) as PerspectiveCamera,upright=useThree(s=>s.size.width<s.size.height);
  useEffect(()=>{const was=lens.fov;lens.fov=upright?72:was;lens.updateProjectionMatrix();return()=>{lens.fov=was;lens.updateProjectionMatrix()}},[lens,upright]);
