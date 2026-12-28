@@ -1,73 +1,29 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
   "teaser_duration_target": "180s theatrical trailer",
-  "series_status": "animatic_v1_preserved_import_slots_and_prompts_ready",
+  "series_status": "permanent_audio_completed_on_magnific_mp3s_not_imported",
   "last_updated": "2026-12-28",
-  "base_commit": "57b973140860f3b2b5acd3f9da12ce2e90403ed6",
-  "voice_cast": "media/production/characters/voice-cast-v1.md",
-  "audio_jobs": "media/production/trailer/audio-production-v1.json",
-  "animatic": {
+  "audio_completed_commit": "ad21a892d4ca9cc9f582ad180438de82bde35208",
+  "animatic_v1": {
     "file": "lemuria_180s_animatic.mp4",
     "location": "/workspace/artifacts/lemuria_180s_animatic.mp4",
-    "duration": "00:03:00",
-    "resolution": "1280x720",
     "preserved": true,
-    "notes": "Not overwritten. Scratch voices. Procedural bed. Magnific plate not on disk."
+    "notes": "Scratch voices and sine bed. Not overwritten."
   },
-  "import_slots": {
-    "stems": "/workspace/artifacts/import/audio/stems/",
-    "score": "/workspace/artifacts/import/audio/score/",
-    "magnific_gateway": "/workspace/artifacts/import/magnific/gateway_reveal.mp4"
+  "animatic_v2": {
+    "exists": false,
+    "blocker": "Eight Magnific MP3s are personal assets and were not exported to this machine or the repo."
   },
-  "minimum_new_generations": {
-    "video_to_replace_holds": 11,
-    "video_if_dream_card_must_go": 12,
-    "supporting_stills_first": 4,
-    "magnific": 0
-  },
-  "shots": [
-    {
-      "id": "guardians_encounter_shot1",
-      "generated_video": "imagine_videos/iv50N.mp4",
-      "local": "/workspace/artifacts/imagine_videos/iv50N.mp4"
-    },
-    {
-      "id": "guardians_encounter_shot2_crystal",
-      "generated_video": "imagine_videos/EQ85p.mp4",
-      "local": "/workspace/artifacts/imagine_videos/EQ85p.mp4"
-    },
-    {
-      "id": "forest_awakening_shot3_network",
-      "generated_video": "imagine_videos/pRgPg.mp4",
-      "local": "/workspace/artifacts/imagine_videos/pRgPg.mp4"
-    },
-    {
-      "id": "forest_awakening_shot4_memory",
-      "generated_video": "imagine_videos/JBl6L.mp4",
-      "local": "/workspace/artifacts/imagine_videos/JBl6L.mp4"
-    },
-    {
-      "id": "forest_awakening_shot5_gateway",
-      "generated_video": "imagine_videos/O3InK.mp4",
-      "local": "/workspace/artifacts/imagine_videos/O3InK.mp4"
-    }
+  "files_required": [
+    "DX_Hazel.mp3",
+    "DX_Wren.mp3",
+    "DX_Willow.mp3",
+    "DX_Alder.mp3",
+    "DX_Reed.mp3",
+    "DX_Coral.mp3",
+    "DX_Rowan.mp3",
+    "MX_Score_180.mp3"
   ],
-  "characters_locked": ["hazel", "wren", "willow"],
-  "voices_approved_v1": ["hazel", "wren", "willow", "alder"],
-  "voices_provisional": ["reed", "coral", "rowan"],
-  "documents_added_refinement_v2": [
-    "media/production/trailer/stem-placement-v1.md",
-    "media/production/trailer/import/magnific/README.md",
-    "media/production/characters/reference-sheets-supporting.md",
-    "media/production/prompts/grok/missing-shots-v1.md",
-    "media/production/trailer/edit-workflow-1080p24.md"
-  ],
-  "render_policy": "No new picture until stills and a batch are approved. No merge to main.",
-  "next_steps": [
-    "Drop seven stems and score into the import folders",
-    "Drop Magnific gateway and run the acceptance check",
-    "Approve four supporting stills before Alder, Reed, Coral, Rowan shots",
-    "Approve 11 video generations, or 12 if the dream card must go",
-    "Confirm commercial use on catalog voices"
-  ]
+  "import_note": "media/production/trailer/audio-import-required.md",
+  "render_policy": "No new generation. No merge to main. Do not claim V2 until the file exists."
 }
