@@ -15,6 +15,9 @@ export function FromAbove({to}:{to:MutableRefObject<number>}){
  return null;
 }
 
+/** How high the camera may stand in the village: it goes under the beam and the roundel of the arrival gate and stays below the temple's ceiling, never through them. */
+const underRoof=(x:number,z:number)=>Math.min(Math.abs(x)<3.5?2.4+Math.max(0,Math.abs(z-24)-.55)*.7:Infinity,Math.hypot(x,z+13)<8.2?3.02:Infinity);
+
 /** `at` is where the body is drawn, every frame; `p` only until it is drawn for the first time. */
 export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Point|null>;m:SanctuaryManifest;c:Controls}){
  const arm=useRef(newArm());
@@ -28,7 +31,8 @@ export function ExploreCamera({p:start,at,m,c}:{p:Point;at:MutableRefObject<Poin
   const distance=c.first?0:back*armRoom(arm.current,p,{x:back*x,z:back*z},blockers,dt);
   if(c.first)arm.current=newArm();
   const t=(performance.now()-c.jump)/1000;
-  const eye=(c.first?1.55:1.8+distance*.28+armRise(distance))-(c.crouch ? .32 : 0)+(c.reduced?0:c.high===null?lift(t)*.65:c.high*.65);
+  const high=(c.first?1.55:1.8+distance*.28+armRise(distance))-(c.crouch ? .32 : 0)+(c.reduced?0:c.high===null?lift(t)*.65:c.high*.65);
+  const eye=c.first?high:Math.min(high,underRoof(p.x+x*distance,p.z+z*distance));
   const pitch=c.pitch-(c.first?0:Math.atan2(eye-1.25,distance+2-armRise(distance)*.9));
   camera.position.set(p.x+x*distance,eye,p.z+z*distance);
   camera.lookAt(camera.position.x-x,eye+Math.tan(pitch),camera.position.z-z);
