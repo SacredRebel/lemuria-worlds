@@ -31,7 +31,7 @@ try{
  await step('independent accounts and outsider denial',async()=>{
   assert.notEqual(A.who.session.user.id,B.who.session.user.id);
   assert.ok(world,'a server-owned shared world must exist');
-  const ids=await both(q=>q.evaluate(()=>({me:window.__live.snap.id,peer:window.__live.snap.peers[0]?.id,world:window.__live.snap.world})));
+  const ids=await both(q=>q.evaluate(()=>({me:window.__live.snap.me,peer:window.__live.snap.peers[0]?.id,world:window.__live.snap.world})));
   assert.ok(ids.every(x=>x.me&&x.peer&&x.me!==x.peer&&x.world===world),'each client needs its own live identity and one distinct peer');
   assert.equal(ids[0].me,ids[1].peer);assert.equal(ids[1].me,ids[0].peer);
   outsider=await account('outsider');
@@ -144,7 +144,7 @@ try{
   await both(q=>q.reload({waitUntil:'domcontentloaded'}));
   await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000));await both(land);
   await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
-  const rejoined=await both(q=>q.evaluate(()=>({me:window.__live.snap.id,peer:window.__live.snap.peers[0]?.id,world:window.__live.snap.world})));
+  const rejoined=await both(q=>q.evaluate(()=>({me:window.__live.snap.me,peer:window.__live.snap.peers[0]?.id,world:window.__live.snap.world})));
   assert.ok(rejoined.every(x=>x.me&&x.peer&&x.me!==x.peer&&x.world===world));
   assert.equal(rejoined[0].me,rejoined[1].peer);assert.equal(rejoined[1].me,rejoined[0].peer);
   for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal'),x.who.session.user.id),'local Temple completion missing')}
