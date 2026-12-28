@@ -1,0 +1,295 @@
+{
+  "jobs": [
+    {
+      "label": "Hazel",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 437,
+        "text": "[softly] Not again. [pause 1s] It might be water. [pause 1s] Together, or not today. [pause 1s] Last time I watched. [pause 1s] Tell me the true job. [pause 1s] In the morning. Not because it called me.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Wren",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 270,
+        "text": "[dryly] You slept through the turn. Twice. [pause 1s] If this ends at a channel, say so before my boots are wet. [pause 1s] We can walk away. I want that said out loud. [pause 1s] That's not a metaphor. That's the east feed. [pause 1s] The pole is winning. I'm honored. [pause 1s] [urgently] Stop helping like a storm. [pause 1s] If anyone says alignment, I'm moving to a desert. [pause 1s] Turn left. Both hands.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Willow",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 34,
+        "text": "Those threads move food and water. They are not thinking about you. [pause 1s] The bypass was pinned. From the inside. That is a hand. [pause 1s] Breathe slower so the next pull is one pull. [pause 1s] A pattern can be copied by a hand.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Alder",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 545,
+        "text": "[warmly] Doors are not rare. [pause 1s] Calling one destiny is how people get careless with hinges.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Reed",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 1076,
+        "text": "[tired] I pinned it. [pause 1s] The last time that gate sang, the nursery went under. [pause 1s] I told them to run toward the sound. [pause 1s] I wanted the storm to mean something.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Coral",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 1510,
+        "text": "If you are here to watch the water become a teacher, leave. [pause 1s] You can apologize when the beds are not drowning.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Rowan",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 288,
+        "text": "Vega is a star. It is not playing our plumbing.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Score",
+      "tool": "audio_music_generate",
+      "arguments": {
+        "model": "google-lyria-3-pro",
+        "prompt": "Original 180-second instrumental cinematic science fantasy trailer score, oceanic strings, forest mystery, dramatic tension, hopeful orchestral finale, no speech."
+      }
+    }
+  ],
+  "prices": [
+    {
+      "credits": 42,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 42,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 84,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 84,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 48,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 48,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 20,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 20,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 38,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 38,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 24,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 24,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 10,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 10,
+        "certainty": "exact"
+      }
+    },
+    {
+      "credits": 160,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 160,
+        "certainty": "exact"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "label": "Hazel",
+      "creation": {
+        "identifier": "xSQ9gZAjfW",
+        "status": "queued",
+        "expectTime": 14,
+        "tool": "voiceover-generator",
+        "credits": 42
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `xSQ9gZAjfW` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Wren",
+      "creation": {
+        "identifier": "CqBLH78EEy",
+        "status": "queued",
+        "expectTime": 13,
+        "tool": "voiceover-generator",
+        "credits": 84
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `CqBLH78EEy` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Willow",
+      "creation": {
+        "identifier": "LwH6UnTswO",
+        "status": "queued",
+        "expectTime": 14,
+        "tool": "voiceover-generator",
+        "credits": 48
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `LwH6UnTswO` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Alder",
+      "creation": {
+        "identifier": "jUFNSYtLD0",
+        "status": "queued",
+        "expectTime": 13,
+        "tool": "voiceover-generator",
+        "credits": 20
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `jUFNSYtLD0` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Reed",
+      "creation": {
+        "identifier": "xSQ9gW0jfW",
+        "status": "queued",
+        "expectTime": 14,
+        "tool": "voiceover-generator",
+        "credits": 38
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `xSQ9gW0jfW` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Coral",
+      "creation": {
+        "identifier": "gO5RJp4SXO",
+        "status": "queued",
+        "expectTime": 14,
+        "tool": "voiceover-generator",
+        "credits": 24
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `gO5RJp4SXO` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Rowan",
+      "creation": {
+        "identifier": "rgu4l0oxtc",
+        "status": "queued",
+        "expectTime": 14,
+        "tool": "voiceover-generator",
+        "credits": 10
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `rgu4l0oxtc` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    },
+    {
+      "label": "Score",
+      "creation": {
+        "identifier": "w41AP8b7EI",
+        "status": "queued",
+        "expectTime": 39,
+        "tool": "music-generator",
+        "credits": 160
+      },
+      "instruction": "Queued. Results are not displayed automatically. You can call `creations_show` with these newly-created identifiers: `w41AP8b7EI` to display them inline, then use `creations_wait` to check completion. `creations_wait` accepts 1–8 identifiers per call and blocks until they finish. These are output identifiers; source identifiers refer to the original inputs. Another generation call would create additional results. To see a result yourself and check it against the request once it completes, call `creations_read` (image) or `video_view_frames` (video). When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask.",
+      "placement": {
+        "projectReference": null,
+        "personal": true
+      }
+    }
+  ],
+  "status": "submitted",
+  "budget": 426
+}
