@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {createClimber,createMover,stepPerson,TABLE,type Push} from '../src/movement/index.mjs';
-import {BOXES,COURSE,courseHeight,POOL,SPOTS} from '../src/avatar-pack/course-land';
+import {createCamera,createClimber,createMover,stepCamera,stepPerson,TABLE,type Push} from '../src/movement/index.mjs';
+import {BOXES,clear,COURSE,courseHeight,POOL,SPOTS} from '../src/avatar-pack/course-land';
 
 const dt=1/60;
 /** Plays the course: from a spot, with these hands, and says what was done on the way. */
@@ -26,6 +26,10 @@ describe('the practice course, walked by the kit',()=>{
  it('walks the beam without falling',()=>{const r=play('Beam',()=>south,4.4);expect(r.low).toBeGreaterThan(1.15);expect(r.m.z).toBeGreaterThan(14.2)});
  it('slides down from the tower',()=>{const r=play('Slide',(t,m)=>({x:-1,z:0,action:m.x<20}),7);expect(r.did).toContain('slide');expect(r.m.y).toBeLessThan(.1);expect(r.m.x).toBeLessThan(10)});
  it('runs along the wall',()=>{const r=play('Wall run',t=>({...north,sprint:true,action:tap(t,.9)}),2.6);expect(r.did).toContain('run');expect(r.top).toBeGreaterThan(.8)});
+ it('running along the wall, the camera goes round to the open side and never into the wall',()=>{for(const side of [-.6,0,.6]){const[x,z,yaw]=SPOTS['Wall run'],m=createMover(x,0,z,yaw),c=createClimber(),v=createCamera();v.yaw=side;let near=9,held=0;
+  for(let i=0;i<120;i++){stepPerson(c,m,{...north,sprint:true,action:tap(i*dt,.9)},COURSE,dt);stepCamera(v,m,{ground:courseHeight,clear},i?dt:1,{});for(const b of BOXES)expect(v.eye[1]<b.top&&Math.abs(v.eye[0]-b.x)<b.w/2&&Math.abs(v.eye[2]-b.z)<b.d/2,'inside '+b.id+' '+side).toBe(false);
+   held=m.mode==='held'?held+1:0;if(held>24)near=Math.min(near,Math.hypot(v.eye[0]-m.x,v.eye[2]-m.z))}
+  expect(near,'camera at '+side).toBeGreaterThan(1.5);expect(near).toBeLessThan(9)}});
  it('falls three metres and is on its feet again',()=>{const r=play('Roll',()=>({...north,run:true}),2.5);expect(r.m.y).toBe(0);expect(r.m.mode).toBe('ground')});
  it('dives from the pier, swims, and wades out over the beach',()=>{const r=play('Dive',(t,m)=>({...(t<2.2?south:{x:1,z:0}),action:tap(t,.5)}),14);expect(r.did).toEqual(expect.arrayContaining(['dive','swim','ground']));expect(r.m.x).toBeGreaterThan(-15);expect(r.low).toBeLessThan(-1);expect(r.low).toBeGreaterThan(POOL.deep)});
  it('glides from the tower and lands walking',()=>{const r=play('Glide',(t,m)=>({...north,run:true,jump:m.z<-9.1&&m.mode==='ground'&&m.y>5,action:m.mode==='air'&&m.vy<0&&m.y>3}),8);expect(r.did).toContain('glide');expect(r.m.y).toBeLessThan(1.3);expect(r.m.z).toBeLessThan(-18)});
