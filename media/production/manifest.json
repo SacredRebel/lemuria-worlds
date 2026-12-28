@@ -1,15 +1,25 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
-  "series_status": "integration_blocked_audio_and_gateway_not_on_disk",
+  "series_status": "phase_v3_blocked_credits_exhausted_magnific_not_readable",
   "last_updated": "2026-12-28",
+  "branch_head": "f958aac9bb888af501f543e49126cd9c4643660d",
   "animatic_v1": {
     "file": "/workspace/artifacts/lemuria_180s_animatic.mp4",
-    "preserved": true
+    "preserved": true,
+    "duration_s": 180
   },
-  "animatic_v2": {
-    "exists": false,
-    "reason": "Eight Magnific MP3s and gateway plate were not exported to this machine or the repo."
-  },
+  "animatic_v2": { "exists": false },
+  "final_trailer": { "exists": false },
+  "generation_cost_this_pass": 0,
+  "credits": "image and video allowance exhausted; nothing purchased",
+  "completed_footage_s": 30,
+  "missing_picture_s": 128,
+  "characters_locked": ["hazel", "wren", "willow"],
+  "characters_proposed_not_approved": ["alder", "reed", "coral", "rowan"],
+  "turnaround_specs": "media/production/characters/turnaround-specs.md",
+  "status_note": "media/production/trailer/phase-v3-status.md",
+  "magnific_edit": "https://www.magnific.com/app/move/p/p8zEFS2ehw",
+  "magnific_edit_readable": false,
   "files_still_required": [
     "DX_Hazel.mp3",
     "DX_Wren.mp3",
@@ -21,9 +31,5 @@
     "MX_Score_180.mp3",
     "gateway_reveal.mp4"
   ],
-  "characters_locked": ["hazel", "wren", "willow"],
-  "characters_proposed_not_approved": ["alder", "reed", "coral", "rowan"],
-  "character_stills": "not generated; image credits exhausted",
-  "status_note": "media/production/trailer/integration-status.md",
   "render_policy": "No credit purchase. No regeneration. No merge. Do not animate unapproved faces."
 }
