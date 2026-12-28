@@ -43,4 +43,7 @@ describe('climbing',()=>{
   for(const [w,high] of [[world,1.05],[bare,0]] as const){const m=createMover(0,0,1-.28-.02,0),c=createClimber();let top=0;for(let i=0;i<240;i++){stepPerson(c,m,{x:0,z:1,action:i===5,hold:false},w,dt);top=Math.max(top,m.y)}
    if(high)expect(top).toBeGreaterThan(high-.05);else expect(top).toBeLessThan(.2)}});
  it('says the word for the move in front',()=>{const b=block(0,2,3,1.6,1.05),world={...land([b]),climb:markClimb([b])},push={x:0,z:1};expect(findClimb(createMover(0,0,.8,0),push,world)?.word).toBe('Climb');expect(findClimb(createMover(0,0,-4,0),push,world)).toBeFalsy()});
+ it('nobody runs through knee-deep water: a sprint into a lake is a wading walk a third of a second later',()=>{const bed=(z:number)=>z<20?0:Math.max(-3,(20-z)*.12),lake:Place={ground:(_x,z)=>bed(z),move:(_,by)=>by,water:(_x,z)=>z>19?0:-Infinity},m=createMover(0,0,0,0);let wet=0,fast=0,swam=false;
+  for(let i=0;i<60*20;i++){stepMover(m,{x:0,z:1,sprint:true},lake,dt);const depth=m.z>19?-bed(m.z):0;wet=depth>.25?wet+1:0;if(wet>20)fast=Math.max(fast,m.speed);swam||=m.mode==='swim'}expect(swam).toBe(true);expect(fast).toBeLessThan(2.6);
+  for(let i=0;i<60*30;i++)stepMover(m,{x:0,z:-1,sprint:true},lake,dt);expect(m.speed).toBeGreaterThan(6.7);expect(m.mode).toBe('ground')});
 });
