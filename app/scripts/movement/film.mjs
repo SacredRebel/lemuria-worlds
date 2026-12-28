@@ -52,6 +52,7 @@ try {
   if (env.TURN) await p.evaluate((a) => { const t = window.__twin; if (t) { const [x, y, o] = a.split(',').map(Number); t.startWalk(t.walkPos.x + x, t.walkPos.y + y, o); } }, env.TURN);
   if (!course) await p.evaluate(() => window.__lemuriaMenu?.show?.('hud')).catch(() => {}); if (env.PUT) await p.evaluate(env.PUT);
   await W(+(env.SETTLE || 4000)); if (!thumb && !course && !/world-builder|[?&]moves/.test(url)) await p.mouse.click(w / 2, h * .45).catch(() => {}); await W(700);
+  if (env.MAP && !env.OLD) await p.waitForFunction(() => window.__twin?.visitor?.userData.other?.userData.live?.ready, null, {timeout: 240000, polling: 1000}).catch(() => say('the map still wears its old body'));
   say('bodies', await p.evaluate(() => __mv.scan()), 'ready after', Math.round((Date.now() - T0) / 1000) + ' s');
   await p.evaluate(() => __mv.hold()); await p.evaluate(() => { __mv.on = true; });
   const shoot = async () => { const f = `${out}/${name}-${String(n).padStart(4, '0')}.jpg`; await p.screenshot({path: f, type: 'jpeg', quality: 72, timeout: 60000, animations: 'allow'}).then(() => shots.push(f), () => {}); };
