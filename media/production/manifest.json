@@ -1,38 +1,35 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
-  "teaser_duration_target": "60-70s",
-  "series_status": "mini_series_outline_created",
+  "teaser_duration_target": "180s theatrical trailer",
+  "series_status": "full_treatment_and_trailer_complete",
   "last_updated": "2026-12-28",
+  "last_commit": "dc1d0f9c5c358fc250c8086a771140e384d100f0",
   "shots": [
     {
       "id": "seq1_establishing_test",
       "sequence": 1,
       "description": "Ancient civilization emerges from ocean mist, surrounded by waterfalls and crystalline temples.",
-      "generated_image": "imagine_images/e019037d-1ed4-44d7-a47b-95c7be164dee.jpg",
       "generated_video": "imagine_videos/czWFe.mp4",
       "duration_s": 6,
-      "resolution": "480p",
-      "notes": "Test shot complete. One version, image-to-video."
-    }
-  ],
-  "research": [
+      "resolution": "480p"
+    },
     {
-      "topic": "Lyra-Vega cosmic mythology",
-      "file": "media/production/research/lyra-vega-mythology.md",
-      "date": "2026-12-28"
+      "id": "guardians_encounter_shot1",
+      "sequence": 2,
+      "description": "Wide establishing of Hazel, Wren, and Willow discovering the crystalline sanctuary.",
+      "generated_video": "imagine_videos/iv50N.mp4",
+      "duration_s": 6,
+      "resolution": "480p",
+      "notes": "Character references locked."
     }
   ],
-  "prompts": {
-    "magnific": [
-      "media/production/prompts/magnific/sequence-1-upscale.md",
-      "media/production/prompts/magnific/character-consistency.md"
-    ]
-  },
-  "series": "media/production/series/mini-series-outline.md",
-  "characters_established": ["wren", "hazel", "iris", "coral", "willow", "alder", "rowan", "jasper", "reed", "sol"],
-  "next_steps": [
-    "Sequence 2 test shot (protagonist awakening)",
-    "Character keyframe consistency pass",
-    "Apply Magnific to approved frames"
-  ]
+  "characters_locked": ["hazel", "wren", "willow"],
+  "documents": [
+    "media/production/story/full-feature-treatment.md",
+    "media/production/characters/character-bible.md",
+    "media/production/universe/cinematic-universe-bible.md",
+    "media/production/trailer/180s-trailer-screenplay.md",
+    "media/production/storyboard/trailer-storyboard.md"
+  ],
+  "next_steps": ["Generate remaining trailer shots with Grok", "Prepare Magnific prompts for 5 hero frames"]
 }
