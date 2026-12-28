@@ -34,7 +34,7 @@ const MATCH:Record<Destination,RegExp>={market:/market|farm stand|shop/i,kitchen
 export function destinationIndex(task:Task,names:readonly string[]):number{
  return task.destination?names.findIndex(name=>MATCH[task.destination!].test(name)):-1;
 }
-export type Topic='hello'|'doing'|'place'|'bye';
+export type Topic='hello'|'doing'|'place'|'learn'|'bye';
 /** A villager's written answer. `n` picks among a few, so a second meeting is not word for word the first. */
 export function lineFor(topic:Topic,name:string,task:Task,hour:number,n=0):string{
  const pick=(a:string[])=>a[n%a.length],part=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';

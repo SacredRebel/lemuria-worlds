@@ -2,7 +2,10 @@
 import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
-import {Group} from 'three';
+import {Group,Vector3} from 'three';
+import {mouthAt,speak,type Said} from '../../../avatar-pack/lip-sync';
+import type {KitMove} from '../../../avatar-pack/motion-kit';
+import {districtPerformance,guideLine} from './citizen-intelligence.mjs';
 import {WorkProp,type WorkKind} from '../../../avatar-pack/work-props';
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
 import {people,defaultLook,tones} from '../../../avatar-pack/people';
@@ -29,7 +32,7 @@ export default function DistrictLife({ground,sim,solids,hour,shadow,onMeet}:Prop
  return <>{shown.map(r=><Citizen key={r.id} r={r} ground={ground} sim={sim} solids={solids} hour={hours} shadow={shadow} onMeet={onMeet}/>)}</>;
 }
 function Citizen({r,ground,sim,solids,hour,shadow,onMeet}:{r:Resident;ground:Ground;sim:Props['sim'];solids:Props['solids'];hour:MutableRefObject<()=>number>;shadow:boolean;onMeet?:Props['onMeet']}){
- const holder=useRef<Group>(null),body=useRef<PersonBody|null>(null),prop=useRef<WorkProp|null>(null),distance=useRef<number|null>(null),lastYaw=useRef(0),[label,setLabel]=useState(''),[line,setLine]=useState('');const talking=useRef(0),last=useRef({x:0,z:0,ready:false});
+ const holder=useRef<Group>(null),body=useRef<PersonBody|null>(null),prop=useRef<WorkProp|null>(null),distance=useRef<number|null>(null),lastYaw=useRef(0),[label,setLabel]=useState(''),[line,setLine]=useState('');const talking=useRef(0),last=useRef({x:0,z:0,ready:false}),lesson=useRef(0),speech=useRef<{shapes:Said;at:number;until:number}|null>(null),motion=useRef<KitMove|null>(null),gaze=useRef(new Vector3());
  useEffect(()=>{
   let alive=true;const tool=new WorkProp();prop.current=tool;const mine=readBody(),reserved=new Set(NEIGHBOUR_LOOKS.map(q=>q.id)),available=people.filter(p=>p.id!==mine&&!reserved.has(p.id)),fallback=people.filter(p=>p.id!==mine),list=available.length?available:fallback;
   if(!list.length)return;const p=list[r.seed%list.length],look={...defaultLook(p.id),top:tones.cloth[r.seed%tones.cloth.length],bottom:tones.cloth[(r.seed>>>4)%tones.cloth.length]};
@@ -41,7 +44,7 @@ function Citizen({r,ground,sim,solids,hour,shadow,onMeet}:{r:Resident;ground:Gro
   const prior=distance.current??s.distance,chat=performance.now()<talking.current&&Math.hypot(last.current.x-p.x,last.current.z-p.z)<3.2,step=chat?0:Math.max(-WALK_SPEED*dt,Math.min(WALK_SPEED*dt,s.distance-prior)),next=prior+step,q=onRoute(r.route,next);if(!chat&&line)setLine('');
   // Existing terrain readiness and collision, including bridge decks. No straight-line catch-up across corners.
   const clear=(v:{x:number;z:number})=>ground.ready(v.x,v.z)&&ground.ways.edge(v.x,v.z)<.05&&!solids.current(v.x,v.z).some(k=>Math.hypot(k.x-v.x,k.z-v.z)<k.r+.32)&&Math.hypot(p.x-v.x,p.z-v.z)>.75;
-  if(!s.awake){w.setDetail('none');distance.current=null;last.current.ready=false;if(label)setLabel('');return}
+  if(!s.awake){w.setDetail('none');w.play(null);motion.current=null;distance.current=null;last.current.ready=false;talking.current=0;if(label)setLabel('');return}
   let at=onRoute(r.route,prior),speed=0;
   if(clear(q)){at=q;distance.current=next;speed=dt>0?Math.abs(step)/dt:0;if(speed>.02)lastYaw.current=q.yaw+(step<0?Math.PI:0)}
   else if(!ground.ready(at.x,at.z)||!clear(at)){w.setDetail('none');last.current.ready=false;if(label)setLabel('');return}
@@ -49,13 +52,16 @@ function Citizen({r,ground,sim,solids,hour,shadow,onMeet}:{r:Resident;ground:Gro
   const d=Math.hypot(at.x-p.x,at.z-p.z),detail=detailAt(d,w.detail,quality()==='high'?1:.6);
   w.setDetail(detail);w.group.position.set(at.x,ground.height(at.x,at.z),at.z);
   const off=Math.atan2(Math.sin(lastYaw.current-w.group.rotation.y),Math.cos(lastYaw.current-w.group.rotation.y));w.group.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off));
-  const working=s.activity==='at the district'&&!chat&&speed<.02,kind:WorkKind|null=working?(['orchards','farms','botanical'].includes(r.district)?'basket':r.district==='plaza'?'bowl':null):null;
-  w.update(dt,{speed,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,inView:true});prop.current?.update(w.group,detail==='none'?null:kind);
+  const action=districtPerformance(r.district,s.activity,speed,Math.abs(next-s.distance)<.15&&clear(q),chat),kind:WorkKind|null=action.prop;
+  if(action.move!==motion.current){motion.current=action.move;w.play(action.move,action.move,.25)}
+  const spoken=speech.current,t=performance.now()/1000;
+  w.update(dt,{speed,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,look:chat?gaze.current.set(p.x,p.y+1.6,p.z):null,mouth:chat&&spoken&&t<spoken.until?mouthAt(spoken.shapes,t-spoken.at):null,warmth:chat?.5:0,inView:true});prop.current?.update(w.group,detail==='none'?null:kind);
   if(holder.current)holder.current.position.set(0,0,0);
-  const text=d<3&&detail!=='none'?r.role+' · '+(speed>.02?'walking':r.activity)+' (game character)':'';
+  const text=d<3&&detail!=='none'?r.role+' · '+(chat?'talking':speed>.02?'walking':action.prop?'practicing a work gesture':'standing')+' (game character)':'';
   if(text!==label)setLabel(text);
   if(sign.current)sign.current.position.set(at.x,ground.height(at.x,at.z)+2.2,at.z);
  });
  const sign=useRef<Group>(null);
- return <><group ref={holder}/><group ref={sign}>{label&&<Html center zIndexRange={[4,0]} calculatePosition={personSign}><div className="earth-sign" style={{pointerEvents:'auto'}}><strong>{r.name}</strong><span>{label} · {r.districtName}</span>{line?<p role="status">{line}</p>:<button type="button" data-testid="district-greet" onClick={()=>{const p=sim.current.walker.body,q=last.current;if(!q.ready||Math.hypot(p.x-q.x,p.z-q.z)>3||sim.current.walker.inside)return;talking.current=performance.now()+6500;body.current?.play('wave');setLine((onMeet?.(r.id,r.name,r.role,q.x,q.z)??('Hello, I am '+r.name+'.'))+' '+r.responsibility)}}>Greet</button>}</div></Html>}</group></>;
+ const say=(learn:boolean)=>{const p=sim.current.walker.body,q=last.current;if(!q.ready||Math.hypot(p.x-q.x,p.z-q.z)>3||sim.current.walker.inside)return;const text=learn?guideLine(r.district,'district',lesson.current++):(onMeet?.(r.id,r.name,r.role,q.x,q.z)??('Hello, I am '+r.name+'.'))+' '+r.responsibility;const {shapes,length}=speak(text),at=performance.now()/1000;speech.current={shapes,at,until:at+length};talking.current=performance.now()+Math.max(6500,(length+2)*1000);setLine(text)};
+ return <><group ref={holder}/><group ref={sign}>{label&&<Html center zIndexRange={[4,0]} calculatePosition={personSign}><div className="earth-sign" style={{pointerEvents:'auto'}}><strong>{r.name}</strong><span>{label} · {r.districtName}</span>{line&&<p role="status">{line}</p>}<div style={{display:'flex',gap:4,flexWrap:'wrap'}}><button type="button" style={{minHeight:44}} data-testid="district-greet" onClick={()=>say(false)}>Greet</button><button type="button" style={{minHeight:44}} data-testid="district-learn" onClick={()=>say(true)}>Learn</button>{line&&<button type="button" style={{minHeight:44}} onClick={()=>{talking.current=0;setLine('')}}>End</button>}</div></div></Html>}</group></>;
 }

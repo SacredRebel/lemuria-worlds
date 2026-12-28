@@ -165,15 +165,16 @@ export class Wild{
   // Frogs sit along the shore and call; they fall silent and slip in when someone is close.
   const frogs=Math.round(this.most.frog*about('frog',c));let f=0;
   if(frogs)for(const w of this.ground.world.waters??[])for(let i=0;i<w.ring.length&&f<frogs;i+=2){const x0=w.ring[i],z0=w.ring[i+1],j=(i+2)%w.ring.length,u=hash(i,1,257),x=x0+(w.ring[j]-x0)*u,z=z0+(w.ring[j+1]-z0)*u,d=Math.hypot(x-who.x,z-who.z);if(d>60||d<2.2||hash(i,2,257)>.55||!this.ground.ready(x,z))continue;f++;const quiet=d<6&&who.speed>.4,beat=(t*(1.1+.3*hash(i,3,257))+hash(i,4,257))%1;
-   out.push({key:'frog/'+i,species:'frog',x,z,y:Math.max(this.ground.height(x,z),w.level),yaw:hash(i,5,257)*6.283,gait:0,phase:0,pose:quiet?0:beat<.45?Math.sin(beat/.45*3.14):0,size:.9+.3*hash(i,6,257),bank:0})}
+   out.push({key:'frog/'+w.id+'/'+i,species:'frog',x,z,y:Math.max(this.ground.height(x,z),w.level),yaw:hash(i,5,257)*6.283,gait:0,phase:0,pose:quiet?0:beat<.45?Math.sin(beat/.45*3.14):0,size:.9+.3*hash(i,6,257),bank:0})}
   const bats=Math.round(this.most.bat*about('bat',c)*(.4+.6*c.life));
   for(let q=0;q<bats;q++){const i=Math.floor(who.x/70)+(q%3)-1,k=Math.floor(who.z/70)+(Math.floor(q/3)%3)-1,s=hash(i,k,210+q)*6,cx=(i+hash(i,k,220+q))*70,cz=(k+hash(i,k,230+q))*70,f=(u:number)=>({x:cx+Math.sin(u*.8+s)*13+Math.sin(u*2.3+s*2)*4,z:cz+Math.cos(u*.66+s)*13+Math.cos(u*1.9+s)*4}),p=f(t),e=f(t+.05);
    out.push({key:'bat/'+i+'/'+k+'/'+q,species:'bat',...p,y:this.ground.height(cx,cz)+6.5+Math.sin(t*1.7+s)*1.8,yaw:Math.atan2(e.x-p.x,e.z-p.z),gait:1,phase:t*38+q,pose:0,size:1,bank:Math.sin(t*2.3+s*2)*.5})}
-  if(fresh){const list:{x:number;z:number;s:number;d:number}[]=this.beds.map((b,i)=>({...b,s:.95,d:Math.hypot(b.x-who.x,b.z-who.z),i})),cell=5,ci=Math.round(who.x/cell),ck=Math.round(who.z/cell);
+  if(fresh){const list:{x:number;z:number;s:number;d:number}[]=this.beds.filter(b=>this.ground.ready(b.x,b.z)&&toShore(this.ground,b.x,b.z,2)>0).map((b,i)=>({...b,s:.95,d:Math.hypot(b.x-who.x,b.z-who.z),i})),cell=5,ci=Math.round(who.x/cell),ck=Math.round(who.z/cell);
    for(let i=ci-6;i<=ci+6;i++)for(let k=ck-6;k<=ck+6;k++){const x=(i+hash(i,k,240))*cell,z=(k+hash(i,k,241))*cell,f=Math.abs(flowerPatch(x,z));if(f>.12&&this.open(x,z))list.push({x,z,s:f,d:Math.hypot(x-who.x,z-who.z)})}
    this.anchors=list.filter(a=>a.d<34).sort((a,b)=>a.d-b.d).slice(0,24)}
   for(const id of['butterfly','bee'] as const){const n=Math.min(this.anchors.length*2,Math.round(this.most[id]*about(id,c)*(.25+.75*c.life)));
    for(let q=0;q<n;q++){const o=this.anchors[q%this.anchors.length],s=hash(Math.round(o.x*3),Math.round(o.z*3),q+(id==='bee'?300:260))*6.283,v=id==='bee'?1.7:.62,r=id==='bee'?.8:1.6,f=(u:number)=>({x:o.x+Math.sin(u*v+s)*r+Math.sin(u*v*2.7+s*3)*r*.35,z:o.z+Math.cos(u*v*.83+s*2)*r+Math.cos(u*v*3.1+s)*r*.3}),p=f(t),e=f(t+.05);
+    if(!this.ground.ready(p.x,p.z)||toShore(this.ground,p.x,p.z,2)<=0)continue;
     out.push({key:id+'/'+Math.round(o.x*3)+'/'+Math.round(o.z*3)+'/'+q,species:id,...p,y:this.ground.height(p.x,p.z)+(id==='bee'?.42:.62)+Math.sin(t*(id==='bee'?2.9:1.9)+s*4)*(id==='bee'?.13:.28),yaw:Math.atan2(e.x-p.x,e.z-p.z),gait:1,phase:t*(id==='bee'?90:15)+s*3,pose:0,size:1,bank:0})}}
   this.drifting=out;
  }

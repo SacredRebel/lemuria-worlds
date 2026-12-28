@@ -20,6 +20,7 @@ import {readBody} from '../../../avatar-pack/wardrobe';
 import {isWorldInputPaused} from '../../../plugs/world-input';
 import {TRADES,destinationIndex,lineFor,routinePhase,taskAt,type Task,type Topic,type Trade} from './routines';
 import DistrictLife from './DistrictLife';
+import {guideLine} from './citizen-intelligence.mjs';
 import {inRect} from '../../residences/residence-walk';
 import type {Solid} from '../movement';
 import type {Near,Sim} from '../Play';
@@ -172,7 +173,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()
  },[ground,houses,solids,sim,shadow,camera]);
 
  /** The player's words to a villager, and the villager's written answer. */
- function ask(a:Agent,topic:Topic){const q=a.soul!;const known=topic==='hello'?onMeet?.(q.id,q.name,q.trade,a.x,a.z):undefined,line=lineFor(topic,q.name,q.task,hours.current(),q.said++),text=known?.startsWith('Welcome back')?known:line;say(a,text);if(!q.who.acting?.startsWith('sit'))q.who.play(topic==='hello'?(q.said>2?'nod':'wave'):topic==='bye'?'nod':q.said%2?'talkWarm':'talkLively');
+ function ask(a:Agent,topic:Topic){const q=a.soul!;const known=topic==='hello'?onMeet?.(q.id,q.name,q.trade,a.x,a.z):undefined,line=topic==='learn'?guideLine(q.trade,'trade',q.said++):lineFor(topic,q.name,q.task,hours.current(),q.said++),text=known?.startsWith('Welcome back')?known:line;say(a,text);if(!q.who.acting?.startsWith('sit'))q.who.play(topic==='hello'?(q.said>2?'nod':'wave'):topic==='bye'?'nod':q.said%2?'talkWarm':'talkLively');
   talkTo.current={a,text,open:topic!=='bye'};setChat(talkTo.current)}
  const asking=useRef(ask);asking.current=ask;
  useEffect(()=>{const topics:Topic[]=['doing','place','bye'];let n=0;const key=(e:KeyboardEvent)=>{const c=talkTo.current;if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!c?.open||isWorldInputPaused()||(e.target instanceof HTMLElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;asking.current(c.a,topics[n++%2])};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[]);
@@ -323,7 +324,7 @@ function Talk({chat,narrow,ask}:{chat:{a:Agent;text:string;open:boolean};narrow:
  return<group ref={at}><Html zIndexRange={[4,0]} pointerEvents="none" style={{transform:'translate3d(-50%,-100%,0)',pointerEvents:'none'}}><div data-testid="villager-talk" style={{width:narrow?220:270,padding:'8px 12px',borderRadius:14,background:'#fffdf6ee',color:'#26302c',font:'15px/1.4 system-ui,sans-serif',boxShadow:'0 6px 24px #0003'}}>
   <b>{chat.a.soul!.name}</b> <small style={{opacity:.75}}>villager, written lines</small><p role="status" style={{margin:'2px 0 0'}}>{chat.text}</p></div></Html>
   {chat.open&&<Html zIndexRange={[5,0]} pointerEvents="none" calculatePosition={(_,__,size)=>narrow?[size.width/2,size.height-264]:[size.width-150,size.height-222]/* above the menu's own buttons, which lie over the picture */} style={{transform:'translate3d(-50%,-100%,0)',pointerEvents:'none'}}><div role="group" aria-label={'Answer '+chat.a.soul!.name} data-testid="villager-answers" style={{display:'flex',flexDirection:narrow?'row':'column',flexWrap:narrow?'wrap':'nowrap',justifyContent:'center',gap:6,width:narrow?300:200}}>
-   {([['doing','What are you doing?'],['place','What is this place?'],['bye','Goodbye']] as const).map(([t,l])=><button key={t} type="button" style={{...SOFT,pointerEvents:'auto'}} onClick={()=>ask(t)}>{l}</button>)}</div></Html>}</group>;
+   {([['doing','What are you doing?'],['place','What is this place?'],['learn','Learn with me'],['bye','Goodbye']] as const).map(([t,l])=><button key={t} type="button" style={{...SOFT,pointerEvents:'auto'}} onClick={()=>ask(t)}>{l}</button>)}</div></Html>}</group>;
 }
 function say(a:Agent,text:string){const{shapes,length}=speak(text),at=performance.now()/1000;a.soul!.line={text,shapes,at,until:at+length}}
 /** Ends a talk between two villagers. */

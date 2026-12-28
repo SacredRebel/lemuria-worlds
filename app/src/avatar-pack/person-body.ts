@@ -32,7 +32,7 @@ const BOUNDS=new Sphere(new Vector3(0,.95,0),1.35),unlit=(o:Object3D)=>{o.traver
 export class PersonBody{
  readonly group=new Group();readonly mixer:AnimationMixer;readonly layer:BodyLayer;detail:Detail='mid';
  private rig:Object3D;private bones=new Map<string,Bone>();private mid:Object3D[]=[];private far:Object3D[]=[];private near:SkinnedMesh[]|null=null;private asked=false;private dress:Dress;private nearDress:Dress|null=null;
- private acts=new Map<KitMove,AnimationAction>();private wanted=new Set<KitMove>();private w:Record<string,number>={};private act:AnimationAction|null=null;private base:AnimationAction|null=null;private after:KitMove|null=null;private leading:KitMove='walk';private owed=0;private gone=false;private full=false;private skeletons=new Set<Skeleton>();private was:LayerInput|null=null;
+ private acts=new Map<KitMove,AnimationAction>();private wanted=new Set<KitMove>();private w:Record<string,number>={};private act:AnimationAction|null=null;private base:AnimationAction|null=null;private after:KitMove|null=null;private leading:KitMove='walk';private owed=0;private gone=false;private full=false;private skeletons=new Set<Skeleton>();private was:LayerInput|null=null;private playRequest=0;
  get sex(){return personOf(this.look.id)!.sex}
  /** The move showing now, for checks. */
  showing='';
@@ -66,8 +66,8 @@ export class PersonBody{
  }
  /** Plays a one-off or a held move on top of standing and walking; null goes back to them. */
  play(m:KitMove|null,then:KitMove|null=null,fade=.3){
-  this.after=then;if(!m){this.act?.fadeOut(fade);this.act=null;return}
-  const a=this.acts.get(m);if(!a){void this.wish(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
+  const request=++this.playRequest;this.after=then;if(!m){this.act?.fadeOut(fade);this.act=null;return}
+  const a=this.acts.get(m);if(!a){void this.wish(m).then(()=>{if(request===this.playRequest&&this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
   if(this.act===a&&KIT_LOOPS.has(m))return;const loop=KIT_LOOPS.has(m);this.act?.fadeOut(fade);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(a.getClip().duration/(this.lengthOf(m)||1)).setEffectiveWeight(1).fadeIn(fade).play();this.act=a;
  }
  get acting(){return this.act?.getClip().name??null}
