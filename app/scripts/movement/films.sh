@@ -27,5 +27,6 @@ case $1 in
 18) timeout 700 node scripts/movement/first-load.mjs; export MAP=../black-mountain; timeout 1300 node scripts/movement/long-frames.mjs 45 sprint; timeout 900 node scripts/movement/long-frames.mjs 25 walk;;
 19) export MAP=../black-mountain; SIZE=480x300 CROP= EVERY=15 PLAY=day TURN=0,0,180 LIMIT=2400 T=2400 f map-day /twin/;;
 20) SIZE= CROP= CELL=160 COLS=14 THUMB=1 PLAY=thumbpark f park-thumb "/avatar?course&crowd=0"; export MAP=../black-mountain; OLD=1 SIZE=480x300 CROP= EVERY=15 PLAY=short TURN=0,0,180 LIMIT=1500 f map-old /twin/;;
+25) EVERY=12 CROP=$WIDE LIMIT=2400 T=2400 PLAY=ride f ride '/worlds/living-earth?kittest'; EVERY=20 CROP=$WIDE LIMIT=1500 PLAY=lake f lake '/worlds/living-earth?kittest';;
 esac
 show
