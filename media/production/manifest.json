@@ -1,85 +1,73 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
   "teaser_duration_target": "180s theatrical trailer",
-  "series_status": "animatic_assembled_locally_placeholders_for_missing_picture",
+  "series_status": "animatic_v1_preserved_import_slots_and_prompts_ready",
   "last_updated": "2026-12-28",
-  "base_commit": "25fe6f748b53000417a1a890e6bb06f92622b0d4",
-  "last_picture_commit": "697a53762d85d48937efd881d4368659dc50705e",
+  "base_commit": "57b973140860f3b2b5acd3f9da12ce2e90403ed6",
+  "voice_cast": "media/production/characters/voice-cast-v1.md",
+  "audio_jobs": "media/production/trailer/audio-production-v1.json",
   "animatic": {
     "file": "lemuria_180s_animatic.mp4",
-    "location": "local sandbox only, not committed",
+    "location": "/workspace/artifacts/lemuria_180s_animatic.mp4",
     "duration": "00:03:00",
     "resolution": "1280x720",
-    "notes": "Approved clips for the first minute. Labeled holds after 0:52. Temporary voices. Procedural bed, not a score. Magnific plate not on disk."
+    "preserved": true,
+    "notes": "Not overwritten. Scratch voices. Procedural bed. Magnific plate not on disk."
+  },
+  "import_slots": {
+    "stems": "/workspace/artifacts/import/audio/stems/",
+    "score": "/workspace/artifacts/import/audio/score/",
+    "magnific_gateway": "/workspace/artifacts/import/magnific/gateway_reveal.mp4"
+  },
+  "minimum_new_generations": {
+    "video_to_replace_holds": 11,
+    "video_if_dream_card_must_go": 12,
+    "supporting_stills_first": 4,
+    "magnific": 0
   },
   "shots": [
     {
-      "id": "seq1_establishing_test",
-      "sequence": 1,
-      "description": "Ancient civilization emerges from ocean mist, surrounded by waterfalls and crystalline temples.",
-      "generated_video": "imagine_videos/czWFe.mp4",
-      "duration_s": 6,
-      "resolution": "480p",
-      "reuse": "Dream cold open only. Not present-day history. NOT ON DISK for this animatic."
-    },
-    {
       "id": "guardians_encounter_shot1",
-      "sequence": 2,
-      "description": "Wide establishing of Hazel, Wren, and Willow discovering the crystalline sanctuary.",
       "generated_video": "imagine_videos/iv50N.mp4",
-      "duration_s": 6,
-      "resolution": "480p"
+      "local": "/workspace/artifacts/imagine_videos/iv50N.mp4"
     },
     {
       "id": "guardians_encounter_shot2_crystal",
-      "sequence": 3,
-      "description": "Hazel places palm on turquoise crystal; delicate light pulse illuminates root network.",
       "generated_video": "imagine_videos/EQ85p.mp4",
-      "duration_s": 6,
-      "resolution": "480p"
+      "local": "/workspace/artifacts/imagine_videos/EQ85p.mp4"
     },
     {
       "id": "forest_awakening_shot3_network",
-      "sequence": 4,
-      "description": "Camera follows turquoise pulse through roots; reveals living mycelial network beneath forest floor.",
       "generated_video": "imagine_videos/pRgPg.mp4",
-      "duration_s": 6,
-      "resolution": "480p",
-      "notes": "Scientific mycelial inspiration; fictional turquoise response. Do not imply the fungi are a mind."
+      "local": "/workspace/artifacts/imagine_videos/pRgPg.mp4"
     },
     {
       "id": "forest_awakening_shot4_memory",
-      "sequence": 5,
-      "description": "Hazel's eyes reflect a dream of a golden city and a fracture.",
       "generated_video": "imagine_videos/JBl6L.mp4",
-      "duration_s": 6,
-      "resolution": "480p",
-      "notes": "Dream only. Use only frames where eye color matches the amber-gold lock."
+      "local": "/workspace/artifacts/imagine_videos/JBl6L.mp4"
     },
     {
       "id": "forest_awakening_shot5_gateway",
-      "sequence": 6,
-      "description": "Triangular gateway emerges; wide from behind the three facing it.",
       "generated_video": "imagine_videos/O3InK.mp4",
-      "duration_s": 6,
-      "resolution": "480p",
-      "notes": "Magnific plate not in hand. 480p used."
+      "local": "/workspace/artifacts/imagine_videos/O3InK.mp4"
     }
   ],
   "characters_locked": ["hazel", "wren", "willow"],
-  "documents_added_animatic_pass": [
-    "media/production/trailer/180s-editing-timeline.md",
-    "media/production/trailer/lipsync-instructions.md",
-    "media/production/trailer/footage-inventory.md",
-    "media/production/trailer/missing-shot-batches.md",
-    "media/production/trailer/music-sound-timeline.md"
+  "voices_approved_v1": ["hazel", "wren", "willow", "alder"],
+  "voices_provisional": ["reed", "coral", "rowan"],
+  "documents_added_refinement_v2": [
+    "media/production/trailer/stem-placement-v1.md",
+    "media/production/trailer/import/magnific/README.md",
+    "media/production/characters/reference-sheets-supporting.md",
+    "media/production/prompts/grok/missing-shots-v1.md",
+    "media/production/trailer/edit-workflow-1080p24.md"
   ],
-  "render_policy": "No new picture without batch approval. No Magnific. No merge to main.",
+  "render_policy": "No new picture until stills and a batch are approved. No merge to main.",
   "next_steps": [
-    "Review the local animatic",
-    "Approve or revise missing-shot batches A through E",
-    "Deliver Magnific gateway plate if it exists and matches amber-gold",
-    "Lock voices after scratch read",
-    "Do not generate until a batch is approved"
+    "Drop seven stems and score into the import folders",
+    "Drop Magnific gateway and run the acceptance check",
+    "Approve four supporting stills before Alder, Reed, Coral, Rowan shots",
+    "Approve 11 video generations, or 12 if the dream card must go",
+    "Confirm commercial use on catalog voices"
   ]
 }
