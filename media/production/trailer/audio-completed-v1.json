@@ -1,0 +1,102 @@
+{
+  "status": "completed",
+  "labels": [
+    "Hazel",
+    "Wren",
+    "Willow",
+    "Alder",
+    "Reed",
+    "Coral",
+    "Rowan",
+    "Score"
+  ],
+  "outputs": [
+    {
+      "label": "Hazel",
+      "identifier": "xSQ9gZAjfW",
+      "status": "completed"
+    },
+    {
+      "label": "Wren",
+      "identifier": "CqBLH78EEy",
+      "status": "completed"
+    },
+    {
+      "label": "Willow",
+      "identifier": "LwH6UnTswO",
+      "status": "completed"
+    },
+    {
+      "label": "Alder",
+      "identifier": "jUFNSYtLD0",
+      "status": "completed"
+    },
+    {
+      "label": "Reed",
+      "identifier": "xSQ9gW0jfW",
+      "status": "completed"
+    },
+    {
+      "label": "Coral",
+      "identifier": "gO5RJp4SXO",
+      "status": "completed"
+    },
+    {
+      "label": "Rowan",
+      "identifier": "rgu4l0oxtc",
+      "status": "completed"
+    },
+    {
+      "label": "Score",
+      "identifier": "w41AP8b7EI",
+      "status": "completed"
+    }
+  ],
+  "cost": {
+    "items": [
+      {
+        "identifier": "xSQ9gZAjfW",
+        "credits": 42,
+        "status": "ok"
+      },
+      {
+        "identifier": "CqBLH78EEy",
+        "credits": 84,
+        "status": "ok"
+      },
+      {
+        "identifier": "LwH6UnTswO",
+        "credits": 48,
+        "status": "ok"
+      },
+      {
+        "identifier": "jUFNSYtLD0",
+        "credits": 20,
+        "status": "ok"
+      },
+      {
+        "identifier": "xSQ9gW0jfW",
+        "credits": 38,
+        "status": "ok"
+      },
+      {
+        "identifier": "gO5RJp4SXO",
+        "credits": 24,
+        "status": "ok"
+      },
+      {
+        "identifier": "rgu4l0oxtc",
+        "credits": 10,
+        "status": "ok"
+      },
+      {
+        "identifier": "w41AP8b7EI",
+        "credits": 160,
+        "status": "ok"
+      }
+    ],
+    "total": 426,
+    "instruction": "Report the credits; not_found means missing or not accessible. When replying to the user, use names, titles, webUrl, and plain descriptions — do not quote internal identifiers (UUIDs, folder references, session or request ids) unless they explicitly ask."
+  },
+  "notes": "Personal Magnific assets; export MP3s from Magnific for editor. Do not commit expiring signed URLs. Timing and listening QC pending; not mixed. No regeneration."
+}
