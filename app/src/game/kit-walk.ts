@@ -3,7 +3,7 @@
 import {createMover,place as put,stepMover,TABLE,wayToStop,type Mover,type Place,type Push} from '../movement/index.mjs';
 import {oldWalker} from '../avatar-pack/old-walker';
 import {addStep,groundHeight,resolve,type Motion} from '../worlds/sanctuary/courtyard-motion';
-import {walk,type Point,type SanctuaryManifest} from '../worlds/sanctuary/sanctuary';
+import {glide,type Point,type SanctuaryManifest} from '../worlds/sanctuary/sanctuary';
 import type {Gait,Locomotion,MoveInput} from '../worlds/sanctuary/sanctuary-locomotion';
 import {heightAt,inRect,stairLevel,stairT,type ResidenceInteraction,type ResidenceWorld,type WalkState} from '../worlds/residences/residence-walk';
 import {WalkGrid,type P3} from '../worlds/masterworks/walk-grid';
@@ -41,7 +41,7 @@ export {addStep};
 
 // --- the village: a flat floor with walls (Locomotion) ----------------------------------------------------------------------------
 export const paceName=(v:number):Gait=>v<.15?'idle':v>(TABLE.walk+TABLE.run)/2?'run':'walk';
-const flat=(m:SanctuaryManifest):Place=>({ground:()=>0,move:(from,by)=>{const q=walk(m,from,by.x,by.z);return{x:q.x-from.x,z:q.z-from.z}}});
+const flat=(m:SanctuaryManifest):Place=>({ground:()=>0,move:(from,by)=>{const q=glide(m,from,by.x,by.z);return{x:q.x-from.x,z:q.z-from.z}}});
 function moverOf(s:Locomotion,y:number,yaw:number):Mover{const w=s.mover;if(w&&Math.abs(w.x-s.position.x)+Math.abs(w.z-s.position.z)<1e-6)return w;return w?put(w,s.position.x,y,s.position.z,w.yaw):createMover(s.position.x,y,s.position.z,yaw)}
 /** In place of `stepLocomotion`. */
 export function stepVillage(m:SanctuaryManifest,s:Locomotion,input:Hands,dt:number):Locomotion{
@@ -59,7 +59,7 @@ export function treadAt(ix:ResidenceInteraction,level:number,p:Point){
 export function stepHouse(w:ResidenceWorld,s:WalkState,input:Hands,dt:number):WalkState{
  const ix=w.ix;let level=s.level,left=!Number.isFinite(dt)||dt<=0?0:Math.min(dt,1.5),once=pushOf(input);const mesh=w.mesh,y0=s.y??(mesh?mesh.grid.floor(s.loco.position.x,s.loco.position.z,ix.levels[level].y+(level?.5:1)):heightAt(ix,level,s.loco.position)),m=moverOf(s.loco,y0,input.yaw??Math.PI);
  while(left>1e-9){const t=Math.min(left,1/30),l=level;left-=t;
-  stepMover(m,once,mesh?meshPlace(mesh.grid,m):{ground:(x,z)=>heightAt(ix,l,{x,z}),move:(from,by)=>{const q=walk(w.floors[l],from,by.x,by.z);return{x:q.x-from.x,z:q.z-from.z}}},t);once={...once,jump:false};
+  stepMover(m,once,mesh?meshPlace(mesh.grid,m):{ground:(x,z)=>heightAt(ix,l,{x,z}),move:(from,by)=>{const q=glide(w.floors[l],from,by.x,by.z);return{x:q.x-from.x,z:q.z-from.z}}},t);once={...once,jump:false};
   if(mesh)level=ix.levels.reduce((b,q,i)=>m.y>q.y-.5&&q.y>ix.levels[b].y?i:b,0);else level=stairLevel(ix,level,m);
   // Under a ceiling a jump ends at the ceiling.
   const up=ix.levels[level+1],over=up&&up.y>m.y+TABLE.tall-.6&&(up.floors??[]).some(f=>inRect(f,m))?up.y:ix.levels[level].y+3.2;if(m.mode==='air'&&m.y+TABLE.tall>over-.12){m.y=Math.max(ix.levels[level].y,over-.12-TABLE.tall);m.vy=Math.min(0,m.vy)}

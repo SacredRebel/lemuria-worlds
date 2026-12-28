@@ -5,7 +5,7 @@
 import {createMover,place as put,stepMover,TABLE,type Ground as Floor,type Mover,type Place} from '../../movement/index.mjs';
 import {treadAt} from '../../game/kit-walk';
 import {heightAt,inRect,stairLevel} from '../residences/residence-walk';
-import {walk} from '../sanctuary/sanctuary';
+import {glide} from '../sanctuary/sanctuary';
 import {CLIMB,gaitOf,pushOut,SLIDE,type Body,type Land,type Move} from './movement';
 import {toLocal,toWorld} from './terrain';
 import {enter,placeWalker,shut,shutAt,type House,type Walker} from './world-walk';
@@ -24,7 +24,7 @@ export const feetOn=(bed:Bed,houses:readonly House[],w:Walker):Floor=>{const h=h
 
 function indoors(h:House,level:number):Place{
  return{ground:(x,z)=>h.at.pad+heightAt(h.ix,level,toLocal({x,z},h.at)),
-  move:(from,by)=>{const p=toLocal(from,h.at),d=turned(by.x,by.z,h),q=walk(h.world.floors[level],p,d.x,d.z);return toWorld({x:q.x-p.x,z:q.z-p.z},{x:0,z:0,yaw:h.at.yaw})}};
+  move:(from,by)=>{const p=toLocal(from,h.at),d=turned(by.x,by.z,h),q=glide(h.world.floors[level],p,d.x,d.z);return toWorld({x:q.x-p.x,z:q.z-p.z},{x:0,z:0,yaw:h.at.yaw})}};
 }
 function outdoors(land:Land,bed:Bed,m:Mover):Place{
  const free=(x:number,z:number)=>land.ready(x,z)&&!(shut.size&&shutAt({x,z}));
