@@ -16,7 +16,7 @@ case $1 in
 11) CROP=.2,0,.8,.75 EVERY=15 SCRIPT='const pick=async(who,moves)=>{if(who)await p.getByRole("button",{name:who,exact:true}).click();for(const m of moves){await p.evaluate(m=>{const b=[...document.querySelectorAll("[role=listbox] [role=option]")].find(q=>q.textContent.trim()===m);b?.click();document.querySelector("[data-testid=moves-page]").scrollIntoView();},m);await __later(2.5);say("part",who||"",m,"from picture",__n());await F(1.25)}};await pick("",["climb-wall","dance1","wall-run"]);await pick("Fox",["run"]);await pick("Horse",["run"]);await pick("Bird",["flap"]);await pick("Dragon",["fly-flap"])' f moves "/avatar?moves&move=climb-wall"; timeout 900 node scripts/people-check.mjs course phone;;
 12) CROP=$WIDE LIMIT=2400 T=2400 PLAY=$DAY f living /worlds/living-earth;;
 21) EVERY=15 CROP=$WIDE LIMIT=2400 T=2400 f lyra /worlds/lyra;;
-13) EVERY=15 CROP=$WIDE LIMIT=2400 T=2400 PLAY=$DAY f dream /worlds/infinite-dream;;
+13) EVERY=15 CROP=$WIDE LIMIT=2400 T=2400 f dream /worlds/infinite-dream;;
 22) EVERY=15 CROP=$WIDE LIMIT=2400 T=2400 f skysea /worlds/skysea;;
 14) EVERY=15 CROP=$WIDE LIMIT=2400 T=2400 OLD=1 f lyra-old /worlds/lyra;;
 15) export MAP=../black-mountain; SIZE=480x300 CROP= EVERY=15 PLAY=short TURN=0,0,180 LIMIT=2400 T=2400 f map /twin/;;
