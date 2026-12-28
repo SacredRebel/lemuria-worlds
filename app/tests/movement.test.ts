@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {describe,expect,it} from 'vitest';
 import {createClimber,createMover,findClimb,LIBRARY,markClimb,moveNames,stepMover,stepPerson,TABLE,wayToStop,type Place,type Push} from '../src/movement/index.mjs';
 import {ANIMALS} from '../src/movement/animals.mjs';
+import {Body} from '../src/movement/body.mjs';
 import {COUNT} from '../src/movement/bones.mjs';
 import {pack,unpack} from '../src/movement/move-file.mjs';
 
@@ -53,4 +54,7 @@ describe('climbing',()=>{
   const file=pack({name:'x',fps:30,n,loop:false,turns,hips:new Float32Array(n*3).fill(.5),root:new Float32Array(n*4),contacts:[[],[]],pace:undefined,note:undefined}),back=unpack(file.buffer);let limb=0,finger=0;
   for(let f=0;f<n;f++)for(let b=0;b<COUNT;b++){let d=0;for(let k=0;k<4;k++)d+=turns[(f*COUNT+b)*4+k]*back.turns[(f*COUNT+b)*4+k];const off=2*Math.acos(Math.min(1,Math.abs(d)))*57.3;if(b>=18&&!(b>32&&b<37))finger=Math.max(finger,off);else limb=Math.max(limb,off)}
   expect(back.slow.length).toBeGreaterThan(10);expect(limb).toBeLessThan(.33);expect(finger).toBeLessThan(3.5);expect(back.hips[7]).toBeCloseTo(.5,3)});
+ it('whoever pushes on against a wall stands after a moment, instead of freezing in the middle of a step',()=>{const b=Object.assign(Object.create(Body.prototype),{state:'go',rig:{size:1},t:TABLE,time:0,now:{name:'run',loop:true,seconds:1},moves:{get:()=>null},go:()=>true,gaitFor:()=>'run',enterGait(){this.state='go'},enterIdle(){this.state='idle'},stop(){this.state='idle'}});
+  const push=(speed:number,secs:number)=>{for(let t=0;t<secs;t+=dt)b.choose({want:7,speed,mode:'ground'},dt);return b.state};
+  expect(push(7,1)).toBe('go');expect(push(0,.1)).toBe('go');expect(push(0,.3)).toBe('idle');expect(push(3,.1)).toBe('go')});
 });
