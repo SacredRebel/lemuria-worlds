@@ -79,7 +79,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   const lean=live?.lean;if(live&&(live.mover||lean)){stand(made.frame,live.mover?m:{...m,tilt:null});if(live.mover&&(Math.abs(live.x-m.x)+Math.abs(live.z-m.z)+Math.abs(live.y-m.y)>1e-4||live.yaw!==m.yaw)){made.frame.position.set(live.x,live.y,live.z);made.frame.rotation.set(0,live.yaw,0)}if(lean){made.frame.rotation.order='YXZ';made.frame.rotation.x+=lean.x;made.frame.rotation.z+=lean.z}}else stand(made.frame,m);
   onRenderedPosition?.({x:made.frame.position.x,z:made.frame.position.z});
   // What it does while it stands.
-  const drive=kit?.current,seat=drive?.seat,feel=sense?.current,ask=drive?'':animated||live?act?.current?poseOf(act.current):poseOf(worldAction):PREVIEW[previewAction.toLowerCase()]??poseOf(previewAction);
+  const drive=kit?.current,seat=drive?.seat,feel=sense?.current,ask=drive?'':animated||live?act?.current?poseOf(act.current):(live?undefined:PREVIEW[worldAction.toLowerCase()])??poseOf(worldAction):PREVIEW[previewAction.toLowerCase()]??poseOf(previewAction);
   if(seat&&seat.k>0){if(said.current!=='mount-idle'){said.current='mount-idle';p.play('mount-idle',{hold:true,half:.2})}}
   else if(drive){if(said.current==='mount-idle'){said.current='';p.stop()}if(drive.actId!==seen.current){seen.current=drive.actId;if(drive.act&&LIBRARY[drive.act]?.is==='good')p.play(drive.act);else p.stop()}else if(!drive.act&&body.act&&!body.act.firm&&said.current!=='')p.stop();said.current=''}
   else if(ask!==said.current&&m.speed<.4){said.current=ask;if(ask)p.play(ask==='HeartGreeting'&&!body.own.has(ask)?'bow':ask);else p.stop()}else if(m.speed>.4&&said.current){said.current='';p.stop()}
