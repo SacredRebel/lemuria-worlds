@@ -1,9 +1,10 @@
 {
   "production": "LEMURIA: THE FIRST REMEMBERING",
   "teaser_duration_target": "180s theatrical trailer",
-  "series_status": "forest_awakening_sequence_complete",
+  "series_status": "episode_1_dialogue_draft_and_trailer_v2_written_no_new_renders",
   "last_updated": "2026-12-28",
-  "last_commit": "388e7160c2c0b20defaf7a39a6e9b38debd9881b",
+  "last_picture_commit": "697a53762d85d48937efd881d4368659dc50705e",
+  "last_dialogue_commit": "ab6fa6af736b7fe3f9fefe7a7e3d4c7decfd3793",
   "shots": [
     {
       "id": "seq1_establishing_test",
@@ -11,7 +12,8 @@
       "description": "Ancient civilization emerges from ocean mist, surrounded by waterfalls and crystalline temples.",
       "generated_video": "imagine_videos/czWFe.mp4",
       "duration_s": 6,
-      "resolution": "480p"
+      "resolution": "480p",
+      "reuse": "Dream cold open only. Not present-day history."
     },
     {
       "id": "guardians_encounter_shot1",
@@ -36,33 +38,52 @@
       "generated_video": "imagine_videos/pRgPg.mp4",
       "duration_s": 6,
       "resolution": "480p",
-      "notes": "Scientific mycelial inspiration; fictional turquoise response."
+      "notes": "Scientific mycelial inspiration; fictional turquoise response. Do not imply the fungi are a mind."
     },
     {
       "id": "forest_awakening_shot4_memory",
       "sequence": 5,
-      "description": "Hazel’s eyes reflect vision of ancient Lemuria at height, interrupted by fracture; she withdraws shaken.",
+      "description": "Hazel's eyes reflect a dream of a golden city and a fracture.",
       "generated_video": "imagine_videos/JBl6L.mp4",
       "duration_s": 6,
-      "resolution": "480p"
+      "resolution": "480p",
+      "notes": "Dream only. Use only frames where eye color matches the amber-gold lock."
     },
     {
       "id": "forest_awakening_shot5_gateway",
       "sequence": 6,
-      "description": "Wren helps Hazel; inscriptions illuminate; triangular gateway emerges; wide from behind the three facing it.",
+      "description": "Triangular gateway emerges; wide from behind the three facing it.",
       "generated_video": "imagine_videos/O3InK.mp4",
       "duration_s": 6,
       "resolution": "480p",
-      "notes": "Final frame for Magnific reference."
+      "notes": "Later Magnific candidate. Not ordered."
     }
   ],
   "characters_locked": ["hazel", "wren", "willow"],
-  "documents": [
+  "documents_preserved": [
     "media/production/story/full-feature-treatment.md",
     "media/production/characters/character-bible.md",
     "media/production/universe/cinematic-universe-bible.md",
     "media/production/trailer/180s-trailer-screenplay.md",
-    "media/production/storyboard/trailer-storyboard.md"
+    "media/production/storyboard/trailer-storyboard.md",
+    "media/production/series/mini-series-outline.md",
+    "media/production/director/production-roadmap.md",
+    "media/production/research/lyra-vega-mythology.md"
   ],
-  "next_steps": ["Remaining trailer shots with Grok", "Magnific on approved hero frames"]
+  "documents_added_2026-12-28_dialogue_pass": [
+    "media/production/director/continuity-review.md",
+    "media/production/series/twelve-episode-slate.md",
+    "media/production/episodes/ep01-the-first-remembering.md",
+    "media/production/trailer/180s-trailer-timed-v2.md",
+    "media/production/playground/forest-awakening-mission.md",
+    "media/production/storyboard/ep01-shot-list.md"
+  ],
+  "render_policy": "No new picture until the dialogue draft is approved. No Magnific. No merge to main.",
+  "next_steps": [
+    "Founder decision: Reed as the protective antagonist, or restore a separate antagonist",
+    "Founder decision: keep or drop the disappeared-mother stake",
+    "Scratch-read the episode and trailer",
+    "Build the 180s animatic from existing clips plus scratch voice",
+    "Approve the six priority shots before any generation"
+  ]
 }
