@@ -51,7 +51,7 @@ try {
   if (/world-builder/.test(url)) { await click(/Keep mine/); await W(800); const walk = p.getByRole('button', {name: /^Walk/i}).first(); await walk.scrollIntoViewIfNeeded().catch(() => {}); await walk.click({timeout: 5000}).catch((e) => say('no walk button', e.message.split('\n')[0])); await W(6000); const area = p.getByLabel('World movement area'); await area.scrollIntoViewIfNeeded().catch(() => {}); await area.focus().catch((e) => say('no area', e.message.split('\n')[0])); await p.evaluate(() => __mv.scan()); }
   if (env.TURN) await p.evaluate((a) => { const t = window.__twin; if (t) { const [x, y, o] = a.split(',').map(Number); t.startWalk(t.walkPos.x + x, t.walkPos.y + y, o); } }, env.TURN);
   if (!course) await p.evaluate(() => window.__lemuriaMenu?.show?.('hud')).catch(() => {}); if (env.PUT) await p.evaluate(env.PUT);
-  await W(+(env.SETTLE || 4000)); if (!thumb && !course && !/world-builder/.test(url)) await p.mouse.click(w / 2, h * .45).catch(() => {}); await W(700);
+  await W(+(env.SETTLE || 4000)); if (!thumb && !course && !/world-builder|[?&]moves/.test(url)) await p.mouse.click(w / 2, h * .45).catch(() => {}); await W(700);
   say('bodies', await p.evaluate(() => __mv.scan()), 'ready after', Math.round((Date.now() - T0) / 1000) + ' s');
   await p.evaluate(() => __mv.hold()); await p.evaluate(() => { __mv.on = true; });
   const shoot = async () => { const f = `${out}/${name}-${String(n).padStart(4, '0')}.jpg`; await p.screenshot({path: f, type: 'jpeg', quality: 72, timeout: 60000, animations: 'allow'}).then(() => shots.push(f), () => {}); };
@@ -98,7 +98,7 @@ try {
         const r = await p.evaluate(() => ({w: __course.walk(), did: __course.showing(), cost: __course.cost()})); say(spot, 'ends at', r.w.x.toFixed(1), r.w.y.toFixed(2), r.w.z.toFixed(1), r.w.mode, r.did, 'body ' + r.cost.toFixed(2) + ' ms a frame'); }
     },
   };
-  if (env.SCRIPT) { const step = {F, D, U, key, mark, push, let_, p, say, __later: async (s) => { await p.evaluate(() => __mv.go()); await W(s * 1000); await p.evaluate(() => __mv.hold()); }}; await new (Object.getPrototypeOf(async () => {}).constructor)(...Object.keys(step), env.SCRIPT)(...Object.values(step)); } else for (const q of (env.PLAY || (thumb ? 'thumb' : 'walk')).split('+')) await plays[q]();
+  if (env.SCRIPT) { const step = {__n: () => shots.length, F, D, U, key, mark, push, let_, p, say, __later: async (s) => { await p.evaluate(() => __mv.go()); await W(s * 1000); await p.evaluate(() => __mv.hold()); }}; await new (Object.getPrototypeOf(async () => {}).constructor)(...Object.keys(step), env.SCRIPT)(...Object.values(step)); } else for (const q of (env.PLAY || (thumb ? 'thumb' : 'walk')).split('+')) await plays[q]();
   const R = await p.evaluate(() => { __mv.on = false; return {rows: __mv.rows, marks: __mv.marks, names: __mv.rigs.map((g) => g.o.name + '/' + g.l.name)}; }); writeFileSync(`${out}/${name}.json`, JSON.stringify(R)); say('frames', R.rows.length, 'pictures', shots.length);
 } catch (e) { say('STOPPED', e.message.split('\n')[0].slice(0, 300)); await p.evaluate(() => __mv.go()).catch(() => {}); await p.screenshot({path: `${out}/${name}-stop.jpg`, type: 'jpeg', quality: 70, timeout: 20000}).catch(() => {}); }
 say('errors', [...errs].slice(0, 6).join(' | ') || 'none', missing.size ? 'missing moves ' + [...missing].join(' ') : ''); clearTimeout(limit); await b.close(); server?.close();
