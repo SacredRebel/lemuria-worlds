@@ -26,10 +26,15 @@ export function walker(cloth:string){
 function onKit(root:THREE.Group,legs:THREE.Mesh[],body:THREE.Mesh){
  const HIP=.82,THIGH=.39,SHIN=.35,robe=new Robe(),walk=new Legs({hip:HIP,wide:.1,thigh:THIGH,shin:SHIN}),kept=(m:THREE.Mesh)=>{const p=m.geometry.getAttribute('position') as THREE.BufferAttribute,n=m.geometry.getAttribute('normal') as THREE.BufferAttribute;p.setUsage(THREE.DynamicDrawUsage);return{p,n,rest:(p.array as Float32Array).slice(),up:(n.array as Float32Array).slice()}},parts=legs.map(kept),cloth=kept(body),at:number[]=[];
  for(let i=0;i<cloth.p.count;i++)if(cloth.p.getY(i)<1.18)at.push(i);let flat=true,bow=0;
+ // The robe hangs over the legs: a knee or a heel that would come out through the cloth stays just inside it. [height, half the width, half the depth, its middle] of the robe as drawn.
+ const CUT=[[.42,.3,.26,-.04],[.8,.24,.19,0],[1.15,.22,.14,.01]],under=(p:Float32Array,hip:number)=>{const lean=Math.sin(body.rotation.x),roll=Math.sin(body.rotation.z);
+  for(let i=0;i<p.length;i+=3){const y=p[i+1]+HIP-walk.drop-body.position.y,held=clamp((y-.3)/.14);if(!held)continue;const n=y<.8?0:1,t=clamp((y-CUT[n][0])/(CUT[n+1][0]-CUT[n][0])),at=(c:number)=>CUT[n][c]+(CUT[n+1][c]-CUT[n][c])*t,w=clamp((1.18-y)/.78),w2=w*w,wide=1+Math.min(0,robe.wide)*w2,mx=-robe.side*w2-y*roll,mz=at(3)-robe.back*w2+y*lean,x=p[i]+hip-mx,z=p[i+2]-mz,far=Math.hypot(x/(at(1)*wide),z/(at(2)*wide));
+   if(far>.82){const k=1-held*(1-.82/far);p[i]=mx-hip+x*k;p[i+2]=mz+z*k}}};
  return{root,pose(dt:number,_speed:number,act:string,o:{air?:boolean;ground?:(x:number,z:number)=>number}={}){
   const place={x:root.position.x,y:root.position.y,z:root.position.z,ry:root.rotation.y,air:o.air};robe.step(place,dt);walk.step(place,robe,dt,o.ground);bow+=((act==='heart'?1:0)-bow)*(1-Math.exp(-dt*7));
-  legs.forEach((m,k)=>{const q=parts[k];(m.parent as THREE.Object3D).position.y=HIP-walk.drop;bendLeg(walk.angles[k],THIGH,SHIN,q.rest,q.up,q.p.array as Float32Array,q.n.array as Float32Array);q.p.needsUpdate=q.n.needsUpdate=true});
-  body.position.y=robe.bob*.8-walk.drop-bow*.12;body.rotation.x=robe.lean*.8+bow*.22;body.rotation.z=robe.roll;if(!robe.still||!flat){flat=robe.still;drape(robe,cloth.p.array as Float32Array,cloth.rest,at,1.18,.78,!flat);cloth.p.needsUpdate=true}},
+  body.position.y=robe.bob*.8-walk.drop-bow*.12;body.rotation.x=robe.lean*.8+bow*.22;body.rotation.z=robe.roll;
+  legs.forEach((m,k)=>{const q=parts[k];(m.parent as THREE.Object3D).position.y=HIP-walk.drop;bendLeg(walk.angles[k],THIGH,SHIN,q.rest,q.up,q.p.array as Float32Array,q.n.array as Float32Array);under(q.p.array as Float32Array,k?-.1:.1);q.p.needsUpdate=q.n.needsUpdate=true});
+  if(!robe.still||!flat){flat=robe.still;drape(robe,cloth.p.array as Float32Array,cloth.rest,at,1.18,.78,!flat);cloth.p.needsUpdate=true}},
  /** A foot came down since the last call. */robe,legs:walk};
 }
 type One={stag:Stag|null;foot:ReturnType<typeof walker>;label:HTMLElement;x:number;y:number;z:number;yaw:number;speed:number;riding:boolean;rode:boolean};
