@@ -15,10 +15,11 @@ const digest=a=>hash(Buffer.from(a.buffer,a.byteOffset,a.byteLength));
 const a=buildTemple({physicalDetail:false}),b=buildTemple(),before=writeGlb(a),after=writeGlb(b);
 assert.deepEqual(a.campus.seats,b.campus.seats);assert.deepEqual(a.campus.solid,b.campus.solid);assert.deepEqual(interaction(a.campus),interaction(b.campus));assert.equal(digest(a.walk),digest(b.walk));
 assert.deepEqual([...a.parts.keys()],[...b.parts.keys()]);
-for(const [k,v] of a.parts)if(k!=='cloth'){assert.equal(digest(v.p),digest(b.parts.get(k).p),k);assert.equal(digest(v.n),digest(b.parts.get(k).n),k);}
+for(const [k,v] of a.parts)if(k!=='cloth'&&k!=='sand'){assert.equal(digest(v.p),digest(b.parts.get(k).p),k);assert.equal(digest(v.n),digest(b.parts.get(k).n),k);}
 const seats=b.campus.shapes.filter(isMeditationCushion).length;
 assert.equal(seats,b.campus.seats.length);assert.ok(seats>0);assert.equal(before.draws,after.draws);
-assert.equal(after.triangles-before.triangles,seats*(352-64));
+const tris=(t,k)=>t.parts.get(k).p.length/9;assert.equal(tris(b,'cloth')-tris(a,'cloth'),seats*(704-64));assert.ok(tris(b,'sand')>tris(a,'sand'),'no masonry courses');
+const distant=buildTemple({far:true});assert.deepEqual(distant.campus.solid,b.campus.solid);assert.ok(writeGlb(distant).triangles<after.triangles);
 assert.notEqual(hash(before.bytes),hash(after.bytes));
 const receipt={status:'geometry-only',seats,before:{sha256:hash(before.bytes),triangles:before.triangles,draws:before.draws,bytes:before.bytes.length},after:{sha256:hash(after.bytes),triangles:after.triangles,draws:after.draws,bytes:after.bytes.length},captures:[]};
 const save=()=>writeFileSync(join(out,'receipt.json'),JSON.stringify(receipt,null,2)+'\n');save();console.log(JSON.stringify(receipt));

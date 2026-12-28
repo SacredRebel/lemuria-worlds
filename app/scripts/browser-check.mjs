@@ -1371,13 +1371,25 @@ try {
           await status(page, '1 nearby · 1 in this room');
           await panel(page).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}).waitFor({timeout: 30000});
         }
-        await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
-        sentAt = Date.now();
-        await status(a, 'Invitation sent; waiting for consent');
-        await b.bringToFront();
-        await status(b, 'Voice invitation');
-        await b.waitForTimeout(Math.max(0, notBefore - (Date.now() - sentAt)));
-        await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'}));
+        // An invitation lapses after 30 s. A slow runner can need longer than that for one press: then it is sent again, as
+        // a person would. Any other failure of the press still counts, and so does a third lapse.
+        for (let time = 1; ; time++) {
+          await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
+          sentAt = Date.now();
+          await status(a, 'Invitation sent; waiting for consent');
+          await b.bringToFront();
+          const accept = panel(b).getByRole('button', {name: 'Accept and enable microphone'});
+          try {
+            await status(b, 'Voice invitation');
+            const seen = await b.waitForFunction(() => { const e = [...document.querySelectorAll('button')].find(x => /^Accept and enable microphone$/.test(x.textContent)), r = e?.getBoundingClientRect(); if (!r) return null; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return {button: top === e, under: (top?.textContent ?? '').slice(0, 40), top: Math.round(r.top), high: innerHeight}; }, null, {timeout: 30000}).then(h => h.jsonValue());
+            assert.ok(seen.button, 'the voice invitation can be pressed without scrolling: ' + JSON.stringify(seen));
+            await b.waitForTimeout(Math.max(0, notBefore - (Date.now() - sentAt)));
+            await click(b, accept);
+            break;
+          } catch (e) {
+            if (e instanceof assert.AssertionError || time === 3 || Date.now() - sentAt < 30000 || await accept.count()) throw e;
+          }
+        }
       };
       // 1. Consent on both ends, connect, mute/unmute, end.
       voiceStep = '1 consent, connect, mute, end';

@@ -93,8 +93,11 @@ export const lampsOn=(g:Placed)=>lampsOf(g.ways,(x,z)=>!g.world.buildings.some(b
 
 /** Bytes that say how far each spot is from an edge: 128 on it, less inside, 16 a metre. Read smoothly they give edges finer than the picture's own dots. */
 const byte=(d:number)=>Math.max(0,Math.min(255,Math.round(128+d*16)));
+/** Bytes of a picture that owns its buffer. Said this way it holds in TypeScript before and after 5.7, where Uint8Array became generic. */
+const bytes=(n:number)=>new Uint8Array(n);
+export type Bytes=ReturnType<typeof bytes>;
 /** Four pictures of one square of land, for the ground shader: distance to footpaths, roads, tracks and drainage lines. */
-export function paintWays(w:Ways,channels:readonly(readonly number[])[],x0:number,z0:number,nx:number,nz:number,step:number,out:Uint8Array<ArrayBuffer>=new Uint8Array(nx*nz*4)){
+export function paintWays(w:Ways,channels:readonly(readonly number[])[],x0:number,z0:number,nx:number,nz:number,step:number,out:Bytes=bytes(nx*nz*4)){
  out.fill(255);const x1=x0+nx*step,z1=z0+nz*step;
  const draw=(ax:number,az:number,bx:number,bz:number,half:(x:number,z:number)=>number,most:number,c:number)=>{
   const r=most+8;if(Math.max(ax,bx)<x0-r||Math.min(ax,bx)>x1+r||Math.max(az,bz)<z0-r||Math.min(az,bz)>z1+r)return;const dx=bx-ax,dz=bz-az,q=dx*dx+dz*dz||1,l=Math.sqrt(q);
