@@ -4,6 +4,7 @@
 import {WalkStick} from '../../game/WalkStick';
 import {comeRound} from '../../game/walk-thumb';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
+import {masterworkFrameSeconds} from './guide-clock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
@@ -121,7 +122,9 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     s.addEventListener('select', go); return () => s.removeEventListener('select', go);
   }, [xr, gl, aimFrom, walker]);
   useFrame(({clock: ck}, dt0, frame) => {
-    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const dt = Math.min(dt0, xr ? .05 : .5), K = w.keys, was = w.p; let look: Vector3;
+    const r = rig.current, c = cam.current, w = walker.current, m = mem.current; if (!r || !c) return; const K = w.keys, was = w.p;
+    const manual = ['f','b','r','l'].some(k=>K.has(k)) || w.pad.some(v=>v!==0);
+    const dt = masterworkFrameSeconds(dt0, {xr, guided:!!w.guide&&!w.seat&&!manual, visible:!document.hidden}); let look: Vector3;
     if (xr && frame) {
       const f = frame as XRFrame, set = live.current.comfort, src = Array.from(f.session.inputSources), pads = src.filter((i) => i.gamepad).map((i) => ({handedness: i.handedness, axes: i.gamepad!.axes, buttons: i.gamepad!.buttons})) as PadInput[], head = new Vector3(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion);
       const stick = (h: string) => { const a = pads.find((q) => q.handedness === h)?.axes ?? []; return a.length >= 4 ? [a[2], a[3]] : [a[0] ?? 0, a[1] ?? 0]; }, [tx] = stick('right'), [mx, mz] = stick('left'); let turn = 0, speed = 0;
