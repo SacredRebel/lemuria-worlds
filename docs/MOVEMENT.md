@@ -63,7 +63,7 @@ person.play('sit-ground-idle', {then: null, hold: true});
 person.stop();
 ```
 
-`moveNames()` lists the names by group, `moveNames(true)` also those marked `fix` or `off`. A world can play only what is marked `good`. A move is loaded when it is first used. The walk, the stops, the turns and the jump come together in one file of about 0.4 MB a body.
+`moveNames()` lists the names by group, `moveNames(true)` also those marked `fix` or `off`. A world can play only what is marked `good`. A move is loaded when it is first used. The walk, the stops, the turns and the jump come together in one file of about 0.22 MB a body.
 
 ## How a move is added
 
