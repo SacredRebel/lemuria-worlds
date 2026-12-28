@@ -4,6 +4,8 @@ import {join} from 'node:path';
 import {describe,expect,it} from 'vitest';
 import {createClimber,createMover,findClimb,LIBRARY,markClimb,moveNames,stepMover,stepPerson,TABLE,wayToStop,type Place,type Push} from '../src/movement/index.mjs';
 import {ANIMALS} from '../src/movement/animals.mjs';
+import {COUNT} from '../src/movement/bones.mjs';
+import {pack,unpack} from '../src/movement/move-file.mjs';
 
 const open:Place={ground:()=>0,move:(_,by)=>by},dt=1/60;
 const go=(m:ReturnType<typeof createMover>,push:Push,seconds:number,world:Place=open,step=dt)=>{const t:number[]=[];for(let s=0;s<seconds-1e-9;s+=step){stepMover(m,push,world,step);t.push(m.speed)}return t};
@@ -46,4 +48,9 @@ describe('climbing',()=>{
  it('nobody runs through knee-deep water: a sprint into a lake is a wading walk a third of a second later',()=>{const bed=(z:number)=>z<20?0:Math.max(-3,(20-z)*.12),lake:Place={ground:(_x,z)=>bed(z),move:(_,by)=>by,water:(_x,z)=>z>19?0:-Infinity},m=createMover(0,0,0,0);let wet=0,fast=0,swam=false;
   for(let i=0;i<60*20;i++){stepMover(m,{x:0,z:1,sprint:true},lake,dt);const depth=m.z>19?-bed(m.z):0;wet=depth>.25?wet+1:0;if(wet>20)fast=Math.max(fast,m.speed);swam||=m.mode==='swim'}expect(swam).toBe(true);expect(fast).toBeLessThan(2.6);
   for(let i=0;i<60*30;i++)stepMover(m,{x:0,z:-1,sprint:true},lake,dt);expect(m.speed).toBeGreaterThan(6.7);expect(m.mode).toBe('ground')});
+ it('a move file keeps every bone where it was: limbs to a third of a degree, fingers to three and a half',()=>{const n=50,turns=new Float32Array(n*COUNT*4);
+  for(let f=0;f<n;f++)for(let b=0;b<COUNT;b++){const a=b%5===0?.4:b%5===1?.3*Math.sin(f*.9+b):.2*Math.sin(f*.1+b);turns.set([Math.sin(a/2),0,0,Math.cos(a/2)],(f*COUNT+b)*4)}
+  const file=pack({name:'x',fps:30,n,loop:false,turns,hips:new Float32Array(n*3).fill(.5),root:new Float32Array(n*4),contacts:[[],[]],pace:undefined,note:undefined}),back=unpack(file.buffer);let limb=0,finger=0;
+  for(let f=0;f<n;f++)for(let b=0;b<COUNT;b++){let d=0;for(let k=0;k<4;k++)d+=turns[(f*COUNT+b)*4+k]*back.turns[(f*COUNT+b)*4+k];const off=2*Math.acos(Math.min(1,Math.abs(d)))*57.3;if(b>=18&&!(b>32&&b<37))finger=Math.max(finger,off);else limb=Math.max(limb,off)}
+  expect(back.slow.length).toBeGreaterThan(10);expect(limb).toBeLessThan(.33);expect(finger).toBeLessThan(3.5);expect(back.hips[7]).toBeCloseTo(.5,3)});
 });
