@@ -1,0 +1,185 @@
+{
+  "status": "prepared_not_generated",
+  "duration": 180,
+  "source": "180s-dialogue-audio-script.md",
+  "jobs": [
+    {
+      "label": "Hazel",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 437,
+        "text": "[softly] Not again. [pause 1s] It might be water. [pause 1s] Together, or not today. [pause 1s] Last time I watched. [pause 1s] Tell me the true job. [pause 1s] In the morning. Not because it called me.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Wren",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 270,
+        "text": "[dryly] You slept through the turn. Twice. [pause 1s] If this ends at a channel, say so before my boots are wet. [pause 1s] We can walk away. I want that said out loud. [pause 1s] That's not a metaphor. That's the east feed. [pause 1s] The pole is winning. I'm honored. [pause 1s] [urgently] Stop helping like a storm. [pause 1s] If anyone says alignment, I'm moving to a desert. [pause 1s] Turn left. Both hands.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Willow",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 34,
+        "text": "Those threads move food and water. They are not thinking about you. [pause 1s] The bypass was pinned. From the inside. That is a hand. [pause 1s] Breathe slower so the next pull is one pull. [pause 1s] A pattern can be copied by a hand.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Alder",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 545,
+        "text": "[warmly] Doors are not rare. [pause 1s] Calling one destiny is how people get careless with hinges.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Reed",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 1076,
+        "text": "[tired] I pinned it. [pause 1s] The last time that gate sang, the nursery went under. [pause 1s] I told them to run toward the sound. [pause 1s] I wanted the storm to mean something.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Coral",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 1510,
+        "text": "If you are here to watch the water become a teacher, leave. [pause 1s] You can apologize when the beds are not drowning.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Rowan",
+      "tool": "audio_tts",
+      "arguments": {
+        "voiceId": 288,
+        "text": "Vega is a star. It is not playing our plumbing.",
+        "model": "eleven_v3",
+        "source": "catalog",
+        "stability": 0.5
+      }
+    },
+    {
+      "label": "Score",
+      "tool": "audio_music_generate",
+      "arguments": {
+        "model": "elevenlabs-music-generation-v2",
+        "durationSeconds": 180,
+        "instrumental": true,
+        "prompt": "Original 180-second cinematic science fantasy score. 0–30 oceanic low strings and sparse heartbeat; 30–60 forest mystery; 60–90 city wonder then urgency; 90–120 near silence and tension; 120–150 hopeful cooperation; 150–165 cosmic mystery; 165–180 orchestral resolution and final chord. No lyrics or speech. Leave space for dialogue."
+      }
+    }
+  ],
+  "prices": [
+    {
+      "label": "Hazel",
+      "credits": 42,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 42,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Wren",
+      "credits": 84,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 84,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Willow",
+      "credits": 48,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 48,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Alder",
+      "credits": 20,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 20,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Reed",
+      "credits": 38,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 38,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Coral",
+      "credits": 24,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 24,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Rowan",
+      "credits": 10,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 10,
+        "certainty": "exact"
+      }
+    },
+    {
+      "label": "Score",
+      "credits": 3600,
+      "isUnlimited": false,
+      "certainty": "exact",
+      "payment": {
+        "coverage": "not_full",
+        "userPayableCredits": 3600,
+        "certainty": "exact"
+      }
+    }
+  ],
+  "notes": "One stem per character, split at pauses and place per source timestamps. Reed, Coral, Rowan provisional. Score separate. Reuse existing ambience first; effects not priced here. No generation until approved."
+}
