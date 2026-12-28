@@ -1,0 +1,25 @@
+{
+  "production": "LEMURIA: THE FIRST REMEMBERING",
+  "teaser_duration_target": "60-70s",
+  "status": "test_shot_complete",
+  "shots": [
+    {
+      "id": "seq1_establishing_test",
+      "sequence": 1,
+      "description": "Ancient civilization emerges from ocean mist, surrounded by waterfalls and crystalline temples.",
+      "reference_image": null,
+      "generated_image": "imagine_images/e019037d-1ed4-44d7-a47b-95c7be164dee.jpg",
+      "generated_video": "imagine_videos/czWFe.mp4",
+      "prompt_image": "Cinematic wide establishing shot of an ancient Lemurian civilization emerging from thick ocean mist. Crystalline temples of organic stone and quartz rising from the sea, surrounded by cascading waterfalls. Soft volumetric sunlight piercing the mist, painterly 3D animation style with organic textures, natural movement in water and mist, cinematic depth of field, emotionally powerful composition. Premium feature-film quality, no plastic surfaces, no excessive glowing, no distorted forms.",
+      "prompt_video": "Slow cinematic camera drift forward through the mist toward the crystalline temples, soft ocean mist swirling gently, waterfalls cascading with natural flow, volumetric sunlight shifting subtly, painterly organic textures, no abrupt movement, no flickering.",
+      "model": "Grok Imagine",
+      "duration_s": 6,
+      "resolution": "480p",
+      "cost_note": "Included usage; one version, image-to-video, standard res, no enhancement",
+      "output_location": "workspace artifacts (to be archived)",
+      "date": "2026-12-28"
+    }
+  ],
+  "characters_established": ["wren", "hazel", "iris", "coral", "willow", "alder", "rowan", "jasper", "reed", "sol"],
+  "notes": "No prior cinematic storyboards found in repos. Using established Rocketbox-based characters for consistency. Test shot for Sequence 1."
+}
