@@ -266,7 +266,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const use=useCallback(()=>{
   const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');
   if(t.kind==='animal'){const s=sim.current,b=s.walker.body,a=s.animal;
-   if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam);if(h)s.ride=h;else say('No room to get off here.');return}
+   if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam,s.yaw);if(h)s.ride=h;else say('No room to get off here.');return}
    if(!a)return;if(t.act==='ride'){s.ride=getOn(a,b);s.crouch=false;setCrouch(false);say(touch?'Push the stick to ride, all the way to gallop.':keyName(keys.forward)+' to ride, '+keyName(keys.sprint)+' to gallop, '+keyName(keys.use)+' to get off.');return}
    s.greet=a.id;s.kitAct={act:'wave',actId:(s.kitAct?.actId??0)+1};say('The '+a.name+' looks up at you.');return}
   if(t.kind==='tide'){if(t.id==='lyra'){enterLyra();return}if(tidesNow.current.justCame())return;const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
