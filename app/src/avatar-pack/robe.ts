@@ -1,6 +1,7 @@
 // Lemurian clothes for the people of the city: a robe, a tunic or a wrap, cut to the very body that wears it and moved by its own
 // bones. The body underneath stays the library's; this lies on top, one mesh of about two thousand points.
 import {BackSide,BufferAttribute,BufferGeometry,Color,DoubleSide,Matrix4,MeshStandardMaterial,Skeleton,SkinnedMesh,Vector3,type Object3D} from 'three';
+import {rim} from './rim';
 export type Cut={/** The cloth, its lining at the seams, the sash. */cloth:string;trim:string;sash:string;/** Where the hem hangs: 0 at the ground, 1 at the crown. */hem?:number;/** How wide it stands at the hem (m). */wide?:number;/** Sleeves: 0 none, .5 to the elbow, 1 to the wrist. */sleeve?:number;/** A second colour laid over one shoulder. */drape?:string};
 const SEG=30,ARM=14;
 /** Hangs a robe on a body's skeleton; returns it, or null for a body it cannot measure. `mid`: the body's own meshes, whose points say how wide it is and which bone moves what. */
@@ -40,5 +41,5 @@ export function wearRobe(rig:Object3D,mid:readonly SkinnedMesh[],cut:Cut,shadow:
    for(let k=0;k<ARM;k++){const b=k/ARM*2*Math.PI,hang=far>.6?Math.max(0,-Math.sin(b))*bell*.9:0,x=o.x+(u.x*Math.sin(b)+v.x*Math.cos(b))*r,y=o.y+(u.y*Math.sin(b)+v.y*Math.cos(b))*r-hang,z=o.z+(u.z*Math.sin(b)+v.z*Math.cos(b))*r;const sh=Math.max(0,Math.min(1,(.05-s)/.11));add(x,y,z,j>=n-1?C.trim:C.cloth,.93+.07*Math.sin(b*5+j),[A,F,up,0],[(1-bend)*(1-sh*.5),bend,sh*.5,0])}}
   for(let j=0;j<n;j++)for(let k=0;k<ARM;k++){const p=start+j*ARM+k,r=start+j*ARM+(k+1)%ARM,c=p+ARM,d=r+ARM;tri.push(p,r,c,r,d,c)}}
  const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(pos),3));g.setAttribute('color',new BufferAttribute(new Float32Array(col),3));g.setAttribute('skinIndex',new BufferAttribute(new Uint16Array(si),4));g.setAttribute('skinWeight',new BufferAttribute(new Float32Array(sw),4));g.setIndex(tri);g.computeVertexNormals();
- const m=new SkinnedMesh(g,new MeshStandardMaterial({vertexColors:true,roughness:.86,side:DoubleSide,shadowSide:BackSide}));m.name='Robe';m.castShadow=shadow;m.receiveShadow=shadow;m.frustumCulled=false;main.parent!.add(m);m.position.copy(main.position);m.quaternion.copy(main.quaternion);m.scale.copy(main.scale);m.bind(new Skeleton(sk.bones,sk.boneInverses),new Matrix4());void rig;return m;
+ const m=new SkinnedMesh(g,rim(new MeshStandardMaterial({vertexColors:true,roughness:.86,side:DoubleSide,shadowSide:BackSide})));m.name='Robe';m.castShadow=shadow;m.receiveShadow=shadow;m.frustumCulled=false;main.parent!.add(m);m.position.copy(main.position);m.quaternion.copy(main.quaternion);m.scale.copy(main.scale);m.bind(new Skeleton(sk.bones,sk.boneInverses),new Matrix4());void rig;return m;
 }
