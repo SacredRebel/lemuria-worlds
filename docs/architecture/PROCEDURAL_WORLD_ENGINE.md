@@ -27,3 +27,5 @@ node scripts/render-check.mjs --shots water --detail rich --size 1280x720
 ```
 
 Fetch the L84 base d0dc54f for the benchmark. Use the same render command with --dist and --out pointing to a separate baseline build and evidence folder. Follow .github/workflows/live.yml for disposable auth, the pinned Playground migration checkout and scripts/live/skysea-live-check.mjs. Never run fixtures against production.
+
+The lockfile resolves Three 0.176.0, React 18.3.1, Fiber 8.18.0, Vite 5.4.10 and Supabase JS 2.49.5. Keep the lockfile when installing browser test tools. For Chromium on the system, set LEMURIA_CHROMIUM to its executable path. Run node scripts/check-pond.mjs to verify WebGL2 linkage of the four pond variants. The film report lists same-origin HTTP errors and transfer sizes for the current page. A timed sample covers twelve draws and the p95 is the maximum of that short window.

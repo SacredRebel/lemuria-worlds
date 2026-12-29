@@ -26,6 +26,7 @@ try{
   for(const[q,n]of[[m,'Mark'],[p,'Paul']]){await openPanel(q);await q.getByLabel('Your name here').fill(n);await q.getByRole('button',{name:'Save',exact:true}).click();await until(q,n=>window.__live.home?.me.name===n,n)}
   const code=await startWorld(m,'Tide walk');
   await p.getByLabel('World code').fill(code);await p.getByRole('button',{name:'Join',exact:true}).click();await both(q=>until(q,()=>window.__live.snap.peers.length===1));await both(playing)});
+ await shot(m,'black-mountain-together');
  const world=await m.evaluate(()=>window.__live.snap.world);let outsider;
  const resume=async who=>{const res=await fetch(API+'/rest/v1/rpc/lemuria_resume_v1',{method:'POST',headers:{apikey:ANON,authorization:'Bearer '+who.session.access_token,'content-type':'application/json'},body:'{}'});assert.ok(res.ok,'authenticated resume failed: '+res.status);return res.json()};
  const completions=data=>{const places=data.saves?.find(s=>s.slot==='auto')?.save?.progress?.places??{};return [places.skysea?.rooms?.includes('Call bell')===true,places['resonance-practice']?.rooms?.includes('Resonance seal')===true,Object.entries(places).some(([k,v])=>(k==='world-lyra'||k.startsWith('world-lyra-'))&&v.rooms?.includes('Side two-lights'))]};
