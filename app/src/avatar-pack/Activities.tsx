@@ -3,7 +3,7 @@ import {Suspense,useEffect,useMemo,useRef,useState,type MutableRefObject} from '
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Group,Vector3,type Object3D} from 'three';
-import {createMover} from '../movement/index.mjs';
+import {BREATHS,createMover} from '../movement/index.mjs';
 // @ts-ignore the kit's own files have no types of their own
 import {AT} from '../movement/bones.mjs';
 // @ts-ignore
@@ -44,14 +44,17 @@ function Tool({kind}:{kind:string}){switch(kind){
 
 const files=new Map<string,Promise<unknown>>();
 const file=(n:string)=>{let p=files.get(n);if(!p){p=fetch('/assets/moves/acts/'+n+'.move').then(r=>{if(!r.ok)throw Error('Move not found: '+n);return r.arrayBuffer()}).then(b=>unpack(b));p.catch(()=>files.delete(n));files.set(n,p)}return p};
-function Person({look,act}:{look:PersonLook;act:MutableRefObject<Act>}){
+type Guide={ring:HTMLDivElement|null;word:HTMLElement|null};
+function Person({look,act,guide}:{look:PersonLook;act:MutableRefObject<Act>;guide:MutableRefObject<Guide>}){
  const holder=useRef<Group>(null),tool=useRef<Group>(null),other=useRef<Group>(null),body=useRef<PersonBody|null>(null),seen=useRef(''),m=useMemo(()=>createMover(),[]),v=useMemo(()=>[0,1,2,3,4].map(()=>new Vector3()),[]),still=useRef(false),view=useThree(s=>s.controls) as unknown as {target:Vector3;object:Object3D}|null;
  useEffect(()=>{let on=true;void PersonBody.make(look,true,['idle'],true).then(b=>{if(!on){b.dispose();return}body.current=b;b.setDetail('near');holder.current?.add(b.group);seen.current=''});return()=>{on=false;body.current?.dispose();body.current=null}},[look.id]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{body.current?.wear(look);seen.current=''},[look]);
+ const calm=useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
  const step=(dt:number)=>{const b=body.current,k=b?.kit,a=act.current;if(!b||!k)return;
-  if(seen.current!==a.id){seen.current=a.id;const go=(n:string)=>{if(seen.current===a.id&&body.current?.kit===k)k.play(n,{hold:true})};if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!));else void file(a.file!).then(f=>{if(!k.body.own.has(a.id)){const t=new Track(f,k.rig);k.body.own.set(a.id,Object.create(t,{name:{value:a.id}}))}go(a.id)}).catch((e:Error)=>console.warn(e.message))}
-  const now=k.body.act;if(now&&!now.t.loop&&k.body.time>now.t.seconds+.5)k.body.time=0;
+  if(seen.current!==a.id){seen.current=a.id;b.breathe(a.breath??null);const go=(n:string)=>{if(seen.current===a.id&&body.current?.kit===k)k.play(n,{hold:true})};if(a.breath){}else if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!));else void file(a.file!).then(f=>{if(!k.body.own.has(a.id)){const t=new Track(f,k.rig);k.body.own.set(a.id,Object.create(t,{name:{value:a.id}}))}go(a.id)}).catch((e:Error)=>console.warn(e.message))}
+  const now=a.breath?null:k.body.act;if(now&&!now.t.loop&&k.body.time>now.t.seconds+.5)k.body.time=0;
   b.update(dt,{mover:m,speed:0,planted:true,ground:()=>0});b.group.updateMatrixWorld(true);
+  const s=b.breath,{ring,word}=guide.current;if(s&&ring&&word){const full=Math.max(s.belly,s.chest,s.arms);ring.style.transform=calm.current?'':`scale(${.62+.38*full})`;ring.style.opacity=String(.55+.45*full);if(word.textContent!==s.word)word.textContent=s.word}
   // the camera goes along with whoever leaves the middle
   if(view){(k.rig.bones as Object3D[])[AT.Hips].getWorldPosition(v[0]);for(const x of['x','z'] as const){const go=(v[0][x]-view.target[x])*(1-Math.exp(-dt*5));view.target[x]+=go;view.object.position[x]+=go}const up=(Math.max(.9,v[0].y-.1)-view.target.y)*(1-Math.exp(-dt*6));view.target.y+=up;view.object.position.y+=up}
   const h=a.tool&&HOLD[a.tool],T=tool.current,O=other.current;if(!T||!O)return;T.visible=O.visible=!!h;if(!h)return;O.visible=h[0]==='both';
@@ -60,7 +63,7 @@ function Person({look,act}:{look:PersonLook;act:MutableRefObject<Act>}){
   else if(h[0]==='mid'){T.position.copy(R).add(L).multiplyScalar(.5);d.set(0,1,0)}
   else{T.position.copy(R);if(h[0]==='both'){O.position.copy(L);const s=1+.18*Math.sin(performance.now()/160);T.scale.setScalar(s);O.scale.setScalar(s);return}if(h[0]==='one'){w.set(1,0,0);d.cross(w).normalize()}}
   T.scale.setScalar(1);T.quaternion.setFromUnitVectors(w.set(0,1,0),d)};
- useEffect(()=>{(window as {__acts?:object}).__acts={ready:()=>!!body.current,on:()=>body.current?.kit?.body.acting,set:(id:string)=>{act.current=ACTS.find(a=>a.id===id)!},hold:(on:boolean)=>{still.current=on},step,long:()=>body.current?.kit?.body.act?.t.seconds}});
+ useEffect(()=>{(window as {__acts?:object}).__acts={ready:()=>!!body.current,on:()=>body.current?.kit?.body.acting,set:(id:string)=>{act.current=ACTS.find(a=>a.id===id)!},hold:(on:boolean)=>{still.current=on},step,long:()=>body.current?.kit?.body.act?.t.seconds,seek:(t:number,aim?:number)=>{if(aim!==undefined&&view){view.object.position.y+=aim-view.target.y;view.target.y=aim}const b=(body.current as unknown as {breathing:{t:number;w:number}|null}).breathing;if(b){b.t=t;b.w=1}step(.001)},view:(angle:number,far:number,high:number)=>{if(!view)return;const c=view.target;view.object.position.set(c.x+Math.sin(angle)*far,c.y+high,c.z+Math.cos(angle)*far);view.object.lookAt(c)}}});
  useFrame((_,delta)=>{if(!still.current)step(Math.min(delta,.1))});
  return<><group ref={holder}/><Held act={act} one={tool} two={other}/></>;
 }
@@ -70,12 +73,17 @@ function Held({act,one,two}:{act:MutableRefObject<Act>;one:MutableRefObject<Grou
 }
 
 export default function Activities({look}:{look:PersonLook}){
- const[id,setId]=useState(()=>{const q=new URLSearchParams(window.location.search).get('act');return ACTS.some(a=>a.id===q)?q!:'dig'}),row=ACTS.find(a=>a.id===id)!,act=useRef(row);
+ const guide=useRef<Guide>({ring:null,word:null});
+ const[id,setId]=useState(()=>{const q=new URLSearchParams(window.location.search).get('act');return ACTS.some(a=>a.id===q)?q!:'dig'}),row=ACTS.find(a=>a.id===id)!,care=BREATHS.find(b=>b.id===row.breath)?.care,act=useRef(row);
  return<section aria-label="Activities" className="space-y-3" data-testid="activities">
   <div className="relative h-[60dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#dfe5e0]">
    <Canvas shadows dpr={[1,1.5]} camera={{position:[2.1,1.5,2.9],fov:40}}><color attach="background" args={['#dfe5e0']}/><hemisphereLight args={['#fff7e6','#6b5a3c',.95]}/><directionalLight position={[3,5,3]} intensity={2.1} castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0004}/><mesh rotation={[-Math.PI/2,0,0]} receiveShadow><circleGeometry args={[6,64]}/><meshStandardMaterial color="#c9bd9b"/></mesh>
-    <Suspense fallback={null}><Person look={look} act={act}/></Suspense><OrbitControls makeDefault target={[0,.9,0]} minDistance={1.4} maxDistance={9} enablePan={false}/></Canvas>
+    <Suspense fallback={null}><Person look={look} act={act} guide={guide}/></Suspense><OrbitControls makeDefault target={[0,.9,0]} minDistance={1.4} maxDistance={9} enablePan={false}/></Canvas>
    <b className="absolute left-3 top-3 rounded-lg bg-stone-900/65 px-3 py-2 text-sm text-white" role="status">{row.name}</b>
+   {row.breath&&<div className="pointer-events-none absolute bottom-3 right-3 flex max-w-[60%] flex-col items-end gap-2" data-testid="breath-guide">
+    <div className="grid h-24 w-24 place-items-center"><div ref={e=>{guide.current.ring=e}} className="col-start-1 row-start-1 h-24 w-24 rounded-full border-2" style={{borderColor:'#ecd08f',background:'rgba(8,28,26,.82)',boxShadow:'0 0 18px rgba(236,208,143,.55)'}}/><b ref={e=>{guide.current.word=e}} className="z-10 col-start-1 row-start-1 px-1 text-center text-sm" style={{color:'#f8f2e2'}}/></div>
+    {care&&<p className="rounded-lg px-3 py-2 text-sm" style={{background:'rgba(8,28,26,.82)',color:'#f8f2e2'}}>{care}</p>}
+   </div>}
   </div>
   {GROUPS.map(g=><div key={g} role="group" aria-label={g} className="flex flex-wrap items-center gap-1.5"><b className="w-full text-sm">{g}</b>{ACTS.filter(a=>a.group===g).map(a=><button key={a.id} type="button" aria-pressed={a.id===id} onClick={()=>{setId(a.id);act.current=a}} className="min-h-10 rounded-lg border px-3 text-sm aria-pressed:bg-stone-800 aria-pressed:text-white">{a.name}</button>)}</div>)}
  </section>;

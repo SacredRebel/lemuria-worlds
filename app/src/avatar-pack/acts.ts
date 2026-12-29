@@ -1,7 +1,9 @@
 /** Things people do in the worlds. file: a move in assets/moves/acts; kit: one of the kit's own moves (movement/library.mjs). tool: what they hold (Activities.tsx). */
-export type Act={id:string;name:string;group:string;file?:string;kit?:string;tool?:string};
+import {BREATHS} from '../movement/breath.mjs';
+export type Act={id:string;name:string;group:string;file?:string;kit?:string;tool?:string;breath?:string};
 const a=(group:string,rows:[string,string,string?,boolean?][]):Act[]=>rows.map(([id,name,tool,kit])=>({id,name,group,tool:tool||undefined,...(kit?{kit:id}:{file:'act-'+id})}));
 export const ACTS:readonly Act[]=[
+ ...BREATHS.map(b=>({id:'breath-'+b.id,name:b.name,group:'Breathwork',breath:b.id})),
  ...a('Garden and land',[['dig','Dig a hole','shovel'],['dig-slow','Dig deeper','shovel'],['rake','Rake leaves','rake'],['plant-flower','Plant a flower','seedling'],['plant-tree','Plant a tree','shovel'],['plant-row','Scatter seeds'],['farm-plantseed','Sow seeds','',true],['farm-watering','Water the plants','can',true],['farm-harvest','Harvest','',true],['chop-wood','Chop wood','axe'],['chop-tree','Fell a tree','axe',true],['mining','Break stone','pick',true]]),
  ...a('Build and make',[['hammer','Hammer a nail','hammer'],['saw','Saw wood','saw'],['screw','Turn a screw','driver'],['build','Build at a bench','hammer'],['paint','Paint a wall','brush'],['fixing-kneeling','Work on the ground','',true],['lift-box','Lift a box'],['carry-box','Carry a box','box'],['push','Push something heavy','',true]]),
  ...a('Pick up and give',[['pick-up','Pick up'],['pick-low','Crouch and pick up'],['pick-graceful','Pick up gracefully'],['catch','Catch and throw'],['throw-ball','Throw','',true]]),

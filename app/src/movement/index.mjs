@@ -9,3 +9,4 @@ export { ANIMALS, animalFile } from './animals.mjs';
 export { carried, chase, towards } from './follow.mjs';
 export { Robe, drape, Legs, bendLeg, strideAt } from './figure.mjs';
 export { createCamera, stepCamera, look, VIEW } from './camera.mjs';
+export * from './breath.mjs';
