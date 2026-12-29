@@ -78,7 +78,9 @@ export function AppRoutes() {
     <Route element={<Suspense fallback={null}><GameShell/></Suspense>}>
     <Route path="/" element={null}/>
     <Route path="/portal/*" element={null}/>
+    {/* The city itself is a held world (game/scenes.ts); what comes here are the addresses of the first Sanctuary: headset, kept visit, district. */}
     <Route path="/sanctuary" element={<SanctuaryJourney/>}/>
+    <Route path="/sanctuary/village" element={<SanctuaryJourney/>}/>
     <Route path="/worlds" element={<Gallery/>}/>
     <Route path="/worlds/future-earth" element={<Worlds/>}/>
     <Route path="/worlds/black-mountain" element={<Worlds/>}/>

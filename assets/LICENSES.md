@@ -6,6 +6,7 @@ Each generator was checked against the archived playground-app binaries at `53bf
 
 | Output (served from `assets/export/`) | Made from | Licence | Status |
 |---|---|---|---|
+| `worlds/city/*.webp` (stone, paving, grass, bark, leaves, clouds of the Sanctuary city) | `app/scripts/assets/city-pictures.py`, drawn by project-authored code | Project original | Committed |
 | `worlds/lemurian-sanctuary/sanctuary.glb` (textured concept v2) | `build-lemurian-sanctuary.mjs`, project-authored procedural code | Project original | Built in CI |
 | `worlds/sanctuary-kit/*.glb` (10 modules and source) | `source-sanctuary-generator.mjs` → `rebuild-sanctuary-kit.mjs` | Project original | Built in CI |
 | `worlds/seven-worlds/*.glb` (6) | `build-seven-worlds.mjs` from the kit modules | Project original | Built in CI |

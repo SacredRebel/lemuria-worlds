@@ -6,7 +6,6 @@ import {AnimationMixer,BackSide,BufferAttribute,BufferGeometry,CanvasTexture,Col
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {Horse,HORSE_FILE} from '../worlds/living-earth/kit/horse';
-// @ts-ignore the kit's own files have no types of their own
 import {AT} from '../movement/bones.mjs';
 import {PersonBody} from './person-body';
 import type {PersonLook} from './people';
@@ -28,7 +27,7 @@ async function wild(kind:'dragon'|'eagle'):Promise<Mount>{
    if(act&&!once&&acts.has('fire-breath')){once={n:'fire-breath',t:0};acts.get('fire-breath')!.time=0}
    if(once){once.t+=dt;const a=acts.get(once.n)!,long=a.getClip().duration;if(a.time>=long-.25||once.n==='take-off'&&once.t>.7)once=null}
    const fire=once?.n==='fire-breath',goal:Record<string,number>={};if(once&&!(fire&&mode==='air'))goal[once.n]=1;else if(mode==='ground'){const k=Math.min(1,f.v/.8);goal.walk=k;goal.idle=1-k}else{goal.flap=Math.min(1,f.beat*1.5);goal.glide=1-goal.flap}
-   if(fire&&mode==='air')once!.t>1.2&&(once=null);
+   if(fire&&mode==='air'&&once!.t>1.2)once=null;
    for(const[n,a]of acts){const g=goal[n]??0,k=w.get(n)!+(g-w.get(n)!)*(1-Math.exp(-dt*(once?9:5)));w.set(n,k);a.setEffectiveWeight(k);a.setEffectiveTimeScale(n==='flap'?.75+f.beat*.7:n==='walk'?Math.max(.4,f.v/b.trot):1);if(['take-off','land','fire-breath'].includes(n)){a.setLoop(LoopOnce,1);a.clampWhenFinished=true;a.paused=false;a.enabled=true}}
    // the clips carry the body off its place: it is held where it stands, on the ground by its lowest foot, in the air by its back
    mixer.update(dt);body.position.set(0,0,0);root.updateMatrixWorld(true);inv.copy(root.matrixWorld).invert();back.getWorldPosition(p).applyMatrix4(inv);let low=Infinity;for(const o of feet)low=Math.min(low,o.getWorldPosition(sole).applyMatrix4(inv).y);const lift=mode==='air'?restBack-p.y:-low;up+=(lift-up)*(1-Math.exp(-dt*7));body.position.set(-p.x,up,-p.z)},

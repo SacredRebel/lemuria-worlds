@@ -3,17 +3,27 @@
 .nm-screen { position: fixed; inset: 0; overflow: hidden; background: #0a201c; color: #f8f2e2; }
 .nm-menu { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .nm-menu > div { position: absolute; inset: 0; }
-.nm-scene { position: absolute; inset: 0; transition: filter .3s ease; }
+.nm-scene { position: absolute; inset: 0; }
 .nm-scene[hidden] { display: none; }
-.nm-scene[data-rest] { filter: blur(9px) brightness(.62) saturate(1.05); transform: scale(1.03); pointer-events: none; }
-.nm-screen[data-part='map'] .nm-scene[data-rest] { filter: blur(3px) brightness(.7); }
+.nm-scene[data-rest] { pointer-events: none; }
+/* asleep under the menu, a world is covered by a small soft picture of itself (still.ts), so it need not be drawn at all */
+.nm-screen[data-asleep] .nm-scene[data-rest] { visibility: hidden; transition: visibility 0s .3s; }
+.nm-behind, .nm-behind > *, .nm-back i { position: absolute; inset: 0; pointer-events: none; }
+.nm-behind { z-index: 1; }
+.nm-still { width: 100%; height: 100%; opacity: 0; transition: opacity .25s; }
+.nm-screen[data-asleep]:not([data-part='map']) .nm-still.soft, .nm-screen[data-asleep][data-part='map'] .nm-still.clear { opacity: 1; }
+.nm-screen[data-asleep] .nm-behind[data-dark] { background: rgba(6, 24, 22, .84); }
+.nm-screen[data-asleep] .nm-behind[data-dark] .nm-still { opacity: 0 !important; }
+.nm-back i { opacity: 0; background-repeat: no-repeat; transition: opacity .3s; }
+.nm-back i[data-on='1'] { opacity: 1; }
 .nm-page { overflow: auto; padding: 20px 0 130px; background: #0b2a25; font-family: 'Manrope Variable', Manrope, sans-serif; }
 .nm-page main > .pt-24, .nm-page main.pt-24, .nm-page .pt-24 { padding-top: 12px; }
 .nm-page > main { background: transparent; }
 .nm-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 600 15px/1.4 'Manrope Variable', Manrope, sans-serif; color: #ecd08f; }
 .nm-hero { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .nm-hero canvas { display: block; }
-@media (prefers-reduced-motion: reduce) { .nm-scene { transition: none; } }
+.nm-hero:not([data-shown]) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .nm-still, .nm-back i { transition: none; } }
 /* the game's own pages in the reading panel */
 .nm-read { font: 500 15px/1.55 'Manrope Variable', Manrope, sans-serif; color: #f1e9d5; }
 .nm-read :is(h1, h2, h3, h4) { margin: 14px 0 6px; font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; line-height: 1.2; color: #f8f2e2; }
@@ -258,3 +268,6 @@
 :root .skysea .sky-hint { border: 1px solid rgba(236, 208, 143, .34); border-radius: 4px; background: rgba(8, 29, 27, .84); }
 :root .live { font-family: 'Manrope Variable', Manrope, sans-serif; }
 body:has(.live-card) .sky-hint { visibility: hidden; }
+/* before the first step the painted picture stands where the city will be */
+.nm-world[data-place='sanctuary'] { background: #0b211d url(/menu/start.webp) 50% 50% / cover no-repeat; }
+@media (max-width: 760px) and (orientation: portrait) { .nm-world[data-place='sanctuary'] { background: #0b211d url(/menu/start-small.webp) 87% 86% / auto 118% no-repeat; } }

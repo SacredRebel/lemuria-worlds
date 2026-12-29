@@ -1,6 +1,6 @@
 // One living person: a skeleton that walks, talks, looks and stands on the ground, wearing as much detail as its distance needs.
 // The skeleton comes with the far file and never changes; the detailed body is hung on it when someone comes close.
-import {AnimationMixer,Box3,Group,LoopOnce,LoopRepeat,MathUtils,Matrix4,Mesh,Skeleton,SkinnedMesh,Sphere,Vector3,type AnimationAction,type AnimationClip,type Bone,type Object3D} from 'three';
+import {AnimationMixer,Box3,Group,LoopOnce,LoopRepeat,MathUtils,Matrix4,Mesh,Skeleton,SkinnedMesh,Sphere,Vector3,type AnimationAction,type AnimationClip,type Bone,type Material,type Object3D} from 'three';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {BodyLayer,type LayerInput} from './body-layer';
 import {dressPerson,type Dress} from './human-materials';
@@ -10,6 +10,7 @@ import {fullPictures,fullPicturesAllowed,wearFull} from './full-pictures';
 import {carried,createMover,createPerson,LIBRARY,type Mover,type Person} from '../movement/index.mjs';
 import {oldWalker} from './old-walker';
 import {WAYS,wearWay} from './ways';
+import {wearRobe,type Cut} from './robe';
 import {defaultLook,loadPerson,personOf,type PersonLook} from './people';
 
 export type Detail='near'|'mid'|'far'|'none';
@@ -57,6 +58,9 @@ export class PersonBody{
  /** The kit reads the resting skeleton, in this size. */
  private measure(){if(oldWalker())return;const g=this.group,up=g.parent,at=g.position.clone(),turn=g.rotation.clone(),was=this.kit?.body.report.move;up?.remove(g);for(const[o,p,q]of this.rest){o.position.copy(p);o.quaternion.copy(q)}
   g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);this.kit=createPerson(g,{sex:this.sex,any:this.every});g.position.copy(at);g.rotation.copy(turn);up?.add(g);if(was)this.kit?.moves.get(was);if(this.kit&&this.look.way)void wearWay(this.kit,this.look.way)}
+ private robe:SkinnedMesh|null=null;
+ /** Clothes of the city over the body's own; null takes them off. */
+ robed(cut:Cut|null){if(this.robe){this.robe.removeFromParent();this.robe.geometry.dispose();(this.robe.material as Material).dispose();this.robe.skeleton.dispose();this.robe=null}if(cut)this.robe=wearRobe(this.rig,this.mid as SkinnedMesh[],cut,this.shadow)}
  private height=0;private tall(){if(!this.height){const g=this.mid[0] as SkinnedMesh,b=new Box3();for(const m of[...this.mid,...this.far])b.union(new Box3().setFromBufferAttribute((m as Mesh).geometry.attributes.position as never));this.height=g?b.max.y:1.75}return this.height}
  /** Loads a move ahead of its use. */
  async need(m:KitMove){this.wanted.add(m);if(this.kit){await this.kit.moves.need(NOW[m]??m).catch(()=>{});return}const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
@@ -76,7 +80,7 @@ export class PersonBody{
  }
  /** Plays a one-off or a held move on top of standing and walking; null goes back to them. */
  play(m:KitMove|null,then:KitMove|null=null,fade=.3){
-  if(this.kit){const k=this.kit,body=k.body;if(!m){k.stop();return}const n=NOW[m]??m;if(LIBRARY[n]?.is!=='good'||body.act?.t.name===n&&body.act.t.loop)return;const long=(k.moves.get(n)as{seconds:number}|null)?.seconds??0;k.play(n,{then:then?NOW[then]??then:null,half:Math.min(.2,fade*.6),speed:long?long/(this.lengthOf(m)||1):1});return}
+  if(this.kit){const k=this.kit,body=k.body;if(!m){k.stop();return}const n=NOW[m]??m;if(LIBRARY[n]?.is!=='good'&&!n.startsWith('act-')||body.act?.t.name===n&&body.act.t.loop)return;const long=(k.moves.get(n)as{seconds:number}|null)?.seconds??0;k.play(n,{then:then?NOW[then]??then:null,half:Math.min(.2,fade*.6),speed:long?long/(this.lengthOf(m)||1):1});return}
   this.after=then;if(!m){this.act?.fadeOut(fade);this.act=null;return}
   const a=this.acts.get(m);if(!a){void this.need(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
   if(this.act===a&&KIT_LOOPS.has(m))return;const loop=KIT_LOOPS.has(m);this.act?.fadeOut(fade);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(a.getClip().duration/(this.lengthOf(m)||1)).setEffectiveWeight(1).fadeIn(fade).play();this.act=a;
@@ -109,5 +113,5 @@ export class PersonBody{
   k.update(m,dt,{ground:o.ground??null,look:o.look,hand},this.detail==='near'?0:this.detail==='mid'?1:2);this.showing=k.body.report.move;
   if(this.detail!=='far'){this.was=o;this.layer.update(dt,{...o,face:true})}else this.was=null;
  }
- dispose(){this.gone=true;this.mixer.stopAllAction();this.mixer.uncacheRoot(this.rig);this.group.removeFromParent();for(const s of this.skeletons)s.dispose();for(const m of[...this.dress.materials,...(this.nearDress?.materials??[])])m.dispose()}
+ dispose(){this.gone=true;this.robed(null);this.mixer.stopAllAction();this.mixer.uncacheRoot(this.rig);this.group.removeFromParent();for(const s of this.skeletons)s.dispose();for(const m of[...this.dress.materials,...(this.nearDress?.materials??[])])m.dispose()}
 }

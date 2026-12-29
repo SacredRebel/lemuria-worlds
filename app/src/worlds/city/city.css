@@ -1,0 +1,9 @@
+.city, .city-stage, .city-poster { position: absolute; inset: 0; }
+.city { background: #0b211d; overflow: hidden; }
+.city-stage { outline: none; touch-action: none; }
+.city-stage canvas { display: block; touch-action: none; }
+/* the painted picture in the city's own frame; it melts into the real place */
+.city-poster { pointer-events: none; opacity: 1; transition: opacity 1.1s ease .1s; }
+.city-poster img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
+.city[data-ready] .city-poster { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .city-poster { transition-duration: .3s; } }

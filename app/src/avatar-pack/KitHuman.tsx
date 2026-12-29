@@ -85,7 +85,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   // What it does while it stands.
   const drive=kit?.current,seat=drive?.seat,feel=sense?.current,ask=drive?'':animated||live?act?.current?poseOf(act.current):(live?undefined:PREVIEW[worldAction.toLowerCase()])??poseOf(worldAction):PREVIEW[previewAction.toLowerCase()]??poseOf(previewAction);
   if(seat&&seat.k>0){if(said.current!=='mount-idle'){said.current='mount-idle';p.play('mount-idle',{hold:true,half:.2})}}
-  else if(drive){if(said.current==='mount-idle'){said.current='';p.stop()}if(drive.actId!==seen.current){seen.current=drive.actId;if(drive.act&&LIBRARY[drive.act]?.is==='good')p.play(drive.act);else p.stop()}else if(!drive.act&&body.act&&!body.act.firm&&said.current!=='')p.stop();said.current=''}
+  else if(drive){if(said.current==='mount-idle'){said.current='';p.stop()}if(drive.actId!==seen.current){seen.current=drive.actId;if(drive.act&&(LIBRARY[drive.act]?.is==='good'||drive.act.startsWith('act-')))p.play(drive.act,drive.how);else p.stop()}else if(!drive.act&&body.act&&!body.act.firm&&said.current!=='')p.stop();said.current=''}
   else if(ask!==said.current&&m.speed<.4){said.current=ask;if(ask)p.play(ask==='HeartGreeting'&&!body.own.has(ask)?'bow':ask);else p.stop()}else if(m.speed>.4&&said.current){said.current='';p.stop()}
   // The shape of the smile chosen for a stock body.
   for(const q of made.morphs)q.mesh.morphTargetInfluences![q.index]=Math.max(0,Math.min(1,q.first+(stockPreset&&model?.stockId===stockPreset.stockId?expressionOffset(q.name,stockPreset):0)));

@@ -6,9 +6,12 @@ import type {Location} from 'react-router-dom';
 /** True inside a held world while something is open over it: stop drawing, stop listening. */
 export const WorldRest=createContext(false);
 
-export const HELD_WORLDS=['living-earth','skysea','lyra'] as const;
+export const HELD_WORLDS=['sanctuary','living-earth','skysea','lyra'] as const;
 export type HeldWorld=typeof HELD_WORLDS[number];
 export const isHeldWorld=(id:string|undefined):id is HeldWorld=>HELD_WORLDS.includes(id as HeldWorld);
+/** The home stands behind the start screen before the first step, awake: Begin and Continue then walk on in that same place. */
+export const START='start';
+export const atStart=(pathname:string,search:string):Held|null=>(pathname==='/'||pathname==='/portal')&&!/[?&]depth=/.test(search)?{id:'sanctuary',location:{pathname:'/sanctuary',search:'',hash:'',state:null,key:START},visit:START,here:false}:null;
 /** `visit` changes when the world must start again; `here` is whether the player is in it now. */
 export type Held={id:HeldWorld;location:Location;visit:string;here:boolean};
 

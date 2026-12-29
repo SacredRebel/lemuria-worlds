@@ -80,7 +80,7 @@ function Scene({look,input,crowd,other,onShown}:{look:PersonLook;input:MutableRe
   const S=slide.current;if(t-S.told>.2){S.told=t;onShown({word,speed,slide:S.far>.5?S.slid/S.far:0,did:b?.showing??''});S.slid*=.97;S.far*=.97}
   if(fixed.current){camera.position.copy(fixed.current.eye);camera.lookAt(fixed.current.look);cam.fov=fixed.current.fov;cam.updateProjectionMatrix();return}
   const v=view.current;v.yaw=i.yaw;v.pitch=i.pitch;stepCamera(v,m,{ground:courseHeight,clear},manual.current&&t<.1?1:dt,{first:f,high:look.height*.935+(1-f)*.12-(m.crouch?.5:0)-(s.on?.42:0)});
-  camera.position.fromArray(v.eye);camera.lookAt(v.aim[0],v.aim[1],v.aim[2]);if((v as any).roll)camera.rotateZ((v as any).roll);if(Math.abs(cam.fov-v.fov)>.02){cam.fov=v.fov;cam.updateProjectionMatrix()}if(b)b.group.visible=f<.72&&!o2;
+  camera.position.fromArray(v.eye);camera.lookAt(v.aim[0],v.aim[1],v.aim[2]);if((v as {roll?:number}).roll)camera.rotateZ((v as {roll?:number}).roll!);if(Math.abs(cam.fov-v.fov)>.02){cam.fov=v.fov;cam.updateProjectionMatrix()}if(b)b.group.visible=f<.72&&!o2;
  };
  useFrame((_,dt)=>{if(!manual.current)tick.current(Math.min(dt,.1))});
  useEffect(()=>{const at=(n:string)=>{const v=new Vector3();me.current!.group.getObjectByName(n)!.getWorldPosition(v);return v};
@@ -149,8 +149,8 @@ export default function PracticeCourse({look}:{look:PersonLook}){
  Object.assign(input.current,{view:first?'first':'third',crouch,sit,touch});
  const aim=()=>{const h=held.current,i=input.current;let x=Number(h.has('r'))-Number(h.has('l')),z=Number(h.has('b'))-Number(h.has('f'));if(!x&&!z){x=stick.current.x;z=stick.current.z}const s=Math.sin(i.yaw),c=Math.cos(i.yaw);i.x=x*c+z*s;i.z=z*c-x*s;i.run=h.has('run');i.full=Math.hypot(stick.current.x,stick.current.z)>.92;if(x||z)setSit(false)};
  /** The one action button: what fits the place in front. */
- const use=(down:boolean)=>{const i=input.current;i.hold=down;if(!down)return;if(shown.word==='Sit'||sit){setSit(v=>!v);return}i.action=true};
- const key=(e:React.KeyboardEvent,down:boolean)=>{const k=KEYS[e.code]??(e.code.startsWith('Shift')?'run':null);if(k){e.preventDefault();if(down)held.current.add(k);else held.current.delete(k);aim();return}if(e.code==='KeyE'){if(!e.repeat)use(down);return}if(!down||e.repeat)return;if(e.code==='Space'){e.preventDefault();input.current.jump=true}else if(e.code==='KeyZ')setCrouch(v=>!v);else if(e.code==='KeyC'||e.code==='KeyV')setFirst(v=>!v)};
+ const press=(down:boolean)=>{const i=input.current;i.hold=down;if(!down)return;if(shown.word==='Sit'||sit){setSit(v=>!v);return}i.action=true};
+ const key=(e:React.KeyboardEvent,down:boolean)=>{const k=KEYS[e.code]??(e.code.startsWith('Shift')?'run':null);if(k){e.preventDefault();if(down)held.current.add(k);else held.current.delete(k);aim();return}if(e.code==='KeyE'){if(!e.repeat)press(down);return}if(!down||e.repeat)return;if(e.code==='Space'){e.preventDefault();input.current.jump=true}else if(e.code==='KeyZ')setCrouch(v=>!v);else if(e.code==='KeyC'||e.code==='KeyV')setFirst(v=>!v)};
  const act=(m:string)=>{input.current.act=m;input.current.actId++;setSit(false);box.current?.focus()},go=(n:string)=>{const[x,z,yaw,y]=SPOTS[n];window.__course?.put(x,z,yaw,y);input.current.yaw=yaw+Math.PI;setSit(false);box.current?.focus()};
  const drag=useRef<{id:number;x:number;y:number}|null>(null),button='min-h-11 select-none rounded-lg border bg-white/90 px-3 text-sm text-stone-900 aria-pressed:bg-stone-800 aria-pressed:text-white';
  return<section aria-label="Movement course" className="space-y-2">
@@ -161,7 +161,7 @@ export default function PracticeCourse({look}:{look:PersonLook}){
    <Stick move={v=>{stick.current=v;aim()}}/>
    <output className="pointer-events-none absolute left-3 top-3 rounded-lg bg-stone-900/60 px-2 py-1 text-xs tabular-nums text-white" data-testid="course-numbers">{shown.speed.toFixed(1)} m/s · {other?'three-player-controller':'our kit · '+shown.did+' · foot slides '+(shown.slide*100).toFixed(1)+' cm a metre'}</output>
    <div className="absolute bottom-3 right-3 grid justify-items-end gap-2">
-    {shown.word&&!other&&<button type="button" data-testid="course-action" className={button+' min-w-24 bg-[#e6d4a1] text-base font-semibold'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);use(true)}} onPointerUp={()=>use(false)} onPointerCancel={()=>use(false)}>{shown.word}<span className="ml-2 hidden text-xs opacity-60 sm:inline">E</span></button>}
+    {shown.word&&!other&&<button type="button" data-testid="course-action" className={button+' min-w-24 bg-[#e6d4a1] text-base font-semibold'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press(true)}} onPointerUp={()=>press(false)} onPointerCancel={()=>press(false)}>{shown.word}<span className="ml-2 hidden text-xs opacity-60 sm:inline">E</span></button>}
     <div className="grid gap-2 sm:grid-cols-2"><button type="button" className={button} onPointerDown={e=>{e.preventDefault();input.current.jump=true}}>Jump</button><button type="button" className={button} aria-pressed={crouch} onClick={()=>setCrouch(v=>!v)}>Crouch</button>
     <button type="button" className={button} aria-pressed={first} onClick={()=>setFirst(v=>!v)}>First person</button><button type="button" className={button} aria-pressed={sit} onClick={()=>setSit(v=>!v)}>Sit (at bench)</button></div>
    </div>
