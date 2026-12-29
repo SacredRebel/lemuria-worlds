@@ -12,6 +12,7 @@ import {setLocalWorldInputPaused} from '../../plugs/world-input';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {cardForMap,useChosenCharacter} from '../../avatar-pack/chosen-character';
 import {characterEntryHash} from '../../plugs/character-entry';
+import {readWay,saveWay,WAYS} from '../../avatar-pack/ways';
 import type {PilotClip} from '../../avatar-pack/avatar-pilot.mjs';
 import {readEarth} from '../../worlds/living-earth/save';
 import styles from '../../menu/menu.css?url';
@@ -42,7 +43,7 @@ const Hero=lazy(()=>import('./Hero'));
 
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
 /** The practice course and the page of every move are places to walk in: opened by address, they stand in front, not behind the start. */
-const PRACTICE=/[?&](course|moves)(&|=|$)/;
+const PRACTICE=/[?&](course|moves|activities|fly)(&|=|$)/;
 const FULL=new Set(['sanctuary','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
 /** The arches. The first five and their colours are the map's own portals; Black Mountain is the way to that map. */
 const WORLDS=[
@@ -60,6 +61,7 @@ const WORLDS=[
 ] as const;
 const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream','black-mountain':'sign-map'};
 const MOVES:[string,string,string,PilotClip][]=[['wave','wave','Wave','Wave'],['heart','heart','Heart greeting','HeartGreeting'],['sit','sit','Meditation','Meditation'],['dance','dance','Dance','Dance']];
+const GROUP_ICON:Record<string,string>={Strong:'hill',Gentle:'leaf',Moods:'heart',Playful:'dance',Fantasy:'gem'};
 const COMFORT='lemuria-menu-comfort';
 type Comfort={calm:boolean;strong:boolean;text:number};
 const readComfort=():Comfort=>{try{const v=JSON.parse(localStorage.getItem(COMFORT)??'{}');return{calm:v.calm===true,strong:v.strong===true,text:[1,1.15,1.3].includes(v.text)?v.text:1}}catch{return{calm:false,strong:false,text:1}}};
@@ -82,7 +84,7 @@ const three=(a:[string,string,string][])=>a.map(([id,icon,name])=>({id,icon,name
 const TABS:Record<string,[string,string,string][]>={
  map:[['places','map','Places'],['travel','foot','Travel'],['layers','layers','Layers'],['study','study','Study']],
  journey:[['story','journey','Story'],['people','people','Neighbours'],['missions','study','Playground missions'],['found','home','Places found'],['learn','book','Learn'],['done','check','Done']],
- character:[['look','linen','Look'],['moves','dance','Movements'],['pack','leaf','Pack'],['pet','paw','Companion']],
+ character:[['look','linen','Look'],['way','foot','Way of moving'],['moves','dance','Movements'],['pack','leaf','Pack'],['pet','paw','Companion']],
  settings:[['graphics','gem','Graphics'],['camera','eye','Camera'],['controls','keys','Controls'],['sound','sound','Sound'],['comfort','heart','Comfort'],['account','character','Account']],
 };
 
@@ -186,7 +188,7 @@ export default function GameShell(){
    get thumbs(){return side.current?.thumbs},thumbsReady:(els:HTMLElement[],box?:HTMLElement)=>{for(const el of els){const id=el.dataset.thumb!;for(const n of ['pointerdown','pointerup','pointercancel','pointerleave'] as const)el.addEventListener(n,e=>{e.preventDefault();side.current?.thumb?.(id,n==='pointerdown')})}
     drawing=null;if(box&&side.current?.mini){drawing=Object.assign(document.createElement('canvas'),{width:232,height:232});box.append(drawing)}},
    hud:()=>{const h=side.current?.hud?.();if(h)return h;return{sheet:!!document.querySelector('.nm-page')&&!document.querySelector('.nm-page :is(.whole-view,.whole-screen,.gallery-world)')}},
-   tabs:(p:string)=>three((TABS[p]??[]).filter(([id])=>p==='character'&&(id==='pet'||id==='moves'||id==='look')||(p==='settings'&&id!=='account'?!!side.current?.options?.[spotOf(p,id)]?.rows.length||!!L().base[spotOf(p,id)]?.length:L().rows(spotOf(p,id)).length>0))),
+   tabs:(p:string)=>three((TABS[p]??[]).filter(([id])=>p==='character'&&(id==='pet'||id==='moves'||id==='look'||id==='way')||(p==='settings'&&id!=='account'?!!side.current?.options?.[spotOf(p,id)]?.rows.length||!!L().base[spotOf(p,id)]?.length:L().rows(spotOf(p,id)).length>0))),
    page:(p:string,t:string)=>{
     if(p==='worlds')return{kind:'arc',chosen:L().held?.id,rows:[...WORLDS.map(w=>({id:w.id,name:w.name,line:w.line,colour:w.colour,...('seeds'in w?{seeds:[...w.seeds]}:{picture:PIC+(w.id==='black-mountain'?'sign-map':w.id)+'.webp'})})),{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f',seeds:['#fff3cf','#7fc77a','#6cc4e8','#ecd08f','#e9a06c','#b49cff','#5fd3b4']}],
      detail:(id:string)=>({type:'inside',parts:WORLDS.find(w=>w.id===id)?.inside??[['home','Your own sanctuary'],['people','Together, in a room'],['leaf','Future Earth']]}),main:(id:string)=>id?{name:L().scene===id||L().held?.id===id?'Go on':'Walk through',run:()=>L().enter(id)}:null};
@@ -194,6 +196,7 @@ export default function GameShell(){
     if(p==='character'&&t==='look')return{...list(p,t),chosen:side.current?.first?.['character/look']??L().looks.now,hint:'Your look goes with you into every world. Drag to turn around.',choose:(id:string)=>{L().setClip('Idle');L().looks.wear(id)}};
     if(p==='character'&&t==='moves'){const own=side.current?.moves;return{kind:'list',loose:true,chosen:L().doing,rows:own??MOVES.map(([id,icon,name])=>({id,icon,name})),hint:own?'Choose one to see it. On the land you stop by walking on.':'Choose one to see it.',
      choose:(id:string)=>{L().setDoing(id);L().setClip(MOVES.find(m=>m[0]===id)?.[3]??'Gesture')},main:(id:string)=>id&&own&&side.current?.move?{name:'Do it on the land',run:()=>{made?.show('hud');side.current?.move?.(id)}}:null}}
+    if(p==='character'&&t==='way')return{kind:'list',loose:true,chosen:readWay(),rows:WAYS.map(w=>({id:w.id,icon:w.id==='normal'?'character':GROUP_ICON[w.group]??'foot',name:w.name,line:w.line,group:w.group})),hint:'How you stand, walk and run, in every world. Choose one to see it.',choose:(id:string)=>{L().setClip('Walk');saveWay(id);made?.draw()}};
     if(p==='character'&&t==='pet')return{kind:'list',rows:[],empty:'',detail:()=>({type:'soon',name:'Companion',text:'An animal friend that walks with you. It is planned and not built yet, so there is nothing to choose here.'})};
     return list(p,t)},
    signs:(begun:boolean)=>{const plan=enterPlan(localStorage,L().scope),name=side.current?.name??null,goOn=begun?'Walk on'+(name?' in '+name:''):plan.returning?'Walk on in '+plan.title:'Arrive in '+plan.title,to=(p:string)=>()=>made?.show(p);
@@ -241,7 +244,7 @@ export default function GameShell(){
  useEffect(()=>{if(now.part!=='hud'||menu.current?.part!=='hud'||here||shownFor.current!==key)return;const back=held?held.location.pathname:entered?'/portal?depth=world':'/';navigate(back,{replace:true})},[now.part,here,held,entered,navigate,key]);
  useEffect(()=>{document.documentElement.classList.toggle('menu-open',open);if(!open)return;setLocalWorldInputPaused(true,'menu');return()=>setLocalWorldInputPaused(false,'menu')},[open]);
  useEffect(()=>()=>document.documentElement.classList.remove('menu-open'),[]);
- useEffect(()=>{if(now.part!=='character'||now.tab!=='moves'){setClip('Idle');setDoing(null)}},[now.part,now.tab]);
+ useEffect(()=>{if(now.part==='character'&&now.tab==='way')setClip('Walk');else if(now.part!=='character'||now.tab!=='moves'){setClip('Idle');setDoing(null)}},[now.part,now.tab]);
  // The looks change the list while a model is on its way.
  useEffect(()=>{const m=menu.current;if(m?.open&&m.part==='character'&&m.tab==='look')m.draw()},[looks.busy,looks.now]);
  // The neighbours' pictures are drawn when their page is opened, and stand in the list as they come.

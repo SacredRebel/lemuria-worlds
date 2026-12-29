@@ -31,7 +31,12 @@ export const LEDGES=[{x0:19.2,x1:22.8,y:2.6},{x0:19.2,x1:22.8,y:3.9},{x0:24.5,x1
 /** The pool: a beach on its near side, deep water beyond. */
 export const POOL={x0:-31,x1:-14,z0:-10.4,z1:8,deep:-3,shore:6,level:-.12};
 const inPool=(x:number,z:number)=>x>POOL.x0&&x<POOL.x1&&z>POOL.z0&&z<POOL.z1;
-export const HALF=44,RADIUS=.28;
+export const HALF=44,RADIUS=.34;
+/** Thin things: x, z, half width, half depth, bottom, top. */
+const THIN:readonly(readonly[number,number,number,number,number,number])[]=[
+ [BEAM.x,(BEAM.z0+BEAM.z1)/2,BEAM.w/2,(BEAM.z1-BEAM.z0)/2,BEAM.y-.12,BEAM.y],[RAIL.x,RAIL.z,.03,RAIL.l/2,0,RAIL.h+.03],[POLE.x,POLE.z,.035,.035,0,POLE.top],
+ [ROPE.x-1.7,ROPE.z,.08,.08,0,ROPE.top],[ROPE.x+1.7,ROPE.z,.08,.08,0,ROPE.top],[LADDER.x,LADDER.z,.27,.02,0,LADDER.top]];
+const HEAD=1.72,THINR=.24;
 const boxAt=(x:number,z:number,pad=0)=>{let b:Box|null=null;for(const q of BOXES)if(Math.abs(x-q.x)<q.w/2+pad&&Math.abs(z-q.z)<q.d/2+pad&&(!b||q.top>b.top))b=q;return b};
 
 /** The highest floor at a place; with fromY, the highest a person at that height could stand on. */
@@ -50,7 +55,8 @@ export function courseHeight(x:number,z:number,fromY=1e9):number{
 /** Is a body of this height stopped here? Sides of what is too high to step onto. */
 function stopped(x:number,y:number,z:number):boolean{
  if(Math.abs(x)>HALF||Math.abs(z)>HALF)return true;
- if(Math.abs(x-SEAT.x)<SEAT.w/2+RADIUS&&Math.abs(z-SEAT.z)<SEAT.d/2+.14&&y<SEAT.h)return true;
+ if(Math.abs(x-SEAT.x)<SEAT.w/2+RADIUS&&Math.abs(z-SEAT.z)<SEAT.d/2+.2&&y<SEAT.h)return true;
+ for(const[a,b,w,d,low,top]of THIN)if(top>y+.42&&low<y+HEAD&&Math.hypot(Math.max(0,Math.abs(x-a)-w),Math.max(0,Math.abs(z-b)-d))<THINR)return true;
  for(const b of BOXES)if(b.top>y+.42&&Math.abs(x-b.x)<b.w/2+RADIUS&&Math.abs(z-b.z)<b.d/2+RADIUS)return true;
  const side=(h:number)=>h>y+.42;// the flanks of slopes and decks
  for(const [dx,dz] of [[RADIUS,0],[-RADIUS,0],[0,RADIUS],[0,-RADIUS]])if(side(courseHeight(x+dx*.8,z+dz*.8))&&side(courseHeight(x,z)))return true;

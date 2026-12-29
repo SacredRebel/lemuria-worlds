@@ -19,6 +19,7 @@ import {lookFor,personOf,watchPersonLook} from './people';
 import {posedBox} from './posed-box';
 import {saddle} from './saddle';
 import {expressionOffset} from './stock-preset.mjs';
+import {keepPace,readWay,watchWay,wearWay} from './ways';
 
 const NEEDS=['Hips','Spine','Head','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftArm','RightArm'];
 /** Has this model a person's skeleton with the game's bone names? */
@@ -58,12 +59,15 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
    const was=made.kit?.body.report.move;made.kit=createPerson(frame,{sex:made.sex});
    // A greeting that came with this very body is kept and plays like any other move.
    const own=model.gltf.animations.find(c=>/^heartgreeting$/i.test(c.name));if(made.kit&&own){const mixer=new AnimationMixer(made.object),a=mixer.clipAction(own);a.setLoop(LoopOnce,1).clampWhenFinished=true;a.play();ownMove(made.kit,'HeartGreeting',{seconds:own.duration,pose:t=>{mixer.setTime(t);frame.updateMatrixWorld(true)}});mixer.stopAllAction();mixer.uncacheRoot(made.object);for(const[o,p,q,s]of rest){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s)}}
-   frame.position.copy(at);frame.rotation.copy(turn);up?.add(frame);if(was&&was!=='idle')made.kit?.moves.get(was)};
+   frame.position.copy(at);frame.rotation.copy(turn);up?.add(frame);if(was&&was!=='idle')made.kit?.moves.get(was);if(made.kit)void wearWay(made.kit,readWay())};
   if(stockPreset&&model.stockId===stockPreset.stockId){fit(stockPreset.width,stockPreset.height/1.8);return}
   if(!made.person||!made.dress){fit(1,1);return}
   let high=0;const wear=()=>{const l=lookFor(made.person!.id);made.dress!.apply(l);if(l.height!==high){high=l.height;fit(high/1.8,high/1.8)}made.object.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&'build'in o.morphTargetDictionary&&o.morphTargetInfluences)o.morphTargetInfluences[o.morphTargetDictionary.build]=l.build})};
   wear();return watchPersonLook(wear);
  },[made,model,stockPreset]);
+
+ // The way of moving goes with the player, whoever they wear.
+ useEffect(()=>watchWay(()=>{if(made?.kit)void wearWay(made.kit,readWay())}),[made]);
 
  const mine=useRef<Mover|null>(null),said=useRef(''),seen=useRef(kit?.current.actId??0),blink=useRef(0),seen2=useRef({clip:'',pose:'',changed:false,walk:0});
  useEffect(()=>{said.current='';seen2.current={clip:'',pose:'',changed:false,walk:0};return()=>{
@@ -75,7 +79,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   // Where it is: the world's own mover, a place that somebody else moves, or a spot to walk to (shared rooms go in whole steps).
   let m:Mover;if(live?.mover)m=live.mover;else{m=mine.current??=createMover(live?.x??position.x,live?.y??0,live?.z??position.z,live?.yaw??0);if(live)carried(m,{x:live.x,y:live.y,z:live.z,yaw:live.yaw,air:live.air,swim:live.swim,crouch:(bend?.()??0)>.5},dt);else chase(m,{x:position.x,y:0,z:position.z,speed:sprint?3.6:0},{ground:flat},dt,stepMover)}
   if(kit?.current.seat&&kit.current.seat.k>0){m.vx=m.vz=m.speed=m.want=0;m.mode='ground'}// carried by a horse: no steps
-  m.scale=p.scale;
+  m.scale=p.scale;keepPace(p,m,dt);
   const lean=live?.lean;if(live&&(live.mover||lean)){stand(made.frame,live.mover?m:{...m,tilt:null});if(live.mover&&(Math.abs(live.x-m.x)+Math.abs(live.z-m.z)+Math.abs(live.y-m.y)>1e-4||live.yaw!==m.yaw)){made.frame.position.set(live.x,live.y,live.z);made.frame.rotation.set(0,live.yaw,0)}if(lean){made.frame.rotation.order='YXZ';made.frame.rotation.x+=lean.x;made.frame.rotation.z+=lean.z}}else stand(made.frame,m);
   onRenderedPosition?.({x:made.frame.position.x,z:made.frame.position.z});
   // What it does while it stands.

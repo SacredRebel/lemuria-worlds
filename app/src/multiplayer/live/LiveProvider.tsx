@@ -4,7 +4,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {playground,plugConfig} from '../../plugs/playground-auth';
 import {beforeSignOut,useIdentity} from '../../plugs/identity';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
-import {Live} from './live';import {liveGate} from './live-gate';import {isLook} from './look';import {standIn} from './people-link';import {lookFor,personOf,watchPersonLook} from '../../avatar-pack/people';import {LiveHud} from './LiveHud';
+import {Live} from './live';import {liveGate} from './live-gate';import {isLook} from './look';import {standIn} from './people-link';import {readWay,watchWay} from '../../avatar-pack/ways';import {lookFor,personOf,watchPersonLook} from '../../avatar-pack/people';import {LiveHud} from './LiveHud';
 declare global{interface Window{__livePeers?:()=>{id:string;name:string;x:number;z:number;place:string;act:string;state:string}[]}}
 const Context=createContext<{live:Live|null;why:string}>({live:null,why:''});
 const env=import.meta.env as Record<string,string|undefined>;
@@ -26,7 +26,7 @@ export function LiveProvider({children}:{children:ReactNode}){
  useEffect(()=>{if(!live)return;window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
  useEffect(()=>{if(live)live.go=r=>{if(!live.way(r))navigate(r)}},[live,navigate]);
  useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:standIn(id)??'default';
-  const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:lookFor(model.stockId),move:live.body?.move??null,n:live.body?.n??0}:null};tell();return watchPersonLook(tell)}},[live,model]);
+  const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:{...lookFor(model.stockId),way:readWay()},move:live.body?.move??null,n:live.body?.n??0}:null};tell();const a=watchPersonLook(tell),b=watchWay(tell);return()=>{a();b()}}},[live,model]);
  const value=useMemo(()=>({live,why:gate.why}),[live,gate.why]);
  return<Context.Provider value={value}>{children}{live&&pathname!=='/sign-in'&&<LiveHud live={live}/>}</Context.Provider>;
 }

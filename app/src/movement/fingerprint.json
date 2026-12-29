@@ -17,9 +17,10 @@
   "mover.mjs",
   "moves.mjs",
   "person.mjs",
+  "real.mjs",
   "rig.mjs",
   "table.mjs",
   "track.mjs"
  ],
- "sha256": "de22270bf72801c3b881ed86ad1875c8ad70a011a5d2d8c53edf494ebb0ae793"
+ "sha256": "a0932ca0b8757de3fa1938e326f19332fce15888cd1b25871132c18e45784bcc"
 }

@@ -2,6 +2,7 @@
 // how a player dresses one. Generic library characters, never a likeness of a member.
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import manifest from './data/people.v1.json';
+import {isWay,WAYS} from './ways';
 
 export type Sex='masculine'|'feminine';
 export type Person={id:string;label:string;sex:Sex;height:number};
@@ -9,7 +10,7 @@ export const people:readonly Person[]=manifest.people.map(({id,label,sex,height}
 export const personOf=(id:unknown):Person|undefined=>people.find(p=>p.id===id);
 
 /** How a person is dressed and built. Colours are #rrggbb; null keeps the original. Nothing here describes a real face. */
-export type PersonLook={id:string;height:number;/** -0.6 slim .. 1 heavy */build:number;skin:string|null;hair:string|null;top:string|null;bottom:string|null};
+export type PersonLook={id:string;height:number;/** -0.6 slim .. 1 heavy */build:number;skin:string|null;hair:string|null;top:string|null;bottom:string|null;/** The way of moving (ways.ts), where it is not the normal one. */way?:string};
 export const lookLimits={height:[1.5,2],build:[-.6,1]} as const;
 export const defaultLook=(id:string):PersonLook=>({id,height:personOf(id)?.height??1.75,build:0,skin:null,hair:null,top:null,bottom:null});
 const COLOR=/^#[0-9a-f]{6}$/;
@@ -18,7 +19,7 @@ export function parseLook(v:unknown):PersonLook|null{
  if(!v||typeof v!=='object'||Array.isArray(v))return null;const o=v as Record<string,unknown>;if(!personOf(o.id))return null;
  const num=(k:'height'|'build')=>{const n=o[k],[lo,hi]=lookLimits[k];return typeof n==='number'&&n>=lo&&n<=hi?n:null},color=(k:string)=>o[k]===null||(typeof o[k]==='string'&&COLOR.test(o[k] as string));
  const height=num('height'),build=num('build');if(height===null||build===null||!['skin','hair','top','bottom'].every(color))return null;
- return{id:o.id as string,height,build,skin:o.skin as string|null,hair:o.hair as string|null,top:o.top as string|null,bottom:o.bottom as string|null};
+ return{id:o.id as string,height,build,skin:o.skin as string|null,hair:o.hair as string|null,top:o.top as string|null,bottom:o.bottom as string|null,...(isWay(o.way)&&o.way!==WAYS[0].id?{way:o.way}:{})};
 }
 export const tones={
  skin:['#f1cdb4','#e0ac8a','#c98f6b','#a86f4c','#7f4e34','#573222','#3b2219'],

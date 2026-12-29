@@ -2,7 +2,7 @@
 // Sources are fetched by commit and checked by hash (sources.lock.json); nothing binary is kept in Git.
 //   node scripts/movement/build-moves.mjs [--lock]     --lock writes down the hashes of sources that have none yet
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {download} from '../assets/download.mjs';
@@ -50,6 +50,9 @@ export async function buildMoves({cache, out, lock: writeLock = false, only, log
   };
   for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map(one));
   for (const [n, b] of Object.entries(made)) writeFileSync(join(dir, n + '.move'), b);
+  if (!only) { // the full package of 28 December, finished files: activities, ways of moving, recorded jumps and climbs, and the bodies of the flying animals
+    const full = join(here, '../../../assets/source/moves-2026-12-28'); for (const d of ['acts', 'ways', 'real']) cpSync(join(full, d), join(dir, d), {recursive: true}); cpSync(join(full, 'beasts'), join(out, 'assets/beasts'), {recursive: true});
+  }
   if (!only) {
     for (const s of ['m', 'f']) writeFileSync(join(dir, `core-${s}.moves`), bundle(CORE.map((n) => [n, made[`${s}-${n}`] ?? made[n]])));
     for (const [animal, moves] of Object.entries(ANIMALS)) for (const m of ['rest-pose', ...Object.keys(moves)]) writeFileSync(join(dir, 'animals', `${animal}-${m}.glb`), await mesh(`${animal}/animations/${m}.glb`));

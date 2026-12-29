@@ -16,6 +16,8 @@ import {noteBody} from './chosen-character';
 import {defaultLook, lookFor, lookLimits, people, personOf, readPersonLook, savePersonLook, tones, watchPersonLook, type PersonLook} from './people';
 const MovementCourse = lazy(() => oldWalker() ? import('./MovementCourse') : import('./PracticeCourse'));
 const MovesPage = lazy(() => import('./MovesPage'));
+const Activities = lazy(() => import('./Activities'));
+const Skyride = lazy(() => import('./Skyride'));
 
 export default function AvatarStudio() {
   const {model, loading, error, loadLook, importStock} = useHumanAvatar();
@@ -27,7 +29,7 @@ export default function AvatarStudio() {
   const [notice, setNotice] = useState('');
   const selection = useRef(0), stage = useRef<HTMLDivElement>(null);
   useSyncExternalStore(watchPersonLook, readPersonLook);
-  const [room, setRoom] = useState<'mirror' | 'course' | 'moves'>(() => { const q = new URLSearchParams(window.location.search); return q.has('course') ? 'course' : q.has('moves') ? 'moves' : 'mirror'; }), course = room !== 'mirror';
+  const [room, setRoom] = useState<'mirror' | 'course' | 'moves' | 'acts' | 'fly'>(() => { const q = new URLSearchParams(window.location.search); return q.has('course') ? 'course' : q.has('moves') ? 'moves' : q.has('activities') ? 'acts' : q.has('fly') ? 'fly' : 'mirror'; }), course = room !== 'mirror';
   // The wheel belongs to the page this stands in; with Ctrl, or two fingers, it brings the character closer.
   useEffect(() => { const s = stage.current; if (!s) return; const on = (e: WheelEvent) => { if (!e.ctrlKey) e.stopPropagation(); }; s.addEventListener('wheel', on, true); return () => s.removeEventListener('wheel', on, true); }, [course]);
   const person = personOf(model?.stockId), dressed: PersonLook = person ? lookFor(person.id) : readPersonLook() ?? defaultLook(people[0].id);
@@ -50,7 +52,7 @@ export default function AvatarStudio() {
         <p className="mt-1 max-w-3xl text-sm">Wear natural linen, or be one of ten people who move and speak like a person. Choose who to be, dress them, then try the movement course.</p>
       </header>
       <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        {course ? <Suspense fallback={<p role="status">Opening…</p>}>{room === 'course' ? <MovementCourse look={dressed}/> : <MovesPage look={dressed}/>}</Suspense> : <div ref={stage} className="h-[62dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#e9e2cf]" data-testid="avatar-stage">
+        {course ? <Suspense fallback={<p role="status">Opening…</p>}>{room === 'course' ? <MovementCourse look={dressed}/> : room === 'acts' ? <Activities look={dressed}/> : room === 'fly' ? <Skyride look={dressed}/> : <MovesPage look={dressed}/>}</Suspense> : <div ref={stage} className="h-[62dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#e9e2cf]" data-testid="avatar-stage">
           <Canvas camera={{position: [0, 1.5, 3.4], fov: 38}} shadows dpr={[1, 1.75]}>
             <hemisphereLight args={['#fff7e6', '#6b5a3c', 0.9]}/>
             <directionalLight position={[3, 5, 3]} intensity={1.6} castShadow/>

@@ -4,7 +4,7 @@ import {createContext,useCallback,useContext,useEffect,useLayoutEffect,useRef,ty
 import {useNavigate} from 'react-router-dom';
 
 /** Where a row stands: the part and its second row. */
-export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
+export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/way'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
 export type Act={name:string;icon?:string;gold?:boolean;run?:()=>void;href?:string;target?:string};
 export type Step=string|{name:string;done?:boolean;now?:boolean};
 /** One entry of a list. `slot` is a piece of the game's own page, shown in the menu's reading panel. */

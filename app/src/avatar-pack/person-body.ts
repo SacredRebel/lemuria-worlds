@@ -9,6 +9,7 @@ import {readGait,type Gait} from './gait';
 import {fullPictures,fullPicturesAllowed,wearFull} from './full-pictures';
 import {carried,createMover,createPerson,LIBRARY,type Mover,type Person} from '../movement/index.mjs';
 import {oldWalker} from './old-walker';
+import {WAYS,wearWay} from './ways';
 import {defaultLook,loadPerson,personOf,type PersonLook} from './people';
 
 export type Detail='near'|'mid'|'far'|'none';
@@ -52,10 +53,10 @@ export class PersonBody{
  }
  static async make(look:PersonLook,shadow=false,moves:KitMove[]=['idle','stroll','walk'],every=false){const g=await loadPerson(look.id,'far'),p=new PersonBody(look,g.scene,shadow,every);if(p.kit){await p.kit.ready;await Promise.all(moves.map(m=>p.need(m)));return p}await Promise.all(moves.map(m=>p.need(m)));p.mixer.update(Math.random()*3);return p}
  /** Height, build and colours. */
- wear(look:PersonLook){this.look=look;const size=look.height/this.tall();if(size!==this.rig.scale.x||!this.kit&&!oldWalker()){this.rig.scale.setScalar(size);this.measure()}this.dress.apply(look);this.nearDress?.apply(look);this.rig.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&'build'in o.morphTargetDictionary)o.morphTargetInfluences![o.morphTargetDictionary.build]=look.build})}
+ wear(look:PersonLook){this.look=look;if(this.kit)void wearWay(this.kit,look.way??WAYS[0].id);const size=look.height/this.tall();if(size!==this.rig.scale.x||!this.kit&&!oldWalker()){this.rig.scale.setScalar(size);this.measure()}this.dress.apply(look);this.nearDress?.apply(look);this.rig.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&'build'in o.morphTargetDictionary)o.morphTargetInfluences![o.morphTargetDictionary.build]=look.build})}
  /** The kit reads the resting skeleton, in this size. */
  private measure(){if(oldWalker())return;const g=this.group,up=g.parent,at=g.position.clone(),turn=g.rotation.clone(),was=this.kit?.body.report.move;up?.remove(g);for(const[o,p,q]of this.rest){o.position.copy(p);o.quaternion.copy(q)}
-  g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);this.kit=createPerson(g,{sex:this.sex,any:this.every});g.position.copy(at);g.rotation.copy(turn);up?.add(g);if(was)this.kit?.moves.get(was)}
+  g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);this.kit=createPerson(g,{sex:this.sex,any:this.every});g.position.copy(at);g.rotation.copy(turn);up?.add(g);if(was)this.kit?.moves.get(was);if(this.kit&&this.look.way)void wearWay(this.kit,this.look.way)}
  private height=0;private tall(){if(!this.height){const g=this.mid[0] as SkinnedMesh,b=new Box3();for(const m of[...this.mid,...this.far])b.union(new Box3().setFromBufferAttribute((m as Mesh).geometry.attributes.position as never));this.height=g?b.max.y:1.75}return this.height}
  /** Loads a move ahead of its use. */
  async need(m:KitMove){this.wanted.add(m);if(this.kit){await this.kit.moves.need(NOW[m]??m).catch(()=>{});return}const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
