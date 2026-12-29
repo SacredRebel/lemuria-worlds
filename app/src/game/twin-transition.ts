@@ -9,7 +9,7 @@
 // (plugs/character-entry.ts), which this module never reads.
 //
 // The way back is built only from the validated id and phase, on a fixed origin:
-//   https://black-mountain-spatial.vercel.app/twin/?building=<id>&scenario=<phase>[&enter=1]
+//   <the map, game/dashboard/map-address.ts>/?building=<id>&scenario=<phase>[&enter=1]
 // A twin build that does not yet read those parameters opens its normal start view, which is a safe fallback.
 //
 // Crosswalk: a twin building opens a walk-in Worlds experience ONLY where a generator has recorded that building's
@@ -21,9 +21,10 @@
 import {fieldNoteTopics, journeyChapters} from './game-start';
 import {campaignActivities, decodeCampaign} from './sanctuary-campaign';
 import type {FieldTopic} from './place-interactions';
+import {bmrMapUrl} from './dashboard/map-address';
 import {villageShort, villagePath} from '../worlds/village/village-links';
 
-export const TWIN_MAP_URL = 'https://black-mountain-spatial.vercel.app/twin/';
+export const TWIN_MAP_URL = bmrMapUrl;
 
 /** The twin's four scenarios (twin.json `scenarios`), and the Worlds masterplan phase each one opens. */
 export const TWIN_PHASES = [

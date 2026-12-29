@@ -88,6 +88,7 @@ import {countOf as taleCount,leading,nextOf as taleNext,QUESTS,questsDone} from 
 import {finished as linesDone} from './tale/tale';
 import {usePadMenu} from './tale/pad-menu';
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
+import {wearChosen,tellChosen} from './same';
 import {exportEarth,freshEarth,importEarth,keepCheckpoint,opened as openedPiece,readCheckpoints,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,siteOf,type Plant} from './scatter';
 import {loadGround,toWorld,type Ground} from './terrain';
@@ -141,7 +142,7 @@ export default function LivingEarth(){
 function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boolean}){
  const world=ground.world,{value:self}=useHigherSelf(),channels=useMemo(()=>new Channels(world.channels),[world]);
  const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false,damaged:false}}});
- const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
+ const [earth,setEarth]=useState<Earth>(()=>wearChosen(opened.earth??freshEarth())),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
  const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<Toast|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
  const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[crouched,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)'));
@@ -173,6 +174,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const pausedNow=!playing||sheet!==null;
  // The side menu's sound button mutes the Settings level and gives back the level it had.
  const resting=useContext(WorldRest)&&!xr;// a menu is open over the world; in a headset the world goes on
+ // The settings that are the same in every world: taken on after a menu, and told to the others when they change here.
+ useEffect(()=>{if(resting)return;const e=wearChosen(latest.current);if(e!==latest.current){latest.current=e;setEarth(e)}},[resting]);
+ const told=useRef(earth);useEffect(()=>{tellChosen(told.current,earth);told.current=earth},[earth]);
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:resting||(playing&&sheet!==null)};
 
  // ---- Things that stop the player ----

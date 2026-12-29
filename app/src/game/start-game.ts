@@ -2,12 +2,13 @@
 // Built on the existing campaign save and existing routes; no new engine, loader or registry.
 // Everything here is practice on this device. Verified contribution happens only on Playground.
 import {campaignKey} from './sanctuary-campaign';
+import {worldOf} from '../menu/worlds.mjs';
 
 export type DestinationId='sanctuary'|'living-earth'|'village'|'residences'|'black-mountain'|'future-earth'|'seven-worlds';
 export type Destination={id:DestinationId;title:string;summary:string;firstActivity:string;status:string;href:string;minutes:number};
-/** Where a game can start. The Sanctuary opens inside the portal; the rest are existing routes of this site. */
+/** Where a game can start, and the routes of this site that lead there. */
 export const DESTINATIONS:readonly Destination[]=[
- {id:'sanctuary',title:'Central Lemurian Sanctuary',summary:'The guided start: learn to move, restore a garden and find the four gates.',firstActivity:'Plant and water a garden plot west of the centre.',status:'Concept world',href:'/portal?depth=world',minutes:30},
+ {id:'sanctuary',title:'the Sanctuary',summary:'Home: the city around the crystal, a door to every world and the keepers who open them.',firstActivity:'Follow the stone path to the crystal temple.',status:'Concept world',href:'/sanctuary',minutes:30},
  {id:'living-earth',title:'Living Earth',summary:'One open landscape: walk the whole land, enter the village, grow a garden and shape your own sanctuary.',firstActivity:'Walk into the Farm Stand, then follow the compass.',status:'Proposal: not surveyed, georeferenced, acquired or entitled',href:'/worlds/living-earth',minutes:40},
  {id:'village',title:'Lemuria Village',summary:'Walk the farm stand, visitor centre and shop row, and enter their rooms.',firstActivity:'Walk into the Farm Stand and discover a room.',status:'Concept buildings; not built or approved',href:'/worlds/village',minutes:15},
  {id:'residences',title:'Founders Collection',summary:'Ten residence design studies you can walk through, door by door.',firstActivity:'Choose a residence and walk in through its front door.',status:'Design studies',href:'/worlds/residences',minutes:15},
@@ -30,12 +31,14 @@ export function writeStart(storage:Pick<Storage,'setItem'>,scope:string,id:Desti
  if(!isDestination(id))return null;const rec={destination:id,at:now.toISOString()};try{storage.setItem(startKey(scope),JSON.stringify(rec));return rec}catch{return null}
 }
 
-/** What Enter does: go on where this player last was, or start on the land. The map is ours, so it opens in the game. */
-export function enterPlan(storage:Pick<Storage,'getItem'>,scope:string){
- let last:StartRecord|null=null,journey=false;
- try{last=readStart(storage,scope);journey=storage.getItem(campaignKey(scope))!==null}catch{/* storage blocked: a new game */}
- const id=last?.destination??(journey?'sanctuary':'living-earth'),d=destination(id);
- return{id,title:d.title,href:id==='black-mountain'?'/portal/map':d.href,returning:Boolean(last)||journey,at:last?.at??null};
+/** What Enter does: everyone arrives in the Sanctuary, the home of the game, and walks on there. `last` is the other world this player
+ * was in most recently, by its name, for a sign of its own. `world` is what the device knows of it (shared.mjs); older games only have their start record. */
+export function enterPlan(storage:Pick<Storage,'getItem'>,scope:string,world?:string){
+ let start:StartRecord|null=null,journey=false;
+ try{start=readStart(storage,scope);journey=storage.getItem(campaignKey(scope))!==null}catch{/* storage blocked: a new game */}
+ const home=destination('sanctuary'),id=worldOf(world??'')?world!:start?.destination,to=id&&id!=='sanctuary'?worldOf(id):null,old=!to&&start&&start.destination!=='sanctuary'?destination(start.destination):null;
+ const last=to?{id:to.id,name:to.name,href:to.path||'/portal/map'}:old?{id:old.id as string,name:old.title,href:old.href}:null;
+ return{id:'sanctuary' as const,title:home.title,href:home.href,returning:Boolean(start)||journey||Boolean(last),at:start?.at??null,last};
 }
 
 /** A plain-language "how long ago", for save status. Never a precise clock time of another person. */

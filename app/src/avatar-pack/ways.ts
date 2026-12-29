@@ -1,6 +1,7 @@
 // Ways of moving: a walk, a way of running and a way of standing that belong together, and that any person can take on.
 // The moves come from real people: 100STYLE by Ian Mason (CC BY 4.0) and Mixamo, made by scripts/movement/styles.mjs.
 // A way changes how somebody goes, never what they can do: jumps, climbing and the full sprint stay the same for everyone.
+import {readShared,writeShared} from '../menu/shared.mjs';
 import {TABLE,type Mover,type Person} from '../movement/index.mjs';
 // @ts-ignore the kit's own files have no types of their own
 import {Track} from '../movement/track.mjs';
@@ -12,8 +13,8 @@ export {WAYS,type Way};
 const HOME='/assets/moves/ways/',KEY='lemuria-way-v1',listeners=new Set<()=>void>();let current:string|undefined;
 export const isWay=(v:unknown):v is string=>typeof v==='string'&&WAYS.some(w=>w.id===v);
 /** The way this player chose, for whichever character they wear. */
-export function readWay():string{if(current===undefined){try{const v=localStorage.getItem(KEY);current=isWay(v)?v:WAYS[0].id}catch{current=WAYS[0].id}}return current}
-export function saveWay(id:string){if(!isWay(id))return;current=id;try{localStorage.setItem(KEY,id)}catch{/* lasts for this visit */}listeners.forEach(f=>f())}
+export function readWay():string{if(current===undefined){let v:unknown=readShared().way;try{v??=localStorage.getItem(KEY)}catch{/* none kept */}current=isWay(v)?v:WAYS[0].id}return current}
+export function saveWay(id:string){if(!isWay(id))return;current=id;writeShared({way:id});/* kept for every world and the map */listeners.forEach(f=>f())}
 export const watchWay=(f:()=>void)=>{listeners.add(f);return()=>{listeners.delete(f)}};
 
 const files=new Map<string,Promise<unknown>>();

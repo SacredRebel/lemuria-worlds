@@ -4,28 +4,18 @@
 // Worlds → its courtyard: first steps, camera, plant and water a plot → the practice journey is kept through another page and a reload.
 // Synthetic guest only; nothing leaves the browser. What a player should know but that breaks nothing here is listed under `notes`.
 // Usage (after `npm run assets && npm run build`): node scripts/start-game-check.mjs
-import {createServer} from 'node:http';
-import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
-import {extname, join, normalize, sep} from 'node:path';
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import * as ui from './menu-kit.mjs';
+import {routes, serveGame} from './one-server.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
+const out = join(app, 'test-results/browser');
 mkdirSync(out, {recursive: true});
-const types = {'.html': 'text/html', '.js': 'text/javascript','.wasm':'application/wasm', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.q2': 'application/octet-stream'};
-const port = 4177, base = 'http://localhost:' + port;
-const server = createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  let file = normalize(join(dist, path));
-  if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) {
-    if (extname(path)) { res.writeHead(404); res.end('Missing asset'); return; }
-    file = join(dist, 'index.html');
-  }
-  res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file));
-}).listen(port);
+const port = 4177, {server, base} = await serveGame(port);
 
 const results = {base, runs: [], notes: [], errors: []};
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -49,7 +39,7 @@ const KEYS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
 for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag: 'phone-375', viewport: {width: 375, height: 812}, hasTouch: true, isMobile: true}]) {
   const errors = [], steps = [], touch = !!run.hasTouch, note = (t) => results.notes.push(run.tag + ': ' + t);
   const context = await browser.newContext({viewport: run.viewport, hasTouch: touch, isMobile: !!run.isMobile, deviceScaleFactor: 1});
-  await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.fulfill({status: 200, contentType: 'text/css', body: ''}));
+  await routes(context);
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(run.tag + ' pageerror: ' + e.message));
   // A page that is left while a model is still being unpacked breaks off its pictures; that is only a fault when nobody left.

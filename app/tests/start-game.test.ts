@@ -39,13 +39,11 @@ describe('L61-07 start game',()=>{
  });
 });
 
-it('sends Enter where each account left off, and a new player to the land',()=>{
- const m=new Map<string,string>([['lemuria:start:v1:a','{"destination":"village","at":"2026-12-21T05:16:04.237Z"}'],[campaignKey('b'),'{}']]);
- const storage={getItem:(k:string)=>m.get(k)??null};
- const plan=(s:string)=>{const p=enterPlan(storage,s);return[p.id,p.href,p.returning]};
- expect(plan('a')).toEqual(['village',DESTINATIONS.find(d=>d.id==='village')!.href,true]);
- expect(plan('b')).toEqual(['sanctuary',DESTINATIONS.find(d=>d.id==='sanctuary')!.href,true]);
- expect(plan('guest')).toEqual(['living-earth','/worlds/living-earth',false]);
- expect(enterPlan({getItem:k=>k==='lemuria:start:v1:m'?'{"destination":"black-mountain","at":"2026-12-21T05:16:04.237Z"}':null},'m').href).toBe('/portal/map');
+it('starts everyone in the Sanctuary, and offers the last world by its name',()=>{
+ const m=new Map<string,string>([['lemuria:start:v1:a','{"destination":"village","at":"2026-12-21T05:16:04.237Z"}'],['lemuria:start:v1:m','{"destination":"black-mountain","at":"2026-12-21T05:16:04.237Z"}'],[campaignKey('b'),'{}']]);
+ const storage={getItem:(k:string)=>m.get(k)??null},plan=(s:string,world?:string)=>{const p=enterPlan(storage,s,world);expect([p.id,p.href]).toEqual(['sanctuary','/sanctuary']);return[p.returning,p.last?.name,p.last?.href]};
+ expect(plan('guest')).toEqual([false,undefined,undefined]);expect(plan('b')).toEqual([true,undefined,undefined]);
+ expect(plan('a')).toEqual([true,'Lemuria Village','/worlds/village']);expect(plan('m')).toEqual([true,'Black Mountain','/portal/map']);
+ expect(plan('a','lyra')).toEqual([true,'Lyra','/worlds/lyra']);expect(plan('guest','sanctuary')).toEqual([false,undefined,undefined]);expect(plan('guest','<b>')).toEqual([false,undefined,undefined]);
  expect(enterPlan({getItem(){throw new Error('blocked')}},'x').returning).toBe(false);
 });

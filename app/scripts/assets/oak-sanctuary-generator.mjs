@@ -367,7 +367,7 @@ export function oakSummary(r, src, lod) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const repo = fileURLToPath(new URL('../../../', import.meta.url)), given = process.argv.indexOf('--source'), dir = given > 0 ? process.argv[given + 1] : join(repo, 'app/.cache/oak-sanctuary'), out = join(repo, 'assets/export/worlds/estates');
-  if (given < 0) { mkdirSync(dir, {recursive: true}); execFileSync(process.env.PYTHON || 'python3', ['-B', join(repo, 'assets/source/oak/build_oak_v34.py'), dir], {stdio: ['ignore', 'ignore', 'inherit']}); }
+  if (given < 0) { mkdirSync(dir, {recursive: true}); execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-B', join(repo, 'assets/source/oak/build_oak_v34.py'), dir], {stdio: ['ignore', 'ignore', 'inherit']}); }
   const src = readSource(dir), rows = [0, 1].map((lod) => { const r = compileOak(src, lod); writeFileSync(join(out, OAK_ID + (lod ? '-lod1' : '') + '.glb'), r.bytes); console.log('lod' + lod, r.triangles, r.drawCalls, r.bytes.length, 'colliders', r.ix.colliders.length, 'obstacles', r.ix.obstacles.length, 'reach', r.reached); return oakSummary(r, src, lod); });
   const path = join(out, 'manifest.json'); if (!existsSync(path)) throw Error('Run founding-estate-generator.mjs first'); const m = JSON.parse(readFileSync(path, 'utf8'));
   m.assets = [...rows, ...m.assets.filter((a) => a.concept !== OAK_ID)]; writeFileSync(path, JSON.stringify(m, null, 2) + '\n');

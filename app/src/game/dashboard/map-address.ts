@@ -1,5 +1,15 @@
-// The way to the Black Mountain map, which is a site of its own.
-export const bmrMapUrl='https://black-mountain-spatial.vercel.app/twin/';
+// The way to the Black Mountain map. Its repository is a site of its own, and Lemuria Worlds shows it under its own address too
+// (vercel.json, /black-mountain/): then both share one storage, and settings, keys, sound, look and way of moving are known in both.
+/** The map's own address. It keeps working, for every old link. */
+export const bmrMapOld='https://black-mountain-spatial.vercel.app/twin/';
+/** Set to false to go back to two addresses: what the player chose then travels in the link (menu/shared.mjs, carry). */
+const ONE_ADDRESS=true;
+export const bmrMapUrl=ONE_ADDRESS?(typeof window==='undefined'?'https://worlds.lemuria.life':window.location.origin)+'/black-mountain/twin/':bmrMapOld;
+/** The same page of the map at the address this game uses, for a link to either; null for anything else. */
+export function mapPage(href:string,home=bmrMapUrl){
+ const u=new URL(href,home);for(const h of [home,bmrMapOld]){const b=new URL(h),root=b.pathname.replace(/twin\/$/,'');if(u.origin===b.origin&&u.pathname.startsWith(root)&&u.pathname.length>root.length){const to=new URL(home);to.pathname=to.pathname.replace(/twin\/$/,'')+u.pathname.slice(root.length);to.search=u.search;to.hash=u.hash;return to.href}}
+ return null;
+}
 /** Only the map's own parameters travel on (`enter` belongs to a building, `walk` starts at once on foot), each matched to its pattern; anything else in the address stays here. */
 export function mapAddress(search:string,hash=''){
  const asked=new URLSearchParams(search),url=new URL(bmrMapUrl);

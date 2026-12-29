@@ -18,7 +18,7 @@ describe('one game screen',()=>{
   expect(placeFor('/missions/abc')?.id).toBe('playground');
  });
  it('has the five agreed parts and their second rows, and nothing of the old bar',()=>{
-  for(const [part,tabs] of Object.entries({map:['Places','Travel','Layers','Study'],journey:['Story','Neighbours','Playground missions','Places found','Learn','Done'],character:['Look','Movements','Pack','Companion'],settings:['Graphics','Camera','Controls','Sound','Comfort','Account']})){
+  for(const [part,tabs] of Object.entries({map:['Places','Travel','Layers','Study'],journey:['Story','Neighbours','Playground missions','Places found','Learn','Done'],character:['Look','Way of moving','Movements','Pack','Companion'],settings:['Graphics','Camera','Controls','Sound','Comfort','Account']})){
    const line=shell.split('\n').find(l=>l.startsWith(' '+part+':[['))!;expect([...line.matchAll(/'([^']+)'\]/g)].map(m=>m[1]),part).toEqual(tabs)}
  });
  it('opens every old address of the game at its part of the menu',()=>{
@@ -31,10 +31,10 @@ describe('one game screen',()=>{
   for(const [where,paths] of Object.entries(agreed))for(const p of paths)expect(at(p),p).toBe(where);
  });
  it('hands the map only its own checked parameters and a card it can read back',()=>{
-  expect(mapAddress('?building=b-12&scenario=phase2&enter=1&next=//evil')).toBe('https://black-mountain-spatial.vercel.app/twin/?building=b-12&scenario=phase2&enter=1');
-  expect(withComfort(mapAddress('?walk=1','#character=abc'),{text:1.15,calm:true,strong:false})).toBe('https://black-mountain-spatial.vercel.app/twin/?walk=1&text=1.15&calm=1#character=abc');
-  expect(withComfort(mapAddress('?walk=1'),{text:1,calm:false,strong:false})).toBe('https://black-mountain-spatial.vercel.app/twin/?walk=1');
-  expect(mapAddress('?building=%22%3E&enter=yes')).toBe('https://black-mountain-spatial.vercel.app/twin/');
+  expect(mapAddress('?building=b-12&scenario=phase2&enter=1&next=//evil')).toBe('https://worlds.lemuria.life/black-mountain/twin/?building=b-12&scenario=phase2&enter=1');
+  expect(withComfort(mapAddress('?walk=1','#character=abc'),{text:1.15,calm:true,strong:false})).toBe('https://worlds.lemuria.life/black-mountain/twin/?walk=1&text=1.15&calm=1#character=abc');
+  expect(withComfort(mapAddress('?walk=1'),{text:1,calm:false,strong:false})).toBe('https://worlds.lemuria.life/black-mountain/twin/?walk=1');
+  expect(mapAddress('?building=%22%3E&enter=yes')).toBe('https://worlds.lemuria.life/black-mountain/twin/');
   expect(comfortFrom('?text=1.3&contrast=1&calm=yes')).toEqual({text:1.3,strong:true});
   expect(comfortFrom('?text=9&calm=0')).toBeNull();
   const card:CharacterCard={v:1,body:'ananya',colors:{skin:'#a1b2c3',hair:'#000000',outfit:'#ffffff',eyes:null},outfit:'linen-1',items:['hat']};

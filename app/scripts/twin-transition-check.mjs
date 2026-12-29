@@ -1,52 +1,25 @@
 // L60-07 browser acceptance: the Black Mountain map (twin) → a building in Worlds → back to the same building and
 // phase on the map, with a reload in the middle, at desktop width and at 390 px with touch.
 // Worlds side (always): the built app, the generated village GLBs, the map's row in the game menu (Map, Study), the walk-in explorer.
-// Map side (when TWIN_DIR names a black-mountain-spatial checkout and THREE_DIR a three@0.170.0 package, as the twin
-// pins): the real twin page is served at its public address through request routing, so the real links are followed.
-// Without them the map side is reported as skipped and the Worlds side still runs from the twin's link form.
+// Map side (with a black-mountain-spatial checkout beside this one, or in MAP_DIR): the real map page under /black-mountain/twin/.
+// Without it the map side is reported as skipped and the Worlds side still runs from the map's link form.
 // Usage (after `npm run assets && npm run build`): node scripts/twin-transition-check.mjs
-import {createServer} from 'node:http';
-import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
-import {extname, join, normalize} from 'node:path';
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium, devices} from 'playwright';
 import * as ui from './menu-kit.mjs';
+import {mapSide, routes, serveGame} from './one-server.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(app, 'dist'), out = join(app, 'test-results/browser');
+const out = join(app, 'test-results/browser');
 mkdirSync(out, {recursive: true});
-const types = {'.html': 'text/html', '.js': 'text/javascript','.wasm':'application/wasm', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.q2': 'application/octet-stream'};
-const port = 4176, base = 'http://localhost:' + port;
-const serve = (root, path, spa) => {
-  let file = normalize(join(root, decodeURIComponent(path)));
-  if (file.endsWith('/')) file = join(file, 'index.html');
-  if (!file.startsWith(root + '/') || !existsSync(file) || statSync(file).isDirectory()) {
-    if (!spa || extname(path)) return null;
-    file = join(root, 'index.html');
-  }
-  return {body: readFileSync(file), contentType: types[extname(file)] ?? 'application/octet-stream'};
-};
-const server = createServer((req, res) => {
-  const hit = serve(dist, new URL(req.url, 'http://x').pathname, true);
-  if (!hit) { res.writeHead(404); res.end('Missing asset'); return; }
-  res.writeHead(200, {'content-type': hit.contentType}); res.end(hit.body);
-}).listen(port);
+// Since M2 the map lies under the game's own address (vercel.json): one server answers for both.
+const port = 4176, {server, base} = await serveGame(port), TWIN = base + '/black-mountain';
+const results = {base, mapSide: mapSide ? 'the real map page, from its own repository' : 'skipped: no map folder (MAP_DIR) or no three@0.170.0 (THREE_DIR)', runs: [], cases: [], errors: []};
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 
-const TWIN = 'https://black-mountain-spatial.vercel.app', WORLDS = /^https:\/\/(worlds\.lemuria\.life|lemuria-worlds\.vercel\.app)\//; // the map may link to either address
-const twinDir = process.env.TWIN_DIR, threeDir = process.env.THREE_DIR;
-const mapSide = !!(twinDir && threeDir && existsSync(join(twinDir, 'twin/index.html')) && existsSync(join(threeDir, 'build/three.module.js')));
-const results = {base, mapSide: mapSide ? 'real twin page (local checkout, routed)' : 'skipped: set TWIN_DIR and THREE_DIR', runs: [], cases: [], errors: []};
-const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-
-async function route(context) {
-  // The live Worlds address the twin links to is this build; the twin and its pinned three.js come from disk.
-  await context.route(WORLDS, (r) => { const hit = serve(dist, new URL(r.request().url()).pathname, true); return hit ? r.fulfill({status: 200, contentType: hit.contentType, body: hit.body}) : r.fulfill({status: 404, body: 'Missing asset'}); });
-  await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.fulfill({status: 200, contentType: 'text/css', body: ''}));
-  // Without a twin checkout, the map's address answers with a stub, so the way back is followed without the network.
-  if (!mapSide) { await context.route(TWIN + '/**', (r) => r.fulfill({status: 200, contentType: 'text/html', body: '<!doctype html><title>twin stub</title><p>Black Mountain map (stub)</p>'})); return; }
-  await context.route(TWIN + '/**', (r) => { const hit = serve(twinDir, new URL(r.request().url()).pathname, false); return hit ? r.fulfill({status: 200, contentType: hit.contentType, body: hit.body}) : r.fulfill({status: 404, body: 'missing'}); });
-  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => { const hit = serve(threeDir, new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', ''), false); return hit ? r.fulfill({status: 200, contentType: hit.contentType, body: hit.body}) : r.fulfill({status: 404, body: 'missing'}); });
-}
+const route = routes;
 // The twin asks for an optional study pack that its repository builds but does not commit (scripts/build-study-packs.mjs);
 // its 404 and the browser's matching console line are the twin's own, reported apart and never counted as a Worlds error.
 const TWIN_PACK = TWIN + '/models/study-packs/pack.json';
@@ -54,8 +27,11 @@ results.twinKnown = [];
 function watch(page, label, errors) {
   const onTwin = () => page.url().startsWith(TWIN + '/');
   page.on('pageerror', (e) => errors.push(label + ' pageerror: ' + e.message));
-  page.on('console', (m) => {
-    if (m.type() !== 'error' || /favicon|Download the React DevTools/i.test(m.text())) return;
+  // A page that is left while a model is still being unpacked breaks off its pictures; that is only a fault when nobody left.
+  let gone = 0; page.on('framenavigated', (f) => { if (f === page.mainFrame()) gone = Date.now(); });
+  page.on('console', async (m) => {
+    if (/Couldn't load texture blob:/.test(m.text())) { const t = Date.now(); await new Promise((r) => setTimeout(r, 4000)); if (gone < t - 4000) errors.push(label + ' console: ' + m.text()); return; }
+    if (m.type() !== 'error' || /favicon|Download the React DevTools|ERR_TUNNEL_CONNECTION_FAILED/i.test(m.text())) return;
     if (onTwin() && /^Failed to load resource: the server responded with a status of 404/.test(m.text())) results.twinKnown.push(label + ' twin console: ' + m.text().slice(0, 120));
     else errors.push(label + ' console: ' + m.text().slice(0, 300));
   });
