@@ -16,7 +16,7 @@ export function breathShape(mesh:SkinnedMesh){
   let w=0;for(let k=0;k<4;k++)w+=weight.getComponent(i,k)*(share[skin.getComponent(i,k)]??0);if(w<.01)continue;
   v.fromBufferAttribute(at as BufferAttribute,i).sub(hips);const h=v.dot(up)/long;out.copy(v).addScaledVector(up,-h*long);const x=out.dot(left)/long,deep=out.dot(ahead)/long;if(Math.abs(x)<.14)for(const j of[0,1])if(Math.abs(h-HANDS_AT[j])<.08&&deep>front_[j])front_[j]=deep;out.normalize();const front=smooth(-.15,.75,out.dot(ahead)),side=smooth(-.5,.9,out.dot(ahead));
   // the belly: a broad round swell from the navel to the lower ribs, a little to the sides; the ribs: wider and lifted, hardly forward
-  push.copy(ahead).multiplyScalar(front).addScaledVector(out,.45*side).multiplyScalar(.122*long*w*Math.exp(-(((h-.3)/.19)**4))*smooth(.02,.2,h)).toArray(belly,i*3);
+  push.copy(ahead).multiplyScalar(front).addScaledVector(out,.45*side).multiplyScalar(.1*long*w*Math.exp(-(((h-.3)/.19)**4))*smooth(.02,.2,h)).toArray(belly,i*3);
   const c=w*bell(h,.72,.24)*long;push.copy(ahead).multiplyScalar(.028*front).addScaledVector(left,.095*smooth(.02,.22,Math.abs(x))*Math.sign(x)).addScaledVector(up,.085*side).multiplyScalar(c).toArray(chest,i*3);
  }
  g.userData.lmFront=front_;g.setAttribute('lmBelly',new BufferAttribute(belly,3));g.setAttribute('lmChest',new BufferAttribute(chest,3));

@@ -7,7 +7,9 @@ import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {BufferAttribute,BufferGeometry,DoubleSide,Group,Mesh,PerspectiveCamera,Shape,Vector3,Path} from 'three';
 import {createCamera,createClimber,createMover,place as put,stand,stepCamera,stepPerson,TABLE,VIEW,type Climber,type Mover} from '../movement/index.mjs';
 import {allowFullPictures} from './full-pictures';
-import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,WALL} from './course-land';
+import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,surfaceAt,TREE,WALL} from './course-land';
+import {Prop} from './climb-demo';
+import {footsteps} from './footsteps';
 import type {OtherMover} from './course-other';
 // @ts-ignore
 import {REAL as REAL0} from '../movement/real.mjs';
@@ -76,6 +78,7 @@ function Scene({look,input,crowd,other,onShown}:{look:PersonLook;input:MutableRe
    const rail=i.touch&&!s.on&&m.mode==='ground'&&Math.abs(m.z-RAIL.z)<RAIL.l/2&&Math.abs(m.x-RAIL.x)<.75,side=rail&&(RAIL.x-m.x)*Math.cos(m.yaw)>0?'Left':'Right';
    b.setDetail('near');if(b.kit)m.scale=b.kit.scale;stand(b.group,m);const t0=performance.now();
    b.update(dt,{mover:m,speed,planted:m.mode==='ground'&&!s.on,ground:courseHeight,look:q?tmp.look.set(q.o.x,q.o.b.group.position.y+q.o.b.look.height*.93,q.o.z):null,reach:rail?{side,at:tmp.at.set(RAIL.x,RAIL.h+.035,Math.max(RAIL.z-RAIL.l/2,Math.min(RAIL.z+RAIL.l/2,m.z+Math.cos(m.yaw)*.22))),weight:1}:null,warmth:q&&q.d<3?.4:0});cost.current+=(performance.now()-t0-cost.current)*.05;
+   if(b.kit)footsteps(b.kit.body,m,()=>surfaceAt(m.x,m.z,m.y));
    // How far a toe that carries weight has really moved, read from the bones.
    b.group.updateMatrixWorld(true);const S=slide.current;for(const[n,k]of['LeftToeBase','RightToeBase'].entries()){const on=!!b.kit?.body.feet[n].pin,p=b.group.getObjectByName(k)!.getWorldPosition(tmp.toe);if(on&&S.toes[n])S.slid+=Math.hypot(p.x-S.toes[n]!.x,p.z-S.toes[n]!.z);S.toes[n]=on?p.clone():null}if(m.mode==='ground')S.far+=speed*dt;
   }
@@ -146,6 +149,7 @@ function Dressing(){
   {LEDGES.map((l,n)=><mesh key={n} position={[(l.x0+l.x1)/2,l.y-.05,4.76]} castShadow><boxGeometry args={[l.x1-l.x0,.1,.12]}/><meshStandardMaterial color="#8d6c46" roughness={.9}/></mesh>)}
   {Array.from({length:rungs},(_,n)=><mesh key={n} position={[LADDER.x,(n+1)*.3,LADDER.z]} rotation={[0,0,Math.PI/2]} castShadow><cylinderGeometry args={[.017,.017,.5,8]}/><meshStandardMaterial color="#7b5b3c" roughness={.8}/></mesh>)}{[-.25,.25].map(q=><mesh key={q} position={[LADDER.x+q,LADDER.top/2+.45,LADDER.z]} castShadow><cylinderGeometry args={[.022,.022,LADDER.top+.9,8]}/><meshStandardMaterial color="#7b5b3c" roughness={.8}/></mesh>)}
   {holds.map((h,n)=><mesh key={n} position={[23.72,h.y,h.z]} scale={[.6,.7,1]} castShadow><sphereGeometry args={[h.s*1.5,8,6]}/><meshStandardMaterial color={n%3?'#8f7f66':'#a2703f'} roughness={1}/></mesh>)}
+  <group position={[TREE.x,0,TREE.z]}><Prop id="climb-tree"/></group>
   <mesh position={[POLE.x,POLE.top/2,POLE.z]} castShadow><cylinderGeometry args={[.035,.035,POLE.top,12]}/><meshStandardMaterial color="#6d5034" roughness={.6}/></mesh>
   <mesh position={[ROPE.x,ROPE.top+.06,ROPE.z]} rotation={[0,0,Math.PI/2]} castShadow><cylinderGeometry args={[.07,.07,3.6,10]}/><meshStandardMaterial color="#7b5b3c" roughness={.9}/></mesh>{[-1.7,1.7].map(q=><mesh key={q} position={[ROPE.x+q,ROPE.top/2,ROPE.z]} castShadow><cylinderGeometry args={[.07,.08,ROPE.top,10]}/><meshStandardMaterial color="#7b5b3c" roughness={.9}/></mesh>)}
  </>;
