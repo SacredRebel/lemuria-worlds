@@ -16,11 +16,13 @@ import type {PersonLook} from './people';
 
 const WOOD='#8a6239',IRON='#5d6468',GROUPS=[...new Set(ACTS.map(a=>a.group))];
 /** How a tool lies in the hands. two: along the line from one hand to the other, its head past the hand named. one: up out of the right fist; on: straight on from the right arm; mid: between the hands; both: one at each hand. */
-const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],bowl:['mid'],box:['mid'],glow:['both']};
+const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={staff:['two','L'],sword:['on'],shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],bowl:['mid'],box:['mid'],glow:['both']};
 const Pole=({long,y=0,r=.014}:{long:number;y?:number;r?:number})=><mesh castShadow position={[0,y,0]}><cylinderGeometry args={[r,r,long,8]}/><meshStandardMaterial color={WOOD} roughness={.8}/></mesh>;
 const Iron=({at,size,turn=[0,0,0]}:{at:[number,number,number];size:[number,number,number];turn?:[number,number,number]})=><mesh castShadow position={at} rotation={turn}><boxGeometry args={size}/><meshStandardMaterial color={IRON} roughness={.45} metalness={.6}/></mesh>;
 /** Drawn along +y, held at 0. */
 function Tool({kind}:{kind:string}){switch(kind){
+ case'staff':return<Pole long={1.75} y={.2} r={.017}/>;
+ case'sword':return<><Pole long={.22} y={.02} r={.016}/><Iron at={[0,.14,0]} size={[.09,.02,.03]}/><Iron at={[0,.52,0]} size={[.006,.74,.04]}/></>;
  case'shovel':return<><Pole long={1} y={.2}/><Iron at={[0,.8,0]} size={[.19,.27,.02]}/></>;
  case'rake':return<><Pole long={1.25} y={.3}/><Iron at={[0,.93,0]} size={[.4,.025,.025]}/>{[-3,-2,-1,0,1,2,3].map(i=><Iron key={i} at={[i*.06,.93,.05]} size={[.012,.012,.09]}/>)}</>;
  case'broom':case'mop':return<><Pole long={1.2} y={.25}/><mesh castShadow position={[0,.93,0]}><cylinderGeometry args={[.13,.035,.24,10]}/><meshStandardMaterial color="#c9a45a" roughness={1}/></mesh></>;
@@ -52,6 +54,7 @@ function Person({look,act}:{look:PersonLook;act:MutableRefObject<Act>}){
   if(seen.current!==a.id){seen.current=a.id;const go=(n:string)=>{if(seen.current===a.id&&body.current?.kit===k)k.play(n,{hold:true})};if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!));else void file(a.file!).then(f=>{if(!k.body.own.has(a.id)){const t=new Track(f,k.rig);k.body.own.set(a.id,Object.create(t,{name:{value:a.id}}))}go(a.id)}).catch((e:Error)=>console.warn(e.message))}
   const now=k.body.act;if(now&&!now.t.loop&&k.body.time>now.t.seconds+.5)k.body.time=0;
   b.update(dt,{mover:m,speed:0,planted:true,ground:()=>0});b.group.updateMatrixWorld(true);
+  b.group.traverse(o=>{o.frustumCulled=false}); // a flip or a travelling kick leaves the bounds of the standing body
   // the camera goes along with whoever leaves the middle
   if(view){(k.rig.bones as Object3D[])[AT.Hips].getWorldPosition(v[0]);for(const x of['x','z'] as const){const go=(v[0][x]-view.target[x])*(1-Math.exp(-dt*5));view.target[x]+=go;view.object.position[x]+=go}const up=(Math.max(.9,v[0].y-.1)-view.target.y)*(1-Math.exp(-dt*6));view.target.y+=up;view.object.position.y+=up}
   const h=a.tool&&HOLD[a.tool],T=tool.current,O=other.current;if(!T||!O)return;T.visible=O.visible=!!h;if(!h)return;O.visible=h[0]==='both';
