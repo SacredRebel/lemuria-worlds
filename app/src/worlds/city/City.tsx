@@ -58,7 +58,7 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
      const want=Math.atan2(-(g.x-m.x),-(g.z-m.z)),turn=Math.atan2(Math.sin(want-h.now.yaw),Math.cos(want-h.now.yaw));h.now.yaw+=turn*(1-Math.exp(-1.3*dt))}}
    else push={x:hands.x,z:hands.z,run:hands.full,sprint:hands.sprint,crouch:hands.crouch,jump:hands.jump,action:hands.action,hold:hands.hold}}
   if(life){if(push.action&&life.use())push.action=push.hold=false;if(life.busy||life.mounts.on)push={x:0,z:0,run:false,sprint:false,crouch:false,jump:false,action:false,hold:false}}
-  if(hands.moving&&life)life.stir();const up=!!life&&!stage&&life.ridden(hands,dt);hands.jump=false;hands.action=false;if(!up)stepPerson(play.climber,m,push,place,dt);
+  if(hands.moving&&life)life.stir();const up=!!life&&!stage&&life.ridden(hands,dt),sits=!!life&&!up&&life.sits(dt);hands.jump=false;hands.action=false;if(!up&&!sits)stepPerson(play.climber,m,push,place,dt);
   const offer=life?.offer?.word??play.climber.offer?.word??null;if(offer!==told.current.offer){told.current.offer=offer;play.offer=offer;menu()?.hud()}
   play.city?.follow(m.x,m.y,m.z);
   // Whoever talks with the player stands beside them in the picture, not behind their back.

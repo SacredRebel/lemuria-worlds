@@ -2,8 +2,11 @@
 import {describe,expect,it} from 'vitest';
 import {feastOf,feasts,fullMoon,sunTurn} from '../src/worlds/city/calendar';
 import {DAYLONG,duskAt,hourAt,LINES,PLACES,residents,spotOfTurn,turnAt} from '../src/worlds/city/day';
-import {ground,solids,FIRE} from '../src/worlds/city/plan';
+import {ground,solids,spotOf,FIRE} from '../src/worlds/city/plan';
 import {wayTo} from '../src/worlds/city/nav';
+import {FOUND,STEPS} from '../src/worlds/city/steward';
+import {villageTasks} from '../src/worlds/sanctuary/VillageStewardship';
+import {courtyardGates} from '../src/game/sanctuary-campaign';
 import {ACTS} from '../src/avatar-pack/acts';
 import {topicsFor} from '../src/worlds/living-earth/kit/citizen-intelligence.mjs';
 const minutes=(a:Date,b:string)=>Math.abs(+a-Date.parse(b))/6e4;
@@ -18,4 +21,8 @@ describe('a day in the city',()=>{
  it('gives everybody something to do at every hour, with a move that is there',()=>{const known=new Set([...ACTS.map(a=>a.kit??a.file!),'talkWarm','meditate','']);for(const r of residents){expect(r.day.map(t=>t[0])).toEqual([...r.day.map(t=>t[0])].sort((a,b)=>a-b));for(const t of r.day)expect(known.has(t[3].act),r.who+' '+t[3].act).toBe(true);for(let h=0;h<24;h+=.5)expect(turnAt(r,h)).toBeTruthy();for(const t of topicsFor(r.trade,'trade'))expect(LINES[t]?.length).toBeGreaterThan(0)}});
  it('has no two people on one spot at a time',()=>{for(let h=6;h<30;h+=.25){const at=new Map<string,string>();for(const r of residents){const s=spotOfTurn(turnAt(r,h%24)),k=s.x.toFixed(1)+s.z.toFixed(1);expect(at.get(k),`${r.who} at ${h}`).toBeUndefined();at.set(k,r.who)}}});
  it('stands them where a foot can stand, and every way there can be walked',()=>{const bad:string[]=[];for(const[k,l]of Object.entries(PLACES))l.forEach((p,i)=>{const y=ground(p.x,p.z,4.4,.2),hit=solids.filter(s=>'r'in s&&s.bx===undefined&&s.y1>y+.3&&s.y0<y+1.6&&Math.hypot(s.x-p.x,s.z-p.z)<s.r+.22);if(hit.length)bad.push(`${k}${i} in ${(hit[0] as {id?:string}).id??'something'} ${hit[0].x.toFixed(1)},${hit[0].z.toFixed(1)} r${hit[0].r}`);if((k==='stalls'||k==='lunch')&&y>1.3)bad.push(k+i+' stands on the ramp');if(!wayTo({x:0,z:30},p).length)bad.push(k+i+' no way')});expect(bad).toEqual([]);expect(FIRE.r).toBeGreaterThan(3)});
+});
+
+describe('what the first Sanctuary kept',()=>{
+ it('goes on in the same steps and places that a foot can reach',()=>{expect(STEPS.map(s=>[s.district,s.action])).toEqual(villageTasks.map(t=>[t.district,t.action]));for(const s of STEPS)expect(wayTo({x:0,z:30},s.at).length,s.action).toBeGreaterThan(0);for(const f of FOUND)expect(spotOf(f.spot),f.spot).toBeTruthy();expect(FOUND.filter(f=>f.kind==='gates').map(f=>f.id).sort()).toEqual([...courtyardGates].sort())});
 });
