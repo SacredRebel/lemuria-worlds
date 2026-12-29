@@ -34,6 +34,7 @@ describe('one game screen',()=>{
   expect(mapAddress('?building=b-12&scenario=phase2&enter=1&next=//evil')).toBe('https://worlds.lemuria.life/black-mountain/twin/?building=b-12&scenario=phase2&enter=1');
   expect(withComfort(mapAddress('?walk=1','#character=abc'),{text:1.15,calm:true,strong:false})).toBe('https://worlds.lemuria.life/black-mountain/twin/?walk=1&text=1.15&calm=1#character=abc');
   expect(withComfort(mapAddress('?walk=1'),{text:1,calm:false,strong:false})).toBe('https://worlds.lemuria.life/black-mountain/twin/?walk=1');
+  expect(mapAddress('?walk=1&portal=living-earth')).toBe('https://worlds.lemuria.life/black-mountain/twin/?walk=1&portal=living-earth');expect(mapAddress('?portal=//evil')).toBe('https://worlds.lemuria.life/black-mountain/twin/');
   expect(mapAddress('?building=%22%3E&enter=yes')).toBe('https://worlds.lemuria.life/black-mountain/twin/');
   expect(comfortFrom('?text=1.3&contrast=1&calm=yes')).toEqual({text:1.3,strong:true});
   expect(comfortFrom('?text=9&calm=0')).toBeNull();

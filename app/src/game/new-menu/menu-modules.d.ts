@@ -32,3 +32,6 @@ declare module '*/menu/shared.mjs' {
   export const lookFactor: (n: number) => number;
   export const lookPart: (f: number) => number;
 }
+declare module '*/menu/credits.mjs' {
+  export const CREDITS: readonly {what: string; who: string; terms: string}[];
+}

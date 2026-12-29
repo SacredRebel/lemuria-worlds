@@ -9,15 +9,6 @@ import {createCamera,createClimber,createMover,place as put,stand,stepCamera,ste
 import {allowFullPictures} from './full-pictures';
 import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,WALL} from './course-land';
 import type {OtherMover} from './course-other';
-// @ts-ignore
-import {REAL as REAL0} from '../movement/real.mjs';
-// @ts-ignore
-import {FEEL} from '../movement/camera.mjs';
-// @ts-ignore
-import {Track} from '../movement/track.mjs';
-// @ts-ignore
-import {unpack} from '../movement/move-file.mjs';
-const REAL=REAL0 as any;
 import {mouthAt,speak} from './lip-sync';
 
 import {PersonBody,detailAt} from './person-body';
@@ -36,10 +27,7 @@ function Scene({look,input,crowd,other,onShown}:{look:PersonLook;input:MutableRe
  const slide=useRef({slid:0,far:0,toes:[null,null] as (Vector3|null)[],told:0}),tmp=useMemo(()=>({look:new Vector3(),toe:new Vector3(),at:new Vector3()}),[]);
  useEffect(()=>{let on=true;const was=me.current;void PersonBody.make(look,true,['idle','stroll','walk','jog','run','crouchIdle','crouchWalk','jumpStart','jumpAir','jumpLand','sitDown','standUp','sitLook']).then(b=>{if(!on){b.dispose();return}was?.dispose();me.current=b;scene.add(b.group);
    // Whoever comes here means to climb: those moves are fetched while they look round.
-   const Q=new URLSearchParams(location.search);(FEEL as any).on=Q.has('feel');
-   (window as any).__gait=async(n:string,as='walk')=>{const B=b.kit!.body as any,t:any=/^(laf-.|[rs][abc])$/.test(n)?new (Track as any)((unpack as any)(await(await fetch(`/assets/moves/real/${n}.move`)).arrayBuffer()),B.rig):await b.kit!.moves.need(n);for(const k of as==='walk'?['walk','stroll']:[as]){const c=Object.create(t);Object.defineProperty(c,'name',{value:k});B.own.set(k,c)}B.fresh=true;B.now=null;if(as==='walk')(TABLE as any).walk=Math.max(.7,t.pace*B.rig.size);return[t.pace,t.pace*B.rig.size]};
-   if(b.kit&&Q.has('real'))void(async()=>{const B=b.kit!.body as any;REAL.d=await(await fetch('/assets/moves/real/real.json')).json();for(const n of Object.keys(REAL.d)){if(['ld','sl','su'].includes(n))continue; /* Paul, 28 Dec 2026: the earlier ladder and slide look more real */const r=new (Track as any)((unpack as any)(await(await fetch(`/assets/moves/real/${n}.move`)).arrayBuffer()),B.rig);r.real=true;r.low=['rl','sl','su'].includes(n);r.t0=REAL.d[n].t0;r.t1=REAL.d[n].t1;REAL.m[n]=r}for(const[n,k]of[['bm','tightrope-walk']])if(REAL.m[n])B.own.set(k,REAL.m[n]);REAL.s=B.rig.size;for(const k of['run','sprint','still','land'])if(Q.get('j'+k))REAL[k]=Q.get('j'+k);REAL.on=true;(window as any).__B=B})();(window as any).__real=REAL;
-   if(b.kit)for(const as of['walk','jog','run'])if(Q.get(as))void (window as any).__gait(Q.get(as),as);
+   void b.kit?.moves.more?.();
    void b.kit?.moves.ahead('climbup-1m-rm','ledge-climb-up','ledge-hang','climb-ladder','climb-wall','climb-pipe','rope-hang','rope-swing','wall-run','slide-start','slide','slide-exit','flying-forward-super','glide','swim','swimIdle','roll-rm','tightrope-walk')});return()=>{on=false}},[look.id,scene]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>{allowFullPictures(window.matchMedia('(pointer:coarse)').matches?null:gl);return()=>allowFullPictures(null)},[gl]);
  useEffect(()=>{me.current?.wear(look)},[look]);
@@ -80,7 +68,7 @@ function Scene({look,input,crowd,other,onShown}:{look:PersonLook;input:MutableRe
    b.group.updateMatrixWorld(true);const S=slide.current;for(const[n,k]of['LeftToeBase','RightToeBase'].entries()){const on=!!b.kit?.body.feet[n].pin,p=b.group.getObjectByName(k)!.getWorldPosition(tmp.toe);if(on&&S.toes[n])S.slid+=Math.hypot(p.x-S.toes[n]!.x,p.z-S.toes[n]!.z);S.toes[n]=on?p.clone():null}if(m.mode==='ground')S.far+=speed*dt;
   }
   if(rope.current){const e=m.ropeEnd,on=c.doing?.act==='rope'&&e,mesh=rope.current,low=ROPE.top-ROPE.bottom;if(on){mesh.position.set((ROPE.x+e.x)/2,(ROPE.top+e.y)/2,(ROPE.z+e.z)/2);tmp.at.set(e.x-ROPE.x,e.y-ROPE.top,e.z-ROPE.z);const l=tmp.at.length();mesh.scale.y=(l+.5)/low;mesh.quaternion.setFromUnitVectors(tmp.look.set(0,-1,0),tmp.at.normalize());mesh.position.addScaledVector(tmp.at,.25)}else{mesh.position.set(ROPE.x,(ROPE.top+ROPE.bottom)/2,ROPE.z);mesh.quaternion.identity();mesh.scale.y=1}}
-  if(wing.current){wing.current.visible=!!m.wing;if(m.wing){stand(wing.current,m);wing.current.translateY(REAL.on?1.95:2.02)}}
+  if(wing.current){wing.current.visible=!!m.wing;if(m.wing){stand(wing.current,m);wing.current.translateY(m.real?1.95:2.02)}}
   // --- everyone else ---
   for(const[n,o]of others.current.entries()){
    const d=Math.hypot(camera.position.x-o.x,camera.position.z-o.z);o.b.setDetail(detailAt(d,o.b.detail));o.b.group.position.set(o.x,courseHeight(o.x,o.z),o.z);o.b.group.rotation.y=o.yaw;

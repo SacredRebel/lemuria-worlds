@@ -19,7 +19,7 @@ import {lookFor,personOf,watchPersonLook} from './people';
 import {posedBox} from './posed-box';
 import {saddle} from './saddle';
 import {expressionOffset} from './stock-preset.mjs';
-import {keepPace,readWay,watchWay,wearWay} from './ways';
+import {readWay,watchWay,wearWay} from './ways';
 
 const NEEDS=['Hips','Spine','Head','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftArm','RightArm'];
 /** Has this model a person's skeleton with the game's bone names? */
@@ -79,7 +79,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   // Where it is: the world's own mover, a place that somebody else moves, or a spot to walk to (shared rooms go in whole steps).
   let m:Mover;if(live?.mover)m=live.mover;else{m=mine.current??=createMover(live?.x??position.x,live?.y??0,live?.z??position.z,live?.yaw??0);if(live)carried(m,{x:live.x,y:live.y,z:live.z,yaw:live.yaw,air:live.air,swim:live.swim,crouch:(bend?.()??0)>.5},dt);else chase(m,{x:position.x,y:0,z:position.z,speed:sprint?3.6:0},{ground:flat},dt,stepMover)}
   if(kit?.current.seat&&kit.current.seat.k>0){m.vx=m.vz=m.speed=m.want=0;m.mode='ground'}// carried by a horse: no steps
-  m.scale=p.scale;keepPace(p,m,dt);
+  m.scale=p.scale;
   const lean=live?.lean;if(live&&(live.mover||lean)){stand(made.frame,live.mover?m:{...m,tilt:null});if(live.mover&&(Math.abs(live.x-m.x)+Math.abs(live.z-m.z)+Math.abs(live.y-m.y)>1e-4||live.yaw!==m.yaw)){made.frame.position.set(live.x,live.y,live.z);made.frame.rotation.set(0,live.yaw,0)}if(lean){made.frame.rotation.order='YXZ';made.frame.rotation.x+=lean.x;made.frame.rotation.z+=lean.z}}else stand(made.frame,m);
   onRenderedPosition?.({x:made.frame.position.x,z:made.frame.position.z});
   // What it does while it stands.

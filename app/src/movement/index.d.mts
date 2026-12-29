@@ -2,7 +2,7 @@ export type Ground = (x: number, z: number, fromY: number) => number;
 export type Place = { ground: Ground; move?: (from: { x: number; y: number; z: number }, by: { x: number; z: number }) => { x: number; z: number }; water?: (x: number, z: number) => number; climb?: Climbable[]; glide?: boolean; step?: number; doubleJump?: boolean; dash?: boolean; edge?: boolean };
 export type Push = { x: number; z: number; run?: boolean; sprint?: boolean; crouch?: boolean; jump?: boolean; dash?: boolean; face?: number; look?: number; pace?: number; action?: boolean; hold?: boolean; up?: number; away?: boolean };
 export type Climbable = { kind: string; [k: string]: any };
-export type Mover = { x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number; speed: number; want: number; aim: number; mode: 'ground' | 'air' | 'swim' | 'held'; crouch: boolean; slope: number; events: string[]; scale?: number; /** This person's own speeds instead of TABLE. */ table?: any; balance?: boolean; wing?: boolean; hit?: number; facing?: boolean; ropeEnd?: { x: number; y: number; z: number; thing: any }; tilt?: { x: number; z: number; high?: number } | null; pose?: any; turn?: any; [k: string]: any };
+export type Mover = { x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number; speed: number; want: number; aim: number; mode: 'ground' | 'air' | 'swim' | 'held'; crouch: boolean; slope: number; events: string[]; scale?: number; /** This person's own speeds instead of TABLE. */ table?: any; /** The recorded moves this body has (real.mjs). */ real?: any; balance?: boolean; wing?: boolean; hit?: number; facing?: boolean; ropeEnd?: { x: number; y: number; z: number; thing: any }; tilt?: { x: number; z: number; high?: number } | null; pose?: any; turn?: any; [k: string]: any };
 export type Offer = { act: string; word: string; thing?: any } | null;
 export type Climber = { doing: any; offer: Offer; wait: number; cool: number };
 export const TABLE: Record<string, any> & { walk: number; run: number; sprint: number; crouch: number; jump: number; gravity: number; step: number; radius: number; late: number; early: number };
@@ -18,9 +18,9 @@ export const WORDS: Record<string, string>;
 export type Point3 = { x: number; y: number; z: number };
 export type Sense = { ground?: Ground | null; look?: Point3 | null; hand?: ((Point3 & { w?: number }) | null)[]; foot?: ((Point3 & { w?: number }) | null)[] };
 export type How = { upper?: boolean; then?: string | null; half?: number; from?: number; speed?: number; mirror?: boolean; hold?: boolean };
-export type Moves = { get(name: string): any; has(name: string): boolean; need(name: string): Promise<any>; core(): Promise<void>; ahead(...names: string[]): Promise<any> };
+export type Moves = { get(name: string): any; readonly real?: Record<string, any> | null; more?(): unknown; has(name: string): boolean; need(name: string): Promise<any>; core(): Promise<void>; ahead(...names: string[]): Promise<any> };
 export type Person = { rig: any; moves: Moves; body: any; ready: Promise<void>; scale: number; update(m: Mover, dt: number, env?: Sense, detail?: number): void; play(name: string, how?: How): boolean; stop(): void };
-export function createPerson(frame: any, o?: { sex?: string; rename?: (name: string) => string; base?: string; any?: boolean; get?: (url: string) => Promise<ArrayBuffer> }): Person | null;
+export function createPerson(frame: any, o?: { sex?: string; rename?: (name: string) => string; base?: string; any?: boolean; classic?: boolean; get?: (url: string) => Promise<ArrayBuffer> }): Person | null;
 export function ownMove(p: Person, name: string, o: { seconds: number; fps?: number; loop?: boolean; feet?: boolean; pose(t: number): void }): unknown;
 export function stand(frame: any, m: Mover): void;
 export function detailFor(metres: number, phone?: boolean): 0 | 1 | 2;
@@ -48,3 +48,10 @@ export function drape(r: Robe, out: Float32Array, rest: Float32Array, at: readon
 export type LegAngles = { thigh: number; shin: number; foot: number; side: number };
 export class Legs { constructor(o: { hip: number; wide: number; thigh: number; shin: number }); drop: number; angles: LegAngles[]; foot: { x: number; y: number; z: number; t: number; swing?: boolean }[]; step(at: { x: number; y: number; z: number; ry: number }, r: Robe, dt: number, ground?: ((x: number, z: number) => number) | null): Legs }
 export function bendLeg(a: LegAngles, thigh: number, shin: number, rest: Float32Array, normal: Float32Array, out: Float32Array, outN: Float32Array): void;
+export const CHOSEN: Record<string, string>;
+export type Way = { id: string; name: string; line: string; group: string; walk: string | null; run: string | null; idle: string | null };
+export const WAYS: readonly Way[];
+export function wayOf(id: string): Way;
+export function wearWay(p: Person, id: string): Promise<boolean>;
+/** How the camera answers the body; still: nothing of it (less motion). */
+export const FEEL: { on: boolean; still: boolean; [k: string]: unknown };

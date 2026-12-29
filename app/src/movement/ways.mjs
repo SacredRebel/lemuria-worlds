@@ -1,7 +1,12 @@
-/** One way of moving. walk, run, idle: files in assets/moves/ways; without a run or an idle the normal one is used. */
-export type Way={id:string;name:string;line:string;group:string;walk:string;run:string|null;idle:string|null;sprint?:string};
-export const WAYS:readonly Way[]=[
- {id:'normal',name:'Normal',line:'Relaxed and natural',group:'Every day',walk:'laf-b',run:'rb',idle:null,sprint:'sa'},
+// Ways of moving: a walk, a way of running and a way of standing that belong together, and that any person can take on. A way changes how
+// somebody goes, never what they can do: jumps, climbs and the full sprint stay the same for everyone.
+// The moves come from real people: 100STYLE by Ian Mason (CC BY 4.0) and Mixamo, made by scripts/movement/styles.mjs.
+import { fetchMove } from './moves.mjs';
+import { Track } from './track.mjs';
+
+/** walk, run, idle: files in assets/moves/ways; without a run or an idle the usual one of real.mjs is used. The first way is the usual one altogether. */
+export const WAYS = [
+ {id:'normal',name:'Normal',line:'Relaxed and natural',group:'Every day',walk:null,run:null,idle:null},
  {id:'pockets',name:'Hands in pockets',line:'Easy, nowhere to be',group:'Every day',walk:'st-HandsInPockets-walk',run:'st-HandsInPockets-run',idle:'st-HandsInPockets-idle'},
  {id:'thinker',name:'Thinker',line:'Hands behind the back, a head full of ideas',group:'Every day',walk:'st-ArmsBehindBack-walk',run:'st-ArmsBehindBack-run',idle:'st-ArmsBehindBack-idle'},
  {id:'folded',name:'Arms folded',line:'Wants to be convinced first',group:'Every day',walk:'st-ArmsFolded-walk',run:'st-ArmsFolded-run',idle:'st-ArmsFolded-idle'},
@@ -40,3 +45,18 @@ export const WAYS:readonly Way[]=[
  {id:'dark',name:'In the dark',line:'Feels the way',group:'Fantasy',walk:'st-InTheDark-walk',run:'st-InTheDark-run',idle:'st-InTheDark-idle'},
  {id:'zombie',name:'Zombie',line:'Slow and hungry',group:'Fantasy',walk:'st-Zombie-walk',run:'st-Zombie-run',idle:'st-Zombie-idle'},
 ];
+export const wayOf = (id) => WAYS.find(w => w.id === id) ?? WAYS[0];
+
+const asked = new WeakMap();
+/** Dresses a person in a way of moving. True once it is worn; what they do at that moment flows on. */
+export async function wearWay(p, id) {
+  const w = wayOf(id); if (asked.get(p) === w.id) return false; asked.set(p, w.id); const b = p.body; let got;
+  try { got = await Promise.all([w.walk, w.run, w.idle].map(n => n ? fetchMove('ways/' + n) : null)); } catch (e) { if (asked.get(p) === w.id) asked.delete(p); console.warn(e.message); return false; }
+  if (asked.get(p) !== w.id) return false; const [walk, run, idle] = got.map(m => m ? new Track(m, p.rig) : null);
+  // Each stands in for the kit's own move and goes by its name, so everything that asks for a walk gets this one.
+  const set = (name, t) => { if (t) b.own.set(name, Object.create(t, { name: { value: name } })); else b.own.delete(name); };
+  set('walk', walk); set('stroll', walk); set('jog', run); set('idle', idle); b.styled = !!run;
+  if (b.act) { const n = b.act.t.name; if (n === 'walk' || n === 'jog') p.play(n, { hold: false }); }
+  else if (b.now && ['idle', 'settle', 'stop', 'start', 'turn', 'go'].includes(b.state)) { const v = b.mspeed ?? 0; b.now = null; b.idleAt = undefined; if (v > .4) { b.enterGait(v, .2); b.state = 'go'; } else { b.state = ''; b.enterIdle(.25); } }
+  return true;
+}

@@ -44,7 +44,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1180, height: 720}}, {tag:
       const intro = page.getByRole('option', {name: 'Skip the prologue'}); if (await intro.isVisible().catch(() => false)) await intro.click();
       parts.length = 0; await go(page, 'worlds', undefined, 'black-mountain'); await page.waitForURL((u) => u.pathname === '/black-mountain/twin/', {timeout: 60000}); await page.waitForFunction(() => window.__twin?.T && window.__menuNow?.part === 'hud' && !window.__menuNow.over, null, {timeout: 120000});
       assert.ok(!parts.some((x) => x === '/black-mountain/twin/ circle'), 'a second start screen: ' + parts.join(' | '));
-      const at = await page.waitForFunction(() => window.__twinArrival, null, {timeout: 60000}).then((h) => h.jsonValue(), () => null); assert.equal(at?.portal, 'living-earth', 'not back at the arch: ' + JSON.stringify(at));
+      const at = await page.waitForFunction(() => window.__twinArrival, null, {timeout: 60000}).then((h) => h.jsonValue(), () => null); assert.equal(at?.portal, 'living-earth', 'not back at the arch: ' + JSON.stringify(at) + ' ' + page.url().slice(0, 160));
     });
     assert.deepEqual([...asked], [], 'the other address was asked for');
   } catch { /* noted */ }

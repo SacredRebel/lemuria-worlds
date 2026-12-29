@@ -2,7 +2,7 @@
 // inside a wall or under the ground. Looking round stays the player's: yaw and pitch come from the drag, the stick or the mouse.
 import { clamp, ease, wrap } from './maths.mjs';
 
-/** TRIAL: what the camera does with the body: near and calm at a walk, low, far and wide at a sprint; tips into bends and off walls; drops with a landing. Off for whoever asked for less motion. */
+/** What the camera does with the body: near and calm at a walk, low, far and wide at a sprint; tips into bends and off walls; drops with a landing. Off for whoever asked for less motion. */
 export const FEEL = { on: true, walk: [.95, -.25, 56], sprint: [1.07, -.52, 68], held: [1.18, -.1, 60], bend: .035, wall: .16, dip: .035, still: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches };
 
 export const VIEW = { back: 3.4, side: .38, high: 1.62, near: .45, ground: .28, pitch: .1, low: -1.1, top: .75, wide: 60, rush: 6 };

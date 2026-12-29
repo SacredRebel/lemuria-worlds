@@ -10,10 +10,10 @@ export function mapPage(href:string,home=bmrMapUrl){
  const u=new URL(href,home);for(const h of [home,bmrMapOld]){const b=new URL(h),root=b.pathname.replace(/twin\/$/,'');if(u.origin===b.origin&&u.pathname.startsWith(root)&&u.pathname.length>root.length){const to=new URL(home);to.pathname=to.pathname.replace(/twin\/$/,'')+u.pathname.slice(root.length);to.search=u.search;to.hash=u.hash;return to.href}}
  return null;
 }
-/** Only the map's own parameters travel on (`enter` belongs to a building, `walk` starts at once on foot), each matched to its pattern; anything else in the address stays here. */
+/** Only the map's own parameters travel on (`enter` belongs to a building, `walk` starts at once on foot, `portal` steps out of the arch of that world), each matched to its pattern; anything else in the address stays here. */
 export function mapAddress(search:string,hash=''){
  const asked=new URLSearchParams(search),url=new URL(bmrMapUrl);
- for(const [key,ok] of [['building',/^[A-Za-z0-9_-]{1,64}$/],['scenario',/^[a-z0-9]{1,16}$/],['enter',/^1$/],['walk',/^1$/]] as const){const v=asked.get(key);if(v&&ok.test(v))url.searchParams.set(key,v)}
+ for(const [key,ok] of [['building',/^[A-Za-z0-9_-]{1,64}$/],['scenario',/^[a-z0-9]{1,16}$/],['enter',/^1$/],['walk',/^1$/],['portal',/^[a-z-]{1,24}$/]] as const){const v=asked.get(key);if(v&&ok.test(v))url.searchParams.set(key,v)}
  return url.href+hash;
 }
 /** The player's comfort goes along, the way the look does: three known values, each only when it is not the usual one. An older map ignores them. */
