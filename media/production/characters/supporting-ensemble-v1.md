@@ -1,0 +1,25 @@
+# LEMURIA: THE FIRST REMEMBERING — Supporting ensemble V1
+Status: concept sheets rendered in ChatGPT; founder approval pending. Do not lock or animate these identities yet. Existing Hazel, Wren and Willow remain locked. No paid generation authorized.
+
+## Alder — elder
+Warm, observant, imperfect mentor. Grey-brown hair, lined face, grey beard, olive and sand linen, turquoise collar stitch. Relaxed slightly stooped silhouette. Wants the community to learn from mistakes; fears repeating his own. Weakness: delays difficult conversations. Arc: from quiet counsel to openly acknowledging his own errors. Voice: mature, warm, conversational, gentle dry humor, never a grand oracle. Performance: soft eye contact, small smiles, open palms, pauses before correction. Sample: “I thought I understood the river. It taught me otherwise.” Relationships (proposed): mentor to Hazel, respectful challenger of Reed, listens to Coral and Rowan. Expressions: amusement, reflection, correction, concern, sadness, affection.
+
+## Reed — water-system engineer
+Protective, capable, guilt-burdened, not a villain. Mature weathered face, dark practical hair, tired eyes, charcoal/brown/olive work linen, damp cuffs, tool loop, plain locking pin. Wants to keep nursery safe; fears loss and uncertainty; confuses control with care. Arc: concealment and defensiveness toward confession, repair and shared responsibility. Voice: low, restrained, tired, clipped under pressure, softer when admitting fault. Performance: tight jaw, guarded shoulders, hands busy, gaze drops before confession. Sample: “I closed it because I was afraid. I should have told you.” Expressions: concentration, concern, defensiveness, fear, shame, remorse.
+
+## Coral — water worker
+Independent, practical, courageous, emotionally intelligent. Dark tied hair, strong working stance, short sleeves, muted turquoise/sand, weathered hands with silt, no jewelry. Wants seedlings and community water protected; fears preventable harm. Weakness: impatience with abstract discussion. Arc: from doing everything herself to trusting shared investigation without surrendering accountability. Voice: direct, clear, grounded, dry humor, urgent when life is threatened. Performance: decisive gestures, direct gaze, checks water before speaking. Sample: “We can discuss what it means after we save the seedlings.” Expressions: concentration, skepticism, impatience, urgency, protective concern, relief.
+
+## Rowan — sky observer
+Analytical, precise, curious, occasionally irritable. Close practical hair, mature distinctive face, dark slate/indigo linen, chalk or simple glass instrument, no celestial robes or mystical ornaments. Wants reproducible observations; fears mistaking belief for evidence. Weakness: dismisses uncertainty too quickly. Arc: learns to remain open to mystery without abandoning rigor. Voice: measured, precise, slightly dry, quietly awed. Performance: squints, compares notes, pauses to verify, restrained wonder. Sample: “We heard a pattern. That doesn't tell us who made it—or whether anyone did.” Expressions: concentration, skepticism, curiosity, irritation, surprise, wonder.
+
+## Visual review and asset transfer
+Four separate 1536×1024 concept boards were generated in ChatGPT. Binary images are not included in this commit. Expected filenames after manual upload into references/supporting/:
+- alder-v1.png (source a_detailed_cinematic_character_reference_sheet_a.png)
+- reed-v1.png (source a_detailed_cinematic_character_reference_sheet_for.png)
+- coral-v1.png (source a_detailed_cinematic_character_reference_sheet_st.png)
+- rowan-v1.png (source a_cinematic_character_reference_sheet_concept_a.png)
+Review issues: Reed and Rowan faces/hair are too similar; Rowan has longer hair and ornate celestial embroidery contrary to spec; Reed looks younger and more heroic than intended; Alder has a staff-like object in a hand study and loose rather than tied hair; Coral has decorative embroidery/wrist wraps and loose strands. Approved Hazel/Wren/Willow images were not available for direct visual comparison. Treat boards as provisional, not exact production locks. Written turnaround-specs.md takes precedence. No automatic regeneration.
+
+## Grok / Magnific handoff
+Read character-bible.md, turnaround-specs.md and this file. Retrieve actual PNGs only once uploaded; do not substitute text for reference images. Ask founder to approve each face and costume, resolve review issues first. Use approved single-character crops as identity reference, never animate the whole multi-panel board. Prepare neutral front/profile and mouth shapes for dialogue; keep face geometry, hair, costume, proportions and lighting consistent. One speaking character per shot; silent listeners keep lips still. Match dialogue to visible action, maintain screen geography and use isolated voice stems. No voice cloning, no video generation, no external credits, no paid upscaling, no merge without authorization. Proposed dialogue and relationship details are not canon until approved.
