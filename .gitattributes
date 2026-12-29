@@ -19,4 +19,3 @@ assets/export/worlds/earth-kit/** -filter -diff -merge -text
 assets/export/worlds/city/** -filter -diff -merge -text
 # The full movement package of 28 December: small finished files, read straight from a checkout.
 assets/source/moves-2026-12-28/** -filter -diff -merge -text
-assets/source/moves-free-2026-12-29/** -filter -diff -merge -text

@@ -1,6 +1,5 @@
 # films.sh n : the films of this job, printed to the log
 f(){ timeout ${T:-1500} node scripts/movement/film.mjs "$@"; [ -s test-results/movement/$1.json ] && python3 scripts/movement/read.py $1; }
-pair(){ n=$1; q="$2"; shift 2; for s in chosen free; do KEEP=1 PLAY=pair timeout ${T:-1500} node scripts/movement/film.mjs $n-$s "/avatar?course&crowd=0&set=$s" & done; wait; python3 scripts/movement/pair.py $n "$q"; rm -f test-results/movement/$n-chosen*.jpg test-results/movement/$n-free*.jpg; } # both sets of moves, the same scenes from the same angle
 show(){ for j in test-results/movement/*.jpg; do [ -f $j ] && echo "PICTURE $(basename $j) $(base64 -w0 $j)"; done; }
 export SIZE=800x500 CROP=.32,.2,.68,.95 CELL=230 COLS=10 EVERY=10; WIDE=.25,.15,.75,.95; DAY=walk+day
 case $1 in
@@ -29,8 +28,5 @@ case $1 in
 19) export MAP=../black-mountain; SIZE=480x300 CROP= EVERY=15 PLAY=day TURN=0,0,180 LIMIT=2400 T=2400 f map-day /twin/;;
 20) SIZE= CROP= CELL=160 COLS=14 THUMB=1 PLAY=thumbpark f park-thumb "/avatar?course&crowd=0"; export MAP=../black-mountain; OLD=1 SIZE=480x300 CROP= EVERY=15 PLAY=short TURN=0,0,180 LIMIT=1500 f map-old /twin/;;
 25) EVERY=12 CROP=$WIDE LIMIT=2400 T=2400 PLAY=ride f ride '/worlds/living-earth?kittest'; EVERY=20 CROP=$WIDE LIMIT=1500 PLAY=lake f lake '/worlds/living-earth?kittest';;
-26) CROP= SIZE=640x480 EVERY=4 SCENES=gaits pair pc-gaits .12,.12,.88,.95;;
-27) CROP= SIZE=640x480 EVERY=4 SCENES=climbs pair pc-climbs .12,.06,.88,.95;;
-28) CROP= SIZE=390x664 EVERY=4 SCENES=both pair phone ""; SIZE= CROP= CELL=195 COLS=7 EVERY=20 THUMB=1 PLAY=switching f switching "/avatar?course&crowd=0";;
 esac
 show; true

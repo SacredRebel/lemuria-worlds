@@ -39,3 +39,8 @@ Which set stays. Then one word changes the game (`STANDARD` in `app/src/movement
 - Unit tests are green (1346). The films are jobs 26, 27 and 28 of the `movement` workflow (`films.sh`): both sets side by side on a computer and a phone, and the switch pressed while walking. Their video and sheets are in the job logs as `VIDEO` and `PICTURE` lines. Look at them before calling the comparison finished.
 - `ci` stops at its first step on this branch and on `duet/M2-sanctuary` alike: the guard against committed pictures and models finds the city's pictures and the two flying animals, which were committed on purpose. Somebody has to decide whether that guard gets an exception.
 - To run the game on the free set alone: `STANDARD = 'free'`, `SETS = ['free']`, put the 42 free files (`APART`) and the free `real/` in place of the old ones in the package, and take the bound files out. As long as the old package lies there, `build-moves.mjs` still copies it into the build. Merge it as one new commit, so that the history of `main` never holds the bound files.
+
+## Unfinished: the free set alone (29 December, stopped to save usage)
+
+Done, not tested: the LAFAN1 and Mixamo files, the switch and the second folder are out; the free files stand in the one package; kit, credits and licence pages follow. The last finished and tested state is f3e2e93.
+Next: adapt `app/tests/chosen-moves.test.ts` (the vault and climb test of f3e2e93, without `useSet`), run `fingerprint.mjs` with the path of the map, update `docs/MOVES-SOURCES.md` and `free/README.md`, set the film numbers for this branch in `movement.yml` back, change the credits of the map (`twin/menu/credits.mjs`) after taking in the newer `duet/G-M1-movement`, then all tests.

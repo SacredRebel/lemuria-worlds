@@ -65,15 +65,9 @@ person.stop();
 
 `moveNames()` lists the names by group, `moveNames(true)` also those marked `fix` or `off`. A world can play only what is marked `good`. A move is loaded when it is first used. The walk, the stops, the turns and the jump come together in one file of 0.17 to 0.20 MB a body.
 
-## The two sets of recorded moves
+## The recorded moves
 
-Walk, run, sprint, jumps, vaults, climbs, 40 activities and two ways of moving exist twice, under the same names: the **chosen** set and a **free** one made only from recordings and tools that a sold game may use. `STANDARD` in `real.mjs` is the one line that says which the game plays; the build puts that set in its place and the other one beside it, where a visitor downloads it only if he asks for it.
-
-```js
-await useSet('free');                                      // everybody goes over in the middle of a step, and back with 'chosen'
-```
-
-Compare them at `/avatar?course` and `/avatar?activities`: the switch is at the top right, the key is M, and `?course&set=free` opens with the free ones. Where each move comes from: `assets/source/moves-free-2026-12-29/README.md`. What a change-over means for the files in the repository: `docs/MOVES-SOURCES.md`.
+Walk, run, sprint, jumps, vaults, climbs, activities and ways of moving are finished files in `assets/source/moves-2026-12-28`, made only from recordings and tools that a sold game may use. Where each comes from: the README there.
 
 ## How a move is added
 

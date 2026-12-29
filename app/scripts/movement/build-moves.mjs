@@ -11,15 +11,12 @@ import {RCOMMIT, RSOURCE, parse, pinned, rBone} from '../assets/rocketbox-clips.
 import {LIBRARY} from '../../src/movement/library.mjs';
 import {ANIMALS} from '../../src/movement/animals.mjs';
 import {CORE} from '../../src/movement/core.mjs';
-import {APART, FIRST, LATER, SETS, STANDARD} from '../../src/movement/real.mjs';
+import {FIRST, LATER} from '../../src/movement/real.mjs';
 import {fbxSource, glbSource, mBone, ready, toMove} from './convert.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), LOCK = join(here, 'sources.lock.json');
 export const MCOMMIT = '342da14956893dab0d2a4687588c2ce09f423e01', MSOURCE = 'https://github.com/Mesh2Motion/mesh2motion-app';
 const FOLDER = {XY: 'xy', STILL: 'static', TURN: 'xyz'}, BODY = {masculine: 'Male_Adult_04', feminine: 'Female_Adult_07'};
-/** Where each set of recorded moves lies under assets/source. */
-export const SOURCE = {chosen: 'moves-2026-12-28', free: 'moves-free-2026-12-29'};
-const recorded = (set, n) => readFileSync(join(here, '../../../assets/source', SOURCE[set], 'real', n + '.move'));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
 /** Several moves in one file, so that the first steps need one request: 'LMVP' | u32 head length | [[name, offset], …] | the files. */
@@ -56,12 +53,11 @@ export async function buildMoves({cache, out, lock: writeLock = false, only, log
   for (const [n, b] of Object.entries(made)) writeFileSync(join(dir, n + '.move'), b);
   if (!only) { // the full package of 28 December, finished files: activities, ways of moving, recorded jumps and climbs, and the bodies of the flying animals
     const full = join(here, '../../../assets/source/moves-2026-12-28'); for (const d of ['acts', 'ways', 'real']) cpSync(join(full, d), join(dir, d), {recursive: true}); cpSync(join(full, 'beasts'), join(out, 'assets/beasts'), {recursive: true});
-    // the two sets of recorded moves (real.mjs): the standard in its place, the other one beside it
-    for (const set of SETS) { const from = join(here, '../../../assets/source', SOURCE[set]), to = set === STANDARD ? dir : join(dir, 'set-' + set); for (const d of ['acts', 'ways', 'real']) mkdirSync(join(to, d), {recursive: true}); for (const p of APART) cpSync(join(from, p + '.move'), join(to, p + '.move')); cpSync(join(from, 'real'), join(to, 'real'), {recursive: true}); if (set !== STANDARD) { writeFileSync(join(to, 'first.moves'), bundle(FIRST.map((n) => [n, recorded(set, n)]))); writeFileSync(join(to, 'recorded.moves'), bundle(LATER.map((n) => [n, recorded(set, n)]))); } }
   }
   if (!only) {
-    for (const s of ['m', 'f']) writeFileSync(join(dir, `core-${s}.moves`), bundle([...CORE.map((n) => [n, made[`${s}-${n}`] ?? made[n]]), ...FIRST.map((n) => [n, recorded(STANDARD, n)])]));
-    writeFileSync(join(dir, 'recorded.moves'), bundle(LATER.map((n) => [n, recorded(STANDARD, n)])));
+    const recorded = (n) => readFileSync(join(here, '../../../assets/source/moves-2026-12-28/real', n + '.move'));
+    for (const s of ['m', 'f']) writeFileSync(join(dir, `core-${s}.moves`), bundle([...CORE.map((n) => [n, made[`${s}-${n}`] ?? made[n]]), ...FIRST.map((n) => [n, recorded(n)])]));
+    writeFileSync(join(dir, 'recorded.moves'), bundle(LATER.map((n) => [n, recorded(n)])));
     for (const [animal, moves] of Object.entries(ANIMALS)) for (const m of ['rest-pose', ...Object.keys(moves)]) writeFileSync(join(dir, 'animals', `${animal}-${m}.glb`), await mesh(`${animal}/animations/${m}.glb`));
     check('mesh2motion/LICENSE-CC0.MD', await (async () => { const f = join(cache, 'mesh2motion', 'LICENSE-CC0.MD'); if (!existsSync(f)) { const r = await download(`https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/${MCOMMIT}/LICENSE-CC0.MD`); writeFileSync(f, Buffer.from(await r.arrayBuffer())); } return readFileSync(f); })());
     if (writeLock) writeFileSync(LOCK, JSON.stringify(Object.fromEntries(Object.entries(now).sort()), null, 1) + '\n');
