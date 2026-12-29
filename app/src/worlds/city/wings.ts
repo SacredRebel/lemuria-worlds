@@ -1,0 +1,29 @@
+// What flies: white birds that circle the crystal and the falls, butterflies over the flowers near whoever walks. Two shapes, two draws.
+import {BufferAttribute,BufferGeometry,Color,DoubleSide,DynamicDrawUsage,Group,InstancedBufferAttribute,InstancedMesh,Matrix4,Quaternion,ShaderMaterial,Vector3,Euler} from 'three';
+import {dice,terrain,beds,toPath,PLAZA,type P2} from './plan';
+import {dusk,LIGHT,time} from './look';
+/** Two wings and a small body. `arm`: how far out on a wing. */
+function shape(kind:'bird'|'fly'){const p:number[]=[],a:number[]=[],c:number[]=[],tri=(...v:[number,number,number,number,number][])=>{for(const[x,y,z,w,k]of v){p.push(x,y,z);a.push(w);c.push(k)}};
+ for(const s of[-1,1]){if(kind==='bird'){tri([0,0,.16,0,1],[s*.42,0,.08,.42*s,1],[0,0,-.12,0,.9]);tri([s*.42,0,.08,.42*s,1],[s*.95,0,-.16,.95*s,.55],[0,0,-.12,0,.9])}else{tri([0,0,.02,0,.35],[s*.5,0,.42,.5*s,1],[s*.52,0,-.02,.52*s,.9]);tri([0,0,0,0,.35],[s*.52,0,-.02,.52*s,.9],[s*.3,0,-.42,.3*s,.7])}}
+ if(kind==='bird'){tri([0,.03,.34,0,.9],[.055,0,-.05,0,.8],[-.055,0,-.05,0,.8]);tri([.05,0,-.05,0,.85],[.09,0,-.38,0,.7],[-.09,0,-.38,0,.7]);tri([.05,0,-.05,0,.85],[-.09,0,-.38,0,.7],[-.05,0,-.05,0,.85])}else tri([.02,.01,.2,0,.12],[.02,.01,-.24,0,.12],[-.02,.01,-.02,0,.12]);
+ const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('arm',new BufferAttribute(new Float32Array(a),1));g.setAttribute('shade',new BufferAttribute(new Float32Array(c),1));return g}
+const coat=(beat:number,glide:number)=>new ShaderMaterial({side:DoubleSide,uniforms:{uTime:time,uDusk:dusk,uFog:{value:LIGHT.fog},uThick:{value:LIGHT.thick}},
+ vertexShader:`attribute float arm,shade;attribute float phase;attribute vec3 tint;uniform float uTime;varying vec3 vC;varying float vD;void main(){float t=uTime*${beat.toFixed(1)}+phase*6.283,g=mix(1.,smoothstep(-.2,.5,sin(uTime*.7+phase*40.)),${glide.toFixed(2)}),f=sin(t)*g+.12,a=f*${beat>12?'1.25':'.75'};vec3 p=position;p.y+=abs(arm)*sin(a);p.x*=mix(1.,cos(a),step(.01,abs(arm)));vec4 w=modelMatrix*instanceMatrix*vec4(p,1.);vC=tint*shade*(.82+.18*f);vec4 v=viewMatrix*w;vD=-v.z;gl_Position=projectionMatrix*v;}`,
+ fragmentShader:`uniform vec3 uFog;uniform float uThick,uDusk;varying vec3 vC;varying float vD;void main(){vec3 c=vC*mix(vec3(1.),vec3(.45,.38,.5),uDusk);float f=1.-exp(-uThick*uThick*vD*vD);gl_FragColor=vec4(mix(c,uFog,f),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
+export class Wings{
+ readonly group=new Group();private birds:InstancedMesh;private flies:InstancedMesh;private t=0;private M=new Matrix4();private Q=new Quaternion();private E=new Euler();private P=new Vector3();private S=new Vector3();private seats:{x:number;y:number;z:number;k:number}[];private at:{x:number;y:number;z:number;yaw:number;to:number;k:number}[]=[];
+ constructor(phone:boolean){const r=dice(77),n=phone?9:16,m=phone?8:16;
+  const make=(kind:'bird'|'fly',count:number,colours:string[],beat:number,glide:number)=>{const g=shape(kind),o=new InstancedMesh(g,coat(beat,glide),count),ph=new Float32Array(count),tint=new Float32Array(count*3);for(let i=0;i<count;i++){ph[i]=r();new Color(colours[i%colours.length]).toArray(tint,i*3)}g.setAttribute('phase',new InstancedBufferAttribute(ph,1));g.setAttribute('tint',new InstancedBufferAttribute(tint,3));o.instanceMatrix.setUsage(DynamicDrawUsage);o.frustumCulled=false;this.group.add(o);return o};
+  this.birds=make('bird',n,['#ffffff','#f4efe4','#e9eef2'],8,.7);this.flies=make('fly',m,['#5fa8e8','#ffd35a','#ffffff','#e88ac0','#f08a3c','#9b8cf0'],15,.25);
+  // places over grass and flowers beside the paths, where they rest and turn
+  this.seats=[...beds.map(b=>({x:b.x,y:terrain(b.x,b.z)+.95,z:b.z,k:r()}))];for(let i=0;i<900&&this.seats.length<150;i++){const a=r()*6.283,R=22+r()*58,x=R*Math.sin(a),z=R*Math.cos(a),d=toPath(x,z).d;if(d>.5&&d<3.4&&Math.hypot(x,z)>PLAZA.r+2)this.seats.push({x,y:terrain(x,z)+.55+r()*.7,z,k:r()})}
+  for(let i=0;i<m;i++)this.at.push({x:0,y:-50,z:0,yaw:0,to:-1,k:r()})}
+ tick(dt:number,me:P2&{y?:number},still:boolean,dark:number){this.t+=dt;const t=this.t,{M,Q,E,P,S}=this;
+  for(let i=0;i<this.birds.count;i++){const flock=i%3,k=i*.37,w=.085+.012*flock,a=t*w+flock*2.1+k*.11+Math.sin(t*.13+k)*.12,R=[26,40,54][flock]+Math.sin(t*.21+k*2)*4+(i%4)*1.3,cx=[0,-4,3][flock],cz=[0,-46,8][flock],y=[25,30,36][flock]+Math.sin(t*.3+k*3)*2.4+(i%5)*.7;P.set(cx+R*Math.sin(a),y,cz+R*Math.cos(a));E.set(-Math.cos(t*.3+k*3)*.1,a+Math.PI/2,-.34,'YXZ');S.setScalar(dark>.85?0:1.5);this.birds.setMatrixAt(i,M.compose(P,Q.setFromEuler(E),S))}
+  this.birds.instanceMatrix.needsUpdate=true;
+  this.at.forEach((f,i)=>{let g=this.seats[f.to];if(!g||Math.hypot(f.x-me.x,f.z-me.z)>24){let best=-1,score=1e9;for(let n=0;n<this.seats.length;n++){const s=this.seats[n],d=Math.hypot(s.x-me.x,s.z-me.z),q=Math.abs(d-(5+f.k*13))+((n*7+i*13)%11)*.8;if(q<score){score=q;best=n}}f.to=best;g=this.seats[best];f.x=g.x;f.y=g.y;f.z=g.z}
+   const d=Math.hypot(g.x-f.x,g.z-f.z);if(d<.35&&Math.sin(t*.5+f.k*20)>.55){const next=this.seats.map((s,n)=>[Math.hypot(s.x-f.x,s.z-f.z)+((n*3+i)%5),n]).filter(s=>s[0]>.8).sort((a,b)=>a[0]-b[0])[i%3];if(next)f.to=next[1]}
+   const v=still?.25:.75,l=Math.min(1,v*dt/(d||1));if(d>.1){f.x+=(g.x-f.x)*l+Math.sin(t*2.1+f.k*30)*.35*dt;f.z+=(g.z-f.z)*l+Math.cos(t*1.7+f.k*50)*.35*dt;f.yaw=Math.atan2(g.x-f.x,g.z-f.z)+Math.sin(t*2.6+f.k*9)*.7}f.y+=(g.y+(d>.4?.45:0)+Math.sin(t*3.2+f.k*40)*.12-f.y)*Math.min(1,dt*2);
+   P.set(f.x,f.y,f.z);E.set(-.25,f.yaw,0,'YXZ');S.setScalar(dark>.5?0:.085+.03*f.k);this.flies.setMatrixAt(i,M.compose(P,Q.setFromEuler(E),S))});this.flies.instanceMatrix.needsUpdate=true}
+ dispose(){for(const o of[this.birds,this.flies]){o.geometry.dispose();(o.material as ShaderMaterial).dispose();o.dispose()}this.group.removeFromParent()}
+}

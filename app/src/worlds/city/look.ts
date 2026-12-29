@@ -4,7 +4,7 @@ import {AdditiveBlending,BackSide,Color,DataTexture,DoubleSide,FogExp2,LinearFil
 export type Level='low'|'middle'|'high';
 export const SUN=new Vector3(-.80,.53,.24).normalize(),ROOT='/worlds/city/';
 export const LIGHT={sun:new Color('#ffdba4'),power:4.7,sky:new Color('#c3d6ee'),earth:new Color('#c0a271'),fill:1.75,fog:new Color('#9cc2ea'),glow:new Color('#ffe2b0'),thick:.0027};
-export const time={value:0},gust={value:1};
+export const time={value:0},gust={value:1},/** Evening: 0 by day, 1 when the fire is the light. */dusk={value:0};
 export const airOf=()=>new FogExp2(LIGHT.fog,LIGHT.thick);
 
 // The second light's shadow falls into the first light's sun; the second itself shines not at all.
@@ -118,10 +118,11 @@ export function crystalMaterial(){
     gl_FragColor=vec4(air(c,vP,cameraPosition,uSun),.93);${END}}`});
 }
 export function skyMaterial(){
- return new ShaderMaterial({uniforms:{uSun:{value:SUN},uClouds:{value:picture('clouds',false)},uTime:time,uFog:{value:LIGHT.fog}},side:BackSide,depthWrite:false,depthTest:true,
+ return new ShaderMaterial({uniforms:{uSun:{value:SUN},uClouds:{value:picture('clouds',false)},uTime:time,uDusk:dusk,uFog:{value:LIGHT.fog}},side:BackSide,depthWrite:false,depthTest:true,
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`uniform vec3 uSun,uFog;uniform sampler2D uClouds;uniform float uTime;varying vec3 vD;
+  fragmentShader:`uniform vec3 uSun,uFog;uniform sampler2D uClouds;uniform float uTime,uDusk;varying vec3 vD;float star(vec3 d){vec3 p=d*170.,i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec3(12.99,78.23,37.72)))*43758.5);return step(.9955,h)*smoothstep(.34,.0,length(f))*(.55+.45*sin(uTime*(1.+h*3.)+h*99.));}
    void main(){vec3 d=normalize(vD);float h=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=mix(vec3(.42,.67,.92),vec3(.045,.20,.58),pow(smoothstep(0.,.60,h),.62));c=mix(c,vec3(.92,.91,.86),exp(-h*11.)*.5);
     float a=atan(d.x,-d.z)/6.2831853;vec2 q=vec2(a*3.+uTime*.0006+.31,clamp(h*1.75,0.02,.98));vec4 k=textureLod(uClouds,vec2(q.x,1.-q.y),0.);float m=smoothstep(.10,.75,k.r)*smoothstep(.0,.05,h)*smoothstep(.56,.42,h);
-    vec3 cl=mix(vec3(.66,.73,.83),vec3(1.05,1.01,.94),k.g);cl+=vec3(1.,.8,.5)*pow(s,6.)*.35;c=mix(c,cl,m*.92);c+=vec3(1.,.82,.52)*(pow(s,7.)*.28+pow(s,60.)*.55+pow(s,900.)*4.);gl_FragColor=vec4(c,1.);${END}}`});
+    vec3 cl=mix(vec3(.66,.73,.83),vec3(1.05,1.01,.94),k.g);cl+=vec3(1.,.8,.5)*pow(s,6.)*.35;c=mix(c,cl,m*.92);c+=vec3(1.,.82,.52)*(pow(s,7.)*.28+pow(s,60.)*.55+pow(s,900.)*4.);
+    if(uDusk>.001){float w=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz));vec3 n=mix(mix(vec3(.30,.20,.34),vec3(.98,.47,.22),w*w),vec3(.035,.055,.16),pow(smoothstep(0.,.5,h),.55));n=mix(n,mix(vec3(.30,.24,.40),vec3(1.05,.52,.34),w)*(.45+.6*k.g),m*.8);n+=star(d)*smoothstep(.06,.3,h)*(1.-m)*vec3(.9,.95,1.1);c=mix(c,n,uDusk);}gl_FragColor=vec4(c,1.);${END}}`});
 }

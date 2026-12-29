@@ -1,14 +1,14 @@
 // The whole city as things to draw. It comes in three waves: first what the arrival sees, then the rest of the middle, then the far
 // ends; every wave gives the picture a breath in between, so nothing stops while one already walks.
-import {BufferAttribute,BufferGeometry,DirectionalLight,Group,HemisphereLight,Mesh,OrthographicCamera,PCFShadowMap,ACESFilmicToneMapping,SphereGeometry,Sprite,SpriteMaterial,Vector2,Vector3,type Material,type Scene,type WebGLRenderer} from 'three';
+import {BufferAttribute,BufferGeometry,DirectionalLight,Group,HemisphereLight,Mesh,PointLight,OrthographicCamera,PCFShadowMap,ACESFilmicToneMapping,SphereGeometry,Sprite,SpriteMaterial,Vector2,Vector3,type Material,type Scene,type WebGLRenderer} from 'three';
 import type {Clay} from './clay';
-import {CRYSTAL,doors,land,type Door} from './plan';
-import {picture,airOf,crystalMaterial,dress,fallMaterial,glowMaterial,groundMaterial,gust,LIGHT,maskOf,materials,mistMaterial,pictures,skyMaterial,SUN,time,waterMaterial,type Level} from './look';
+import {CRYSTAL,doors,FIRE,land,TERRACE,type Door} from './plan';
+import {picture,airOf,crystalMaterial,dress,dusk,fallMaterial,glowMaterial,groundMaterial,gust,LIGHT,maskOf,materials,mistMaterial,pictures,skyMaterial,SUN,time,waterMaterial,type Level} from './look';
 import {bridgeStones,brokenArch,arrivalStones,craftHouse,crystalShape,crystalTemple,doorTemple,fireCircle,gardenBeds,taskStones,homes,lookout,market,waterHouse,wisdomHouse,type Lumps} from './stones';
 import {Cards,Leaf,groundMask,groundShapes,hanging,lilies,MASK,oldTree,plants,waterShape} from './nature';
 import {cliffs,onCliffs,falls,fallShapes,mountains,woods} from './far';
-import {MeshLambertMaterial} from 'three';
-export type City={group:Group;/** One step of everything that moves by itself. */tick:(dt:number,eye:Vector3)=>void;/** The first wave stands and may be shown. */ready:Promise<void>;/** Everything stands. */whole:Promise<void>;/** Whoever moves throws a shadow here. */follow:(x:number,y:number,z:number)=>void;crystal:Group;still:(on:boolean)=>void;dispose:()=>void;setLevel:(l:Level)=>void};
+import {Color,FogExp2,MeshLambertMaterial} from 'three';
+export type City={group:Group;/** One step of everything that moves by itself. */tick:(dt:number,eye:Vector3)=>void;/** The first wave stands and may be shown. */ready:Promise<void>;/** Everything stands. */whole:Promise<void>;/** Whoever moves throws a shadow here. */follow:(x:number,y:number,z:number)=>void;crystal:Group;still:(on:boolean)=>void;/** Evening comes: 0 is the light of the picture, 1 the light of the fire. */evening:(k:number)=>void;dispose:()=>void;setLevel:(l:Level)=>void};
 const breath=()=>new Promise<void>(r=>setTimeout(r,0));
 export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}={}):City{
  const group=new Group(),fine=level!=='low',mats=materials(level),made:(BufferGeometry|Material)[]=[...Object.values(mats)];let gone=false;group.name='city';scene.add(group);scene.fog=airOf();
@@ -21,6 +21,8 @@ export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}
  const sun=new DirectionalLight(LIGHT.sun,LIGHT.power),near=new DirectionalLight('#ffffff',0),fill=new HemisphereLight(LIGHT.sky,LIGHT.earth,LIGHT.fill),size=phone?2048:level==='high'?4096:level==='middle'?4096:2048;
  sun.castShadow=true;sun.position.copy(SUN).multiplyScalar(140);sun.shadow.mapSize.set(size,size);const c=sun.shadow.camera as OrthographicCamera;c.left=-88;c.right=88;c.top=62;c.bottom=-62;c.near=20;c.far=290;sun.shadow.autoUpdate=false;sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;sun.shadow.radius=1.6;
  near.castShadow=true;near.shadow.mapSize.set(phone||level==='low'?512:1024,phone||level==='low'?512:1024);const q=near.shadow.camera as OrthographicCamera;q.left=q.bottom=-7;q.right=q.top=7;q.near=1;q.far=50;near.shadow.bias=-.0008;near.shadow.normalBias=.03;near.shadow.radius=1.4;scene.add(sun,sun.target,near,near.target,fill);
+ // the evening's fire lights those who stand round it; a phone and the low level go without
+ const hearth=phone||level==='low'?null:new PointLight('#ff9a4a',0,17,1.6);if(hearth){hearth.position.set(FIRE.x,TERRACE+2.1,FIRE.z);group.add(hearth)}
  /** Draws the great shadow once with everything that stands, and then never asks these things again. */
  const shadow=()=>{for(const o of casts)o.castShadow=true;near.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;stale=2};let stale=0;
  const follow=(x:number,y:number,z:number)=>{near.target.position.set(x,y+.8,z);near.position.set(x+SUN.x*24,y+.8+SUN.y*24,z+SUN.z*24);near.target.updateMatrixWorld()};
@@ -48,11 +50,13 @@ export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}
   for(const d of doors as Door[]){lay(doorTemple(d,fine&&!phone));await breath();if(gone)return}for(const f of[()=>bridgeStones(),()=>wisdomHouse(fine),()=>waterHouse(fine),()=>craftHouse(fine),()=>fireCircle(),()=>gardenBeds(),()=>taskStones(),()=>homes(),()=>lookout()]){lay(f());await breath();if(gone)return}
   shadow();all();
  })();
+ const day={sun:LIGHT.sun.clone(),fog:LIGHT.fog.clone(),sky:LIGHT.sky.clone(),earth:LIGHT.earth.clone()},late={sun:new Color('#ff8f52'),fog:new Color('#6d6288'),sky:new Color('#7f8fd0'),earth:new Color('#6b5670')};let was=0;
  let calm=false,t=0;
  return{group,ready,whole,crystal,follow,still(on){calm=on;gust.value=on?.15:1},
   tick(dt,eye){t+=dt;time.value=t;if(stale&&!--stale){for(const o of casts)o.castShadow=false;near.shadow.autoUpdate=true}
-   if(!calm){crystal.rotation.y+=dt*.10;crystal.position.y=CRYSTAL.y+Math.sin(t*.5)*.28;ring.rotation.y-=dt*.05}halo[0].material.opacity=.19+.05*Math.sin(t*.9);
+   if(!calm){crystal.rotation.y+=dt*.10;crystal.position.y=CRYSTAL.y+Math.sin(t*.5)*.28;ring.rotation.y-=dt*.05}if(hearth)hearth.intensity=was*30*(1+(calm?.02:.1)*(Math.sin(t*11)+Math.sin(t*7.3+1)));halo[0].material.opacity=.19+.05*Math.sin(t*.9);
    for(const g of grass){const s=g.geometry.boundingSphere!;g.visible=Math.hypot(s.center.x-eye.x,s.center.z-eye.z)<s.radius+(phone?22:38)}void mists},
+  evening(k){if(Math.abs(k-was)<.004&&(k||!was))return;was=k;dusk.value=k;sun.color.lerpColors(day.sun,late.sun,Math.min(1,k*1.25));sun.intensity=LIGHT.power*(1-.74*k);fill.color.lerpColors(day.sky,late.sky,k);fill.groundColor.lerpColors(day.earth,late.earth,k);fill.intensity=LIGHT.fill*(1-(phone?.3:.42)*k);LIGHT.fog.lerpColors(day.fog,late.fog,k);if(scene.fog)(scene.fog as FogExp2).color.copy(LIGHT.fog)},
   setLevel(){},
-  dispose(){gone=true;scene.remove(group,sun,sun.target,near,near.target,fill);for(const m of made)m.dispose();sun.shadow.dispose();near.shadow.dispose()}};
+  dispose(){gone=true;dusk.value=0;LIGHT.fog.copy(day.fog);scene.remove(group,sun,sun.target,near,near.target,fill);for(const m of made)m.dispose();sun.shadow.dispose();near.shadow.dispose()}};
 }

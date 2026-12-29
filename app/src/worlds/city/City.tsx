@@ -48,7 +48,7 @@ function Land({play,level,onReady,scope,enter}:{play:Play;level:Level;onReady:()
 function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean;body:BodyMotion}){
  const {camera,size}=useThree(),cam=camera as PerspectiveCamera,tmp=useMemo(()=>({eye:new Vector3(),aim:new Vector3(),a:new Vector3(),b:new Vector3()}),[]),drive=useMemo<KitDrive>(()=>({get current(){return play.drive}}),[play]),{value}=useHigherSelf(),group=useRef<Group>(null),told=useRef<{offer:string|null}>({offer:null});
  const step=(raw:number)=>{
-  const dt=Math.min(raw,.1),m=play.mover,h=play.hands,v=play.view,life=play.life;if(resting||!h)return;
+  const dt=Math.min(raw,.1),m=play.mover,h=play.hands,v=play.view,life=play.life;if(resting||!h){if(resting&&life)life.hear(camera.position,true);return}
   if(stage)play.since=-1;else if(play.since<0)play.since=0;else play.since+=dt;
   // --- the body ---
   const hands=h.read(dt);let push={x:0,z:0,run:false,sprint:false,crouch:false,jump:false,action:false,hold:false};
@@ -68,8 +68,9 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
   const k=stage?0:FEEL.still?ease(play.since/.6):ease(play.since/2.4);let fov=v.fov;tmp.eye.fromArray(v.eye);tmp.aim.fromArray(v.aim).sub(tmp.eye).normalize();
   if(k<1){const s=frameFor(size.width/size.height);tmp.a.fromArray(s.eye);tmp.b.fromArray(s.aim).sub(tmp.a).normalize();tmp.eye.lerpVectors(tmp.a,tmp.eye,k);tmp.aim.lerpVectors(tmp.b,tmp.aim,k).normalize();fov=s.fov+(v.fov-s.fov)*k}
   camera.position.copy(tmp.eye);camera.lookAt(tmp.eye.add(tmp.aim));const roll=(v as Camera&{roll?:number}).roll;if(roll&&k===1)camera.rotateZ(roll);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
-  if(group.current)group.current.visible=f<.72;play.city?.tick(dt,camera.position);life?.tick(dt,camera);play.body=group.current;
+  if(group.current)group.current.visible=f<.72;play.city?.tick(dt,camera.position);life?.tick(dt,camera);if(life&&!stage)play.city?.evening(life.folk.dusk);play.body=group.current;
  };
+ useEffect(()=>{if(resting)play.life?.hear(camera.position,true)},[resting,play,camera]);
  play.step=step;useFrame((_,raw)=>step(raw));
  // Everybody who moves throws the small moving shadow.
  const n=useRef(0);useFrame(()=>{if(n.current++%20||!group.current)return;group.current.traverse(o=>{if((o as Mesh).isMesh){o.castShadow=true;o.receiveShadow=true}})});

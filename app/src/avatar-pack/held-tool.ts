@@ -2,7 +2,7 @@
 // people and the page of activities hold the same ones.
 import {BoxGeometry,CylinderGeometry,Group,IcosahedronGeometry,Mesh,MeshBasicMaterial,MeshStandardMaterial,SphereGeometry,Vector3,type BufferGeometry,type Material,type Object3D} from 'three';
 /** How a tool lies in the hands. two: along the line from one hand to the other, its head past the hand named. one: up out of the right fist; on: straight on from the right arm; mid: between the hands; both: one at each hand. */
-const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],lantern:['one'],bowl:['mid'],box:['mid'],stone:['mid'],glow:['both']};
+const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],lantern:['one'],bowl:['mid'],box:['mid'],stone:['mid'],drum:['mid'],guitar:['mid'],glow:['both']};
 const mats=new Map<string,Material>(),mat=(c:string,rough=.8,metal=0)=>{const k=c+rough+metal;let m=mats.get(k);if(!m)mats.set(k,m=new MeshStandardMaterial({color:c,roughness:rough,metalness:metal}));return m},light=(c:string,opacity=1)=>{const k=c+'*'+opacity;let m=mats.get(k);if(!m)mats.set(k,m=new MeshBasicMaterial({color:c,transparent:opacity<1,opacity,depthWrite:opacity===1}));return m};
 const WOOD='#8a6239',IRON='#5d6468',shapes=new Map<string,BufferGeometry>(),shape=(k:string,f:()=>BufferGeometry)=>{let g=shapes.get(k);if(!g)shapes.set(k,g=f());return g};
 /** Drawn along +y, held at 0. Shapes and materials are shared by everyone: nothing here has to be given back. */
@@ -30,6 +30,8 @@ export function makeTool(kind:string):Group{
   case'bowl':can(.09,.05,.06,mat('#c7744a'));break;
   case'box':box(.34,.26,.26,0,0,0,mat(WOOD,.9));break;
   case'stone':box(.36,.26,.28,0,0,0,mat('#e8dcc0',.85));break;
+  case'drum':can(.17,.12,.42,mat('#8a5a3a'),0,-.24,.03);can(.175,.175,.02,mat('#efe2c4'),0,-.03,.03);for(let i=0;i<8;i++){const a=i/8*6.283;put(shape('p.4/.005',()=>new CylinderGeometry(.005,.005,.4,5)),mat('#efe2c4'),.155*Math.sin(a),-.24,.03+.155*Math.cos(a))}break;
+  case'guitar':{const b=can(.15,.15,.08,mat('#c98a4a',.5),.02,-.06,.02,Math.PI/2);b.scale.set(1,1,1.1);can(.11,.11,.078,mat('#c98a4a',.5),-.17,-.02,.02,Math.PI/2);can(.04,.04,.084,mat('#2a1c14'),-.06,-.045,.02,Math.PI/2);box(.52,.045,.03,-.48,.05,.03,mat('#4a2f1f')).rotation.z=-.16;box(.13,.075,.03,-.78,.1,.03,mat('#4a2f1f')).rotation.z=-.16;break}
   case'glow':put(shape('i',()=>new IcosahedronGeometry(.035)),light('#fff6d8'));ball(.1,light('#7fe3d0',.28));break;
  }return g;
 }

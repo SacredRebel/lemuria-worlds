@@ -1,0 +1,15 @@
+// Bounded, fictional, authored guidance. No mission authority, generated claims or external AI service.
+const LESSONS={
+ "history": "Lemuria is a proposed regenerative community and a fictional playable world. Walk the village and read the masterplan's recorded, proposed and game labels; none grants land access.",
+ "agriculture": "Start in the existing practice garden. Plant, water, mulch and observe the beds. Orchard produce can be carried to the Food Hall in private practice if the route is connected.",
+ "architecture": "Explore the sacred architecture in the map and its open entrances. The Temple of Resonance is a fictional musical practice; structures awaiting cultural consultation remain excluded.",
+ "restoration": "Observe soil cover, drainage, shoreline and native wildlife. Use the existing restoration and garden practice; modeled outcomes are not verified physical impact.",
+ "cooperation": "Open the existing shared-world or community activity controls to join other travelers. Real-world missions require Playground publication, permission and steward review; a conversation grants no reward.",
+ "realms": "Find the Sky Sea tide doors around the village and Lyra's gate on the open lawn west of the arrival place. Read the gate's current requirements before entering; each realm keeps its own progress."
+};
+const DISTRICT_TOPICS={"arrival":["history","realms","cooperation"],"plaza":["cooperation","history"],"artisans":["history","cooperation"],"botanical":["agriculture","restoration"],"lake":["restoration","history"],"wellness":["architecture","history"],"healing":["restoration","history"],"studios":["architecture","cooperation"],"farms":["agriculture","restoration"],"orchards":["agriculture","cooperation"],"ranch":["restoration","history"],"temples":["architecture","realms"],"meditation":["architecture","restoration"],"ecology":["restoration","agriculture"],"portal":["realms","cooperation"]};
+const TRADE_TOPICS={"gardener":["agriculture","restoration"],"maker":["architecture","history"],"greeter":["history","realms","cooperation"],"elder":["history","architecture"],"wanderer":["realms","restoration"],"marketkeeper":["agriculture","cooperation"],"cook":["agriculture","cooperation"],"musician":["architecture","realms"]};
+const FALLBACK=["history","cooperation"];
+export function topicsFor(role,kind){const map=kind==='district'?DISTRICT_TOPICS:TRADE_TOPICS;return Object.hasOwn(map,role)?map[role]:FALLBACK}
+export function guideLine(role,kind,index){const list=topicsFor(role,kind),n=Number.isFinite(index)?Math.max(0,Math.trunc(index)):0;return LESSONS[list[n%list.length]]}
+export function districtPerformance(district,activity,speed,arrived,chat){if(chat)return{move:'talkWarm',prop:null};if(!arrived||!Number.isFinite(speed)||speed>.025||activity!=='at the district')return{move:null,prop:null};if(['orchards','farms','botanical'].includes(district))return{move:'work',prop:'basket'};if(district==='plaza')return{move:'work',prop:'bowl'};if(district==='studios')return{move:'think',prop:null};return{move:null,prop:null}}

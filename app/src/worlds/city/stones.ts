@@ -80,7 +80,7 @@ export function market(fine:boolean){
  for(let i=0;i<4;i++){const a=i/4*2*PI+.5,x=m.x+2.5*sin(a),z=m.z+2.5*cos(a);w.turned(x,m.y,z,[[.3,0],[.08,.06],[.07,.68],[.52,.72],[.52,.77],[0,.77]],16,{tint:TIMBER})}
  return L;
 }
-export const STALLS:readonly(readonly[number,number,number,number])[]=[[-7.9,35.6,PI/2,0],[-7.8,41,PI/2,2],[-11,45.4,.5,4]];
+export const STALLS:readonly(readonly[number,number,number,number])[]=[[-6.85,35.4,PI/2,0],[-7.8,41,PI/2,2],[-11,45.4,.5,4]];
 const FRUIT=['#d8742c','#c9402f','#e3b63c','#7fa03a','#7b3f6b','#e8d9a8'].map(c=>tone(c));
 function ball(k:Clay,x:number,y:number,z:number,r:number,tint:Tone){k.turned(x,y-r,z,[[0,0],[r*.8,r*.4],[r,r],[r*.8,r*1.6],[0,r*2]],7,{sharp:false,tint})}
 
