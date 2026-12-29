@@ -12,6 +12,9 @@ import { TABLE, wayToStop } from './table.mjs';
 
 const { Hips, Spine, Spine1, Spine2, Neck, Head } = AT;
 const LEGS = [['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase'], ['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']].map(l => l.map(n => AT[n]));
+/** A point of the world seen from the body, also when the whole body is tilted about a height (person.mjs stand). */
+function local(h, m, sin, cos) { if (h.body) return [h.x, h.y, h.z]; const ox = h.x - m.x, oz = h.z - m.z; let x = ox * cos - oz * sin, y = h.y - m.y, z = ox * sin + oz * cos; const t = m.tilt; if (t) { const H = t.high || 0, cx = Math.cos(t.x), sx = Math.sin(t.x), cz = Math.cos(t.z), sz = Math.sin(t.z), v = y - H, a = v * cx + z * sx; z = z * cx - v * sx; y = -x * sz + a * cz + H; x = x * cz + a * sz; } return [x, y, z]; }
+const MID = [AT.LeftHandMiddle1, AT.RightHandMiddle1];
 const ARMS = [['LeftArm', 'LeftForeArm', 'LeftHand'], ['RightArm', 'RightForeArm', 'RightHand']].map(l => l.map(n => AT[n]));
 const GAITS = ['stroll', 'walk', 'jog', 'run'];
 /** Which walk belongs to a speed. Each is worn alone; between two speeds the one you are in is kept a little longer. */
@@ -211,8 +214,8 @@ export class Body {
   /** Hands that take hold: of a rail, a ledge, a rope. Feet too, while climbing. */
   touch(m, dt, env, sin, cos) {
     const rig = this.rig, D = this.D; let any = false; for (let k = 0; k < 2; k++) { const h = (env.hand ?? m.hand)?.[k]; this.handW[k] += ((h ? h.w ?? 1 : 0) - this.handW[k]) * ease(h?.rate ?? 12, dt); if (h) this.hands[k] = h; any ||= this.handW[k] > .01; } if (any) {
-      rig.solve(D, rig.P[0], rig.P[1], rig.P[2]); for (let k = 0; k < 2; k++) { const w = this.handW[k], h = this.hands[k]; if (w <= .01 || !h) continue; const [a, b, c] = ARMS[k], ox = h.x - m.x, oy = h.y - m.y, oz = h.z - m.z, x = ox * cos - oz * sin, z = ox * sin + oz * cos, P = rig.P, i = c * 3; reach(rig, D, a, b, c, P[i] + (x - P[i]) * w, P[i + 1] + (oy - P[i + 1]) * w, P[i + 2] + (z - P[i + 2]) * w, k ? -.3 : .3, -.8, -.5); } }
-    const foot = env.foot ?? m.foot; if (foot) { rig.solve(D, rig.P[0], rig.P[1], rig.P[2]); for (let k = 0; k < 2; k++) { const h = foot[k]; if (!h) continue; const w = h.w ?? 1, [u, l, a] = LEGS[k], ox = h.x - m.x, oy = h.y - m.y, oz = h.z - m.z, x = ox * cos - oz * sin, z = ox * sin + oz * cos, P = rig.P, i = a * 3; reach(rig, D, u, l, a, P[i] + (x - P[i]) * w, P[i + 1] + (oy - P[i + 1]) * w, P[i + 2] + (z - P[i + 2]) * w, k ? -.2 : .2, 0, 1); } }
+      rig.solve(D, rig.P[0], rig.P[1], rig.P[2]); for (let k = 0; k < 2; k++) { const w = this.handW[k], h = this.hands[k]; if (w <= .01 || !h) continue; const [a, b, c] = ARMS[k], P = rig.P, i = c * 3, M = MID[k] * 3; let [x, y, z] = local(h, m, sin, cos); if (h.palm) { x -= (P[M] - P[i]) / 2; y -= (P[M + 1] - P[i + 1]) / 2; z -= (P[M + 2] - P[i + 2]) / 2; } /* the palm, not the wrist, goes there */ reach(rig, D, a, b, c, P[i] + (x - P[i]) * w, P[i + 1] + (y - P[i + 1]) * w, P[i + 2] + (z - P[i + 2]) * w, k ? -.3 : .3, -.8, -.5); } }
+    const foot = env.foot ?? m.foot; if (foot) { rig.solve(D, rig.P[0], rig.P[1], rig.P[2]); for (let k = 0; k < 2; k++) { const h = foot[k]; if (!h) continue; const w = h.w ?? 1, [u, l, a] = LEGS[k], [x, y, z] = local(h, m, sin, cos), P = rig.P, i = a * 3; reach(rig, D, u, l, a, P[i] + (x - P[i]) * w, P[i + 1] + (y - P[i + 1]) * w, P[i + 2] + (z - P[i + 2]) * w, k ? -.2 : .2, 0, 1); } }
   }
   /** Head: someone or something to look at, else now and then a glance of its own. */
   gaze(m, dt, env, sin, cos) {
