@@ -49,7 +49,7 @@ export type LegAngles = { thigh: number; shin: number; foot: number; side: numbe
 export class Legs { constructor(o: { hip: number; wide: number; thigh: number; shin: number }); drop: number; angles: LegAngles[]; foot: { x: number; y: number; z: number; t: number; swing?: boolean }[]; step(at: { x: number; y: number; z: number; ry: number }, r: Robe, dt: number, ground?: ((x: number, z: number) => number) | null): Legs }
 export function bendLeg(a: LegAngles, thigh: number, shin: number, rest: Float32Array, normal: Float32Array, out: Float32Array, outN: Float32Array): void;
 export type BreathPhase = { word: string; s: number; at: number; open?: 'left' | 'right' | 'none'; from: Record<string, number>; to: Record<string, number> };
-export type Breath = { id: string; name: string; base: string; hands: 'belly' | 'chest' | 'both' | 'rest' | 'nose' | 'ears' | 'knees' | 'rise'; eyes?: boolean; care?: string; seconds: number; phases: BreathPhase[] };
+export type Breath = { id: string; name: string; base: string; hands: 'belly' | 'chest' | 'both' | 'rest' | 'nose' | 'ears' | 'knees' | 'rise'; eyes?: boolean; /** Chin a little down (radians). */ tuck?: number; care?: string; seconds: number; phases: BreathPhase[] };
 export type BreathNow = { word: string; open: 'left' | 'right' | 'none'; belly: number; chest: number; arms: number; lean: number; mouth: number };
 export const BREATHS: readonly Breath[];
 export const CARE: string;

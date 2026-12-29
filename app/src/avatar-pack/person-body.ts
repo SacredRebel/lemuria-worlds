@@ -93,7 +93,7 @@ export class PersonBody{
   const s=this.breathing!,k=this.kit!;s.t+=dt;s.w=Math.min(1,s.w+dt/.8);const now=this.breath=breathAt(s.b,s.t);
   // lying: the first moment of getting up is lying flat on the back
   if(s.b.base==='laytoidle'&&k.body.act?.t.name==='laytoidle')k.body.time=0;
-  for(const d of[this.dress,this.nearDress])d?.breath(now.belly*s.w,now.chest*s.w);
+  for(const d of[this.dress,this.nearDress])d?.breath(now.belly*s.w,now.chest*s.w,s.b.base==='laytoidle'?this.group.position.y+.004:undefined);
   breathBody(this.layer,n=>this.bones.get(n)!,s.b,now,this.look.height/1.75,s.w*s.w*(3-2*s.w),(this.nearDress??this.dress).front);
   if(s.b.eyes){this.layer.shape('eyeBlinkLeft',s.w);this.layer.shape('eyeBlinkRight',s.w)}
   if(now.mouth)this.layer.shape('viseme_aa',now.mouth);

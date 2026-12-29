@@ -9,7 +9,7 @@ import {breathShape} from './breath-shape';
 
 type Means=Partial<Record<'skin'|'skinBody'|'hair'|'cards'|'top'|'bottom',number[]>>;
 type Info={part:'body'|'head'|'eyes'|'hair'|'sheet';mean:Means};
-export type Dress={materials:MeshStandardMaterial[];apply:(look:PersonLook)=>void;/** How far belly and chest are filled, 0..1. */breath:(belly:number,chest:number)=>void;/** How deep the clothed trunk is in front at belly and chest (breath-shape.ts). */front:number[]};
+export type Dress={materials:MeshStandardMaterial[];apply:(look:PersonLook)=>void;/** How far belly and chest are filled, 0..1; `floor` (world height) is where lying hair and heels stop instead of going into the ground. */breath:(belly:number,chest:number,floor?:number)=>void;/** How deep the clothed trunk is in front at belly and chest (breath-shape.ts). */front:number[]};
 const MARK:Record<Info['part'],number>={body:0,head:1,eyes:2,hair:3,sheet:4};
 
 const PARS=/* glsl */`
@@ -48,7 +48,8 @@ const LIGHT=/* glsl */`
 function patch(m:MeshStandardMaterial,uniforms:Record<string,{value:unknown}>,part:Info['part']){
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 lmBelly, lmChest; uniform vec2 lmBreath;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=lmBelly*lmBreath.x+lmChest*lmBreath.y;');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 lmBelly, lmChest; uniform vec2 lmBreath; uniform float lmFloor;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=lmBelly*lmBreath.x+lmChest*lmBreath.y;')
+   .replace('#include <skinning_vertex>','#include <skinning_vertex>\n{ vec3 up=vec3(modelMatrix[0].y,modelMatrix[1].y,modelMatrix[2].y); float under=lmFloor-(modelMatrix*vec4(transformed,1.)).y; if(under>0.) transformed+=up*under/dot(up,up); }');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#define LM_PART ${MARK[part]}\n#include <common>`)
    .replace('#include <lights_physical_pars_fragment>',PARS+lit()).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+COLOUR)
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.028),lmSkin);');
@@ -60,15 +61,15 @@ function lit(){if(!chunk){const src=ShaderChunk.lights_physical_pars_fragment;ch
 
 /** Gives this body its own materials, so two people can wear the same clothes in different colours. */
 export function dressPerson(scene:Object3D):Dress{
- const front=[0,0],breathing={value:new Vector2()},own=new Map<MeshStandardMaterial,MeshStandardMaterial>(),sets:{info:Info;u:Record<string,{value:unknown}>}[]=[];
+ const front=[0,0],breathing={value:new Vector2()},ground={value:-1e5},own=new Map<MeshStandardMaterial,MeshStandardMaterial>(),sets:{info:Info;u:Record<string,{value:unknown}>}[]=[];
  scene.traverse(o=>{if(!(o instanceof Mesh))return;const src=o.material as MeshStandardMaterial,info=src.userData as Info;if(!info.part||!info.mean)return;
   if(o instanceof SkinnedMesh){breathShape(o);(o.geometry.userData.lmFront as number[]|undefined)?.forEach((d,i)=>{front[i]=Math.max(front[i],d)})}
   let m=own.get(src);
   if(!m){m=src.clone();const v=(a?:number[])=>({value:new Vector3(...(a??[.18,.18,.18]) as [number,number,number])}),c=()=>({value:new Color()});
-   const u={lmBreath:breathing,lmOn:{value:new Vector4()},lmSkinTo:c(),lmHairTo:c(),lmTopTo:c(),lmLowTo:c(),lmSkinMean:v(info.mean.skin),lmSkinMean2:v(info.mean.skinBody),lmHairMean:v(info.part==='hair'?info.mean.cards:info.mean.hair),lmTopMean:v(info.mean.top),lmLowMean:v(info.mean.bottom)};
+   const u={lmBreath:breathing,lmFloor:ground,lmOn:{value:new Vector4()},lmSkinTo:c(),lmHairTo:c(),lmTopTo:c(),lmLowTo:c(),lmSkinMean:v(info.mean.skin),lmSkinMean2:v(info.mean.skinBody),lmHairMean:v(info.part==='hair'?info.mean.cards:info.mean.hair),lmTopMean:v(info.mean.top),lmLowMean:v(info.mean.bottom)};
    m.envMapIntensity=info.part==='eyes'?1.4:.9;
    patch(m,u,info.part);own.set(src,m);sets.push({info,u})}
   o.material=m});
- return{front,materials:[...own.values()],breath:(belly,chest)=>void breathing.value.set(belly,chest),apply(look){for(const{u}of sets){(u.lmOn.value as Vector4).set(look.skin?1:0,look.hair?1:0,look.top?1:0,look.bottom?1:0);
+ return{front,materials:[...own.values()],breath:(belly,chest,floor=-1e5)=>{breathing.value.set(belly,chest);ground.value=floor},apply(look){for(const{u}of sets){(u.lmOn.value as Vector4).set(look.skin?1:0,look.hair?1:0,look.top?1:0,look.bottom?1:0);
   for(const[k,c]of[['lmSkinTo',look.skin],['lmHairTo',look.hair],['lmTopTo',look.top],['lmLowTo',look.bottom]] as const)if(c)(u[k].value as Color).set(c)}}};
 }

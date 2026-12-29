@@ -6,6 +6,7 @@ import type {BodyLayer} from './body-layer';
 import {HANDS_AT} from './breath-shape';
 
 type Side='Left'|'Right';
+const LIFT=.14;
 const at=(o:Object3D)=>new Vector3().setFromMatrixPosition(o.matrixWorld),mix=(...p:[Vector3,number][])=>p.reduce((a,[v,k])=>a.addScaledVector(v,k),new Vector3());
 const frame=(f:Vector3,n:Vector3)=>{const x=f.clone().normalize(),y=n.clone().addScaledVector(x,-n.dot(x)).normalize();return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x,y,new Vector3().crossVectors(x,y)))};
 
@@ -16,11 +17,16 @@ export function breathBody(layer:BodyLayer,bone:(n:string)=>Object3D,b:Breath,no
  let{up,left,ahead}=trunk();
  const turn=(n:string,axis:Vector3,a:number)=>{if(Math.abs(a)>1e-4)layer.spin(bone(n),new Quaternion().setFromAxisAngle(axis,a*weight))};
  // chest breaths open the upper back and lift the shoulders; a belly breath leaves them alone
- turn('Spine1',left,-.035*now.chest+.22*now.lean);turn('Spine',left,.24*now.lean);turn('Spine2',left,-.07*now.chest);turn('Neck',left,.06*now.chest-.2*now.lean);turn('Head',left,-.3*now.lean);
- turn('LeftShoulder',ahead,.12*now.chest);turn('RightShoulder',ahead,-.12*now.chest);
+ turn('Spine1',left,-.035*now.chest+.5*now.lean);turn('Spine2',left,-.07*now.chest+.14*now.lean);turn('Neck',left,.06*now.chest-.2*now.lean);turn('Head',left,-.3*now.lean+(b.tuck??0));
+ // lying, the chin comes a little down so the back of the head and the hair rest on the ground, not in it
+ if(b.base==='laytoidle'){
+  // the held clip lies a hand's width into the floor
+  const h=bone('Hips');layer.keep(h);const w=at(h);w.y+=.09*size*weight;h.position.copy(h.parent!.worldToLocal(w));h.updateWorldMatrix(false,true);
+  turn('Neck',left,LIFT);turn('Head',left,LIFT)}
+ turn('LeftShoulder',ahead,.2*now.chest);turn('RightShoulder',ahead,-.2*now.chest);
  ({up,left,ahead}=trunk());
  // on the clothes: a hand's thickness in front of them, and out with the breath
- const hips=at(bone('Hips')),line=at(bone('Neck')).sub(hips),long=line.length(),on=(j:number,push:number)=>mix([hips,1],[line,HANDS_AT[j]],[ahead,(front[j]+push)*long+.012*size]),belly=on(0,.225*now.belly),chest=on(1,.07*now.chest).addScaledVector(up,.025*now.chest*size);
+ const hips=at(bone('Hips')),line=at(bone('Neck')).sub(hips),long=line.length(),on=(j:number,push:number)=>mix([hips,1],[line,HANDS_AT[j]],[ahead,(front[j]+push)*long+.012*size]),belly=on(0,.113*now.belly),chest=on(1,.035*now.chest).addScaledVector(up,.04*now.chest*size);
 
  /** Puts a wrist at `to`, elbow towards `pole`, fingers along f, palm facing n. */
  const hand=(side:Side,to:Vector3,pole:Vector3,f:Vector3,n:Vector3)=>{
@@ -31,7 +37,7 @@ export function breathBody(layer:BodyLayer,bone:(n:string)=>Object3D,b:Breath,no
   const x=bone(side+'HandMiddle1'),i=bone(side+'HandIndex1'),p=bone(side+'HandPinky1'),now_=at(x).sub(at(h)),across=at(i).sub(at(p)),palm=side==='Right'?across.clone().cross(now_):now_.clone().cross(across);
   layer.spin(h,new Quaternion().slerp(frame(f,n).multiply(frame(now_,palm).invert()),weight));
  };
- const rest=(side:Side,p:Vector3)=>{const s=side==='Left'?1:-1;hand(side,mix([p,1],[left,.085*s*size],[ahead,.012*size]),mix([left,s],[up,-.7],[ahead,-.15]),mix([left,-s],[up,-.15],[ahead,.12]),ahead.clone().negate())};
+ const rest=(side:Side,p:Vector3)=>{const s=side==='Left'?1:-1;hand(side,mix([p,1],[left,.085*s*size],[ahead,.012*size]),mix([left,.3*s],[up,-1],[ahead,-.1]),mix([left,-s],[up,.1],[ahead,.12]),ahead.clone().negate())};
  if(b.hands==='belly'){rest('Right',belly);rest('Left',mix([belly,1],[up,.015*size],[ahead,.02*size]))}
  else if(b.hands==='chest'){rest('Right',chest);rest('Left',mix([chest,1],[up,.012*size],[ahead,.02*size]))}
  else if(b.hands==='both'){rest('Right',belly);rest('Left',chest)}
@@ -41,9 +47,15 @@ export function breathBody(layer:BodyLayer,bone:(n:string)=>Object3D,b:Breath,no
   hand(side,mix([A,1],[dir,long*.985]),mix([left,s*.3],[ahead,-1]),dir,mix([ahead,1],[up,.5*now.arms]))}
  else if(b.hands==='nose'){
   // the right hand at the nose, first two fingers folded: the thumb closes the right side, the ring finger the left
-  const head=at(bone('Head')),shift=now.open==='left'?.012:now.open==='right'?-.012:0,f=mix([up,1],[left,.55],[ahead,-.25]),n=mix([ahead,-1],[left,.35]);
-  hand('Right',mix([head,1],[ahead,.13*size],[up,-.035*size],[left,(shift-.045)*size]),mix([up,-1],[left,-.35],[ahead,.35]),f,n);
-  const axis=f.normalize().cross(n.normalize()).normalize(),curl=(finger:string,a:number)=>{for(const j of[1,2,3])turn('RightHand'+finger+j,axis,a)};
-  curl('Index',1.2);curl('Middle',1.3);curl('Ring',now.open==='right'?.85:.25);curl('Pinky',now.open==='right'?.9:.4);curl('Thumb',now.open==='left'?.3:-.25);
+  const nose=mix([at(bone('Bip01_LEye')),.5],[at(bone('Bip01_REye')),.5]).addScaledVector(up,-.04*size).addScaledVector(ahead,.034*size);
+  const f=mix([up,.8],[left,.8],[ahead,-.15]),n=mix([ahead,-1],[left,.6]);
+  hand('Right',mix([nose,1],[left,-.075*size],[up,-.082*size],[ahead,.07*size]),mix([up,-1],[left,-.2],[ahead,.05]),f,n);
+  const axis=f.normalize().cross(n.normalize()).normalize();
+  for(const[finger,a]of[['Index',1.6],['Middle',1.65],['Pinky',1.1]] as const)for(const j of[1,2,3])turn('RightHand'+finger+j,axis,a);
+  // the two that close: each tip is brought to its side of the nose, or a finger's width off it where that side is open
+  for(const[finger,s,open]of[['Thumb',-1,'right'],['Ring',1,'left']] as const){
+   const off=now.open===open?.02:0,to=nose.clone().addScaledVector(left,s*(.017+off)*size).addScaledVector(ahead,off*.5*size),j=[1,2,3].map(k=>bone('RightHand'+finger+k));
+   for(let pass=0;pass<8;pass++)for(let k=2;k>=0;k--){const tip=at(j[2]).multiplyScalar(2).sub(at(j[1])),from=at(j[k]);layer.spin(j[k],new Quaternion().slerp(new Quaternion().setFromUnitVectors(tip.sub(from).normalize(),to.clone().sub(from).normalize()),.7*weight))}
+  }
  }
 }

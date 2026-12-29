@@ -5,15 +5,15 @@ const In = (s, to, word = 'In') => ({ word, s, ...to }), Out = (s, to, word = 'O
 const many = (n, ...phases) => Array(n).fill(phases).flat();
 export const CARE = 'Sit or lie down. Stop if you feel dizzy.';
 const LIST = [
-  { id: 'belly', name: 'Belly breath', base: 'meditate', hands: 'belly', phases: [In(4, { belly: 1, chest: 0 }), Hold(1), Out(6, { belly: 0 })] },
+  { id: 'belly', name: 'Belly breath', base: 'meditate', hands: 'rest', phases: [In(4, { belly: 1, chest: 0 }), Hold(1), Out(6, { belly: 0 })] },
   { id: 'chest', name: 'Chest breath', base: 'meditate', hands: 'chest', phases: [In(4, { chest: 1, belly: 0 }), Hold(1), Out(5, { chest: 0 })] },
   { id: 'wave', name: 'Three-part wave', base: 'meditate', hands: 'both', phases: [In(2.5, { belly: 1, chest: 0 }, 'In: belly'), In(2.5, { chest: .55 }, 'In: ribs'), In(2, { chest: 1, arms: 1 }, 'In: upper chest'), Out(2.5, { chest: .5, arms: 0 }, 'Out: upper chest'), Out(2.5, { chest: 0 }, 'Out: ribs'), Out(3, { belly: 0 }, 'Out: belly')] },
   { id: 'box', name: 'Box breath 4-4-4-4', base: 'meditate', hands: 'rest', phases: [In(4, { belly: .9, chest: .8 }), Hold(4), Out(4, { belly: 0, chest: 0 }), Hold(4)] },
   { id: 'four-seven-eight', name: '4-7-8 breath', base: 'meditate', hands: 'rest', phases: [In(4, { belly: 1, chest: .6 }), Hold(7), Out(8, { belly: 0, chest: 0 })] },
   { id: 'nostril', name: 'Alternate nostril', base: 'meditate', hands: 'nose', eyes: true, phases: [['left', 'right'], ['right', 'left']].flatMap(([a, b]) => [{ ...In(4, { belly: .9, chest: .6 }, 'In ' + a), open: a }, { ...Hold(2), open: 'none' }, { ...Out(5, { belly: 0, chest: 0 }, 'Out ' + b), open: b }]) },
-  { id: 'fire', name: 'Breath of fire', base: 'meditate', hands: 'belly', care: CARE, phases: [...many(18, Out(.22, { belly: 0, chest: .15 }), In(.42, { belly: .75 })), In(3, { belly: 1, chest: .7 }, 'In'), Out(4, { belly: 0, chest: 0 }, 'Rest')] },
+  { id: 'fire', name: 'Breath of fire', base: 'meditate', hands: 'rest', care: CARE, phases: [...many(18, Out(.22, { belly: 0, chest: .15 }), In(.42, { belly: .75 })), In(3, { belly: 1, chest: .7 }, 'In'), Out(4, { belly: 0, chest: 0 }, 'Rest')] },
   { id: 'humming', name: 'Humming breath', base: 'meditate', hands: 'ears', eyes: true, phases: [In(4, { belly: 1, chest: .5 }), Out(10, { belly: 0, chest: 0 }, 'Hum')] },
-  { id: 'ocean', name: 'Ocean breath', base: 'sit-ground-idle', hands: 'rest', eyes: true, phases: [In(5, { belly: .8, chest: 1 }), Hold(1), Out(7, { belly: 0, chest: 0 })] },
+  { id: 'ocean', name: 'Ocean breath', base: 'meditate', hands: 'rest', eyes: true, tuck: .16, phases: [In(5, { belly: .8, chest: 1 }), Hold(1), Out(7, { belly: 0, chest: 0 })] },
   { id: 'lion', name: "Lion's breath", base: 'meditate', hands: 'knees', phases: [In(4, { belly: .7, chest: 1, lean: 0 }), Out(2, { belly: .25, chest: .2, lean: 1, mouth: 1 }, 'Out, big'), Out(3, { belly: 0, chest: 0 }, 'Out'), Out(2, { lean: 0, mouth: 0 }, 'Rest')] },
   { id: 'standing', name: 'Standing breath with arms', base: 'idle', hands: 'rise', phases: [In(5, { arms: 1, belly: .5, chest: 1 }), Hold(1), Out(6, { arms: 0, belly: 0, chest: 0 })] },
   { id: 'lying', name: 'Lying belly breath', base: 'laytoidle', hands: 'both', eyes: true, phases: [In(4, { belly: 1, chest: .1 }), Hold(1), Out(6, { belly: 0, chest: 0 })] },
