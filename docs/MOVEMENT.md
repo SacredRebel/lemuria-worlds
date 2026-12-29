@@ -65,6 +65,16 @@ person.stop();
 
 `moveNames()` lists the names by group, `moveNames(true)` also those marked `fix` or `off`. A world can play only what is marked `good`. A move is loaded when it is first used. The walk, the stops, the turns and the jump come together in one file of 0.17 to 0.20 MB a body.
 
+## What stands on top of the library
+
+- **The chosen moves, `real.mjs`.** The walk, run, sprint, jumps, vaults and climbs that Paul chose by eye. They stand in for the library's own by name: whoever asks for `walk` gets `laf-b`. The first of them come with the first steps in one small file, the others when somebody first climbs or falls far. To choose another one, change its name in `CHOSEN`, `FIRST` or `LATER`; nothing else asks which recording is played.
+- **Everybody walks as fast as their own feet do.** `pace` in each file is the speed at which the feet stand still on the ground; the mover takes its speeds from there. A new walk therefore needs no numbers of its own.
+- **Ways of moving, `ways.mjs`.** A walk, a run and a way of standing that belong together, worn by any person with `wearWay(person, id)`. What a player chose is kept as `way` in the shared record and holds in every world. Jumps and climbs stay the same for everybody.
+- **`classic` bodies** (`createPerson(frame, {classic: true})`) keep the library's own walk. Lyra's peoples use it, because their steps belong to that world.
+- **Activities.** Names that begin with `act-` are whole activities (dig, eat, tai chi, dances), listed with their tools in `src/avatar-pack/acts.ts` and played like every other move. A tool is made by `held-tool.ts` and follows the hands. A world that offers one puts it behind the action button and lets any step end it.
+- **Seats.** `sit` is for a chair or bench: hold the body at the seat (as `Life.sits` does in the city) and give it back its own feet when it stands up. `sit-ground-idle` needs nothing.
+- **Horse and eagle.** Riding and flying steps live in `src/worlds/city/mounts.ts`; the bodies and moves of the animals in `animals.mjs`.
+
 ## How a move is added
 
 1. Put a line into `library.mjs`: the name, where it comes from (`R` Rocketbox, `M` mesh2motion, `Q` Quaternius), its group, `loop: 1` if it goes round, and `is: 'fix'`.

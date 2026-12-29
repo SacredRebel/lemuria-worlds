@@ -26,7 +26,7 @@ import {wayTo} from './nav';
 import {buildCity,type City as Built} from './scene';
 import {Life} from './life';
 import type {Level} from './look';
-import {citySide} from './CitySide';
+import {citySide,feelOf} from './CitySide';
 import './city.css';
 
 
@@ -89,7 +89,7 @@ export default function City(){
  const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground}}}),[play]);
  // Whoever did not come through the start screen begins at the shoulder at once.
  if(!fromStart.current&&play.since<0&&!stage)play.since=9;
- useEffect(()=>{const el=host.current;if(!el)return;const r=reins(el,{use:()=>{}});r.now.yaw=play.view.yaw;play.hands=r;(window as unknown as {__city?:unknown}).__city={play,/** For pictures on a computer that draws slowly: the last picture stays. */freeze:setFrozen,go:(x:number,z:number,yaw?:number,y?:number)=>{put(play.mover,x,y??ground(x,z),z,yaw??play.mover.yaw);play.climber=createClimber();play.way=[];if(yaw!==undefined)r.now.yaw=yaw-Math.PI},/** Begins a keeper's task without the talk, for checks. */begin:(id:string)=>play.life?.start(id),sim:(seconds:number)=>{for(let t=0;t<seconds;t+=1/30)play.step(1/30);const m=play.mover;return{x:+m.x.toFixed(2),z:+m.z.toFixed(2),goal:play.life?.goal?.name??play.goal,offer:play.offer}},walkTo:(x:number,z:number)=>{play.way=wayTo(play.mover,{x,z});return play.way.length}};
+ useEffect(()=>{const el=host.current;if(!el)return;const r=reins(el,{use:()=>{}});r.now.yaw=play.view.yaw;play.hands=r;feelOf(play);(window as unknown as {__city?:unknown}).__city={play,/** For pictures on a computer that draws slowly: the last picture stays. */freeze:setFrozen,go:(x:number,z:number,yaw?:number,y?:number)=>{put(play.mover,x,y??ground(x,z),z,yaw??play.mover.yaw);play.climber=createClimber();play.way=[];if(yaw!==undefined)r.now.yaw=yaw-Math.PI},/** Begins a keeper's task without the talk, for checks. */begin:(id:string)=>play.life?.start(id),sim:(seconds:number)=>{for(let t=0;t<seconds;t+=1/30)play.step(1/30);const m=play.mover;return{x:+m.x.toFixed(2),z:+m.z.toFixed(2),goal:play.life?.goal?.name??play.goal,offer:play.offer}},walkTo:(x:number,z:number)=>{play.way=wayTo(play.mover,{x,z});return play.way.length}};
   return()=>{r.stop();play.hands=null;delete (window as unknown as {__city?:unknown}).__city}},[play]);
  const lead=(to:P2,name:string)=>{const w=wayTo(play.mover,to);if(!w.length){menu()?.say('There is no way there from here');return}play.way=w;play.goal=name;menu()?.hud()};
  // Back from a world: out of its own door, and what was opened meanwhile is open.

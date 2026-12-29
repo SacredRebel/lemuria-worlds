@@ -33,14 +33,17 @@ export function dress<M extends Material>(m:M,name:string,more?:(s:Shader)=>void
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = [^;]*;/,'vec3 mapN; mapN.xy = texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0; mapN.z = sqrt( max( .04, 1.0 - dot( mapN.xy, mapN.xy ) ) );'));more?.(s)};
  m.customProgramCacheKey=()=>'city-'+name;return m;
 }
+/** Slanting floors stay sharp at a price; the light drawing pays less. */
+let sharp=8;
 const loader=new TextureLoader(),kept=new Map<string,Texture>();
-export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){t=loader.load(ROOT+name+'.webp');if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=8;kept.set(k,t)}return t}
+export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){t=loader.load(ROOT+name+'.webp');if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=sharp;kept.set(k,t)}return t}
 /** Resolves when every picture asked for so far is here. */
 export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i?.complete)r();else setTimeout(on,30)};on()})));
 
 const WIND=`float w_ = uTime; vec3 wp_ = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float s_ = sin( w_ * 1.1 + wp_.x * .35 + wp_.z * .27 ) + .5 * sin( w_ * 2.7 + wp_.x * 1.3 - wp_.z * .9 );
  transformed.xz += vec2( .8, .45 ) * s_ * sway * uGust; transformed.y += sin( w_ * 3.1 + wp_.x * 2.1 + wp_.y ) * sway * .28 * uGust;`;
 export function materials(level:Level){
+ sharp=level==='low'?2:8;for(const t of kept.values())if(t.anisotropy!==sharp){t.anisotropy=sharp;if(t.image)t.needsUpdate=true}
  const relief=level!=='low',stoneRelief=relief?{normalMap:picture('stone-relief',false),normalScale:new Vector2(.75,.75)}:{};
  const stone=dress(new MeshLambertMaterial({map:picture('stone'),vertexColors:true,...stoneRelief}),'stone'+level);
  // What is turned towards a sunlit floor gets some of it back.

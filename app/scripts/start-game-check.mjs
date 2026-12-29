@@ -1,7 +1,7 @@
 // Browser acceptance of the first minute, at 1440x900 with keys and at 375x812 with touch.
-// The start (/) shows the circle with its signs → keys and touch open them → Begin walks into Living Earth → the menu opens and
-// closes over the same land, at the same place → the start offers to go on there after a reload → the Sanctuary is entered through
-// Worlds → its courtyard: first steps, camera, plant and water a plot → the practice journey is kept through another page and a reload.
+// The start (/) shows the circle with its signs, over the Sanctuary itself → keys and touch open them → Begin takes the menu away and
+// the player walks in that same picture → the menu opens and closes over it, at the same place → after a reload the start offers to go
+// on → Worlds shows which doors are open, and leads to a closed one → the first Sanctuary stands in the menu → its courtyard: first steps, camera, plant and water a plot → the practice journey is kept through another page and a reload.
 // Synthetic guest only; nothing leaves the browser. What a player should know but that breaks nothing here is listed under `notes`.
 // Usage (after `npm run assets && npm run build`): node scripts/start-game-check.mjs
 import {mkdirSync, writeFileSync} from 'node:fs';
@@ -34,6 +34,8 @@ const goal = (page, words, ms = 60000) => page.waitForFunction(([s, f]) => { con
 const campaign = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null'));
 // A computer that cannot keep up gets the lighter land after about ten seconds: the picture is built again, and for a moment nothing is reported.
 const earth = async (page) => { await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000}); return page.evaluate(() => { const s = window.__livingEarth; return s && {x: s.x, z: s.z, moved: s.moved}; }).then((s) => s ?? earth(page)); };
+/** Where the player stands in the city, and whether the picture is still the one from the start. */
+const here = (page) => page.evaluate(() => { const m = window.__city.play.mover; return {x: m.x, z: m.z}; }), same = (page) => page.evaluate(() => document.querySelector('.city canvas')?.firstVisit === true);
 const KEYS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
 
 for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag: 'phone-375', viewport: {width: 375, height: 812}, hasTouch: true, isMobile: true}]) {
@@ -68,7 +70,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       run.startMs = Date.now() - began;
       const signs = await ui.rows(page);
       assert.deepEqual(signs.map((x) => x.name), ['Begin', 'Map', 'Journey', 'Character', 'Worlds', 'Settings']);
-      assert.match(signs[0].text, /Arrive in Living Earth/, 'Living Earth is where a new player begins');
+      assert.match(signs[0].text, /Arrive in .*Sanctuary/, 'the Sanctuary is where everybody begins');
       assert.equal(await chosen(page), 'go', 'Begin stands in the middle');
       assert.equal(await inMenu(page, (root) => root.querySelector('.brand h1').getAttribute('aria-label')), 'Lemuria Worlds');
       await page.waitForTimeout(1500);
@@ -100,65 +102,63 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       await ui.show(page, 'map', 'study'); assert.match((await ui.rows(page)).find((x) => x.id === 'land')?.text ?? '', /A proposal, not acquired/); await ui.show(page, 'circle');
       assert.equal(new URL(page.url()).pathname, '/', 'the menu changes no address');
     });
-    await step('Begin walks into Living Earth', async () => {
+    await step('Begin: the menu goes, the same picture stays, and one walks in it', async () => {
+      await page.locator('.city[data-ready]').waitFor({state: 'attached', timeout: 240000}); await page.evaluate(() => { document.querySelector('.city canvas').firstVisit = true; });
       if (touch) { await turnTo('map'); await turnTo('go'); await press('main [data-pick="go"]'); }
       else { await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); assert.equal(await chosen(page), 'go'); await page.keyboard.press('Enter'); }
-      await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 60000});
-      await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000});
-      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest'))).destination, 'living-earth');
-      await page.getByTestId('tale-intro').waitFor({timeout: 60000}); // a first game opens with the story's prologue
-      await page.getByRole('option', {name: 'Skip the prologue'}).click({timeout: 120000}); await page.getByTestId('tale-intro').waitFor({state: 'detached', timeout: 120000});
-      await land(page); await goal(page, /\S/);
-      assert.ok(await sideways(page) <= 1, 'the land scrolls sideways');
-      await shot('living-earth');
+      await page.waitForURL((u) => u.pathname === '/sanctuary', {timeout: 60000}); await land(page); await goal(page, /\S/);
+      assert.ok(await same(page), 'another picture stands in the world than behind the start');
+      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('lemuria:start:v1:guest'))).destination, 'sanctuary');
+      assert.ok(await sideways(page) <= 1, 'the city scrolls sideways');
+      await shot('city');
     });
-    await step('first steps on the land', async () => {
-      const before = (await earth(page)).moved;
-      if (touch) { const box = await page.getByLabel('Move stick', {exact: true}).boundingBox(); await page.mouse.move(box.x + 12, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + 8); }
+    await step('first steps in the city', async () => {
+      const a = await here(page);
+      if (touch) { const box = await page.getByLabel('Move stick', {exact: true}).boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + 8, {steps: 3}); }
       else await page.keyboard.down('KeyW');
-      try { await page.waitForFunction((m) => window.__livingEarth?.moved > m + 1, before, {timeout: 60000}); } finally { if (touch) await page.mouse.up(); else await page.keyboard.up('KeyW'); }
-      await page.waitForFunction(() => window.__livingEarth?.speed < .1, null, {timeout: 30000});
+      try { await page.waitForFunction((a) => { const m = window.__city.play.mover; return Math.hypot(m.x - a.x, m.z - a.z) > 1; }, a, {timeout: 60000}); } finally { if (touch) await page.mouse.up(); else await page.keyboard.up('KeyW'); }
+      await page.waitForFunction(() => window.__city.play.mover.speed < .1, null, {timeout: 30000}); const b = await here(page); assert.ok(b.z < a.z - .8, 'ahead does not lead to the temple: ' + JSON.stringify([a, b]));
     });
-    await step('the menu opens over the same land and closes at the same place', async () => {
-      await page.evaluate(() => { document.querySelector('.earth-view canvas').firstVisit = true; });
-      const before = await earth(page), url = page.url();
+    await step('the menu opens over the same city and closes at the same place', async () => {
+      const before = await here(page), url = page.url();
       await menu(); await shot('menu');
       await press('#top [data-go="journey"]'); await opens('journey');
-      assert.ok((await ui.rows(page)).length > 5, 'the story has no chapters');
       if (touch) await ui.show(page, 'hud'); else await page.keyboard.press('Escape');
       await land(page);
       // Resting shows the circle, where the first sign goes on.
       if (touch) await press('#hud .open[data-go="circle"]'); else await page.keyboard.press('KeyR');
-      await opens('circle'); const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue'); assert.match(first.text, /Walk on in Living Earth/);
+      await opens('circle'); const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue'); assert.match(first.text, /Walk on in .*Sanctuary/);
       if (touch) await ui.pick(page, 'go'); else for (let i = 0; i < 6 && await chosen(page) !== 'go'; i++) await page.keyboard.press('ArrowLeft');
       if (touch) await press('main [data-pick="go"]'); else await page.keyboard.press('Enter');
       await land(page);
-      const after = await earth(page);
+      const after = await here(page);
       assert.ok(Math.hypot(after.x - before.x, after.z - before.z) < .5, 'the menu moved the player: ' + JSON.stringify([before, after]));
-      assert.ok(await page.evaluate(() => document.querySelector('.earth-view canvas')?.firstVisit === true), 'the land was drawn from the beginning again');
+      assert.ok(await same(page), 'the city was drawn from the beginning again');
       assert.equal(page.url(), url, 'the menu changes no address');
     });
-    await step('after a reload the start offers to go on where the player was', async () => {
-      const was = await earth(page);
-      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await step('after a reload the start offers to go on', async () => {
       await page.goto(base + '/', {waitUntil: 'domcontentloaded'}); await opens('circle', 60000);
-      const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue'); assert.match(first.text, /Walk on in Living Earth/);
+      const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue'); assert.match(first.text, /Walk on in .*Sanctuary/);
       await page.waitForTimeout(1200); await shot('returning-player');
       if (touch) await press('main [data-pick="go"]'); else await page.keyboard.press('Enter');
-      await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 60000});
-      await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000}); await land(page);
-      const now = await earth(page); assert.ok(Math.hypot(now.x - was.x, now.z - was.z) < 1.5, 'not where the player was: ' + JSON.stringify([was, now]));
-      assert.equal(await page.getByTestId('tale-intro').count(), 0, 'the prologue is told once');
+      await page.waitForURL((u) => u.pathname === '/sanctuary', {timeout: 60000}); await page.locator('.city[data-ready]').waitFor({state: 'attached', timeout: 240000}); await land(page);
     });
-    await step('the Sanctuary is entered through Worlds', async () => {
+    await step('Worlds knows which doors are open, and leads to a closed one', async () => {
       await menu(); if (touch) await press('#top [data-go="worlds"]'); else for (const part of ['settings', 'worlds']) { await page.keyboard.press('KeyQ'); await opens(part); }
       await opens('worlds');
-      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['living-earth', 'sanctuary', 'skysea', 'lyra', 'seven-worlds', 'future-earth', 'black-mountain', 'residences', 'masterworks', 'sacred', 'infinite-dream', 'build']);
+      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['sanctuary', 'living-earth', 'black-mountain', 'skysea', 'lyra', 'infinite-dream', 'seven-worlds', 'masterworks', 'sacred', 'residences', 'future-earth', 'build']);
       assert.match(worlds.find((x) => x.id === 'black-mountain').text, /A proposal/);
-      assert.equal(await chosen(page), 'living-earth', 'the world one stands in is the one in the middle');
-      if (touch) { await turnTo('sanctuary'); await shot('worlds'); await press('main [data-pick="sanctuary"]'); }
-      else { await page.keyboard.press('ArrowRight'); assert.equal(await chosen(page), 'sanctuary'); await shot('worlds'); await page.keyboard.press('Enter'); }
-      await page.waitForURL((u) => u.pathname === '/sanctuary', {timeout: 60000});
+      assert.equal(await chosen(page), 'sanctuary', 'the world one stands in is the one in the middle');
+      if (touch) { await turnTo('living-earth'); await shot('worlds'); await ui.press(page, 'Walk me there'); }
+      else { await page.keyboard.press('ArrowRight'); assert.equal(await chosen(page), 'living-earth'); await shot('worlds'); await page.keyboard.press('Enter'); }
+      await land(page); assert.equal(new URL(page.url()).pathname, '/sanctuary', 'a closed door let somebody through');
+      const a = await here(page); await page.waitForFunction((a) => { const m = window.__city.play.mover; return Math.hypot(m.x - a.x, m.z - a.z) > 2; }, a, {timeout: 60000}); await goal(page, /Living Earth|Mira/);
+      await page.evaluate(() => localStorage.setItem('lemuria-doors-v1', JSON.stringify({v: 1, open: {'living-earth': '2026-12-28T00:00:00.000Z'}, part: {}}))); await page.reload({waitUntil: 'domcontentloaded'}); await ui.ready(page); await page.locator('.city[data-ready]').waitFor({state: 'attached', timeout: 240000}); await land(page);
+      await ui.show(page, 'worlds', undefined, 'living-earth'); await ui.press(page, 'Walk through'); await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 60000}); await earth(page);
+    });
+    await step('the first Sanctuary is a row of the menu', async () => {
+      await page.goto(base + '/sanctuary', {waitUntil: 'domcontentloaded'}); await ui.ready(page); await page.locator('.city[data-ready]').waitFor({state: 'attached', timeout: 240000}); await land(page);
+      await go(page, 'journey', 'missions', 'first'); await page.waitForURL((u) => u.pathname === '/sanctuary/village', {timeout: 60000});
       await page.locator('.sanctuary-view canvas').waitFor({timeout: 120000}); await land(page); await goal(page, /\S/);
       assert.ok(await sideways(page) <= 1, 'the Sanctuary scrolls sideways');
       await shot('sanctuary');

@@ -6,6 +6,9 @@ export const ready = (p, ms = WAIT) => p.waitForFunction(() => window.__lemuriaM
 /** Where the menu is: 'hud' while walking, 'circle' at the start, or 'part/tab'. */
 export const at = (p) => p.evaluate(() => { const m = window.__lemuriaMenu; return m.part + (m.tab ? '/' + m.tab : ''); });
 export const show = (p, part, tab, id) => p.evaluate(([a, b, c]) => window.__lemuriaMenu.show(a, b ?? undefined, c ?? undefined), [part, tab, id]);
+/** A player whose doors all stand open, as after the keepers' tasks: for checks that travel. How doors open is checked in the city. */
+export const DOORS_OPEN = JSON.stringify({v: 1, open: Object.fromEntries(['living-earth', 'black-mountain', 'residences', 'skysea', 'lyra', 'future-earth', 'seven-worlds', 'masterworks', 'sacred', 'infinite-dream'].map((id) => [id, '2026-12-28T00:00:00.000Z'])), part: {}});
+export const openDoors = (context) => context.addInitScript((v) => { try { localStorage.getItem('lemuria-doors-v1') ?? localStorage.setItem('lemuria-doors-v1', v); } catch { /* a page without storage */ } }, DOORS_OPEN);
 /** Back in the world, walking: no menu over it and no portal opening. */
 export const walking = (p, ms = 60000) => p.waitForFunction(() => window.__lemuriaMenu?.part === 'hud' && !window.__lemuriaMenu.over, null, {timeout: ms});
 export const walk = async (p) => { await show(p, 'hud'); await walking(p); };
