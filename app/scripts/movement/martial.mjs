@@ -8,7 +8,7 @@ const [dir, out, only = 'all', sticks] = process.argv.slice(2), UP = new T.Vecto
 // name: [recording, from, to (seconds)]
 const CMU = {
   'kata-heian': ['135_06', 1, 28], 'kata-bassai': ['135_01', 2, 51], 'kata-empi': ['135_02', 1, 43], 'karate-front-kick': ['135_04', .2, 8], 'karate-roundhouse': ['135_07', .2, 12.3], 'karate-step-punch': ['135_09', .2, 18], 'karate-knife-hand': ['135_10', .2, 17.3], 'karate-side-kick': ['135_11', .2, 20],
-  'sword-form': ['02_08', .3, 12.6], 'bow-to-teacher': ['113_02', .2, 3.8], backflip: ['88_01', 0, 2], 'side-flip': ['90_08', 1.1, 3], 'ninja-cartwheel': ['49_06', .9, 4.4], 'jump-spin-kick': ['88_06', 0, 2], 'ninja-roll': ['127_23', 0, 3], 'ninja-sneak': ['139_29', 2, 17]};
+  'sword-form': ['02_08', .3, 12.6], backflip: ['88_01', 0, 2], 'side-flip': ['90_08', 1.1, 3], 'ninja-cartwheel': ['49_06', .9, 4.4], 'jump-spin-kick': ['88_06', 0, 2], 'ninja-roll': ['127_23', 0, 3]};
 const LOOP = {};
 const read = (f) => ((g) => (i) => Object.fromEntries(Object.entries(g(i)).filter(([k]) => !/Thumb|Finger|Index|Joint|Neck1/.test(k)).map(([k, v]) => [NAME[k] ?? k, {p: v.p.multiplyScalar(5.644), r: v.r}])))(bvh(readFileSync(join(dir, f + '.bvh'), 'utf8')));
 function recorded(name) {

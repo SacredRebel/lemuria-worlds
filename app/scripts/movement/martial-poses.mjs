@@ -52,7 +52,8 @@ const basis = (a, b) => { const x = a.clone().normalize(), z = x.clone().cross(b
 const aim = (a0, b0, a, b) => basis(a, b).multiply(basis(a0, b0).invert());
 
 /** The body in one pose: joint places P and turns D (from rest, seen from the body). */
-export function solve(s) {
+/** wrist: how far (degrees) the hand may bend from the forearm; heavy: elbows hang lower. */
+export function solve(s, wrist = 180, heavy = 0) {
   const D = BONES.map(() => Q()), P = BONES.map(() => V()), Y = euler(s.yaw, 0, 0), [spP, spY, spR] = s.sp;
   P[0].fromArray(s.h); D[0] = euler(s.yaw, s.pit, s.rl);
   ['Spine', 'Spine1', 'Spine2'].forEach((n, k) => { const f = (k + 1) / 3; D[AT[n]] = euler(s.yaw + spY * f, s.pit + spP * f, s.rl + spR * f); });
@@ -79,16 +80,18 @@ export function solve(s) {
   for (const [side, x, h, e, d, pn, c] of [['Left', 1, 'hl', 'el', 'dl', 'pl', 'cl'], ['Right', -1, 'hr', 'er', 'dr', 'pr', 'cr']]) {
     const a = AT[side + 'Arm'], b = AT[side + 'ForeArm'], w = AT[side + 'Hand'];
     const to = V(s[h][0], 0, s[h][2]).applyQuaternion(Yc).add(V(s.h[0], s[h][1], s.h[2]));
-    two(a, b, w, to, V(...s[e]).applyQuaternion(Yc), V(0, 0, -1));
+    two(a, b, w, to, V(...s[e]).add(V(0, -heavy, 0)).applyQuaternion(Yc), V(0, 0, -1));
     // palm and fingers as asked; the forearm takes most of the wrist's twist
     const f0 = canon(w), n0 = V(-x, 0, 0).addScaledVector(f0, f0.dot(V(x, 0, 0))).normalize(), fingers = V(...s[d]).normalize().applyQuaternion(Yc), palm = V(...s[pn]).applyQuaternion(Yc);
+    const arm = P[w].clone().sub(P[b]).normalize(), bent = arm.angleTo(fingers), most = (s[c][1] > .6 ? Math.max(wrist, 75) : wrist) * D2R; // a hooked hand may bend more
+    if (bent > most) fingers.copy(arm).applyQuaternion(Q().setFromUnitVectors(arm, fingers.clone()).slerp(Q(), 1 - most / bent));
     D[w] = aim(f0, n0, fingers, palm);
     const axis = P[w].clone().sub(P[b]).normalize(), rel = D[w].clone().multiply(D[b].clone().invert()), along = axis.dot(V(rel.x, rel.y, rel.z)), twist = Q().set(axis.x * along, axis.y * along, axis.z * along, rel.w).normalize();
     if (twist.w < 0) twist.set(-twist.x, -twist.y, -twist.z, -twist.w);
     D[b].premultiply(Q().slerp(twist, .7));
     // fingers curl towards the palm
     const bend = f0.clone().cross(n0).normalize();
-    ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach((name, k) => { let turn = D[w].clone(); for (let j = 1; j <= 3; j++) { const i = AT[`${side}Hand${name}${j}`]; turn = turn.clone().multiply(Q().setFromAxisAngle(bend, s[c][k] * (k ? [1.3, 1.6, 1.1] : [.5, .6, .8])[j - 1])); D[i] = turn; P[i].copy(OFF[i]).applyQuaternion(D[PARENT[i]]).add(P[PARENT[i]]); } });
+    ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach((name, k) => { let turn = D[w].clone(); for (let j = 1; j <= 3; j++) { const i = AT[`${side}Hand${name}${j}`]; turn = turn.clone().multiply(Q().setFromAxisAngle(bend, s[c][k] * (heavy && s[c][1] <= .6 ? .65 : 1) * (k ? [1.3, 1.6, 1.1] : [.5, .6, .8])[j - 1])); D[i] = turn; P[i].copy(OFF[i]).applyQuaternion(D[PARENT[i]]).add(P[PARENT[i]]); } });
   }
   return {P, D};
 }
@@ -104,7 +107,7 @@ export function posed(name) {
   const at = (time) => {
     const s = unflat(ease(keys, time, F.loop)), b = F.breath * Math.sin(time * Math.PI * 2 / (F.loop ? seconds / Math.max(1, Math.round(seconds / 4.5)) : 4.5));
     s.sp = [s.sp[0] - .8 * b, s.sp[1], s.sp[2]];
-    const {P, D} = solve(s); return Object.fromEntries(BONES.map((n, i) => [n, {p: P[i], r: D[i]}]));
+    const tai = name.startsWith('tai-'), {P, D} = solve(s, tai ? 22 : 180, tai ? .6 : 0); return Object.fromEntries(BONES.map((n, i) => [n, {p: P[i], r: D[i]}]));
   };
   return {source: {rest, seconds, at}, base: rest};
 }
