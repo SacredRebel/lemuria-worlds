@@ -15,4 +15,5 @@ Steps:
 1. `python3 mb.py serve 8931` answers requests for movements (numpy, scipy, onnxruntime).
 2. `node cmu.mjs list part parts` cuts every walking and running cycle out of the recordings, `rank.mjs` sorts them by a table of numbers (step, pace, lean, arms, knees). Only those numbers came from the chosen moves, never their poses.
 3. `sprint.mjs` leads a cycle through the model to another speed and posture.
-4. `node make.mjs` makes walk, run, sprint, jumps and climbs, `node acts.mjs` the activities. `look.mjs` draws rows of pictures.
+4. `calm.mjs` finds the places where the model joined two pieces (the whole body jumps a little within one picture) and spreads the jump over the pictures around it. `smooth.mjs` evens out a stretch, `knee.mjs` lifts the swinging knee.
+5. `node make.mjs` makes walk, run, sprint, jumps and climbs, `node acts.mjs` the activities. `look.mjs` draws rows of pictures.
