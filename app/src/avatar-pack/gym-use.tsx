@@ -2,7 +2,6 @@
 import {useState,type MutableRefObject,type RefObject} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Group,Quaternion,Vector3,type Object3D} from 'three';
-// @ts-expect-error the kit's own files have no types of their own
 import {AT} from '../movement/bones.mjs';
 import type {Act} from './acts';
 import type {Gear,V3} from './acts-gym';

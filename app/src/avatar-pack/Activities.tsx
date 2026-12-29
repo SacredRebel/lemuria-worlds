@@ -20,11 +20,13 @@ import type {PersonLook} from './people';
 
 const WOOD='#8a6239',IRON='#5d6468',GROUPS=[...new Set(ACTS.map(a=>a.group))];
 /** How a tool lies in the hands. two: along the line from one hand to the other, its head past the hand named. one: up out of the right fist; on: straight on from the right arm; mid: between the hands; both: one at each hand. */
-const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],bowl:['mid'],box:['mid'],glow:['both']};
+const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={staff:['two','L'],sword:['on'],shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],bowl:['mid'],box:['mid'],glow:['both']};
 const Pole=({long,y=0,r=.014}:{long:number;y?:number;r?:number})=><mesh castShadow position={[0,y,0]}><cylinderGeometry args={[r,r,long,8]}/><meshStandardMaterial color={WOOD} roughness={.8}/></mesh>;
 const Iron=({at,size,turn=[0,0,0]}:{at:[number,number,number];size:[number,number,number];turn?:[number,number,number]})=><mesh castShadow position={at} rotation={turn}><boxGeometry args={size}/><meshStandardMaterial color={IRON} roughness={.45} metalness={.6}/></mesh>;
 /** Drawn along +y, held at 0. */
 function Tool({kind}:{kind:string}){switch(kind){
+ case'staff':return<Pole long={1.75} y={.2} r={.017}/>;
+ case'sword':return<><Pole long={.22} y={.02} r={.016}/><Iron at={[0,.14,0]} size={[.09,.02,.03]}/><Iron at={[0,.52,0]} size={[.006,.74,.04]}/></>;
  case'shovel':return<><Pole long={1} y={.2}/><Iron at={[0,.8,0]} size={[.19,.27,.02]}/></>;
  case'rake':return<><Pole long={1.25} y={.3}/><Iron at={[0,.93,0]} size={[.4,.025,.025]}/>{[-3,-2,-1,0,1,2,3].map(i=><Iron key={i} at={[i*.06,.93,.05]} size={[.012,.012,.09]}/>)}</>;
  case'broom':case'mop':return<><Pole long={1.2} y={.25}/><mesh castShadow position={[0,.93,0]}><cylinderGeometry args={[.13,.035,.24,10]}/><meshStandardMaterial color="#c9a45a" roughness={1}/></mesh></>;
@@ -48,6 +50,7 @@ function Tool({kind}:{kind:string}){switch(kind){
 
 const files=new Map<string,Promise<unknown>>();
 const file=(n:string)=>{let p=files.get(n);if(!p){p=fetch('/assets/moves/acts/'+n+'.move').then(r=>{if(!r.ok)throw Error('Move not found: '+n);return r.arrayBuffer()}).then(b=>unpack(b));p.catch(()=>files.delete(n));files.set(n,p)}return p};
+type Reach=Parameters<typeof holdGear>[2];
 type Guide={ring:HTMLDivElement|null;word:HTMLElement|null};
 function Person({look,act,guide,show}:{look:PersonLook;act:MutableRefObject<Act>;guide:MutableRefObject<Guide>;show:(id:string)=>void}){
  const holder=useRef<Group>(null),tool=useRef<Group>(null),other=useRef<Group>(null),body=useRef<PersonBody|null>(null),seen=useRef(''),m=useMemo(()=>createMover(),[]),v=useMemo(()=>[0,1,2,3,4].map(()=>new Vector3()),[]),rope=useRef<Mesh>(null),bar=useRef<Group>(null),pair=useRef<Group>(null),miss=useRef<number[]>([]),still=useRef(false),view=useThree(s=>s.controls) as unknown as {target:Vector3;object:Object3D}|null;
@@ -62,12 +65,13 @@ function Person({look,act,guide,show}:{look:PersonLook;act:MutableRefObject<Act>
   const R=rope.current;if(R){const w=D.world.climb!.find(c=>c.kind==='rope') as unknown as {x:number;z:number;y:number;bottom:number}|undefined;R.visible=!!w;if(w){const e=p.m.ropeEnd??{x:w.x,y:1.15,z:w.z};v[1].set(e.x-w.x,e.y-w.y,e.z-w.z).normalize();const l=w.y-w.bottom;R.scale.y=l;R.position.set(w.x,w.y,w.z).addScaledVector(v[1],l/2);R.quaternion.setFromUnitVectors(v[2].set(0,1,0),v[1])}}
   if(view){(k.rig.bones as Object3D[])[AT.Hips].getWorldPosition(v[0]);for(const x of['x','y','z'] as const){const go=(v[0][x]-view.target[x])*(1-Math.exp(-dt*5));view.target[x]+=go;view.object.position[x]+=go}}};
  const step=(dt:number)=>{const b=body.current,k=b?.kit,a=act.current;if(!b||!k)return;
-  if(a.climb){if(seen.current){b.breathe(null);holdGear(undefined,k,m,holder.current!,bar.current,pair.current,miss.current);seen.current=''}demo(dt,b,a.id);return}
+  if(a.climb){if(seen.current){b.breathe(null);holdGear(undefined,k,m as Reach,holder.current!,bar.current,pair.current,miss.current);seen.current=''}demo(dt,b,a.id);return}
   if(play.current.id){play.current.id='';if(rope.current)rope.current.visible=false;b.group.position.set(0,0,0);b.group.rotation.set(0,0,0);k.body.now=null;k.body.state='idle';view?.target.set(0,.9,0);view?.object.position.set(2.1,1.5,2.9)}
   if(seen.current!==a.id){seen.current=a.id;b.breathe(a.breath??null);const go=(n:string)=>{if(seen.current===a.id&&body.current?.kit===k)k.play(n,{hold:true})};if(a.breath){}else if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!));else void file(a.file!).then(f=>{if(!k.body.own.has(a.id)){const t=new Track(f,k.rig);k.body.own.set(a.id,Object.create(t,{name:{value:a.id}}))}go(a.id)}).catch((e:Error)=>console.warn(e.message))}
   const now=a.breath?null:k.body.act;if(now?.t&&!now.t.loop&&k.body.time>now.t.seconds+.5)k.body.time=0;
-  const after=holdGear(a.gear,k,m,holder.current!,bar.current,pair.current,miss.current);
+  const after=holdGear(a.gear,k,m as Reach,holder.current!,bar.current,pair.current,miss.current);
   b.update(dt,{mover:m,speed:0,planted:true,ground:()=>0});b.group.updateMatrixWorld(true);after();
+  b.group.traverse(o=>{o.frustumCulled=false}); // a flip or a travelling kick leaves the bounds of the standing body
   const s=b.breath,{ring,word}=guide.current;if(s&&ring&&word){const full=Math.max(s.belly,s.chest,s.arms);ring.style.transform=calm.current?'':`scale(${.62+.38*full})`;ring.style.opacity=String(.55+.45*full);if(word.textContent!==s.word)word.textContent=s.word}
   // the camera goes along with whoever leaves the middle
   if(view){(k.rig.bones as Object3D[])[AT.Hips].getWorldPosition(v[0]);for(const x of['x','z'] as const){const go=(v[0][x]-view.target[x])*(1-Math.exp(-dt*5));view.target[x]+=go;view.object.position[x]+=go}const up=(Math.max(.9,v[0].y-.1)-view.target.y)*(1-Math.exp(-dt*6));view.target.y+=up;view.object.position.y+=up}

@@ -1,4 +1,5 @@
 /** Things people do in the worlds. file: a move in assets/moves/acts; kit: one of the kit's own moves (movement/library.mjs). tool: what they hold (Activities.tsx). */
+import {MARTIAL} from './acts-martial';
 import {GYM_ACTS,type Gear} from './acts-gym';
 import {BREATHS} from '../movement/breath.mjs';
 export type Act={id:string;name:string;group:string;file?:string;kit?:string;tool?:string;breath?:string;/** Played on a prop by the climbing states (climb-demo.tsx). */climb?:boolean;gear?:Gear};
@@ -19,4 +20,5 @@ export const ACTS:readonly Act[]=[
  ...a('Dance',[['salsa_dance','Salsa'],['samba_dance','Samba'],['rumba_dance','Rumba'],['swing_dance','Swing'],['belly_dance','Belly dance'],['belly_dance_groove','Belly dance, slow'],['whirl','Whirl'],['ballet','Ballet'],['jazz_dance','Jazz'],['house_dance','House'],['hip_hop_side_step','Hip hop'],['hip_hop_slide','Hip hop slide'],['running_man','Running man'],['twist_dance','Twist'],['macarena_dance','Macarena'],['breakdance_footwork','Break dance'],['northern_soul_spin','Soul spin'],['silly_dance','Silly dance']]),
  ...a('Music and gatherings',[['drumming','Drum','',true],['guitar-playing','Play guitar','',true],['singing','Sing','',true],['clapping','Clap'],['cheering','Cheer'],['laughing','Laugh'],['excited','Be excited'],['thankful','Give thanks'],['formal_bow','Bow'],['two_hand_wave','Wave with both hands'],['blow_a_kiss','Blow a kiss'],['bored_idle','Wait around'],['happy_idle','Stand happily']]),
  ...GYM_ACTS,
+ ...MARTIAL,
 ];
