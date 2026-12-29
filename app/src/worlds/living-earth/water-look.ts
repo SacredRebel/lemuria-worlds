@@ -13,10 +13,31 @@ float caustic(vec2 p,float t){vec2 q=p+.35*vec2(wn(p*.9+t*.21),wn(p*.9+7.-t*.18)
 /** What light is left after a way through this water, metres. Red goes first; a living pond is green, not blue. */
 export const CLEAR=`const vec3 TAKE=vec3(.52,.2,.31),GIVE=vec3(.032,.088,.062);\n`;
 
+// Two long gravity waves on the existing depth mesh. k in radians/m, omega²=g|k|.
+// Carry the same phase gradient into the reflection and refraction normals.
+export const SWELL_VERT=`attribute float deep;
+uniform float uTime,uWind;
+varying vec3 vP;
+varying float vDeep;
+varying vec2 vSwell;
+void wave(vec2 k,float height){
+ float phase=dot(k,vP.xz)-sqrt(9.81*length(k))*uTime;
+ vP.y+=height*sin(phase);
+ vSwell+=height*cos(phase)*k;
+}
+void main(){
+ vP=(modelMatrix*vec4(position,1.)).xyz;
+ vDeep=deep;
+ vSwell=vec2(0.);
+ float strength=smoothstep(.15,1.3,deep)*clamp(uWind,0.,1.);
+ wave(vec2(.31,.12),strength*.048);
+ wave(vec2(.18,-.43),strength*.024);
+ gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
+}`;
 export const WATER_VERT=`attribute float deep;varying vec3 vP;varying float vDeep;
 void main(){vP=(modelMatrix*vec4(position,1.)).xyz;vDeep=deep;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
 /** `real`: mirrors the physical sky picture; `glass`: and the land itself (render/Mirror.tsx). */
-export const waterFrag=(real:boolean,glass:boolean)=>`${real?'uniform sampler2D uSky;\n'+SKY_MAP:''}${glass?'uniform sampler2D uGlass;uniform mat4 uGlassAt;uniform float uGlassOn;':''}uniform vec3 top,low,glow,lit,sun,fogTint;uniform float uTime,uNow,uWind,uRain,uCloud,uDay,fogNear,fogFar;uniform vec4 uRings[${RINGS}];varying vec3 vP;varying float vDeep;
+export const waterFrag=(real:boolean,glass:boolean,swell=false)=>`${swell?'varying vec2 vSwell;':''}${real?'uniform sampler2D uSky;\n'+SKY_MAP:''}${glass?'uniform sampler2D uGlass;uniform mat4 uGlassAt;uniform float uGlassOn;':''}uniform vec3 top,low,glow,lit,sun,fogTint;uniform float uTime,uNow,uWind,uRain,uCloud,uDay,fogNear,fogFar;uniform vec4 uRings[${RINGS}];varying vec3 vP;varying float vDeep;
 ${WATER_NOISE}${CLEAR}
 // The slope of the surface: long swell, wind ripples and fine chop, each let go before it is too small to draw.
 vec2 slope(vec2 p,float away){
@@ -38,6 +59,7 @@ vec3 skyAt(vec3 r,float away){
 void main(){
  if(vDeep<=0.)discard;
  vec3 toEye=cameraPosition-vP;float away=length(toEye);vec3 v=toEye/away;vec2 s=slope(vP.xz,away);s*=smoothstep(0.,.25,vDeep)*.8+.2;
+ ${swell?'s+=vSwell;':''}
  vec3 n=normalize(vec3(-s.x,1.,-s.y));float c=max(dot(n,v),.02);
  float f=.02+.98*pow(1.-c,5.);f*=mix(1.,.72,smoothstep(40.,300.,away));
  vec3 r=reflect(-v,n);r.y=abs(r.y)+.004;vec3 sky=skyAt(normalize(r),away);${glass?`
@@ -58,6 +80,15 @@ void main(){
  float own=smoothstep(.3,1.15,vDeep)*.9,mean=dot(left,vec3(.34,.4,.26));
  vec3 under=body*own+(1.-own)*(GIVE*light*1.5*(1.-left)+shine*light*left*.13);float a=f+(1.-f)*(own+(1.-own)*(1.-mean));
  vec3 col=(sky*f+under*(1.-f))/max(a,.001);
+ ${swell?`
+ // A broken windward wash confined to submerged shallows.
+ float wash=smoothstep(.045,.13,vDeep)*(1.-smoothstep(.13,.38,vDeep));
+ if(wash>0.){
+  float lace=wn(vP.xz*3.-vec2(.31,.12)*uTime)+.18*sin(vDeep*32.-uTime*2.);
+  float foam=wash*smoothstep(.52,.86,lace)*clamp(.52*uWind+.25*uRain,0.,.7);
+  col=mix(col,light*.76,foam);
+  a+=foam*(1.-a);
+ }`:''}
  // The very edge thins to nothing over wet ground.
  a*=smoothstep(0.,.045,vDeep);
  col=mix(col,fogTint,smoothstep(fogNear,fogFar,away));gl_FragColor=vec4(col,a);

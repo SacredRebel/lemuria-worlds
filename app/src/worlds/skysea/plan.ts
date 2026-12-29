@@ -1,3 +1,4 @@
+import {Spacing,habitats} from '../spacing';
 // Skysea on one page: colours, map, tide, the twelve finds, the ground and the save. Pure data and maths, no three.js.
 // An invented dream world. It shows no real place, person, nation or ceremony, and nothing in it earns anything.
 export const COLOURS={sea:'#0f5563',pearl:'#fff3df',horizon:'#f0c9a6',ground:'#e6c99a',trees:'#e2506a',lamp:'#ffb45e',glow:'#62d0ff'};
@@ -84,12 +85,13 @@ export function meadow(x:number,z:number){
 }
 export type Tree={x:number;z:number;s:number;yaw:number;kind:0|1|2;tint:number};
 export function plantTrees(count=640,seed=11):Tree[]{
- const r=rng(seed),out:Tree[]=[];
+ const r=rng(seed),out:Tree[]=[],space=new Spacing(8);
  for(let tries=0;out.length<count&&tries<count*40;tries++){
   const a=r()*Math.PI*2,d=Math.sqrt(r())*(EDGE-14),x=Math.cos(a)*d,z=Math.sin(a)*d;
   if(noise(x/58-9,z/58+13)<r()*.9-.45)continue;
-  if(PADS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+5)||(Math.abs(x-9*Math.sin(z/34))<7&&z<START.z+10&&z>PLACES.spire.z))continue;
-  if(out.some(t=>Math.hypot(x-t.x,z-t.z)<3.6))continue;
+  if(PADS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+habitats.skysea.padBuffer)||(Math.abs(x-9*Math.sin(z/34))<7&&z<START.z+10&&z>PLACES.spire.z))continue;
+  if(space.overlaps(x,z,habitats.skysea.coralSpacing))continue;
+  space.reserve(x,z);
   out.push({x,z,s:.8+r()*.75,yaw:r()*6.283,kind:(r()<.5?0:r()<.6?1:2) as 0|1|2,tint:r()});
  }
  return out;

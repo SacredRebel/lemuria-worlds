@@ -57,7 +57,11 @@ function slice(land:Land,b:Body,m:Move,dt:number):Body{
  const own=Math.hypot(vx,vz);let nx=x+vx*dt,nz=z+vz*dt;
  const p=pushOut(nx,nz,land.solids(nx,nz));nx=p.x;nz=p.z;
  // Ground that has not arrived, or the edge of the map, is a wall.
- if(!land.ready(nx,nz)){if(land.ready(nx,z))nz=z;else if(land.ready(x,nz))nx=x;else{nx=x;nz=z}}
+ if(!land.ready(nx,nz)){
+  // Dropping one axis can undo the radial push, sliding the player back inside a trunk.
+  const clear=(a:number,c:number)=>land.ready(a,c)&&land.solids(a,c).every(s=>Math.hypot(a-s.x,c-s.z)>=s.r+RADIUS-1e-7);
+  if(clear(nx,z))nz=z;else if(clear(x,nz))nx=x;else{nx=x;nz=z}
+ }
  let h=land.height(nx,nz);
  if(grounded){ // too steep to walk up: keep only the part of the step that does not climb
   const run=Math.hypot(nx-x,nz-z);

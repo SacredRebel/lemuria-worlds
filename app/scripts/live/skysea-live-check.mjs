@@ -1,6 +1,7 @@
 // Two people, two accounts, two browsers: from Lemuria's village through a tide door into Skysea, one mission answered
 // together, onward to Lyra, and back. Against the disposable backend (stack.mjs) and the app built into dist-live. Fixture people only.
 //   ANON_KEY=… SERVICE_ROLE_KEY=… node scripts/live/skysea-live-check.mjs
+import {sharedGarden} from './shared-garden.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {account,API,ANON,browserFor,land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
@@ -75,6 +76,11 @@ try{
   await both(q=>q.waitForURL('**/worlds/living-earth'));await both(land);
   await both(q=>until(q,w=>Boolean(window.__journeyMarker)&&window.__live.snap.world===w&&window.__live.me().place==='earth'&&window.__live.snap.peers.some(p=>p.place==='earth'),world,60000));
  });
+ await step('both tend the shared garden before leaving Black Mountain',async()=>{
+  await sharedGarden(m,p,shot);
+  await both(q=>until(q,()=>window.__live.snap.shared.keepsakes.includes('garden')));
+  await shot(p,'shared-garden-second-player');
+ });
  await step('Mark goes in at the door that asks for “Answer the bell”',async()=>{await toDoor(m);await m.getByTestId('tide-card').waitFor();await enter(m);await ready(m);assert.equal(await m.evaluate(()=>window.sky.run.call.id),'bell')});
  await step('Paul, at the same door, is told Mark needs help, and follows',async()=>{await until(p,()=>window.__live.snap.peers[0]?.place==='skysea'&&window.__live.snap.peers[0]?.run?.startsWith('bell'));await toDoor(p);await p.getByTestId('tide-peers').getByText('Mark is answering this now').waitFor();await shot(p,'skysea-door-friend');await enter(p);await ready(p)});
  await step('each sees the other by name, in the same call',async()=>{for(const[q,n]of[[m,'Paul'],[p,'Mark']])await until(q,n=>window.sky.mates.now[0]?.name===n&&window.sky.mates.now[0].run?.startsWith('bell'),n);await shot(p,'skysea-arrived')});
@@ -137,6 +143,7 @@ try{
  await step('both reload and reconnect, preserving their separate progress',async()=>{
   await both(q=>q.reload({waitUntil:'domcontentloaded'}));
   await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000));await both(land);
+  await both(q=>until(q,()=>window.__live.snap.shared.done.includes('garden')&&window.__live.snap.shared.keepsakes.includes('garden')));
   await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
   for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal'),x.who.session.user.id),'local Temple completion missing')}
  });
