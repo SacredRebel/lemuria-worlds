@@ -1,7 +1,7 @@
 // The Sanctuary city: every door, place and seat is reached on foot, there and back, with the game's own steps; nothing floats and
 // nobody ends inside a wall. And the record of the opened doors only ever grows.
 import {describe,expect,it} from 'vitest';
-import {ARRIVE,doors,ground,place,solidsAt,spots,type P2} from '../src/worlds/city/plan';
+import {ARRIVE,doors,ground,place,solids,solidsAt,spots,type P2} from '../src/worlds/city/plan';
 import {walkTime,wayTo} from '../src/worlds/city/nav';
 import {keepers} from '../src/worlds/city/keepers';
 import {createMover,stepMover,towards} from '../src/movement/index.mjs';
@@ -25,4 +25,8 @@ describe('the opened doors',()=>{
  it('refuse a world there is no door to and broken records',()=>{const s=store({[DOORS_KEY]:'{"v":1,"open":{"nowhere":"2026-12-29T00:00:00Z","skysea":5},"part":{"sacred":-3,"lyra":6}}'});expect(openWorld('sanctuary',s)).toBe(false);expect(readDoors(s)).toEqual({v:1,open:{},part:{lyra:6}});expect(readDoors(store({[DOORS_KEY]:'no'}))).toEqual(cleanDoors(null))});
  it('are joined by adding only',()=>{const a=cleanDoors({open:{lyra:'2026-12-29T00:00:00Z'},part:{sacred:3}}),b=cleanDoors({open:{lyra:'2026-12-28T00:00:00Z',skysea:'2026-12-29T01:00:00Z'},part:{sacred:4}});expect(joinDoors(a,b)).toEqual({v:1,open:{lyra:'2026-12-28T00:00:00Z',skysea:'2026-12-29T01:00:00Z'},part:{sacred:7}})});
  it('count a world visited before there were doors',()=>{const s=store({'lemuria:living-earth:v1:guest':'{}','lemuria:skysea:v1':'{}','lemuria-shared-v1':'{"last":"black-mountain"}'});expect(visitedBefore('guest',s).sort()).toEqual(['black-mountain','living-earth','skysea']);expect(openWorlds('guest',s).has('skysea')).toBe(true);expect(visitedBefore('guest',store())).toEqual([])});
+});
+
+describe('the ring path',()=>{
+ it('is open all the way round, wide enough for a horse',()=>{const shut:number[]=[];for(let i=0;i<360;i++){const a=i*Math.PI/180;const open=[48.4,49.6,50.8].some(r=>{const x=r*Math.sin(a),z=r*Math.cos(a);return !solids.some(s=>'r'in s&&s.y1>1.3&&s.y0<2.6&&Math.hypot(s.x-x,s.z-z)<s.r+.5)&&Math.abs(ground(x,z,3)-1)<.8});if(!open)shut.push(i)}expect(shut).toEqual([])});
 });

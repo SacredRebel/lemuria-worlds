@@ -57,14 +57,14 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
      // the view follows the one who is led
      const want=Math.atan2(-(g.x-m.x),-(g.z-m.z)),turn=Math.atan2(Math.sin(want-h.now.yaw),Math.cos(want-h.now.yaw));h.now.yaw+=turn*(1-Math.exp(-1.3*dt))}}
    else push={x:hands.x,z:hands.z,run:hands.full,sprint:hands.sprint,crouch:hands.crouch,jump:hands.jump,action:hands.action,hold:hands.hold}}
-  if(life){if(push.action&&life.use())push.action=push.hold=false;if(life.busy)push={x:0,z:0,run:false,sprint:false,crouch:false,jump:false,action:false,hold:false}}
-  hands.jump=false;hands.action=false;stepPerson(play.climber,m,push,place,dt);
+  if(life){if(push.action&&life.use())push.action=push.hold=false;if(life.busy||life.mounts.on)push={x:0,z:0,run:false,sprint:false,crouch:false,jump:false,action:false,hold:false}}
+  if(hands.moving&&life)life.stir();const up=!!life&&!stage&&life.ridden(hands,dt);hands.jump=false;hands.action=false;if(!up)stepPerson(play.climber,m,push,place,dt);
   const offer=life?.offer?.word??play.climber.offer?.word??null;if(offer!==told.current.offer){told.current.offer=offer;play.offer=offer;menu()?.hud()}
   play.city?.follow(m.x,m.y,m.z);
   // Whoever talks with the player stands beside them in the picture, not behind their back.
   const who=life?.partner;if(who){const a=Math.atan2(who.x-m.x,who.z-m.z),by=Math.atan2(Math.sin(a-m.yaw),Math.cos(a-m.yaw)),tall=size.width<size.height,see=a-Math.PI+(tall?life.wide?.45:.2:life.wide?-.95:-.42),go=Math.atan2(Math.sin(see-h.now.yaw),Math.cos(see-h.now.yaw));m.yaw+=Math.sign(by)*Math.min(Math.abs(by),dt*3);h.now.yaw+=go*(1-Math.exp(-(FEEL.still?9:3.2)*dt))}
   // --- the camera: the start's frame, then over two seconds the kit's, over the shoulder ---
-  play.fp=Math.max(0,Math.min(1,play.fp+(play.first?1:-1)*dt/.5));const f=ease(play.fp);v.yaw=h.now.yaw;v.pitch=h.now.pitch;stepCamera(v,m,place,dt,{first:f});
+  play.fp=Math.max(0,Math.min(1,play.fp+(play.first?1:-1)*dt/.5));const f=ease(play.fp);v.yaw=h.now.yaw;v.pitch=h.now.pitch;if(up){const w=life.mounts.view;if(w.behind!==null&&dt){const by=Math.atan2(Math.sin(w.behind-Math.PI-h.now.yaw),Math.cos(w.behind-Math.PI-h.now.yaw));h.now.yaw+=by*(1-Math.exp(-1.7*dt));v.yaw=h.now.yaw}stepCamera(v,{...m,tilt:null} as never,place,dt,{first:f,back:w.back,high:w.high,side:0})}else stepCamera(v,m,place,dt,{first:f});
   const k=stage?0:FEEL.still?ease(play.since/.6):ease(play.since/2.4);let fov=v.fov;tmp.eye.fromArray(v.eye);tmp.aim.fromArray(v.aim).sub(tmp.eye).normalize();
   if(k<1){const s=frameFor(size.width/size.height);tmp.a.fromArray(s.eye);tmp.b.fromArray(s.aim).sub(tmp.a).normalize();tmp.eye.lerpVectors(tmp.a,tmp.eye,k);tmp.aim.lerpVectors(tmp.b,tmp.aim,k).normalize();fov=s.fov+(v.fov-s.fov)*k}
   camera.position.copy(tmp.eye);camera.lookAt(tmp.eye.add(tmp.aim));const roll=(v as Camera&{roll?:number}).roll;if(roll&&k===1)camera.rotateZ(roll);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
@@ -88,7 +88,7 @@ export default function City(){
  const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground}}}),[play]);
  // Whoever did not come through the start screen begins at the shoulder at once.
  if(!fromStart.current&&play.since<0&&!stage)play.since=9;
- useEffect(()=>{const el=host.current;if(!el)return;const r=reins(el,{use:()=>{}});r.now.yaw=play.view.yaw;play.hands=r;(window as unknown as {__city?:unknown}).__city={play,/** For pictures on a computer that draws slowly: the last picture stays. */freeze:setFrozen,go:(x:number,z:number,yaw?:number,y?:number)=>{put(play.mover,x,y??ground(x,z),z,yaw??play.mover.yaw);play.climber=createClimber();play.way=[];if(yaw!==undefined)r.now.yaw=yaw-Math.PI},sim:(seconds:number)=>{for(let t=0;t<seconds;t+=1/30)play.step(1/30);const m=play.mover;return{x:+m.x.toFixed(2),z:+m.z.toFixed(2),goal:play.life?.goal?.name??play.goal,offer:play.offer}},walkTo:(x:number,z:number)=>{play.way=wayTo(play.mover,{x,z});return play.way.length}};
+ useEffect(()=>{const el=host.current;if(!el)return;const r=reins(el,{use:()=>{}});r.now.yaw=play.view.yaw;play.hands=r;(window as unknown as {__city?:unknown}).__city={play,/** For pictures on a computer that draws slowly: the last picture stays. */freeze:setFrozen,go:(x:number,z:number,yaw?:number,y?:number)=>{put(play.mover,x,y??ground(x,z),z,yaw??play.mover.yaw);play.climber=createClimber();play.way=[];if(yaw!==undefined)r.now.yaw=yaw-Math.PI},/** Begins a keeper's task without the talk, for checks. */begin:(id:string)=>play.life?.start(id),sim:(seconds:number)=>{for(let t=0;t<seconds;t+=1/30)play.step(1/30);const m=play.mover;return{x:+m.x.toFixed(2),z:+m.z.toFixed(2),goal:play.life?.goal?.name??play.goal,offer:play.offer}},walkTo:(x:number,z:number)=>{play.way=wayTo(play.mover,{x,z});return play.way.length}};
   return()=>{r.stop();play.hands=null;delete (window as unknown as {__city?:unknown}).__city}},[play]);
  const lead=(to:P2,name:string)=>{const w=wayTo(play.mover,to);if(!w.length){menu()?.say('There is no way there from here');return}play.way=w;play.goal=name;menu()?.hud()};
  // Back from a world: out of its own door, and what was opened meanwhile is open.

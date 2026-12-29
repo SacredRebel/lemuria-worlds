@@ -1,7 +1,7 @@
 // Every building of the city, formed from the same few pieces: a column in three heights, one arch, one dome, steps, a balustrade.
 // One family of shapes: round temples of warm white stone, open to all sides. Where they stand is written in plan.ts.
 import {Clay,column,tone,WARM,PALE,SHADE,GREY,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,type Door,type P2} from './plan';
+import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,type Door,type P2} from './plan';
 import {worldOf} from '../../menu/worlds.mjs';
 const {sin,cos,PI,hypot,max,min,abs}=Math;
 type V=[number,number,number];
@@ -74,13 +74,13 @@ export function market(fine:boolean){
  // the teal cloth on its poles, three stalls, baskets
  const sail=(A:V,B:V,C:V,D:V,sag:number,tint:Tone)=>{const N=8,s0=t.size;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const u=i/N,v=j/N,p=[0,1,2].map(e=>(A[e]*(1-u)+B[e]*u)*(1-v)+(D[e]*(1-u)+C[e]*u)*v);const h=-sag*4*(u*(1-u)*.6+v*(1-v)*.4);t.vertex(p[0],p[1]+h,p[2],.1,.9,.3,u,v,1-.18*abs(sin(u*9+v*2)),tint)}for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=s0+i*(N+1)+j;t.quad(p,p+1,p+N+2,p+N+1)}};
  const pole=(x:number,z:number,h:number)=>{w.tube([[x,terrain(x,z)-.1,z],[x,terrain(x,z)+h,z]],[.055,.04],6,{tint:TIMBER});return[x,terrain(x,z)+h,z]as V},hook=(a:number,h:number):V=>[m.x+(m.r+.1)*sin(a),m.floor+h,m.z+(m.r+.1)*cos(a)];
- const a1=pole(-8.6,37.6,2.9),a2=pole(-8.4,45.8,2.7),a3=pole(-10.6,49.6,2.9);sail(hook(1.95,-.1),hook(1.5,-.15),a1,[a1[0]-1.8,a1[1]+.3,a1[2]-2.6],.55,TEAL);w.tube([[a1[0]-1.8,terrain(a1[0]-1.8,a1[2]-2.6)-.1,a1[2]-2.6],[a1[0]-1.8,a1[1]+.3,a1[2]-2.6]],[.055,.04],6,{tint:TIMBER});sail(hook(1.2,-.15),hook(.72,-.1),a3,a2,.6,TEAL);sail(hook(.55,.1),hook(.2,.05),[a3[0]-3.6,a3[1]+.2,a3[2]+.8],a3,.5,CREAM);pole(a3[0]-3.6,a3[2]+.8,3.1);
+ const a1=pole(-7.2,33.6,2.9),a2=pole(-7,41.8,2.7),a3=pole(-9.2,45.6,2.9);sail(hook(1.95,-.1),hook(1.5,-.15),a1,[a1[0]-1.8,a1[1]+.3,a1[2]-2.6],.55,TEAL);w.tube([[a1[0]-1.8,terrain(a1[0]-1.8,a1[2]-2.6)-.1,a1[2]-2.6],[a1[0]-1.8,a1[1]+.3,a1[2]-2.6]],[.055,.04],6,{tint:TIMBER});sail(hook(1.2,-.15),hook(.72,-.1),a3,a2,.6,TEAL);sail(hook(.55,.1),hook(.2,.05),[a3[0]-3.6,a3[1]+.2,a3[2]+.8],a3,.5,CREAM);pole(a3[0]-3.6,a3[2]+.8,3.1);
  const r=dice(5);for(const[x,z,yaw,c]of STALLS){const y=max(TERRACE,terrain(x,z));w.move(x,y,z,yaw);w.box(0,.78,0,2.1,.07,.85,0,TIMBER,.02);for(const e of[-1,1])for(const b of[-1,1])w.box(e*.92,0,b*.34,.08,.78,.08,0,TIMBER,0,.8);w.home();q.move(x,y,z,yaw);for(let i=0;i<5;i++){const X=-.82+i*.41;q.turned(X,.85,0,[[.13,0],[.18,.12],[.17,.13]],10,{tint:tone('#9c7443')});for(let j=0;j<7;j++){const A=r()*6.3,R=r()*.11;ball(q,X+R*cos(A),.95+r()*.05,R*sin(A),.045+r()*.02,FRUIT[(i+c)%FRUIT.length])}}q.home()}
  for(let i=0;i<10;i++){const a=(i+.5)/10*2*PI+.1;if(abs(((a-(end-.16)+PI*5)%(2*PI))-PI)<.3)continue;urn(k,m.x+(m.r-.75)*sin(a),m.floor,m.z+(m.r-.75)*cos(a),1)}
  for(let i=0;i<4;i++){const a=i/4*2*PI+.5,x=m.x+2.5*sin(a),z=m.z+2.5*cos(a);w.turned(x,m.y,z,[[.3,0],[.08,.06],[.07,.68],[.52,.72],[.52,.77],[0,.77]],16,{tint:TIMBER})}
  return L;
 }
-export const STALLS:readonly(readonly[number,number,number,number])[]=[[-9.3,39.6,PI/2,0],[-9.2,45.0,PI/2,2],[-12.4,49.4,.5,4]];
+export const STALLS:readonly(readonly[number,number,number,number])[]=[[-7.9,35.6,PI/2,0],[-7.8,41,PI/2,2],[-11,45.4,.5,4]];
 const FRUIT=['#d8742c','#c9402f','#e3b63c','#7fa03a','#7b3f6b','#e8d9a8'].map(c=>tone(c));
 function ball(k:Clay,x:number,y:number,z:number,r:number,tint:Tone){k.turned(x,y-r,z,[[0,0],[r*.8,r*.4],[r,r],[r*.8,r*1.6],[0,r*2]],7,{sharp:false,tint})}
 
@@ -132,6 +132,20 @@ export function lookout(){const L=lumps(),k=L.stone,O=LOOKOUT;k.floor=O.y;k.damp
 export const SEATS=Array.from({length:7},(_,i)=>Math.PI*.42+Math.PI*2*(i+.5)/9);
 export function fireCircle(){const L=lumps(),k=L.stone,F=FIRE,y=TERRACE;k.floor=y;k.damp=.4;court(L.paved,F.x,y+.03,F.z,.4,F.r+.2,40);k.turned(F.x,y,F.z,[[F.r+.4,-.2],[F.r+.4,.034],[F.r+.1,.036]],40);for(const a of SEATS)bench(k,F.x+3.5*sin(a),y+.03,F.z+3.5*cos(a),a+PI,1.75);k.turned(F.x,y,F.z,[[.9,0],[.92,.1],[.7,.2],[.66,.34],[.95,.62],[1.0,.72],[.86,.74],[.7,.6],[0,.55]],24,{tint:SHADE,sharp:false});return L}
 export function gardenBeds(){const L=lumps(),k=L.stone;for(const b of beds){const y=terrain(b.x,b.z);k.floor=y;k.damp=.5;const W=b.w,D=b.d;for(const[x,z,w,d]of[[0,D/2-.1,W,.2],[0,-D/2+.1,W,.2],[W/2-.1,0,.2,D-.4],[-W/2+.1,0,.2,D-.4]])k.box(b.x+x,y-.25,b.z+z,w,.62,d,0,PALE,.03);L.plain.box(b.x,y-.2,b.z,W-.4,.46,D-.4,0,EARTH,0)}return L}
+/** The stones of the small arch, from one foot over the top to the other; the three in the middle are still missing. */
+export const ARCHSTONES=11,archStone=(i:number)=>{const a=PI*(i+.5)/ARCHSTONES,R=MASON.r+.02;return{x:-R*cos(a),y:MASON.pier+R*sin(a),turn:a-PI/2}};
+/** One wedge of that arch, for whoever carries it; its middle at 0, its narrow side down. */
+export function wedge(){const k=new Clay(PALE);k.floor=-9;const w=PI*(MASON.r+.24)/ARCHSTONES,v=PI*(MASON.r-.2)/ARCHSTONES,h=.21,d=MASON.thick/2,P=(x:number,y:number,z:number):V=>[x,y,z];const A=P(-v/2,-h,d),B=P(v/2,-h,d),C=P(w/2,h,d),D=P(-w/2,h,d),E=P(-v/2,-h,-d),F=P(v/2,-h,-d),G=P(w/2,h,-d),H=P(-w/2,h,-d);k.face(A,B,C,D);k.face(F,E,H,G);k.face(D,C,G,H);k.face(E,F,B,A);k.face(B,F,G,C);k.face(E,A,D,H);return k}
+/** What the keepers' tasks need: lantern posts, the mason's arch on its wooden frame, the dreamer's pool, the flower in the floor, seven small steles. */
+export function taskStones(){const L=lumps(),{stone:k,paved:f,plain:q,gold:g}=L;k.damp=.6;
+ for(const p of LANTERNS){const y=terrain(p.x,p.z);k.floor=y;k.turned(p.x,y-.1,p.z,[[.17,0],[.17,.16],[.1,.22],[.075,1.45],[.13,1.52],[.13,1.6],[0,1.61]],10);for(let i=0;i<4;i++){const a=PI/4+i*PI/2;g.tube([[p.x+.105*sin(a),y+1.5,p.z+.105*cos(a)],[p.x+.105*sin(a),y+1.84,p.z+.105*cos(a)]],[.012],5)}g.turned(p.x,y+1.82,p.z,[[.17,0],[.15,.04],[.05,.15],[.02,.2],[0,.24]],10)}
+ {const m=MASON,y=terrain(m.x,m.z);k.floor=y;k.move(m.x,y,m.z,m.yaw);for(const e of[-1,1]){k.box(e*m.r,-.2,0,.74,.36,.66,0,WARM,.03);for(let i=0;i<3;i++)k.box(e*m.r,.16+i*.447,0,.5+.02*(i%2),.44,m.thick+.02*(i%2),0,undefined,.025,.97)}k.home();
+  const w=wedge(),put=(i:number)=>{const s=archStone(i),c=Math.cos(s.turn),n=Math.sin(s.turn);k.move(m.x,y,m.z,m.yaw);for(let t=0;t<w.p.length;t+=3){const X=w.p[t],Y=w.p[t+1],x=X*c+Y*n+s.x,Z=w.p[t+2],yy=-X*n+Y*c+s.y;k.vertex(x,yy,Z,w.n[t]*c+w.n[t+1]*n,-w.n[t]*n+w.n[t+1]*c,w.n[t+2],w.u[t/3*2]*2.6,w.u[t/3*2+1]*2.6)}const b=k.size-w.p.length/3;for(const j of w.i)k.i.push(b+j);k.home()};for(let i=0;i<ARCHSTONES;i++)if(i<4||i>6)put(i);
+  q.move(m.x,y,m.z,m.yaw);const R=m.r-.27,n=9;for(let i=0;i<n;i++){const a=PI*i/n,b=PI*(i+1)/n;q.tube([[-R*cos(a),m.pier+R*sin(a),0],[-R*cos(b),m.pier+R*sin(b),0]],[.05],6,{tint:TIMBER})}for(const e of[-1,1])q.box(e*(R-.05),0,0,.1,m.pier+.05,.1,0,TIMBER,.01);q.box(0,m.pier-.05,0,R*2,.09,.09,0,TIMBER,.01);q.home()}
+ {const d=DREAM,y=terrain(d.x,d.z);k.floor=y;k.turned(d.x,y,d.z,[[d.r+.16,-.3],[d.r+.16,.26],[d.r+.2,.3],[d.r+.2,.36],[d.r-.1,.37],[d.r-.12,.05],[0,.04]],40,{tint:WARM});court(f,d.x,y+.02,d.z,d.r+.2,d.r+1.5,40)}
+ court(f,FLOWER.x,terrain(FLOWER.x,FLOWER.z)+.02,FLOWER.z,.02,3.15,44);k.turned(FLOWER.x,terrain(FLOWER.x,FLOWER.z),FLOWER.z,[[3.3,-.2],[3.3,.03],[3.12,.035]],44,{tint:WARM});
+ for(const p of SIGNS){const y=p.y<0?terrain(p.x,p.z):p.y;k.floor=y;k.turned(p.x,y-.05,p.z,[[.24,0],[.24,.14],[.15,.2],[.13,.62],[.2,.7],[.2,.78],[0,.79]],8)}
+ return L}
 /** The crystal: a long six-sided stone with smaller ones grown to it, and small pieces that hang below. */
 export function crystalShape(){
  const p:number[]=[],n:number[]=[],f:number[]=[],r=dice(33);const add=(a:V,b:V,c:V,e:[number,number,number])=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=hypot(x,y,z)||1;x/=l;y/=l;z/=l;const g=r(),h=r();for(const[q,w]of[[a,e[0]],[b,e[1]],[c,e[2]]]as[V,number][]){p.push(...q);n.push(x,y,z);f.push(g,h,w)}};

@@ -2,7 +2,7 @@
 // flowers and grass. Leaves and flowers are cards cut from one picture; their light comes from the way the whole plant faces.
 import {BufferAttribute,BufferGeometry} from 'three';
 import {Clay,tone,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,ARRIVE,beds,seedOf,columns,CREEK,creek,creekLevel,cypress,dice,doors,FIRE,fruit,GARDEN,ground,GRID,heightsOf,HOME,HOMES,land,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,SIZE,smooth,solids,STAIR,TEMPLE,terrain,TERRACE,toCreek,toPath,toPool,TREE,WATER,WISDOM,WORK} from './plan';
+import {ARCH,archHigh,BREAK,ARRIVE,beds,seedOf,DREAM,FLOWER,LANTERNS,MASON,SIGNS,columns,CREEK,creek,creekLevel,cypress,dice,doors,FIRE,fruit,GARDEN,ground,GRID,heightsOf,HOME,HOMES,land,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,SIZE,smooth,solids,STAIR,TEMPLE,terrain,TERRACE,toCreek,toPath,toPool,TREE,WATER,WISDOM,WORK} from './plan';
 const {sin,cos,PI,hypot,max,min,abs,floor}=Math;
 type V=[number,number,number];
 export const enum Leaf{Spray,Spray2,Ivy,IvyFlower,Lily,Rose,Violet,Heads,Bush,Needle,Fern,Grass,Pad,Lotus,Twig,White}
@@ -73,7 +73,7 @@ export function oldTree(fine:number){
 }
 
 // ---- everything smaller ------------------------------------------------------------------------------------------------------------
-const free=(x:number,z:number,room=.3)=>{const r=hypot(x,z);if(r<PLAZA.r+2.4+room)return false;for(const b of beds)if(hypot(x-seedOf(b).stand.x,z-seedOf(b).stand.z)<1.1)return false;if(toPath(x,z).d<room)return false;if(toPool(x,z)<.62+room||toCreek(x,z).d<CREEK.half+.1)return false;if(abs(x-.2)<STAIR.half+1.2&&z<61.4&&z>56)return false;if(hypot(x-MARKET.x,z-MARKET.z)<MARKET.r+2.7||hypot(x-FIRE.x,z-FIRE.z)<5.2||hypot(x-LOOKOUT.x,z-LOOKOUT.z)<7)return false;for(const w of[WISDOM,WATER,WORK])if(hypot(x-w.x,z-w.z)<w.r+1.4)return false;for(const h of HOMES)if(hypot(x-h.x,z-h.z)<HOME.r+1)return false;for(const d of doors)if(hypot(x-d.x,z-d.z)<4.9+room)return false;return!beds.some(b=>abs(x-b.x)<b.w/2+.2&&abs(z-b.z)<b.d/2+.2)};
+const free=(x:number,z:number,room=.3)=>{const r=hypot(x,z);if(r<PLAZA.r+2.4+room)return false;if(hypot(x-DREAM.x,z-DREAM.z)<DREAM.r+1.5||hypot(x-FLOWER.x,z-FLOWER.z)<3.3||hypot(x-MASON.x,z-MASON.z)<2.6||MASON.stones.some(q=>hypot(x-q.x,z-q.z)<.9)||SIGNS.some(q=>hypot(x-q.x,z-q.z)<.7)||LANTERNS.some(q=>hypot(x-q.x,z-q.z)<.5))return false;for(const b of beds)if(hypot(x-seedOf(b).stand.x,z-seedOf(b).stand.z)<1.1)return false;if(toPath(x,z).d<room)return false;if(toPool(x,z)<.62+room||toCreek(x,z).d<CREEK.half+.1)return false;if(abs(x-.2)<STAIR.half+1.2&&z<61.4&&z>56)return false;if(hypot(x-MARKET.x,z-MARKET.z)<MARKET.r+2.7||hypot(x-FIRE.x,z-FIRE.z)<5.2||hypot(x-LOOKOUT.x,z-LOOKOUT.z)<7)return false;for(const w of[WISDOM,WATER,WORK])if(hypot(x-w.x,z-w.z)<w.r+1.4)return false;for(const h of HOMES)if(hypot(x-h.x,z-h.z)<HOME.r+1)return false;for(const d of doors)if(hypot(x-d.x,z-d.z)<4.9+room)return false;return!beds.some(b=>abs(x-b.x)<b.w/2+.2&&abs(z-b.z)<b.d/2+.2)};
 /** The plants in pieces of 34 metres, near ones before far ones. */
 export function plants(dense:number){
  const parts=new Map<string,{green:Cards;grass:Cards;wood:Clay}>(),part=(x:number,z:number)=>{const k=floor((x+102)/34)+','+floor((z+102)/34);let p=parts.get(k);if(!p)parts.set(k,p={green:new Cards(),grass:new Cards(),wood:new Clay(undefined,1.5)});return p},r=dice(1234);

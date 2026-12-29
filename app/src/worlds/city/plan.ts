@@ -23,13 +23,13 @@ export const doorOf=(id:string)=>doors.find(d=>d.id===id);
 // ---- the places between them. `id` is the name today's village and courtyard use, so nothing that was ever saved is lost ------------
 export type Spot=P2&{id:string;name:string;line:string;/** Where a visitor is led to, and looks. */at:P2&{yaw:number};r:number};
 const spot=(id:string,name:string,line:string,x:number,z:number,r:number,ax:number,az:number):Spot=>({id,name,line,x,z,r,at:{x:ax,z:az,yaw:Math.atan2(x-ax,z-az)}});
-export const MARKET={x:-17,z:41.5,r:5.6,y:TERRACE+.45,floor:TERRACE+4.55,columns:12,ramp:{from:1.02*PI,sweep:-1.12*PI,wide:1.7}};
+export const MARKET={x:-15.6,z:37.5,r:5.6,y:TERRACE+.45,floor:TERRACE+4.55,columns:12,ramp:{from:1.02*PI,sweep:-1.12*PI,wide:1.7}};
 export const HOMES=[{x:66,z:6,yaw:.2},{x:77,z:7.5,yaw:-.25},{x:67,z:22.5,yaw:PI-.2},{x:78,z:21,yaw:PI+.3}],HOME={r:3.3};
 export const WISDOM={x:-21,z:-31.5,r:4.6,y:TERRACE+.36},WATER={x:39.5,z:-23,r:3.6,y:TERRACE+.36},WORK={x:-33,z:27.5,r:4.8,y:TERRACE+.18},FIRE={x:-20.5,z:17.6,r:4.4},ORCHARD={x:47,z:52},GARDEN={x:-35,z:-3.5},LOOKOUT={x:0,z:-68.5,r:5.6,y:5.7};
 export const spots:Spot[]=[
  spot('arrival','The arrival','Where every visit begins, under the old tree',.5,72,4,.5,75.1),
  spot('sanctuary','The Crystal Temple','The middle of the city',0,0,8,0,11.6),
- spot('market','The market terrace','Fruit, bread and craft under teal cloth',MARKET.x,MARKET.z,6,-9.2,42.6),
+ spot('market','The market terrace','Fruit, bread and craft under teal cloth',MARKET.x,MARKET.z,6,-7.8,38.6),
  spot('circle','The fire circle','Music and dancing in the evening',FIRE.x,FIRE.z,4.5,-15.4,14.2),
  spot('soil','The living gardens','Beds to plant and to water',GARDEN.x,GARDEN.z,9,-29.5,-3.3),
  spot('wisdom','The house of wisdom','Lessons and quiet talk',WISDOM.x,WISDOM.z,5,-15.6,-24.8),
@@ -64,7 +64,7 @@ export const paths:Path[]=[
  {id:'ring',half:1.6,line:Array.from({length:97},(_,i)=>({x:RING*sin(i/96*2*PI),z:RING*cos(i/96*2*PI)}))},
  ...doors.map(d=>line('to-'+d.id,1.15,[d.x*.36,d.z*.36],[d.x*.94,d.z*.94])),
  line('north',1.2,[0,-18],[0,-52],[-1.6,-57],[0,-66]),
- line('to-market',1.3,[-2,43.2],[-10,42.4]),line('to-circle',1.1,[-9.5,17.5],[-16,17.4]),line('to-wisdom',1,[-10.6,-17.6],[-17.6,-26.8]),
+ line('to-market',1.3,[-2,39.2],[-8.6,38.4]),line('to-circle',1.1,[-9.5,17.5],[-16,17.4]),line('to-wisdom',1,[-10.6,-17.6],[-17.6,-26.8]),
  line('to-water',1,[25,-26],[36,-24.4]),line('to-water2',1,[33.5,-22.5],[42,-32]),line('to-workshops',1,[-20,20.6],[-28.6,25.4]),line('to-workshops2',1,[-35.6,31],[-38.5,33.4]),
  line('to-orchard',1.1,[35.4,34.6],[42,45.5],[47,52]),line('to-homes',1.4,[48.6,10],[60,13.6],[84,14.4]),
 ];
@@ -78,7 +78,7 @@ const onBridge=(b:Bridge,x:number,z:number,more=0)=>{const dx=x-b.x,dz=z-b.z,l=d
 export const bridgeHeight=(b:Bridge,l:number)=>b.y+b.rise*max(0,cos(min(1,abs(l)/b.long)*PI/2)**1.0);
 
 // ---- the lie of the land ---------------------------------------------------------------------------------------------------------
-const flatNear:(P2&{r:number})[]=[...doors.map(d=>({x:d.x,z:d.z,r:5.5})),{...MARKET,r:10},...HOMES.map(h=>({x:h.x,z:h.z,r:5})),{...WISDOM,r:7},{...WATER,r:6},{...WORK,r:7.5},{...FIRE,r:6.5},{x:GARDEN.x,z:GARDEN.z,r:11}];
+const flatNear:(P2&{r:number})[]=[...doors.map(d=>({x:d.x,z:d.z,r:5.5})),{...MARKET,r:10},...HOMES.map(h=>({x:h.x,z:h.z,r:5})),{...WISDOM,r:7},{...WATER,r:6},{...WORK,r:7.5},{...FIRE,r:6.5},{x:GARDEN.x,z:GARDEN.z,r:11},{x:35.8,z:-38.9,r:3.5},{x:-8.6,z:-42.6,r:3.8},{x:44.6,z:-5.25,r:4}];
 export const STAIR={z0:60.3,z1:58.2,half:2.6,n:6};
 /** The land without water, steps and buildings. */
 export function land(x:number,z:number){
@@ -145,7 +145,7 @@ const curve=(c:P2,r:number,a:number,b:number,y0:number,y1:number,thick:number,mo
 /** Half the way in, as an angle, for the round houses. */
 export const HOUSE={door:.2,high:2.7};
 export const TREE={x:-4.85,z:69,r:1.0};
-export const cypress:P2[]=[[-24.6,35.4],[-9.8,33.6],[-24.6,47.4],[-6.2,25.6],[6.6,25.8],[-26,9.6],[-14.6,24.4],[13.8,25.2],[24.6,10.4],[25.6,-9.8],[-25.8,-11.6],[-10.8,-26.6],[8.2,-27.4],[-4.4,-44],[4.6,-44.6],[-46,16.8],[-43.6,-15.6],[47,-19],[44.6,8.4],[38.4,30.4],[17.6,42.8],[21.4,54.2],[-21.2,56.6],[-36.6,45.6],[-57,14],[-60,-22],[-33,-50.6],[33,-50.6],[60.5,-22],[60,2.4],[58.6,26.4],[86,2],[87,27],[57,48],[-3.6,-61.8],[4.4,-61.6]].map(([x,z])=>({x,z}));
+export const cypress:P2[]=[[-24.6,35.4],[-7.6,30.4],[-24.6,47.4],[-6.2,25.6],[6.6,25.8],[-26,9.6],[-14.6,24.4],[13.8,25.2],[24.6,10.4],[25.6,-9.8],[-25.8,-11.6],[-10.8,-26.6],[8.2,-27.4],[-4.4,-44],[4.6,-44.6],[-43.3,15.9],[-43.6,-15.6],[49.9,-20.3],[44.6,8.4],[36.2,28.7],[17.6,42.8],[21.4,54.2],[-21.2,56.6],[-36.6,45.6],[-57,14],[-60,-22],[-33,-50.6],[33,-50.6],[60.5,-22],[60,2.4],[58.6,26.4],[86,2],[87,27],[57,48],[-3.6,-61.8],[4.4,-61.6]].map(([x,z])=>({x,z}));
 export const ARCH={x:-2.3,z:53.6,yaw:.30,r:4.5,thick:.55};
 /** How much of the half round still stands, and how high its line runs. */
 export const BREAK=.64,archHigh=(R:number,a:number)=>1.6+(7.0+R-ARCH.r)*sin(a);
@@ -155,6 +155,13 @@ export const fruit:P2[]=[[43,54],[48,58.5],[53,54.5],[52.5,48.5],[57.5,51],[46.8
 export const beds:(P2&{w:number;d:number;yaw:number;plot?:string})[]=[[-31,-10.2],[-36.4,-10.8],[-31,2.6],[-36.4,3.2],[-42,-12.4],[-42,4]].map(([x,z],i)=>({x,z,w:3.6,d:1.7,yaw:0,plot:['herbs','vegetables','wildflowers'][i]}));
 /** Where in a bed a visitor's own seed goes, on the side towards the garden's middle, and where they stand for it. */
 export const seedOf=(b:{x:number;z:number;d:number})=>{const side=Math.sign(GARDEN.z-b.z)||1;return{x:b.x+.55,z:b.z+side*.42,side,stand:{x:b.x+.55,z:b.z+side*(b.d/2+.42)}}};
+// ---- what the keepers' small tasks need, standing there on every day ------------------------------------------------------------------
+/** Six lanterns along Cedar Lane; the unfinished arch and its three last stones in the grass; the dreamer's pool; the flower of life; the seven signs. */
+export const LANTERNS:P2[]=[[52.4,8.3],[57.0,15.6],[62.4,11.2],[68.8,16.6],[74.4,11.6],[81.4,16.9]].map(([x,z])=>({x,z}));
+export const MASON={x:35.8,z:-38.9,yaw:.72,r:1.35,pier:1.5,thick:.42,stones:[[41.4,-44.2],[31.0,-46.0],[27.4,-38.6]].map(([x,z])=>({x,z}))};
+export const DREAM={x:-8.6,z:-42.6,r:1.75};
+export const FLOWER={x:44.6,z:-5.25,r:1.5};
+export const SIGNS:(P2&{y:number})[]=([[3.1,-3.2,TEMPLE.y],[-18.3,38.6,MARKET.y],[2.7,-70.2,LOOKOUT.y],[-23.2,-33.9,WISDOM.y],[41.2,-24.6,WATER.y],[50.4,51.6,-1],[-43.6,-4.6,-1]] as const).map(([x,z,y])=>({x,z,y}));
 export const solids:Solid[]=[
  ...columns.temple.map(c=>({x:c.x,z:c.z,r:.5,y0:TEMPLE.y,y1:TEMPLE.y+TEMPLE.high})),{x:0,z:0,r:1.5,y0:TEMPLE.y,y1:TEMPLE.y+1.1,thin:true,id:'altar'},
  ...doors.flatMap(d=>[...columns.door(d).map(c=>({x:c.x,z:c.z,r:.24,y0:d.y,y1:d.y+DOOR.high,thin:true})),...[-1,1].map(s=>({x:d.x+cos(d.yaw)*s*DOOR.arch,z:d.z-sin(d.yaw)*s*DOOR.arch,r:.26,y0:d.y,y1:d.y+3,thin:true}))]),
@@ -165,6 +172,8 @@ export const solids:Solid[]=[
  ...archFeet.map(p=>({...p,r:.85,y0:0,y1:8})),
  ...cypress.map(p=>({...p,r:.42,y0:-2,y1:9,thin:true})),...fruit.map(p=>({...p,r:.2,y0:-2,y1:4,thin:true})),
  ...beds.flatMap(b=>[{x:b.x-b.w/2+b.d/2,z:b.z,bx:b.x+b.w/2-b.d/2,bz:b.z,r:b.d/2,y0:TERRACE-.5,y1:TERRACE+.42,thin:true}]),
+ ...LANTERNS.map(p=>({...p,r:.13,y0:TERRACE-.5,y1:TERRACE+2.1,thin:true})),{x:DREAM.x,z:DREAM.z,r:DREAM.r+.12,y0:TERRACE-.5,y1:TERRACE+.42,thin:true},
+ ...[-1,1].map(e=>({x:MASON.x+cos(MASON.yaw)*MASON.r*e,z:MASON.z-sin(MASON.yaw)*MASON.r*e,r:.3,y0:TERRACE-.5,y1:TERRACE+3,thin:true})),
  {x:FIRE.x,z:FIRE.z,r:.95,y0:0,y1:1.6,thin:true},
  ...curve(LOOKOUT,LOOKOUT.r-.15,PI*.62,PI*1.38,LOOKOUT.y,LOOKOUT.y+.95,.14,{thin:true}),
  ...bridges.flatMap(b=>[-1,1].map(s=>{const w=(b.half+.08)*s,cx=b.x+cos(b.yaw)*w,cz=b.z-sin(b.yaw)*w,l=b.long*.82;return{x:cx-sin(b.yaw)*l,z:cz-cos(b.yaw)*l,bx:cx+sin(b.yaw)*l,bz:cz+cos(b.yaw)*l,r:.12,y0:b.y-.5,y1:b.y+1.5,thin:true}})),
