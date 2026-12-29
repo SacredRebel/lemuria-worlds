@@ -25,6 +25,7 @@ export function holdGear(gear:Gear|undefined,k:Kit,m:{hand?:Reach[];foot?:Reach[
  m.hand=hands?.map((h,i)=>{palm(bones,i,a,b);return{x:h[0]-b.x*PALM,y:h[1]-b.y*PALM,z:h[2]-b.z*PALM,rate:30}});
  m.foot=feet?.map(([x,y,z])=>({x,y,z,rate:30}));
  return()=>{
+  const bag=holder.parent?.getObjectByName('bag-swing');if(bag)bag.rotation.x=gear?.swing?.(u)??0;
   miss.length=0;
   hands?.forEach((h,i)=>miss.push(palm(bones,i,a,b).distanceTo(E.set(...h))));
   feet?.forEach((f,i)=>{bones[AT[(i?'Right':'Left')+'Foot']].getWorldPosition(a);miss.push(a.distanceTo(E.set(...f)))});

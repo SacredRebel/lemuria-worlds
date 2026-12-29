@@ -1,6 +1,6 @@
 // Gym and training equipment by name, real sizes in metres, standing on the floor at y 0. <Gym name="bench" position={[0,0,1]}/>
 // Models in public/assets/gym (scripts/gym/pack.mjs, docs/GYM-ASSETS.md); the rest is built here from simple shapes.
-import {Suspense,useMemo,type ReactNode} from 'react';
+import {Component,Suspense,useMemo,type ReactNode} from 'react';
 import {useGLTF} from '@react-three/drei';
 import type {ThreeElements} from '@react-three/fiber';
 import {MeshStandardMaterial,Quaternion,Vector3} from 'three';
@@ -37,12 +37,15 @@ const BUILT:Record<string,()=>ReactNode>={
  // seat rolls on the rail at y .24; feet plates at z .46..; flywheel ahead
  rower:()=><><Box at={[0,.16,-.15]} size={[.09,.08,1.35]} m={IRON}/><Box at={[0,.07,-.78]} size={[.42,.14,.09]} m={IRON}/><Box at={[0,.07,.55]} size={[.5,.14,.09]} m={IRON}/><Rod a={[-.1,.38,.78]} b={[.1,.38,.78]} r={.24} m={PAD} sides={16}/><Box at={[0,.2,.64]} size={[.1,.18,.3]} m={IRON}/>{[-1,1].map(s=><Box key={s} at={[s*.12,.27,.56]} size={[.13,.26,.03]} m={BLACK} turn={[.6,0,0]}/>)}</>,
  // the post stands to the side, out of the way of fists and eyes
- 'bag-stand':()=><><Rod a={[-.8,0,0]} b={[-.8,2.45,0]} r={.07}/><Box at={[-.55,.035,0]} size={[.8,.07,.8]} m={DARK}/><Rod a={[-.8,2.4,0]} b={[.05,2.4,0]} r={.045}/><Model file="bag" at={[0,.62,0]}/></>,
+ 'bag-stand':()=><><Rod a={[-.8,0,0]} b={[-.8,2.45,0]} r={.07}/><Box at={[-.55,.035,0]} size={[.8,.07,.8]} m={DARK}/><Rod a={[-.8,2.4,0]} b={[.05,2.4,0]} r={.045}/>{/* hangs from the arm so that it can swing */}<group name="bag-swing" position={[0,2.4,0]}><Model file="bag" at={[0,-1.78,0]}/></group></>,
  'gong-set':()=><><Model file="gong"/></>,
 };
 const FILES=['dumbbell','kettlebell','treadmill','bike','bag','gong','drum','lantern','dummy','bench','bench-rack'];
 const url=(file:string)=>`/assets/gym/${file}.glb`;
-function Model({file,at}:{file:string;at?:V3}){const{scene}=useGLTF(url(file),false,false),copy=useMemo(()=>{const c=scene.clone(true);c.traverse(o=>{o.castShadow=true});return c},[scene]);return<primitive object={copy} position={at}/>}
+/** A model the build could not fetch is simply not there. */
+class Quiet extends Component<{children:ReactNode},{bad:boolean}>{state={bad:false};static getDerivedStateFromError(){return{bad:true}}render(){return this.state.bad?null:this.props.children}}
+const Model=(p:{file:string;at?:V3})=><Quiet><Loaded {...p}/></Quiet>;
+function Loaded({file,at}:{file:string;at?:V3}){const{scene}=useGLTF(url(file),false,false),copy=useMemo(()=>{const c=scene.clone(true);c.traverse(o=>{o.castShadow=true});return c},[scene]);return<primitive object={copy} position={at}/>}
 export const GYM_PIECES=[...FILES,...Object.keys(BUILT)];
 /** One piece by name. */
 export function Gym({name,children,...props}:{name:string}&ThreeElements['group']){const built=BUILT[name];return<group {...props}><Suspense fallback={null}>{built?built():FILES.includes(name)?<Model file={name}/>:null}{children}</Suspense></group>}

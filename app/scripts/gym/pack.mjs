@@ -10,6 +10,7 @@ import {join as at} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {download} from '../assets/download.mjs';
 
+const HOST = process.env.GYM_HOST ?? 'https://static.poly.pizza';
 // source file: [poly.pizza file id, sha256]
 const SOURCES = {
   dumbbell: ['a9b5fb20-6ecb-4f20-996f-88743f2519da', '9093c61e7c336df566e20921fbcb19e1bbda03416628038d769a41d4d4b2e768'],
@@ -29,15 +30,20 @@ const PIECES = {
 const here = fileURLToPath(new URL('.', import.meta.url));
 export async function buildGym({cache = at(here, '../../.cache/asset-sources'), out = at(here, '../../../assets/export')} = {}) {
 const from = at(cache, 'gym'), to = at(out, 'assets/gym'); mkdirSync(from, {recursive: true}); mkdirSync(to, {recursive: true});
+let down = false;
 for (const [name, [id, hash]] of Object.entries(SOURCES)) {
   const file = at(from, name + '.glb'), ok = (b) => createHash('sha256').update(b).digest('hex') === hash;
   if (existsSync(file) && ok(readFileSync(file))) continue;
-  const res = await download(`https://static.poly.pizza/${id}.glb`); if (!res.ok) throw Error('Download failed: gym ' + name);
+  // A model that cannot be fetched is left out (the page shows nothing in its place); a wrong file still stops the build.
+  if (down) continue;
+  const res = await download(`${HOST}/${id}.glb`, fetch, [1000, 3000]);
+  if (!res.ok) { down = !res.status; console.warn(`Gym model "${name}" not fetched from ${HOST}: built without it.`); continue; }
   const bytes = Buffer.from(await res.arrayBuffer()); if (!ok(bytes)) throw Error('Pinned source hash mismatch for gym ' + name);
   writeFileSync(file, bytes);
 }
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 for (const [name, [file, side, long, turn, keep]] of Object.entries(PIECES)) {
+  if (!existsSync(at(from, file + '.glb'))) continue;
   const doc = await io.read(at(from, file + '.glb')), root = doc.getRoot(), scene = root.listScenes()[0];
   if (keep) { const all = root.listNodes().filter((n) => n.getMesh()); all.forEach((n, i) => { if (!keep.includes(i)) n.dispose(); }); }
   const top = doc.createNode('gym-' + name); for (const c of scene.listChildren()) { scene.removeChild(c); top.addChild(c); } scene.addChild(top);

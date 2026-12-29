@@ -64,7 +64,7 @@ function Person({look,act}:{look:PersonLook;act:MutableRefObject<Act>}){
   else if(h[0]==='mid'){T.position.copy(R).add(L).multiplyScalar(.5);d.set(0,1,0)}
   else{T.position.copy(R);if(h[0]==='both'){O.position.copy(L);const s=1+.18*Math.sin(performance.now()/160);T.scale.setScalar(s);O.scale.setScalar(s);return}if(h[0]==='one'){w.set(1,0,0);d.cross(w).normalize()}}
   T.scale.setScalar(1);T.quaternion.setFromUnitVectors(w.set(0,1,0),d)};
- useEffect(()=>{(window as {__acts?:object}).__acts={ready:()=>!!body.current,on:()=>body.current?.kit?.body.acting,set:(id:string)=>{act.current=ACTS.find(a=>a.id===id)!},hold:(on:boolean)=>{still.current=on},step,long:()=>body.current?.kit?.body.act?.t.seconds,miss:()=>miss.current,palms:()=>palms(body.current!.kit!)}});
+ useEffect(()=>{(window as {__acts?:object}).__acts={ready:()=>!!body.current,on:()=>body.current?.kit?.body.acting,set:(id:string)=>{act.current=ACTS.find(a=>a.id===id)!},hold:(on:boolean)=>{still.current=on},step,long:()=>body.current?.kit?.body.act?.t.seconds,miss:()=>miss.current,palms:()=>palms(body.current!.kit!),bone:(n:string)=>(body.current!.kit!.rig.bones as Object3D[])[AT[n]].getWorldPosition(new Vector3()).toArray(),cam:(x:number,y:number,z:number)=>view!.object.position.set(view!.target.x+x,view!.target.y+y,view!.target.z+z)}});
  useFrame((_,delta)=>{if(!still.current)step(Math.min(delta,.1))});
  return<><group ref={holder}/><Held act={act} one={tool} two={other}/><GymSet act={act}/><GymCarry act={act} one={bar} two={pair}/></>;
 }
