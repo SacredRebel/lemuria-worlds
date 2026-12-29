@@ -2,14 +2,15 @@
 // moving mouth, does things with a tool in the hands. A body is only fetched when it can be seen, one after the other.
 import {Group,Vector3,type Object3D} from 'three';
 import {armsOf,holdTool,makeTool,type Arms} from '../../avatar-pack/held-tool';
-import {mouthAt,speak,type Said} from '../../avatar-pack/lip-sync';
+import {Saying,type Mood} from '../../avatar-pack/moods';
 import type {KitMove} from '../../avatar-pack/motion-kit';
 import {detailAt,PersonBody,type Detail} from '../../avatar-pack/person-body';
 import type {PersonLook} from '../../avatar-pack/people';
 import type {Cut} from '../../avatar-pack/robe';
-import {createMover,stand,stepMover,towards,wayToStop,type Mover} from '../../movement/index.mjs';
+import {createMover,FEEL,stand,stepMover,towards,wayToStop,type Mover} from '../../movement/index.mjs';
 import {ground,place,type P2} from './plan';
 import {wayTo} from './nav';
+import {feels} from './feelings';
 /** Ways whose standing about is too much of a dance for somebody who only waits. */
 const ODD=new Set(['dreamer','graceful','calm','balance','tiptoe']);
 let line:Promise<unknown>=Promise.resolve();
@@ -19,7 +20,7 @@ export const SIGHT={k:1,near:58};
 export class Soul{
  readonly m:Mover;body:PersonBody|null=null;private asked=false;private gone=false;private detail:Detail='none';
  way:P2[]=[];/** Turns to this place when standing; null: as at home. */face:P2|null=null;private eyes:Vector3|null=null;private wantYaw:number;
- private said:Said|null=null;private saidAt=0;private saidLong=0;private act:{id:string;until:number;then?:()=>void}|null=null;private tool:Group|null=null;private toolB:Group|null=null;private kind='';private arms:Arms|null=null;private t=0;private run=false;private stuck=0;
+ private line=new Saying();private act:{id:string;until:number;then?:()=>void}|null=null;private tool:Group|null=null;private toolB:Group|null=null;private kind='';private arms:Arms|null=null;private t=0;private run=false;private stuck=0;
  constructor(public look:PersonLook&{cut?:Cut},public home:P2&{yaw:number},private parent:Object3D,private shadow:boolean){this.m=createMover(home.x,ground(home.x,home.z,5),home.z,home.yaw);this.wantYaw=home.yaw}
  get at():P2{return this.m}
  to(p:P2){return Math.hypot(p.x-this.m.x,p.z-this.m.z)}
@@ -32,7 +33,8 @@ export class Soul{
  stop(){if(this.act){this.act=null;this.body?.kit?.stop()}this.take('')}
  get doing(){return this.act?.id??null}
  private take(kind:string){if(kind===this.kind)return;this.kind=kind;for(const g of[this.tool,this.toolB])g?.removeFromParent();this.tool=this.toolB=null;if(kind){this.tool=makeTool(kind);this.parent.add(this.tool);if(kind==='glow'){this.toolB=makeTool(kind);this.parent.add(this.toolB)}}}
- say(text:string){const s=speak(text);this.said=s.shapes;this.saidLong=s.length;this.saidAt=this.t;if(!this.way.length&&(!this.act||/^talk/.test(this.act.id)))this.do(text.length>70?'talkWarm':'talk',{seconds:Math.max(1.4,s.length)})}
+ /** Says a line, with the feeling that belongs to it (feelings.ts). */
+ say(text:string,mood:Mood|null=feels(text)){this.line.start(text,mood);if(!this.way.length&&(!this.act||/^talk/.test(this.act.id)))this.do(text.length>70?'talkWarm':'talk',{seconds:Math.max(1.4,this.line.length)})}
  /** Where the right hand is now. */
  hand(out=new Vector3()){if(this.arms)return this.arms.hands[1].getWorldPosition(out);return out.set(this.m.x+Math.sin(this.m.yaw)*.4,this.m.y+1.2,this.m.z+Math.cos(this.m.yaw)*.4)}
  tick(dt:number,eye:Vector3,front:Vector3){
@@ -46,9 +48,9 @@ export class Soul{
   if(!this.body){if(!this.asked&&d<SIGHT.near*SIGHT.k){this.asked=true;const made=line.then(async()=>{if(this.gone)return;const b=await PersonBody.make(this.look,this.shadow,['idle','talk' as KitMove]);if(this.gone){b.dispose();return}this.body=b;if(this.look.cut)b.robed(this.look.cut);b.kit?.play('idle');b.kit?.stop();this.parent.add(b.group);this.arms=armsOf(b.group);if(this.act)b.kit?.play(this.act.id,{});await new Promise(r=>setTimeout(r,30))}).catch(()=>{window.setTimeout(()=>{this.asked=false},8000)});line=made}return}
   const b=this.body,k=b.kit?.body as undefined|{own:Map<string,unknown>;now:unknown;state:string;enterIdle:(half:number)=>void};if(k&&ODD.has(this.look.way??'')&&k.own.delete('idle')&&k.state==='idle'){k.now=null;k.enterIdle(.25)}
   const want=detailAt(d,this.detail,SIGHT.k);if(want!==this.detail)b.setDetail(this.detail=want);if(want==='none')return;
-  let mouth=null;if(this.said){const t=this.t-this.saidAt;if(t>this.saidLong+.2)this.said=null;else mouth=mouthAt(this.said,t)}
+  const tell=this.line.tick(dt,{close:want==='near',calm:FEEL.still,warmth:this.face?.5:.2});
   if(this.face&&d<14){this.eyes??=new Vector3();this.eyes.set(this.face.x,(this.face as P2&{y?:number}).y??m.y+1.6,this.face.z)}else this.eyes=null;
-  stand(b.group,m);b.update(dt,{mover:m,speed:m.speed,planted:true,ground:(x,z)=>ground(x,z,m.y),look:this.eyes,mouth,warmth:this.face?.5:.2,inView:seen});
+  stand(b.group,m);b.update(dt,{mover:m,speed:m.speed,planted:true,ground:(x,z)=>ground(x,z,m.y),look:this.eyes,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth,inView:seen});
   if(this.tool&&this.arms){this.tool.visible=want!=='far';if(this.tool.visible)holdTool(this.kind,this.arms,this.tool,this.toolB)}
  }
  dispose(){this.gone=true;this.take('');this.body?.dispose();this.body=null}

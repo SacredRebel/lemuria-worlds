@@ -2,15 +2,18 @@
 // in view. Without that menu the same words stand in this world's own panel.
 import {useEffect,useRef,useSyncExternalStore} from 'react';
 import {askPictures,watchPictures} from '../../../avatar-pack/person-picture';
+import type {Mood} from '../../../avatar-pack/moods';
 import {face} from '../../../game/new-menu/base-rows';
 import {talkPad,useDesk} from '../../../game/new-menu/side';
 import {lookOf} from './looks';
 import type {PersonId} from './places';
+import {utter} from './voice';
 export type Answer={icon?:string;name:string;line?:string;run:()=>void};
-export type Spoken={id:string;node?:string;who?:PersonId;name:string;role?:string;text:string[];/** Said by nobody: a small line under the words. */note?:string;answers:Answer[];close:()=>void};
+export type Spoken={id:string;node?:string;who?:PersonId;name:string;role?:string;text:string[];/** Said by nobody: a small line under the words. */note?:string;/** `who` says these words aloud, feeling this (null: nothing special). Left out, the words are about them. */mood?:Mood|null;calm?:boolean;answers:Answer[];close:()=>void};
 export function Speech(p:Spoken){
  const menu=useDesk()?.menu.current??null,now=useRef(p),first=useRef<HTMLButtonElement>(null),pic=useSyncExternalStore(watchPictures,()=>p.who&&face(p.who)),key=JSON.stringify([p.id,p.node,p.name,p.role,p.text,p.note,p.answers.map(a=>[a.name,a.line])]);now.current=p;
  useEffect(()=>{if(p.who)askPictures([lookOf(p.who)])},[p.who]);
+ const words=p.text.join(' ');useEffect(()=>p.who&&p.mood!==undefined?utter(p.who,words,p.mood,p.calm):undefined,[p.who,p.node,words,p.mood,p.calm]);
  useEffect(()=>{if(!menu){first.current?.focus({preventScroll:true});return}const s=now.current;
   menu.talk({name:s.name,role:s.role,face:pic,text:s.text.join(' '),answers:s.answers.map((a,i)=>({icon:a.icon,name:a.name,line:a.line,run:()=>now.current.answers[i]?.run()})),close:()=>now.current.close(),leave:Boolean(s.who)});
   const box=menu.root.querySelector<HTMLElement>('.talk'),words=box?.querySelector('p');if(!box||!words)return;box.dataset.testid=s.id;box.dataset.node=s.node??'';words.setAttribute('aria-live','polite');
