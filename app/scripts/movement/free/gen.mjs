@@ -1,0 +1,12 @@
+// endless walks and runs out of the motion model; the best cycles of each become moves
+import * as S from './soma.mjs';import {load,feat} from './feat.mjs';import {writeFileSync,mkdirSync} from 'node:fs';import * as T from 'three';import {yawOf} from './cmu.mjs';
+const CHECK=['LeftFoot','RightFoot','LeftLeg','RightLeg','LeftHand','RightHand','LeftForeArm','RightForeArm','Head'],UP=new T.Vector3(0,1,0),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export function cycles(F,{lo=14,hi=42,from=40,top=3}={}){const L=F.map(f=>S.byName(f.p,f.Q)),yaw=L.map(yawOf),V=L.map((o,i)=>CHECK.flatMap(b=>{const v=o[b].p.clone().sub(o.Hips.p).applyAxisAngle(UP,-yaw[i]);return[v.x,v.y,v.z]}).concat(o.Hips.p.y*2)),all=[];
+ for(let a=from;a<F.length-lo-3;a++){let best=[1e9];for(let n=lo;n<=hi&&a+n+3<F.length;n++){const b=a+n,w=L[a].Hips.p,v=L[b].Hips.p,dir=Math.atan2(v.x-w.x,v.z-w.z),d=wrap(yaw[a]-yaw[b]);let s=2*d*d;for(const k of[0,-2,2])for(let q=0;q<V[a].length;q++)s+=(V[a+k][q]-V[b+k][q])**2;if(s<best[0])best=[s,a,b,dir]}all.push(best)}
+ all.sort((x,y)=>x[0]-y[0]);const got=[];for(const c of all){if(got.length>=top)break;if(got.some(g=>Math.abs(g[1]-c[1])<12))continue;got.push(c)}return got}
+export function cut(F,a,b,dir=0){const q=new T.Quaternion().setFromAxisAngle(UP,-dir),at=F[a].p.clone().setY(0);return F.slice(a,b+1).map(f=>({p:f.p.clone().sub(at).applyQuaternion(q),Q:f.Q.map(r=>q.clone().multiply(r))}))}
+export const keepMove=(F,name,o={})=>{const m=S.toMove(S.source(F),S.base,{name,kind:'travel',loop:true,...o});writeFileSync('out/'+name+'.move',m.bytes);return m};
+if(process.argv[1].endsWith('gen.mjs')){const seeds=process.argv[2].split(','),V=process.argv[3].split(',').map(Number),jobs=[];
+ for(const s of seeds){const tr=load(`gait/${s}.move`),v0=tr.pace*S.SIZE;for(const v of V)for(const tk of[8,11])jobs.push({name:`${s}_${v}_${tk}`,ctx:[0,1,2,3].map(i=>S.J(S.pose(tr,i/30,{z:v0*i/30}))),v:Array.from({length:10},(_,i)=>v0+(v-v0)*Math.min(1,(i+1)/4)),n:330,tokens:[tk],keep:tk*4-14})}
+ const o=S.ask(jobs),rows=[];for(const k in o){cycles(o[k],{from:170,lo:12,hi:40,top:2}).forEach((c,i)=>{keepMove(cut(o[k],c[1],c[2],c[3]),k+'-'+i);rows.push([k+'-'+i,c[0],feat(load(`out/${k}-${i}.move`))])})}
+ const K=Object.keys(rows[0][2]);console.log('name'.padEnd(24)+'     fit'+K.map(k=>k.padStart(8)).join(''));for(const[n,s,f]of rows)console.log(n.padEnd(24)+s.toFixed(3).padStart(8)+K.map(k=>String(f[k]).padStart(8)).join(''))}

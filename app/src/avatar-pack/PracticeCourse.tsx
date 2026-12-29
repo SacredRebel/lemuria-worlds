@@ -10,6 +10,7 @@ import {allowFullPictures} from './full-pictures';
 import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,WALL} from './course-land';
 import type {OtherMover} from './course-other';
 import {mouthAt,speak} from './lip-sync';
+import {MoveSets,SET_NAMES,useMoveSet} from './MoveSets';
 
 import {PersonBody,detailAt} from './person-body';
 import {defaultLook,people,tones,type PersonLook} from './people';
@@ -143,6 +144,7 @@ function Dressing(){
 const KEYS:Record<string,'f'|'b'|'l'|'r'>={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
 const WAVES:readonly[string,string][]=[['wave','Wave'],['talkLively','Talk'],['laugh','Laugh'],['clap','Clap'],['shrug','Shrug'],['think','Think'],['dance1','Dance']];
 export default function PracticeCourse({look}:{look:PersonLook}){
+ const sets=useMoveSet();
  const q=useMemo(()=>new URLSearchParams(window.location.search),[]),[crowd,setCrowd]=useState(Math.max(0,Math.min(120,Number(q.get('crowd')??3)||0))),[first,setFirst]=useState(false),[crouch,setCrouch]=useState(false),[sit,setSit]=useState(false),[touch,setTouch]=useState(true),[other,setOther]=useState(q.get('mover')==='other'),[shown,setShown]=useState<Shown>({word:null,speed:0,slide:0,did:''});
  const input=useRef<CourseInput>({x:0,z:0,run:false,full:false,jump:false,action:false,hold:false,crouch:false,view:'third',act:null,actId:0,sit:false,touch:true,yaw:0,pitch:.12}),held=useRef(new Set<string>()),stick=useRef({x:0,z:0}),box=useRef<HTMLDivElement>(null);
  // Assigned, never replaced: the scene and the checks hold on to the same object.
@@ -154,12 +156,13 @@ export default function PracticeCourse({look}:{look:PersonLook}){
  const act=(m:string)=>{input.current.act=m;input.current.actId++;setSit(false);box.current?.focus()},go=(n:string)=>{const[x,z,yaw,y]=SPOTS[n];window.__course?.put(x,z,yaw,y);input.current.yaw=yaw+Math.PI;setSit(false);box.current?.focus()};
  const drag=useRef<{id:number;x:number;y:number}|null>(null),button='min-h-11 select-none rounded-lg border bg-white/90 px-3 text-sm text-stone-900 aria-pressed:bg-stone-800 aria-pressed:text-white';
  return<section aria-label="Movement course" className="space-y-2">
-  <div ref={box} tabIndex={0} role="application" aria-label="Movement course. Arrow keys or W A S D walk, Shift sprints, Space jumps, E does what fits the place in front, Z crouches, C changes view." className="relative h-[66dvh] min-h-[340px] touch-none overflow-hidden rounded-2xl border outline-offset-2" data-testid="movement-course"
+  <div ref={box} tabIndex={0} role="application" aria-label="Movement course. Arrow keys or W A S D walk, Shift sprints, Space jumps, E does what fits the place in front, Z crouches, C changes view, M changes the movements." className="relative h-[66dvh] min-h-[340px] touch-none overflow-hidden rounded-2xl border outline-offset-2" data-testid="movement-course"
    onKeyDown={e=>key(e,true)} onKeyUp={e=>key(e,false)} onBlur={()=>{held.current.clear();input.current.hold=false;aim()}}
    onPointerDown={e=>{if((e.target as HTMLElement).closest('button,[data-stick]'))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const i=input.current;i.yaw-=(e.clientX-d.x)*.006;i.pitch=Math.max(VIEW.low,Math.min(VIEW.top,i.pitch+(e.clientY-d.y)*.004));d.x=e.clientX;d.y=e.clientY;aim()}} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}}>
    <Canvas shadows dpr={[1,1.75]} camera={{position:[0,1.9,6.6],fov:60,near:.05,far:160}}><Suspense fallback={null}><Scene look={look} input={input} crowd={crowd} other={other} onShown={setShown}/></Suspense></Canvas>
    <Stick move={v=>{stick.current=v;aim()}}/>
-   <output className="pointer-events-none absolute left-3 top-3 rounded-lg bg-stone-900/60 px-2 py-1 text-xs tabular-nums text-white" data-testid="course-numbers">{shown.speed.toFixed(1)} m/s · {other?'three-player-controller':'our kit · '+shown.did+' · foot slides '+(shown.slide*100).toFixed(1)+' cm a metre'}</output>
+   <output className="pointer-events-none absolute left-3 top-3 rounded-lg bg-stone-900/60 px-2 py-1 text-xs tabular-nums text-white" data-testid="course-numbers">{shown.speed.toFixed(1)} m/s · {other?'three-player-controller':SET_NAMES[sets.now]+' · '+shown.did+' · foot slides '+(shown.slide*100).toFixed(1)+' cm a metre'}</output>
+   {!other&&<MoveSets {...sets} className="absolute right-3 top-12 sm:top-3"/>}
    <div className="absolute bottom-3 right-3 grid justify-items-end gap-2">
     {shown.word&&!other&&<button type="button" data-testid="course-action" className={button+' min-w-24 bg-[#e6d4a1] text-base font-semibold'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press(true)}} onPointerUp={()=>press(false)} onPointerCancel={()=>press(false)}>{shown.word}<span className="ml-2 hidden text-xs opacity-60 sm:inline">E</span></button>}
     <div className="grid gap-2 sm:grid-cols-2"><button type="button" className={button} onPointerDown={e=>{e.preventDefault();input.current.jump=true}}>Jump</button><button type="button" className={button} aria-pressed={crouch} onClick={()=>setCrouch(v=>!v)}>Crouch</button>
@@ -171,7 +174,7 @@ export default function PracticeCourse({look}:{look:PersonLook}){
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)}/>The ready-made mover, to compare</label>
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={touch} onChange={e=>setTouch(e.target.checked)}/>Hand on the rail</label>
    <label className="flex min-h-11 items-center gap-2 text-sm">People<input type="range" min={0} max={60} step={3} value={crowd} aria-valuetext={crowd+' people'} onChange={e=>setCrowd(Number(e.target.value))}/>{crowd}</label></div>
-  <p className="text-xs text-muted-foreground">Walk {TABLE.walk} m/s, the stick pushed all the way runs {TABLE.run} m/s, Shift sprints {TABLE.sprint} m/s. W A S D or the stick, Space jumps, E climbs, vaults, grabs, dives or sits, whatever fits, Z crouches, C changes view. Practice only: nothing here is saved or counted.</p>
+  <p className="text-xs text-muted-foreground">Walk {TABLE.walk} m/s, the stick pushed all the way runs {TABLE.run} m/s, Shift sprints {TABLE.sprint} m/s. W A S D or the stick, Space jumps, E climbs, vaults, grabs, dives or sits, whatever fits, Z crouches, C changes view, M changes between the chosen and the free movements. Practice only: nothing here is saved or counted.</p>
  </section>;
 }
 function Stick({move}:{move:(v:{x:number;z:number})=>void}){

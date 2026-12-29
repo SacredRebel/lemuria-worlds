@@ -2,7 +2,7 @@
 name: movement
 on:
   push:
-    branches: ['duet/M1-movement', 'duet/M2-sanctuary']
+    branches: ['duet/M1-movement', 'duet/M2-sanctuary', 'duet/M7-free-moves']
 permissions:
   contents: read
 concurrency:
@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 7, 11, 13, 18, 20, 21]
+        n: ${{ fromJSON(github.ref_name == 'duet/M7-free-moves' && '[26, 27, 28]' || '[1, 7, 11, 13, 18, 20, 21]') }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -63,7 +63,7 @@ jobs:
         with: {node-version: 22}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python -m pip install --disable-pip-version-check pillow==11.3.0
+      - run: python -m pip install --disable-pip-version-check pillow==11.3.0 imageio-ffmpeg==0.6.0
       - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium && mkdir -p $GITHUB_WORKSPACE/app/node_modules && cp -r node_modules/* $GITHUB_WORKSPACE/app/node_modules/
       - if: matrix.n == 15 || matrix.n >= 18 && matrix.n <= 20
         run: git clone --depth 1 -b duet/G-M1-movement https://github.com/SacredRebel/black-mountain-spatial ../black-mountain
