@@ -18,3 +18,6 @@ export function stepSound(s:Surface,loud=1){
   const[type,hz,q,long,vol]=HOW[s],t=ctx.currentTime,vary=()=>.85+Math.random()*.3,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),end=long*vary();
   src.buffer=noise;f.type=type;f.frequency.setValueAtTime(hz*vary(),t);if(s==='water')f.frequency.exponentialRampToValueAtTime(350,t+end);f.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*loud*vary(),t+.006);g.gain.exponentialRampToValueAtTime(.001,t+end);
   src.connect(f).connect(g).connect(ctx.destination);src.start(t,Math.random()*.2);src.stop(t+end+.02)}catch{/* silent is fine */}}
+
+/** What a world calls once a frame, after body.update: footsteps(person.kit.body, mover, () => what is underfoot). */
+export const footsteps=(body:object,m:{speed:number;events?:string[]},surface:()=>Surface)=>hear(body,m,surface,stepSound);

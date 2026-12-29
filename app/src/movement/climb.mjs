@@ -116,7 +116,7 @@ const leftOf = e => Math.sign(e.tx * Math.cos(facing(e)) - e.tz * Math.sin(facin
  * (then one thing leads into the next by itself). c.offer says what the button would do now, with its word.
  */
 export function stepPerson(c, m, push, world, dt, t = m.table || TABLE) {
-  if (m.tilt && !c.doing) { const f = Math.exp(-11 * dt); m.tilt.x *= f; m.tilt.z *= f; if (Math.abs(m.tilt.x) + Math.abs(m.tilt.z) < .01) m.tilt = null; }
+  if (!c.doing) m.shape = null; if (m.tilt && !c.doing) { const f = Math.exp(-11 * dt); m.tilt.x *= f; m.tilt.z *= f; if (Math.abs(m.tilt.x) + Math.abs(m.tilt.z) < .01) m.tilt = null; }
   if (!world.climb && !world.glide && !world.water) { stepMover(m, push, world, dt, t); return m; }
   if (!(dt > 0)) return m; c.cool = Math.max(0, c.cool - dt); c.wait = push.action ? .45 : Math.max(0, c.wait - dt);
   if (!c.doing) {
@@ -208,22 +208,35 @@ const DO = {
     const e = d.e, k = d.k, end = d.dir > 0 ? e.long - d.s : d.s, time = 1.15, u = d.t / time, yaw = Math.atan2(e.tx * d.dir, e.tz * d.dir), left = Math.sin(yaw) * -e.nz + Math.cos(yaw) * e.nx > 0; // the wall is on his right when its front looks to his left
     d.offer = 'drop'; if (push.jump && d.t > .1) { leave(c, m, 'air', e.tx * d.dir * d.v * .8 + e.nx * 3, 4.2, e.tz * d.dir * d.v * .8 + e.nz * 3); m.yaw = Math.atan2(m.vx, m.vz); m.events.push('jump'); return; }
     if (u >= 1 || end < .2 || push.action && d.t > .2) { leave(c, m, 'air', e.tx * d.dir * d.v + e.nx * .9, u > .5 ? -.6 : .6, e.tz * d.dir * d.v + e.nz * .9); return; }
-    d.s += d.dir * d.v * dt; const y = Math.min(e.y - 1.9 * k, d.y0 + d.lift + Math.sin(Math.min(1, u * 1.15) * Math.PI * .62) * .95), p = edgeAt(e, d.s, .47 * k, y), w = smooth(d.t / .2); d.out0 ??= toLine(e, d.x0, d.z0).d; m.x = p.x + e.nx * (d.out0 - .47 * k) * (1 - w); m.z = p.z + e.nz * (d.out0 - .47 * k) * (1 - w); m.y = d.y0 + (y - d.y0) * w; m.yaw = wrap(d.yaw0 + wrap(yaw - d.yaw0) * w); m.vx = e.tx * d.dir * d.v; m.vz = e.tz * d.dir * d.v; m.hand = m.foot = null;
-    m.tilt = { x: 0, z: (left ? -.4 : .4) * w * smooth((1 - u) / .25), high: .95 * k }; // the body leans out, the feet reach the wall
-    pose(m, 'wall-run', (d.t * d.v / 3.49 * .71) % .71, { mirror: !left, half: .1 }); },
+    d.s += d.dir * d.v * dt; const y = Math.min(e.y - 1.9 * k, d.y0 + d.lift + Math.sin(Math.min(1, u * 1.15) * Math.PI * .62) * .95), p = edgeAt(e, d.s, .47 * k, y), w = smooth(d.t / .2); d.out0 ??= toLine(e, d.x0, d.z0).d; m.x = p.x + e.nx * (d.out0 - .47 * k) * (1 - w); m.z = p.z + e.nz * (d.out0 - .47 * k) * (1 - w); m.y = d.y0 + (y - d.y0) * w; m.yaw = wrap(d.yaw0 + wrap(yaw - d.yaw0) * w); m.vx = e.tx * d.dir * d.v; m.vz = e.tz * d.dir * d.v;
+    const lean = w * smooth((1 - u) / .25); m.tilt = { x: 0, z: (left ? -.36 : .36) * lean, high: .95 * k }; // the body leans out, the feet go to the wall
+    // real steps: a sole stays where it lands on the wall while the body passes, then swings forward clear of it
+    d.gone = (d.gone || 0) + d.v * dt; const on = (ahead, out, up) => edgeAt(e, d.s + d.dir * ahead * k, out * k, m.y + up * k);
+    m.foot = [0, 1].map(i => { const p = (d.gone / 2.1 + i * .5) % 1, v = p < .4 ? 0 : (p - .4) / .6, lift = Math.sin(Math.PI * v), rel = p < .4 ? .42 - p * 2.1 : -.42 + .84 * smooth(v), wall = (i === 1) === left; // the foot on the wall's side steps a little higher
+      return { ...on(rel, .1 + lift * .12, .2 + (wall ? .18 : 0) + lift * .22), w: lean, sole: { x: e.nx, z: e.nz, w: lean * (1 - lift * .7) } }; });
+    m.hand = [null, null]; m.hand[left ? 1 : 0] = { ...on(.12, .02, 1.12), w: lean, rate: 30, palm: true };
+    pose(m, 'run', (d.gone / 2.1 * .7) % .7, { half: .12 }); },
   slide(c, m, d, push, world, dt, t) {
     const { a, b } = d.e, lx = b[0] - a[0], ly = b[1] - a[1], lz = b[2] - a[2], flat = Math.hypot(lx, lz), long = Math.hypot(flat, ly), yaw = Math.atan2(lx, lz), side = push.x * Math.cos(yaw) - push.z * Math.sin(yaw); d.g ??= clamp(((d.x0 - a[0]) * lx + (d.z0 - a[2]) * lz) / flat, 0, 1); d.off ??= clamp((d.x0 - a[0]) * Math.cos(yaw) - (d.z0 - a[2]) * Math.sin(yaw), -d.e.w / 2 + .3, d.e.w / 2 - .3);
     d.v = clamp(d.v + (9.8 * -ly / long - .9 - d.v * .14) * dt, 1.5, 9); d.g += d.v * dt * flat / long; d.off = clamp(d.off + side * 1.1 * dt, -d.e.w / 2 + .3, d.e.w / 2 - .3); d.offer = null;
     if (push.jump && d.t > .3) { leave(c, m, 'air', lx / flat * d.v, 3.6, lz / flat * d.v); m.events.push('jump'); return; }
     const x = a[0] + lx * d.g / flat + Math.cos(yaw) * d.off, z = a[2] + lz * d.g / flat - Math.sin(yaw) * d.off, y = a[1] + ly * d.g / flat, over = d.g - flat; if (REAL.on && REAL.m.su && over > -.1) return slideOut(c, m, d, push, world, dt, t, lx / flat, lz / flat, yaw, Math.atan2(-ly, flat)); if (over > .9) { m.x = x; m.z = z; m.y = b[1]; const v = Math.min(d.v, t.run); leave(c, m, 'ground', lx / flat * v, 0, lz / flat * v); return; }
     meet(m, d, x, over > 0 ? b[1] : y, z, yaw, .25); const slope = Math.atan2(-ly, flat); m.tilt = { x: slope * smooth(d.t / .3) * (1 - smooth((over + .5) / .7)), z: 0, high: 0 }; m.vx = lx / flat * d.v; m.vz = lz / flat * d.v; m.hand = m.foot = null; if (over > -.1) { d.out ??= d.t; pose(m, 'slide-exit', (d.t - d.out) * clamp(d.v / 2.6, .8, 2)); } else if (REAL.on && REAL.m.sl) pose(m, 'sl', d.t % REAL.d.sl.T, { half: .2 }), m.tilt.x = slope * smooth(d.t / .3) * clamp(-over / .95, 0, 1); else pose(m, d.t < .5 ? 'slide-start' : 'slide', d.t < .5 ? d.t : d.t % 1.96); },
-  /** A wind-up (the knees give, the arms go back), a spring, then head first: the body points along its flight, the arms reach past the head. */
+  /** A wind-up (the knees give, the arms go back), both feet push off, then one straight line from hands to toes that follows its own flight
+   *  into the water, glides on and curves up to the surface. */
   dive(c, m, d, push, world, dt, t) {
-    const fx = Math.sin(d.yaw0), fz = Math.cos(d.yaw0), k = d.k, hands = (y, z, x, w) => [x, -x].map(a => ({ x: a * k, y: y * k, z: z * k, w, rate: 40, body: true }));
-    if (d.t < d.wind) { const u = smooth(d.t / d.wind); m.x += fx * d.go * dt; m.z += fz * d.go * dt; m.tilt = { x: .4 * u, z: 0, high: 1 }; m.foot = null; m.hand = hands(.78, -.38, .27, u * (d.go ? .4 : 1)); pose(m, 'crouchIdle', d.t, { half: .1 }); return; }
-    const air = d.t - d.wind; d.vy -= t.gravity * .8 * dt; m.x += fx * d.v * dt; m.z += fz * d.v * dt; m.y += d.vy * dt; m.vx = fx * d.v; m.vz = fz * d.v; m.vy = d.vy; const w = world.water(m.x, m.z), g = world.ground(m.x, m.z, m.y);
-    const along = clamp(Math.PI / 2 - Math.atan2(d.vy, d.v), .3, 2.6); m.tilt = { x: .4 + (along - .4) * smooth(air / .4), z: 0, high: 1 }; m.foot = null; m.hand = hands(2.12, .06, .07, smooth(air / .3)); pose(m, 'flying-forward-super', air, { half: .12 });
-    if (w > -Infinity && m.y < w - .5) { m.hand = null; leave(c, m, 'swim', fx * 2, -1.6, fz * 2); m.events.push('splash'); } else if (m.y <= g) { m.y = g; m.hit = -d.vy; m.hand = null; leave(c, m, 'ground', 0, 0, 0); m.events.push('land'); } },
+    const fx = Math.sin(d.yaw0), fz = Math.cos(d.yaw0), k = d.k; m.hand = m.foot = m.tilt = null;
+    if (d.t < d.wind) { const u = smooth(d.t / d.wind); m.x += fx * d.go * dt; m.z += fz * d.go * dt; m.shape = d.go ? null : { crouch: u }; pose(m, 'idle', d.t, { half: .1 }); return; }
+    const air = d.t - d.wind, w = world.water(m.x, m.z), hips = .95 * k;
+    if (!d.in) d.vy -= t.gravity * .8 * dt; else { d.v += (1.5 - d.v) * ease(1.8, dt); d.vy += (1.8 - d.vy) * ease(2.3, dt); }
+    m.x += fx * d.v * dt; m.z += fz * d.v * dt; m.y += d.vy * dt; m.vx = fx * d.v; m.vz = fz * d.v; m.vy = d.vy;
+    const g = world.ground(m.x, m.z, m.y), deep = w - (m.y + hips); let along = clamp(Math.PI / 2 - Math.atan2(d.vy, d.v), .2, 2.95);
+    if (d.in && d.vy > 0) along += (Math.PI / 2 - along) * smooth((.9 - deep) / .6);
+    d.pitch = (d.pitch ?? 0) + (along - (d.pitch ?? 0)) * ease(d.in ? 7 : 12, dt) * (d.in ? 1 : smooth(air / .25));
+    m.shape = { crouch: d.go ? 0 : 1 - smooth(air / .22), line: smooth(air / .28), pitch: d.pitch }; pose(m, 'idle', d.t, { half: .1 });
+    if (!d.in && w > -Infinity && m.y + hips + 1.2 * k * Math.cos(d.pitch) < w) { d.in = true; m.events.push('splash'); }
+    if (d.in) { if (m.y < g + .2) { m.y = g + .2; d.vy = Math.max(d.vy, .6); } if (d.vy > 0 && deep < .3 || air > 4) { m.shape = null; leave(c, m, 'swim', fx * d.v, 0, fz * d.v); } }
+    else if (m.y <= g) { m.y = g; m.hit = -d.vy; m.shape = null; leave(c, m, 'ground', 0, 0, 0); m.events.push('land'); } },
   glide(c, m, d, push, world, dt, t) {
     const len = Math.hypot(push.x, push.z); d.v = (d.v ?? Math.max(3, d.speed)) + ((len > .1 ? 7.2 : 5) - (d.v ?? 3)) * ease(1, dt); d.vy = (d.vy ?? m.vy) + (-1.35 - (d.vy ?? m.vy)) * ease(2.4, dt); d.offer = 'drop'; const by = len > .1 ? clamp(wrap(Math.atan2(push.x, push.z) - m.yaw), -1, 1) : 0; d.bank = (d.bank || 0) + (by * .5 - (d.bank || 0)) * ease(3, dt); m.yaw = wrap(m.yaw + d.bank * 2.6 * dt);
     const to = (world.move || ((_, q) => q))({ x: m.x, y: m.y, z: m.z }, { x: Math.sin(m.yaw) * d.v * dt, z: Math.cos(m.yaw) * d.v * dt }); m.x += to.x; m.z += to.z; m.y += d.vy * dt; m.vx = Math.sin(m.yaw) * d.v; m.vz = Math.cos(m.yaw) * d.v; m.vy = d.vy; m.tilt = { x: .12, z: -d.bank, high: 1.9 }; m.hand = m.foot = null; if (REAL.on) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), w = smooth(d.t / .25); m.hand = [.21, -.21].map(x => ({ x: m.x + c * x - s * .03, y: m.y + 1.96, z: m.z - s * x - c * .03, w, rate: 40 })); m.tilt.x = .3 * smooth(d.t / .5); pose(m, 'ledge-hang', d.t % 1.83, { half: .16 }); } else pose(m, 'glide', d.t % .75, { half: .16 }); m.wing = true;

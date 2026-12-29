@@ -19,8 +19,9 @@
   "person.mjs",
   "real.mjs",
   "rig.mjs",
+  "shapes.mjs",
   "table.mjs",
   "track.mjs"
  ],
- "sha256": "2641cbc03105884ba4a663d7be3fc663e88040c87d3f988f7a8c0ff9556d3c5d"
+ "sha256": "e2a0c91340a00a64d9c5e4111ac8bdcafa9fbfa9fb22d20da844cf27a3c33534"
 }

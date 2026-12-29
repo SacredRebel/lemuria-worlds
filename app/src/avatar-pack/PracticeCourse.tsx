@@ -9,7 +9,7 @@ import {createCamera,createClimber,createMover,place as put,stand,stepCamera,ste
 import {allowFullPictures} from './full-pictures';
 import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,surfaceAt,TREE,WALL} from './course-land';
 import {Prop} from './climb-demo';
-import {hear,stepSound} from './footsteps';
+import {footsteps} from './footsteps';
 import type {OtherMover} from './course-other';
 // @ts-ignore
 import {REAL as REAL0} from '../movement/real.mjs';
@@ -78,7 +78,7 @@ function Scene({look,input,crowd,other,onShown}:{look:PersonLook;input:MutableRe
    const rail=i.touch&&!s.on&&m.mode==='ground'&&Math.abs(m.z-RAIL.z)<RAIL.l/2&&Math.abs(m.x-RAIL.x)<.75,side=rail&&(RAIL.x-m.x)*Math.cos(m.yaw)>0?'Left':'Right';
    b.setDetail('near');if(b.kit)m.scale=b.kit.scale;stand(b.group,m);const t0=performance.now();
    b.update(dt,{mover:m,speed,planted:m.mode==='ground'&&!s.on,ground:courseHeight,look:q?tmp.look.set(q.o.x,q.o.b.group.position.y+q.o.b.look.height*.93,q.o.z):null,reach:rail?{side,at:tmp.at.set(RAIL.x,RAIL.h+.035,Math.max(RAIL.z-RAIL.l/2,Math.min(RAIL.z+RAIL.l/2,m.z+Math.cos(m.yaw)*.22))),weight:1}:null,warmth:q&&q.d<3?.4:0});cost.current+=(performance.now()-t0-cost.current)*.05;
-   if(b.kit)hear(b.kit.body,m,()=>surfaceAt(m.x,m.z,m.y),stepSound);
+   if(b.kit)footsteps(b.kit.body,m,()=>surfaceAt(m.x,m.z,m.y));
    // How far a toe that carries weight has really moved, read from the bones.
    b.group.updateMatrixWorld(true);const S=slide.current;for(const[n,k]of['LeftToeBase','RightToeBase'].entries()){const on=!!b.kit?.body.feet[n].pin,p=b.group.getObjectByName(k)!.getWorldPosition(tmp.toe);if(on&&S.toes[n])S.slid+=Math.hypot(p.x-S.toes[n]!.x,p.z-S.toes[n]!.z);S.toes[n]=on?p.clone():null}if(m.mode==='ground')S.far+=speed*dt;
   }
