@@ -18,7 +18,7 @@ describe('one game screen',()=>{
   expect(placeFor('/missions/abc')?.id).toBe('playground');
  });
  it('has the five agreed parts and their second rows, and nothing of the old bar',()=>{
-  for(const [part,tabs] of Object.entries({map:['Places','Travel','Layers','Study'],journey:['Story','Neighbours','Playground missions','Places found','Learn','Done'],character:['Look','Way of moving','Movements','Pack','Companion'],settings:['Graphics','Camera','Controls','Sound','Comfort','Account']})){
+  for(const [part,tabs] of Object.entries({map:['Places','Travel','Layers','Study'],journey:['Story','Neighbours','Playground missions','Places found','Learn','Done'],character:['Look','Way of moving','Movements','Bag','Companion'],settings:['Graphics','Camera','Controls','Sound','Comfort','Account']})){
    const line=shell.split('\n').find(l=>l.startsWith(' '+part+':[['))!;expect([...line.matchAll(/'([^']+)'\]/g)].map(m=>m[1]),part).toEqual(tabs)}
  });
  it('opens every old address of the game at its part of the menu',()=>{

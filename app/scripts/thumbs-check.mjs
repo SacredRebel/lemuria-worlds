@@ -13,7 +13,7 @@ const app=fileURLToPath(new URL('..',import.meta.url)),dist=join(app,'dist'),out
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.webp':'image/webp','.wasm':'application/wasm'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port,sleep=ms=>new Promise(k=>setTimeout(k,ms));
-const worlds={village:'/sanctuary',courtyard:'/portal?depth=world','black-mountain':'/worlds/black-mountain'};
+const worlds={village:'/sanctuary/village',courtyard:'/portal?depth=world','black-mountain':'/worlds/black-mountain'};
 /** Every picture: time, body x and z, the lower foot above the zero of the land. */
 const watch=()=>{
  localStorage.setItem('lemuria-look-v1','feminine');const seen=new Map();window.__THREE_DEVTOOLS__=new EventTarget();

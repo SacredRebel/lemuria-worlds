@@ -1,0 +1,14 @@
+// The buttons of a phone: which show, where they sit, what a player keeps.
+import {describe,expect,it} from 'vitest';
+import {BUTTONS,cleanButtons,layout,moveButton,readButtons,setShown,shows,writeButtons} from '../src/menu/thumbs.mjs';
+const store=()=>{const m=new Map<string,string>();return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>void m.set(k,v),removeItem:(k:string)=>void m.delete(k)} as unknown as Storage};
+type Spot={x:number;y:number;d:number};
+const sizes=[[320,568],[360,740],[390,780],[430,932],[667,375],[844,390],[932,430],[820,1180],[1180,820]] as const,sets=[['jump','run','crouch'],['jump','sprint','dash'],['jump','run','sit'],['jump','run','call'],['jump','run'],[]];
+describe('the buttons for the thumbs',()=>{
+ it('makes Run the largest and leaves Crouch out until it is wanted',()=>{const kept=cleanButtons({});expect(shows(kept,'run')).toBe(true);expect(shows(kept,'crouch')).toBe(false);expect(shows(setShown(kept,'crouch',true),'crouch')).toBe(true);expect(shows(setShown(kept,'sprint',false),'run')).toBe(false);const at=layout({w:390,h:780,thumbs:['jump','sprint','dash']}) as Record<string,Spot>;expect(at.sprint.d).toBeGreaterThan(at.jump.d);expect(at.sprint.x).toBeGreaterThan(at.jump.x)});
+ it('keeps every button on the screen, apart from the others and clear of the walking thumb, in every size',()=>{for(const [w,h] of sizes)for(const thumbs of sets)for(const mini of [true,false])for(const edge of w<h?[{},{top:47,bottom:34}]:[{},{left:47,right:47,bottom:21}]){const at=layout({w,h,thumbs,tools:mini?['bag','view','rest']:['map','bag','view','rest'],mini,edge,prompt:[160,50]}) as Record<string,Spot>,all=Object.entries(at);
+  for(const [id,p] of all)if(id!=='use'){expect(p.x-p.d/2,`${id} ${w}x${h}`).toBeGreaterThanOrEqual(0);expect(p.x+p.d/2).toBeLessThanOrEqual(w);expect(p.y+p.d/2).toBeLessThanOrEqual(h);expect(p.y-p.d/2).toBeGreaterThanOrEqual(0);if(p.y>h-160)expect(p.x-p.d/2,`${id} ${w}`).toBeGreaterThan(Math.min(150,w*.46))}
+  for(let i=0;i<all.length;i++)for(let k=i+1;k<all.length;k++){const [a,p]=all[i],[b,q]=all[k];if(a==='use'||b==='use')continue;expect(Math.hypot(p.x-q.x,p.y-q.y),`${a} ${b} ${w}x${h}`).toBeGreaterThan((p.d+q.d)/2)}}});
+ it('keeps an own place for each way of holding the phone, and forgets it again',()=>{const s=store();let k=moveButton(readButtons(s),'jump',100,400,390,780);writeButtons(k,s);k=readButtons(s);expect(layout({w:390,h:780,thumbs:['jump','run'],kept:k}).jump).toMatchObject({x:100,y:400,moved:true});expect(layout({w:844,h:390,thumbs:['jump','run'],kept:k}).jump.moved).toBe(false);writeButtons({},s);expect(s.getItem(BUTTONS)).toBeNull()});
+ it('takes nothing strange from the record',()=>{expect(cleanButtons({on:['crouch','<b>',4],off:['crouch','jump'],size:9,at:{tall:{jump:[2000,3],run:[1,2]},wide:7}})).toEqual({v:1,on:['crouch'],off:['jump'],size:1,at:{tall:{run:[1,2]},wide:{}}})});
+});

@@ -74,12 +74,12 @@ const three=(a:[string,string,string][])=>a.map(([id,icon,name])=>({id,icon,name
 const TABS:Record<string,[string,string,string][]>={
  map:[['places','map','Places'],['travel','foot','Travel'],['layers','layers','Layers'],['study','study','Study']],
  journey:[['story','journey','Story'],['people','people','Neighbours'],['missions','study','Playground missions'],['found','home','Places found'],['learn','book','Learn'],['done','check','Done']],
- character:[['look','linen','Look'],['way','foot','Way of moving'],['moves','dance','Movements'],['pack','leaf','Pack'],['pet','paw','Companion']],
+ character:[['look','linen','Look'],['way','foot','Way of moving'],['moves','dance','Movements'],['pack','bag','Bag'],['pet','paw','Companion']],
  settings:[['graphics','gem','Graphics'],['camera','eye','Camera'],['controls','keys','Controls'],['sound','sound','Sound'],['comfort','heart','Comfort'],['account','character','Account']],
 };
 
-/** What the thumbs do in this world, first on the page of the keys where there is a touch screen. */
-const touchRows=(s:Side):Option[]=>([['walk','foot','Left thumb',s.rimRuns?'Walk. To the edge: run':'Walk'],['look','eye','Right side, drag','Look around'],['use','wave','The gold sign','Use, enter, talk'],...(s.views?[['view','eye','View','Change the view']]:[]),...(s.thumbs??[]).map(t=>[t.id,t.icon,t.short??t.name,'Button on the right'])] as string[][]).map(([,icon,name,value])=>({type:'text',icon,name,value}));
+/** What the thumbs do in this world, first on the page of the keys where there is a touch screen; then the buttons, which each player may place. */
+const touchRows=(s:Side,m:Menu|null):Option[]=>{const own=(m as unknown as {thumbRows?:()=>Option[]}|null)?.thumbRows?.()??[],text=([['foot','Left thumb',s.rimRuns?'Walk. To the edge: run':'Walk'],['eye','Right side, drag','Look around'],['hand','The gold button','Use, enter, talk']] as const).map(([icon,name,value])=>({type:'text' as const,icon,name,value}));return[...own.slice(0,1),...text,...own.slice(1)]};
 
 /** Asked to save data: then the picture stands at the start, and the city comes on the first step. */
 const saving=()=>!!(navigator as {connection?:{saveData?:boolean}}).connection?.saveData;
@@ -149,7 +149,7 @@ export default function GameShell(){
    case'journey/missions':return own.length?own:[...(practice?missionRows(practice.progress as never,null,id=>{wishMission(id);earth()}):missionRows({} as never,null,earth).slice(0,2))];
    case'journey/learn':return[...own,...learnRows(tale)];
    case'character/look':return side.current?.first?.[spot]?[...own,...looks.rows]:[...looks.rows,...own];
-   case'character/pack':return own;
+   case'character/pack':return own.length?own:[{id:'empty',icon:'bag',name:'Your bag is empty here',line:'What you are given in a world lies here while you are in it',text:'Living Earth fills it first: seeds, gifts and what you make there.'}];
    case'settings/account':return[...accountRows(role,!!session,account),...own];
    default:return own}};
  const rowsNow=useRef(rows);rowsNow.current=rows;
@@ -195,7 +195,7 @@ export default function GameShell(){
    page:(p:string,t:string)=>{
     if(p==='worlds')return{kind:'arc',chosen:L().held?.id,rows:[...WORLDS.map(w=>({id:w.id,name:w.name,line:L().isOpen(w.id)?w.line:'Its keeper waits in the Sanctuary',colour:w.colour,...(L().isOpen(w.id)?{}:{later:true}),...(w.seeds?{seeds:w.seeds}:{picture:PIC+(w.id==='black-mountain'?'sign-map':w.id)+'.webp'})})),{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f',seeds:['#fff3cf','#7fc77a','#6cc4e8','#ecd08f','#e9a06c','#b49cff','#5fd3b4']}],
      detail:(id:string)=>({type:'inside',parts:WORLDS.find(w=>w.id===id)?.inside??[['home','Your own sanctuary'],['people','Together, in a room'],['leaf','Future Earth']]}),main:(id:string)=>id?{name:L().scene===id||L().held?.id===id&&!L().pre?'Go on':L().isOpen(id)?'Walk through':'Walk me there',run:()=>L().step(id)}:null};
-    if(p==='settings'&&t!=='account'){const o=side.current?.options?.[spotOf(p,t)],calm=t==='comfort',hands=t==='controls'&&side.current&&(made?.by()==='touch'||window.matchMedia('(pointer: coarse)').matches);return{kind:'settings',rows:[...(hands?touchRows(side.current!):[]),...(o?.rows??[]),...(L().base[spotOf(p,t)]??[])],hint:o?.hint??(t==='controls'?'The keys of the menu. Walking keys are listed here inside a world.':undefined),reset:o?.reset||calm?()=>{o?.reset?.();if(calm)setComfort({calm:false,strong:false,text:1});desk.changed()}:undefined}}
+    if(p==='settings'&&t!=='account'){const o=side.current?.options?.[spotOf(p,t)],calm=t==='comfort',hands=t==='controls'&&side.current&&(made?.by()==='touch'||window.matchMedia('(pointer: coarse)').matches);return{kind:'settings',rows:[...(hands?touchRows(side.current!,made):[]),...(o?.rows??[]),...(L().base[spotOf(p,t)]??[])],hint:hands?'What your thumbs do. The keys further down are for a keyboard.':o?.hint??(t==='controls'?'The keys of the menu. Walking keys are listed here inside a world.':undefined),reset:o?.reset||calm?()=>{o?.reset?.();if(calm)setComfort({calm:false,strong:false,text:1});desk.changed()}:undefined}}
     if(p==='character'&&t==='look')return{...list(p,t),chosen:side.current?.first?.['character/look']??L().looks.now,hint:'Your look goes with you into every world. Drag to turn around.',choose:(id:string)=>{L().setClip('Idle');L().looks.wear(id)}};
     if(p==='character'&&t==='moves'){const own=side.current?.moves;return{kind:'list',loose:true,chosen:L().doing,rows:own??MOVES.map(([id,icon,name])=>({id,icon,name})),hint:own?'Choose one to see it. On the land you stop by walking on.':'Choose one to see it.',
      choose:(id:string)=>{L().setDoing(id);L().setClip(MOVES.find(m=>m[0]===id)?.[3]??'Gesture')},main:(id:string)=>id&&own&&side.current?.move?{name:'Do it on the land',run:()=>{made?.show('hud');side.current?.move?.(id)}}:null}}
