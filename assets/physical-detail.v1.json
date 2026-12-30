@@ -1859,6 +1859,15 @@
    "deformation": "drapes: folds at the edge of a seat, sags between supports",
    "nearest_view_m": 0.25,
    "engine": {
+    "layer": "cloth",
+    "tile_m": 0.0648,
+    "colour": 0.95,
+    "dim": 1,
+    "depth": 1.4,
+    "texels_per_m": {
+     "high": 7901,
+     "ultra": 15802
+    },
     "micro": {
      "kind": "yarn",
      "size": 0.0004,
@@ -2098,6 +2107,15 @@
    "deformation": "rigid; spalls at corners",
    "nearest_view_m": 0.4,
    "engine": {
+    "layer": "rock",
+    "tile_m": 1.95,
+    "colour": 0.95,
+    "dim": 1,
+    "depth": 0.68,
+    "texels_per_m": {
+     "high": 263,
+     "ultra": 525
+    },
     "micro": {
      "kind": "mineral",
      "size": 0.0008,

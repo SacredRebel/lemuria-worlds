@@ -79,6 +79,31 @@ export function withExtras(glb, extras) {
   const head = Buffer.alloc(20); glb.copy(head, 0, 0, 20); head.writeUInt32LE(20 + text.length + rest.length, 8); head.writeUInt32LE(text.length, 12);
   return Buffer.concat([head, text, rest]);
 }
+// Repair the pinned campus export after source verification, before attaching walk data.
+// The signed-byte directions include short vectors. Zero vectors on unused paving vertices
+// have no face to reconstruct. Fail if any referenced vertex ever has an undefined direction.
+export function unitCampusNormals(source) {
+  const glb = Buffer.from(source), n = glb.readUInt32LE(12), j = JSON.parse(glb.toString('utf8',20,20+n));
+  const at = a => 28 + n + (j.bufferViews[a.bufferView].byteOffset ?? 0) + (a.byteOffset ?? 0);
+  for (const mesh of j.meshes) for (const p of mesh.primitives) {
+    const a = j.accessors[p.attributes.NORMAL];
+    if (!a?.normalized || a.type !== 'VEC3' || a.componentType !== 5120) throw Error('Unexpected campus normals');
+    const stride = j.bufferViews[a.bufferView].byteStride ?? 3;
+    let used;
+    for (let i = 0, off = at(a); i < a.count; i++, off += stride) {
+      const xyz = [0,1,2].map(k => glb.readInt8(off+k)), len = Math.hypot(...xyz);
+      if (Math.abs(len / 127 - 1) < 0.01) continue;
+      if (!len) {
+        const ix = j.accessors[p.indices];
+        if (ix?.componentType !== 5123 || j.materials[p.material]?.name !== 'paving') throw Error('Missing campus normal');
+        used ??= new Set(Array.from({length: ix.count}, (_,k) => glb.readUInt16LE(at(ix)+2*k)));
+        if (used.has(i)) throw Error('Missing campus face normal');
+        glb.writeInt8(127,off+1);
+      } else xyz.forEach((x,k) => glb.writeInt8(Math.round(x * 127 / len),off+k));
+    }
+  }
+  return glb;
+}
 export async function importResonanceCampus({out = join(here, '../../../assets/export/worlds/resonance'), cache = join(here, '../../.cache/asset-sources/l72-06'), from = process.env.RESONANCE_DIR} = {}) {
   const base = `https://raw.githubusercontent.com/${PIN.repository}/${PIN.commit}/${PIN.folder}/`; mkdirSync(out, {recursive: true}); mkdirSync(cache, {recursive: true});
   const get = async (file, hash) => {
@@ -89,7 +114,7 @@ export async function importResonanceCampus({out = join(here, '../../../assets/e
   const [models, walk, sites] = (await Promise.all([get('models-l72.json', PIN.models), get('walk-l72.json', PIN.walk), get('sites-l72.json', PIN.sites)])).map((b) => JSON.parse(b.toString()));
   const assets = (await Promise.all(Object.entries(models.models).filter(([slug]) => slug !== 'grand-temple').map(async ([slug, m]) => {
     const id = modelId(slug), ix = interactionOf(slug, m, walk.models[slug]), name = NAMES[slug]; if (!name) throw Error('Unknown building ' + slug);
-    const [near, far] = await Promise.all([get(`concepts/${slug}/${slug}.glb`, m.lod0.sha256), get(`concepts/${slug}/${slug}-lod1.glb`, m.lod1.sha256)]), full = withExtras(near, ix);
+    const [near, far] = await Promise.all([get(`concepts/${slug}/${slug}.glb`, m.lod0.sha256), get(`concepts/${slug}/${slug}-lod1.glb`, m.lod1.sha256)]), full = withExtras(unitCampusNormals(near), ix);
     writeFileSync(join(out, id + '.glb'), full); writeFileSync(join(out, id + '-lod1.glb'), far);
     const row = {concept: id, name, footprint: {width: m.w, depth: m.d}, height: m.top};
     return [{id, ...row, lod: 0, file: id + '.glb', triangles: m.lod0.triangles, drawCalls: m.lod0.draws, bytes: full.length, colliders: ix.colliders.length, doors: ix.doors.length, rooms: ix.rooms.length, roomNames: ix.rooms.map((r) => r.name), source: m.lod0.sha256},
