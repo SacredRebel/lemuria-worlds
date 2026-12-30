@@ -81,6 +81,10 @@ async function activities(tag, w, h, slug) {
   await c.close();
 }
 if (all.includes('meditation-pavilions') && (!process.argv[2] || slugs.includes('meditation-pavilions'))) await Promise.all([activities('desktop', 1280, 800, 'meditation-pavilions'), activities('390', 390, 844, 'meditation-pavilions')]);
+/** The words of the Temple lie clear of the menu's buttons and of the walking stick. */
+const clear=async(p,ids)=>{const hit=await p.evaluate(ids=>{const seen=e=>getComputedStyle(e).visibility!=='hidden'&&e.getClientRects().length>0,words=e=>{if(e.tagName!=='P')return e.getBoundingClientRect();const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},
+ there=[...window.__lemuriaMenu.root.querySelectorAll('.prompt,.extra button,.thumbs button,.open,.views .cb'),...document.querySelectorAll('.walk-ring')].filter(seen).map(e=>[e.textContent.trim()||e.className,e.getBoundingClientRect()]).filter(q=>q[1].width&&q[1].height),bad=[];
+ for(const id of ids)for(const e of document.querySelectorAll('[data-testid='+id+']')){const a=words(e);for(const[n,b]of there)if(a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)bad.push(id+' under '+n)}return{bad,n:there.length}},ids);if(!hit.n)throw Error('no buttons found to compare with');if(hit.bad.length)throw Error(hit.bad.join(', '))};
 // L80: use the built Temple metadata and the normal guest resume path to start near a real cushion.
 async function templeSeat(tag,w,h){
  const phone=tag!=='desktop',ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone}),p=await ctx.newPage();
@@ -98,7 +102,7 @@ async function templeSeat(tag,w,h){
   const seated=await S(p);
   if(seated.seat!==s.id||Math.hypot(seated.position[0]-s.at[0],seated.position[2]-s.at[2])>.05||seated.canvases!==1)throw Error('cushion alignment or canvas count');
   await p.getByTestId('temple-seat-status').waitFor();
-  await p.screenshot({timeout:90000,path:join(out,tag+'-temple-seated.png')});
+  await p.screenshot({timeout:90000,path:join(out,tag+'-temple-seated.png')});await clear(p,['temple-seat-status','resonance-seal']);
   if(phone)await ui.extra(p,'Stand up').evaluate(b=>b.click());else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
   await wait(p,()=>window.__lemuriaMasterwork?.seatPhase===null&&!window.__lemuriaMasterwork.sit,null,120);
   const stood=await S(p);if(Math.hypot(stood.position[0]-seated.position[0],stood.position[2]-seated.position[2])>.05)throw Error('slid while standing');
@@ -108,4 +112,28 @@ async function templeSeat(tag,w,h){
  }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
 }
 if(slugs.includes('temple-of-resonance'))await Promise.all([templeSeat('desktop',1024,640),templeSeat('390',390,844)]);
+// L81-03: instrument feedback must remain usable with sound disabled. Isolated guest fixture only;
+// this is not the authenticated native approach or cooperative acceptance.
+async function mutedTempleInstrument(tag,w,h){
+ const phone=tag!=='desktop',ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:phone,isMobile:phone}),p=await ctx.newPage();
+ p.on('pageerror',e=>errors.push(tag+' Temple instrument pageerror: '+e.message));
+ try{
+  const bytes=readFileSync(join(dist,'worlds/masterworks/temple-of-resonance.glb')),meta=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString('utf8'));
+  const drum=meta.nodes[0].extras.interaction.audio.find(e=>e.id==='resonance-drum');
+  if(!drum)throw Error('original drum emitter missing');
+  const start=[drum.at[0]-.9,drum.at[1]-.7355,drum.at[2]];
+  await p.addInitScript(start=>{if(!sessionStorage.getItem('temple-instrument-fixture')){sessionStorage.setItem('temple-instrument-fixture','1');sessionStorage.setItem('lemuria:masterwork-at:guest',JSON.stringify({slug:'temple-of-resonance',p:start,yaw:-Math.PI/2}));}localStorage.removeItem('lemuria:quiet:v1');},start);
+  await p.goto(base+'/worlds/masterworks?space=temple-of-resonance',{waitUntil:'domcontentloaded'});
+  await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);await ui.walk(p);
+  await ui.offered(p,/Play Frame drum/,30000);
+  const before=await S(p);if(before.sound!=='off')throw Error('sound must initially be off');
+  if(phone)await ui.use(p);else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
+  const cue=p.getByTestId('temple-instrument-cue');await cue.waitFor({timeout:30000});
+  if(!/Frame drum played · 1 · sound off/.test(await cue.innerText()))throw Error('muted instrument feedback missing');
+  if((await S(p)).sound!=='off')throw Error('muted interaction started audio');
+  await p.screenshot({timeout:90000,path:join(out,tag+'-temple-muted-instrument.png')});await clear(p,['temple-instrument-cue','resonance-seal']);
+  console.log('ok',tag,'Temple muted instrument interaction');
+ }catch(e){errors.push(tag+' Temple instrument: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
+}
+if(slugs.includes('temple-of-resonance'))await Promise.all([mutedTempleInstrument('desktop',1024,640),mutedTempleInstrument('390',390,844)]);
 await browser.close(); server.close(); for (const e of errors) console.log('ERROR ' + e); console.log(errors.length ? 'FAILED' : 'PASSED'); process.exit(errors.length ? 1 : 0);

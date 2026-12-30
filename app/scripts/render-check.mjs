@@ -51,7 +51,7 @@ export const SHOTS={
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=roots.map(d=>normalize(join(d,path))).find((f,i)=>f.startsWith(roots[i]+sep)&&existsSync(f)&&!statSync(f).isDirectory());if(!f){if(extname(path)){r.writeHead(404);r.end();return}f=join(roots[0],'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port;
-const browser=await chromium.launch({args:arg('gpu')?['--enable-gpu','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({executablePath:process.env.LEMURIA_CHROMIUM||undefined,args:arg('gpu')?['--enable-gpu','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const rev=execFileSync('git',['rev-parse','HEAD'],{cwd:app}).toString().trim(),dirty=execFileSync('git',['status','--porcelain'],{cwd:app}).toString().trim()!=='',KEY='lemuria:living-earth:v1:guest',rows=[];
 // A still is drawn in tiles of about a quarter of its width, each a little wider than the part that is kept.
 const still=Boolean(arg('still')),SMALL={width:320,height:180},FULL=still?{width:Math.min(W,2144),height:Math.min(H,1206)}:{width:W,height:H};
@@ -69,9 +69,14 @@ async function open(detail){
  const ctx=await browser.newContext({viewport:SMALL});
  await ctx.addInitScript(([k,d])=>{const s=localStorage.getItem(k);if(s){const v=JSON.parse(s);v.comfort.detail=d==='cinematic'?'ultra':d;localStorage.setItem(k,JSON.stringify(v))}},[KEY,detail]);
  // Draws and triangles by the size of the picture they go into, counted at the graphics interface so older builds can be compared too.
- await ctx.addInitScript(()=>{const G=WebGL2RenderingContext.prototype;let size='';window.__draws={};const v=G.viewport;G.viewport=function(x,y,w,h){size=w+'x'+h;return v.apply(this,arguments)};
+ await ctx.addInitScript(()=>{performance.setResourceTimingBufferSize(10000);const G=WebGL2RenderingContext.prototype;let size='';window.__draws={};const v=G.viewport;G.viewport=function(x,y,w,h){size=w+'x'+h;return v.apply(this,arguments)};
   for(const[k,at,inst]of[['drawElements',1,0],['drawArrays',2,0],['drawElementsInstanced',1,4],['drawArraysInstanced',2,3]]){const was=G[k];G[k]=function(...a){const d=window.__draws[size]??=[0,0];d[0]++;if(a[0]===4)d[1]+=a[at]/3*(inst?a[inst]:1);return was.apply(this,a)}}});
  const p=await ctx.newPage(),bad=[],t0=Date.now();p.on('pageerror',e=>bad.push('page: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(m.text().slice(0,300))});
+ // Report same-origin asset errors even if Three can keep drawing with a fallback.
+ p.on('response',r=>{
+  const url=new URL(r.url());
+  if(url.origin===base&&r.status()>=400)bad.push(r.status()+' '+url.pathname);
+ });
  const start=async()=>{await p.goto(base+'/worlds/living-earth?film=1'+(detail==='cinematic'?'&profile=cinematic':'')+(arg('off')?'&off='+arg('off'):''));
   // The game begins at once. A build from before that has a start card with one button: it is pressed there, so old builds can still be compared.
   const card=await p.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>/^(Start|Continue) Game$/.test(b.textContent.trim()))?'card':document.querySelector('.earth[data-playing]')&&'playing',null,{timeout:90000}).then(h=>h.jsonValue());
@@ -108,7 +113,10 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const gl=[...document.querySelectorAll('canvas')].map(c=>c.getContext('webgl2')).find(g=>g&&g.canvas.width>=300),px=new Uint8Array(4),each=[];window.__draws={};
    for(let i=0;i<12;i++){const a=performance.now();await f.step(1/60);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);each.push(performance.now()-a)}
    const passes=Object.fromEntries(Object.entries(window.__draws).map(([k,v])=>[k,[+(v[0]/12).toFixed(1),Math.round(v[1]/12)]]));
-   times.sort((a,b)=>a-b);return{url,ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
+   times.sort((a,b)=>a-b);
+   const resources=performance.getEntriesByType('resource'),sorted=each.slice().sort((a,b)=>a-b);
+   return{url,medianDrawMs:(sorted[5]+sorted[6])/2,p95DrawMs:sorted[11],
+    resourceCount:resources.length,transferBytes:resources.reduce((total,r)=>total+r.transferSize,0),ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
   }).catch(e=>({error:e.message})))}
   if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H),info:f.info?.()};
@@ -119,7 +127,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
   if(got.error){console.log(detail,name,'FAILED',got.error);rows.push({detail,name,error:got.error});continue}
   const file=join(out,`${name}-${detail}.png`);
   if(got.url)writeFileSync(file,Buffer.from(got.url.split(',')[1],'base64'));
-  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
+  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,medianDrawMs:got.medianDrawMs,p95DrawMs:got.p95DrawMs,resourceCount:got.resourceCount,transferBytes:got.transferBytes,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
  }
  rows.push({detail,loadMs:load,errors:[...new Set(bad)]});if(bad.length)console.log(detail,'errors',[...new Set(bad)].slice(0,5));await ctx.close();
 }));

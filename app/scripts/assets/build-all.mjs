@@ -19,6 +19,7 @@ const step = (name, fn) => { const t = Date.now(); process.stdout.write(name + '
 const node = (script) => execFileSync(process.execPath, [join(here, script)], {stdio: ['ignore', 'ignore', 'inherit']});
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
+step('L84 physical production contract', () => execFileSync(process.execPath, [join(here, 'l84-validate.mjs'), '--dictionary'], {stdio: ['ignore', 'inherit', 'inherit']}));
 step('Sanctuary source', () => node('source-sanctuary-generator.mjs'));
 step('Sanctuary kit', () => {
   const source = join(out, 'worlds/sanctuary-kit/source-sanctuary.glb');

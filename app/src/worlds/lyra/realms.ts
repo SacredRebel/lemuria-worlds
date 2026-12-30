@@ -1,3 +1,4 @@
+import {Spacing,habitats} from '../spacing';
 // Builds the seven worlds from one set of pieces. The capital follows the plan made in Blender; the six smaller worlds are
 // land shaped by plan.ts, set with the same pieces in their own stone, and with things that grow only there.
 import * as THREE from 'three';
@@ -50,9 +51,10 @@ const HUES:Record<Exclude<RealmId,'aurelia'>,(x:number,z:number,h:number,n:numbe
 type C3=readonly [number,number,number];const mix3=(a:C3,b:C3,t:number):C3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 /** Where the smaller worlds put their pieces. The posts keep a traveller from walking through them. */
 export function dressing(id:Exclude<RealmId,'aurelia'>){
- const list:[string,number,number,number,number,number?][]=[],posts:Post[]=[],add=(n:string,x:number,z:number,yaw=0,s=1,r=0,dy=0)=>{list.push([n,x,z,yaw,s,dy]);if(r)posts.push({x,z,r:r*s})},TAU=Math.PI*2;
+ const space=new Spacing(8);
+ const list:[string,number,number,number,number,number?][]=[],posts:Post[]=[],add=(n:string,x:number,z:number,yaw=0,s=1,r=0,dy=0)=>{list.push([n,x,z,yaw,s,dy]);if(r){posts.push({x,z,r:r*s});space.reserve(x,z,r*s)}},TAU=Math.PI*2;
  let seed=id.length*97+id.charCodeAt(0);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},clear=(x:number,z:number,r=5)=>Math.hypot(x-GATE.x,z-42)>12+r&&!(Math.abs(x)<r&&z>-10&&z<46);
- const strew=(n:string,count:number,from:number,to:number,lo:number,hi:number,r:number,ok:(x:number,z:number,h:number)=>boolean)=>{for(let i=0,k=0;k<count&&i<count*30;i++){const a=rnd()*TAU,d=Math.sqrt(from*from+rnd()*(to*to-from*from)),x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z)||!ok(x,z,rise(id,x,z))||posts.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r+1.6))continue;add(n,x,z,rnd()*TAU,lo+rnd()*(hi-lo),r);k++}};
+ const strew=(n:string,count:number,from:number,to:number,lo:number,hi:number,r:number,ok:(x:number,z:number,h:number)=>boolean)=>{for(let i=0,k=0;k<count&&i<count*30;i++){const a=rnd()*TAU,d=Math.sqrt(from*from+rnd()*(to*to-from*from)),x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z)||!ok(x,z,rise(id,x,z))||space.overlaps(x,z,r+habitats.lyra.postBuffer))continue;add(n,x,z,rnd()*TAU,lo+rnd()*(hi-lo),r);k++}};
  const keep=(pts:readonly [number,number][],r=4)=>(x:number,z:number)=>pts.every(([a,b])=>Math.hypot(a-x,b-z)>r);
  if(id==='arcturus'){for(const[x,z,a]of[[-60,34,.6],[62,40,-.7],[70,-30,-1.6],[-66,-20,1.4],[-30,-66,.4],[34,-70,-.4]] as const)add('home-arcturian-'+(x>0?0:1),x,z,a+Math.PI,1,5.4);const k=keep([[36,18],[46,-22],[6,-50],[-42,-28],[-38,16],[-22,-20],[-15,-12]],7);strew('crystals',54,20,88,1.2,4.2,.45,k);strew('obelisk',9,48,84,.5,.8,1.1,k);for(let i=0;i<8;i++)add('column',Math.sin((i+.5)/8*TAU)*9.5,Math.cos((i+.5)/8*TAU)*9.5,0,.7,.7)}
  if(id==='pleiades'){for(const[x,z,a]of[[-26,2,1.4],[24,34,-1],[-44,-26,1],[58,4,-1.6],[-20,-64,.3]] as const)add('home-pleiadian-'+(x>0?0:1),x,z,a+Math.PI,1,5.3);const k=keep([[38,6],[56,-30],[8,-28],[-34,-40],[-56,2],[-30,34],[16,14],[34,-58]],6.2);strew('palm-0',70,16,96,.8,1.5,.4,k);strew('palm-1',60,16,96,.7,1.4,.4,k);strew('bush',260,10,98,.8,2.4,0,k)}

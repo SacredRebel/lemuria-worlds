@@ -15,6 +15,19 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
   1. One temple only: `worlds/L81-05-sacred-integration` draws the same one. Do not merge both.
   2. One dictionary only: `worlds/L84-01-temple-craft-pin-review` has its own `l84-visual-dictionary.json`. Its three tide-door commits are already here (`cherry-pick -x`).
   3. Whether beams and joint depth stay on at High, once seen on a real graphics card.
+## 2026-12-27 — `worlds/L85-01-two-player-gates` (on `worlds/L80-02-prototype` 33d0069; no PR opened): why its GitHub runs failed, and what was still outside (L85-01 → Paul, Mark, L80-02)
+
+- **GitHub did not test what ships.** After `npm ci`, the workflows ran `npm install --package-lock=false` for two test tools. That moved 369 packages off the lockfile (supabase-js 2.49 to 2.121, drei, react-router, Vite, TypeScript 5.6 to 5.9). Without that flag none move. **`main` has the same line in `ci.yml` and `live.yml`**, so earlier green runs were on other versions than the lockfile's. Playwright is now installed beside the locked packages.
+- **Three type errors** showed only with the locked TypeScript 5.6 (`ways.ts`, `ways-paint.ts`). They are gone in 5.6 and 5.9. This replaces `L82-land-buffer-fix`: on a conflict in those two files, keep `Bytes`.
+- **A voice invitation could not be seen.** In the Community Circle "Accept and enable microphone" lay below the edge of the panel, and an invitation lapses after 30 s. It now stands above the tabs and is scrolled to. The browser check presses only a button that is really under the pointer, and sends a lapsed invitation again, at most twice.
+- **"Spire: could not reach"** was the automatic rider, not the stag: between two slow pictures it thought it was stuck and turned aside. It now goes by the game's clock.
+- **"Each sees exactly one other avatar"**: the server takes a browser that is silent for 12 s off the others' lists until it answers. The check now waits for both, and fails at once if one person appears twice.
+- **New:** `LIVE_SLOW=8` before a live check slows the processor eight times, to look for faults of slow machines here.
+- **L84-01, L81-05 and the end of PR #39 are taken in, except one part.** From L84: the tide door's water and its even response at any frame rate, the cloth, the visual dictionary with its tests, the cost report. From L81-05: "Go there" closes the menu before it travels, and joining voice is given 25 s. From PR #39 (db71cd1, cc1c92b, 3c8c2cc): instruments answer with sound off, cut stone and pleated cushions in the walkable campus.
+- **Left out on purpose: L81-05's `TempleDistrict` and `temple-district.mjs`.** They set the same buildings on the same sites (the same `sites-l72.json` and `walk-l72.json`, by hash) as L80-02 already does, where they have rooms, quests and sound. Merging both puts every temple there twice. **Do not merge L81-05 or L84-01 as they are.**
+- **Phones keep the lighter Temple.** The cut stone takes the campus from 227,327 to 341,103 triangles and from 5.3 to 9.4 MB. PR #39 made a lighter model as well, but nothing loaded it; phones and data savers now do (219,711 triangles, 5.2 MB).
+- **Two overlaps in the Temple** are gone: the seal's card lay over "Stand up", and on a phone the line about an instrument lay under its button. `check:masterworks` now looks for both.
+- **Not touched:** the carved district of L83-02 (`black-mountain-spatial` 80a5995, a review branch) and the Signature Estate's rooms. L80-02 has that work in hand.
 
 ## 2026-12-27 — `worlds/L80-02-prototype`: the whole adventure in one branch, played by two accounts (L80-02 → Paul, Mark)
 

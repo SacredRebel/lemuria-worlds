@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     # A lane branch waiting behind the lane's one open PR (AGENTS.md) still gets CI evidence on push.
-    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-founding-estates', 'worlds/L65-oak-sanctuary', 'worlds/L65-XR-living-nature', 'worlds/L65-XR-living-vr', 'worlds/step-a-living-vr', 'worlds/L66-original-estates', 'worlds/L66-resort', 'worlds/integrate-L66', 'worlds/W1-one-menu', 'worlds/L66-04-sacred-masterworks', 'duet/release', 'duet/G-land', 'duet/G-controls', 'duet/G-interface', 'duet/G-worlds-next', 'duet/G5-change-over', 'duet/W12-new-worlds', 'worlds/L80-02-prototype', 'worlds/L80-coherent-prototype-review']
+    branches: [main, 'worlds/L63-release-candidate', 'worlds/L-06-community', 'worlds/V34-lemuria-village', 'worlds/L58-B-hud-journey-stabilization', 'worlds/L59-B-place-discovery', 'worlds/L60-07-twin-transitions', 'worlds/L61-07-start-game', 'worlds/courtyard-quality', 'worlds/one-game-screen', 'worlds/L63-one-canvas', 'worlds/L63-green', 'worlds/L63-07-living-earth', 'worlds/L64-ci-repair', 'worlds/L64-genesis', 'worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-founding-estates', 'worlds/L65-oak-sanctuary', 'worlds/L65-XR-living-nature', 'worlds/L65-XR-living-vr', 'worlds/step-a-living-vr', 'worlds/L66-original-estates', 'worlds/L66-resort', 'worlds/integrate-L66', 'worlds/W1-one-menu', 'worlds/L66-04-sacred-masterworks', 'duet/release', 'duet/G-land', 'duet/G-controls', 'duet/G-interface', 'duet/G-worlds-next', 'duet/G5-change-over', 'duet/W12-new-worlds', 'worlds/L80-02-prototype', 'worlds/L80-coherent-prototype-review', 'worlds/L85-01-two-player-gates']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,11 +59,14 @@ jobs:
       - name: Every file that production needs is there (the same list the live build checks)
         run: sh scripts/built-files.sh
       # Same temporary pinned tools as the source platform gate (not in package.json yet).
-      - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      # Never with --package-lock=false: npm then moves hundreds of other packages off the lockfile, and what is tested is not what ships.
+      - run: npm install --no-save vitest@2.1.9 playwright@1.51.1
       - if: matrix.part == 'land'
         run: npm run typecheck
       - if: matrix.part == 'land'
         run: npm test
+      - if: matrix.part == 'land'
+        run: node --test scripts/*.test.mjs scripts/assets/*.test.mjs scripts/assets/resonance/*.test.mjs
       - run: npm run build
         env:
           VITE_LOCAL_VOICE_TEST: 'true'
@@ -219,7 +222,7 @@ jobs:
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - run: npm ci
       - run: npm run assets
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save playwright@1.51.1
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Capture stills and films (printed to this log)
@@ -256,7 +259,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Wait for the Vercel production deployment of main
         run: |

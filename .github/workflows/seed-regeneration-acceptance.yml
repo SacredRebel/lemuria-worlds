@@ -54,7 +54,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/auth.tgz" -C "$GOTRUE_DIR"
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - run: npm ci
-      - run: npm install --no-save --package-lock=false vitest@2.1.9 playwright@1.51.1
+      - run: npm install --no-save vitest@2.1.9 playwright@1.51.1
       - run: npm run typecheck
       - run: npm test -- tests/seed-tomorrow.test.ts tests/living-earth.test.ts tests/living-earth-genesis.test.ts
       - run: npm run assets

@@ -9,7 +9,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
 import {buildCampus} from './resonance/campus.mjs';
-import {isMeditationCushion, cushionSurface} from './resonance/cushion-detail.mjs';
+import {cushionSurface,isMeditationCushion,stoneCourses} from './resonance/cushion-detail.mjs';
 
 export const SLUG = 'temple-of-resonance', PAD = 104, FLOOR = .02, DEEP = -6;
 /** The sunken court and the ramp down to it, as [x0, z0, x1, z1]: here open ground is not at 0. */
@@ -50,7 +50,8 @@ function star(from, to, points, inside, outside) {
   return [to, {f: (u, a) => { const k = (a / TAU * points) % 1; return 1 - (u - from) / (to - from) - Math.abs(k - .5) * 2; }, inside, outside, steps: 8, sectors: points * 12}];
 }
 
-export function buildTemple({physicalDetail = true} = {}) {
+/** `physicalDetail: false` is the plain campus, for before and after; `far` is the lighter model for a distance. */
+export function buildTemple({physicalDetail = true, far = false} = {}) {
   const c = buildCampus(), parts = new Map(), out = (mat) => { if (!parts.has(mat)) parts.set(mat, {p: [], n: []}); return parts.get(mat); };
   const put = (mat, g, m) => { const q = g.index ? g.toNonIndexed() : g.clone(); q.applyMatrix4(m); const to = out(mat); to.p.push(q.getAttribute('position').array); to.n.push(q.getAttribute('normal').array); };
   const up = V(0, 1, 0), at = new T.Matrix4(), turn = new T.Quaternion(), shapes = [];
@@ -59,17 +60,20 @@ export function buildTemple({physicalDetail = true} = {}) {
     let g; turn.setFromEuler(new T.Euler(...(s.rot ?? [0, 0, 0]))); let pos = V(...s.p);
     // The lines Mark draws in a floor lie flush in the stone, not on it.
     if (s.kind === 'box' && s.size[1] < .036 && s.size[2] < .07) { const y = s.p[1] < -1 ? DEEP : 0; if (pos.y - y < .04) pos.y = y + FLOOR + .003 - s.size[1] / 2; }
-    if (s.kind === 'box') g = new T.BoxGeometry(...s.size);
+    if (s.kind === 'box' && s.mat === 'sand' && s.size[2] === .12 && physicalDetail && !far) {
+      g=new T.BoxGeometry(s.size[0],s.size[1],.08);const parent=new T.Matrix4().compose(pos,turn,V(1,1,1));
+      for(const q of stoneCourses(...s.size))put('sand',new T.BoxGeometry(...q.size),parent.clone().multiply(new T.Matrix4().makeTranslation(...q.p)));
+    } else if (s.kind === 'box') g = new T.BoxGeometry(...s.size);
     else if (s.kind === 'cyl' && s.size[0] === s.size[1] && s.size[0] > 5 && s.mat === 'ivory') g = new T.CylinderGeometry(s.size[0], s.size[1], s.size[2], 64, 1, true).toNonIndexed(); // a room's slab: only its rim, the floor lies on top
     else if (s.kind === 'cyl' && s.mat === 'bronze' && s.size[0] === .32 && s.size[1] === .23 && s.size[2] === .27) { // closed base and hollow bronze wall; same exterior envelope
       g = new T.LatheGeometry([[0,-.135],[.23,-.135],[.27,-.09],[.32,.125],[.32,.135],[.309,.135],[.305,.115],[.257,-.08],[.218,-.12],[0,-.12]].map(p=>new T.Vector2(...p)),32);
     }
-    else if (physicalDetail && isMeditationCushion(s)) { const q = cushionSurface(); g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.position, 3)); g.setAttribute('normal', new T.BufferAttribute(q.normal, 3)); }
+    else if (physicalDetail && isMeditationCushion(s)) { const q = cushionSurface(far ? 16 : 32); g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(q.position, 3)); g.setAttribute('normal', new T.BufferAttribute(q.normal, 3)); }
     else if (s.kind === 'cyl') { const [rt, rb, h, n] = s.size; g = rb < .06 ? new T.CylinderGeometry(rt, rb, h, 5, 1, true) : new T.CylinderGeometry(rt, rb, h, n); }
     else if (s.kind === 'sphere') { g = new T.SphereGeometry(1, 12, 8); g.scale(...s.size); }
     else if (s.kind === 'rod') { const a = V(...s.p), b = V(...s.b), d = b.clone().sub(a); g = new T.CylinderGeometry(s.size[0], s.size[0], d.length(), 6, 1, true); turn.setFromUnitVectors(up, d.normalize()); pos = a.add(b).multiplyScalar(.5); }
     else if (s.kind === 'gong') { g = new T.CylinderGeometry(s.size[0], s.size[0], s.size[1], 40); turn.setFromEuler(new T.Euler(Math.PI / 2, 0, 0)); }
-    else if (s.kind === 'shell') g = new T.LatheGeometry(s.profile.map((p) => new T.Vector2(...p)), 64);
+    else if (s.kind === 'shell') g = new T.LatheGeometry(s.profile.map((p) => new T.Vector2(...p)), far?32:64);
     else throw Error('Unknown shape ' + s.kind);
     put(s.mat, g, at.compose(pos, turn, V(1, 1, 1))); shapes.push({s, box: new T.Box3().setFromBufferAttribute(g.getAttribute('position')).applyMatrix4(at)});
   }
@@ -188,12 +192,12 @@ const sha = (b) => createHash('sha256').update(b).digest('hex');
 /** Adds the temple to the folder and the list of the Masterworks. Run after import-masterworks.mjs, which writes that list. */
 export function buildResonance({out}) {
   mkdirSync(out, {recursive: true}); const file = join(out, 'manifest.json'); if (!existsSync(file)) throw Error('Import the masterworks first.');
-  const t = buildTemple(), glb = writeGlb(t), files = {lod0: [SLUG + '.glb', glb.bytes], plan: [SLUG + '-plan.svg', Buffer.from(plan(t))], section: [SLUG + '-section.svg', Buffer.from(section(t))]};
+  const t = buildTemple(), glb = writeGlb(t), far = writeGlb(buildTemple({far:true})), files = {lod0: [SLUG + '.glb', glb.bytes], lod1: [SLUG+'-lod1.glb',far.bytes], plan: [SLUG + '-plan.svg', Buffer.from(plan(t))], section: [SLUG + '-section.svg', Buffer.from(section(t))]};
   for (const [name, b] of Object.values(files)) writeFileSync(join(out, name), b);
   const m = JSON.parse(readFileSync(file, 'utf8')), entry = {
-    id: 'L71-01', slug: SLUG, name: 'Temple of Resonance', placed: false, origin: 'new concept', origin_note: 'L71-01 by Mark, version 0.2: original procedural architecture after the Crown of Harmonics boards. The seven chambers, craft designs and sounds of the full design are not in this version yet.',
+    id: 'L71-01', slug: SLUG, name: 'Temple of Resonance', placed: false, origin: 'new concept', origin_note: 'L71-01 by Mark, version 0.2: original procedural architecture after the Crown of Harmonics boards. The original procedural layout is retained; L80 gameplay metadata and L81 interior detail and far export added. Full archived craft library is not yet integrated.',
     idea: 'A round hall under an open crown, seven chambers on a ring, and a quiet court six metres down.', geometry: 'Everything turns about one centre. The Grand Temple is sixteen metres in radius; each chamber opens towards it. The floors draw what each room is named for.', arrival: 'Through the gate, along a straight path between two pools.', light: 'Every roof is open at its middle, so the sun moves across the floors.', sound: 'Four original bowls, two bronze gongs, a drum, hanging chimes and flute can be played. Synthetic room decay is illustrative. The Chamber of Silence stays silent.', land: 'No place on the land has been chosen.', materials: 'Limestone, travertine, honed sandstone, rammed earth, fieldstone, oak and bronze.',
-    extent_m: [172, 188], top_m: 24.3, seats: t.campus.seats.length, rooms: interaction(t.campus).rooms.map(({name, area_m2, note}) => ({name, area_m2, note})), acoustics: null, site: null, skyline: Array(72).fill(4), triangles: [glb.triangles, glb.triangles], draws: [glb.draws, glb.draws],
+    extent_m: [172, 188], top_m: 24.3, seats: t.campus.seats.length, rooms: interaction(t.campus).rooms.map(({name, area_m2, note}) => ({name, area_m2, note})), acoustics: null, site: null, skyline: Array(72).fill(4), triangles: [glb.triangles, far.triangles], draws: [glb.draws, far.draws],
     ...Object.fromEntries(Object.entries(files).map(([k, [name, b]]) => [k, {file: name, sha256: sha(b), bytes: b.length}])),
   };
   m.spaces = [...m.spaces.filter((s) => s.slug !== SLUG), entry]; writeFileSync(file, JSON.stringify(m)); return entry;

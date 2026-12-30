@@ -10,7 +10,8 @@ export type AcousticZone = {name: string; at: P3; radius: number; seconds: numbe
 export type Emitter = {kind: 'gong' | 'drum' | 'instrument-chime' | 'flute' | 'tube' | 'wind' | 'birds' | 'chime' | 'voice' | 'drip' | 'bees' | 'crickets' | 'water' | 'fire'; at: P3; gain?: number; hz?: number; name?: string};
 export type Interaction = {schema: string; spawn: P3; look: P3; pad_m: number; /** Sunken courts, [x0, z0, x1, z1]: open ground is not at 0 there. */ pits?: [number, number, number, number][]; /** Rooms where no sound is played. */ quiet?: string[]; acousticZones?: AcousticZone[]; seats?: {id:string;room:string;at:P3;yaw:number;radius:number}[]; audio: Emitter[]; stations: {title: string; text: string; at: P3}[]; tour: [P3, P3][]; rooms: {name: string; area_m2: number; at: [number, number]; note?: string}[]; hours: {h: number; at: P3}[] | null};
 export const ROOT = '/worlds/masterworks/';
-export const modelUrl = (slug: string) => ROOT + slug + '.glb';
+/** Phones walk in the Temple of Resonance's lighter model: the same rooms and walls without the cut stone. For every other space the light model is only a shape for far away. */
+export const modelUrl = (slug: string, roomy = true) => ROOT + slug + (!roomy && slug === 'temple-of-resonance' ? '-lod1' : '') + '.glb';
 /** Accepts a slug or an id (l66-mw-04, mw-04) in any case; null when unknown. */
 export function resolveSpace(raw: string | null | undefined, spaces: readonly {id: string; slug: string}[]): string | null {
   const v = (raw ?? '').trim().toLowerCase(); if (!/^[a-z0-9-]{1,64}$/.test(v)) return null;

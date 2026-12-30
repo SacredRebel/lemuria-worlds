@@ -132,6 +132,17 @@ export function estateGreen({height, homes, near, reach, clear, channels}) {
 /** Where the trunks of the Signature model's own trees stand on the land, read from the finished file, so that paths go round them. */
 export function groveOf(glb, home) {
   const len = glb.readUInt32LE(12), j = JSON.parse(glb.toString('utf8', 20, 20 + len)), node = j.nodes.find((n) => n.name === 'timber'), a = node && j.accessors[j.meshes[node.mesh].primitives[0].attributes.POSITION], out = [];
+  // Signature 1.2 stores the living trees separately from structural timber.
+  // Match regrow() in nature/replant.ts. Coordinates already use model metres.
+  const trees = j.nodes.find(q => q.name === 'trees')?.extras?.trees;
+  if (trees !== undefined) {
+    if (!Array.isArray(trees) || trees.length < 20) throw Error('The Signature model has lost its grove');
+    const cos = Math.cos(home.yaw), sin = Math.sin(home.yaw);
+    return trees.map(([, x, y, z, height]) => {
+      if (![x, y, z, height].every(Number.isFinite) || height <= 0) throw Error('Invalid Signature tree');
+      return {x: home.x + cos * x + sin * z, z: home.z - sin * x + cos * z, r: 2.3};
+    });
+  }
   if (a?.componentType !== 5122 || a.normalized || node.rotation || node.matrix) throw Error('The Signature model has changed: read its trees anew');
   const v = j.bufferViews[a.bufferView], step = v.byteStride ?? 6, s = node.scale ?? [1, 1, 1], t = node.translation ?? [0, 0, 0], c = Math.cos(home.yaw), n = Math.sin(home.yaw);
   for (let i = 0; i < a.count; i++) {

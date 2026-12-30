@@ -78,6 +78,11 @@ export function stoneSurface(lib:Library|null,size:number):MeshLambertMaterial{
 
 /** What each named building material is made of, and how strongly the library shows. */
 export const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour:number,/** Brings a colour picked for a brighter light down to what the real thing reflects. */dim?:number,/** How deep its joints and grain look; 1 is as made. */depth?:number]>={
+ // Untextured meshes only. Preserve the architect's base colour and mapped PBR channels.
+ sandstone:['rock',.65,.95,1,.68],granite:['rock',.38,.78,1,.45],marble:['rock',.9,.46,1,.12],
+ bamboo:['timber',.45,.7,1,.32],hempcrete:['plaster',.72,1,1,1.3],adobe:['soil',.65,.8,1,.65],
+ moss:['grass',.55,.7,1,.65],textile:['cloth',.24,.95,1,1.4],crystal:['plaster',.75,.12,1,.05],
+ lemurian_crystal:['plaster',.85,.2,1,.08],
  plaster:['plaster',1,.9],rammed_earth:['plaster',1.4,1.1],travertine:['ashlar',.6,1.1,1,1],paper:['plaster',.5,.6],/* sawn blocks: the scan's joints are fine, so they are drawn a little deeper */limestone:['ashlar',.8,1.5,1,2.2],fieldstone:['masonry',1,1],
  timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['boards',1,.6,1.1,.6],oak_leaf:['grass',.6,.9],/* flags cut one by one: the joints are in the model */flagstone:['plaster',.6,1.3,1,1.2],charcoal:['timber',.7,.6],
  /* the weave has 44 threads a tile: 1.2 mm linen, 2.5 mm wool */linen:['cloth',.2,.9,1,1.8],white_linen:['cloth',.2,.9,1,1.8],clay_cloth:['cloth',.2,.9,1,1.8],sage_cloth:['cloth',.2,.9,1,1.8],sand_wool:['cloth',.4,1,1,1.6],wool:['cloth',.4,1,1,1.6],wool2:['cloth',.4,1,1,1.6],cord:['cloth',.4,1,1,1.6],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
@@ -114,6 +119,10 @@ export function layFlat(geometry:BufferGeometry,toModel:Matrix4,along:'long'|'do
  g.setAttribute('flatUv',new BufferAttribute(uv,2));g.setAttribute('spot',new BufferAttribute(at,3));return g;
 }
 /** A building's materials with the library and its stored light laid in. Returns what to free. */
+export const dryRoughness:Readonly<Record<string,number>>={
+ sandstone:.81,granite:.48,marble:.27,bamboo:.44,hempcrete:.92,adobe:.88,
+ moss:.95,textile:.84,crystal:.12,lemurian_crystal:.18,
+};
 export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun,/** What parts without a name are made of. */plain?:keyof typeof MADE):()=>void{
  const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial))return;
@@ -125,7 +134,9 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
   if(!use&&!rooms&&!fine){if(whole===null||whole===src.metalness)return;let c=made.get(src);if(!c){const own=src.clone();own.metalness=whole;c=own;made.set(src,own);free.push(()=>own.dispose())}m.material=c;free.push(()=>{m.material=src});return}
   const was=m.geometry;let g=layFlat(was,rel.multiplyMatrices(root,m.matrixWorld),(use??MADE[name])?.[0]==='timber'||(use??MADE[name])?.[0]==='boards'||responseOf(name).drawn?'long':(use??MADE[name])?.[0]==='metal'?'down':null);/* Sheets 50 cm wide, a folded seam at every join; the picture has the shallow ribs between. */if(use&&name==='roof_metal'&&lib!.size>256){const flat=g;g=withSeams(flat,METRES.metal*use[1]/4);if(g!==flat)flat.dispose()}if(wear)layRims(g);m.geometry=g;free.push(()=>{m.geometry=was;g.dispose()});
   let to=made.get(src);
-  if(!to){const c=src.clone();if(whole!==null)c.metalness=whole;to=c;made.set(src,c);free.push(()=>c.dispose());
+  if(!to){const c=src.clone();
+   if(use&&!src.roughnessMap&&Object.prototype.hasOwnProperty.call(dryRoughness,name))c.roughness=dryRoughness[name];
+   if(whole!==null)c.metalness=whole;to=c;made.set(src,c);free.push(()=>c.dispose());
    const uniforms:Record<string,IUniform>={...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief},/* layer, metres, colour, dim */uMade:{value:new Vector4(LAYERS.indexOf(use[0]),METRES[use[0]]*use[1],use[2],use[3]??1)},uDepth:{value:use[4]??1},uDeep:{value:deepOf(name)},...responseUniforms(responseOf(name),MICRO[name]?.f0)}:{}),...(wear?{uWear:{value:wear}}:{}),...(fine?{uMicro:{value:microOf(name)[0]},uBuild:{value:microOf(name)[1]}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
    c.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms);
     s.vertexShader=(wear?WEAR_VERTEX:'')+'attribute vec2 flatUv;attribute vec3 spot;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=normal;'+(wear?'vRim=rim;':''));
