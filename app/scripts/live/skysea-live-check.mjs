@@ -32,6 +32,10 @@ try{
  const completions=data=>{const places=data.saves?.find(s=>s.slot==='auto')?.save?.progress?.places??{};return [places.skysea?.rooms?.includes('Call bell')===true,places['resonance-practice']?.rooms?.includes('Resonance seal')===true,Object.entries(places).some(([k,v])=>(k==='world-lyra'||k.startsWith('world-lyra-'))&&v.rooms?.includes('Side two-lights'))]};
  await step('independent accounts and outsider denial',async()=>{
   assert.notEqual(A.who.session.user.id,B.who.session.user.id);
+  assert.ok(world,'a server-owned shared world must exist');
+  const ids=await both(q=>q.evaluate(()=>({me:window.__live.snap.me,peer:window.__live.snap.peers[0]?.id,world:window.__live.snap.world})));
+  assert.ok(ids.every(x=>x.me&&x.peer&&x.me!==x.peer&&x.world===world),'each client needs its own live identity and one distinct peer');
+  assert.equal(ids[0].me,ids[1].peer);assert.equal(ids[1].me,ids[0].peer);
   outsider=await account('outsider');
   await assert.rejects(()=>outsider.rpc('enter',{world}),/not available/i);
   for(const who of [A.who,B.who,outsider])assert.deepEqual(completions(await resume(who)),[false,false,false],'fresh account already has mission credit');
@@ -61,8 +65,10 @@ try{
  await step('Temple seals are individually earned: Mark first, then Paul',async()=>{
   const hasSeal=x=>x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal')===true,x.who.session.user.id);
   const earn=async q=>{for(let i=0;i<4;i++){
+   const started=Date.now();
    await q.getByTestId('resonance-guide').click();
    await until(q,()=>window.__lemuriaMasterwork?.guide===null,null,120000*patient);
+   console.log('     native bowl walk '+(i+1)+' ('+(Date.now()-started)+' ms)');
    await q.getByTestId('masterwork-stage').focus();await q.keyboard.press('KeyE');
    await until(q,t=>document.querySelector('[data-testid=resonance-seal]')?.textContent.includes(t),i===3?'Resonance seal complete':'Seal '+(i+1)+'/4',30000*patient);
   }};
@@ -146,6 +152,9 @@ try{
   await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000));await both(land);
   await both(q=>until(q,()=>window.__live.snap.shared.done.includes('garden')&&window.__live.snap.shared.keepsakes.includes('garden')));
   await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
+  const rejoined=await both(q=>q.evaluate(()=>({me:window.__live.snap.me,peer:window.__live.snap.peers[0]?.id,world:window.__live.snap.world})));
+  assert.ok(rejoined.every(x=>x.me&&x.peer&&x.me!==x.peer&&x.world===world));
+  assert.equal(rejoined[0].me,rejoined[1].peer);assert.equal(rejoined[1].me,rejoined[0].peer);
   for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal'),x.who.session.user.id),'local Temple completion missing')}
  });
  // Not a reload: both browsers are closed, and new, empty ones know nothing but the sign-in.
