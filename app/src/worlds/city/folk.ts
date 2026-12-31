@@ -47,7 +47,7 @@ export class Folk{
  /** The player does what the others do, in the same movement at the same moment. */
  private also(d:Doing,face:number){const f=d.form&&inForm(d.form,this.t);this.along=d.form?{d,face,act:f!.act}:null;this.c.same(f?{...d,act:f.act}:d,face,f?f.from:0)}private along:{d:Doing;face:number;act:string}|null=null;
  /** The next movement of a form: whoever stands in it goes over. */
- private lead(){for(const o of this.all){if(o.busy>0||o.s.face||!/^act-(tai|yoga)-/.test(o.s.doing??''))continue;const d=this.doing(o);if(d?.form&&inForm(d.form,this.t).act!==o.s.doing)this.resume(o)}
+ private lead(){for(const o of this.all){if(o.busy>0||o.s.face||!/^act-(tai|yoga)-/.test(o.s.doing??''))continue;const d=this.doing(o);if(!d?.form)continue;if(inForm(d.form,this.t).act!==o.s.doing)this.resume(o);const soon=inForm(d.form,this.t+6).act;if(soon!==o.s.doing)void o.s.body?.kit?.moves.need(soon).catch(()=>{})}
   const a=this.along;if(a&&!this.joined)this.along=null;else if(a&&inForm(a.d.form!,this.t).act!==a.act)this.also(a.d,a.face)}
  /** The nearest of them that a hand can reach, and what it does there. */
  offer(m:P2,best:number):Offer|null{this.me=m;if(this.joined){const o=this.joined;return{word:'Talk to '+o.r.who,icon:'talk',run:()=>{this.speak(o)}}}

@@ -10,11 +10,11 @@ import {rim} from './rim';
 
 type Means=Partial<Record<'skin'|'skinBody'|'hair'|'cards'|'top'|'bottom',number[]>>;
 type Info={part:'body'|'head'|'eyes'|'hair'|'sheet';mean:Means};
-export type Dress={materials:MeshStandardMaterial[];apply:(look:PersonLook)=>void;/** How far belly and chest are filled, 0..1; `floor` (world height) is where lying hair and heels stop instead of going into the ground. */breath:(belly:number,chest:number,floor?:number)=>void;/** How deep the clothed trunk is in front at belly and chest (breath-shape.ts). */front:number[]};
+export type Dress={/** A robe lies on top: whatever shows of the shirt at a bent elbow has the colour of the robe. */under:(on:boolean)=>void;materials:MeshStandardMaterial[];apply:(look:PersonLook)=>void;/** How far belly and chest are filled, 0..1; `floor` (world height) is where lying hair and heels stop instead of going into the ground. */breath:(belly:number,chest:number,floor?:number)=>void;/** How deep the clothed trunk is in front at belly and chest (breath-shape.ts). */front:number[]};
 const MARK:Record<Info['part'],number>={body:0,head:1,eyes:2,hair:3,sheet:4};
 
 const PARS=/* glsl */`
-uniform vec4 lmOn; uniform vec3 lmSkinTo, lmHairTo, lmTopTo, lmLowTo, lmSkinMean, lmSkinMean2, lmHairMean, lmTopMean, lmLowMean;
+uniform vec4 lmOn; uniform float lmRobe; uniform vec3 lmSkinTo, lmHairTo, lmTopTo, lmLowTo, lmSkinMean, lmSkinMean2, lmHairMean, lmTopMean, lmLowMean;
 float lmSkin=0., lmHair=0., lmCloth=0.; vec3 lmUp=vec3(0.,1.,0.);
 vec3 lmDye(vec3 c, vec3 to, vec3 mean, float keep){ float l=dot(c,vec3(.2126,.7152,.0722))/max(dot(mean,vec3(.2126,.7152,.0722)),.004); vec3 shade=mix(vec3(l),c/max(mean,vec3(.004)),keep); return to*pow(clamp(shade,0.,3.2),vec3(.85)); }
 `;
@@ -30,7 +30,8 @@ const COLOUR=/* glsl */`
   diffuseColor.rgb=mix(diffuseColor.rgb,lmDye(diffuseColor.rgb,lmSkinTo,mean,.75),lmSkin*lmOn.x);
   diffuseColor.rgb=mix(diffuseColor.rgb,lmDye(diffuseColor.rgb,lmHairTo,lmHairMean,.2),lmHair*lmOn.y);
   diffuseColor.rgb=mix(diffuseColor.rgb,lmDye(diffuseColor.rgb,lmTopTo,lmTopMean,.1),top*lmOn.z);
-  diffuseColor.rgb=mix(diffuseColor.rgb,lmDye(diffuseColor.rgb,lmLowTo,lmLowMean,.1),low*lmOn.w); }
+  diffuseColor.rgb=mix(diffuseColor.rgb,lmTopTo*.93,lmCloth*lmRobe);
+  diffuseColor.rgb=mix(diffuseColor.rgb,lmDye(diffuseColor.rgb,lmLowTo,lmLowMean,.1),low*lmOn.w*(1.-lmRobe)); }
 #elif LM_PART==3
  lmHair=1.; diffuseColor.rgb=mix(diffuseColor.rgb,lmDye(diffuseColor.rgb,lmHairTo,lmHairMean,.2),lmOn.y);
 #endif
@@ -62,15 +63,15 @@ function lit(){if(!chunk){const src=ShaderChunk.lights_physical_pars_fragment;ch
 
 /** Gives this body its own materials, so two people can wear the same clothes in different colours. */
 export function dressPerson(scene:Object3D):Dress{
- const front=[0,0],breathing={value:new Vector2()},ground={value:-1e5},own=new Map<MeshStandardMaterial,MeshStandardMaterial>(),sets:{info:Info;u:Record<string,{value:unknown}>}[]=[];
+ const front=[0,0],breathing={value:new Vector2()},ground={value:-1e5},robe={value:0},own=new Map<MeshStandardMaterial,MeshStandardMaterial>(),sets:{info:Info;u:Record<string,{value:unknown}>}[]=[];
  scene.traverse(o=>{if(!(o instanceof Mesh))return;const src=o.material as MeshStandardMaterial,info=src.userData as Info;if(!info.part||!info.mean)return;
   if(o instanceof SkinnedMesh){breathShape(o);(o.geometry.userData.lmFront as number[]|undefined)?.forEach((d,i)=>{front[i]=Math.max(front[i],d)})}
   let m=own.get(src);
   if(!m){m=src.clone();const v=(a?:number[])=>({value:new Vector3(...(a??[.18,.18,.18]) as [number,number,number])}),c=()=>({value:new Color()});
-   const u={lmBreath:breathing,lmFloor:ground,lmOn:{value:new Vector4()},lmSkinTo:c(),lmHairTo:c(),lmTopTo:c(),lmLowTo:c(),lmSkinMean:v(info.mean.skin),lmSkinMean2:v(info.mean.skinBody),lmHairMean:v(info.part==='hair'?info.mean.cards:info.mean.hair),lmTopMean:v(info.mean.top),lmLowMean:v(info.mean.bottom)};
+   const u={lmBreath:breathing,lmFloor:ground,lmRobe:robe,lmOn:{value:new Vector4()},lmSkinTo:c(),lmHairTo:c(),lmTopTo:c(),lmLowTo:c(),lmSkinMean:v(info.mean.skin),lmSkinMean2:v(info.mean.skinBody),lmHairMean:v(info.part==='hair'?info.mean.cards:info.mean.hair),lmTopMean:v(info.mean.top),lmLowMean:v(info.mean.bottom)};
    m.envMapIntensity=info.part==='eyes'?1.4:.9;
    patch(m,u,info.part);if(info.part!=='eyes')rim(m,info.part==='hair'?.4:1);own.set(src,m);sets.push({info,u})}
   o.material=m});
- return{front,materials:[...own.values()],breath:(belly,chest,floor=-1e5)=>{breathing.value.set(belly,chest);ground.value=floor},apply(look){for(const{u}of sets){(u.lmOn.value as Vector4).set(look.skin?1:0,look.hair?1:0,look.top?1:0,look.bottom?1:0);
+ return{front,under:on=>{robe.value=on?1:0},materials:[...own.values()],breath:(belly,chest,floor=-1e5)=>{breathing.value.set(belly,chest);ground.value=floor},apply(look){for(const{u}of sets){(u.lmOn.value as Vector4).set(look.skin?1:0,look.hair?1:0,look.top?1:0,look.bottom?1:0);
   for(const[k,c]of[['lmSkinTo',look.skin],['lmHairTo',look.hair],['lmTopTo',look.top],['lmLowTo',look.bottom]] as const)if(c)(u[k].value as Color).set(c)}}};
 }

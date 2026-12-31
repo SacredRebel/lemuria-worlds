@@ -61,7 +61,7 @@ export class PersonBody{
   g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);this.kit=createPerson(g,{sex:this.sex,any:this.every});g.position.copy(at);g.rotation.copy(turn);up?.add(g);if(was)this.kit?.moves.get(was);if(this.kit&&this.look.way)void wearWay(this.kit,this.look.way)}
  private robe:SkinnedMesh|null=null;
  /** Clothes of the city over the body's own; null takes them off. */
- robed(cut:Cut|null){if(this.robe){this.robe.removeFromParent();this.robe.geometry.dispose();(this.robe.material as Material).dispose();this.robe.skeleton.dispose();this.robe=null}if(cut)this.robe=wearRobe(this.rig,this.mid as SkinnedMesh[],cut,this.shadow)}
+ robed(cut:Cut|null){if(this.robe){this.robe.removeFromParent();this.robe.geometry.dispose();(this.robe.material as Material).dispose();this.robe.skeleton.dispose();this.robe=null}if(cut)this.robe=wearRobe(this.rig,this.mid as SkinnedMesh[],cut,this.shadow);for(const d of[this.dress,this.nearDress])d?.under(!!cut)}
  private height=0;private tall(){if(!this.height){const g=this.mid[0] as SkinnedMesh,b=new Box3();for(const m of[...this.mid,...this.far])b.union(new Box3().setFromBufferAttribute((m as Mesh).geometry.attributes.position as never));this.height=g?b.max.y:1.75}return this.height}
  /** Loads a move ahead of its use. */
  async need(m:KitMove){this.wanted.add(m);if(this.kit){await this.kit.moves.need(NOW[m]??m).catch(()=>{});return}const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
@@ -77,7 +77,7 @@ export class PersonBody{
   if(this.gone||this.near)return;const made:SkinnedMesh[]=[],holder=new Group();let skeleton:Skeleton|null=null;scene.updateMatrixWorld(true);
   scene.traverse(o=>{if(!(o instanceof SkinnedMesh))return;skeleton??=new Skeleton(o.skeleton.bones.map(b=>this.bones.get(b.name)??this.bones.values().next().value!),o.skeleton.boneInverses.map(m=>m.clone()));
    const m=new SkinnedMesh(o.geometry,o.material);m.name=o.name;m.morphTargetDictionary=o.morphTargetDictionary;m.morphTargetInfluences=o.morphTargetInfluences?.map(()=>0);m.castShadow=this.shadow;m.receiveShadow=this.shadow;holder.add(m);m.bind(skeleton,new Matrix4());made.push(m)});
-  if(skeleton)this.skeletons.add(skeleton);unlit(holder);this.rig.add(holder);this.near=made;this.nearDress=dressPerson(holder);this.wear(this.look);this.layer.faces();this.setDetail(this.detail);
+  if(skeleton)this.skeletons.add(skeleton);unlit(holder);this.rig.add(holder);this.near=made;this.nearDress=dressPerson(holder);this.nearDress.under(!!this.robe);this.wear(this.look);this.layer.faces();this.setDetail(this.detail);
  }
  /** Plays a one-off or a held move on top of standing and walking; null goes back to them. */
  play(m:KitMove|null,then:KitMove|null=null,fade=.3){

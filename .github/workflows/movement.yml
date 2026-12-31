@@ -2,7 +2,7 @@
 name: movement
 on:
   push:
-    branches: ['duet/M1-movement', 'duet/M2-sanctuary', 'duet/M7-free-moves']
+    branches: ['duet/M1-movement', 'duet/M2-sanctuary', 'duet/game', 'duet/J-mark', 'duet/S*', 'duet/M7-free-moves']
 permissions:
   contents: read
 concurrency:
