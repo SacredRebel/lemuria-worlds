@@ -9,8 +9,15 @@
     "build:site": "node scripts/assets/build-all.mjs --worlds && (node scripts/assets/build-all.mjs || echo 'Avatars skipped: needs python3 with numpy and pillow') && npm run build",
     "build:skysea": "node scripts/build-skysea.mjs",
     "build:dream": "node scripts/build-dream.mjs",
+    "check:passport": "node scripts/passport-check.mjs",
+    "measure:realms": "node scripts/realms-cost.mjs",
+    "check:gates": "node scripts/gates-check.mjs infinite-dream && node scripts/gates-check.mjs lyra && node scripts/gates-check.mjs celestial && node scripts/gates-check.mjs star-calendar",
     "check:dream": "node scripts/dream-check.mjs",
+    "build:star-calendar": "node scripts/build-star-calendar.mjs",
+    "relay:star-calendar": "node scripts/star-calendar-relay.mjs",
     "check:skysea": "node scripts/skysea-check.mjs",
+    "build:celestial": "node scripts/build-celestial.mjs",
+    "check:celestial": "node scripts/build-celestial.mjs --check && node scripts/celestial-check.mjs && node scripts/celestial-check.mjs --together",
     "check:skysea-calls": "node scripts/skysea-calls-check.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
@@ -19,7 +26,9 @@
     "test": "vitest run --config vitest.config.ts",
     "assets": "node scripts/assets/build-all.mjs",
     "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
+    "assets:realms": "node scripts/assets/realms.mjs",
     "assets:audit": "node scripts/assets/audit-assets.mjs",
+    "check:l84": "node --test scripts/assets/l84-visual.test.mjs",
     "check:walker": "node scripts/walker-check.mjs",
     "check:stop": "node scripts/stop-check.mjs",
     "check:ride": "node scripts/ride-check.mjs",
@@ -107,6 +116,7 @@
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.176.0",
+    "three-mesh-bvh": "^0.7.8",
     "three-pathfinding": "^1.3.0",
     "vaul": "^0.9.3",
     "zod": "^3.23.8"
@@ -138,6 +148,7 @@
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
     "vite": "^5.4.1",
-    "vitest": "2.1.9"
+    "vitest": "2.1.9",
+    "ws": "^8.23.4"
   }
 }

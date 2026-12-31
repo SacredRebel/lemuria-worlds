@@ -1,0 +1,2731 @@
+{
+ "$schema": "./physical-detail.schema.json",
+ "$comment": "What each surface and part is, in things that can be measured. Read with docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md. `engine` is what the game draws; app/tests/physical-detail.test.ts holds it equal to the code. Other numbers are ordinary building practice, chosen for this project and not taken from a survey.",
+ "version": 1,
+ "scales": {
+  "macro": {
+   "from_m": 1,
+   "shown_by": "model geometry"
+  },
+  "meso": {
+   "from_m": 0.005,
+   "to_m": 1,
+   "shown_by": "geometry, edge rounding, relief maps"
+  },
+  "micro": {
+   "to_m": 0.005,
+   "shown_by": "formula in the shader"
+  }
+ },
+ "materials": {
+  "plaster": {
+   "construction": "two or three trowelled coats of lime and sand on masonry or lath, 15 to 20 mm in all",
+   "microstructure": "sand grains 0.5 to 2 mm standing up to 0.2 mm proud; pinholes under 1.5 mm; trowel sweeps 0.3 to 0.6 m long",
+   "edge": "rounded by the float to 10 to 14 mm, uneven along its length",
+   "roughness_range": [
+    0.8,
+    0.95
+   ],
+   "reflection": "no picture of the surroundings; a pale lift only in the last 10 degrees of slant",
+   "transmission": "none: opaque",
+   "imperfections": "float marks, hairline cracks at openings, tone moving by about 15 % over 2 to 3 m",
+   "weathering": "splash band to 0.6 m, runs below sills, chalkier where rain reaches",
+   "contact": "meets the floor on a skirting or shadow gap, never in a bare line",
+   "light_response": "grazing sun shows the sweeps; frontal light shows only tone",
+   "shadow": "soft self-shadow in hollows, none from grains beyond 1.5 m",
+   "density_kg_m3": 1700,
+   "deformation": "rigid; chips at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.5,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 341,
+     "ultra": 683
+    },
+    "wear": {
+     "dirt": 1,
+     "rub": 0.55,
+     "edge_m": 0.014
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0012,
+     "slope": 0.22,
+     "rough": 0.06,
+     "f0": 0.043,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.25
+    }
+   }
+  },
+  "lime_plaster": {
+   "construction": "two or three trowelled coats of lime and sand on masonry or lath, 15 to 20 mm in all",
+   "microstructure": "sand grains 0.5 to 2 mm standing up to 0.2 mm proud; pinholes under 1.5 mm; trowel sweeps 0.3 to 0.6 m long",
+   "edge": "rounded by the float to 10 to 14 mm, uneven along its length",
+   "roughness_range": [
+    0.8,
+    0.95
+   ],
+   "reflection": "no picture of the surroundings; a pale lift only in the last 10 degrees of slant",
+   "transmission": "none: opaque",
+   "imperfections": "float marks, hairline cracks at openings, tone moving by about 15 % over 2 to 3 m",
+   "weathering": "splash band to 0.6 m, runs below sills, chalkier where rain reaches",
+   "contact": "meets the floor on a skirting or shadow gap, never in a bare line",
+   "light_response": "grazing sun shows the sweeps; frontal light shows only tone",
+   "shadow": "soft self-shadow in hollows, none from grains beyond 1.5 m",
+   "density_kg_m3": 1700,
+   "deformation": "rigid; chips at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.5,
+    "colour": 1,
+    "dim": 0.85,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 341,
+     "ultra": 683
+    },
+    "wear": {
+     "dirt": 1,
+     "rub": 0.55,
+     "edge_m": 0.014
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0012,
+     "slope": 0.22,
+     "rough": 0.06,
+     "f0": 0.043,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.25
+    }
+   }
+  },
+  "ivory": {
+   "construction": "two or three trowelled coats of lime and sand on masonry or lath, 15 to 20 mm in all",
+   "microstructure": "sand grains 0.5 to 2 mm standing up to 0.2 mm proud; pinholes under 1.5 mm; trowel sweeps 0.3 to 0.6 m long",
+   "edge": "rounded by the float to 10 to 14 mm, uneven along its length",
+   "roughness_range": [
+    0.8,
+    0.95
+   ],
+   "reflection": "no picture of the surroundings; a pale lift only in the last 10 degrees of slant",
+   "transmission": "none: opaque",
+   "imperfections": "float marks, hairline cracks at openings, tone moving by about 15 % over 2 to 3 m",
+   "weathering": "splash band to 0.6 m, runs below sills, chalkier where rain reaches",
+   "contact": "meets the floor on a skirting or shadow gap, never in a bare line",
+   "light_response": "grazing sun shows the sweeps; frontal light shows only tone",
+   "shadow": "soft self-shadow in hollows, none from grains beyond 1.5 m",
+   "density_kg_m3": 1700,
+   "deformation": "rigid; chips at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.5,
+    "colour": 1,
+    "dim": 0.85,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 341,
+     "ultra": 683
+    },
+    "wear": {
+     "dirt": 0.8,
+     "rub": 0.4,
+     "edge_m": 0.012
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0012,
+     "slope": 0.18,
+     "rough": 0.05,
+     "f0": 0.043,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "rammed_earth": {
+   "construction": "damp earth tamped in shutters, one lift about 140 mm high; joints stay visible",
+   "microstructure": "sand and gravel to 8 mm, coarser and more open at the foot of each lift",
+   "edge": "arris broken to 20 mm because earth will not hold a sharp corner",
+   "roughness_range": [
+    0.85,
+    0.98
+   ],
+   "reflection": "none that can be seen",
+   "transmission": "none: opaque",
+   "imperfections": "each lift its own tone (0.83 to 1.1 of the mean), lift line broken up, not ruled",
+   "weathering": "foot darkens from splash, fines wash out and leave gravel proud",
+   "contact": "stands on stone or concrete at least 0.3 m above soil",
+   "light_response": "lift lines catch sun from above as thin dark lines",
+   "shadow": "lines shade 1 to 4 mm below each lift",
+   "density_kg_m3": 2000,
+   "deformation": "rigid; crumbles at corners",
+   "nearest_view_m": 0.5,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 2.1,
+    "colour": 1.1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 244,
+     "ultra": 488
+    },
+    "wear": {
+     "dirt": 0.8,
+     "rub": 0.6,
+     "edge_m": 0.022
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0022,
+     "slope": 0.42,
+     "rough": 0.08,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0.14,
+     "pores": 0.6
+    }
+   }
+  },
+  "limestone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "ashlar",
+    "tile_m": 2.4,
+    "colour": 1.5,
+    "dim": 1,
+    "depth": 2.2,
+    "texels_per_m": {
+     "high": 213,
+     "ultra": 427
+    },
+    "wear": {
+     "dirt": 0.85,
+     "rub": 0.6,
+     "edge_m": 0.012
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.1,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.45
+    }
+   }
+  },
+  "compacted_limestone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "gravel",
+    "tile_m": 0.88,
+    "colour": 0.8,
+    "dim": 0.75,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 582,
+     "ultra": 1164
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.003,
+     "slope": 0.4,
+     "rough": 0.08,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.5
+    }
+   }
+  },
+  "stone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "masonry",
+    "tile_m": 2,
+    "colour": 0.9,
+    "dim": 0.7,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 256,
+     "ultra": 512
+    },
+    "wear": {
+     "dirt": 0.85,
+     "rub": 0.6,
+     "edge_m": 0.014
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0011,
+     "slope": 0.24,
+     "rough": 0.09,
+     "f0": 0.047,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.5
+    }
+   }
+  },
+  "honed_sandstone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.2,
+    "colour": 1,
+    "dim": 0.8,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 427,
+     "ultra": 853
+    },
+    "wear": {
+     "dirt": 0.7,
+     "rub": 0.4,
+     "edge_m": 0.01
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0008,
+     "slope": 0.12,
+     "rough": 0.06,
+     "f0": 0.045,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.15
+    }
+   }
+  },
+  "slate": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "rock",
+    "tile_m": 1.5,
+    "colour": 0.7,
+    "dim": 1,
+    "depth": 0.4,
+    "texels_per_m": {
+     "high": 341,
+     "ultra": 683
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.16,
+     "rough": 0.1,
+     "f0": 0.05,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.1
+    }
+   }
+  },
+  "fieldstone": {
+   "construction": "found stones 0.15 to 0.5 m laid to courses in lime mortar",
+   "microstructure": "broken faces with grain 1 to 2 mm",
+   "edge": "stone edges rounded 20 to 40 mm by weather",
+   "roughness_range": [
+    0.7,
+    0.95
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "no two stones alike; mortar struck back 10 to 20 mm",
+   "weathering": "lichen specks, darker at the foot",
+   "contact": "widest stones at the ground",
+   "light_response": "deep joints hold shade all day",
+   "shadow": "joint shadow 10 to 20 mm",
+   "density_kg_m3": 2500,
+   "deformation": "rigid",
+   "nearest_view_m": 0.5,
+   "engine": {
+    "layer": "masonry",
+    "tile_m": 2,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 256,
+     "ultra": 512
+    },
+    "wear": {
+     "dirt": 0.7,
+     "rub": 0.5,
+     "edge_m": 0.03
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0014,
+     "slope": 0.3,
+     "rough": 0.1,
+     "f0": 0.047,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.6
+    }
+   }
+  },
+  "travertine": {
+   "construction": "honed slabs 20 to 30 mm thick, 2 to 3 mm joints",
+   "microstructure": "elongated voids 1 to 8 mm, partly filled",
+   "edge": "honed arris 6 mm",
+   "roughness_range": [
+    0.35,
+    0.6
+   ],
+   "reflection": "blurred reflection of bright openings at a slant",
+   "transmission": "none: opaque",
+   "imperfections": "bands of cream and tan along the bed; open voids",
+   "weathering": "darker where feet and water pass",
+   "contact": "laid on a bed, 10 mm movement joint at walls",
+   "light_response": "bright openings smear along the floor",
+   "shadow": "voids shade only within 1 m",
+   "density_kg_m3": 2300,
+   "deformation": "rigid",
+   "nearest_view_m": 0.6,
+   "engine": {
+    "layer": "ashlar",
+    "tile_m": 1.8,
+    "colour": 1.1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 284,
+     "ultra": 569
+    },
+    "wear": {
+     "dirt": 0.35,
+     "rub": 0.25,
+     "edge_m": 0.006
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0016,
+     "slope": 0.2,
+     "rough": 0.14,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 1
+    }
+   }
+  },
+  "timber": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "timber",
+    "tile_m": 1.83,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 280,
+     "ultra": 560
+    },
+    "wear": {
+     "dirt": 0.55,
+     "rub": 0.8,
+     "edge_m": 0.007
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0007,
+     "slope": 0.24,
+     "rough": 0.1,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.4
+    }
+   }
+  },
+  "timber_light": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "timber",
+    "tile_m": 1.83,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 280,
+     "ultra": 560
+    },
+    "wear": {
+     "dirt": 0.55,
+     "rub": 0.8,
+     "edge_m": 0.007
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0007,
+     "slope": 0.24,
+     "rough": 0.1,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.4
+    }
+   }
+  },
+  "wood": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "timber",
+    "tile_m": 1.83,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 280,
+     "ultra": 560
+    },
+    "wear": {
+     "dirt": 0.6,
+     "rub": 0.8,
+     "edge_m": 0.007
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0007,
+     "slope": 0.24,
+     "rough": 0.1,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.4
+    }
+   }
+  },
+  "cedar": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "timber",
+    "tile_m": 1.83,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 280,
+     "ultra": 560
+    },
+    "wear": {
+     "dirt": 0.6,
+     "rub": 0.8,
+     "edge_m": 0.007
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0009,
+     "slope": 0.28,
+     "rough": 0.08,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.12
+    }
+   }
+  },
+  "oiled_cedar": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "timber",
+    "tile_m": 1.83,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 280,
+     "ultra": 560
+    },
+    "wear": {
+     "dirt": 0.4,
+     "rub": 0.6,
+     "edge_m": 0.007
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.12,
+     "f0": 0.046,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.12
+    }
+   }
+  },
+  "weathered_cedar": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "boards",
+    "tile_m": 2,
+    "colour": 0.8,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 256,
+     "ultra": 512
+    },
+    "wear": {
+     "dirt": 0.9,
+     "rub": 1,
+     "edge_m": 0.009
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0011,
+     "slope": 0.45,
+     "rough": 0.06,
+     "f0": 0.038,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.7
+    }
+   }
+  },
+  "bark": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "bark-oak",
+    "tile_m": 1,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 512,
+     "ultra": 1024
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.003,
+     "slope": 0.5,
+     "rough": 0.06,
+     "f0": 0.036,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 1
+    }
+   }
+  },
+  "oak_floor": {
+   "construction": "boards 0.12 to 0.2 m wide, tongued, 1 to 3 mm gaps",
+   "microstructure": "open pores 0.2 mm wide and 2 to 8 mm long along the grain",
+   "edge": "board edge 3 mm",
+   "roughness_range": [
+    0.4,
+    0.65
+   ],
+   "reflection": "blurred window light at a slant",
+   "transmission": "none: opaque",
+   "imperfections": "worn paler on paths between doors",
+   "weathering": "sun fades by windows, darker under rugs",
+   "contact": "stops 10 mm short of walls under the skirting",
+   "light_response": "windows show as long soft streaks",
+   "shadow": "gaps read as thin lines to about 6 m",
+   "density_kg_m3": 700,
+   "deformation": "gives under a step less than 1 mm; dents",
+   "nearest_view_m": 0.8,
+   "engine": {
+    "layer": "boards",
+    "tile_m": 2,
+    "colour": 0.6,
+    "dim": 1.1,
+    "depth": 0.6,
+    "texels_per_m": {
+     "high": 256,
+     "ultra": 512
+    },
+    "wear": {
+     "dirt": 0.25,
+     "rub": 0.3,
+     "edge_m": 0.003
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0006,
+     "slope": 0.14,
+     "rough": 0.14,
+     "f0": 0.046,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 1
+    }
+   }
+  },
+  "charcoal": {
+   "construction": "timber charred on its face or stained dark",
+   "microstructure": "cracked char in cells of 5 to 15 mm, or stained fibre",
+   "edge": "5 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "faint silver at a slant",
+   "transmission": "none: opaque",
+   "imperfections": "worn through to brown at corners",
+   "weathering": "char wears off where touched",
+   "contact": "as timber",
+   "light_response": "reads by its sheen, not its colour",
+   "shadow": "as timber",
+   "density_kg_m3": 520,
+   "deformation": "as timber",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "timber",
+    "tile_m": 1.281,
+    "colour": 0.6,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 400,
+     "ultra": 799
+    },
+    "wear": {
+     "dirt": 0.3,
+     "rub": 0.7,
+     "edge_m": 0.005
+    },
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0008,
+     "slope": 0.3,
+     "rough": 0.08,
+     "f0": 0.044,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.5
+    }
+   }
+  },
+  "linen": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.054,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1.8,
+    "texels_per_m": {
+     "high": 9481,
+     "ultra": 18963
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0004,
+     "slope": 0.3,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.22,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "white_linen": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.054,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1.8,
+    "texels_per_m": {
+     "high": 9481,
+     "ultra": 18963
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0004,
+     "slope": 0.3,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.22,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "clay_cloth": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.054,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1.8,
+    "texels_per_m": {
+     "high": 9481,
+     "ultra": 18963
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0004,
+     "slope": 0.3,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.22,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "sage_cloth": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.054,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1.8,
+    "texels_per_m": {
+     "high": 9481,
+     "ultra": 18963
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0004,
+     "slope": 0.3,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.22,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "cord": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.108,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1.6,
+    "texels_per_m": {
+     "high": 4741,
+     "ultra": 9481
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0006,
+     "slope": 0.45,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.2,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "sand_wool": {
+   "construction": "loose weave or knot, about 4 threads to the centimetre",
+   "microstructure": "yarn 2.4 mm apart, fuzz to 1 mm",
+   "edge": "bound or fringed",
+   "roughness_range": [
+    0.9,
+    1
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "pile leans and changes tone with direction",
+   "weathering": "flattened on paths",
+   "contact": "lies flat; its edge is a visible step of 6 to 12 mm",
+   "light_response": "strongest pale rim of all materials",
+   "shadow": "a soft line along its edge",
+   "density_kg_m3": 300,
+   "deformation": "compresses 3 to 5 mm under a foot",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.108,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1.6,
+    "texels_per_m": {
+     "high": 4741,
+     "ultra": 9481
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0006,
+     "slope": 0.45,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.34,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "wool": {
+   "construction": "loose weave or knot, about 4 threads to the centimetre",
+   "microstructure": "yarn 2.4 mm apart, fuzz to 1 mm",
+   "edge": "bound or fringed",
+   "roughness_range": [
+    0.9,
+    1
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "pile leans and changes tone with direction",
+   "weathering": "flattened on paths",
+   "contact": "lies flat; its edge is a visible step of 6 to 12 mm",
+   "light_response": "strongest pale rim of all materials",
+   "shadow": "a soft line along its edge",
+   "density_kg_m3": 300,
+   "deformation": "compresses 3 to 5 mm under a foot",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.108,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1.6,
+    "texels_per_m": {
+     "high": 4741,
+     "ultra": 9481
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0006,
+     "slope": 0.45,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.34,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "wool2": {
+   "construction": "loose weave or knot, about 4 threads to the centimetre",
+   "microstructure": "yarn 2.4 mm apart, fuzz to 1 mm",
+   "edge": "bound or fringed",
+   "roughness_range": [
+    0.9,
+    1
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "pile leans and changes tone with direction",
+   "weathering": "flattened on paths",
+   "contact": "lies flat; its edge is a visible step of 6 to 12 mm",
+   "light_response": "strongest pale rim of all materials",
+   "shadow": "a soft line along its edge",
+   "density_kg_m3": 300,
+   "deformation": "compresses 3 to 5 mm under a foot",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.108,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1.6,
+    "texels_per_m": {
+     "high": 4741,
+     "ultra": 9481
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0006,
+     "slope": 0.45,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.34,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "paper": {
+   "construction": "sheet or stretched screen",
+   "microstructure": "fibres under 0.5 mm",
+   "edge": "cut edge 3 mm",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "screens and shades glow evenly when lit from behind",
+    "in_game": false
+   },
+   "imperfections": "faint clouding",
+   "weathering": "yellows in sun",
+   "contact": "held in a frame all round",
+   "light_response": "glows, does not shine",
+   "shadow": "shows the shadow of its frame",
+   "density_kg_m3": 800,
+   "deformation": "flexes",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 0.75,
+    "colour": 0.6,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 683,
+     "ultra": 1365
+    },
+    "wear": {
+     "dirt": 0.2,
+     "rub": 0.1,
+     "edge_m": 0.003
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0005,
+     "slope": 0.1,
+     "rough": 0.03,
+     "f0": 0.04,
+     "sheen": 0.06,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "roof_metal": {
+   "construction": "folded sheets 0.5 m wide with a standing seam 28 mm high at every join",
+   "microstructure": "rolling marks along the sheet, 1 mm",
+   "edge": "folded edge 4 mm",
+   "roughness_range": [
+    0.35,
+    0.6
+   ],
+   "reflection": "broad reflection of the sky, brighter toward the horizon",
+   "transmission": "none: opaque",
+   "imperfections": "sheets differ slightly in tone; shallow waves between seams",
+   "weathering": "dull bloom, streaks below fixings",
+   "contact": "laps the ridge; ends in a drip 30 to 50 mm past the eave",
+   "light_response": "each seam throws a line of shade",
+   "shadow": "seam shadow 28 mm at 45 degrees",
+   "density_kg_m3": 7800,
+   "deformation": "rigid; pings in heat",
+   "nearest_view_m": 1.5,
+   "engine": {
+    "layer": "metal",
+    "tile_m": 2,
+    "colour": 1,
+    "dim": 1,
+    "depth": 1,
+    "texels_per_m": {
+     "high": 256,
+     "ultra": 512
+    },
+    "wear": {
+     "dirt": 0.8,
+     "rub": 0.6,
+     "edge_m": 0.004
+    },
+    "micro": {
+     "kind": "brushed",
+     "size": 0.0009,
+     "slope": 0.05,
+     "rough": 0.05,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "bronze": {
+   "construction": "cast or drawn, brushed",
+   "microstructure": "brush marks 0.4 mm apart along the length",
+   "edge": "4 mm",
+   "roughness_range": [
+    0.3,
+    0.55
+   ],
+   "reflection": "metal: reflects in its own colour, blurred to about a hand at one metre",
+   "transmission": "none: opaque",
+   "imperfections": "fingermarks and lighter wear where it is held",
+   "weathering": "brown to green in rain, bright where touched",
+   "contact": "fixed on a rose or plate, never straight into wood",
+   "light_response": "highlight follows the form",
+   "shadow": "small hard shadow at the fixing",
+   "density_kg_m3": 8700,
+   "deformation": "rigid",
+   "nearest_view_m": 0.2,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.05,
+    "colour": 0.8,
+    "dim": 1,
+    "depth": 0.25,
+    "texels_per_m": {
+     "high": 488,
+     "ultra": 975
+    },
+    "wear": {
+     "dirt": 0.7,
+     "rub": 0.8,
+     "edge_m": 0.004
+    },
+    "micro": {
+     "kind": "brushed",
+     "size": 0.0004,
+     "slope": 0.07,
+     "rough": 0.1,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "bronze_dark": {
+   "construction": "cast or drawn, brushed",
+   "microstructure": "brush marks 0.4 mm apart along the length",
+   "edge": "4 mm",
+   "roughness_range": [
+    0.3,
+    0.55
+   ],
+   "reflection": "metal: reflects in its own colour, blurred to about a hand at one metre",
+   "transmission": "none: opaque",
+   "imperfections": "fingermarks and lighter wear where it is held",
+   "weathering": "brown to green in rain, bright where touched",
+   "contact": "fixed on a rose or plate, never straight into wood",
+   "light_response": "highlight follows the form",
+   "shadow": "small hard shadow at the fixing",
+   "density_kg_m3": 8700,
+   "deformation": "rigid",
+   "nearest_view_m": 0.2,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.05,
+    "colour": 0.8,
+    "dim": 1,
+    "depth": 0.25,
+    "texels_per_m": {
+     "high": 488,
+     "ultra": 975
+    },
+    "micro": {
+     "kind": "brushed",
+     "size": 0.0004,
+     "slope": 0.07,
+     "rough": 0.1,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "brushed_bronze": {
+   "construction": "cast or drawn, brushed",
+   "microstructure": "brush marks 0.4 mm apart along the length",
+   "edge": "4 mm",
+   "roughness_range": [
+    0.3,
+    0.55
+   ],
+   "reflection": "metal: reflects in its own colour, blurred to about a hand at one metre",
+   "transmission": "none: opaque",
+   "imperfections": "fingermarks and lighter wear where it is held",
+   "weathering": "brown to green in rain, bright where touched",
+   "contact": "fixed on a rose or plate, never straight into wood",
+   "light_response": "highlight follows the form",
+   "shadow": "small hard shadow at the fixing",
+   "density_kg_m3": 8700,
+   "deformation": "rigid",
+   "nearest_view_m": 0.2,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.05,
+    "colour": 0.3,
+    "dim": 1,
+    "depth": 0.15,
+    "texels_per_m": {
+     "high": 488,
+     "ultra": 975
+    },
+    "wear": {
+     "dirt": 0.3,
+     "rub": 0.6,
+     "edge_m": 0.004
+    },
+    "micro": {
+     "kind": "brushed",
+     "size": 0.0004,
+     "slope": 0.1,
+     "rough": 0.12,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "copper": {
+   "construction": "cast or drawn, brushed",
+   "microstructure": "brush marks 0.4 mm apart along the length",
+   "edge": "4 mm",
+   "roughness_range": [
+    0.3,
+    0.55
+   ],
+   "reflection": "metal: reflects in its own colour, blurred to about a hand at one metre",
+   "transmission": "none: opaque",
+   "imperfections": "fingermarks and lighter wear where it is held",
+   "weathering": "brown to green in rain, bright where touched",
+   "contact": "fixed on a rose or plate, never straight into wood",
+   "light_response": "highlight follows the form",
+   "shadow": "small hard shadow at the fixing",
+   "density_kg_m3": 8700,
+   "deformation": "rigid",
+   "nearest_view_m": 0.2,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 1.05,
+    "colour": 0.8,
+    "dim": 1,
+    "depth": 0.25,
+    "texels_per_m": {
+     "high": 488,
+     "ultra": 975
+    },
+    "wear": {
+     "dirt": 0.7,
+     "rub": 0.8,
+     "edge_m": 0.004
+    },
+    "micro": {
+     "kind": "brushed",
+     "size": 0.0004,
+     "slope": 0.07,
+     "rough": 0.1,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "tile_teal": {
+   "construction": "glazed tiles, 2 to 3 mm grout",
+   "microstructure": "glaze ripples 10 to 30 mm, 0.05 mm deep",
+   "edge": "glazed edge 3 mm",
+   "roughness_range": [
+    0.1,
+    0.3
+   ],
+   "reflection": "clear small highlights, each tile at its own slight angle",
+   "transmission": "none: opaque",
+   "imperfections": "glaze thins at edges and shows paler",
+   "weathering": "lime film at the water line",
+   "contact": "grout 1 mm back",
+   "light_response": "breaks a lamp into many small highlights",
+   "shadow": "none",
+   "density_kg_m3": 2200,
+   "deformation": "rigid; chips",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 0.6,
+    "colour": 0.35,
+    "dim": 1,
+    "depth": 0.2,
+    "texels_per_m": {
+     "high": 853,
+     "ultra": 1707
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0025,
+     "slope": 0.03,
+     "rough": 0.05,
+     "f0": 0.05,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "render": {
+   "construction": "two or three trowelled coats of lime and sand on masonry or lath, 15 to 20 mm in all",
+   "microstructure": "sand grains 0.5 to 2 mm standing up to 0.2 mm proud; pinholes under 1.5 mm; trowel sweeps 0.3 to 0.6 m long",
+   "edge": "rounded by the float to 10 to 14 mm, uneven along its length",
+   "roughness_range": [
+    0.8,
+    0.95
+   ],
+   "reflection": "no picture of the surroundings; a pale lift only in the last 10 degrees of slant",
+   "transmission": "none: opaque",
+   "imperfections": "float marks, hairline cracks at openings, tone moving by about 15 % over 2 to 3 m",
+   "weathering": "splash band to 0.6 m, runs below sills, chalkier where rain reaches",
+   "contact": "meets the floor on a skirting or shadow gap, never in a bare line",
+   "light_response": "grazing sun shows the sweeps; frontal light shows only tone",
+   "shadow": "soft self-shadow in hollows, none from grains beyond 1.5 m",
+   "density_kg_m3": 1700,
+   "deformation": "rigid; chips at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0012,
+     "slope": 0.22,
+     "rough": 0.06,
+     "f0": 0.043,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.25
+    }
+   }
+  },
+  "limewash_stone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.1,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.45
+    }
+   }
+  },
+  "stacked_stone": {
+   "construction": "found stones 0.15 to 0.5 m laid to courses in lime mortar",
+   "microstructure": "broken faces with grain 1 to 2 mm",
+   "edge": "stone edges rounded 20 to 40 mm by weather",
+   "roughness_range": [
+    0.7,
+    0.95
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "no two stones alike; mortar struck back 10 to 20 mm",
+   "weathering": "lichen specks, darker at the foot",
+   "contact": "widest stones at the ground",
+   "light_response": "deep joints hold shade all day",
+   "shadow": "joint shadow 10 to 20 mm",
+   "density_kg_m3": 2500,
+   "deformation": "rigid",
+   "nearest_view_m": 0.5,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0014,
+     "slope": 0.3,
+     "rough": 0.1,
+     "f0": 0.047,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.6
+    }
+   }
+  },
+  "boulder": {
+   "construction": "found stones 0.15 to 0.5 m laid to courses in lime mortar",
+   "microstructure": "broken faces with grain 1 to 2 mm",
+   "edge": "stone edges rounded 20 to 40 mm by weather",
+   "roughness_range": [
+    0.7,
+    0.95
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "no two stones alike; mortar struck back 10 to 20 mm",
+   "weathering": "lichen specks, darker at the foot",
+   "contact": "widest stones at the ground",
+   "light_response": "deep joints hold shade all day",
+   "shadow": "joint shadow 10 to 20 mm",
+   "density_kg_m3": 2500,
+   "deformation": "rigid",
+   "nearest_view_m": 0.5,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0014,
+     "slope": 0.3,
+     "rough": 0.1,
+     "f0": 0.047,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.6
+    }
+   }
+  },
+  "weathered_boulder": {
+   "construction": "found stones 0.15 to 0.5 m laid to courses in lime mortar",
+   "microstructure": "broken faces with grain 1 to 2 mm",
+   "edge": "stone edges rounded 20 to 40 mm by weather",
+   "roughness_range": [
+    0.7,
+    0.95
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "no two stones alike; mortar struck back 10 to 20 mm",
+   "weathering": "lichen specks, darker at the foot",
+   "contact": "widest stones at the ground",
+   "light_response": "deep joints hold shade all day",
+   "shadow": "joint shadow 10 to 20 mm",
+   "density_kg_m3": 2500,
+   "deformation": "rigid",
+   "nearest_view_m": 0.5,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0014,
+     "slope": 0.3,
+     "rough": 0.1,
+     "f0": 0.047,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.6
+    }
+   }
+  },
+  "smoked_oak": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0007,
+     "slope": 0.24,
+     "rough": 0.1,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.4
+    }
+   }
+  },
+  "temple_roof_cedar": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0009,
+     "slope": 0.28,
+     "rough": 0.08,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.12
+    }
+   }
+  },
+  "temple_ceiling_cedar": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0009,
+     "slope": 0.28,
+     "rough": 0.08,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.12
+    }
+   }
+  },
+  "undyed_linen": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.054,
+    "colour": 0.9,
+    "dim": 1,
+    "depth": 1.8,
+    "texels_per_m": {
+     "high": 9481,
+     "ultra": 18963
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0004,
+     "slope": 0.3,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.22,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "textile": {
+   "construction": "plain weave, 8 threads to the centimetre",
+   "microstructure": "threads about 1.2 mm apart; slubs 20 to 60 mm long; loose fibres",
+   "edge": "folded hem, 4 to 8 mm thick",
+   "roughness_range": [
+    0.85,
+    1
+   ],
+   "reflection": "none",
+   "transmission": {
+    "light_through": "curtains let through about a third of the light, scattered",
+    "in_game": false
+   },
+   "imperfections": "slubs, creases, uneven dye",
+   "weathering": "fades on the window side",
+   "contact": "lies in contact along its whole edge; hangs clear of the floor by 10 to 20 mm",
+   "light_response": "pale rim at a slant from fibres",
+   "shadow": "folds shade softly",
+   "density_kg_m3": 1100,
+   "deformation": "drapes: folds at the edge of a seat, sags between supports",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "layer": "cloth",
+    "tile_m": 0.0648,
+    "colour": 0.95,
+    "dim": 1,
+    "depth": 1.4,
+    "texels_per_m": {
+     "high": 7901,
+     "ultra": 15802
+    },
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0004,
+     "slope": 0.3,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.22,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "terracotta": {
+   "construction": "two or three trowelled coats of lime and sand on masonry or lath, 15 to 20 mm in all",
+   "microstructure": "sand grains 0.5 to 2 mm standing up to 0.2 mm proud; pinholes under 1.5 mm; trowel sweeps 0.3 to 0.6 m long",
+   "edge": "rounded by the float to 10 to 14 mm, uneven along its length",
+   "roughness_range": [
+    0.8,
+    0.95
+   ],
+   "reflection": "no picture of the surroundings; a pale lift only in the last 10 degrees of slant",
+   "transmission": "none: opaque",
+   "imperfections": "float marks, hairline cracks at openings, tone moving by about 15 % over 2 to 3 m",
+   "weathering": "splash band to 0.6 m, runs below sills, chalkier where rain reaches",
+   "contact": "meets the floor on a skirting or shadow gap, never in a bare line",
+   "light_response": "grazing sun shows the sweeps; frontal light shows only tone",
+   "shadow": "soft self-shadow in hollows, none from grains beyond 1.5 m",
+   "density_kg_m3": 1700,
+   "deformation": "rigid; chips at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 0.75,
+    "texels_per_m": {
+     "high": 683,
+     "ultra": 1365
+    },
+    "wear": {
+     "dirt": 0.9,
+     "rub": 0.7,
+     "edge_m": 0.006
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0012,
+     "slope": 0.22,
+     "rough": 0.06,
+     "f0": 0.043,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.25
+    }
+   }
+  },
+  "ceramic": {
+   "construction": "glazed tiles, 2 to 3 mm grout",
+   "microstructure": "glaze ripples 10 to 30 mm, 0.05 mm deep",
+   "edge": "glazed edge 3 mm",
+   "roughness_range": [
+    0.1,
+    0.3
+   ],
+   "reflection": "clear small highlights, each tile at its own slight angle",
+   "transmission": "none: opaque",
+   "imperfections": "glaze thins at edges and shows paler",
+   "weathering": "lime film at the water line",
+   "contact": "grout 1 mm back",
+   "light_response": "breaks a lamp into many small highlights",
+   "shadow": "none",
+   "density_kg_m3": 2200,
+   "deformation": "rigid; chips",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 0.6,
+    "texels_per_m": {
+     "high": 853,
+     "ultra": 1707
+    },
+    "wear": {
+     "dirt": 0.15,
+     "rub": 0.2,
+     "edge_m": 0.003
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0025,
+     "slope": 0.03,
+     "rough": 0.05,
+     "f0": 0.05,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "metal_bronze": {
+   "construction": "cast or drawn, brushed",
+   "microstructure": "brush marks 0.4 mm apart along the length",
+   "edge": "4 mm",
+   "roughness_range": [
+    0.3,
+    0.55
+   ],
+   "reflection": "metal: reflects in its own colour, blurred to about a hand at one metre",
+   "transmission": "none: opaque",
+   "imperfections": "fingermarks and lighter wear where it is held",
+   "weathering": "brown to green in rain, bright where touched",
+   "contact": "fixed on a rose or plate, never straight into wood",
+   "light_response": "highlight follows the form",
+   "shadow": "small hard shadow at the fixing",
+   "density_kg_m3": 8700,
+   "deformation": "rigid",
+   "nearest_view_m": 0.2,
+   "engine": {
+    "micro": {
+     "kind": "brushed",
+     "size": 0.0004,
+     "slope": 0.07,
+     "rough": 0.1,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "paving": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.1,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.45
+    }
+   }
+  },
+  "tactile": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.1,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.45
+    }
+   }
+  },
+  "roofstone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.1,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.45
+    }
+   }
+  },
+  "sandstone": {
+   "construction": "sawn blocks or slabs in courses, 3 to 6 mm joints",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "joint recessed 1 to 3 mm; bedded in mortar on earth or concrete",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "joint shadow 1 to 3 mm",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "rock",
+    "tile_m": 1.95,
+    "colour": 0.95,
+    "dim": 1,
+    "depth": 0.68,
+    "texels_per_m": {
+     "high": 263,
+     "ultra": 525
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0008,
+     "slope": 0.12,
+     "rough": 0.06,
+     "f0": 0.045,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.15
+    }
+   }
+  },
+  "rammed": {
+   "construction": "damp earth tamped in shutters, one lift about 140 mm high; joints stay visible",
+   "microstructure": "sand and gravel to 8 mm, coarser and more open at the foot of each lift",
+   "edge": "arris broken to 20 mm because earth will not hold a sharp corner",
+   "roughness_range": [
+    0.85,
+    0.98
+   ],
+   "reflection": "none that can be seen",
+   "transmission": "none: opaque",
+   "imperfections": "each lift its own tone (0.83 to 1.1 of the mean), lift line broken up, not ruled",
+   "weathering": "foot darkens from splash, fines wash out and leave gravel proud",
+   "contact": "stands on stone or concrete at least 0.3 m above soil",
+   "light_response": "lift lines catch sun from above as thin dark lines",
+   "shadow": "lines shade 1 to 4 mm below each lift",
+   "density_kg_m3": 2000,
+   "deformation": "rigid; crumbles at corners",
+   "nearest_view_m": 0.5,
+   "engine": {
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0022,
+     "slope": 0.42,
+     "rough": 0.08,
+     "f0": 0.04,
+     "sheen": 0,
+     "lift": 0.14,
+     "pores": 0.6
+    }
+   }
+  },
+  "felt": {
+   "construction": "loose weave or knot, about 4 threads to the centimetre",
+   "microstructure": "yarn 2.4 mm apart, fuzz to 1 mm",
+   "edge": "bound or fringed",
+   "roughness_range": [
+    0.9,
+    1
+   ],
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "pile leans and changes tone with direction",
+   "weathering": "flattened on paths",
+   "contact": "lies flat; its edge is a visible step of 6 to 12 mm",
+   "light_response": "strongest pale rim of all materials",
+   "shadow": "a soft line along its edge",
+   "density_kg_m3": 300,
+   "deformation": "compresses 3 to 5 mm under a foot",
+   "nearest_view_m": 0.25,
+   "engine": {
+    "micro": {
+     "kind": "yarn",
+     "size": 0.0006,
+     "slope": 0.45,
+     "rough": 0.03,
+     "f0": 0.036,
+     "sheen": 0.34,
+     "lift": 0,
+     "pores": 0
+    }
+   }
+  },
+  "timber2": {
+   "construction": "sawn or planed members with grain along their length; joints pegged or housed",
+   "microstructure": "fibre 0.5 to 1 mm across; pores 0.1 to 0.3 mm in hardwood, hardly any in cedar",
+   "edge": "planed arris eased to 7 mm",
+   "roughness_range": [
+    0.5,
+    0.85
+   ],
+   "reflection": "satin along the grain where planed or oiled",
+   "transmission": "none: opaque",
+   "imperfections": "knots, drying checks along the grain, saw marks on hidden faces",
+   "weathering": "silvers in sun, darkens where rain runs, checks open to 2 mm",
+   "contact": "post foot stands clear of paving on a shoe; end grain never on soil",
+   "light_response": "light stretches across the grain, not along it",
+   "shadow": "board gaps 2 to 8 mm shade",
+   "density_kg_m3": 520,
+   "deformation": "bends under load (span/300); dents",
+   "nearest_view_m": 0.3,
+   "engine": {
+    "micro": {
+     "kind": "fibre",
+     "size": 0.0007,
+     "slope": 0.24,
+     "rough": 0.1,
+     "f0": 0.042,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.4
+    }
+   }
+  },
+  "flagstone": {
+   "construction": "sawn flags about 1.25 by 0.85 m in rings round the middle, joint over flag, each cut to its place in the ring",
+   "microstructure": "grain 0.5 to 1.5 mm; scattered pits under 3 mm",
+   "edge": "sawn arris worn to 10 to 14 mm",
+   "roughness_range": [
+    0.55,
+    0.85
+   ],
+   "reflection": "dull sheen on honed faces at a slant, none on sawn ones",
+   "transmission": "none: opaque",
+   "imperfections": "bed colour differs from block to block; pits gather in patches",
+   "weathering": "grey runs below copings, moss only in lasting shade",
+   "contact": "open joints of 14 mm between the flags, bedded on crushed limestone",
+   "light_response": "joints and pits read at a grazing angle",
+   "shadow": "the bed in the joints is darker; the joint is geometry, not a picture",
+   "density_kg_m3": 2400,
+   "deformation": "rigid; spalls at corners",
+   "nearest_view_m": 0.4,
+   "engine": {
+    "layer": "plaster",
+    "tile_m": 0.9,
+    "colour": 1.3,
+    "dim": 1,
+    "depth": 1.2,
+    "texels_per_m": {
+     "high": 569,
+     "ultra": 1138
+    },
+    "micro": {
+     "kind": "mineral",
+     "size": 0.0009,
+     "slope": 0.2,
+     "rough": 0.1,
+     "f0": 0.049,
+     "sheen": 0,
+     "lift": 0,
+     "pores": 0.45
+    }
+   }
+  }
+ },
+ "objects": {
+  "door-leaf": {
+   "scale": "meso",
+   "code": "app/src/worlds/living-earth/render/meso.ts doorLeaf, drawn by app/src/game/PlaceDoors.tsx",
+   "engine": {
+    "thick": 0.05,
+    "stile": 0.115,
+    "top": 0.115,
+    "lock": 0.16,
+    "foot": 0.22,
+    "panel": 0.026,
+    "lever": 1,
+    "rose": 0.026,
+    "reach": 0.12,
+    "bar": 0.0095,
+    "hinge": 0.1
+   },
+   "dimensions": "leaf 50 mm thick, 0.6 to 1.6 m wide, up to 2.3 m high; 20 mm clear of the floor, 30 mm of the jamb",
+   "construction": "stiles run through, rails between them, panels 26 mm thick held by 12 mm beads",
+   "materials": {
+    "primary": "timber_light",
+    "secondary": "bronze"
+   },
+   "microstructure": "as timber_light",
+   "edge": "7 mm eased arris",
+   "roughness": "timber 0.78, lever 0.4",
+   "reflection": "satin timber; lever reflects in its own colour",
+   "transmission": "none: opaque",
+   "imperfections": "grain turns at every joint because each member is its own piece",
+   "weathering": "rubbed pale round the lever",
+   "contact": "hung on three 100 mm knuckles (two under 1.9 m)",
+   "lighting": "panel shoulders catch light on two sides",
+   "shadow": "panels lie 12 mm back and shade at the top and hinge side",
+   "weight": "about 35 kg at 0.84 x 2.06 m",
+   "interaction": "opens within 2.2 m, closes beyond 3.0 m, 0.6 s eased; at once under reduced motion",
+   "movement": "swings to 99 degrees, away from whoever comes",
+   "viewing_m": [
+    0.4,
+    15
+   ],
+   "optics": "lever and its shadow separate at 0.4 m with a 42 degree lens",
+   "texture_density": "as timber_light",
+   "budget": {
+    "triangles": 900,
+    "draws": 2
+   }
+  },
+  "standing-seam-roof": {
+   "scale": "meso",
+   "code": "app/src/worlds/living-earth/render/meso.ts withSeams",
+   "engine": {
+    "high": 0.028,
+    "wide": 0.014,
+    "least": 0.17,
+    "flattest": 0.985,
+    "spacing": 0.5
+   },
+   "dimensions": "seam 28 mm high, 14 mm wide, every 0.5 m, 12 mm short of ridge and eave",
+   "construction": "two sheet edges folded over each other and stood up",
+   "materials": {
+    "primary": "roof_metal",
+    "secondary": null
+   },
+   "microstructure": "as roof_metal",
+   "edge": "4 mm fold",
+   "roughness": "as roof_metal",
+   "reflection": "as roof_metal",
+   "transmission": "none: opaque",
+   "imperfections": "as roof_metal",
+   "weathering": "as roof_metal",
+   "contact": "stands on the sheet; no gap",
+   "lighting": "sun side of each seam bright, far side dark",
+   "shadow": "28 mm at 45 degrees",
+   "weight": "about 6 kg per square metre",
+   "interaction": "none: out of reach",
+   "movement": "none",
+   "viewing_m": [
+    2,
+    60
+   ],
+   "optics": "notches the ridge line against the sky to about 40 m",
+   "texture_density": "as roof_metal",
+   "budget": {
+    "triangles": 2500,
+    "draws": 0
+   }
+  },
+  "window-pane": {
+   "scale": "meso",
+   "code": "app/src/worlds/living-earth/render/wear.ts glassLook",
+   "engine": {
+    "roughness": 0.03,
+    "bend": 0.035
+   },
+   "dimensions": "panes to 2.4 m, 6 to 24 mm thick, set back in a frame",
+   "construction": "sealed pane held by beads",
+   "materials": {
+    "primary": "glass",
+    "secondary": "timber or bronze frame"
+   },
+   "microstructure": "none to see",
+   "edge": "hidden in the frame",
+   "roughness": "0.03",
+   "reflection": "4 % faced, near all at a slant; sky above a broken dark line of land",
+   "transmission": "clear when faced; tint from its alpha",
+   "imperfections": "slow waves about 0.6 m long",
+   "weathering": "dust film near the sill (not drawn yet)",
+   "contact": "bedded 10 to 15 mm into the frame",
+   "lighting": "mirrors sky by day, shows the room at night",
+   "shadow": "throws no shadow",
+   "weight": "30 kg per square metre",
+   "interaction": "collides; not opened",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    80
+   ],
+   "optics": "reflection moves against the room behind as the camera moves",
+   "texture_density": "made by formula",
+   "budget": {
+    "triangles": null,
+    "draws": 1
+   }
+  },
+  "rammed-wall": {
+   "scale": "meso",
+   "code": "app/src/worlds/living-earth/render/micro.ts uBuild.x",
+   "engine": {
+    "lift": 0.14
+   },
+   "dimensions": "0.35 to 0.6 m thick, one lift 0.14 m",
+   "construction": "damp earth tamped in shutters, one lift about 140 mm high; joints stay visible",
+   "materials": {
+    "primary": "rammed_earth",
+    "secondary": "limestone or fieldstone foot"
+   },
+   "microstructure": "sand and gravel to 8 mm, coarser and more open at the foot of each lift",
+   "edge": "arris broken to 20 mm because earth will not hold a sharp corner",
+   "roughness": "0.85 to 0.98",
+   "reflection": "none",
+   "transmission": "none: opaque",
+   "imperfections": "each lift its own tone (0.83 to 1.1 of the mean), lift line broken up, not ruled",
+   "weathering": "foot darkens from splash, fines wash out and leave gravel proud",
+   "contact": "stands on stone or concrete at least 0.3 m above soil",
+   "lighting": "lift lines catch sun from above as thin dark lines",
+   "shadow": "lines shade 1 to 4 mm below each lift",
+   "weight": "900 kg per square metre at 0.45 m",
+   "interaction": "collides",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    60
+   ],
+   "optics": "lift lines part at about 12 m with a 50 degree lens on a 720-line picture",
+   "texture_density": "as rammed_earth, grain by formula",
+   "budget": {
+    "triangles": 0,
+    "draws": 0
+   }
+  },
+  "meadow-ground": {
+   "scale": "macro",
+   "code": "app/src/worlds/living-earth/render/ground.ts",
+   "engine": {
+    "tile_m": {
+     "grass": 1.6,
+     "soil": 1.8,
+     "rock": 3,
+     "gravel": 1.1,
+     "litter": 1.5
+    },
+    "relief_ends_m": {
+     "high": 42,
+     "ultra": 150
+    }
+   },
+   "dimensions": "a surface with no thickness; bare patches 2 to 6 m wide",
+   "construction": "five surfaces joined by height: stones stand out of soil, grass thins between them",
+   "materials": {
+    "primary": "grass and soil",
+    "secondary": "rock, gravel, leaf litter"
+   },
+   "microstructure": "crumbs of soil and gravel to 20 mm, from photographs",
+   "edge": "no line between surfaces; they meet over about 0.3 m",
+   "roughness": "0.95 dry",
+   "reflection": "none when dry; darkens when wet",
+   "transmission": "none: opaque",
+   "imperfections": "each picture is laid twice, turned 36 degrees and sized 1.37 apart, so no grid shows",
+   "weathering": "gold when dry, green after rain, darker where the pond keeps it wet",
+   "contact": "pads of buildings meet it at grade; stones are sunk",
+   "lighting": "takes sun, sky light and the shade of trees",
+   "shadow": "receives all; small stones shade by relief only",
+   "weight": "bears a walker; no footprint is left",
+   "interaction": "walked on; sound of the step follows the surface",
+   "movement": "none",
+   "viewing_m": [
+    1.6,
+    3000
+   ],
+   "optics": "single stones part at about 15 m with a 50 degree lens",
+   "texture_density": "high 320, ultra 640 texels a metre for grass",
+   "budget": {
+    "triangles": null,
+    "draws": null,
+    "note": "part of the land tiles; see terrain.ts"
+   }
+  },
+  "meadow-grass": {
+   "scale": "meso",
+   "code": "app/src/worlds/living-earth/nature/Meadow.tsx and app/src/worlds/living-earth/nature/meadow.ts",
+   "engine": {
+    "draws_per_kind": 1,
+    "sheds_blades_m": [
+     5,
+     24
+    ],
+    "plain_blades_past_m": 8,
+    "keeps_clear_m": {
+     "path": 1.6,
+     "shore": 1.4
+    }
+   },
+   "dimensions": "ankle to knee high; plants vary by 0.7 to 1.6 times",
+   "construction": "tufts of single blades in four grasses and three flowers, denser in drifts 3 to 11 m wide",
+   "materials": {
+    "primary": "grass blade",
+    "secondary": "dry straw, seed heads, petals"
+   },
+   "microstructure": "none: a blade is flat and carries colour only",
+   "edge": "a blade narrows to a point",
+   "roughness": "matt, no shine drawn",
+   "reflection": "none drawn",
+   "transmission": "low sun shows through standing blades, yellow-green, up to about the strength of direct sun",
+   "imperfections": "each plant has its own height, turn, dryness and tone",
+   "weathering": "straw in the dry season, green after rain, 20 % darker when wet",
+   "contact": "rooted 15 mm under the ground surface",
+   "lighting": "lit as one with the ground, brighter toward the sun",
+   "shadow": "receives shadow; its own is a short screen shadow",
+   "weight": "bends under feet and lies down to about 40 % of its height",
+   "interaction": "gives way to a walker and rises again",
+   "movement": "gusts travel through it about 30 m apart, tips flick 0.7 times a second; still under reduced motion",
+   "viewing_m": [
+    0.5,
+    60
+   ],
+   "optics": "single blades part to about 8 m with a 50 degree lens",
+   "texture_density": "none: colour per blade",
+   "budget": {
+    "triangles": null,
+    "draws": 14,
+    "note": "at most two draws for each of seven kinds; blades shed by distance"
+   }
+  },
+  "tree": {
+   "scale": "macro",
+   "code": "app/src/worlds/living-earth/flora.ts and app/src/worlds/living-earth/render/groves.ts",
+   "engine": {
+    "sway": {
+     "trunk_starts_m": 0.2,
+     "slow_hz": 0.2,
+     "leaf_m": 0.014
+    },
+    "height_varies": [
+     0.86,
+     1.16
+    ],
+    "sunk_m": 0.1
+   },
+   "dimensions": "3 to 25 m by kind; about as wide as tall for an oak",
+   "construction": "trunk and boughs in real geometry, leaves as cut sprays on cards",
+   "materials": {
+    "primary": "bark",
+    "secondary": "leaf"
+   },
+   "microstructure": "bark furrows 5 to 20 mm by relief; leaf veins in the picture",
+   "edge": "leaf outline cut from the picture at 0.42 of its cover",
+   "roughness": "bark 0.9, leaf matt",
+   "reflection": "none drawn on leaves",
+   "transmission": "leaves glow when the sun is behind them",
+   "imperfections": "own height, turn and tone for each tree",
+   "weathering": "tint by season; darker when wet",
+   "contact": "stands 0.1 m into the ground with a flared foot",
+   "lighting": "crown shades itself from top to bottom",
+   "shadow": "casts and receives; far trees cast from fewer leaves",
+   "weight": "trunk stiff, twigs bend",
+   "interaction": "trunk collides",
+   "movement": "crown leans up to 75 mm a metre of height in full wind, leaves tremble 14 mm",
+   "viewing_m": [
+    1,
+    2000
+   ],
+   "optics": "sprays part from each other at about 40 m",
+   "texture_density": "bark about 512 texels a metre on high",
+   "budget": {
+    "triangles": null,
+    "draws": null,
+    "note": "near trees whole, far ones with fewer and larger leaves; see render/groves.ts"
+   }
+  },
+  "still-water": {
+   "scale": "macro",
+   "code": "app/src/worlds/living-earth/water-look.ts",
+   "engine": {
+    "reflect_faced": 0.02,
+    "bend": 0.752,
+    "take_per_m": [
+     0.52,
+     0.2,
+     0.31
+    ],
+    "ripple_waves_per_m": [
+     1.1,
+     3.1,
+     8.3
+    ]
+   },
+   "dimensions": "the pond as mapped, to a few metres deep; the edge thins over the last 45 mm",
+   "construction": "one surface; the bed is worked out below it",
+   "materials": {
+    "primary": "water",
+    "secondary": "silt, weed, stones on the bed"
+   },
+   "microstructure": "wind ripples 0.1 to 0.9 m long",
+   "edge": "thins to nothing over wet ground",
+   "roughness": "smooth; ripples break the mirror",
+   "reflection": "2 % looking straight down, near all at a slant; mirrors land and sky",
+   "transmission": "red goes first: 59 % of it is left after a metre, 82 % of green, 73 % of blue; the bed shows about a third nearer than it is",
+   "imperfections": "wind touches it in patches and leaves others smooth; motes close by",
+   "weathering": "rain rings; more silt colour with depth",
+   "contact": "wets the bank to 0.3 m above the water line",
+   "lighting": "bright lines of gathered sun move over the bed",
+   "shadow": "takes the shadow of banks in its mirror",
+   "weight": "rings spread from whatever enters",
+   "interaction": "rings from feet and rain; fish turn away",
+   "movement": "ripples drift with the wind; rings last 5 s",
+   "viewing_m": [
+    0.5,
+    1500
+   ],
+   "optics": "mirror strongest under 15 degrees to the surface",
+   "texture_density": "none: formula",
+   "budget": {
+    "triangles": null,
+    "draws": 1,
+    "note": "the mirror picture is drawn again at 0.3 of the screen on High, 0.5 on Ultra"
+   }
+  },
+  "daylight": {
+   "scale": "macro",
+   "code": "app/src/worlds/living-earth/render/profiles.ts and app/src/worlds/living-earth/render/atmosphere.ts",
+   "engine": {
+    "near_shadow_m_per_pixel": {
+     "high": 0.0234,
+     "ultra": 0.0098
+    }
+   },
+   "dimensions": "sun half a degree wide; shadow pictures 24, 130 and 1000 m to each side on High",
+   "construction": "one sky for colour, sun, shade and haze",
+   "materials": {
+    "primary": "air",
+    "secondary": "cloud"
+   },
+   "microstructure": "none",
+   "edge": "shadow edges soften with distance from what casts them",
+   "roughness": "does not apply",
+   "reflection": "sky is what every surface mirrors",
+   "transmission": "haze takes contrast from far hills",
+   "imperfections": "clouds pass before the sun",
+   "weathering": "rain greys the sky and wets surfaces",
+   "contact": "corners and undersides darken where sky light cannot reach",
+   "lighting": "sun warm when low, white when high; shade takes the blue of the sky",
+   "shadow": "open shade keeps the sky colour and is never black",
+   "weight": "does not apply",
+   "interaction": "follows the hour the player sets",
+   "movement": "sun moves with the hour",
+   "viewing_m": [
+    0,
+    20000
+   ],
+   "optics": "exposure is set for the eye; bloom only on High and above",
+   "texture_density": "near shadow 23 mm a pixel on High, 10 mm on Ultra",
+   "budget": {
+    "triangles": 0,
+    "draws": 1,
+    "note": "shadow pictures are extra draws of the land"
+   }
+  },
+  "person": {
+   "scale": "meso",
+   "code": "app/src/avatar-pack/human-materials.ts",
+   "engine": {
+    "light_past_shadow": [
+     0.42,
+     0.16,
+     0.08
+    ]
+   },
+   "dimensions": "1.5 to 1.95 m tall by person",
+   "construction": "one body with a packed mask: skin, hair, eyes, cloth",
+   "materials": {
+    "primary": "skin",
+    "secondary": "hair, eyes, cloth"
+   },
+   "microstructure": "pores and fine lines in the pictures; no formula grain yet",
+   "edge": "soft; cloth ends in a folded hem",
+   "roughness": "from the mask: skin 0.4 to 0.65, eyes smooth",
+   "reflection": "skin 2.8 % faced; hair has two streaks across the strands; eyes mirror the light",
+   "transmission": "light passes the edge of shadow on skin, red the furthest",
+   "imperfections": "tone varies over face and hands",
+   "weathering": "none drawn: no sweat, dust or rain",
+   "contact": "feet meet the ground; seat and saddle poses are fitted",
+   "lighting": "cloth has a faint pale edge",
+   "shadow": "casts and receives",
+   "weight": "steps bend the knees; cloth does not move apart from the body",
+   "interaction": "walks, talks, sits, rides",
+   "movement": "recorded movements; breathing at rest",
+   "viewing_m": [
+    0.8,
+    60
+   ],
+   "optics": "face fills the picture at 0.8 m with a 35 degree lens",
+   "texture_density": "by picture; not measured here",
+   "budget": {
+    "triangles": null,
+    "draws": null,
+    "note": "one draw a body; see docs/design/asset-canon.md"
+   }
+  },
+  "chair-and-table": {
+   "scale": "meso",
+   "code": "app/src/worlds/living-earth/render/library.ts",
+   "engine": {
+    "grain": "as the named surface"
+   },
+   "dimensions": "seat 0.45 m, table 0.74 m, thin parts 20 to 45 mm",
+   "construction": "legs, rails and top as their own members",
+   "materials": {
+    "primary": "timber",
+    "secondary": "linen or wool seat"
+   },
+   "microstructure": "as the named surface",
+   "edge": "3 to 8 mm rounded by the shader",
+   "roughness": "timber 0.6 to 0.8, cloth 0.9 to 1",
+   "reflection": "satin on timber, none on cloth",
+   "transmission": "none: opaque",
+   "imperfections": "grain turns with each member",
+   "weathering": "rubbed pale at front edges and tops",
+   "contact": "legs stand on the floor; corners darken there",
+   "lighting": "top bright, underside in shade",
+   "shadow": "throws a full shadow; stored room light on High",
+   "weight": "chair about 5 kg, table about 35 kg; cushions do not give yet",
+   "interaction": "seats can be sat on where the room marks them",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    15
+   ],
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "budget": {
+    "triangles": 6000,
+    "draws": null,
+    "note": "prop budget in the asset canon"
+   }
+  }
+ }
+}

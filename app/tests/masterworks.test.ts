@@ -5,6 +5,7 @@ import {describe, expect, it} from 'vitest';
 import {EYE, RADIUS, WalkGrid, type P3} from '../src/worlds/masterworks/walk-grid';
 import {skylineAt, sunAt} from '../src/worlds/masterworks/sun';
 import {arrive, resolveSpace, roomAt, tourAt, type Interaction, type Manifest} from '../src/worlds/masterworks/spaces';
+import {nearestBowl, SEAL} from '../src/worlds/masterworks/resonance-practice';
 import {placeFor} from '../src/game/dashboard/places';
 
 const dir = join(__dirname, '../../assets/export/worlds/masterworks'), have = existsSync(join(dir, 'manifest.json'));
@@ -57,5 +58,6 @@ describe.skipIf(!have)('the Temple of Resonance', () => {
     for (let i = 0; i < 80; i++) p = g.walk(p, 0, .5); expect(p[1]).toBeCloseTo(0, 1); expect(p[2]).toBeGreaterThan(84);
   });
   it('does not let anyone step into the court or onto the water from above', () => { const {g} = load(); const over = g.walk([-60, 0, 42], 12, 0); expect(over[0]).toBeLessThan(-55); expect(over[1]).toBeLessThan(.6); const pool = g.walk([2, 0, 42], 8, 0); expect(pool[0]).toBeLessThan(4); });
+  it('leads to each bowl in turn, wherever on the path one happens to stand', () => { const {g, info} = load(); for (const x of [-1.4, -.7, 0, .013, .6, 1.3]) { let at: P3 = [x, 0, 84.04]; for (const i of SEAL) { const b = info.audio.filter((q) => q.kind === 'tube')[i], end = g.route(at, b.at as P3, (p) => nearestBowl(info.audio, p)?.index === i)?.at(-1); expect(end, 'from ' + x + ' to ' + b.name).toBeTruthy(); at = end!; } } });
   it('says what each room is, and which one stays silent', () => { const {info} = load(); expect(info.rooms).toHaveLength(13); expect(info.rooms.every((r) => (r.note ?? '').length > 8)).toBe(true); expect(info.quiet).toEqual(['Silence']); });
 });

@@ -8,7 +8,7 @@ import {useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {CameraControls} from '@react-three/drei';
 import {comeRound,level,LEVEL_AFTER,runs} from '../../game/walk-thumb';
-import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
+import {Euler,Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
 import type {LayerInput} from '../../avatar-pack/body-layer';
@@ -24,6 +24,7 @@ import {gaitOf,pose,type Body,type Gait,type Land,type Solid} from './movement';
 import {feetOn,stepKit,type Bed,type KitMove as Push} from './kit-walk';
 import {toLocal,type Ground} from './terrain';
 import {shutAt} from './world-walk';
+import {RAIL,THICK,type Bridge} from './ways';
 import {depthAt,footing,footingSlope,overWater,wading,waterAt} from './water';
 import {back,boom,easeBoom,flyover,holdFree,type View} from './view';
 import {placeWalker,roomOf,type House} from './world-walk';
@@ -145,11 +146,11 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    const sp=b.grounded?b.gait==='sprint':sprinting.current;if(sp!==sprinting.current){sprinting.current=sp;emitKit({type:'sprint',on:sp})}
   }if(gone<5){s.moved+=gone;if(b.gait==='sprint')s.sprinted+=gone}
   // The body's move: one-off acts from the game (punch, kick, wave, dances), else a base move by state and speed.
-  const ask=s.kitAct,dv=drive.current;if(ask&&ask.actId!==seen.current){seen.current=ask.actId;dv.act=ask.act;dv.actId++;if(ask.act)emitKit({type:'act',move:ask.act})}
+  const ask=s.kitAct,dv=drive.current;const work=s.work;if(work&&(performance.now()>work.until||s.ride||speed>.35||paused))s.work=undefined;dv.workProp=s.work?.prop;if(ask&&ask.actId!==seen.current){seen.current=ask.actId;dv.act=ask.act;dv.actId++;if(ask.act)emitKit({type:'act',move:ask.act})}
   // Sprinting into a wall while still pushing on: the body staggers (the hit reaction).
   if(!s.ride&&Math.hypot(was.vx,was.vz)>5&&speed<1.5&&b.grounded&&Math.hypot(mv.current.x,mv.current.z)>.5){dv.act='hit';dv.actId++}
   landing.current=b.landed===0&&was.vy<-3?.3:Math.max(0,landing.current-dt);
-  if(dv.act&&/^(dance|wave|sit|talk)/.test(dv.act)&&speed>.6)dv.act=null;
+  if(dv.act&&/^(dance|wave|sit|talk|work)/.test(dv.act)&&speed>.6)dv.act=null;
   dv.speed=speed;dv.base=landing.current>0?'jumpLand':s.crouch?(speed>.3?'crouchWalk':'crouchIdle'):!b.grounded?(b.vy>.5?'jumpStart':'jumpAir'):speed<.15?'idle':speed<3?'walk':speed<6?'jog':'run';
   const mo=motion.current;mo.x=b.x;mo.y=b.y;mo.z=b.z;mo.yaw=b.yaw;mo.speed=paused?0:b.grounded?speed:Math.min(speed,1);
   // Everything else about the body is the kit's: starts, stops, turns on the spot, jumps, swimming, and the floor for its feet.
@@ -234,7 +235,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   if(tk.k>0&&tk.view){const k=tk.k*tk.k*(3-2*tk.k),{eye,aim}=tk.view;g.eye.set(eye.x,eye.y,eye.z);g.m.lookAt(g.eye,g.aim.set(aim.x,aim.y,aim.z),camera.up);g.q.setFromRotationMatrix(g.m);
    camera.position.lerp(g.eye,k);camera.quaternion.slerp(g.q,k);camera.updateMatrixWorld();if(body.current)body.current.visible=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>.45}
   // what the body looks at: the villager or traveller nearest to it
-  const s=sense.current,out=!sim.current.walker.inside;s.planted=b.grounded&&out&&!sim.current.ride;s.look=facing(b,sim.current,s.look??null,ground);
+  const s=sense.current,out=!sim.current.walker.inside;s.planted=b.grounded&&out&&!sim.current.ride;s.look=facing(b,sim.current,s.look??null,ground);s.reach=sim.current.work?.at?{side:'Right',at:sim.current.work.at,weight:1}:null;
  },-.5);
 
  return<>

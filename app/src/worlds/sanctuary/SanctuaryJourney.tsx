@@ -35,7 +35,7 @@ import {useVerifiedProgress} from '../../shared/hooks/useVerifiedProgress';
 import {EvolutionPanel} from '../../shared/spatial/EvolutionPanel';
 import {makeTabletopGlb} from './sanctuary-tabletop';
 import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from './sanctuary';
-import {oldWalker,stepVillage,type Hands} from '../../game/kit-walk';import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
+import {oldWalker,stepVillage,type Hands} from '../../game/kit-walk';import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,stepGuidedLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
 import {nearestSeat,type SeatAction} from './sanctuary-seating';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import {WorldAtmosphere,worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
@@ -169,10 +169,14 @@ function Journey({m}:{m:SanctuaryManifest}){
     dx=v.x;dz=v.z;
    }else if(overview){const v=relative(dx,dz,aboveYaw.current);dx=v.x;dz=v.z}
    const fast=sprint||keys.has('Shift')||runRef.current,full=active&&runs(c.move),kit=!oldWalker();let input:Hands={x:dx,z:dz,run:kit?full:fast||full,sprint:kit&&fast};
-   if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
-   else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current,sprint:false};if(!g.path.length)setGuiding(false)}
-   if(active&&c.crouch)input=kit?{...input,crouch:true}:crouched(input);
-   const before=loco.current;if(kit){input.jump=c.jump>hopped;input.yaw=drawn.yaw;hopped=Math.max(hopped,c.jump)}let next=kit?stepVillage(m,before,input,dt):stepLocomotion(m,before,input,dt,OUTDOORS);if(kit)c.high=next.mover!.y;
+   if((input.x||input.z)&&guide.current.length){guide.current=[];setGuiding(false)}
+   const before=loco.current;let next:Locomotion;
+   if(!kit&&guide.current.length){const g=stepGuidedLocomotion(m,before,guide.current,dt,runRef.current,active&&c.crouch?crouched:undefined);guide.current=g.path;next=g.state;if(!g.path.length)setGuiding(false)}
+   else{
+    if(guide.current.length){const g=steer(before.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current,sprint:false};if(!g.path.length)setGuiding(false)}
+    if(active&&c.crouch)input=kit?{...input,crouch:true}:crouched(input);
+    if(kit){input.jump=c.jump>hopped;input.yaw=drawn.yaw;hopped=Math.max(hopped,c.jump)}next=kit?stepVillage(m,before,input,dt):stepLocomotion(m,before,input,dt,OUTDOORS);if(kit)c.high=next.mover!.y;
+   }
    if(online)next={...next,position:clampBetaGathering(next.position)};
    loco.current=next;carryBody(drawn,next,dt);if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
    const previous=committed.current;if((next.position.x!==previous.x||next.position.z!==previous.z)&&(t-commit>=33||next.gait==='idle')){commit=t;jumped.current=null;committed.current=next.position;walked.current.add(next.position);setP(next.position)}

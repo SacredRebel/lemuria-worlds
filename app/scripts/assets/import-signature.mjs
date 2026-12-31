@@ -1,4 +1,4 @@
-// Lemuria Signature Estate 1.2.0 (L69-B): the house, its walk mesh and its rooms, taken from the review package and written
+// Lemuria Signature Estate 1.2.0 (L69-B; furniture, cabinets and curtains remade in L83-02): the house, its walk mesh and its rooms, taken from the review package and written
 // as the same file as before (estate-lemuria-signature-estate.glb), so its name, card and address stay.
 // Every file must match its hash. What changes on the way in: 379 small draws become a few, one for each kind of surface,
 // with the colours kept on the corners; numbers are stored smaller (2.5 mm); the door leaves stay separate and swing.
@@ -45,11 +45,18 @@ ix.rooms.push({name: 'Forecourt', use: 'terrace', level: 0, rect: {x0: -12, x1: 
   return {...ix, walk: 'collider', leaves};
 }
 
+/** What stands in the garden: [the leaf it wears, x, y, z, height]. Trunks meet the ground in rings; every leaf belongs to the nearest one. */
+export function treesOf(prims) {
+  const feet = []; for (const {material, P} of prims) if (material.name === 'bark') for (let i = 0; i < P.length; i += 3) if (P[i + 1] < .05) { const f = feet.find((q) => Math.hypot(q.x - P[i], q.z - P[i + 2]) < .8); if (!f) feet.push({x: P[i], y: P[i + 1], z: P[i + 2], w: 1, top: 0, of: {}}); else { f.x += (P[i] - f.x) / ++f.w; f.z += (P[i + 2] - f.z) / f.w; f.y = Math.min(f.y, P[i + 1]); } }
+  for (const {material, P} of prims) if (material.name !== 'bark') for (let i = 0; i < P.length; i += 12) { let best = feet[0], far = 1e9; for (const f of feet) { const d = Math.hypot(f.x - P[i], f.z - P[i + 2]); if (d < far) { far = d; best = f; } } best.top = Math.max(best.top, P[i + 1]); best.of[material.name] = (best.of[material.name] ?? 0) + 1; }
+  return feet.filter((f) => f.top > 1).map((f) => [Object.entries(f.of).sort((a, b) => b[1] - a[1])[0][0].replace(/^leaf-/, ''), ...[f.x, f.y, f.z, f.top - f.y].map((v) => Math.round(v * 100) / 100)]);
+}
 export function buildSignature({model, collision, navigation, before}) {
   const src = read(parseGlb(model)), kinds = new Map(), leaves = [], v = new Vector3(), put = (kind) => { if (!kinds.has(kind)) kinds.set(kind, {P: [], N: [], C: []}); return kinds.get(kind); };
   const add = (to, prim, at) => { const c = prim.material.pbrMetallicRoughness.baseColorFactor.slice(0, 3), n = prim.I ? prim.I.length : prim.P.length / 3; for (let k = 0; k < n; k++) { const i = (prim.I ? prim.I[k] : k) * 3; to.P.push(prim.P[i] + at[0], prim.P[i + 1] + at[1], prim.P[i + 2] + at[2]); to.N.push(prim.N[i], prim.N[i + 1], prim.N[i + 2]); to.C.push(...c); } };
-  const doors = [];
-  for (const n of src) if (n.extras?.interactive === 'door') { const own = new Map(); for (const p of n.prims) { const k = kindOf(p.material.name); if (!own.has(k)) own.set(k, {P: [], N: [], C: []}); add(own.get(k), p, [0, 0, 0]); } doors.push({name: n.name, at: n.at, own}); } else for (const p of n.prims) add(put(kindOf(p.material.name)), p, n.at);
+  // The trees stay a part of their own: this house's page draws them, the land grows living ones in the same places.
+  const doors = [], grove = new Map(); let trees = null;
+  for (const n of src) if (n.extras?.interactive === 'door') { const own = new Map(); for (const p of n.prims) { const k = kindOf(p.material.name); if (!own.has(k)) own.set(k, {P: [], N: [], C: []}); add(own.get(k), p, [0, 0, 0]); } doors.push({name: n.name, at: n.at, own}); } else if (n.name === 'SITE_trees') { trees = treesOf(n.prims); for (const p of n.prims) { const k = kindOf(p.material.name); if (!grove.has(k)) grove.set(k, {P: [], N: [], C: []}); add(grove.get(k), p, n.at); } } else for (const p of n.prims) add(put(kindOf(p.material.name)), p, n.at);
   const walk = []; for (const n of read(parseGlb(collision))) for (const p of n.prims) { const m = p.I ? p.I.length : p.P.length / 3; for (let k = 0; k < m; k++) { const i = (p.I ? p.I[k] : k) * 3; walk.push(p.P[i] + n.at[0], p.P[i + 1] + n.at[1], p.P[i + 2] + n.at[2]); } }
   const old = parseGlb(before).json, was = old.nodes.find((n) => n.extras && 'markers' in n.extras).extras;
   // A leaf drawn along its wall swings a quarter turn as somebody comes; one drawn standing open stays so.
@@ -71,6 +78,7 @@ export function buildSignature({model, collision, navigation, before}) {
   nodes.push({name: ID, extras: ix, children: []});
   for (const [k, o] of kinds) node(k, [primitive(o, material(k), .0025)], .0025);
   for (const d of doors) { const i = nodes.length; nodes.push({name: d.name, translation: d.at, children: [i + 1]}); node(d.name + '-leaf', [...d.own].map(([k, o]) => primitive(o, material(k), .0002)), .0002); }
+  if (!trees?.length) throw Error('The garden lost its trees'); node('trees', [...grove].map(([k, o]) => primitive(o, material(k), .0025)), .0025, {extras: {trees}});
   node('collider', [primitive({P: walk, N: walk.map(() => 0), C: null}, null, .0025)], .0025);
   const inner = new Set(nodes.flatMap((n) => (n.name === ID ? [] : n.children ?? []))); nodes[0].children = nodes.map((_, i) => i).filter((i) => i && !inner.has(i));
   const json = {asset: {version: '2.0', generator: 'Lemuria signature estate import v1', extras: {...old.asset.extras, version: '1.2.0', provenance: 'L69-B review package, compact model'}}, extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{nodes: [0]}], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{byteLength: size}]};
@@ -82,7 +90,8 @@ export async function importSignature({out = join(here, '../../../assets/export/
   const pin = JSON.parse(readFileSync(join(here, 'signature.json'), 'utf8')), base = `https://raw.githubusercontent.com/${pin.repository}/${pin.commit}/${pin.folder}/`, cache = join(here, '../../.cache/signature'); mkdirSync(cache, {recursive: true});
   const get = async ([file, hash]) => { const local = process.env.SIGNATURE_DIR ? join(process.env.SIGNATURE_DIR, file) : join(cache, file); if (existsSync(local)) { const b = readFileSync(local); if (sha(b) === hash) return b; } const res = await download(base + file); if (!res.ok) throw Error(`Download failed (${res.status}): ${base + file}`); const b = Buffer.from(await res.arrayBuffer()); if (sha(b) !== hash) throw Error('Pinned source hash mismatch for ' + file); writeFileSync(join(cache, file), b); return b; };
   const file = join(out, ID + '.glb'), [model, collision, navigation] = await Promise.all([pin.model, pin.collision, pin.navigation].map(get)), before = readFileSync(file);
-  if (parseGlb(before).json.asset.extras?.version === '1.2.0') return null; // already in place
+  if (parseGlb(before).json.nodes.some((n) => n.name === 'trees')) return null; // already in place
+  if (parseGlb(before).json.asset.extras?.version === '1.2.0') throw Error('This is 1.2.0 without its trees apart: run founding-estate-generator.mjs first');
   const r = buildSignature({model, collision, navigation: JSON.parse(navigation.toString()), before}); writeFileSync(file, r.bytes);
   const list = join(out, 'manifest.json'), m = JSON.parse(readFileSync(list, 'utf8')), a = m.assets.find((q) => q.id === ID && q.lod === 0); Object.assign(a, {version: '1.2.0', triangles: r.triangles, drawCalls: r.draws, bytes: r.bytes.length, rooms: r.ix.rooms.length, floors: 2, roomNames: r.ix.rooms.map((q) => q.name)}); writeFileSync(list, JSON.stringify(m, null, 2) + '\n');
   return r;

@@ -28,21 +28,22 @@ describe.runIf(made)('places on the open land',()=>{
   expect(w.buildings.slice(10).every(b=>b.basis==='concept')).toBe(true);
   expect(new Set(w.buildings.map(b=>b.id)).size).toBe(w.buildings.length);
   const count=(f:string)=>w.buildings.filter(b=>b.folder===f).length;
-  expect(FOLDERS.map(count)).toEqual([10,10,22,21,w.buildings.some(b=>b.id==='b057')?1:0]);
+  expect(FOLDERS.map(count)).toEqual([10,10,22,21,w.buildings.some(b=>b.id==='b057')?1:0,0,11]);
   for(const b of w.buildings){expect(b.name.length).toBeGreaterThan(3);expect(b.district.length).toBeGreaterThan(3)}
   expect(w.notPlaced!.every(q=>q.model&&q.why)).toBe(true);
   expect(count('drawn')+w.notPlaced!.length).toBe(30);
  });
  it('never uses territory G, and says nothing of parcels or positions on Earth',()=>{
-  const parts=['Founders Estates','Earth Village','Resort & Wellness','Healing Campus','Retreat Center','Majestic Studios','Regenerative Farm','Farm Community','Energy Hub','Lemuria Village','Ranch','Lakeside','Healing Gardens','Research','Partner Campuses','Conservation','Chalets & Ridge Retreat'];
+  const parts=['Founders Estates','Earth Village','Resort & Wellness','Healing Campus','Retreat Center','Majestic Studios','Regenerative Farm','Farm Community','Energy Hub','Lemuria Village','Ranch','Lakeside','Healing Gardens','Research','Partner Campuses','Conservation','Chalets & Ridge Retreat','Temple of Resonance'];
   for(const b of w.buildings)expect(parts).toContain(b.district);
-  expect(w.buildings.some(b=>/temple|buffalo|sacred site/i.test(b.name+b.district+b.model))).toBe(false);
+  // The Temple of Resonance (L72-06) is this project's own concept, on its own candidate sites, none of them in territory G.
+  expect(w.buildings.filter(b=>b.folder!=='resonance').some(b=>/temple|buffalo|sacred site/i.test(b.name+b.district+b.model))).toBe(false);
   expect(raw).not.toMatch(/apn|parcel|address|"lat|"lng|longitude|latitude|epsg|well(?!ness)/i);
  });
  it('shows every model it could not site: the drawn ones in the concept yard, the seven worlds in level clearings',()=>{
   const yard=w.yard??[];expect(yard.map(b=>b.model).sort()).toEqual(w.notPlaced!.map(q=>q.model).sort());
   for(const b of yard){expect(b.district).toBe('Concept yard');expect(b.basis).toBe('concept');for(const far of[false,true])expect(existsSync(join(exported,modelUrl(b,far)))).toBe(true)}
-  const all=[...w.buildings,...yard,...(w.resort??[])];expect(readWorld(w).buildings.length).toBe(all.length);
+  const all=[...w.buildings,...yard,...(w.resort??[]),...(w.estates??[])];expect(readWorld(w).buildings.length).toBe(all.length);
   const ids=JSON.parse(readFileSync(join(process.cwd(),'src/worlds/seven-worlds/data/seven-worlds.v1.json'),'utf8')).worlds.map((v:{id:string})=>v.id);
   expect((w.worlds??[]).map(v=>v.id)).toEqual(ids);
   const g=ground(),spots=[...(w.worlds??[]),w.grounds.garden,w.grounds.sanctuary];
@@ -76,7 +77,7 @@ describe.runIf(made)('places on the open land',()=>{
   const plain=new Ground(w,u16('overview.bin'));for(const p of plain.pads)p.reach=undefined;
   for(const b of w.buildings)for(let a=0;a<40;a++){const x=b.x+Math.cos(a*2.4)*a*1.5,z=b.z+Math.sin(a*2.4)*a*1.5;let top=0,sum=0,mix=0;
    for(const p of plain.pads){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),dx=x-p.x,dz=z-p.z,o=Math.hypot(Math.max(0,Math.abs(c*dx-s*dz)-p.hx),Math.max(0,Math.abs(s*dx+c*dz)-p.hz)),t=Math.max(0,1-o/p.blend),k=t*t*(3-2*t);if(k>0){top=Math.max(top,k);sum+=k;mix+=k*p.y}}
-   const n=g.natural(x,z);expect(g.height(x,z)).toBeCloseTo(top?n+(mix/sum-n)*top:n,6)}
+   const n=g.ways.land(x,z,g.natural(x,z));expect(g.land(x,z)).toBeCloseTo(top?n+(mix/sum-n)*top:n,6)}
  });
  for(const kit of[true,false])it('lets a player walk through the front door into a room of every one, on '+(kit?'the movement kit':'the walker from before'),()=>{
   const g=ground(),land:Land={height:(x,z)=>g.height(x,z),slope:(x,z)=>g.slope(x,z),ready:(x,z)=>g.ready(x,z),solids:()=>houses.flatMap(h=>h.solids)},bed:Bed={height:land.height,water:()=>-Infinity};

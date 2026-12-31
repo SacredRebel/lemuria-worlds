@@ -14,6 +14,6 @@ export const FEELS:ReadonlyMap<string,Mood>=new Map((Object.entries(LINES) as [M
 /** The feeling of a line by the name of its place in the talk; ordinary hellos are glad ones. */
 export const feels=(node:string):Mood|null=>FEELS.get(node)??(node.startsWith('hub-')?'happy':null);
 /** What a gift does to a face. */
-export const GLAD:Record<PersonId,Mood>={oriel:'surprised',idris:'stern',wren:'happy',kofi:'thoughtful',tamsin:'happy',sol:'happy',maren:'surprised',anouk:'thoughtful'};
+export const GLAD:Record<PersonId,Mood>={oriel:'surprised',idris:'stern',wren:'happy',kofi:'thoughtful',tamsin:'happy',sol:'happy',maren:'surprised',anouk:'thoughtful',ilan:'happy',nerin:'thoughtful',cass:'surprised'};
 /** The last evening in the circle. */
-export const TONIGHT:Record<PersonId,Mood>={oriel:'sad',idris:'thoughtful',tamsin:'happy',kofi:'happy',anouk:'thoughtful',sol:'happy',maren:'happy',wren:'happy'};
+export const TONIGHT:Record<PersonId,Mood>={oriel:'sad',idris:'thoughtful',tamsin:'happy',kofi:'happy',anouk:'thoughtful',sol:'happy',maren:'happy',wren:'happy',ilan:'happy',nerin:'happy',cass:'happy'};

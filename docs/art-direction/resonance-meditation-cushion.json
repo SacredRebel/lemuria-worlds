@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "resonance-meditation-cushion",
+  "category": "furniture",
+  "status": "implemented-unvalidated",
+  "provenance": {
+    "sourcePath": "app/scripts/assets/resonance/campus.mjs",
+    "baseCommit": "cbe6fa82500685bbbad7f4c130da996db8c0cc83",
+    "license": "Original procedural project geometry; no new external asset; preserve existing cloth library licensing.",
+    "placement": "unplaced"
+  },
+  "dimensions": {
+    "envelopeM": [
+      0.98,
+      0.2,
+      0.98
+    ],
+    "toleranceM": 0.001,
+    "proportions": "0.20 m height, 0.98 m maximum diameter, unchanged center and seat anchor."
+  },
+  "construction": "Proposed removable wool cover over packed natural fill; modeled as one closed revolved surface; no physical construction certification.",
+  "materials": [
+    {
+      "name": "sand_wool",
+      "role": "primary",
+      "baseColorSrgb": "#b7a184",
+      "metalness": 0,
+      "roughness": 1,
+      "reflection": "Diffuse response; no glossy coat; inherited material library roughness modulation when enabled.",
+      "transmission": 0,
+      "subsurface": "Not implemented; opaque fabric approximation.",
+      "microstructure": "Existing cloth array, 44 plain-weave repeats per source tile; slubs and relief are not a new fiber scan.",
+      "imperfections": "Existing weave variation; radial seam profile only; no invented damage.",
+      "weathering": "Indoor; no rain streaks or exterior dirt applied intentionally in this pass.",
+      "textureTileM": 0.27,
+      "mapResolutionPx": 512,
+      "implementation": "Existing sand_wool maps to cloth layer with 1.8 scale in library.ts; MasterworkView enables 512 on capable desktop; plain-color fallback."
+    },
+    {
+      "name": "natural-fill",
+      "role": "secondary",
+      "baseColorSrgb": "#c1ae8f",
+      "metalness": 0,
+      "roughness": 1,
+      "reflection": "Internal, not rendered.",
+      "transmission": 0,
+      "subsurface": "Not rendered.",
+      "microstructure": "Proposed compacted natural fiber fill, not modeled.",
+      "imperfections": "No exposed fill.",
+      "weathering": "Not simulated.",
+      "textureTileM": null,
+      "mapResolutionPx": null,
+      "implementation": "Design intent only; not a mesh or physics asset."
+    }
+  ],
+  "edgeTreatment": "Rounded bottom shoulder, broad bulging side, 4 mm radial seam recess, domed shoulder and flat contact top. No sharp cylinder rim.",
+  "contact": "Preserve exact original lower plane, top plane, seat centers, walk mesh and non-blocking seats. Existing floor overlap unchanged; verify shadow and avatar contact visually.",
+  "lighting": "Existing masterwork sun and environment, no exposure or light change; opaque cloth.",
+  "shadows": "Existing cast/receive shadow path; curved side normals provide shading. No added shadow map or light.",
+  "weightDeformation": "Proposed 3–5 kg packed cushion; static compression silhouette only. No dynamic deformation or simulated mass implemented.",
+  "interaction": "Existing sitting and stand behavior unchanged; no new action or collision; verify pose separately.",
+  "environmentalMovement": "Indoor static fabric; no wind or jiggle simulation.",
+  "viewing": {
+    "macroM": [
+      4,
+      15
+    ],
+    "mesoM": [
+      1,
+      4
+    ],
+    "microM": [
+      0.2,
+      1
+    ],
+    "optics": "Existing 62 degree vertical FOV; same seeded camera, equinox 10:00 solar hour, exposure 0.95 in A/B; no lens change."
+  },
+  "detail": {
+    "macro": "Rounded low meditation form within original cylinder envelope.",
+    "meso": "Profiled shoulder, base and continuous recessed side seam.",
+    "micro": "Reuses existing cloth texture where active; individual fibers, exact roughness scan and mobile microdetail not claimed."
+  },
+  "runtime": {
+    "trianglesPerAssetMax": 352,
+    "additionalDrawsMax": 0,
+    "profiles": "Existing Masterworks desktop material path; mobile fallback must retain geometry silhouette; no new texture, light or draw group.",
+    "lod": "One 16-segment batched mesh; distance LOD not introduced, same angular segments as old cylinder.",
+    "performanceTest": "Measure same camera draws/triangles and physical desktop/mobile p95 frame time; no hardware pass until tested."
+  },
+  "evidence": {
+    "baseline": "buildTemple({physicalDetail:false}) from pinned base-derived generator",
+    "candidate": "buildTemple() with L79-01 cushionSurface",
+    "capture": "Run physical-detail-check.mjs --browser after full asset/build; fixed pose and lighting; retain both unedited screenshots and JSON receipt.",
+    "validation": "Pure geometric checks and schema shape checked; full generator/GLB and browser not executed in authoring runner.",
+    "limitations": "No claim of actual physical cushion manufacture, clinical effect, dynamic deformation or completed L78 acceptance."
+  }
+}

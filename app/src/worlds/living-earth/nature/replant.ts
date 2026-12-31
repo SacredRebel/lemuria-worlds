@@ -46,6 +46,15 @@ export function replant(root:Object3D,to:Matrix4,seed:number,vines=false):Plant[
  for(const[m,s]of gone)without(m,s);return out;
 }
 
+// A model can say itself where its trees stand (extras.trees: leaf, x, y, z, height). The land has no orchard kinds, so
+// each takes the living form nearest to its own; the place and the height stay as designed.
+const NEAREST:Record<string,PlantKind>={'coast-live-oak':'oak',olive:'willow',citrus:'laurel',fig:'walnut',fruit:'walnut','western-redbud':'walnut',toyon:'toyon'};
+/** The trees a model names, in the space of `to`; the model's own are hidden. */
+export function regrow(root:Object3D,to:Matrix4,seed:number):Plant[]{
+ const out:Plant[]=[],v=new Vector3();root.traverse(o=>{const l=o.userData.trees as[string,number,number,number,number][]|undefined;if(!Array.isArray(l))return;o.visible=false;
+  l.forEach(([leaf,x,y,z,tall],k)=>{const kind=NEAREST[leaf]??'oak';v.set(x,y,z).applyMatrix4(to);out.push({kind,x:v.x,y:v.y,z:v.z,size:tall/topOf(kind),yaw:hash(seed,k,86)*6.283,tone:hash(seed,k,87)})})});return out;
+}
+
 /** Where a model has green floor under open sky, so the meadow can grow on it. */
 export type Lawn={x:number;z:number;n:number;/** Height of the green floor, or NaN. */floor:Float32Array;/** 1 where something stands or lies on it. */taken:Uint8Array};
 const STEP=.2;

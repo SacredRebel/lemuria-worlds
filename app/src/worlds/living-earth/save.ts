@@ -1,5 +1,6 @@
 // Living Earth save, on this device, one per account or guest. Every field is checked on the way in, so a damaged or
 // edited save can never break the game or claim something the game does not track. The previous good copy is kept.
+import {freshCommunity,readCommunity,type Community} from './kit/community.mjs';
 import {BEDS,freshGarden,isSpecies,LIMIT,SPECIES,DAY_SECONDS,type Garden} from './garden';
 import {ACCENTS,canPlace,cleanName,freshPlot,GROUNDS,isPiece,MOST,piece,type Item,type PieceId,type Plot} from './plot';
 import {MISSIONS,practised,type Progress} from './missions';
@@ -11,11 +12,11 @@ import {QUESTS} from './tale/quests';
 import {freshFarm,openFarm,packFarm,type Farm} from './nature/plots';
 
 export type Comfort={sensitivity:number;/** 0 is silent. */volume:number;invert:boolean;reduced:boolean;largeText:boolean;contrast:boolean;indoorFirst:boolean;hold:boolean;guide:boolean;detail:'auto'|'rich'|'light'|'ultra'};
-export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number;/** The regenerative plots. */farm:Farm;/** The story and its quests (L70). */tale:Tale};
+export type Earth={version:1;at:string;where:{x:number;z:number;yaw:number}|null;view:View;learned:string[];garden:Garden;plot:Plot;progress:Progress;followed:string|null;areas:string[];notes:string[];comfort:Comfort;keys:Record<string,string>;photos:number;seconds:number;civic:Civic;/** Kinds of wildlife noticed. */seen:string[];/** Film shots played to the end. */shots:number;/** The regenerative plots. */farm:Farm;/** The story and its quests (L70). */tale:Tale;community?:Community};
 export const saveKey=(scope:string)=>'lemuria:living-earth:v1:'+scope;
 export const MAX_SAVE=24576;
 export const freshComfort=():Comfort=>({sensitivity:1,volume:.35,invert:false,reduced:false,largeText:false,contrast:false,indoorFirst:true,hold:true,guide:true,detail:'auto'});
-export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0,farm:freshFarm(),tale:freshTale()});
+export const freshEarth=():Earth=>({version:1,at:'',where:null,view:'third',learned:[],garden:freshGarden(),plot:freshPlot(),progress:{},followed:null,areas:[],notes:[],comfort:freshComfort(),keys:{},photos:0,seconds:0,civic:freshCivic(),seen:[],shots:0,farm:freshFarm(),tale:freshTale(),community:freshCommunity()});
 
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
@@ -66,7 +67,7 @@ export function decodeEarth(raw:string|null):Earth|null{
    // Added in L64. An older save simply starts these fresh.
    civic:v.civic===undefined?{...freshCivic(),day:grown.day}:readCivic(v.civic,grown.day),seen:list(v.seen,s=>/^[a-z][a-z-]{1,31}$/.test(s),40),shots:int(v.shots,0,99999,0),
    // Added in L70. The plots of an older save start on its own day.
-   farm:openFarm(v.farm,grown.day),
+   farm:openFarm(v.farm,grown.day),community:readCommunity(v.community),
    // A game already under way keeps following its own missions until the player picks up the story.
    tale:readTale(v.tale,QUESTS,Object.keys(done).length>0)};
  }catch{return null}
