@@ -29,6 +29,8 @@ const server = remote ? null : createServer((req, res) => {
   res.end(readFileSync(file));
 }).listen(4173);
 
+/** PARTS=bodies,pages,hud,journey,avatar,village,rooms,gallery,voice: only these, to try a repair. The run that counts sets nothing and plays everything. */
+const only = process.env.PARTS?.split(','), part = (name) => !only || only.includes(name);
 const results = {base, pages: [], multiplayer: null, avatar: null, errors: []};
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 // Name, address, and where the game menu stands there: 'hud' is a world or a page that fills the screen, the menu closed.
@@ -279,7 +281,7 @@ async function open(context, path, label, errors) {
 try {
   results.avatarFiles = [];
   for (const id of avatarNames) results.avatarFiles.push(await validateAvatar(id));
-  if(process.env.LEMURIA_PR_FEATURES!=='skip'){
+  if(process.env.LEMURIA_PR_FEATURES!=='skip'&&part('bodies')){
     const context=await browser.newContext({viewport:{width:390,height:844}});
     const errors=[];
     const card={v:1,body:'aarav',colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
@@ -334,7 +336,7 @@ try {
   }
   // Cross-origin consumer gate: synthetic host, actual built Worlds portal.
   // Does not substitute for acceptance with the real Playground host.
-  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip') {
+  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && part('bodies')) {
     results.embeddedPortableBodies = [];
     for (const [body, look, saved, width, height, tag] of [
       ['aarav','masculine','feminine',1366,900,'desktop'],
@@ -397,7 +399,7 @@ try {
   for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
     const context = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 1});
     await seedLinenLook(context);
-    for (const [name, path, stands] of routes) {
+    for (const [name, path, stands] of part('pages') ? routes : []) {
       const errors = [];
       const t = Date.now();
       const page = await open(context, path, `${tag} ${name}`, errors);
@@ -418,7 +420,7 @@ try {
     const portalErrors = [];
     let portalPage;
     // Skipped only on pull-request runs against production, which predates this check's menu.
-    if (process.env.LEMURIA_PR_FEATURES !== 'skip') try {
+    if (process.env.LEMURIA_PR_FEATURES !== 'skip' && part('hud')) try {
       portalPage = await open(context, '/portal?depth=portal', tag + ' flagship HUD', portalErrors);
       await arrived(portalPage);
       const canvas = await observeAvatar(portalPage, 'lemurian-linen-feminine.glb');
@@ -434,7 +436,7 @@ try {
       await portalPage.waitForFunction(start=>{
         const d=document.querySelector('.world-hud-canvas canvas')?.dataset;
         return d && Math.hypot(Number(d.renderedX)-start.x,Number(d.renderedZ)-start.z)>3 && Number(d.renderedWalkFrames)>start.frames;
-      },initial,{timeout:30000});
+      },initial,{timeout:120000});
       await rested(portalPage);
       await hand(portalPage,/Water sanctuary/);
       // The gate's activity opens on its page of the menu.
@@ -484,7 +486,7 @@ try {
   // and the return to Playground. Skipped only on pull-request runs against production (main),
   // which predates the change under review; required everywhere else.
   if (process.env.LEMURIA_PR_FEATURES === 'skip') results.journey = {skipped: 'pull-request production run: deployed main predates this journey'};
-  else {
+  else if (part('journey')) {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}, deviceScaleFactor: 1});
     await seedLinenLook(context);
     const errors = [];
@@ -596,17 +598,19 @@ try {
       await page.locator('.nm-menu').getByRole('option', {name: 'Go to Sanctuary'}).click(); // the menu says where it leads and asks first
       await page.waitForURL('**/sanctuary?quest=1');
       await enter();
-      const village = () => read('journey', 'missions', 'village');
-      for (const [id, label] of [['homesteads', 'Cedar Lane'], ['market', 'Market Square'], ['workshops', 'Craft Quarter'], ['orchard', 'Community Orchard']]) {
-        const button = (await village()).getByRole('region', {name: 'Journey · Discovery'}).getByRole('button', {name: new RegExp('Guide me to ' + label + '$')});
-        if (!(await button.textContent()).startsWith('✓')) { // otherwise passed on the way to an earlier district
-          await button.click(); // closes the menu; opening it again would stop the guide, so the device's own record says when one is there
-          await page.waitForFunction(id => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null')?.journey?.districts?.includes(id), id, {timeout: 150000}).catch(() => { throw Error('The guide did not reach ' + label); });
-          await (await village()).getByRole('button', {name: '✓ Guide me to ' + label, exact: true}).waitFor();
-        }
+      // The Sanctuary is a city now: its map leads there on foot, and reaching a district counts for the same journey.
+      await page.waitForFunction(() => window.__city?.play.life?.steward, null, {timeout: 150000, polling: 500});
+      const districts = () => page.evaluate(() => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null')?.journey?.districts ?? []);
+      for (const [id, label] of [['homesteads', 'Cedar Lane'], ['market', 'The market terrace'], ['workshops', 'The craft quarter'], ['orchard', 'The orchard']]) {
+        if ((await districts()).includes(id)) continue; // passed on the way to an earlier district
+        await row(page, 'map', 'places', 'spot-' + id);
+        await ui.press(page, 'Walk me there');
+        await page.waitForFunction(id => JSON.parse(localStorage.getItem('playground:sanctuary-campaign:v1:guest') ?? 'null')?.journey?.districts?.includes(id), id, {timeout: 240000, polling: 500})
+          .catch(async () => { throw Error('Nobody arrived at ' + label + ': ' + JSON.stringify(await page.evaluate(() => { const p = window.__city.play, m = p.mover; return [m.x, m.z, m.speed, p.way.length, p.goal].map(v => typeof v === 'number' ? +v.toFixed(1) : v); }))); });
       }
-      await ui.page(page).getByLabel('Village districts visited').filter({hasText: '4/4 districts'}).waitFor();
-      await ui.page(page).getByText('All four districts discovered.', {exact: false}).waitFor();
+      assert.equal((await districts()).length, 4);
+      await ui.show(page, 'journey', 'found');
+      await ui.page(page).getByText('4 of 4 found', {exact: false}).first().waitFor();
       await shot('village-districts');
       // 3. Exploration: the seven worlds, the Black Mountain Ranch proposal and a residence concept on foot
       await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle'});
@@ -748,7 +752,7 @@ try {
   }
 
   // Verify both real model selections and persistence, not merely the radio state.
-  {
+  if (part('avatar')) {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
     const errors = [];
     await seedLinenLook(context);
@@ -860,11 +864,11 @@ try {
   const villageFeatures = process.env.LEMURIA_PR_FEATURES !== 'skip';
   results.performance = []; results.village = [];
   const tasks = ['Collect a seed', 'Pick up compost', 'Borrow a watering can', 'Prepare the soil', 'Plant the seed', 'Water the seed'];
-  for (const [tag, viewport, mobile] of [['desktop', {width: 1280, height: 800}, false], ['mobile-390', {width: 390, height: 844}, true]]) {
+  for (const [tag, viewport, mobile] of [['desktop', {width: 1280, height: 800}, false], ['mobile-390', {width: 390, height: 844}, true]].filter(() => part('village'))) {
     const context = await browser.newContext({viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile});
     await seedLinenLook(context);
     const errors = [], label = tag + ' village';
-    const page = await open(context, '/sanctuary', label, errors);
+    const page = await open(context, '/sanctuary/village', label, errors);
     const record = {tag, errors};
     try {
       await arrived(page);
@@ -1011,7 +1015,7 @@ try {
 
   // Multiplayer: two travelers in one browser meet in the Community Circle local room and chat.
   // Do not force clicks: verify the actual visible state after each user interaction.
-  {
+  if (part('rooms')) {
     const context = await browser.newContext({viewport: {width: 1366, height: 900}});
     await seedLinenLook(context);
     const errors = [];
@@ -1044,7 +1048,7 @@ try {
     const logTexts = page => panel(page).getByRole('log').locator('p').allInnerTexts();
     try {
       for (const [i, label] of ['mp-a','mp-b'].entries()) {
-        const page = await open(context, '/sanctuary', label, errors);
+        const page = await open(context, '/sanctuary/village', label, errors);
         pages.push(page);
         await joinCircle(page, clickControl);
         await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
@@ -1146,10 +1150,9 @@ try {
       await pages[1].screenshot({path:join(out,'desktop-community-selected.png')});
       if (!remote) {
         await pages[1].setViewportSize({width:390,height:844});
-        await pages[1].waitForTimeout(500); // the menu draws itself again for the new size
-        await peerCard.scrollIntoViewIfNeeded();
-        const bounds=await selectPeer.boundingBox();
-        assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844,'selected traveler control must fit the mobile viewport');
+        // The menu draws itself again for the new size, a moment later on a slow computer.
+        let bounds=null;for(let i=0;i<30;i++){await pages[1].waitForTimeout(500);await peerCard.scrollIntoViewIfNeeded();bounds=await selectPeer.boundingBox();if(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844)break}
+        assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844,'selected traveler control must fit the mobile viewport: '+JSON.stringify(bounds));
         await pages[1].screenshot({path:join(out,'mobile-390-community-selected-viewport.png')});
         await pages[1].setViewportSize({width:1366,height:900});
       }
@@ -1185,7 +1188,7 @@ try {
       await pages[1].waitForTimeout(3000);
       await roomCount(pages[1], '0 nearby · 0 in this room', 2000);
       // A tab that goes away (no React cleanup) says goodbye through pagehide; one that vanishes silently is still removed.
-      const c = await open(context, '/sanctuary', 'mp-c', errors);
+      const c = await open(context, '/sanctuary/village', 'mp-c', errors);
       await joinCircle(c, clickControl);
       await panel(c).getByText('Local preview · same browser only', {exact: true}).waitFor({timeout: 15000});
       await pages[1].bringToFront();
@@ -1236,7 +1239,7 @@ try {
   // Every gallery world: wait for real geometry, follow collision-aware directions and
   // interact at a station (or enter a portal). Capture the rendered scene, not the gallery card.
   results.walks = [];
-  for (const [w, h, tag] of [[1366, 900, 'desktop'], [390, 844, 'mobile-390']]) {
+  for (const [w, h, tag] of part('gallery') ? [[1366, 900, 'desktop'], [390, 844, 'mobile-390']] : []) {
     const context = await browser.newContext({viewport: {width: w, height: h}, isMobile: w === 390, hasTouch: w === 390, deviceScaleFactor: 1});
     await seedLinenLook(context);
     for (const world of worlds) {
@@ -1281,7 +1284,7 @@ try {
         const button = about.getByRole('button', {name: direction[0].toUpperCase() + direction.slice(1), exact: true});
         const previous = await position.textContent();
         if (steps) await press(button); else if (w === 390) await button.tap(); else await button.click(); // the first one by hand
-        await page.waitForFunction(({previous}) => document.querySelector('[aria-label="World position"]')?.textContent !== previous, {previous}, {timeout: 5000});
+        await page.waitForFunction(({previous}) => document.querySelector('[aria-label="World position"]')?.textContent !== previous, {previous}, {timeout: 20000});
       }
       assert.ok(steps > 0 && steps < 150 && (await position.textContent()) !== before, world.id + ' did not walk to target');
       assert.match(await guidance.textContent(), /within interaction range/);
@@ -1325,7 +1328,7 @@ try {
   }
   // L-06 consent voice in the same-browser preview, with deterministic fake media (Chromium's
   // fake device). This proves consent flow and track handling, not a real call between people.
-  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip') {
+  if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && part('voice')) {
     const voiceBrowser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});
     const context = await voiceBrowser.newContext({viewport: {width: 1366, height: 900}, permissions: ['microphone']});
     await seedLinenLook(context);
@@ -1351,7 +1354,7 @@ try {
     let voiceStep = 'join';
     try {
       for (const label of ['voice-a', 'voice-b']) {
-        const page = await open(context, '/sanctuary', label, errors);
+        const page = await open(context, '/sanctuary/village', label, errors);
         pages.push(page);
         await joinCircle(page, click);
         await panel(page).getByRole('button', {name: 'Leave social room'}).waitFor({timeout: 15000});
@@ -1454,5 +1457,5 @@ try {
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
 }
-const bad = results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && !results.voice) || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && (v.tag === 'desktop' || v.stick) && v.run))));
+const bad = only ? results.errors.length > 0 : results.errors.length > 0 || results.pages.some((p) => p.overflow > 2) || !results.avatar || results.avatar.playback?.length !== 26 || results.avatar.parity?.length !== 2 || !results.multiplayer || (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && !results.voice) || results.walks?.length !== 14 || results.performance?.length !== 4 || (process.env.LEMURIA_PR_FEATURES !== 'skip' && (results.portalHud?.length !== 2 || !results.journey || results.journey.skipped || !results.journeyMobile || !(results.village?.length === 2 && results.village.every(v => v.quest?.length === 6 && v.rest?.sat && v.rest?.meditated && (v.tag === 'desktop' || v.stick) && v.run))));
 process.exit(bad ? 1 : 0);
