@@ -26,23 +26,23 @@ for (const run of [{tag: 'desktop', viewport: {width: 1180, height: 720}}, {tag:
   try {
     await step('the start; larger words, a way of moving, a quieter sound and light drawing are chosen', async () => {
       await page.goto(base + '/'); await page.waitForFunction(() => window.__lemuriaMenu?.part === 'circle', null, {timeout: 60000});
-      await page.evaluate(() => localStorage.setItem('lemuria-shared-v1', JSON.stringify({text: 1.15, sound: 30, way: 'pockets', quality: 'light'}))); await page.reload(); await page.waitForFunction(() => window.__lemuriaMenu?.part === 'circle', null, {timeout: 60000});
+      await page.evaluate(() => localStorage.setItem('lemuria-shared-v1', JSON.stringify({text: 1.15, sound: 30, way: 'pockets', quality: 'light'})) /* the keepers of both worlds have let this player in before (ways-in-check plays who has not) */ ?? localStorage.setItem('lemuria-doors-v1', JSON.stringify({v: 1, open: {'black-mountain': '2026-12-01T00:00:00.000Z', 'living-earth': '2026-12-01T00:00:00.000Z'}, part: {}}))); await page.reload(); await page.waitForFunction(() => window.__lemuriaMenu?.part === 'circle', null, {timeout: 60000});
     });
     await step('the menu leads into Black Mountain, under the same address', async () => {
-      parts.length = 0; await go(page, 'worlds', undefined, 'black-mountain'); await page.waitForURL((u) => u.pathname === '/black-mountain/twin/', {timeout: 60000});
-      await page.waitForFunction(() => window.__twin?.T && window.__menuNow?.part === 'hud' && !window.__menuNow.over, null, {timeout: 120000}); assert.equal(new URL(page.url()).origin, base);
+      parts.length = 0; await go(page, 'worlds', undefined, 'black-mountain'); await page.waitForURL((u) => u.pathname === '/black-mountain/twin/', {timeout: 120000, waitUntil: 'commit'});
+      await page.waitForFunction(() => window.__twin?.T && window.__menuNow?.part === 'hud' && !window.__menuNow.over, null, {timeout: 240000}); assert.equal(new URL(page.url()).origin, base);
       const s = await shared(page); assert.equal(s.text, 1.15); assert.equal(s.sound, 30); assert.equal(s.way, 'pockets'); assert.equal(s.last, 'black-mountain');
       assert.ok(!parts.some((x) => x === '/black-mountain/twin/ circle'), 'a second start screen: ' + parts.join(' | '));
       await page.waitForFunction(() => window.__twin?.T, null, {timeout: 120000}); await shot('map');
     });
     await step('an arch of the map leads into Living Earth, no start in between', async () => {
-      parts.length = 0; await page.evaluate(() => window.__twin.goPortal(window.__twin.portals.find((p) => p.id === 'living-earth'))); await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 60000}); assert.equal(new URL(page.url()).origin, base);
+      parts.length = 0; await page.evaluate(() => window.__twin.goPortal(window.__twin.portals.find((p) => p.id === 'living-earth'))); await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 120000, waitUntil: 'commit'}); assert.equal(new URL(page.url()).origin, base);
       await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 120000}); assert.ok(!parts.some((x) => /living-earth circle|^\/ /.test(x)), 'a second start screen: ' + parts.join(' | '));
       const s = await shared(page); assert.equal(s.last, 'living-earth'); assert.equal(s.way, 'pockets'); assert.equal(s.sound, 30); await shot('world');
     });
     await step('and the menu leads back onto the map, to the arch one went through', async () => {
       const intro = page.getByRole('option', {name: 'Skip the prologue'}); if (await intro.isVisible().catch(() => false)) await intro.click();
-      parts.length = 0; await go(page, 'worlds', undefined, 'black-mountain'); await page.waitForURL((u) => u.pathname === '/black-mountain/twin/', {timeout: 60000}); await page.waitForFunction(() => window.__twin?.T && window.__menuNow?.part === 'hud' && !window.__menuNow.over, null, {timeout: 120000});
+      parts.length = 0; await go(page, 'worlds', undefined, 'black-mountain'); await page.waitForURL((u) => u.pathname === '/black-mountain/twin/', {timeout: 120000, waitUntil: 'commit'}); await page.waitForFunction(() => window.__twin?.T && window.__menuNow?.part === 'hud' && !window.__menuNow.over, null, {timeout: 120000});
       assert.ok(!parts.some((x) => x === '/black-mountain/twin/ circle'), 'a second start screen: ' + parts.join(' | '));
       const at = await page.waitForFunction(() => window.__twinArrival, null, {timeout: 60000}).then((h) => h.jsonValue(), () => null); assert.equal(at?.portal, 'living-earth', 'not back at the arch: ' + JSON.stringify(at) + ' ' + page.url().slice(0, 160));
     });

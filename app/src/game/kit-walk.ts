@@ -2,7 +2,7 @@
 // the way. The state every world already keeps (Motion, Locomotion, WalkState) stays as it is and is filled from the kit's mover.
 import {createMover,place as put,stepMover,TABLE,wayToStop,type Mover,type Place,type Push} from '../movement/index.mjs';
 import {oldWalker} from '../avatar-pack/old-walker';
-import {addStep,groundHeight,resolve,type Motion} from '../worlds/sanctuary/courtyard-motion';
+import {addStep,groundHeight,resolve,wrap,type Motion} from '../worlds/sanctuary/courtyard-motion';
 import {glide,type Point,type SanctuaryManifest} from '../worlds/sanctuary/sanctuary';
 import type {Gait,Locomotion,MoveInput} from '../worlds/sanctuary/sanctuary-locomotion';
 import {heightAt,inRect,stairLevel,stairT,type ResidenceInteraction,type ResidenceWorld,type WalkState} from '../worlds/residences/residence-walk';
@@ -19,7 +19,9 @@ const pushOf=(i:Hands):Push=>({x:i.x,z:i.z,run:i.run,sprint:i.sprint,jump:i.jump
 function walkTo(m:Mover,to:Point,world:Place,dt:number,pace:number):boolean{
  const dx=to.x-m.x,dz=to.z-m.z,d=Math.hypot(dx,dz);if(d<.012&&m.speed<.2){m.x=to.x;m.z=to.z;return true}
  if(m.speed<.12&&d<.12){const k=Math.min(1,.35*dt/d);m.x+=dx*k;m.z+=dz*k;stepMover(m,{x:0,z:0},world,dt);return false}
- const rolling=d<=wayToStop(m.speed)*.96;stepMover(m,rolling?{x:0,z:0}:{x:dx/d,z:dz/d,pace},world,dt);return false;
+ const rolling=d<=wayToStop(m.speed)*.96;// A body that leans into its turns needs room: so slow that the bend it can walk still ends on the spot, or it would circle round it for ever.
+ const off=Math.abs(wrap(Math.atan2(dx,dz)-m.yaw)),bend=m.speed>.3&&off>.15?2.6*d/Math.sin(Math.min(off,Math.PI/2)):pace;
+ stepMover(m,rolling?{x:0,z:0}:{x:dx/d,z:dz/d,pace:Math.min(pace,Math.max(.5,bend))},world,dt);return false;
 }
 
 // --- the courtyard, the seven worlds, drafts: worlds that walk with CourtyardWalker -----------------------------------------------
