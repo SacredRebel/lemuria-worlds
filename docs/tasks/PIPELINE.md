@@ -73,11 +73,13 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 
 ### 2b. Mark's newest work
 
-- [ ] Join `worlds/l85-procedural-pbr-world-engine` 8f461ca, then `worlds/L87-campaign-validation` 99d929b. His look wins in his places, our movement for how people move. Every decision goes into `docs/tasks/J-mark.md`
-- [ ] Do not join `worlds/L84-01-physical-fidelity` 0f00dd8: compare pictures and speed, say which is better
-- [ ] Read `worlds/L86-05-citizen-intelligence-review` f796d81 (for station 6) and `media/grok-production` 78954a8 (Alder's character)
-- [ ] His places before and after from the same views: exactly like his branch. Measure on light; lower his part only there if it must be
+- [x] Join `worlds/l85-procedural-pbr-world-engine` 8f461ca, then `worlds/L87-campaign-validation` 99d929b. His look wins in his places, our movement for how people move. Every decision goes into `docs/tasks/J-mark.md`
+- [x] Do not join `worlds/L84-01-physical-fidelity` 0f00dd8: compare pictures and speed, say which is better
+- [x] Read `worlds/L86-05-citizen-intelligence-review` f796d81 (for station 6) and `media/grok-production` 78954a8 (Alder's character)
+- [x] His places before and after from the same views: exactly like his branch. Measure on light; lower his part only there if it must be
 - It is his draft (`docs/releases/L85-01_ACCEPTANCE.md`): it stays on the work branch and out of every release until Paul says so
+- Result: on `duet/J-mark`, 1,687 tests pass, his cameras equal to the dot. L85 is the better whole, L84-01 has the better light hall and is
+  faster there. A tenth slower in Living Earth on a PC on light, nothing on a phone. Open: the built files of his two fantasy worlds
 
 ### 3. Make it look real
 
