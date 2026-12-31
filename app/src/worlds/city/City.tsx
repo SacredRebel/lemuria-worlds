@@ -19,6 +19,7 @@ import {worldOf} from '../../menu/worlds.mjs';
 import {readShared,writeShared,lookFactor} from '../../menu/shared.mjs';
 import {createCamera,createClimber,createMover,FEEL,place as put,stepCamera,stepPerson,TABLE,towards,wayToStop,type Camera,type Climber,type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
+import {gpuName} from '../living-earth/kit/quality';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {ARRIVE,doorOf,ground,place,spotOf,type P2} from './plan';
 import {reins,type Reins} from './hands';
@@ -36,7 +37,9 @@ const menu=()=>(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu,small=
 /** Where the start's camera stands and looks, for a wide and for an upright screen: the painted picture's own frame. */
 export const FRAME={wide:{eye:[1.0,1.5,78.0],aim:[.5,2.08,60],fov:47},tall:{eye:[.95,1.62,79.6],aim:[.62,3.4,60],fov:58}} as const;
 export const frameFor=(aspect:number)=>aspect<.95?FRAME.tall:FRAME.wide;
-const levelOf=():Level=>{const q=readShared().quality;return q==='light'?'low':q==='full'?'high':small()?'low':'middle'};
+/** Pictures drawn without a graphics chip: the lightest city from the first moment. Others fall back to it when they cannot keep up. */
+const drawnByHand=()=>/swiftshader|llvmpipe|softpipe|microsoft basic/i.test(gpuName());let tooMuch=false;
+const levelOf=():Level=>{const q=readShared().quality;return q==='light'?'low':q==='full'?'high':small()||tooMuch||drawnByHand()?'low':'middle'};
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*t*(t*(t*6-15)+10);
 
 function Land({play,level,onReady,scope,enter}:{play:Play;level:Level;onReady:()=>void;scope:string;enter:MutableRefObject<{go:(id:string)=>void;lead:(to:P2,name:string)=>void}>}){
@@ -83,7 +86,7 @@ function arrival(asked:URLSearchParams):P2&{yaw:number}{
  const s=spotOf(asked.get('place')??'');if(s)return s.at;return ARRIVE;
 }
 export default function City(){
- const stage=useContext(StartStage),resting=useContext(WorldRest),host=useRef<HTMLDivElement>(null),[asked]=useSearchParams(),{state}=useLocation(),navigate=useNavigate(),pixels=useScreenPixels({most:small()?1.25:1.5,floor:small()?.5:.55});void state;
+ const stage=useContext(StartStage),resting=useContext(WorldRest),host=useRef<HTMLDivElement>(null),[asked]=useSearchParams(),{state}=useLocation(),navigate=useNavigate(),pixels=useScreenPixels({most:small()?1.25:1.5,floor:small()?.5:.55,soft:drawnByHand(),onGiveUp:()=>{tooMuch=true;setLevel(levelOf())}});void state;
  const [level,setLevel]=useState<Level>(levelOf),[ready,setReady]=useState(false),[gone,setGone]=useState(false),[frozen,setFrozen]=useState(false);
  const [play]=useState<Play>(()=>{const a=arrival(asked),m=createMover(a.x,ground(a.x,a.z),a.z,a.yaw),v=createCamera(a.yaw-Math.PI);return{mover:m,climber:createClimber(),view:v,hands:null,way:[],goal:'',drive:{base:'idle',act:null,actId:0,speed:0},since:-1,first:false,fp:0,offer:null,city:null,life:null,body:null,step:()=>{},stuck:0}}),fromStart=useRef(stage);
  const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground}}}),[play]);
@@ -97,7 +100,7 @@ export default function City(){
  // From the menu: to the keeper of a door that is still closed.
  useEffect(()=>{if(resting||!ready)return;const go=()=>{const id=takeWish(),d=id?doorOf(id):null,k=d&&play.life?.souls.get(d.id);if(d&&k)goLand(()=>lead({x:k.home.x+Math.sin(d.yaw)*1.5,z:k.home.z+Math.cos(d.yaw)*1.5},'the keeper of '+worldOf(d.id)!.name))()};go();return watchWish(go)},[resting,ready,play]);// eslint-disable-line react-hooks/exhaustive-deps -- lead only reads what stands in `play`
  // What was chosen anywhere in the game holds here, also after a menu.
- useEffect(()=>{if(resting)return;const s=readShared(),h=play.hands;if(h){h.set.look=lookFactor(s.look??50);h.set.invert=s.invert??false}FEEL.still=s.calm??window.matchMedia('(prefers-reduced-motion: reduce)').matches;play.city?.still(FEEL.still);setLevel(levelOf())},[resting,play,ready]);
+ useEffect(()=>{if(resting)return;const s=readShared();feelOf(play);FEEL.still=s.calm??window.matchMedia('(prefers-reduced-motion: reduce)').matches;play.city?.still(FEEL.still);setLevel(levelOf())},[resting,play,ready]);
  useEffect(()=>{if(resting||stage)play.hands?.free()},[resting,stage,play]);
  const desk=useDesk(),{session}=useIdentity(),scope=session?.user.id??'guest',ways=useRef({go:(_:string)=>{},lead:(_:P2,_n:string)=>{}});ways.current={go:id=>{if(desk)desk.enter(id);else{const w=worldOf(id);if(w?.path)navigate(w.path)}},lead};
  const side=citySide({play,navigate,ready,setLevel:q=>{writeShared({quality:q});setLevel(levelOf())},lead});useWorldSide(side);
