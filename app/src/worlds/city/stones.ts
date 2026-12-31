@@ -1,7 +1,7 @@
 // Every building of the city, formed from the same few pieces: a column in three heights, one arch, one dome, steps, a balustrade.
 // One family of shapes: round temples of warm white stone, open to all sides. Where they stand is written in plan.ts.
 import {Clay,column,tone,WARM,PALE,SHADE,GREY,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,type Door,type P2} from './plan';
+import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2} from './plan';
 import {worldOf} from '../../menu/worlds.mjs';
 const {sin,cos,PI,hypot,max,min,abs}=Math;
 type V=[number,number,number];
@@ -47,7 +47,9 @@ export function crystalTemple(fine:boolean){
 }
 /** Where one sits on the plaza, as angles. */
 export const BENCHES=[PI/2,-PI/2,.42,-.42,PI-.42,PI+.42];
-function bench(k:Clay,x:number,y:number,z:number,yaw:number,w=2.1){k.move(x,y,z,yaw);k.box(0,.36,0,w,.1,.52,0,undefined,.03);for(const s of[-1,1])k.box(s*(w/2-.24),0,0,.22,.36,.44,0,undefined,.02,.86);k.home()}
+/** Every bench that stands, for whoever wants to sit: filled while they are built. */
+export const SITS:{x:number;y:number;z:number;yaw:number;w:number}[]=[];
+function bench(k:Clay,x:number,y:number,z:number,yaw:number,w=2.1){if(!SITS.some(s=>Math.hypot(s.x-x,s.z-z)<.1))SITS.push({x,y,z,yaw,w});k.move(x,y,z,yaw);k.box(0,.36,0,w,.1,.52,0,undefined,.03);for(const s of[-1,1])k.box(s*(w/2-.24),0,0,.22,.36,.44,0,undefined,.02,.86);k.home()}
 
 const GLASS:Record<string,string>={};
 /** One of the ten doors: a small round temple in the colour of its world. */
@@ -80,7 +82,7 @@ export function market(fine:boolean){
  for(let i=0;i<4;i++){const a=i/4*2*PI+.5,x=m.x+2.5*sin(a),z=m.z+2.5*cos(a);w.turned(x,m.y,z,[[.3,0],[.08,.06],[.07,.68],[.52,.72],[.52,.77],[0,.77]],16,{tint:TIMBER})}
  return L;
 }
-export const STALLS:readonly(readonly[number,number,number,number])[]=[[-7.9,35.6,PI/2,0],[-7.8,41,PI/2,2],[-11,45.4,.5,4]];
+export const STALLS:readonly(readonly[number,number,number,number])[]=[[-6.85,35.4,PI/2,0],[-7.8,41,PI/2,2],[-11,45.4,.5,4]];
 const FRUIT=['#d8742c','#c9402f','#e3b63c','#7fa03a','#7b3f6b','#e8d9a8'].map(c=>tone(c));
 function ball(k:Clay,x:number,y:number,z:number,r:number,tint:Tone){k.turned(x,y-r,z,[[0,0],[r*.8,r*.4],[r,r],[r*.8,r*1.6],[0,r*2]],7,{sharp:false,tint})}
 
@@ -131,7 +133,10 @@ export function lookout(){const L=lumps(),k=L.stone,O=LOOKOUT;k.floor=O.y;k.damp
 /** The fire circle: a round floor, a ring of stone seats, the bowl. */
 export const SEATS=Array.from({length:7},(_,i)=>Math.PI*.42+Math.PI*2*(i+.5)/9);
 export function fireCircle(){const L=lumps(),k=L.stone,F=FIRE,y=TERRACE;k.floor=y;k.damp=.4;court(L.paved,F.x,y+.03,F.z,.4,F.r+.2,40);k.turned(F.x,y,F.z,[[F.r+.4,-.2],[F.r+.4,.034],[F.r+.1,.036]],40);for(const a of SEATS)bench(k,F.x+3.5*sin(a),y+.03,F.z+3.5*cos(a),a+PI,1.75);k.turned(F.x,y,F.z,[[.9,0],[.92,.1],[.7,.2],[.66,.34],[.95,.62],[1.0,.72],[.86,.74],[.7,.6],[0,.55]],24,{tint:SHADE,sharp:false});return L}
-export function gardenBeds(){const L=lumps(),k=L.stone;for(const b of beds){const y=terrain(b.x,b.z);k.floor=y;k.damp=.5;const W=b.w,D=b.d;for(const[x,z,w,d]of[[0,D/2-.1,W,.2],[0,-D/2+.1,W,.2],[W/2-.1,0,.2,D-.4],[-W/2+.1,0,.2,D-.4]])k.box(b.x+x,y-.25,b.z+z,w,.62,d,0,PALE,.03);L.plain.box(b.x,y-.2,b.z,W-.4,.46,D-.4,0,EARTH,0)}return L}
+export function gardenBeds(){const L=lumps(),k=L.stone;for(const b of beds){const y=terrain(b.x,b.z);k.floor=y;k.damp=.5;const W=b.w,D=b.d;for(const[x,z,w,d]of[[0,D/2-.1,W,.2],[0,-D/2+.1,W,.2],[W/2-.1,0,.2,D-.4],[-W/2+.1,0,.2,D-.4]])k.box(b.x+x,y-.25,b.z+z,w,.62,d,0,PALE,.03);L.plain.box(b.x,y-.2,b.z,W-.4,.46,D-.4,0,EARTH,0)}
+ // what the orchard carries
+ const r=dice(83);for(const f of fruit){const y=terrain(f.x,f.z);for(let i=0;i<15;i++){const a=r()*2*PI,R=.7+r()*.55,q=.055+r()*.02,h=y+1.75+r()*1.1;L.plain.turned(f.x+Math.sin(a)*R,h,f.z+Math.cos(a)*R,[[0,0],[q,q*.7],[q,q*1.4],[0,q*2]],6,{tint:r()<.5?[.86,.3,.1]:[.93,.56,.14],sharp:false})}}
+ return L}
 /** The stones of the small arch, from one foot over the top to the other; the three in the middle are still missing. */
 export const ARCHSTONES=11,archStone=(i:number)=>{const a=PI*(i+.5)/ARCHSTONES,R=MASON.r+.02;return{x:-R*cos(a),y:MASON.pier+R*sin(a),turn:a-PI/2}};
 /** One wedge of that arch, for whoever carries it; its middle at 0, its narrow side down. */

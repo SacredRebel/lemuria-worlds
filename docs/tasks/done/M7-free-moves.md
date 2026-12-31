@@ -1,10 +1,8 @@
-# M7: a free set of movements to compare
+# M7: a free set of movements
 
-Asked for on 28 December 2026 ("Yes, build it"). Branches `duet/M7-free-moves` (from `duet/M2-sanctuary`) and `duet/G-M7-free-moves` for the map's copy of the kit. Not merged, not published. The chosen moves are still the standard everywhere.
+Asked for on 28 December 2026 ("Yes, build it"). Branches `duet/M7-free-moves` (from `duet/M2-sanctuary`) and `duet/G-M7-free-moves` for the map's copy of the kit. Not merged, not published.
 
-## How to compare
-
-`/avatar?course`: the switch **Chosen moves | Free moves** is at the top right, the key is M. It works in the middle of a step, on a phone with the other thumb. `/avatar?course&set=free` opens with the free ones. `/avatar?activities` has the same switch for the dances and the magic.
+It was built beside the chosen set, with a switch between them (last state with both: f3e2e93). On 29 December Paul asked for everything finished to go live, so this branch now has the free set alone: the LAFAN1 and Mixamo files, the switch and the second folder are out.
 
 ## What was made
 
@@ -17,7 +15,7 @@ Asked for on 28 December 2026 ("Yes, build it"). Branches `duet/M7-free-moves` (
 | First movement after a key | 0.02 s | 0.02 s |
 | Stop from a walk, from a run | 0.17 m, 0.65 m | 0.18 m, 0.66 m |
 
-Also seven jumps and landings, a hurdle, a vault, a step up, seven climbing moves, 40 activities and two ways of moving. Roll, breast stroke and beam are the same files in both sets, because they were free already. Sources and licences: `assets/source/moves-free-2026-12-29/README.md`.
+Also seven jumps and landings, a hurdle, a vault, a step up, seven climbing moves, 40 activities and two ways of moving. Roll, breast stroke and beam are the same files as before, because they were free already. Sources and licences: `assets/source/moves-2026-12-28/README.md`.
 
 ## NVIDIA's tools
 
@@ -30,17 +28,8 @@ MotionBricks runs on an ordinary processor, costs nothing and may be used in a s
 - Some dances go round after one to two seconds.
 - The arms swing a little further forward in the run.
 
-## Left for Paul
+## For the release
 
-Which set stays. Then one word changes the game (`STANDARD` in `app/src/movement/real.mjs`), and `docs/MOVES-SOURCES.md` says what taking the other files out would involve. A real phone and other people in the same world were not tried.
-
-## Where to pick this up
-
-- Unit tests are green (1346). The films are jobs 26, 27 and 28 of the `movement` workflow (`films.sh`): both sets side by side on a computer and a phone, and the switch pressed while walking. Their video and sheets are in the job logs as `VIDEO` and `PICTURE` lines. Look at them before calling the comparison finished.
-- `ci` stops at its first step on this branch and on `duet/M2-sanctuary` alike: the guard against committed pictures and models finds the city's pictures and the two flying animals, which were committed on purpose. Somebody has to decide whether that guard gets an exception.
-- To run the game on the free set alone: `STANDARD = 'free'`, `SETS = ['free']`, put the 42 free files (`APART`) and the free `real/` in place of the old ones in the package, and take the bound files out. As long as the old package lies there, `build-moves.mjs` still copies it into the build. Merge it as one new commit, so that the history of `main` never holds the bound files.
-
-## Unfinished: the free set alone (29 December, stopped to save usage)
-
-Done, not tested: the LAFAN1 and Mixamo files, the switch and the second folder are out; the free files stand in the one package; kit, credits and licence pages follow. The last finished and tested state is f3e2e93.
-Next: adapt `app/tests/chosen-moves.test.ts` (the vault and climb test of f3e2e93, without `useSet`), run `fingerprint.mjs` with the path of the map, update `docs/MOVES-SOURCES.md` and `free/README.md`, set the film numbers for this branch in `movement.yml` back, change the credits of the map (`twin/menu/credits.mjs`) after taking in the newer `duet/G-M1-movement`, then all tests.
+- **Merge into `main` as one new commit** (squash), so that its history never holds the files that were taken out: `docs/MOVES-SOURCES.md`.
+- Worlds goes first, then the map: the map fetches its moves from Worlds, and its copy of the kit reads numbers from the new `real.json` that the old one does not have.
+- `ci` stops at its first step on this branch and on `duet/M2-sanctuary` alike: the guard against committed pictures and models finds the city's own. That is decided with the Sanctuary.

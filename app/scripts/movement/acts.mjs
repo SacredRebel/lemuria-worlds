@@ -1,4 +1,4 @@
-// Things people do: work, garden, play, practice, dance and spells, out of Carnegie Mellon's recordings (mocap.cs.cmu.edu, free for any use) and Mixamo clips. Trial on this PC only.
+// Things people do: work, garden, play, practice, dance and spells, out of Carnegie Mellon's recordings (mocap.cs.cmu.edu, free for any use) and Mixamo clips. The Mixamo ones are not shipped any more (docs/MOVES-SOURCES.md); free/acts.mjs made those that stand in for them.
 //   node scripts/movement/acts.mjs <folder with bvh/ and mix/> <out> <name,name|mix>
 import {readFileSync, writeFileSync, readdirSync} from 'node:fs';import {join} from 'node:path';
 import * as T from 'three';import {bvh, base} from './bvh.mjs';import {toMove} from './convert.mjs';import {denseSource} from './dense.mjs';import {unpack} from '../../src/movement/move-file.mjs';

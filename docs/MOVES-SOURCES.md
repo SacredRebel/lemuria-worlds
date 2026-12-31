@@ -1,40 +1,25 @@
-# Where the movement files come from, and what taking some of them out would mean
+# Where the movement files come from, and which ones were taken out
 
-Written on 29 December 2026 for a later decision. Nothing has been taken out, deleted or rewritten.
+Everything the game plays may be used in a sold game. File by file: `assets/source/moves-2026-12-28/README.md`. What has to be credited: the same place, `app/src/movement/LICENCES.md`, and the credits page of the menu (`app/src/menu/credits.mjs`).
 
-## Which files are bound by conditions
+## Taken out on 29 December 2026
 
-All of them are in `assets/source/moves-2026-12-28/` of `lemuria-worlds`.
+68 files, because of their conditions:
 
-| Files | From | What its owner allows |
-|---|---|---|
-| `real/` and `ways/`: `laf-b`, `rb`, `sa`. `real/`: `jr jg jh jb js jl jm vt vh up` (played), `sl su` (not played) | LAFAN1, Ubisoft | CC BY-NC-ND 4.0: no commercial use, and changed versions may not be passed on. Ours are converted to our skeleton, which is a changed version |
-| `real/`: `hi gr hc hu hr sh wc` | Parkour projects on GitHub whose clips are Mixamo's | As Mixamo, as far as the clips show it |
-| `acts/`: the 40 named in `APART` in `app/src/movement/real.mjs`. `ways/`: `mx-happy_walk`, `mx-swagger_walk` | Mixamo, Adobe | Free in any game, also a sold one, without a credit. The animation files themselves may not be given away, and a public repository gives them away |
+| Files | From | What its owner allows | What stands in for them |
+|---|---|---|---|
+| walk, run, sprint, the jumps and landings, the hurdle, the vault, the step up, two moves nobody played (15 in `real/` and three copies in `ways/`, `laf-b rb sa jr jg jh jb js jl jm vt vh up sl su`) | LAFAN1, Ubisoft | CC BY-NC-ND 4.0: no commercial use, and changed versions may not be passed on. Ours were converted to our skeleton, which is a changed version | Carnegie Mellon and MotionBricks |
+| hang, grab, pull up, hop up, hop aside, shimmy, run up a wall (`hi gr hc hu hr sh wc`) | Parkour projects on GitHub whose clips are Mixamo's | as Mixamo | poses set by hand and MotionBricks |
+| 40 activities and the ways `mx-happy_walk`, `mx-swagger_walk` | Mixamo, Adobe | free in any game, also a sold one; the animation files themselves may not be given away, and a public repository gives them away | Carnegie Mellon, or poses set by hand and MotionBricks |
+| `ld`, a ladder nobody played | Carnegie Mellon | free | not needed |
 
-Everything else there is free: `ld br rl bm` and the other activities (Carnegie Mellon), `st-*` (100STYLE, with its credit), `beasts` (CC0).
+The new files carry the old names, because the kit and the worlds ask for them by name. `app/tests/chosen-moves.test.ts` knows the fingerprints of the files that were taken out and fails if one of them comes back, or if anybody asks for a move that is not there.
 
 This is a reading of the owners' own pages, not legal advice.
 
-## Where they are
+## What is left of them
 
-| Repository | Branch | Files |
-|---|---|---|
-| lemuria-worlds | `duet/M2-sanctuary` | the whole package, since commit 2207400 |
-| lemuria-worlds | `duet/M5-M6-plan` | the same, from the branch above |
-| lemuria-worlds | `arch/M3-all` | the same, with 72 more activities (martial arts, yoga, gym) that are neither LAFAN1 nor Mixamo by their own notes |
-| lemuria-worlds | `duet/M7-free-moves` | the same, with the free set beside it |
-| black-mountain-spatial, playground-app, Tools-skills | none | the map fetches its moves from Worlds |
+They stay in the history of these branches of `lemuria-worlds`, which is public: `duet/M2-sanctuary` since commit 2207400, `duet/M7-free-moves`, `duet/M5-M6-plan`, `arch/M3-all`. `main` never had them. Two rules keep it so:
 
-`main` of both games has none of them, so nothing of this has been published. The repository itself is public, though, so the branches can be read by anybody.
-
-## What taking them out would involve
-
-1. **The free set becomes the standard.** One word in `app/src/movement/real.mjs`: `STANDARD = 'free'`. After the next build the game plays it and no longer needs the other.
-2. **The files leave the branches.** Copy the 40 activities and two ways of the free set over the old ones, move its `real/` in place of the old, delete the bound files, take the switch off the practice pages. Half a day with the tests, on the branch that is merged next. The other three branches either get the same commit or are deleted once they are merged.
-3. **They stay in the history.** Whoever knows a commit can still fetch the files. There are two clean ways, and both are Paul's to decide:
-   - Merge as one new commit (a squash), so that `main` never has them, and delete the branches afterwards. GitHub keeps unreachable commits for a while; its support can clear them.
-   - Rewrite the branches without the files (`git filter-repo`) and push over them. That changes every commit since 28 December, so everybody who works on those branches has to fetch them anew. Other branches that were cut from them have to be rewritten too.
-   Making the repository private also ends the public copy, but changes how Vercel and the others reach it.
-
-As long as the chosen set stays: the game must not earn money with it, because of LAFAN1. Asking Ubisoft for a licence would be the way to keep these very moves.
+1. **Merge into `main` as one new commit** (a squash). An ordinary merge would bring every commit of the branch, and with them the files, into the history of `main`.
+2. **Branches that still carry them** get the state of this one before they are merged, or are deleted once their work is in. Whether the old branches are deleted or rewritten is Paul's to decide. GitHub keeps unreachable commits for a while; its support can clear them.

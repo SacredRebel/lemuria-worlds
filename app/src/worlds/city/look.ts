@@ -4,7 +4,7 @@ import {AdditiveBlending,BackSide,Color,DataTexture,DoubleSide,FogExp2,LinearFil
 export type Level='low'|'middle'|'high';
 export const SUN=new Vector3(-.80,.53,.24).normalize(),ROOT='/worlds/city/';
 export const LIGHT={sun:new Color('#ffdba4'),power:4.7,sky:new Color('#c3d6ee'),earth:new Color('#c0a271'),fill:1.75,fog:new Color('#9cc2ea'),glow:new Color('#ffe2b0'),thick:.0027};
-export const time={value:0},gust={value:1};
+export const time={value:0},gust={value:1},/** Evening: 0 by day, 1 when the fire is the light. */dusk={value:0};
 export const airOf=()=>new FogExp2(LIGHT.fog,LIGHT.thick);
 
 // The second light's shadow falls into the first light's sun; the second itself shines not at all.
@@ -33,14 +33,17 @@ export function dress<M extends Material>(m:M,name:string,more?:(s:Shader)=>void
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = [^;]*;/,'vec3 mapN; mapN.xy = texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0; mapN.z = sqrt( max( .04, 1.0 - dot( mapN.xy, mapN.xy ) ) );'));more?.(s)};
  m.customProgramCacheKey=()=>'city-'+name;return m;
 }
+/** Slanting floors stay sharp at a price; the light drawing pays less. */
+let sharp=8;
 const loader=new TextureLoader(),kept=new Map<string,Texture>();
-export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){t=loader.load(ROOT+name+'.webp');if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=8;kept.set(k,t)}return t}
+export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){t=loader.load(ROOT+name+'.webp');if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=sharp;kept.set(k,t)}return t}
 /** Resolves when every picture asked for so far is here. */
 export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i?.complete)r();else setTimeout(on,30)};on()})));
 
 const WIND=`float w_ = uTime; vec3 wp_ = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float s_ = sin( w_ * 1.1 + wp_.x * .35 + wp_.z * .27 ) + .5 * sin( w_ * 2.7 + wp_.x * 1.3 - wp_.z * .9 );
  transformed.xz += vec2( .8, .45 ) * s_ * sway * uGust; transformed.y += sin( w_ * 3.1 + wp_.x * 2.1 + wp_.y ) * sway * .28 * uGust;`;
 export function materials(level:Level){
+ sharp=level==='low'?2:8;for(const t of kept.values())if(t.anisotropy!==sharp){t.anisotropy=sharp;if(t.image)t.needsUpdate=true}
  const relief=level!=='low',stoneRelief=relief?{normalMap:picture('stone-relief',false),normalScale:new Vector2(.75,.75)}:{};
  const stone=dress(new MeshLambertMaterial({map:picture('stone'),vertexColors:true,...stoneRelief}),'stone'+level);
  // What is turned towards a sunlit floor gets some of it back.
@@ -118,10 +121,11 @@ export function crystalMaterial(){
     gl_FragColor=vec4(air(c,vP,cameraPosition,uSun),.93);${END}}`});
 }
 export function skyMaterial(){
- return new ShaderMaterial({uniforms:{uSun:{value:SUN},uClouds:{value:picture('clouds',false)},uTime:time,uFog:{value:LIGHT.fog}},side:BackSide,depthWrite:false,depthTest:true,
+ return new ShaderMaterial({uniforms:{uSun:{value:SUN},uClouds:{value:picture('clouds',false)},uTime:time,uDusk:dusk,uFog:{value:LIGHT.fog}},side:BackSide,depthWrite:false,depthTest:true,
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`uniform vec3 uSun,uFog;uniform sampler2D uClouds;uniform float uTime;varying vec3 vD;
+  fragmentShader:`uniform vec3 uSun,uFog;uniform sampler2D uClouds;uniform float uTime,uDusk;varying vec3 vD;float star(vec3 d){vec3 p=d*170.,i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec3(12.99,78.23,37.72)))*43758.5);return step(.9955,h)*smoothstep(.34,.0,length(f))*(.55+.45*sin(uTime*(1.+h*3.)+h*99.));}
    void main(){vec3 d=normalize(vD);float h=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=mix(vec3(.42,.67,.92),vec3(.045,.20,.58),pow(smoothstep(0.,.60,h),.62));c=mix(c,vec3(.92,.91,.86),exp(-h*11.)*.5);
     float a=atan(d.x,-d.z)/6.2831853;vec2 q=vec2(a*3.+uTime*.0006+.31,clamp(h*1.75,0.02,.98));vec4 k=textureLod(uClouds,vec2(q.x,1.-q.y),0.);float m=smoothstep(.10,.75,k.r)*smoothstep(.0,.05,h)*smoothstep(.56,.42,h);
-    vec3 cl=mix(vec3(.66,.73,.83),vec3(1.05,1.01,.94),k.g);cl+=vec3(1.,.8,.5)*pow(s,6.)*.35;c=mix(c,cl,m*.92);c+=vec3(1.,.82,.52)*(pow(s,7.)*.28+pow(s,60.)*.55+pow(s,900.)*4.);gl_FragColor=vec4(c,1.);${END}}`});
+    vec3 cl=mix(vec3(.66,.73,.83),vec3(1.05,1.01,.94),k.g);cl+=vec3(1.,.8,.5)*pow(s,6.)*.35;c=mix(c,cl,m*.92);c+=vec3(1.,.82,.52)*(pow(s,7.)*.28+pow(s,60.)*.55+pow(s,900.)*4.);
+    if(uDusk>.001){float w=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz));vec3 n=mix(mix(vec3(.30,.20,.34),vec3(.98,.47,.22),w*w),vec3(.035,.055,.16),pow(smoothstep(0.,.5,h),.55));n=mix(n,mix(vec3(.30,.24,.40),vec3(1.05,.52,.34),w)*(.45+.6*k.g),m*.8);n+=star(d)*smoothstep(.06,.3,h)*(1.-m)*vec3(.9,.95,1.1);c=mix(c,n,uDusk);}gl_FragColor=vec4(c,1.);${END}}`});
 }

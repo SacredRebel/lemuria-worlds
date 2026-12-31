@@ -1,4 +1,5 @@
-// Jumps, a vault, a hurdle and a climb up from Ubisoft's LAFAN1, for the trial on this PC only: nothing here is shipped.
+// Jumps, a vault, a hurdle and a climb up from Ubisoft's LAFAN1, for the trial on this PC only: nothing it made from LAFAN1 or Mixamo is shipped
+// any more (docs/MOVES-SOURCES.md). Of this file only the roll, the breast stroke and the beam (Carnegie Mellon) are still played.
 //   node scripts/movement/real.mjs <folder with obs/, bvh/ and stand.json> <out>
 import {readFileSync, writeFileSync} from 'node:fs';import {join} from 'node:path';
 import * as T from 'three';import {bvh, spin, standing, base} from './bvh.mjs';import {toMove} from './convert.mjs';import {pack, unpack} from '../../src/movement/move-file.mjs';

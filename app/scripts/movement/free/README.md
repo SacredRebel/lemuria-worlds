@@ -1,6 +1,6 @@
-# How the free set was made
+# How the walk, run, jumps, climbs and many activities were made
 
-The moves in `assets/source/moves-free-2026-12-29` are finished files. These scripts made them and are kept so that a move can be made again or a new one added. Nothing here runs in the build, the tests or the game.
+The moves in `assets/source/moves-2026-12-28` are finished files; the README there says which of them came from here. These scripts made them and are kept so that a move can be made again or a new one added. Nothing here runs in the build, the tests or the game.
 
 The idea: take a free recording, or poses set by hand, and let NVIDIA's MotionBricks fill in the movement between two poses. It runs on an ordinary processor, about eight generations a second, without a paid service.
 

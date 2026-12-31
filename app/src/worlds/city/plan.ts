@@ -152,8 +152,10 @@ export const BREAK=.64,archHigh=(R:number,a:number)=>1.6+(7.0+R-ARCH.r)*sin(a);
 /** The foot of the broken arch and of its other half, lying in the grass. */
 export const archFeet=[{x:ARCH.x-ARCH.r*cos(ARCH.yaw),z:ARCH.z+ARCH.r*sin(ARCH.yaw)}];
 export const fruit:P2[]=[[43,54],[48,58.5],[53,54.5],[52.5,48.5],[57.5,51],[46.8,47.4]].map(([x,z])=>({x,z}));
-export const beds:(P2&{w:number;d:number;yaw:number;plot?:string})[]=[[-31,-10.2],[-36.4,-10.8],[-31,2.6],[-36.4,3.2],[-42,-12.4],[-42,4]].map(([x,z],i)=>({x,z,w:3.6,d:1.7,yaw:0,plot:['herbs','vegetables','wildflowers'][i]}));
+/** Six in the gardens (three of them for whoever comes), three in the orchard: the last one is for your own tree. */
+export const beds:(P2&{w:number;d:number;yaw:number;plot?:string})[]=[[-31,-10.2],[-36.4,-10.8],[-31,2.6],[-36.4,3.2],[-42,-12.4],[-42,4],[42.4,52.2],[48.6,56],[50.3,50.6]].map(([x,z],i)=>({x,z,w:3.6,d:1.7,yaw:0,plot:['herbs','vegetables','wildflowers'][i]}));
 /** Where in a bed a visitor's own seed goes, on the side towards the garden's middle, and where they stand for it. */
+export const OWN=beds[8];
 export const seedOf=(b:{x:number;z:number;d:number})=>{const side=Math.sign(GARDEN.z-b.z)||1;return{x:b.x+.55,z:b.z+side*.42,side,stand:{x:b.x+.55,z:b.z+side*(b.d/2+.42)}}};
 // ---- what the keepers' small tasks need, standing there on every day ------------------------------------------------------------------
 /** Six lanterns along Cedar Lane; the unfinished arch and its three last stones in the grass; the dreamer's pool; the flower of life; the seven signs. */
@@ -161,7 +163,7 @@ export const LANTERNS:P2[]=[[52.4,8.3],[57.0,15.6],[62.4,11.2],[68.8,16.6],[74.4
 export const MASON={x:35.8,z:-38.9,yaw:.72,r:1.35,pier:1.5,thick:.42,stones:[[41.4,-44.2],[31.0,-46.0],[27.4,-38.6]].map(([x,z])=>({x,z}))};
 export const DREAM={x:-8.6,z:-42.6,r:1.75};
 export const FLOWER={x:44.6,z:-5.25,r:1.5};
-export const SIGNS:(P2&{y:number})[]=([[3.1,-3.2,TEMPLE.y],[-18.3,38.6,MARKET.y],[2.7,-70.2,LOOKOUT.y],[-23.2,-33.9,WISDOM.y],[41.2,-24.6,WATER.y],[50.4,51.6,-1],[-43.6,-4.6,-1]] as const).map(([x,z,y])=>({x,z,y}));
+export const SIGNS:(P2&{y:number})[]=([[3.1,-3.2,TEMPLE.y],[-18.3,38.6,MARKET.y],[2.7,-70.2,LOOKOUT.y],[-23.2,-33.9,WISDOM.y],[41.2,-24.6,WATER.y],[45.7,53.8,-1],[-43.6,-4.6,-1]] as const).map(([x,z,y])=>({x,z,y}));
 export const solids:Solid[]=[
  ...columns.temple.map(c=>({x:c.x,z:c.z,r:.5,y0:TEMPLE.y,y1:TEMPLE.y+TEMPLE.high})),{x:0,z:0,r:1.5,y0:TEMPLE.y,y1:TEMPLE.y+1.1,thin:true,id:'altar'},
  ...doors.flatMap(d=>[...columns.door(d).map(c=>({x:c.x,z:c.z,r:.24,y0:d.y,y1:d.y+DOOR.high,thin:true})),...[-1,1].map(s=>({x:d.x+cos(d.yaw)*s*DOOR.arch,z:d.z-sin(d.yaw)*s*DOOR.arch,r:.26,y0:d.y,y1:d.y+3,thin:true}))]),
@@ -171,7 +173,7 @@ export const solids:Solid[]=[
  {x:TREE.x,z:TREE.z,r:TREE.r,y0:-1,y1:6},{x:TREE.x-1.5,z:TREE.z+1.4,r:.8,y0:-1,y1:1,thin:true},
  ...archFeet.map(p=>({...p,r:.85,y0:0,y1:8})),
  ...cypress.map(p=>({...p,r:.42,y0:-2,y1:9,thin:true})),...fruit.map(p=>({...p,r:.2,y0:-2,y1:4,thin:true})),
- ...beds.flatMap(b=>[{x:b.x-b.w/2+b.d/2,z:b.z,bx:b.x+b.w/2-b.d/2,bz:b.z,r:b.d/2,y0:TERRACE-.5,y1:TERRACE+.42,thin:true}]),
+ ...beds.flatMap(b=>[{x:b.x-b.w/2+b.d/2,z:b.z,bx:b.x+b.w/2-b.d/2,bz:b.z,r:b.d/2,y0:terrain(b.x,b.z)-.5,y1:terrain(b.x,b.z)+.42,thin:true}]),
  ...LANTERNS.map(p=>({...p,r:.13,y0:TERRACE-.5,y1:TERRACE+2.1,thin:true})),{x:DREAM.x,z:DREAM.z,r:DREAM.r+.12,y0:TERRACE-.5,y1:TERRACE+.42,thin:true},
  ...[-1,1].map(e=>({x:MASON.x+cos(MASON.yaw)*MASON.r*e,z:MASON.z-sin(MASON.yaw)*MASON.r*e,r:.3,y0:TERRACE-.5,y1:TERRACE+3,thin:true})),
  {x:FIRE.x,z:FIRE.z,r:.95,y0:0,y1:1.6,thin:true},

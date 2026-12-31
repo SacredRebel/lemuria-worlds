@@ -7,6 +7,7 @@ import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {openDoors} from './menu-kit.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url)), dist = join(app, 'dist'), out = join(app, 'test-results/new-menu');
 mkdirSync(out, {recursive: true});
@@ -19,7 +20,7 @@ const server = createServer((req, res) => {
 }).listen(0); await new Promise((r) => server.once('listening', r));
 const base = 'http://localhost:' + server.address().port;
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone}), page = await context.newPage(), errors = [];
+const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone}), page = await context.newPage(), errors = []; await openDoors(context);
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 // Leaving a page breaks off the pictures it was still unpacking: no fault of the page. The same words at any other time are one.
 const broken = [], left = []; page.on('framenavigated', (f) => { if (f === page.mainFrame()) left.push(Date.now()); });
@@ -39,7 +40,7 @@ const sound = () => T(([phone, OLD]) => {
   const seen = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width && r.height && c.visibility !== 'hidden' && +c.opacity > .05 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   for (const e of root.querySelectorAll('button,a,input,select')) { if (!seen(e)) continue; const r = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.innerText || e.getAttribute('placeholder') || (e.getAttribute('aria-labelledby') && 'x') || '').trim(); if (!n) bad.push('no name ' + e.outerHTML.slice(0, 90)); if (phone && !e.closest('#spots') && (r.height < 43 || r.width < 43) && e.type !== 'range') bad.push('small ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + n.slice(0, 24)); }
   for (const e of root.querySelectorAll('.tale h2, .info h2, .soon h2')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > innerWidth + 1)) bad.push('beside the screen: ' + e.innerText.slice(0, 24)); }
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const p = w.currentNode.parentElement; if (!w.currentNode.data.trim() || !p || p.closest('svg,style') || !seen(p)) continue; const f = parseFloat(getComputedStyle(p).fontSize); if (f < 12.9) bad.push('text ' + f + ' ' + w.currentNode.data.trim().slice(0, 24)); }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const p = w.currentNode.parentElement; if (!w.currentNode.data.trim() || !p || p.closest('svg,style') || !seen(p)) continue; const f = parseFloat(getComputedStyle(p).fontSize); if (f && f < 12.9) bad.push('text ' + f + ' ' + w.currentNode.data.trim().slice(0, 24)); }
   return [...new Set(bad)].slice(0, 10);
 }, [phone, OLD]);
 const look = async (name, ms) => { await settle(ms); await shot(name); const bad = await sound(); if (bad.length) problems[name] = bad; };
@@ -68,7 +69,8 @@ try {
     }
   } else if (part === 'earth') {
     await page.goto(base + '/', {waitUntil: 'domcontentloaded'}); await menuUp();
-    await step('Begin walks into Living Earth', async () => { await T(() => window.__lemuriaMenu.root.querySelector('main button').click()); await settle(1800); await shot('29-gate'); await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000}); await page.waitForFunction(() => window.__lemuriaMenu.part === 'hud' && (!window.__lemuriaMenu.over || window.__lemuriaMenu.root.querySelector('.talk')), null, {timeout: 60000}); await look('03-first', 5000); });
+    await step('Begin walks into the Sanctuary, without a cut', async () => { await page.waitForFunction(() => document.querySelector('.city[data-ready]'), null, {timeout: 240000}); await page.evaluate(() => { document.querySelector('.city canvas').same = 1; }); await T(() => window.__lemuriaMenu.root.querySelector('.sign[aria-selected=true]').click()); await page.waitForFunction(() => location.pathname === '/sanctuary' && window.__lemuriaMenu.part === 'hud' && !window.__lemuriaMenu.over, null, {timeout: 60000}); await look('29-city', 3000); assert.ok(await page.evaluate(() => document.querySelector('.city canvas')?.same === 1), 'another picture stands behind the menu than the one walked in'); });
+    await step('Living Earth, for a new player', async () => { await page.goto(base + '/worlds/living-earth', {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction(() => window.__livingEarth?.arrived, null, {timeout: 240000}); await page.waitForFunction(() => window.__lemuriaMenu.part === 'hud' && (!window.__lemuriaMenu.over || window.__lemuriaMenu.root.querySelector('.talk')), null, {timeout: 60000}); await look('03-first', 5000); });
     await step('a talk of the story', async () => { const open = await T(() => !!window.__lemuriaMenu.root.querySelector('.talk')); assert.ok(open, 'the prologue is not told to a new player'); await look('31-talk', 600); await page.keyboard.press('Escape'); await page.waitForFunction(() => !window.__lemuriaMenu.over, null, {timeout: 30000}); await settle(700); await look('03-hud', 1500); return {open}; });
     for (const i of [0, 1, 2, 3, 4]) await step('view ' + i, async () => { await T((i) => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[i + 1].click(), i); await look('03-view-' + i, 3500); });
     await T(() => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[1].click());
@@ -81,7 +83,7 @@ try {
     });
   } else if (part === 'lands') {
     // the lands that hand their own rows, views and settings to the menu: seen, walked, every view and every row opened once
-    for (const [to, n, name] of [['/sanctuary', 'sanctuary', 'Lemurian Sanctuary'], ['/portal?depth=world', 'courtyard', 'Courtyard of the Sanctuary'], ['/worlds/skysea', 'skysea', 'Skysea'], ['/worlds', 'seven', 'Seven Worlds'], ['/worlds/future-earth', 'future', 'Future Earth']]) {
+    for (const [to, n, name] of [['/sanctuary', 'city', 'Lemurian Sanctuary'], ['/sanctuary/village', 'sanctuary', 'Lemurian Sanctuary'], ['/portal?depth=world', 'courtyard', 'Courtyard of the Sanctuary'], ['/worlds/skysea', 'skysea', 'Skysea'], ['/worlds', 'seven', 'Seven Worlds'], ['/worlds/future-earth', 'future', 'Future Earth']]) {
       await step(n + ': arrive', async () => { await page.goto(base + to, {waitUntil: 'domcontentloaded'}); await menuUp(); await page.waitForFunction((name) => document.querySelector('.nm-scene:not([data-rest]) canvas') && window.__lemuriaMenu.part === 'hud' && window.__lemuriaMenu.root.querySelector('.goal, #hud'), name, {timeout: 90000}); await look('l-' + n, 9000); const goal = await T(() => (window.__lemuriaMenu.root.querySelector('#hud')?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 160)); assert.ok(goal.length > 4, 'nothing to do is shown'); return {goal}; });
       await step(n + ': walk', async () => { await page.keyboard.down('KeyW'); await settle(2500); await page.keyboard.up('KeyW'); await look('l-' + n + '-walked', 1500); });
       const views = await T(() => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]').length);

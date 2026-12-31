@@ -1,4 +1,4 @@
-// Ways of moving: a walk, a run and a way of standing for each, out of 100STYLE (Ian Mason, CC BY 4.0) and Mixamo clips. Trial on this PC only.
+// Ways of moving: a walk, a run and a way of standing for each, out of 100STYLE (Ian Mason, CC BY 4.0) and Mixamo clips. The two Mixamo ones are not shipped any more; free/acts.mjs made those that stand in for them.
 //   node scripts/movement/styles.mjs <folder with bvh/ and mix/> <out>
 import {readFileSync, writeFileSync, readdirSync} from 'node:fs';import {join} from 'node:path';
 import * as T from 'three';import {bvh, base} from './bvh.mjs';import {toMove} from './convert.mjs';import {denseSource} from './dense.mjs';import {unpack} from '../../src/movement/move-file.mjs';
