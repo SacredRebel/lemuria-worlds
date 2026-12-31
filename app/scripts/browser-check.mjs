@@ -32,7 +32,9 @@ const server = remote ? null : createServer((req, res) => {
 /** PARTS=bodies,pages,hud,journey,avatar,village,rooms,gallery,voice: only these, to try a repair. The run that counts sets nothing and plays everything. */
 const only = process.env.PARTS?.split(','), part = (name) => !only || only.includes(name);
 const results = {base, pages: [], multiplayer: null, avatar: null, errors: []};
-const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+/** A click or a picture waits until the page stands still over two pictures; without a graphics card that can take longer than half a minute. */
+const patient = b => { const make = b.newContext.bind(b); b.newContext = async o => { const c = await make(o); c.setDefaultTimeout(120000); return c; }; return b; };
+const browser = patient(await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}));
 // Name, address, and where the game menu stands there: 'hud' is a world or a page that fills the screen, the menu closed.
 const routes = [['home', '/', 'circle'], ['sanctuary', '/sanctuary', 'hud'], ['seven-worlds', '/worlds', 'hud'], ['avatar', '/avatar', 'character/look'], ['portal', '/portal', 'circle'], ['regenerate', '/regenerate', 'journey/learn'], ['black-mountain', '/worlds/black-mountain', 'hud'], ['future-earth', '/worlds/future-earth', 'hud'], ['builder', '/builder', 'hud'], ['activities', '/activities', 'journey/learn'], ['build-future-earth', '/build-future-earth', 'hud']];
 if (process.env.LEMURIA_PR_FEATURES !== 'skip') routes.push(['community', '/community', 'journey/people']);
@@ -1330,7 +1332,7 @@ try {
   // L-06 consent voice in the same-browser preview, with deterministic fake media (Chromium's
   // fake device). This proves consent flow and track handling, not a real call between people.
   if (!remote && process.env.LEMURIA_PR_FEATURES !== 'skip' && part('voice')) {
-    const voiceBrowser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']});
+    const voiceBrowser = patient(await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']}));
     const context = await voiceBrowser.newContext({viewport: {width: 1366, height: 900}, permissions: ['microphone']});
     await seedLinenLook(context);
     await context.addInitScript(() => {

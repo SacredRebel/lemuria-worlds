@@ -86,7 +86,7 @@ const shot=(p,n)=>p.screenshot({path:join(out,'living-earth-'+n+'.png')});
 
 const parts={
  async village(browser,step,errors){
-  const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'village');
+  const c=await browser.newContext({viewport:desk});await ui.openDoors(c);const p=await open(c,errors,'village');
   await step('the game begins at once: no card in between, the prologue first',async()=>{await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await playing(p);assert.equal(await p.locator('.earth-start').count(),0);await p.getByTestId('tale-intro').waitFor();await shot(p,'desktop-start')});
   await step('start: real ground streams in, the buildings near by load; the first tip, and who wrote it',async()=>{await begin(p);const s=await st(p);assert.ok(s.houses>=3&&s.houses<world.buildings.length,'houses '+s.houses);assert.ok(s.grounded);await until(p,()=>/Walk a few steps/.test(window.__lemuriaMenu.root.querySelector('.say')?.textContent??''));assert.match(await (await ui.open(p,'map','study','higher')).innerText(),/AI-written guidance/)});
   await step('the menu says what the land is: a proposal, not built',async()=>{assert.match(await (await ui.open(p,'map','places','whole')).innerText(),/not surveyed, georeferenced, acquired or entitled/);assert.match(await p.evaluate(()=>window.__lemuriaMenu.root.querySelector('#chip').textContent),/Not built, not entitled/)});
