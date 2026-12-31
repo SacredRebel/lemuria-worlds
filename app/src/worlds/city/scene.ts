@@ -4,6 +4,7 @@ import {BufferAttribute,BufferGeometry,DirectionalLight,Group,HemisphereLight,Me
 import type {Clay} from './clay';
 import {CRYSTAL,doors,FIRE,land,TERRACE,type Door} from './plan';
 import {picture,airOf,crystalMaterial,dress,dusk,fallMaterial,glowMaterial,groundMaterial,gust,LIGHT,maskOf,materials,mistMaterial,pictures,skyMaterial,SUN,time,waterMaterial,type Level} from './look';
+import {AIR} from './light';
 import {bridgeStones,brokenArch,arrivalStones,craftHouse,crystalShape,crystalTemple,doorTemple,fireCircle,gardenBeds,taskStones,homes,lookout,market,waterHouse,wisdomHouse,type Lumps} from './stones';
 import {Cards,Leaf,groundMask,groundShapes,hanging,lilies,MASK,oldTree,plants,waterShape} from './nature';
 import {cliffs,onCliffs,falls,fallShapes,mountains,woods} from './far';
@@ -19,7 +20,7 @@ export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}
  const lay=(l:Lumps)=>{put(l.stone,mats.stone);put(l.paved,mats.paved,false);put(l.plain,mats.plain);put(l.gold,mats.gold);put(l.wood,mats.wood);if(l.cloth.size){const g=l.cloth.geometry(),n=l.cloth.size,s=new Float32Array(n),u=g.attributes.uv;for(let i=0;i<n;i++){const a=u.getX(i),b=u.getY(i);s[i]=.09*Math.sin(Math.PI*a)*Math.sin(Math.PI*b)}g.setAttribute('sway',new BufferAttribute(s,1));add(g,mats.cloth,{cast:true})}};
  // ---- light: the sun's shadow of all that stands is drawn when something new stands, not for every picture
  const sun=new DirectionalLight(LIGHT.sun,LIGHT.power),near=new DirectionalLight('#ffffff',0),fill=new HemisphereLight(LIGHT.sky,LIGHT.earth,LIGHT.fill),size=phone?2048:level==='high'?4096:level==='middle'?4096:2048;
- sun.castShadow=true;sun.position.copy(SUN).multiplyScalar(140);sun.shadow.mapSize.set(size,size);const c=sun.shadow.camera as OrthographicCamera;c.left=-88;c.right=88;c.top=62;c.bottom=-62;c.near=20;c.far=290;sun.shadow.autoUpdate=false;sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;sun.shadow.radius=1.6;
+ sun.castShadow=true;sun.position.copy(SUN).multiplyScalar(140);sun.shadow.mapSize.set(size,size);const c=sun.shadow.camera as OrthographicCamera;c.left=-88;c.right=88;c.top=62;c.bottom=-62;c.near=20;c.far=290;sun.shadow.autoUpdate=false;sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;sun.shadow.radius=AIR&&size<4096?2.4:1.6;
  near.castShadow=true;near.shadow.mapSize.set(phone||level==='low'?512:1024,phone||level==='low'?512:1024);const q=near.shadow.camera as OrthographicCamera;q.left=q.bottom=-7;q.right=q.top=7;q.near=1;q.far=50;near.shadow.bias=-.0008;near.shadow.normalBias=.03;near.shadow.radius=1.4;scene.add(sun,sun.target,near,near.target,fill);
  // the evening's fire lights those who stand round it; a phone and the low level go without
  const hearth=phone||level==='low'?null:new PointLight('#ff9a4a',0,17,1.6);if(hearth){hearth.position.set(FIRE.x,TERRACE+2.1,FIRE.z);group.add(hearth)}
