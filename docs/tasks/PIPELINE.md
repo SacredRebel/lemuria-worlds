@@ -1,0 +1,137 @@
+# The one list
+
+Paul's order of 31 December 2026, for everybody who works on the game. Every new start begins here: read this page, go on at the first open line.
+Prompts 174 (Sanctuary), 176 (animals), 177 (living worlds) and 178 (powers, land, one game) keep their details; where they disagree about order, this page counts.
+
+**Where to pick up:** the line marked `->`.
+
+## How we work
+
+- One line of work: `duet/game`, in lemuria-worlds and in black-mountain-spatial. Each station has its own branch from it and comes back when its checks are green. The shared branch is never left broken.
+- Commit and push after every finished piece. No push to `main`, no force-push, no push to Mark's branches. At most one open pull request.
+- After each station: pictures and a short film, frame times before and after (the worst pictures, not the average), three lines for Paul with the address to open. Then go on.
+- `rooms/`, `app/src/multiplayer/`, `app/scripts/live/` and `.github/workflows/live.yml` belong to `worlds/multiplayer`. Only the joins of stations 1 and 2b may bring changes there.
+- Shared decisions (powers, land, animals, satchel, trades) each have one pure rule file: state, wish, who, where, time and chance go in; the new state or a refusal with its reason comes out. See `docs/design/shared-things.md` and `app/src/multiplayer/shared/contract.ts` on `worlds/multiplayer`.
+- From the library `SacredRebel/Tools-skills` take the technique, write it small, name the source. Nothing is installed. The exception is `playbooks/demos/npc-senses`: our own code, copy it with its test. three stays at 0.176.
+- Kits that both games share are changed here and copied over: from `app/`, `node scripts/menu-fingerprint.mjs <map>` and `node scripts/movement/fingerprint.mjs <map>`.
+
+Always: nothing that is there today goes away. Old saves keep working. Nothing floats, sinks or slides; judge at eye level. After station 2 a station may cost at most 10 percent of the frame time. Calm mode and fewer flashes hold for everything new. Black Mountain Ranch is a proposal and not owned. No secrets, e-mails or private links in the public repositories. Mark's worlds keep their look. No new animals or people in Living Earth and Future Earth for now.
+
+## Stations
+
+| | Station | Branch | Last commit |
+|---|---|---|---|
+| -> | **1. Join and make green** | `duet/game` | see below |
+| [ ] | **2. Speed before beauty**, open ends of M2, tag `duet-release-1` | `duet/game` | |
+| [ ] | **2b. Mark's newest work** | `duet/J-mark` | |
+| [ ] | **3. Make it look real** | `duet/S3-look` | |
+| [ ] | **4. Animals, and flying in the real game** | `duet/S4-animals` | |
+| [ ] | **5. Powers and land that changes** | `duet/S5-powers` | |
+| [ ] | **6. Worlds that live** | `duet/S6-living` | |
+| [ ] | **7. Powers in the worlds, the monastery, one game** | `duet/S7-one-game` | |
+| [ ] | **8. Multiplayer, Mark's newest, the full walk** | `duet/S8-walk` | |
+
+### 1. Join and make green
+
+- [x] The city `duet/M2-sanctuary` b6d6637, the base
+- [x] The red guard: the city's pictures are drawn in the build, the two animals fetched from their source. The guard is as strict as before
+- [x] `arch/M3-all` 452e7ac: breathing, gym, yoga, tai chi and qigong, kung fu and karate, ninja, climbing, diving, swimming
+- [x] `duet/T1-talking-faces` 3fd49fc
+- [x] `duet/M5-M6-plan` 323bc23: the plans for stations 5 to 7
+- [x] `duet/realism-rim-light` 2391ceb: corrected in station 3
+- [x] `duet/M7-free-moves`, only f3e2e93: the switch for comparing at `/avatar?course` and `/avatar?activities`. The moves Paul chose stay the standard
+- [x] The morning on the plaza: tai chi in seven movements and yoga, everybody in the same movement at the same moment, whoever joins too
+- [x] The map's `duet/game` from `duet/G-M1-movement` (1055c81, the same branch as 75e9b04 with its last corrections) and `main`, with the same kit files as here
+- [ ] Older checks run again and repaired: start-game, new-menu, new-worlds, links, views, first-look, worlds
+- [ ] Every practice move played at PC and phone size: `/avatar?activities`, `?moves`, `?course`, `?fly`
+- [ ] One full green round
+
+### 2. Speed before beauty
+
+- [ ] Weak machines start on light (no graphics chip: done in the city), quality steps down by itself, sharp slanting pictures off on light
+- [ ] Fewer pixels when slow, less see-through leaf over leaf, one shadow light, no full-screen effects on light
+- [ ] Shaders built behind the start picture
+- [ ] The worst pictures: same spots, PC and phone size, light and full, before and after. Goal: on light the city takes no longer for a picture than Living Earth on the same machine; if not, what is in the way
+- [ ] Open ends: six standpoint pictures, old player, direct link and gift link, phone menu over a running world, buttons in Seven Worlds, Masterworks, Residences and the Infinite Dream, no sliding feet
+- [ ] Tag `duet-release-1` in both repositories. Everything ready for publishing, then ask Paul
+
+### 2b. Mark's newest work
+
+- [ ] Join `worlds/l85-procedural-pbr-world-engine` 8f461ca, then `worlds/L87-campaign-validation` 99d929b. His look wins in his places, our movement for how people move. Every decision goes into `docs/tasks/J-mark.md`
+- [ ] Do not join `worlds/L84-01-physical-fidelity` 0f00dd8: compare pictures and speed, say which is better
+- [ ] Read `worlds/L86-05-citizen-intelligence-review` f796d81 (for station 6) and `media/grok-production` 78954a8 (Alder's character)
+- [ ] His places before and after from the same views: exactly like his branch. Measure on light; lower his part only there if it must be
+- It is his draft (`docs/releases/L85-01_ACCEPTANCE.md`): it stays on the work branch and out of every release until Paul says so
+
+### 3. Make it look real
+
+Read first in `Tools-skills`: `handoffs/2026-12-28-realism-guide.md` and the notes realism-words-and-device-rules, realism-order-of-operations, lighting-and-colour-rules, scale-detail-and-wear, samurai-ride-twelve-words, character-movement-fifteen-words. One thing at a time, each with a switch, a before and after picture and its cost. The target is `docs/tasks/M2-target.webp`; name the three most fake things first.
+
+- [ ] Light and depth: warm sun, cool shadows, far hills that fade into bluish air
+- [ ] Dark clothes get sky and ground light until folds can be seen
+- [ ] Rim light softer: from sky and sun only, nearly nothing from below. In the Sanctuary its strength is right
+- [ ] The hills behind the city: size, colour, gaps, single trees
+- [ ] Light through leaves, with `THROUGH` of Living Earth's `flora.ts`
+- [ ] Small things where they belong; petals and leaves in the wind
+- [ ] Hair, mane, robes and banners follow late: springs, as in `figure.mjs` (Robe) and andrewtdiz-anime-pilot. One person first
+- [ ] Riding feels fast; one weather record (`air.ts`) for all our worlds; order of a storm from maxliebscher-allweatherjs
+- [ ] Movement: knees give way when landing, leaning into turns, hands touch what they hold; thumbs on fists, too far forward on the bike, hips low in the plank, the dive that ends too suddenly
+- [ ] Faces listen; the villagers get the six feelings
+- [ ] Every action answers with a small sound, dust or drops
+- Not: WebGPU, calculated oceans, volume clouds, full-screen mirrors, motion blur. Nothing in Lyra, Skysea, the Infinite Dream or the Masterworks; write suggestions for Mark
+
+### 4. Animals (prompt 176)
+
+- [ ] Animals on the Black Mountain map and in the Sanctuary, as prompt 176 says
+- [ ] The four flying animals come into the real game with `avatar-pack/sky.ts` and `Skyride.tsx`, at the places and through the discoveries of 176 step D. No second flying system
+- [ ] Computer: W, A, D, Space up, C down, Shift fast, F fire or light. Phone: the same as thumb buttons. The menu shows them
+- [ ] On and off without a jump, no flying through houses or hills, soft landings on slopes, camera behind, no freezing. A creature that is not found yet stays a secret
+
+### 5. Powers and land that changes (prompt 178, A and B)
+
+Base: `M6-powers-and-moves.md`, `M6-powers.json`, `M6-land.md`.
+
+- [ ] First the piece one can feel: dig a hole, plant a tree, water it with the water power, lift a stone beside it, climb out again
+- [ ] The rest of A and B. Every battle effect becomes something peaceful; no names or figures from films
+
+### 6. Worlds that live (prompt 177)
+
+Base: `M5-worlds.md`, in its order. In Mark's worlds everything stands behind "Added life: on / off", and off is exactly his world.
+
+- [ ] npc-senses in this order, each shown before the next: two keepers notice, greet, and greet differently the second time; they remember one kind thing and friends hear of it; they choose (rain, an empty jar) by bending the daily plan that exists; something small opens because of it; then everybody, and the animals' trust
+- [ ] What a person remembers belongs to each player, stays on the device, stays small, can be cleared in Settings. People far away think rarely. Frame time with the whole city awake
+- [ ] Practice belongs to people and places: tai chi and qigong on the terrace, yoga in the garden, breathing at the pool, the gym before dusk, kung fu in the monastery
+- All lines are written by us. No language model speaks in the game
+
+### 7. Powers in the worlds, the monastery, one game (prompt 178, C to E)
+
+- [ ] Lyra's seven powers, the second lessons in the Dream, the Mountain monastery, every button in every menu, "who holds what" in both READMEs
+- [ ] `docs/design/world-pipeline.md` also carries the look: light, haze, weather, leaves, springs, sounds, faces, levels
+
+### 8. Multiplayer, Mark's newest, the full walk
+
+- [ ] Join `worlds/multiplayer` once Paul's side says that it is tested. Online play stays closed on the live sites
+- [ ] New branches of Mark since 2b
+- [ ] The whole game played like a new player, PC and phone size; every place that confuses, floats, slides, blinks or stops is written down and repaired
+- [ ] One film of three minutes
+
+After this list: the character creator (prompt 181). Not now.
+
+## Only Paul decides
+
+Publishing (an older yes covers at most `duet-release-1`, never Mark's drafts). Which set of movements goes live. Jumping that feels different. Online rooms, voice, payments, tokens, the database. New packages, any download over 50 MB. Which of Mark's two temples and estates stays. One land out of Living Earth and the map.
+
+Questions that wait for him:
+
+1. After station 2: may `duet-release-1` go live?
+2. With which movements? The walk, run, jumps and vaults he chose come from Ubisoft's LAFAN1 (non-commercial, changed versions may not be passed on), some dances and climbs from Mixamo (the files may not be given away). The free set stands beside them. `docs/MOVES-SOURCES.md` has the whole picture.
+
+## Where the practice moves come from
+
+| Moves | Source | Licence |
+|---|---|---|
+| Karate, kata, sword, flips, cartwheel, ninja roll, several gym and climbing moves | Carnegie Mellon University, mocap.cs.cmu.edu | free for any use, with its credit line |
+| Tai chi, qigong, yoga, breathing, ninja sneaking, most gym exercises | posed in code (`scripts/movement/martial-poses.mjs`, `scripts/gym`, `movement/breath.mjs`) | our own |
+| Gym equipment | poly.pizza, fetched by the build and checked by hash | CC0 and CC BY 3.0, authors in `assets/LICENSES.md` |
+
+**Easy to leave out:** the Ubisoft and Mixamo files are the names in `APART` of `src/movement/real.mjs`, `real/`, `ways/laf-b|rb|sa|mx-*` in `assets/source/moves-2026-12-28`. `STANDARD = 'free'` in `real.mjs` makes the game play without them; `docs/MOVES-SOURCES.md` says how the files leave the repository. A release goes to `main` as one squashed commit, so that `main` never holds what was taken out.

@@ -1,7 +1,8 @@
 // The people of the city have a day that can be walked, and the fire circle keeps real days.
+import {existsSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {feastOf,feasts,fullMoon,sunTurn} from '../src/worlds/city/calendar';
-import {DAYLONG,duskAt,hourAt,LINES,PLACES,residents,spotOfTurn,turnAt} from '../src/worlds/city/day';
+import {DAYLONG,duskAt,hourAt,inForm,LINES,PLACES,residents,spotOfTurn,turnAt} from '../src/worlds/city/day';
 import {ground,solids,spotOf,FIRE} from '../src/worlds/city/plan';
 import {wayTo} from '../src/worlds/city/nav';
 import {FOUND,STEPS} from '../src/worlds/city/steward';
@@ -25,4 +26,9 @@ describe('a day in the city',()=>{
 
 describe('what the first Sanctuary kept',()=>{
  it('goes on in the same steps and places that a foot can reach',()=>{expect(STEPS.map(s=>[s.district,s.action])).toEqual(villageTasks.map(t=>[t.district,t.action]));for(const s of STEPS)expect(wayTo({x:0,z:30},s.at).length,s.action).toBeGreaterThan(0);for(const f of FOUND)expect(spotOf(f.spot),f.spot).toBeTruthy();expect(FOUND.filter(f=>f.kind==='gates').map(f=>f.id).sort()).toEqual([...courtyardGates].sort())});
+});
+
+describe('the morning form',()=>{
+ it('is the same movement for everybody at the same moment, from moves that are there and long enough',()=>{const forms=residents.flatMap(r=>r.day).map(t=>t[3].form).filter((f,i,all):f is NonNullable<typeof f>=>!!f&&all.indexOf(f)===i);expect(forms.length).toBe(3);
+  for(const f of forms){let t=0;for(const[act,long]of f){expect(existsSync(new URL('../../assets/source/moves-2026-12-28/acts/'+act+'.move',import.meta.url)),act).toBe(true);expect(inForm(f,t+.1)).toEqual({act,from:expect.closeTo(.1,5)});expect(inForm(f,t+long-.1).act).toBe(act);t+=long}expect(inForm(f,t+.1).act).toBe(f[0][0])}})
 });

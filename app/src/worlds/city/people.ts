@@ -28,8 +28,8 @@ export class Soul{
  halt(){this.way=[]}
  goHome(){if(this.to(this.home)>.5){this.go(this.home)}this.face=null}
  /** Plays something by name; loops go on until `seconds` are over or something else comes. */
- do(id:string,{tool='',seconds=0,then,hold=false}:{tool?:string;seconds?:number;then?:()=>void;hold?:boolean}={}){
-  this.act={id,until:seconds?this.t+seconds:Infinity,then};if(id)this.body?.kit?.play(id,{hold});this.take(tool)}
+ do(id:string,{tool='',seconds=0,then,hold=false,from=0}:{tool?:string;seconds?:number;then?:()=>void;hold?:boolean;/** How far into the move it begins (s). */from?:number}={}){
+  this.act={id,until:seconds?this.t+seconds:Infinity,then};if(id)this.body?.kit?.play(id,from>.2?{hold,from,half:.4}:{hold});this.take(tool)}
  stop(){if(this.act){this.act=null;this.body?.kit?.stop()}this.take('')}
  get doing(){return this.act?.id??null}
  private take(kind:string){if(kind===this.kind)return;this.kind=kind;for(const g of[this.tool,this.toolB])g?.removeFromParent();this.tool=this.toolB=null;if(kind){this.tool=makeTool(kind);this.parent.add(this.tool);if(kind==='glow'){this.toolB=makeTool(kind);this.parent.add(this.toolB)}}}

@@ -33,7 +33,7 @@ export class Life{
   for(const k of keepers){const d=doorOf(k.id)!,p=front(d,4.75,1.85),s=new Soul(k.look,{...p,yaw:d.yaw-.25},this.group,h.shadow);this.souls.set(k.id,s)}
   this.guide=new Soul(GUIDE.look,{x:-2.55,z:64.6,yaw:.35},this.group,h.shadow);
   this.mounts=new Mounts(this.group,h.shadow);for(const d of doors)this.bar(d);
-  this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);
+  this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw,from)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act,from)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);
  }
  isOpen(id:string){return id==='future-earth'||this.open.has(id)}
  get opened(){return doors.filter(d=>this.isOpen(d.id)).map(d=>d.id)}
@@ -82,7 +82,7 @@ export class Life{
  get wide(){return !this.talking}
  /** Hands are full: no walking until it is done. */
  private faceTo:number|null=null;private waiting:(()=>boolean)|null=null;
- private rest(id:string){const p=this.h.play;p.way=[];p.goal='';this.resting={};p.drive={...p.drive,act:id as never,actId:p.drive.actId+1,how:undefined}}
+ private rest(id:string,from=0){const p=this.h.play;p.way=[];p.goal='';this.resting={};p.drive={...p.drive,act:id as never,actId:p.drive.actId+1,how:from>.2?{from,half:.4}:undefined}}
  /** On a bench: the body is held there, and stands up again where it stood. */seated:(P2&{y:number;back:P2&{y:number}})|null=null;
  private bench(reach:number){const m=this.h.play.mover;let best:typeof SITS[number]|null=null,d=reach;for(const b of SITS){const e=Math.hypot(b.x-m.x,b.z-m.z);if(e<d&&Math.abs(b.y-m.y)<.7){d=e;best=b}}return best}
  private sit(b:typeof SITS[number]){const m=this.h.play.mover,c=Math.cos(b.yaw),s=Math.sin(b.yaw),side=Math.max(-b.w/2+.35,Math.min(b.w/2-.35,(m.x-b.x)*c-(m.z-b.z)*s));this.rest('sit');this.seated={x:b.x+c*side+s*.1,z:b.z-s*side+c*.1,y:b.y,back:{x:b.x+c*side+s*.85,z:b.z-s*side+c*.85,y:b.y}};this.faceTo=b.yaw;m.speed=0}

@@ -5,8 +5,9 @@ import {STALLS} from './stones';
 import type {PersonLook} from '../../avatar-pack/people';
 import type {Cut} from '../../avatar-pack/robe';
 export type Spot=P2&{yaw:number};
-/** What is done there: a move of the library, the thing in the hands, and the words on the button. together: whoever joins looks the same way. */
-export type Doing={act:string;tool?:string;join?:string;icon?:string;together?:boolean};
+/** What is done there: a move of the library, the thing in the hands, and the words on the button. together: whoever joins looks the same way.
+ * form: one movement after the other, each with its seconds; the clock leads it, so that everybody is in the same movement at the same moment. */
+export type Doing={act:string;form?:readonly(readonly[string,number])[];tool?:string;join?:string;icon?:string;together?:boolean};
 const at=(x:number,z:number,yaw:number):Spot=>({x,z,yaw}),{sin,cos,PI}=Math,ring=(c:P2,r:number,a:number,out=false):Spot=>at(c.x+r*sin(a),c.z+r*cos(a),a+(out?0:PI));
 /** The stand of a bed, looking at it. */
 const bed=(i:number,side=0):Spot=>{const b=beds[i],s=seedOf(b);return at(s.stand.x+side,s.stand.z,s.side>0?PI:0)};
@@ -33,7 +34,12 @@ void GARDEN;void MARKET;void PLAZA;
 export type Turn=[number,keyof typeof PLACES,number,Doing];
 export type Resident={id:string;who:string;role:string;/** A trade that citizen-intelligence.mjs knows. */trade:string;look:PersonLook&{cut?:Cut};hello:string;day:Turn[]};
 const look=(id:string,height:number,way:string,cut:Cut,more:Partial<PersonLook>={}):PersonLook&{cut?:Cut}=>({id,height,build:0,skin:null,hair:null,top:cut.cloth,bottom:'#c9b48a',way,...more,cut});
-const TAI:Doing={act:'act-tai-chi',join:'Join the tai chi',icon:'people',together:true},YOGA:Doing={act:'act-yoga-sun',join:'Join the yoga',icon:'sit',together:true},BALANCE:Doing={act:'act-yoga-balance',join:'Join the yoga',icon:'sit',together:true},
+/** The morning form. Every one of these ends where it began, so nobody slides on the way from one to the next (parting the wild horse's mane walks on, and is left to the practice page). */
+const FORM=[['act-tai-opening',10.9],['act-tai-white-crane',10.6],['act-tai-brush-knee',12.7],['act-tai-cloud-hands',12.8],['act-tai-single-whip',13.7],['act-tai-golden-rooster',19.3],['act-tai-closing',11.4]]as const,
+ FLOW=[['act-yoga-mountain',16.4],['act-yoga-sun-salutation',42.6],['act-yoga-warrior-one',20.7],['act-yoga-warrior-two',17.3]]as const,STANDING=[['act-yoga-tree',20.3],['act-yoga-triangle-pose',19.7]]as const;
+/** Which movement of a form it is after t seconds, and how far into it. */
+export function inForm(form:NonNullable<Doing['form']>,t:number){let u=t%form.reduce((a,f)=>a+f[1],0);for(const[act,long]of form){if(u<long)return{act,from:u};u-=long}return{act:form[0][0],from:0}}
+const TAI:Doing={act:FORM[0][0],form:FORM,join:'Join the tai chi',icon:'people',together:true},YOGA:Doing={act:FLOW[0][0],form:FLOW,join:'Join the yoga',icon:'sit',together:true},BALANCE:Doing={act:STANDING[0][0],form:STANDING,join:'Join the yoga',icon:'sit',together:true},
  WATERING:Doing={act:'farm-watering',tool:'can',join:'Help with the watering',icon:'water'},DIG:Doing={act:'act-dig',tool:'shovel',join:'Help with the digging',icon:'leaf'},RAKE:Doing={act:'act-rake',tool:'rake',join:'Help with the raking',icon:'leaf'},PICK:Doing={act:'farm-harvest',join:'Help with the harvest',icon:'leaf'},SEEDS:Doing={act:'act-plant-row',join:'Scatter seeds too',icon:'leaf'},PLANT:Doing={act:'act-plant-flower',tool:'seedling',join:'Help with the planting',icon:'leaf'},
  SELL:Doing={act:'talkWarm'},COOK:Doing={act:'act-cook',tool:'knife',join:'Help in the kitchen',icon:'fire'},EAT:Doing={act:'act-eat',tool:'bowl',join:'Eat together',icon:'fire'},DRINK:Doing={act:'act-drink',tool:'cup',join:'Drink a tea together',icon:'fire'},
  HAMMER:Doing={act:'act-hammer',tool:'hammer',join:'Help with the hammer',icon:'build'},SAW:Doing={act:'act-saw',tool:'saw',join:'Help with the sawing',icon:'build'},PAINT:Doing={act:'act-paint',tool:'brush',join:'Help with the painting',icon:'build'},SWEEP:Doing={act:'act-broom',tool:'broom',join:'Help with the sweeping',icon:'home'},
