@@ -17,6 +17,7 @@ import {dressPerson} from './human-materials';
 import {kitSexOf,type KitDrive} from './motion-kit';
 import {lookFor,personOf,watchPersonLook} from './people';
 import {posedBox} from './posed-box';
+import {rimAll} from './rim';
 import {saddle} from './saddle';
 import {expressionOffset} from './stock-preset.mjs';
 import {readWay,watchWay,wearWay} from './ways';
@@ -49,7 +50,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   object.traverse(o=>{if(o instanceof Bone){bones.push(o);rest.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()])}
    if(o instanceof SkinnedMesh)o.frustumCulled=false;
    if(o instanceof Mesh&&o.morphTargetDictionary&&o.morphTargetInfluences)for(const name of['mouthSmileLeft','mouthSmileRight','browInnerUp']){const index=o.morphTargetDictionary[name];if(index!==undefined)morphs.push({mesh:o,index,name,first:o.morphTargetInfluences[index]??0})}});
-  return{frame,size,object,rest,bones,morphs,person,sex:kitSexOf(model),dress:person?dressPerson(object):null,layer:new BodyLayer(frame),saddle:motion?saddle(frame):null,kit:null};
+  return{frame,size,object,rest,bones,morphs,person,sex:kitSexOf(model),dress:person?dressPerson(object):(rimAll(object),null),layer:new BodyLayer(frame),saddle:motion?saddle(frame):null,kit:null};
  },[model,!motion]);// eslint-disable-line react-hooks/exhaustive-deps
  // Height, build and colours follow the wardrobe at once; another height is another body for the feet and hands, so the kit measures it again.
  useEffect(()=>{
