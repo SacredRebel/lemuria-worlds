@@ -45,6 +45,25 @@ The same cameras on his branch 8f461ca and here (`scripts/render-check.mjs`), do
 
 Four more draws a picture, out of 200 to 700.
 
+## Speed on the light level
+Thousandths of a second for one picture on a computer without a graphics card; two runs of the same thing differ by up to a tenth.
+
+| | His branch | Here | Physical fidelity (L84-01) |
+|---|---|---|---|
+| Temple hall, 480x270 | 238 | 228 | 172 |
+| Signature estate from the road | 208 | 213 | 195 |
+| Temple from the path | 255 | 261 | 187 (a bush stands before it) |
+
+Living Earth at the arrival, eight ways round, without and with his work (slowest / middle):
+
+| | `duet/game` | with his work |
+|---|---|---|
+| PC 1366x768 | 555 to 574 / 337 to 374 | 578 to 632 / 397 to 412 |
+| Phone 390x844 | 266 / 193 | 237 / 192 |
+
+So a phone feels nothing and a PC pays about a tenth. It is the ground: his footpaths are laid into it in finer steps (24,000 triangles
+more). Nothing was lowered. **For Mark:** on light the ground under the paths could keep its coarse steps away from the player.
+
 ## Physical fidelity (L84-01) beside this version
 It starts from an older base (before his engine of L85), so only the cameras both have were compared.
 
