@@ -9,7 +9,7 @@ and which one stays is Paul's and Mark's choice.
 | Procedural world engine, the campus of the Temple of Resonance, the arrival chapter, two fantasy worlds | `worlds/l85-procedural-pbr-world-engine` 8f461ca | joined |
 | Campaign check, slow pictures no longer cut the guided temple walk, stronger two-player checks | `worlds/L87-campaign-validation` 99d929b | joined |
 | Physical fidelity | `worlds/L84-01-physical-fidelity` 0f00dd8 | not joined, only compared (below) |
-| People who guide and work | `worlds/L86-05-citizen-intelligence-review` f796d81 | read: for station 7 (below) |
+| People who guide and work | `worlds/L86-05-citizen-intelligence-review` f796d81 | read: for station 6 (below) |
 | Characters for the films | `media/grok-production` 78954a8 | read: for the films, no game files (below) |
 
 ## The rule for every conflict
@@ -32,6 +32,35 @@ In his places his look counts, unchanged. How people move is the movement kit of
 - **Faces**: Ilan, Nerin and Cass, the hosts of the arrival, have feelings for their lines.
 - **Package**: `three-mesh-bvh`, which three's helpers already brought along, is named in `package.json` because his body uses it by name;
   `ws` is his, for the two-player check only.
+
+## His places, before and after
+The same cameras on his branch 8f461ca and here (`scripts/render-check.mjs`), dot by dot:
+
+| Camera | Light, 960x540 | Full, 480x270 |
+|---|---|---|
+| Temple from the path, temple hall | no difference | no difference |
+| Signature estate from the road | no difference | no difference |
+| Temple cushion, estate room, plaza | no difference | not taken |
+| Architecture, characters, lookout | only the people differ: our stand, our edge light, somebody walking by | not taken |
+
+Four more draws a picture, out of 200 to 700.
+
+## Physical fidelity (L84-01) beside this version
+It starts from an older base (before his engine of L85), so only the cameras both have were compared.
+
+- **Better here (L85):** plants, paving and walls around the temple and the estate, pale wooden floor and warm rugs in the great room,
+  cushions sewn in segments, a door in the hall that shows the land.
+- **Better there (L84):** the hall on light. Its floor keeps the laid stone, the benches and panels keep their grain; here the light floor
+  is one flat colour. Its bluish inlay in the full look is stronger too.
+- **Verdict:** this version stays the better whole. Worth taking over by Mark: stone and wood pictures on light for the hall floor, the
+  benches and the panels. Which version stays is Paul's and Mark's choice.
+
+## What was read
+- `worlds/L86-05-citizen-intelligence-review`: `living-earth/kit/citizen-intelligence.mjs`. `topicsFor` gives every trade and
+  district its two or three subjects, `guideLine` one written lesson from them, `districtPerformance` a fitting move and tool only when
+  somebody has arrived and stands still. All lines are written, none generated. Station 6 builds on it: senses decide *whether* a person turns to you, this decides *what* they do and say. It joins there, not here.
+- `media/grok-production`: character bibles for the films (Alder, Coral, Rowan, Reed and others). Its own rule is that it does not go to
+  `main` without a yes. It holds no game files. Whoever writes lines for Alder reads his page first.
 
 ## Open
 - The model files of the Celestial Kingdom and the Lost Star Calendar are built with Blender on Mark's computer
