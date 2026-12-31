@@ -610,7 +610,7 @@ try {
       }
       assert.equal((await districts()).length, 4);
       await ui.show(page, 'journey', 'found');
-      await ui.page(page).getByText('4 of 4 found', {exact: false}).first().waitFor();
+      assert.match((await ui.rows(page)).find(r => r.id === 'districts')?.text ?? '', /4 of 4 found/);
       await shot('village-districts');
       // 3. Exploration: the seven worlds, the Black Mountain Ranch proposal and a residence concept on foot
       await page.goto(base + '/portal?depth=portal', {waitUntil: 'networkidle'});
