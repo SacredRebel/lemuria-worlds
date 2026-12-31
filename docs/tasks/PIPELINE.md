@@ -68,7 +68,8 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - [x] Phone menu over the running city, processor slowed four times and no graphics card: one picture at rest 481 (over Living Earth it was
   738), 17 of 32 presses answer later than a tenth of a second (20 of 32), the slowest answer 0.23 s. After opening the map or the worlds
   the world behind still needs about a second for its last picture; a graphics chip should take that away (not tried here)
-- [ ] Tag `duet-release-1` in both repositories. Everything ready for publishing, then ask Paul
+- [x] Everything ready for publishing, in both repositories: [RELEASE-1.md](RELEASE-1.md), with a copy that holds only the free movements (`duet/S2-release-free`)
+- [ ] Tag `duet-release-1` in both repositories, then ask Paul
 
 ### 2b. Mark's newest work
 
