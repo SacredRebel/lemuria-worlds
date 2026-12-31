@@ -33,3 +33,10 @@ MotionBricks runs on an ordinary processor, costs nothing and may be used in a s
 - **Merge into `main` as one new commit** (squash), so that its history never holds the files that were taken out: `docs/MOVES-SOURCES.md`.
 - Worlds goes first, then the map: the map fetches its moves from Worlds, and its copy of the kit reads numbers from the new `real.json` that the old one does not have.
 - `ci` stops at its first step on this branch and on `duet/M2-sanctuary` alike: the guard against committed pictures and models finds the city's own. That is decided with the Sanctuary.
+
+## State on 31 December, set aside (Paul's chosen moves stay the standard; this branch waits in case he picks the free set)
+
+- **Tested (5042b80; map c91586f):** no LAFAN1 or Mixamo file is left and nobody asks for one; the movement, climbing, practice course and sanctuary movement tests; in the map the six test files that touch the kit or the menu; 27 scenes with a man and a woman in our own test pictures.
+- **Not tested:** the full rounds in both repositories were still waiting, no film in the game with the free set alone, no real phone, no second player.
+- **For the comparison switch (f3e2e93):** its films opened with `?set=free` show the chosen moves in both rows, so that address does not change the set there; compare with the button or M, and check it first. In its free set the hands of a hanging woman end 19 cm under the edge; `scripts/movement/free/hands.mjs` here repairs that (the seven climb files and `real.json`).
+- **For the city:** the menu's Meditation asks for `act-meditate`, which does not exist; the move is called `meditate` (`CitySide.tsx`, repaired here).
