@@ -22,10 +22,12 @@ const wait = (p, f, a, s = 90) => p.waitForFunction(f, a, {timeout: s * 1000, po
 const row = (p, tab, id) => wait(p, ([t, i]) => { const m = window.__lemuriaMenu; if (!m || m.part === 'none') return false; m.show('map', t, i); return m.chosen === i; }, [tab, id], 60);
 /** Opens a row and does what it is for: the menu closes. */
 const go = async (p, tab, id) => { await row(p, tab, id); await p.evaluate(() => window.__lemuriaMenu.root.querySelector('#foot [data-enter]').click()); await ui.walking(p); };
+/** A click waits until the button stands still over two pictures; without a graphics card two pictures can take longer than half a minute. */
+const patient = async (c) => { c.setDefaultTimeout(120000); return c.newPage(); };
 /** The page with tour, sound, places, sun and headset. */
 const tools = async (p) => { await row(p, 'study', 'tools'); await p.getByTestId('masterwork-sound').waitFor({timeout: 30000}); };
 async function visit(slug, tag, w, h) {
-  const phone = tag !== 'desktop', c = await browser.newContext({viewport: {width: w, height: h}, hasTouch: phone, isMobile: phone}), p = await c.newPage(), at = tag + ' ' + slug, check = (ok, why) => { if (!ok) errors.push(at + ': ' + why); };
+  const phone = tag !== 'desktop', c = await browser.newContext({viewport: {width: w, height: h}, hasTouch: phone, isMobile: phone}), p = await patient(c), at = tag + ' ' + slug, check = (ok, why) => { if (!ok) errors.push(at + ': ' + why); };
   p.on('pageerror', (e) => errors.push(at + ' pageerror: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|React DevTools|ERR_|Failed to load/i.test(m.text())) errors.push(at + ' console: ' + m.text().slice(0, 200)); });
   try {
     await p.addInitScript({path: join(app, 'scripts/xr-emulator.js')}); await p.goto(base + '/worlds/masterworks' + (slug === all[0] ? '' : '?space=' + slug), {waitUntil: 'domcontentloaded'});
@@ -46,14 +48,14 @@ async function visit(slug, tag, w, h) {
       const y = (await S(p)).position; check(y.every(Number.isFinite), 'VR position'); await p.getByRole('button', {name: 'Exit immersive mode'}).click(); await p.locator('[data-xr-state="idle"]').waitFor({timeout: 30000}); await ui.walk(p); await wait(p, () => !window.__lemuriaMasterwork.vr, null, 120).catch(() => check(false, 'VR did not end')); }
     if (phone) await p.screenshot({path: join(out, `${tag}-masterwork-${slug}-page.png`)});
     console.log('ok', at, a.calls, 'draws', a.triangles, 'triangles');
-  } catch (e) { errors.push(at + ': ' + String(e.message).split('\n')[0]); }
+  } catch (e) { errors.push(at + ': ' + String(e.message).split('\n').slice(0, 5).join(' ')); }
   await c.close();
 }
 for (const s of slugs) await visit(s, 'desktop', 1024, 640);
 await visit(slugs[0], '390', 390, 844);
 // L72-07 activities: found, kept over a reload, quiet, breathing and the way back to the map, all on the one canvas.
 async function activities(tag, w, h, slug) {
-  const phone = tag !== 'desktop', c = await browser.newContext({viewport: {width: w, height: h}, hasTouch: phone, isMobile: phone, deviceScaleFactor: Number(process.env.SHOT_SCALE) || 1}), p = await c.newPage(), at = tag + ' activities ' + slug, check = (ok, why) => { if (!ok) errors.push(at + ': ' + why); }, T = (id) => p.getByTestId('masterwork-' + id), url = base + '/worlds/masterworks?space=' + slug;
+  const phone = tag !== 'desktop', c = await browser.newContext({viewport: {width: w, height: h}, hasTouch: phone, isMobile: phone, deviceScaleFactor: Number(process.env.SHOT_SCALE) || 1}), p = await patient(c), at = tag + ' activities ' + slug, check = (ok, why) => { if (!ok) errors.push(at + ': ' + why); }, T = (id) => p.getByTestId('masterwork-' + id), url = base + '/worlds/masterworks?space=' + slug;
   const open = async () => { await p.goto(url, {waitUntil: 'domcontentloaded'}); await wait(p, () => window.__lemuriaMasterwork?.ready); }, until = (f, a, why, s = 120) => wait(p, f, a, s).catch(() => check(false, why)), page = async () => { await row(p, 'study', 'explore'); await T('progress').waitFor({timeout: 30000}); }, found = async () => { await page(); return Number((await T('progress').innerText()).split(' ')[0]); };
   p.on('pageerror', (e) => errors.push(at + ' pageerror: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|React DevTools|ERR_|Failed to load/i.test(m.text())) errors.push(at + ' console: ' + m.text().slice(0, 200)); });
   try {
@@ -68,7 +70,7 @@ async function activities(tag, w, h, slug) {
     check(await near(5000), 'no planting was offered'); if (phone) await ui.use(p); else { await T('stage').focus(); await p.keyboard.press('KeyE'); } await p.waitForTimeout(400); await page(); await p.getByText('No species has been surveyed or chosen').waitFor(); check(/ [1-9] of \d plants/.test(await T('progress').innerText()), 'the plant was not counted');
     await tools(p); const name = await p.getByRole('group', {name: 'Places inside'}).getByRole('button').first().innerText(); await go(p, 'places', 'room-' + name); await until((n) => window.__lemuriaMasterwork.room === n, name, 'no room'); await p.waitForTimeout(600); const now = await found(); check(now > was, 'the place was not counted');
     await T('sit').click(); await ui.walking(p); await until(() => window.__lemuriaMasterwork.sit, null, 'did not sit'); await ui.extra(p, 'Stand up').waitFor({state: 'attached', timeout: 30000}).catch(() => check(false, 'no way to stand up on the screen')); if (!phone) { await T('stage').focus(); await p.keyboard.press('KeyE'); await until(() => !window.__lemuriaMasterwork.sit, null, 'E did not stand up'); }
-    await page(); await T('breathe').click(); await ui.walking(p); await until(() => window.__lemuriaMasterwork.breath > .8, null, 'the breath did not fill'); await T('breath').waitFor(); check((await S(p)).canvases === 1, 'more than one canvas'); await p.screenshot({timeout: 90000, path: join(out, tag + '-sanctuary-breathe.png')}); await ui.extra(p, 'Stop breathing').evaluate((b) => b.click()); await T('breath').waitFor({state: 'detached', timeout: 60000});
+    await page(); await T('breathe').click(); await ui.walking(p); await until(() => window.__lemuriaMasterwork.breath > .8, null, 'the breath did not fill'); await T('breath').waitFor(); /* the figure of the menu goes away a moment after the menu */ await wait(p, () => window.__lemuriaMasterwork.canvases === 1, null, 60).catch(() => check(false, 'more than one canvas')); await p.screenshot({timeout: 90000, path: join(out, tag + '-sanctuary-breathe.png')}); await ui.extra(p, 'Stop breathing').evaluate((b) => b.click()); await T('breath').waitFor({state: 'detached', timeout: 60000});
     await page(); await T('note').fill('A synthetic note.'); await p.getByRole('button', {name: 'Keep this note'}).click(); await p.screenshot({timeout: 90000, path: join(out, tag + '-sanctuary-activities.png')});
     check(/safety review|not switched on|Sign in/.test(await T('company').innerText()), 'the closed door for playing together does not say why');
     check(await p.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.nm-page')].map((e) => e.scrollWidth - e.clientWidth))) <= 0, 'the page scrolls sideways');
@@ -77,7 +79,7 @@ async function activities(tag, w, h, slug) {
     const stood = (await S(p)).position; await open(); await p.waitForTimeout(600); const back = (await S(p)).position; check(Math.hypot(back[0] - stood[0], back[2] - stood[2]) < .3, 'a reload lost the place'); check(await found() === now, 'a reload lost what was found'); check(await T('note').inputValue() === 'A synthetic note.', 'a reload lost the note'); await tools(p); check(await T('quiet').getAttribute('aria-pressed') === 'true', 'a reload lost quiet mode');
     check(await p.evaluate(() => !(localStorage.getItem('playground:place-progress:v1:guest') ?? '').includes('synthetic')), 'the note reached the game save');
     console.log('ok', at);
-  } catch (e) { errors.push(at + ': ' + String(e.message).split('\n')[0]); }
+  } catch (e) { errors.push(at + ': ' + String(e.message).split('\n').slice(0, 5).join(' ')); }
   await c.close();
 }
 if (all.includes('meditation-pavilions') && (!process.argv[2] || slugs.includes('meditation-pavilions'))) await Promise.all([activities('desktop', 1280, 800, 'meditation-pavilions'), activities('390', 390, 844, 'meditation-pavilions')]);
