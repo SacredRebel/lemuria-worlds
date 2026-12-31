@@ -44,15 +44,16 @@ const FOG=`#ifdef USE_FOG
  gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( 1.0, .86, .64 ), warm_ * .55 ), fog_ ); }
 #endif`,
 // The same with the air of light.ts, worked out at the corners and only laid on here: haze has no sharp edge, and a point costs less than before.
+// three hands fogColor over as it is seen, since fog is laid on after everything else.
 HAZE=`#ifdef USE_FOG
  gl_FragColor.rgb = gl_FragColor.rgb * ( 1.0 - vHaze.a ) + vHaze.rgb;
 #endif`,HAZE_AT=`#include <fog_vertex>
  float away_ = length( mvPosition.xyz ); vHaze = vec4( 0.0 );
- if ( away_ > ${CLEAR.clear.toFixed(1)} ) { vec3 ray_ = ( vec4( mvPosition.xyz / away_, 0.0 ) * viewMatrix ).xyz; float much_ = hazeOf( away_, ray_.y, cameraPosition.y ); vHaze = vec4( hazeAt( much_, ray_, uHazeSun, uHazeAir ) * much_, much_ ); }`;
+ if ( away_ > ${CLEAR.clear.toFixed(1)} ) { vec3 ray_ = ( vec4( mvPosition.xyz / away_, 0.0 ) * viewMatrix ).xyz; float much_ = hazeOf( away_, ray_.y, cameraPosition.y ); vHaze = vec4( hazeAt( much_, ray_, uHazeSun, fogColor ) * much_, much_ ); }`;
 type Shader=WebGLProgramParametersWithUniforms;
 /** Every material of the city: the moving shadow, the air towards the sun, and what `more` adds. */
 export function dress<M extends Material>(m:M,name:string,more?:(s:Shader)=>void):M{
- m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>','vec3 sunSeen = vec3( 0.0 );\n'+lit).replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>'+SOFT).replace('#include <fog_fragment>',NEW_AIR?HAZE:FOG.replace('AIR_MOST',name.startsWith('far')?'.40':'.56'));if(NEW_AIR){Object.assign(s.uniforms,{uHazeSun:{value:SUN},uHazeAir:{value:LIGHT.fog}});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vHaze;uniform vec3 uHazeSun,uHazeAir;'+HAZE_GLSL).replace('#include <fog_vertex>',HAZE_AT);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vHaze;')}
+ m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>','vec3 sunSeen = vec3( 0.0 );\n'+lit).replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>'+SOFT).replace('#include <fog_fragment>',NEW_AIR?HAZE:FOG.replace('AIR_MOST',name.startsWith('far')?'.40':'.56'));if(NEW_AIR){s.uniforms.uHazeSun={value:SUN};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vHaze;uniform vec3 uHazeSun,fogColor;'+HAZE_GLSL).replace('#include <fog_vertex>',HAZE_AT);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vHaze;')}
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = [^;]*;/,'vec3 mapN; mapN.xy = texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0; mapN.z = sqrt( max( .04, 1.0 - dot( mapN.xy, mapN.xy ) ) );'));more?.(s)};
  m.customProgramCacheKey=()=>'city-'+name;return m;
 }

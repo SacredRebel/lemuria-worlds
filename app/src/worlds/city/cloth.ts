@@ -12,7 +12,7 @@ const HERE='#include <lights_fragment_end>',FOLDS=HERE+/* glsl */`
 #if NUM_HEMI_LIGHTS > 0
 { float dark_ = 1.0 - smoothstep( .02, .20, dot( diffuseColor.rgb, vec3( .30, .55, .15 ) ) );
   #ifdef LM_PART
-   dark_ *= max( .25, lmCloth );
+   dark_ *= max( .12, lmCloth );
   #endif
   if ( dark_ * cityFibre > 0.0 ) { vec3 up_ = hemisphereLights[ 0 ].direction; float turn_ = dot( normal, up_ ), fold_ = turn_ - dot( nonPerturbedNormal, up_ ), open_ = .5 + .5 * turn_;
    vec3 round_ = hemisphereLights[ 0 ].skyColor * open_ * open_ * 1.5 + hemisphereLights[ 0 ].groundColor * ( 1.0 - open_ ) * .8;
