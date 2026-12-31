@@ -14,10 +14,10 @@ export const LIGHT=AIR
 /** thick: how much of a thing a metre of air down in the valley hides. clear: the first metres hide nothing. high: at this height only a third of the air is left. */
 export const HAZE={thick:.0031,clear:24,high:105};
 const f=(n:number)=>n.toFixed(5);
-/** haze(colour, way, world direction of the eye's ray, the sun, the air's colour, height of the eye); hazeAt(...) is the air alone, for the sky's edge. */
+/** hazeOf: how much of a thing at the end of the eye's ray the air hides, 0..1 (its way, how steeply it climbs, height of the eye).
+ * hazeAt: the air's own colour, for that much of it, a direction in the world, the sun and the colour of the day. haze: both laid on a colour. */
 export const HAZE_GLSL=/* glsl */`
+float hazeOf( float way, float climb, float eye ) { float k = climb * way * ${f(1/HAZE.high)}; float o = max( way - ${f(HAZE.clear)}, 0.0 ) * ${f(HAZE.thick)} * exp( - max( eye, 0.0 ) * ${f(1/HAZE.high)} ) * ( abs( k ) > .002 ? ( 1.0 - exp( - k ) ) / k : 1.0 ); return 1.0 - exp( - o ); }
 vec3 hazeAt( float much, vec3 dir, vec3 sun, vec3 air ) { float w = pow( max( dot( dir, sun ), 0.0 ), 4.0 ); vec3 c = mix( air * vec3( .52, .78, 1.02 ), air * vec3( 1.22, 1.12, 1.02 ), much ); return mix( c, dot( air, vec3( .30, .55, .20 ) ) * vec3( 2.10, 1.75, 1.25 ), w * .62 ); }
-vec3 haze( vec3 c, float way, vec3 dir, vec3 sun, vec3 air, float eye ) {
- float k = dir.y * way * ${f(1/HAZE.high)}; float o = max( way - ${f(HAZE.clear)}, 0.0 ) * ${f(HAZE.thick)} * exp( - max( eye, 0.0 ) * ${f(1/HAZE.high)} ) * ( abs( k ) > .002 ? ( 1.0 - exp( - k ) ) / k : 1.0 );
- float t = 1.0 - exp( - o ); return mix( c, hazeAt( t, dir, sun, air ), t ); }
+vec3 haze( vec3 c, float way, vec3 dir, vec3 sun, vec3 air, float eye ) { float t = hazeOf( way, dir.y, eye ); return mix( c, hazeAt( t, dir, sun, air ), t ); }
 `;
