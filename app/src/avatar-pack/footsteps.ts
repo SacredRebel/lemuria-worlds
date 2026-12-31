@@ -1,5 +1,4 @@
 // Footsteps made in code: a short burst of filtered noise for every foot the kit says has landed. No samples.
-// @ts-ignore the kit's own files have no types of their own
 import {heard} from '../movement/person.mjs';
 
 export type Surface='grass'|'stone'|'wood'|'sand'|'water';

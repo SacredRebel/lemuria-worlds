@@ -19,7 +19,7 @@ import {worldOf} from '../../menu/worlds.mjs';
 import {readShared,writeShared,lookFactor} from '../../menu/shared.mjs';
 import {createCamera,createClimber,createMover,FEEL,place as put,stepCamera,stepPerson,TABLE,towards,wayToStop,type Camera,type Climber,type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
-import {gpuName} from '../living-earth/kit/quality';
+import {autoQuality,gpuName} from '../living-earth/kit/quality';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {ARRIVE,doorOf,ground,place,spotOf,type P2} from './plan';
 import {reins,type Reins} from './hands';
@@ -37,9 +37,15 @@ const menu=()=>(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu,small=
 /** Where the start's camera stands and looks, for a wide and for an upright screen: the painted picture's own frame. */
 export const FRAME={wide:{eye:[1.0,1.5,78.0],aim:[.5,2.08,60],fov:47},tall:{eye:[.95,1.62,79.6],aim:[.62,3.4,60],fov:58}} as const;
 export const frameFor=(aspect:number)=>aspect<.95?FRAME.tall:FRAME.wide;
-/** Pictures drawn without a graphics chip: the lightest city from the first moment. Others fall back to it when they cannot keep up. */
-const drawnByHand=()=>/swiftshader|llvmpipe|softpipe|microsoft basic/i.test(gpuName());let tooMuch=false;
-const levelOf=():Level=>{const q=readShared().quality;return q==='light'?'low':q==='full'?'high':small()||tooMuch||drawnByHand()?'low':'middle'};
+/** Pictures drawn without a graphics chip: the fewest pixels from the first moment. */
+const drawnByHand=()=>/swiftshader|llvmpipe|softpipe|microsoft basic/i.test(gpuName());
+/** This device could not keep up with the finer city once: it begins with the light one from then on, until somebody asks for the full one. */
+const SLOW='lemuria-city-slow-v1';let tooMuch=(()=>{try{return localStorage.getItem(SLOW)==='1'}catch{return false}})();
+const slow=(on:boolean)=>{if(on===tooMuch)return;tooMuch=on;try{if(on)localStorage.setItem(SLOW,'1');else localStorage.removeItem(SLOW)}catch{/* for this visit */}};
+/** Weak graphics (built into the processor, or none at all) begin with the light city, like the Living Earth. */
+const levelOf=():Level=>{const q=readShared().quality;return q==='light'?'low':q==='full'?'high':small()||tooMuch||autoQuality()==='low'?'low':'middle'};
+/** Smooth edges cost a machine without a graphics chip half of every picture. They belong to the canvas from its birth. */
+const smoothEdges=()=>!small()&&levelOf()!=='low';
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*t*(t*(t*6-15)+10);
 
 function Land({play,level,onReady,scope,enter}:{play:Play;level:Level;onReady:()=>void;scope:string;enter:MutableRefObject<{go:(id:string)=>void;lead:(to:P2,name:string)=>void}>}){
@@ -86,8 +92,8 @@ function arrival(asked:URLSearchParams):P2&{yaw:number}{
  const s=spotOf(asked.get('place')??'');if(s)return s.at;return ARRIVE;
 }
 export default function City(){
- const stage=useContext(StartStage),resting=useContext(WorldRest),host=useRef<HTMLDivElement>(null),[asked]=useSearchParams(),{state}=useLocation(),navigate=useNavigate(),pixels=useScreenPixels({most:small()?1.25:1.5,floor:small()?.5:.55,soft:drawnByHand(),onGiveUp:()=>{tooMuch=true;setLevel(levelOf())}});void state;
- const [level,setLevel]=useState<Level>(levelOf),[ready,setReady]=useState(false),[gone,setGone]=useState(false),[frozen,setFrozen]=useState(false);
+ const stage=useContext(StartStage),resting=useContext(WorldRest),host=useRef<HTMLDivElement>(null),[asked]=useSearchParams(),{state}=useLocation(),navigate=useNavigate(),pixels=useScreenPixels({most:small()?1.25:1.5,floor:small()?.5:.55,soft:drawnByHand(),onGiveUp:()=>{slow(true);setLevel(levelOf())}});void state;
+ const [level,setLevel]=useState<Level>(levelOf),[ready,setReady]=useState(false),[gone,setGone]=useState(false),[frozen,setFrozen]=useState(false),[smooth,setSmooth]=useState(smoothEdges);
  const [play]=useState<Play>(()=>{const a=arrival(asked),m=createMover(a.x,ground(a.x,a.z),a.z,a.yaw),v=createCamera(a.yaw-Math.PI);return{mover:m,climber:createClimber(),view:v,hands:null,way:[],goal:'',drive:{base:'idle',act:null,actId:0,speed:0},since:-1,first:false,fp:0,offer:null,city:null,life:null,body:null,step:()=>{},stuck:0}}),fromStart=useRef(stage);
  const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground}}}),[play]);
  // Whoever did not come through the start screen begins at the shoulder at once.
@@ -103,9 +109,9 @@ export default function City(){
  useEffect(()=>{if(resting)return;const s=readShared();feelOf(play);FEEL.still=s.calm??window.matchMedia('(prefers-reduced-motion: reduce)').matches;play.city?.still(FEEL.still);setLevel(levelOf())},[resting,play,ready]);
  useEffect(()=>{if(resting||stage)play.hands?.free()},[resting,stage,play]);
  const desk=useDesk(),{session}=useIdentity(),scope=session?.user.id??'guest',ways=useRef({go:(_:string)=>{},lead:(_:P2,_n:string)=>{}});ways.current={go:id=>{if(desk)desk.enter(id);else{const w=worldOf(id);if(w?.path)navigate(w.path)}},lead};
- const side=citySide({play,navigate,ready,setLevel:q=>{writeShared({quality:q});setLevel(levelOf())},lead});useWorldSide(side);
+ const side=citySide({play,navigate,ready,setLevel:q=>{writeShared({quality:q});if(q==='full')slow(false);setLevel(levelOf());const e=smoothEdges();if(e!==smooth){/* a new canvas: the painted picture stands in until it is there */setReady(false);setGone(false);setSmooth(e)}},lead});useWorldSide(side);
  return <div className="city" data-ready={ready||undefined}>
-  <div ref={host} className="city-stage" tabIndex={-1}><Canvas shadows="percentage" frameloop={resting||frozen?'never':'always'} dpr={pixels.dpr} camera={{position:FRAME.wide.eye as unknown as [number,number,number],fov:FRAME.wide.fov,near:.12,far:1600}} gl={{antialias:!small(),powerPreference:'high-performance'}}>
+  <div ref={host} className="city-stage" tabIndex={-1}><Canvas key={String(smooth)} shadows="percentage" frameloop={resting||frozen?'never':'always'} dpr={pixels.dpr} camera={{position:FRAME.wide.eye as unknown as [number,number,number],fov:FRAME.wide.fov,near:.12,far:1600}} gl={{antialias:smooth,powerPreference:'high-performance'}}>
    <SteadyClock/>{ready&&pixels.steady}<Suspense fallback={null}><Land key={level} play={play} level={level} scope={scope} enter={ways} onReady={()=>{setReady(true);window.setTimeout(()=>setGone(true),1400)}}/><Walk play={play} stage={stage} resting={resting} body={body}/></Suspense></Canvas></div>
   {!gone&&<picture className="city-poster" aria-hidden="true"><source media="(max-width:760px) and (orientation:portrait)" srcSet="/menu/start-small.webp"/><img src="/menu/start.webp" alt=""/></picture>}
   {!stage&&<WalkStick disabled={resting} onMove={v=>play.hands?.stick(v.x,v.z,runs(v))}/>}

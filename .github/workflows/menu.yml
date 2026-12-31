@@ -27,6 +27,7 @@ jobs:
           - {part: links, size: all, script: links-check}
           - {part: welcome, size: all, script: welcome-check}
           - {part: worlds-panels, size: all, script: worlds-check}
+          - {part: practice, size: all, script: practice-check}
           # The Infinite Dream and Lyra, played by keys and by thumb, and the Dream's own journey from the first touch to the last key
           - {part: dream, size: 1366x768, script: new-worlds-check}
           - {part: dream, size: 390x664, script: new-worlds-check}

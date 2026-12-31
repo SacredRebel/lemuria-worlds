@@ -18,6 +18,8 @@ const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH
 let bad = 0; const errors = [], wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (c, m, more = '') => { console.log((c ? 'ok    ' : 'FAIL  ') + m + (more === '' ? '' : ': ' + (typeof more === 'string' ? more : JSON.stringify(more)))); if (!c) bad++; return !!c; }, near = (a, b, e) => Math.abs(a - b) <= e;
 const context = await browser.newContext({viewport: {width: W, height: H}, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1, serviceWorkers: 'block'}); let mapAsked = '';
 await context.route(/^https?:\/\/(?!localhost)/, (r) => { const u = r.request(); if (u.isNavigationRequest()) { mapAsked = u.url(); return r.fulfill({contentType: 'text/html', body: '<title>The map</title>'}); } return r.abort(); });
+// The map is a place inside this game now, under its own address.
+await context.route(/^http:\/\/localhost[^/]*\/black-mountain(\/|\?|$)/, (r) => { mapAsked = r.request().url(); return r.fulfill({contentType: 'text/html', body: '<title>The map</title>'}); });
 await ui.openDoors(context); const p = await context.newPage(); p.setDefaultTimeout(60000);
 p.on('pageerror', (e) => { errors.push(e.message.slice(0, 300)); console.log('ERR ' + e.message.slice(0, 300)); }); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) { errors.push(m.text().slice(0, 300)); console.log('ERR console ' + m.text().slice(0, 300)); } });
 /** Lyra is drawn small and without new shadows while it is measured: a computer without a graphics card would need minutes for a step. */
