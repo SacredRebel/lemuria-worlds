@@ -33,6 +33,7 @@ export class Soul{
   this.act={id,until:seconds?this.t+seconds:Infinity,then};if(id)this.body?.kit?.play(id,from>.2?{hold,from,half:.4}:{hold});this.take(tool)}
  stop(){if(this.act){this.act=null;this.body?.kit?.stop()}this.take('')}
  get doing(){return this.act?.id??null}
+ private hid=false;
  private take(kind:string){if(kind===this.kind)return;this.kind=kind;for(const g of[this.tool,this.toolB])g?.removeFromParent();this.tool=this.toolB=null;if(kind){this.tool=makeTool(kind);this.parent.add(this.tool);if(kind==='glow'){this.toolB=makeTool(kind);this.parent.add(this.toolB)}}}
  /** Says a line, with the feeling that belongs to it (feelings.ts). */
  say(text:string,mood:Mood|null=feels(text)){this.line.start(text,mood);if(!this.way.length&&(!this.act||/^talk/.test(this.act.id)))this.do(text.length>70?'talkWarm':'talk',{seconds:Math.max(1.4,this.line.length)})}
@@ -52,10 +53,11 @@ export class Soul{
   if(!this.may&&d>16){this.take('');this.body.dispose();this.body.group.removeFromParent();this.body=null;this.arms=null;this.asked=false;this.detail='none';return}
   const b=this.body,k=b.kit?.body as undefined|{own:Map<string,unknown>;now:unknown;state:string;enterIdle:(half:number)=>void};if(k&&ODD.has(this.look.way??'')&&k.own.delete('idle')&&k.state==='idle'){k.now=null;k.enterIdle(.25)}
   const want=detailAt(d,this.detail,SIGHT.k);if(want!==this.detail)b.setDetail(this.detail=want);if(want==='none')return;
+  const near=d<.62&&eye.y>m.y-.1&&eye.y<m.y+2;if(near)b.group.visible=false;else if(this.hid)b.group.visible=true;this.hid=near;/* the view passes through somebody: not from the inside */
   const tell=this.line.tick(dt,{close:want==='near',calm:FEEL.still,warmth:this.face?.5:.2});
   if(this.face&&d<14){this.eyes??=new Vector3();this.eyes.set(this.face.x,(this.face as P2&{y?:number}).y??m.y+1.6,this.face.z)}else this.eyes=null;
   stand(b.group,m);b.update(dt,{mover:m,speed:m.speed,planted:true,ground:(x,z)=>ground(x,z,m.y),look:this.eyes,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth,inView:seen});
-  if(this.tool&&this.arms){this.tool.visible=want!=='far';if(this.tool.visible)holdTool(this.kind,this.arms,this.tool,this.toolB)}
+  if(this.tool&&this.arms){this.tool.visible=want!=='far'&&!near;if(this.tool.visible)holdTool(this.kind,this.arms,this.tool,this.toolB)}
  }
  dispose(){this.gone=true;this.take('');this.body?.dispose();this.body=null}
 }
