@@ -118,7 +118,7 @@ async function observeAvatar(page, model, timeout = 300000, which = SCENE) {
   // Sanctuary mounts only after its manifest resolves; navigation alone is not render readiness.
   await canvas.first().waitFor({state: 'visible', timeout: 150000});
   assert.equal(await canvas.count(), 1, `${page.url()} must render exactly one avatar canvas`);
-  await page.waitForFunction(([model, which]) => document.querySelector(which)?.dataset.renderedAvatar === model, [model, which], {timeout}).catch(async e => {
+  await page.waitForFunction(([model, which]) => document.querySelector(which)?.dataset.renderedAvatar === model, [model, which], {timeout, polling: 500}).catch(async e => {
     const observed = await page.evaluate(which => ({model: document.querySelector(which)?.dataset.renderedAvatar ?? null, canvasCount: document.querySelectorAll(which).length, arrivalFailed: document.body.innerText.includes('Your character could not arrive'), arrivalPending: document.body.innerText.includes('Your character is arriving')}), which).catch(() => null);
     throw Error(`Expected avatar ${model}; observed ${JSON.stringify(observed)}; ${e.message}`);
   });
@@ -386,6 +386,7 @@ try {
         await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked during repeat entry');
+        settleContextLoss(page);await page.close(); // its world would go on drawing behind the new tab
         const fresh=await open(context,'/portal?depth=portal',tag+' fresh tab',errors);
         assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('lemuria-character-entry-v1')),null);
         await observeAvatar(fresh,'lemurian-linen-'+saved+'.glb',210000);

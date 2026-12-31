@@ -42,17 +42,28 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - [x] `duet/M7-free-moves`, only f3e2e93: the switch for comparing at `/avatar?course` and `/avatar?activities`. The moves Paul chose stay the standard
 - [x] The morning on the plaza: tai chi in seven movements and yoga, everybody in the same movement at the same moment, whoever joins too
 - [x] The map's `duet/game` from `duet/G-M1-movement` (1055c81, the same branch as 75e9b04 with its last corrections) and `main`, with the same kit files as here
-- [ ] Older checks run again and repaired: start-game, new-menu, new-worlds, links, views, first-look, worlds
-- [ ] Every practice move played at PC and phone size: `/avatar?activities`, `?moves`, `?course`, `?fly`
+- [x] Older checks run again and repaired: start-game, new-menu, new-worlds, links, views, first-look, worlds, browser, media, one-home, account-save. Most still played the first Sanctuary at `/sanctuary`; it stands at `/sanctuary/village` now. One found a real fault: a body that leans into its turns circled round a waypoint for ever (`tests/steps-in-a-row.test.ts`)
+- [x] Every practice move played at PC and phone size: `/avatar?activities`, `?moves`, `?course`, `?fly` (`scripts/practice-check.mjs`). The five gym machines of Poly Pizza cannot be fetched on the computer that builds here, so they were not looked at
 - [ ] One full green round
 
 ### 2. Speed before beauty
 
-- [ ] Weak machines start on light (no graphics chip: done in the city), quality steps down by itself, sharp slanting pictures off on light
-- [ ] Fewer pixels when slow, less see-through leaf over leaf, one shadow light, no full-screen effects on light
-- [ ] Shaders built behind the start picture
-- [ ] The worst pictures: same spots, PC and phone size, light and full, before and after. Goal: on light the city takes no longer for a picture than Living Earth on the same machine; if not, what is in the way
-- [ ] Open ends: six standpoint pictures, old player, direct link and gift link, phone menu over a running world, buttons in Seven Worlds, Masterworks, Residences and the Infinite Dream, no sliding feet
+- [x] Weak machines start on light, quality steps down by itself, sharp slanting pictures off on light
+- [x] Fewer pixels when slow, near things drawn first, one shadow light, no full-screen effects on light; soft shapes under everybody's feet instead of a second shadow (`city/feet.ts`)
+- [x] Shaders built behind the start picture, and before a body joins
+- [x] The worst pictures: same spots, PC and phone size, light and full, before and after. Goal reached: on light the city is quicker than Living Earth on the same machine
+
+  Thousandths of a second for one picture on a computer without a graphics card, 32 views each, slowest / middle:
+
+  | | before | after | Living Earth |
+  |---|---|---|---|
+  | PC 1366x768, light | 1760 / 1001 | 215 / 160 | 480 / 346 |
+  | Phone 390x844, light | 611 / 420 | 240 / 81 | 522 / 270 |
+  | PC 1366x768, full | 3848 / 2152 | 2131 / 1224 | |
+
+- [x] Six standpoint pictures at eye level, old player and direct links (`scripts/ways-in-check.mjs`), Run and Jump in Seven Worlds, Masterworks, Residences and the Infinite Dream
+- [x] No sliding feet: 14 people walking and running in the city, less than a millimetre a step at 30 and at 8 pictures a second
+- [ ] Gift link, phone menu over a running world
 - [ ] Tag `duet-release-1` in both repositories. Everything ready for publishing, then ask Paul
 
 ### 2b. Mark's newest work
@@ -111,6 +122,7 @@ Base: `M5-worlds.md`, in its order. In Mark's worlds everything stands behind "A
 ### 8. Multiplayer, Mark's newest, the full walk
 
 - [ ] Join `worlds/multiplayer` once Paul's side says that it is tested. Online play stays closed on the live sites
+- [ ] The room of the Community Circle is reached only in the first Sanctuary (`/sanctuary/village`): it needs its place in the city
 - [ ] New branches of Mark since 2b
 - [ ] The whole game played like a new player, PC and phone size; every place that confuses, floats, slides, blinks or stops is written down and repaired
 - [ ] One film of three minutes
