@@ -1,3 +1,5 @@
+Multiplayer work is on worlds/multiplayer only. See [the checkpoint](docs/tasks/MULTIPLAYER.md) before continuing. Online play remains closed.
+
 # Handoff: notes to the Lemuria worlds lane (newest first)
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.

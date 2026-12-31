@@ -85,3 +85,13 @@ Write down for the record: both devices, browsers and networks, whether each hea
 | `scripts/live/network-check.mjs` | The game's connection code between two accounts, on five simulated networks from this machine to a poor mobile link |
 
 A test tone proves that sound travels. It does not replace two people hearing each other.
+
+## Room protocol 1 (in development, still closed)
+
+The local game applies its own movement immediately. The room checks movement and serializes shared actions. There is no competitive hit detection or rewind. The same LiveClient keeps the existing RPC path when the room URL is absent or the socket fails.
+
+Connect to /rooms/<world UUID>. No credential in the address. First JSON frame is {v:1,type:"hello",world,conn,token,pose}. The pose is the existing sync input minus conn. JSON controls include refresh with a token, ping with a client timestamp, travel with a pose, and wish (shared/contract.ts). Use server time in replies. Reject malformed or oversized frames and send a reload notice on version mismatch. Never persist or log credentials.
+
+The pinned RPC checks session and conn but sync returns the world-specific alias, **no world ID**. Validate sync before trusting any client claim. Bind the alias to the requested world before sharing anything. Where needed use enter with rejoin:true and the same conn, checking world, alias and conn against the first sync. This resets presence to menu, so restore the pose. Never use takeover here. Refresh full visibility every five seconds and intersect both directions. Only the intended recipient gets their own RPC events.
+
+Frequent frames are binary, version byte first. Use room-local indices for visible aliases. Keep place, look and roster changes in JSON. Send changed poses at 10 Hz near, 1 Hz far or alone, every three seconds hidden. Other places get names only. Stop timers when empty. Keep the database as authority for chat, voice consent, calls, friends and moderation.
