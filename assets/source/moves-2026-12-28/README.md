@@ -2,8 +2,8 @@
 
 Finished clips for our own skeleton, ready to play. `scripts/movement/build-moves.mjs` copies them into the build.
 
-- `ways/`: 38 ways of moving, each a walk, most with a run and a way of standing. List: `src/avatar-pack/ways-list.ts`.
-- `acts/`: 82 activities (dance, work, garden, magic, rest). List: `src/avatar-pack/acts.ts`.
+- `ways/`: 38 ways of moving, each a walk, most with a run and a way of standing. List: `src/movement/ways.mjs`.
+- `acts/`: the activities (dance, work, garden, magic, rest, class practice). Lists: `src/avatar-pack/acts.ts` and `acts-martial.ts`; the practice ones are built by `scripts/movement/martial.mjs`.
 - `real/`: recorded jumps, vaults, climbs, and the chosen walk (`laf-b`), run (`rb`) and sprint (`sa`). `real.json` holds their paths.
 - The bodies of the dragon and the eagle are fetched with the other animals (`build-moves.mjs`).
 

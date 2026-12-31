@@ -55,3 +55,9 @@ export function wayOf(id: string): Way;
 export function wearWay(p: Person, id: string): Promise<boolean>;
 /** How the camera answers the body; still: nothing of it (less motion). */
 export const FEEL: { on: boolean; still: boolean; [k: string]: unknown };
+export type BreathPhase = { word: string; s: number; at: number; open?: 'left' | 'right' | 'none'; from: Record<string, number>; to: Record<string, number> };
+export type Breath = { id: string; name: string; base: string; hands: 'belly' | 'chest' | 'both' | 'rest' | 'nose' | 'ears' | 'knees' | 'rise'; eyes?: boolean; /** Chin a little down (radians). */ tuck?: number; care?: string; seconds: number; phases: BreathPhase[] };
+export type BreathNow = { word: string; open: 'left' | 'right' | 'none'; belly: number; chest: number; arms: number; lean: number; mouth: number };
+export const BREATHS: readonly Breath[];
+export const CARE: string;
+export function breathAt(b: Breath, t: number): BreathNow;

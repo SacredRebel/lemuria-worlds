@@ -183,3 +183,6 @@ for (const a of stock.assets) { copyFileSync(join(cache, a.name), join(out, 'ass
   await buildLifeKit({cache, out});
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
+
+// Gym and training equipment (Poly Pizza, CC0 and CC BY), pinned by hash: assets/gym/*.glb (avatar-pack/gym.tsx).
+step('Gym equipment', () => execFileSync(process.execPath, [join(app, 'scripts/gym/pack.mjs')], {stdio: ['ignore', 'ignore', 'inherit']}));

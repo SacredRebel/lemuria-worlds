@@ -4,6 +4,7 @@
   "animals.mjs",
   "body.mjs",
   "bones.mjs",
+  "breath.mjs",
   "camera.mjs",
   "canon.mjs",
   "climb.mjs",
@@ -19,6 +20,7 @@
   "person.mjs",
   "real.mjs",
   "rig.mjs",
+  "shapes.mjs",
   "table.mjs",
   "track.mjs",
   "ways.mjs"

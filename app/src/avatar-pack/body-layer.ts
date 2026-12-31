@@ -41,10 +41,10 @@ export class BodyLayer{
  faces(){this.morphs.clear();this.root.traverse(o=>{if(o instanceof Mesh&&o.morphTargetDictionary&&o.morphTargetInfluences)for(const[n,i]of Object.entries(o.morphTargetDictionary)){const l=this.morphs.get(n)??[];l.push({mesh:o,i:i as number});this.morphs.set(n,l)}})}
  /** Puts back what the last frame changed. Call before the mixer. */
  restore(){for(const[o,q,p]of this.kept){o.quaternion.copy(q);o.position.copy(p)}this.kept.length=0;for(const[m,v]of this.was)m.mesh.morphTargetInfluences![m.i]=v;this.was.length=0}
- private keep(o:Object3D){if(!this.kept.some(k=>k[0]===o))this.kept.push([o,o.quaternion.clone(),o.position.clone()])}
- private shape(name:string,v:number,most=1){if(v<.004)return;for(const m of this.morphs.get(name)??[]){const a=m.mesh.morphTargetInfluences!;this.was.push([m,a[m.i]]);a[m.i]=clamp(Math.max(a[m.i],v),0,most)}}
+ keep(o:Object3D){if(!this.kept.some(k=>k[0]===o))this.kept.push([o,o.quaternion.clone(),o.position.clone()])}
+ shape(name:string,v:number,most=1){if(v<.004)return;for(const m of this.morphs.get(name)??[]){const a=m.mesh.morphTargetInfluences!;this.was.push([m,a[m.i]]);a[m.i]=clamp(Math.max(a[m.i],v),0,most)}}
  /** Turns a bone by a world rotation. */
- private spin(o:Object3D,w:Quaternion){this.keep(o);const p=o.parent!.getWorldQuaternion(new Quaternion());o.quaternion.premultiply(p.clone().invert().multiply(w).multiply(p));o.updateWorldMatrix(false,true)}
+ spin(o:Object3D,w:Quaternion){this.keep(o);const p=o.parent!.getWorldQuaternion(new Quaternion());o.quaternion.premultiply(p.clone().invert().multiply(w).multiply(p));o.updateWorldMatrix(false,true)}
  private at(o:Object3D){return new Vector3().setFromMatrixPosition(o.matrixWorld)}
  private bend(side:string,parts:readonly[string,string,string],target:Vector3,pole:Vector3,weight=1){
   const[a,b,c]=parts.map(p=>this.bone.get(side+p));if(!a||!b||!c)return;const A=this.at(a),B=this.at(b),C=this.at(c),hold=c.getWorldQuaternion(new Quaternion());
