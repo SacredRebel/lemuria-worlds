@@ -5,6 +5,7 @@
 // The packed mask made by people_textures.py says which is where, so one body stays one draw call.
 import {Color,Mesh,MeshStandardMaterial,ShaderChunk,Vector3,Vector4,type Object3D} from 'three';
 import type {PersonLook} from './people';
+import {rim} from './rim';
 
 type Means=Partial<Record<'skin'|'skinBody'|'hair'|'cards'|'top'|'bottom',number[]>>;
 type Info={part:'body'|'head'|'eyes'|'hair'|'sheet';mean:Means};
@@ -64,7 +65,7 @@ export function dressPerson(scene:Object3D):Dress{
   if(!m){m=src.clone();const v=(a?:number[])=>({value:new Vector3(...(a??[.18,.18,.18]) as [number,number,number])}),c=()=>({value:new Color()});
    const u={lmOn:{value:new Vector4()},lmSkinTo:c(),lmHairTo:c(),lmTopTo:c(),lmLowTo:c(),lmSkinMean:v(info.mean.skin),lmSkinMean2:v(info.mean.skinBody),lmHairMean:v(info.part==='hair'?info.mean.cards:info.mean.hair),lmTopMean:v(info.mean.top),lmLowMean:v(info.mean.bottom)};
    m.envMapIntensity=info.part==='eyes'?1.4:.9;
-   patch(m,u,info.part);own.set(src,m);sets.push({info,u})}
+   patch(m,u,info.part);if(info.part!=='eyes')rim(m,info.part==='hair'?.4:1);own.set(src,m);sets.push({info,u})}
   o.material=m});
  return{materials:[...own.values()],apply(look){for(const{u}of sets){(u.lmOn.value as Vector4).set(look.skin?1:0,look.hair?1:0,look.top?1:0,look.bottom?1:0);
   for(const[k,c]of[['lmSkinTo',look.skin],['lmHairTo',look.hair],['lmTopTo',look.top],['lmLowTo',look.bottom]] as const)if(c)(u[k].value as Color).set(c)}}};
