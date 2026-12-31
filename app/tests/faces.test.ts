@@ -46,10 +46,12 @@ describe('feelings', () => {
   });
 });
 
+/** The hosts of the arrival have their lines under names of their own (tale/arrival-talk.ts). */
+const HOST: Record<string, RegExp> = {ilan: /^ar-h/, nerin: /^ar-(n|a\d)/, cass: /^ar-c/};
 describe('who feels what', () => {
   it('names only lines that the story has, each once', () => {
     for (const n of FEELS.keys()) expect(NODES[n], n).toBeDefined(); expect(feels('hub-wren')).toBe('happy'); expect(feels('o-spring')).toBeNull();
-    for (const p of PEOPLE) { expect(MOODS[GLAD[p.id]]).toBeDefined(); expect(MOODS[TONIGHT[p.id]]).toBeDefined(); expect(new Set([...FEELS].filter(([n]) => n.startsWith(p.id[0] + '-')).map(([, m]) => m)).size, p.id).toBeGreaterThan(2); }
+    for (const p of PEOPLE) { expect(MOODS[GLAD[p.id]]).toBeDefined(); expect(MOODS[TONIGHT[p.id]]).toBeDefined(); expect(new Set([...FEELS].filter(([n]) => (HOST[p.id] ?? new RegExp('^' + p.id[0] + '-')).test(n)).map(([, m]) => m)).size, p.id).toBeGreaterThan(2); }
   });
   it('covers every keeper of the city by the words they really say', () => {
     expect(Object.keys(CITY).sort()).toEqual(keepers.map((k) => k.id).sort()); for (const k of keepers) k.words.lines.forEach((t, i) => expect(cityFeels(t), t).toBe(CITY[k.id].lines[i]));

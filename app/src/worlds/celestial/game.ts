@@ -15,6 +15,7 @@ import {exposed,SUN,U} from './materials';
 import {makeStage,type Stage} from './stage';
 import {figure,robeOf,type Figure} from './hero';
 import {makeSound,type Sound} from './sound';
+import {runs} from '@/game/walk-thumb';
 import {makeUi} from './ui';
 import type {Company,Mate,MateAct,Note} from './company';
 export type Options={/** Where a model file is. */shelf:Shelf;/** The caller moves time with step(). */manual?:boolean;/** The gates travel with an account, so the world cannot start over by itself. */account?:boolean;storage?:Pick<Storage,'getItem'|'setItem'>|null;/** Makes a company of browser windows. */tabs?:()=>Company;onLeave?:()=>void};
@@ -55,7 +56,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
  listen(canvas,'pointermove',(e:PointerEvent)=>{if(document.pointerLockElement===canvas){look(e.movementX,e.movementY,.0022);return}const t=touches.get(e.pointerId);if(!t)return;if(t.stick){const dx=e.clientX-t.x,dy=e.clientY-t.y,l=Math.hypot(dx,dy),m=Math.min(l,50)/(l||1),b=canvas.getBoundingClientRect();input.sx=dx*m/50;input.sz=dy*m/50;ui.stick(t.x-b.left,t.y-b.top,dx*m,dy*m)}else look(e.clientX-t.px,e.clientY-t.py,.0052);t.px=e.clientX;t.py=e.clientY});
  const lift=(e:PointerEvent)=>{const t=touches.get(e.pointerId);touches.delete(e.pointerId);if(t?.stick){input.sx=input.sz=0;ui.stick(null)}};listen(canvas,'pointerup',lift);listen(canvas,'pointercancel',lift);
  listen(document,'visibilitychange',()=>{if(document.hidden){down.clear();void (sound?.ctx as AudioContext|undefined)?.suspend?.()}else void (sound?.ctx as AudioContext|undefined)?.resume?.()});
- const wish=():Wish=>{const w=still();let x=input.sx,z=input.sz,run=Math.hypot(x,z)>.86,up=input.rise>0,dn=input.rise<0;const k=(a:string,b:string)=>down.has(a)||down.has(b);if(k('KeyW','ArrowUp'))z-=1;if(k('KeyS','ArrowDown'))z+=1;if(k('KeyA','ArrowLeft'))x-=1;if(k('KeyD','ArrowRight'))x+=1;run||=k('ShiftLeft','ShiftRight');up||=down.has('Space');dn||=k('KeyC','ControlLeft');
+ const wish=():Wish=>{const w=still();w.full=runs({x:input.sx,z:input.sz});let x=input.sx,z=input.sz,run=false,up=input.rise>0,dn=input.rise<0;const k=(a:string,b:string)=>down.has(a)||down.has(b);if(k('KeyW','ArrowUp'))z-=1;if(k('KeyS','ArrowDown'))z+=1;if(k('KeyA','ArrowLeft'))x-=1;if(k('KeyD','ArrowRight'))x+=1;run||=k('ShiftLeft','ShiftRight');up||=down.has('Space');dn||=k('KeyC','ControlLeft');
   const p=manual?null:navigator.getGamepads?.().find(Boolean);if(p){const dz=(v:number)=>Math.abs(v)<.16?0:v;x+=dz(p.axes[0]);z+=dz(p.axes[1]);if(dz(p.axes[2])||dz(p.axes[3]))look(dz(p.axes[2])*16,dz(p.axes[3])*12,.0028);const b=p.buttons.reduce((n,q,i)=>n|(q.pressed?1<<i:0),0),hit=b&~wasPad;wasPad=b;if(hit&1)input.jump=true;if(hit&4)press();if(hit&8)input.fly=true;if(hit&512)menu();if(hit&256)map();run||=Boolean(b&(2|128));up||=Boolean(b&1);dn||=Boolean(b&64)}
   const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const f=Math.sin(S.yaw),g=Math.cos(S.yaw);w.x=-z*f-x*g;w.z=-z*g+x*f;w.run=run;w.jump=input.jump;w.fly=input.fly;w.up=up;w.down=dn;input.jump=input.fly=false;return w};
  // ---- what the hands do
