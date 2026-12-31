@@ -5,7 +5,7 @@ Finished clips for our own skeleton, ready to play. `scripts/movement/build-move
 - `ways/`: 38 ways of moving, each a walk, most with a run and a way of standing. List: `src/avatar-pack/ways-list.ts`.
 - `acts/`: 82 activities (dance, work, garden, magic, rest). List: `src/avatar-pack/acts.ts`.
 - `real/`: recorded jumps, vaults, climbs, and the chosen walk (`laf-b`), run (`rb`) and sprint (`sa`). `real.json` holds their paths.
-- `beasts/`: bodies of the dragon and the eagle. Their moves come with the rest of the animals.
+- The bodies of the dragon and the eagle are fetched with the other animals (`build-moves.mjs`).
 
 Where they come from, to be shown in the credits:
 

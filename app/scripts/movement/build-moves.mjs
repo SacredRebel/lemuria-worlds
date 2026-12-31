@@ -52,7 +52,8 @@ export async function buildMoves({cache, out, lock: writeLock = false, only, log
   for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map(one));
   for (const [n, b] of Object.entries(made)) writeFileSync(join(dir, n + '.move'), b);
   if (!only) { // the full package of 28 December, finished files: activities, ways of moving, recorded jumps and climbs, and the bodies of the flying animals
-    const full = join(here, '../../../assets/source/moves-2026-12-28'); for (const d of ['acts', 'ways', 'real']) cpSync(join(full, d), join(dir, d), {recursive: true}); cpSync(join(full, 'beasts'), join(out, 'assets/beasts'), {recursive: true});
+    const full = join(here, '../../../assets/source/moves-2026-12-28'); for (const d of ['acts', 'ways', 'real']) cpSync(join(full, d), join(dir, d), {recursive: true}); 
+    mkdirSync(join(out, 'assets/beasts'), {recursive: true}); for (const [name, path] of [['dragon', 'dragon/model.glb'], ['eagle', 'bird/variations/eagle.glb']]) writeFileSync(join(out, 'assets/beasts', name + '.glb'), await mesh(path));
   }
   if (!only) {
     const chosen = (n) => readFileSync(join(here, '../../../assets/source/moves-2026-12-28/real', n + '.move'));

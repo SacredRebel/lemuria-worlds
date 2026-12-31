@@ -1,5 +1,5 @@
 """The surfaces and leaves of the Sanctuary city, all drawn here from numbers: no photograph, no model, no foreign file.
-Usage: python3 scripts/assets/city-pictures.py [out] [stone leaves …]   (needs numpy and Pillow; the results are committed, so a build does not need it)
+Usage: python3 scripts/assets/city-pictures.py [out] [stone leaves …]   (needs numpy and Pillow; `npm run assets` runs it)
 stone, paving, grass, bark: seamless colour (sRGB) and relief (normal x, normal y, height); leaves: sixteen cards with cut-out edges."""
 import sys, os, math
 import numpy as np
