@@ -1,0 +1,6 @@
+// node knee.mjs in.move out.move degrees : the swinging thigh lifts higher; the shin keeps its slant, so the knee bends with it
+import {readFileSync,writeFileSync} from 'node:fs';import * as T from 'three';import {load,joints,feat} from './feat.mjs';import {pack} from '../../../src/movement/move-file.mjs';import {AT,COUNT} from '../../../src/movement/bones.mjs';
+const[,,a,b,deg]=process.argv,tr=load(a),m=tr.move,N=m.n,sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)},D=180/Math.PI;
+for(const s of['Left','Right']){const ang=[];for(let i=0;i<N;i++){const J=joints(tr,Math.min(tr.seconds-1e-4,i/m.fps));ang.push(Math.atan2(J[s+'Leg'][2]-J[s+'UpLeg'][2],J[s+'UpLeg'][1]-J[s+'Leg'][1])*D)}const top=Math.max(...ang),w=ang.map((v,i)=>{const d=tr.down(Math.min(tr.seconds-1e-4,i/m.fps),s==='Left'?0:1);return d?0:sm((v-5)/(top-8))});for(let k=0;k<3;k++){const o=[...w];for(let i=0;i<N;i++)w[i]=(o[(i-1+N-1)%(N-1)]+2*o[i]+o[(i+1)%(N-1)])/4}
+ for(let i=0;i<N;i++){const k=(i*COUNT+AT[s+'UpLeg'])*4,q=new T.Quaternion(m.turns[k],m.turns[k+1],m.turns[k+2],m.turns[k+3]).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-w[i]*deg/D));m.turns.set([q.x,q.y,q.z,q.w],k)}}
+writeFileSync(b,pack({...m,loop:true}));const f=x=>{const r=feat(x);return JSON.stringify(r)};console.log(f(load(a)));console.log(f(load(b)));

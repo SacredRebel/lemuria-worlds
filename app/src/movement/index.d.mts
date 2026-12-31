@@ -49,6 +49,11 @@ export type LegAngles = { thigh: number; shin: number; foot: number; side: numbe
 export class Legs { constructor(o: { hip: number; wide: number; thigh: number; shin: number }); drop: number; angles: LegAngles[]; foot: { x: number; y: number; z: number; t: number; swing?: boolean }[]; step(at: { x: number; y: number; z: number; ry: number }, r: Robe, dt: number, ground?: ((x: number, z: number) => number) | null): Legs }
 export function bendLeg(a: LegAngles, thigh: number, shin: number, rest: Float32Array, normal: Float32Array, out: Float32Array, outN: Float32Array): void;
 export const CHOSEN: Record<string, string>;
+/** The two sets of recorded moves: which one is worn, and how often it changed. */
+export const SET: { now: string; turn: number }; export const SETS: readonly string[]; export const STANDARD: string;
+/** Everybody goes over to the other set while they walk; true once it is worn. */
+export function useSet(set: string): Promise<boolean>;
+export function fetchMove(path: string): Promise<unknown>;
 export type Way = { id: string; name: string; line: string; group: string; walk: string | null; run: string | null; idle: string | null };
 export const WAYS: readonly Way[];
 export function wayOf(id: string): Way;

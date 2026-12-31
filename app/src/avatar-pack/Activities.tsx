@@ -3,22 +3,20 @@ import {Suspense,useEffect,useMemo,useRef,useState,type MutableRefObject} from '
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Group,Vector3,type Mesh,type Object3D} from 'three';
-import {BREATHS,createClimber,createMover,place,stand,stepPerson} from '../movement/index.mjs';
+import {BREATHS,createClimber,createMover,fetchMove,place,SET,stand,stepPerson} from '../movement/index.mjs';
 import {DEMOS,Prop} from './climb-demo';
 import {AT} from '../movement/bones.mjs';
 import {Track} from '../movement/track.mjs';
-import {unpack} from '../movement/move-file.mjs';
 import {ACTS,type Act} from './acts';
 import {armsOf,holdTool,makeTool,type Arms} from './held-tool';
 import {GYM_SETS} from './acts-gym';
 import {GymSet,holdGear,GymCarry,palms} from './gym-use';
 import {Gym} from './gym';
+import {MoveSets,useMoveSet} from './MoveSets';
 import {PersonBody} from './person-body';
 import type {PersonLook} from './people';
 
 const GROUPS=[...new Set(ACTS.map(a=>a.group))];
-const files=new Map<string,Promise<unknown>>();
-const file=(n:string)=>{let p=files.get(n);if(!p){p=fetch('/assets/moves/acts/'+n+'.move').then(r=>{if(!r.ok)throw Error('Move not found: '+n);return r.arrayBuffer()}).then(b=>unpack(b));p.catch(()=>files.delete(n));files.set(n,p)}return p};
 type Reach=Parameters<typeof holdGear>[2];
 type Guide={ring:HTMLDivElement|null;word:HTMLElement|null};
 function Person({look,act,guide,show}:{look:PersonLook;act:MutableRefObject<Act>;guide:MutableRefObject<Guide>;show:(id:string)=>void}){
@@ -36,7 +34,7 @@ function Person({look,act,guide,show}:{look:PersonLook;act:MutableRefObject<Act>
  const step=(dt:number)=>{const b=body.current,k=b?.kit,a=act.current;if(!b||!k)return;
   if(a.climb){if(seen.current){b.breathe(null);holdGear(undefined,k,m as Reach,holder.current!,bar.current,pair.current,miss.current);seen.current=''}demo(dt,b,a.id);return}
   if(play.current.id){play.current.id='';if(rope.current)rope.current.visible=false;b.group.position.set(0,0,0);b.group.rotation.set(0,0,0);k.body.now=null;k.body.state='idle';view?.target.set(0,.9,0);view?.object.position.set(2.1,1.5,2.9)}
-  if(seen.current!==a.id){seen.current=a.id;b.breathe(a.breath??null);const go=(n:string)=>{if(seen.current===a.id&&body.current?.kit===k)k.play(n,{hold:true})};if(a.breath){}else if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!));else void file(a.file!).then(f=>{if(!k.body.own.has(a.id)){const t=new Track(f,k.rig);k.body.own.set(a.id,Object.create(t,{name:{value:a.id}}))}go(a.id)}).catch((e:Error)=>console.warn(e.message))}
+  const own=a.id+'@'+SET.now;if(seen.current!==own){seen.current=own;b.breathe(a.breath??null);const go=(n:string)=>{if(seen.current===own&&body.current?.kit===k)k.play(n,{hold:true})};if(a.breath){}else if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!));else void fetchMove('acts/'+a.file!).then(f=>{if(!k.body.own.has(own)){const t=new Track(f,k.rig);k.body.own.set(own,Object.create(t,{name:{value:own}}))}go(own)}).catch((e:Error)=>console.warn(e.message))}
   const now=a.breath?null:k.body.act;if(now?.t&&!now.t.loop&&k.body.time>now.t.seconds+.5)k.body.time=0;
   const after=holdGear(a.gear,k,m as Reach,holder.current!,bar.current,pair.current,miss.current);
   b.update(dt,{mover:m,speed:0,planted:true,ground:()=>0});b.group.updateMatrixWorld(true);after();
@@ -57,13 +55,13 @@ function Held({act,one,two}:{act:MutableRefObject<Act>;one:MutableRefObject<Grou
 
 export default function Activities({look}:{look:PersonLook}){
  const guide=useRef<Guide>({ring:null,word:null});
- const[id,setId]=useState(()=>{const q=new URLSearchParams(window.location.search).get('act');return ACTS.some(a=>a.id===q)?q!:'dig'}),row=ACTS.find(a=>a.id===id)!,care=BREATHS.find(b=>b.id===row.breath)?.care,act=useRef(row);
+ const[id,setId]=useState(()=>{const q=new URLSearchParams(window.location.search).get('act');return ACTS.some(a=>a.id===q)?q!:'dig'}),row=ACTS.find(a=>a.id===id)!,care=BREATHS.find(b=>b.id===row.breath)?.care,act=useRef(row),sets=useMoveSet();
  const set=GYM_SETS[new URLSearchParams(window.location.search).get('set')??''];
  return<section aria-label="Activities" className="space-y-3" data-testid="activities">
   <div className="relative h-[60dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#dfe5e0]">
    <Canvas shadows dpr={[1,1.5]} camera={{position:set?[5.2,3.6,6.4]:[2.1,1.5,2.9],fov:40}}><color attach="background" args={['#dfe5e0']}/><hemisphereLight args={['#fff7e6','#6b5a3c',.95]}/><directionalLight position={[3,5,3]} intensity={2.1} castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0004}/>{!DEMOS[id]?.water&&<mesh rotation={[-Math.PI/2,0,0]} receiveShadow><circleGeometry args={[6,64]}/><meshStandardMaterial color="#c9bd9b"/></mesh>}{DEMOS[id]&&<Prop key={id} id={id}/>}
     <Suspense fallback={null}><Person look={look} act={act} guide={guide} show={setId}/></Suspense>{set?.map((p,i)=><Gym key={i} name={p.name} position={p.at} rotation={[0,p.turn??0,0]}/>)}<OrbitControls makeDefault target={[0,.9,0]} minDistance={1.4} maxDistance={12} enablePan={false}/></Canvas>
-   <b className="absolute left-3 top-3 rounded-lg bg-stone-900/65 px-3 py-2 text-sm text-white" role="status">{row.name}</b>
+   <b className="absolute left-3 top-3 rounded-lg bg-stone-900/65 px-3 py-2 text-sm text-white" role="status">{row.name}</b><MoveSets {...sets} className="absolute right-3 top-3"/>
    {row.breath&&<div className="pointer-events-none absolute bottom-3 right-3 flex max-w-[60%] flex-col items-end gap-2" data-testid="breath-guide">
     <div className="grid h-24 w-24 place-items-center"><div ref={e=>{guide.current.ring=e}} className="col-start-1 row-start-1 h-24 w-24 rounded-full border-2" style={{borderColor:'#ecd08f',background:'rgba(8,28,26,.82)',boxShadow:'0 0 18px rgba(236,208,143,.55)'}}/><b ref={e=>{guide.current.word=e}} className="z-10 col-start-1 row-start-1 px-1 text-center text-sm" style={{color:'#f8f2e2'}}/></div>
     {care&&<p className="rounded-lg px-3 py-2 text-sm" style={{background:'rgba(8,28,26,.82)',color:'#f8f2e2'}}>{care}</p>}

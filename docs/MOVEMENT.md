@@ -75,6 +75,16 @@ person.stop();
 - **Seats.** `sit` is for a chair or bench: hold the body at the seat (as `Life.sits` does in the city) and give it back its own feet when it stands up. `sit-ground-idle` needs nothing.
 - **Horse and eagle.** Riding and flying steps live in `src/worlds/city/mounts.ts`; the bodies and moves of the animals in `animals.mjs`.
 
+## The two sets of recorded moves
+
+Walk, run, sprint, jumps, vaults, climbs, 40 activities and two ways of moving exist twice, under the same names: the **chosen** set and a **free** one made only from recordings and tools that a sold game may use. `STANDARD` in `real.mjs` is the one line that says which the game plays; the build puts that set in its place and the other one beside it, where a visitor downloads it only if he asks for it.
+
+```js
+await useSet('free');                                      // everybody goes over in the middle of a step, and back with 'chosen'
+```
+
+Compare them at `/avatar?course` and `/avatar?activities`: the switch is at the top right, the key is M, and `?course&set=free` opens with the free ones. Where each move comes from: `assets/source/moves-free-2026-12-29/README.md`. What a change-over means for the files in the repository: `docs/MOVES-SOURCES.md`.
+
 ## How a move is added
 
 1. Put a line into `library.mjs`: the name, where it comes from (`R` Rocketbox, `M` mesh2motion, `Q` Quaternius), its group, `loop: 1` if it goes round, and `is: 'fix'`.
