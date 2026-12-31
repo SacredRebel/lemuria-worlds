@@ -4,6 +4,7 @@ import {BufferAttribute,BufferGeometry,DirectionalLight,Group,HemisphereLight,Me
 import type {Clay} from './clay';
 import {CRYSTAL,doors,FIRE,land,TERRACE,type Door} from './plan';
 import {picture,airOf,crystalMaterial,dress,dusk,fallMaterial,glowMaterial,groundMaterial,gust,LIGHT,maskOf,materials,mistMaterial,pictures,skyMaterial,SUN,time,waterMaterial,type Level} from './look';
+import {FIBRE,FULL} from './cloth';
 import {AIR} from './light';
 import {bridgeStones,brokenArch,arrivalStones,craftHouse,crystalShape,crystalTemple,doorTemple,fireCircle,gardenBeds,taskStones,homes,lookout,market,waterHouse,wisdomHouse,type Lumps} from './stones';
 import {Cards,Leaf,groundMask,groundShapes,hanging,lilies,MASK,oldTree,plants,waterShape} from './nature';
@@ -12,7 +13,7 @@ import {Color,FogExp2,MeshLambertMaterial} from 'three';
 export type City={group:Group;/** One step of everything that moves by itself. */tick:(dt:number,eye:Vector3)=>void;/** The first wave stands and may be shown. */ready:Promise<void>;/** Everything stands. */whole:Promise<void>;/** Whoever moves throws a shadow here. */follow:(x:number,y:number,z:number)=>void;crystal:Group;still:(on:boolean)=>void;/** Evening comes: 0 is the light of the picture, 1 the light of the fire. */evening:(k:number)=>void;dispose:()=>void;setLevel:(l:Level)=>void};
 const breath=()=>new Promise<void>(r=>setTimeout(r,0));
 export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}={}):City{
- const group=new Group(),fine=level!=='low',mats=materials(level),made:(BufferGeometry|Material)[]=[...Object.values(mats)];let gone=false;group.name='city';scene.add(group);scene.fog=airOf();
+ const group=new Group(),fine=level!=='low',mats=materials(level),made:(BufferGeometry|Material)[]=[...Object.values(mats)];let gone=false;group.name='city';scene.add(group);scene.fog=airOf();FIBRE.value=FULL;
  gl.toneMapping=ACESFilmicToneMapping;gl.toneMappingExposure=1.02;gl.shadowMap.enabled=true;gl.shadowMap.type=PCFShadowMap;
  const casts:Mesh[]=[];
  const add=(g:BufferGeometry,m:Material,{cast=false,receive=true,at=group,order=0}:{cast?:boolean;receive?:boolean;at?:Group;order?:number}={})=>{made.push(g);const o=new Mesh(g,m);o.castShadow=cast;o.receiveShadow=receive;o.matrixAutoUpdate=false;o.renderOrder=order;at.add(o);if(cast)casts.push(o);return o};
@@ -59,5 +60,5 @@ export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}
    for(const g of grass){const s=g.geometry.boundingSphere!;g.visible=Math.hypot(s.center.x-eye.x,s.center.z-eye.z)<s.radius+(phone?22:38)}void mists},
   evening(k){if(Math.abs(k-was)<.004&&(k||!was))return;was=k;dusk.value=k;sun.color.lerpColors(day.sun,late.sun,Math.min(1,k*1.25));sun.intensity=LIGHT.power*(1-.74*k);fill.color.lerpColors(day.sky,late.sky,k);fill.groundColor.lerpColors(day.earth,late.earth,k);fill.intensity=LIGHT.fill*(1-(phone?.3:.42)*k);LIGHT.fog.lerpColors(day.fog,late.fog,k);if(scene.fog)(scene.fog as FogExp2).color.copy(LIGHT.fog)},
   setLevel(){},
-  dispose(){gone=true;dusk.value=0;LIGHT.fog.copy(day.fog);scene.remove(group,sun,sun.target,near,near.target,fill);for(const m of made)m.dispose();sun.shadow.dispose();near.shadow.dispose()}};
+  dispose(){gone=true;dusk.value=0;FIBRE.value=0;LIGHT.fog.copy(day.fog);scene.remove(group,sun,sun.target,near,near.target,fill);for(const m of made)m.dispose();sun.shadow.dispose();near.shadow.dispose()}};
 }

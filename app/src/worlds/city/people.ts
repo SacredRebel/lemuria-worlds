@@ -10,6 +10,7 @@ import type {Cut} from '../../avatar-pack/robe';
 import {createMover,stand,stepMover,towards,wayToStop,type Mover} from '../../movement/index.mjs';
 import {ground,place,type P2} from './plan';
 import {wayTo} from './nav';
+import {clothAll} from './cloth';
 /** Ways whose standing about is too much of a dance for somebody who only waits. */
 const ODD=new Set(['dreamer','graceful','calm','balance','tiptoe']);
 let line:Promise<unknown>=Promise.resolve();
@@ -19,7 +20,7 @@ export const SIGHT={k:1,near:58};
 export class Soul{
  /** False: too many are nearer. The body is given back once nobody looks closely. */may=true;readonly m:Mover;body:PersonBody|null=null;private asked=false;private gone=false;private detail:Detail='none';
  way:P2[]=[];/** Turns to this place when standing; null: as at home. */face:P2|null=null;private eyes:Vector3|null=null;private wantYaw:number;
- private said:Said|null=null;private saidAt=0;private saidLong=0;private act:{id:string;until:number;then?:()=>void}|null=null;private tool:Group|null=null;private toolB:Group|null=null;private kind='';private arms:Arms|null=null;private t=0;private run=false;private stuck=0;
+ private said:Said|null=null;private saidAt=0;private saidLong=0;private act:{id:string;until:number;then?:()=>void}|null=null;private tool:Group|null=null;private toolB:Group|null=null;private kind='';private arms:Arms|null=null;private t=0;private run=false;private stuck=0;private looked=0;
  constructor(public look:PersonLook&{cut?:Cut},public home:P2&{yaw:number},private parent:Object3D,private shadow:boolean){this.m=createMover(home.x,ground(home.x,home.z,5),home.z,home.yaw);this.wantYaw=home.yaw}
  get at():P2{return this.m}
  to(p:P2){return Math.hypot(p.x-this.m.x,p.z-this.m.z)}
@@ -47,6 +48,7 @@ export class Soul{
   const dx=m.x-eye.x,dz=m.z-eye.z,d=Math.hypot(dx,dz),seen=d<5||(dx*front.x+dz*front.z)/d>.25;
   if(!this.body){if(!this.asked&&this.may&&d<SIGHT.near*SIGHT.k){this.asked=true;const made=line.then(async()=>{if(this.gone)return;const b=await PersonBody.make(this.look,this.shadow,['idle','talk' as KitMove]);if(this.gone){b.dispose();return}this.body=b;if(this.look.cut)b.robed(this.look.cut);b.kit?.play('idle');b.kit?.stop();this.parent.add(b.group);this.arms=armsOf(b.group);if(this.act?.id)b.kit?.play(this.act.id,{});await new Promise(r=>setTimeout(r,30))}).catch(()=>{window.setTimeout(()=>{this.asked=false},8000)});line=made}return}
   if(!this.may&&d>16){this.take('');this.body.dispose();this.body.group.removeFromParent();this.body=null;this.arms=null;this.asked=false;this.detail='none';return}
+  if(!(this.looked++%30))clothAll(this.body.group);
   const b=this.body,k=b.kit?.body as undefined|{own:Map<string,unknown>;now:unknown;state:string;enterIdle:(half:number)=>void};if(k&&ODD.has(this.look.way??'')&&k.own.delete('idle')&&k.state==='idle'){k.now=null;k.enterIdle(.25)}
   const want=detailAt(d,this.detail,SIGHT.k);if(want!==this.detail)b.setDetail(this.detail=want);if(want==='none')return;
   let mouth=null;if(this.said){const t=this.t-this.saidAt;if(t>this.saidLong+.2)this.said=null;else mouth=mouthAt(this.said,t)}
