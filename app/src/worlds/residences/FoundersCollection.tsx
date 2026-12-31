@@ -2,16 +2,17 @@
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
 import {goLand, useWay, useWorldSide, type Row} from '../../game/new-menu/side';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {Intro,Nearby} from '../Collection';
-import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus, type Eyes} from './ResidenceExplorer';
+import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus, type Eyes, type HouseHands} from './ResidenceExplorer';
 import type {ResidenceInteraction, ResidenceRoom} from './residence-walk';
 import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
 import {usePlaceDiscovery} from '../../game/usePlaceDiscovery';
 import {doorways, roomInsight, waysOut, type Doorway} from '../../game/place-interactions';
 import {fieldNoteTopics} from '../../game/game-start';
+import {oldWalker} from '../../game/kit-walk';
 import {campaignActivities} from '../../game/sanctuary-campaign';
 import {nothingComing} from '../../game/new-menu/loaded';
 
@@ -78,6 +79,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   const [status, setStatus] = useState<ExplorerStatus>({level: 0, floor: 'ground', room: null, inside: false, guiding: null, note: ''});
   useExplorationMark(cfg.mark, status.inside);
   const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]), [ix, setIx] = useState<ResidenceInteraction | null>(null);
+  const thumbs = useRef<HouseHands>({run: false, jump: false});
   const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
   // Room discovery and the guided tour (game/place-interactions): practice progress kept on this device.
@@ -136,7 +138,8 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   useWorldSide({name: r.name, drawn: nothingComing, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),
     hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
       act: status.inside && !place.next && out ? {icon: 'out', name: 'Nearest way out', run: () => send('room', doorwayGoal(out))} : place.next && !status.guiding ? {icon: 'foot', name: (status.inside ? 'Next room: ' : 'Go in: ') + place.next.name, run: () => send('room', place.next!)} : null,
-      extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : []}),
+      extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : [], hands: {run: {on: thumbs.current.run}}}),
+    ...(oldWalker() ? {} : {rimRuns: true, thumbs: [{id: 'jump', icon: 'jump', name: 'Jump'}, {id: 'run', icon: 'run', name: 'Run'}], thumb: (id: string, down: boolean) => { if (!down) return; if (id === 'jump') thumbs.current.jump = true; else thumbs.current.run = !thumbs.current.run; }}),
     rows: {
       'map/places': [...rooms.map((room, i): Row => ({id: 'room-' + i, icon: status.room === room.name && status.level === room.level ? 'check' : 'home', name: room.name, line: room.level ? 'Upper level' : 'Ground level', group: r.name, text: roomInsight(room)?.text ?? 'A room of this concept.', acts: [{icon: 'foot', gold: true, name: 'Walk me there', run: walk(room)}], main: {name: 'Walk me there', run: walk(room)}}))],
       'map/travel': [{id: 'approach', icon: 'foot', name: 'To the entry', line: 'The way up to the house', text: 'The guide walks you to the entry.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => send('approach'))}], main: {name: 'Go there', run: goLand(() => send('approach'))}},
@@ -148,7 +151,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       'journey/found': [{id: 'rooms-found', icon: 'home', name: r.name, line: place.summary.found + ' of ' + place.summary.total + ' rooms found', text: place.line, tale: {finds: rooms.map((room) => ({name: room.name, got: place.seen(room)}))}}]},
     options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk where you look'], ['Shift', 'Run'], ['Mouse', 'Look: drag, or click once and move. Esc frees the mouse'], ['C', 'Your own eyes, or from above'], [', .', 'Turn without a mouse']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
   useEffect(() => { document.querySelector('.nm-page')?.scrollTo(0, 0); }, []);
-  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} eyes={eyes} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
+  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} eyes={eyes} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx} hands={thumbs}/></section>;
 }
 
 export default function FoundersCollection() {

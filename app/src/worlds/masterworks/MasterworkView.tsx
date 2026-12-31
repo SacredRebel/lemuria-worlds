@@ -33,7 +33,7 @@ import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {housePlace} from '../../multiplayer/live/places';
 import {nothingComing} from '../../game/new-menu/loaded';
 
-type Walker = {/** The movement kit's state: soft starts and stops, jumps, the same speeds as everywhere. */ body?: Mover; p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
+type Walker = {/** The Run button of a phone: stays on until it is pressed again. */ fast?: boolean; /** The movement kit's state: soft starts and stops, jumps, the same speeds as everywhere. */ body?: Mover; p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
 type Guide = {to: string; path: P3[]; at: number; look: P3; end: number; /** How fast it leads now, m/s. */ v?: number};
 type Hud = {plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
 declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number; guide: string | null; plant: string | null; sit: boolean; breath: number | null; canvases: number} } }
@@ -43,7 +43,7 @@ const SIT_EYE = 1.12;
 /** One step of the traveller on the kit, from wherever the tour, the guide or a place button has put them. push: metres of a stick, seen from the eyes. */
 function stride(w: Walker, grid: WalkGrid, side: number, ahead: number, yaw: number, dt: number, full: boolean) {
   const b = w.body ??= createMover(w.p[0], w.p[1], w.p[2], yaw + Math.PI); if (Math.abs(b.x - w.p[0]) + Math.abs(b.z - w.p[2]) > 1e-6) putMover(b, w.p[0], w.p[1], w.p[2], yaw + Math.PI);
-  const s = Math.sin(yaw), k = Math.cos(yaw), h = handsOf(-s * ahead + k * side, -k * ahead - s * side, {full, fast: w.keys.has('run'), jump: w.keys.delete('jump')});
+  const s = Math.sin(yaw), k = Math.cos(yaw), h = handsOf(-s * ahead + k * side, -k * ahead - s * side, {full, fast: w.keys.has('run') || !!w.fast, jump: w.keys.delete('jump')});
   stepMover(b, {...h, face: yaw + Math.PI}, meshPlace(grid, b), dt); w.p = [b.x, b.y, b.z];
 }
 
@@ -280,8 +280,9 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const tour = () => { const w = walker.current; w.guide = null; w.sit = false; w.tour = w.tour === null ? 0 : null; }, again = () => { if (loaded) begin(loaded.info, loaded.grid); };
   useWorldSide({name: space.name, drawn: nothingComing,
     hud: () => { const hud = shown.current; return {goal: hud.guide ? {icon: 'foot', name: hud.guide, line: 'Walking there. Move to take over'} : quiet ? {icon: 'sacred', name: space.name, line: 'Quiet'} : !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},
-      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
+      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null, hands: {run: {on: !!walker.current.fast, off: !!hud.sit}, jump: {off: !!hud.sit}},
       extra: loaded && !xr ? [...(hud.guide ? [{icon: 'out', name: 'Stop walking', run: stopGuide}] : []), ...(breath ? [{icon: 'out', name: 'Stop breathing', run: endBreath}] : []), ...(hud.sit ? [{icon: 'foot', name: KEYED ? 'E  Stand up' : 'Stand up', run: use}] : []), {icon: hud.tour ? 'out' : 'play', name: hud.tour ? 'Stop the tour' : 'Guided tour', run: tour}] : []}; },
+    ...(loaded && !xr && !oldWalker() ? {rimRuns: true, thumbs: [{id: 'jump', icon: 'jump', name: 'Jump'}, {id: 'run', icon: 'run', name: 'Run'}], thumb: (id: string, down: boolean) => { if (!down || resting) return; const w = walker.current; if (id === 'jump') w.keys.add('jump'); else w.fast = !w.fast; }} : {}),
     rows: {
       'map/places': loaded ? loaded.info.rooms.map((r): Row => ({id: 'room-' + r.name, icon: 'sacred', name: r.name, line: 'A place inside', group: space.name, text: 'You are brought there at once.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => goTo(r))}], main: {name: 'Go there', run: goLand(() => goTo(r))}})) : [],
       'map/travel': [{id: 'tour', icon: 'play', name: 'Guided tour', line: 'Station by station', text: 'The camera leads you through. Move the picture to take over.', acts: [{icon: 'play', gold: true, name: 'Set off', run: goLand(tour)}], main: {name: 'Set off', run: goLand(tour)}}, {id: 'again', icon: 'foot', name: 'Back to the start', line: 'The place where you arrived', text: 'Starts again outside.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(again)}], main: {name: 'Go there', run: goLand(again)}}, ...(onReturn ? [{id: 'back', icon: 'map', name: 'All masterworks', line: 'Eleven quiet places', text: 'Leaves this space and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}] : [])],

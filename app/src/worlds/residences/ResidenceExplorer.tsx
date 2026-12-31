@@ -35,6 +35,8 @@ const DAY = 1.05, OUTSIDE = 1.45, INDOORS = 3, SOIL = '#5d4e36', SUNLIT = '#b3a9
 const EYE = 1.62, BACK = 4.2, SIDE = .42, WHOLE: Presentation = {section: null, ghostFoliage: false, interior: false}, soil = new Color(SOIL), sunlit = new Color(SUNLIT), lime = new Color(LIME);
 
 export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string; x?: number; z?: number};
+/** The buttons of a phone: `run` stays on until it is pressed again, `jump` is spent by the next step. */
+export type HouseHands = {run: boolean; jump: boolean};
 export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
 /** What the camera shows, for acceptance: the section cut, the camera choice, whether the traveller is in clear
  * sight (a ray against the drawn geometry) and in frame, and whether the view has settled after the last change. */
@@ -196,16 +198,17 @@ function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, wher
 }
 
 /** Steps the walker every frame (keyboard, touch pad, guide) and commits the position to React ~30 times a second. */
-function Walker({world, state, input, heading, body, guide, onCommit, onArrive}: {
+function Walker({hands, world, state, input, heading, body, guide, onCommit, onArrive}: {
   /** The figure, moved every frame like the camera behind it. */ body: BodyMotion;
   /** Where forward goes: along the view. */ heading: () => number;
-  world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>;
+  hands?: MutableRefObject<HouseHands>; world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>;
   guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
 }) {
   const since = useRef(0);
   useFrame((_, dt) => {
     if (isWorldInputPaused()) return;
-    const i = {...input.current, ...alongView(input.current.x, input.current.z, heading())}, t = Math.min(dt, 0.25);
+    const i = {...input.current, ...alongView(input.current.x, input.current.z, heading())}, t = Math.min(dt, 0.25), thumbs = hands?.current;
+    if (thumbs) { if (thumbs.run) i.sprint = true; if (thumbs.jump) { thumbs.jump = false; if (!guide.current) i.jump = true; } }
     if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
     if (guide.current) {
       // The guide steers in small steps of its own, so on a slow device it keeps walking pace instead of slow motion.
@@ -226,7 +229,7 @@ function Walker({world, state, input, heading, body, guide, onCommit, onArrive}:
 /** Which way the listener faces, for hearing which side a voice comes from. */
 function Ears({yaw, target, own, gaze}: {yaw: MutableRefObject<number>; target: MutableRefObject<Vector3>; own: MutableRefObject<boolean>; gaze: MutableRefObject<{yaw: number}>}) { useFrame(({camera}) => { yaw.current = own.current ? gaze.current.yaw : Math.atan2(camera.position.x - target.current.x, camera.position.z - target.current.z); }); return null; }
 
-export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own', command, onStatus, onRooms, onInteraction}: {id: string; name: string; root?: string; eyes?: Eyes; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
+export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own', command, onStatus, onRooms, onInteraction, hands}: {hands?: MutableRefObject<HouseHands>; id: string; name: string; root?: string; eyes?: Eyes; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
   const {value} = useHigherSelf(), resting = useContext(WorldRest);// a menu is open over the house
   const [ix, setIx] = useState<ResidenceInteraction | null>(null), [mesh, setMesh] = useState<Float32Array | null>(null), [attempt, setAttempt] = useState(0);
   const world = useMemo(() => (ix ? residenceWorld(ix, mesh) : null), [ix, mesh]);
@@ -330,7 +333,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
           {ix && <>
             <mesh position={[ix.markers.entry[0], Math.max(0.3, ix.markers.entry[1]) + 0.03, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], heightAt(ix, 0, {x: ix.markers.exit[0], z: ix.markers.exit[2]}) + 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
-            {world && <Walker world={world} state={state} input={input} heading={heading} body={body} guide={guide} onCommit={commit} onArrive={arrive}/>}
+            {world && <Walker hands={hands} world={world} state={state} input={input} heading={heading} body={body} guide={guide} onCommit={commit} onArrive={arrive}/>}
             {ix.leaves && <Leaves ix={ix} house={house} target={target}/>}
             <PlaceDoors ix={ix} traveller={traveller} others={others}/>
             <group ref={figure}><Character appearance={value} motion={body} act={acting} animated/></group>

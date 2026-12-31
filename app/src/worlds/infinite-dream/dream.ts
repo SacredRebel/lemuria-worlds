@@ -49,7 +49,7 @@ export class Dream {
   /** Remembers where the traveller stands; `keep` writes it down with the rest. */
   private here() { if (this.o.menu && this.started && !this.busy && this.place) { const p = this.pos; this.save.at = {realm: this.realm, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), ry: +this.ry.toFixed(2)}; this.keep(); } }
   /** The whole dream holds still while Lemuria's own menu lies over it. */
-  rest(v: boolean) { if (v === this.resting || this.dead) return; this.resting = v; this.keys.clear(); this.stick.x = this.stick.y = 0; if (v) { this.here(); cancelAnimationFrame(this.raf); void this.sound.ctx?.suspend(); } else { this.last = performance.now(); if (!document.hidden) void this.sound.ctx?.resume(); if (this.booted) { cancelAnimationFrame(this.raf); this.loop(); } } }
+  rest(v: boolean) { if (v === this.resting || this.dead) return; this.resting = v; if (!v) this.ui.fit(); this.keys.clear(); this.stick.x = this.stick.y = 0; if (v) { this.here(); cancelAnimationFrame(this.raf); void this.sound.ctx?.suspend(); } else { this.last = performance.now(); if (!document.hidden) void this.sound.ctx?.resume(); if (this.booted) { cancelAnimationFrame(this.raf); this.loop(); } } }
   keep() { try { localStorage.setItem(KEY, JSON.stringify({settings: this.settings, ...this.save, done: [...this.save.done]})); } catch { /* nothing to keep it in */ } }
   reset() { this.save = {done: new Set(), plants: [], built: {}, ride: false, seen: [], pal: 0, at: null}; this.keep(); void this.go('hub'); }
   setPal(n: number) { if (this.pal) this.scene.remove(this.pal.group); this.save.pal = n; const p = PALS[n]; this.pal = new Creature(p.beast, 1, p.size); this.pal.pos.copy(this.pos).add(V(1.4, 0, 1)); this.scene.add(this.pal.group); }

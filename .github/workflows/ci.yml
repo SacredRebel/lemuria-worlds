@@ -109,7 +109,7 @@ jobs:
         if: matrix.part == 'journeys'
         with:
           repository: SacredRebel/black-mountain-spatial
-          ref: duet/G-M1-movement
+          ref: duet/game
           path: spatial
           persist-credentials: false
       # Mission 15: the same designs on both platforms. The ledger names the map commit it was made from.

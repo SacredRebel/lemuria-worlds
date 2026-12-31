@@ -8,6 +8,7 @@ import {detailAt,PersonBody,type Detail} from '../../avatar-pack/person-body';
 import type {PersonLook} from '../../avatar-pack/people';
 import type {Cut} from '../../avatar-pack/robe';
 import {createMover,FEEL,stand,stepMover,towards,wayToStop,type Mover} from '../../movement/index.mjs';
+import {warm} from './look';
 import {ground,place,type P2} from './plan';
 import {wayTo} from './nav';
 import {feels} from './feelings';
@@ -47,7 +48,7 @@ export class Soul{
   if(this.act&&this.t>=this.act.until){const f=this.act.then;this.stop();f?.()}
   // --- the body, only where it can be seen ---
   const dx=m.x-eye.x,dz=m.z-eye.z,d=Math.hypot(dx,dz),seen=d<5||(dx*front.x+dz*front.z)/d>.25;
-  if(!this.body){if(!this.asked&&this.may&&d<SIGHT.near*SIGHT.k){this.asked=true;const made=line.then(async()=>{if(this.gone)return;const b=await PersonBody.make(this.look,this.shadow,['idle','talk' as KitMove]);if(this.gone){b.dispose();return}this.body=b;if(this.look.cut)b.robed(this.look.cut);b.kit?.play('idle');b.kit?.stop();this.parent.add(b.group);this.arms=armsOf(b.group);if(this.act?.id)b.kit?.play(this.act.id,{});await new Promise(r=>setTimeout(r,30))}).catch(()=>{window.setTimeout(()=>{this.asked=false},8000)});line=made}return}
+  if(!this.body){if(!this.asked&&this.may&&d<SIGHT.near*SIGHT.k){this.asked=true;const made=line.then(async()=>{if(this.gone)return;const b=await PersonBody.make(this.look,this.shadow,['idle','talk' as KitMove]);if(this.gone){b.dispose();return}if(this.look.cut)b.robed(this.look.cut);b.kit?.play('idle');b.kit?.stop();await warm.up(b.group);if(this.gone){b.dispose();return}this.body=b;this.parent.add(b.group);this.arms=armsOf(b.group);if(this.act?.id)b.kit?.play(this.act.id,{});await new Promise(r=>setTimeout(r,30))}).catch(()=>{window.setTimeout(()=>{this.asked=false},8000)});line=made}return}
   if(!this.may&&d>16){this.take('');this.body.dispose();this.body.group.removeFromParent();this.body=null;this.arms=null;this.asked=false;this.detail='none';return}
   const b=this.body,k=b.kit?.body as undefined|{own:Map<string,unknown>;now:unknown;state:string;enterIdle:(half:number)=>void};if(k&&ODD.has(this.look.way??'')&&k.own.delete('idle')&&k.state==='idle'){k.now=null;k.enterIdle(.25)}
   const want=detailAt(d,this.detail,SIGHT.k);if(want!==this.detail)b.setDetail(this.detail=want);if(want==='none')return;

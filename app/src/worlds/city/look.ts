@@ -1,9 +1,13 @@
 // How the city takes the light: the few materials it is made of, one low sun from the left whose shadow over the whole city is drawn
 // once, and a second small shadow that belongs to whoever moves. Air, leaves in the wind, the path in the grass, water, falls and sky.
-import {AdditiveBlending,BackSide,Color,DataTexture,DoubleSide,FogExp2,LinearFilter,LinearMipmapLinearFilter,MeshBasicMaterial,MeshLambertMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,ShaderMaterial,SRGBColorSpace,TextureLoader,Vector2,Vector3,type Material,type Texture,type WebGLProgramParametersWithUniforms} from 'three';
+import {AdditiveBlending,BackSide,Color,DataTexture,DoubleSide,FogExp2,LinearFilter,LinearMipmapLinearFilter,MeshBasicMaterial,MeshLambertMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,ShaderMaterial,SRGBColorSpace,TextureLoader,Vector2,Vector3,type Camera,type Material,type Object3D,type Scene,type Texture,type WebGLRenderer,type WebGLProgramParametersWithUniforms} from 'three';
 export type Level='low'|'middle'|'high';
 export const SUN=new Vector3(-.80,.53,.24).normalize(),ROOT='/worlds/city/';
 export const LIGHT={sun:new Color('#ffdba4'),power:4.7,sky:new Color('#c3d6ee'),earth:new Color('#c0a271'),fill:1.75,fog:new Color('#9cc2ea'),glow:new Color('#ffe2b0'),thick:.0027};
+/** Everything new is made ready to be drawn before it is shown, so that no picture waits for a shader. Set by the canvas that draws the city. */
+export const warm:{up:(o:Object3D)=>Promise<unknown>}={up:()=>Promise.resolve()};
+/** For a renderer, a camera and the scene whose light falls on it; at most three seconds, then it is shown all the same. */
+export const warmer=(gl:WebGLRenderer,scene:Scene,camera:Camera)=>(o:Object3D):Promise<unknown>=>{if(!gl.extensions.has('KHR_parallel_shader_compile')){gl.compile(o,camera,scene);return Promise.resolve()}return Promise.race([gl.compileAsync(o,camera,scene).catch(()=>{}),new Promise(r=>setTimeout(r,3000))])};
 export const time={value:0},gust={value:1},/** Evening: 0 by day, 1 when the fire is the light. */dusk={value:0};
 export const airOf=()=>new FogExp2(LIGHT.fog,LIGHT.thick);
 
@@ -49,7 +53,7 @@ export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void
 const WIND=`float w_ = uTime; vec3 wp_ = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float s_ = sin( w_ * 1.1 + wp_.x * .35 + wp_.z * .27 ) + .5 * sin( w_ * 2.7 + wp_.x * 1.3 - wp_.z * .9 );
  transformed.xz += vec2( .8, .45 ) * s_ * sway * uGust; transformed.y += sin( w_ * 3.1 + wp_.x * 2.1 + wp_.y ) * sway * .28 * uGust;`;
 export function materials(level:Level){
- few=level==='low';sharp=few?2:8;for(const t of kept.values())if(t.anisotropy!==sharp){t.anisotropy=sharp;if(t.image)t.needsUpdate=true}
+ few=level==='low';sharp=few?1:8;for(const t of kept.values())if(t.anisotropy!==sharp){t.anisotropy=sharp;if(t.image)t.needsUpdate=true}
  const relief=level!=='low',stoneRelief=relief?{normalMap:picture('stone-relief',false),normalScale:new Vector2(.75,.75)}:{};
  const stone=dress(new MeshLambertMaterial({map:picture('stone'),vertexColors:true,...stoneRelief}),'stone'+level);
  // What is turned towards a sunlit floor gets some of it back.

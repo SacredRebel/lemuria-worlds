@@ -7,6 +7,8 @@ export const tone=(hex:string,k=1):Tone=>{const c=new Color(hex);return[c.r*k,c.
 export const PALE=tone('#ffffff'),WARM=tone('#f3e2c4'),SHADE=tone('#d9c8aa'),MOSS=tone('#8b9a4a'),GREY=tone('#c9c4b6');
 const {sin,cos,PI,hypot,max,min,abs}=Math;
 type V=[number,number,number];
+/** The light city: turned posts and columns with fewer sides, a third of all its triangles. */
+export const plain={on:false};
 export class Clay{
  p:number[]=[];n:number[]=[];u:number[]=[];c:number[]=[];i:number[]=[];
  /** Moss from here up to `damp` metres higher, and on what looks at the sky. */
@@ -60,7 +62,7 @@ export class Clay{
    for(let j=1;j<pts.length;j++){const[u,h]=pts[j-1],[w,g]=pts[j];this.face(A(mid+u*half,r+thick/2+band*.55,h),A(mid+u*half,r-thick/2,h),A(mid+w*half,r-thick/2,g),A(mid+w*half,r+thick/2+band*.55,g),.8,tint)}}}
  /** Little turned posts under a round rail. */
  rail(at:(t:number)=>V,long:number,high=.92,{gap=.36,tint=this.tint,seg=6}:{gap?:number;tint?:Tone;seg?:number}={}){
-  const n=max(2,Math.round(long/gap)),post=[[.085,0],[.085,.07],[.045,.12],[.075,.3],[.05,.52],[.04,.64],[.075,.7],[.075,.76]]as const,k=high/.92;for(let i=0;i<n;i++){const p=at((i+.5)/n);this.turned(p[0],p[1],p[2],post.map(([r,h])=>[r,h*k]as const),seg,{tint,sharp:false})}
+  const n=max(2,Math.round(long/gap)),post=plain.on?[[.08,0],[.05,.1],[.072,.3],[.042,.6],[.08,.76]]as const:[[.085,0],[.085,.07],[.045,.12],[.075,.3],[.05,.52],[.04,.64],[.075,.7],[.075,.76]]as const,k=high/.92;for(let i=0;i<n;i++){const p=at((i+.5)/n);this.turned(p[0],p[1],p[2],post.map(([r,h])=>[r,h*k]as const),plain.on?5:seg,{tint,sharp:false})}
   const m=max(2,Math.round(long/.6)),rail=(y0:number,y1:number,w:number)=>{for(let i=0;i<m;i++){const a=at(i/m),b=at((i+1)/m),dx=b[0]-a[0],dz=b[2]-a[2],l=hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,P=(q:V,s:number,h:number):V=>[q[0]+nx*s,q[1]+h,q[2]+nz*s];this.face(P(a,1,y1),P(a,-1,y1),P(b,-1,y1),P(b,1,y1),1.02,tint);this.face(P(a,-1,y0),P(b,-1,y0),P(b,-1,y1),P(a,-1,y1),.95,tint);this.face(P(b,1,y0),P(a,1,y0),P(a,1,y1),P(b,1,y1),.95,tint);this.face(P(a,-1,y0),P(a,1,y0),P(b,1,y0),P(b,-1,y0),.7,tint)}};
   rail(.76*k,.92*k,.13);rail(-.02,.05,.13)}
  geometry(){const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(this.p),3));g.setAttribute('normal',new BufferAttribute(new Float32Array(this.n),3));g.setAttribute('uv',new BufferAttribute(new Float32Array(this.u),2));g.setAttribute('color',new BufferAttribute(new Float32Array(this.c),3));g.setIndex(this.size>65535?new BufferAttribute(new Uint32Array(this.i),1):new BufferAttribute(new Uint16Array(this.i),1));g.computeBoundingSphere();return g}
@@ -68,7 +70,7 @@ export class Clay{
 const avg=(a:[number,number],b:[number,number]):[number,number]=>{const x=a[0]+b[0],y=a[1]+b[1],l=hypot(x,y)||1;return[x/l,y/l]};
 /** One column, `h` high, radius `r` at its foot; the same in three sizes everywhere. */
 export function column(k:Clay,x:number,y:number,z:number,h:number,r:number,fine=1){
- const seg=fine>1?36:fine?16:10,f=fine>1?18:0,b=r*1.45;k.turned(x,y,z,[[b,0],[b,r*.32],[b*.97,r*.4],[r*1.12,r*.5],[r*1.32,r*.68],[r*1.3,r*.84],[r*1.06,r*.95]],fine>1?20:seg,{sharp:false,dark:(_,q)=>q<r*.2?.82:1});
+ if(plain.on)fine=min(fine,1);const seg=fine>1?36:fine?16:10,f=fine>1?18:0,b=r*1.45;k.turned(x,y,z,[[b,0],[b,r*.32],[b*.97,r*.4],[r*1.12,r*.5],[r*1.32,r*.68],[r*1.3,r*.84],[r*1.06,r*.95]],fine>1?20:seg,{sharp:false,dark:(_,q)=>q<r*.2?.82:1});
  const s=r*.95,t=h-r*1.9;k.turned(x,y,z,[[r*1.02,s],[r,s+(t-s)*.3],[r*.94,s+(t-s)*.65],[r*.84,t]],seg,{sharp:false,flutes:f,deep:.075,dark:(_,q)=>q>t-.2?.9:1});
  k.turned(x,y,z,[[r*.86,t],[r*1.0,t+r*.12],[r*.88,t+r*.24],[r*.98,t+r*.6],[r*1.24,t+r*1.1],[r*1.5,t+r*1.36],[r*1.5,t+r*1.5]],fine>1?20:seg,{sharp:false,flutes:fine>1?8:0,deep:.1,dark:(_,q)=>q>t+r*.9?.86:.97});
  k.box(x,h-r*.42+y,z,r*2.5,r*.42,r*2.5,Math.atan2(x,z),undefined,.02)}

@@ -26,7 +26,7 @@ import {reins,type Reins} from './hands';
 import {wayTo} from './nav';
 import {buildCity,type City as Built} from './scene';
 import {Life} from './life';
-import type {Level} from './look';
+import {warm,warmer,type Level} from './look';
 import {citySide,feelOf} from './CitySide';
 import './city.css';
 
@@ -49,9 +49,9 @@ const smoothEdges=()=>!small()&&levelOf()!=='low';
 const ease=(t:number)=>t<=0?0:t>=1?1:t*t*t*(t*(t*6-15)+10);
 
 function Land({play,level,onReady,scope,enter}:{play:Play;level:Level;onReady:()=>void;scope:string;enter:MutableRefObject<{go:(id:string)=>void;lead:(to:P2,name:string)=>void}>}){
- const {scene,gl}=useThree(),done=useRef(onReady);done.current=onReady;
- useEffect(()=>{const c=buildCity(scene,gl,level,{phone:small()});play.city=c;void c.ready.then(()=>done.current());
-  const life=new Life({play,group:scene,shadow:level!=='low',phone:small(),scope,enter:id=>enter.current.go(id),menu,still:()=>FEEL.still,lead:(to,name)=>enter.current.lead(to,name),body:()=>play.body});play.life=life;return()=>{play.city=null;play.life=null;life.dispose();c.dispose()}},[scene,gl,level,play,scope,enter]);
+ const {scene,gl,camera}=useThree(),done=useRef(onReady);done.current=onReady;
+ useEffect(()=>{warm.up=warmer(gl,scene,camera);const c=buildCity(scene,gl,level,{phone:small()});play.city=c;void c.ready.then(()=>done.current());
+  const life=new Life({play,group:scene,shadow:level!=='low',phone:small(),scope,enter:id=>enter.current.go(id),menu,still:()=>FEEL.still,lead:(to,name)=>enter.current.lead(to,name),body:()=>play.body});play.life=life;return()=>{warm.up=()=>Promise.resolve();play.city=null;play.life=null;life.dispose();c.dispose()}},[scene,gl,camera,level,play,scope,enter]);
  return null;
 }
 function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean;body:BodyMotion}){
@@ -78,6 +78,7 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
   if(k<1){const s=frameFor(size.width/size.height);tmp.a.fromArray(s.eye);tmp.b.fromArray(s.aim).sub(tmp.a).normalize();tmp.eye.lerpVectors(tmp.a,tmp.eye,k);tmp.aim.lerpVectors(tmp.b,tmp.aim,k).normalize();fov=s.fov+(v.fov-s.fov)*k}
   camera.position.copy(tmp.eye);camera.lookAt(tmp.eye.add(tmp.aim));const roll=(v as Camera&{roll?:number}).roll;if(roll&&k===1)camera.rotateZ(roll);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   if(group.current)group.current.visible=f<.72;play.city?.tick(dt,camera.position);life?.tick(dt,camera);if(life&&!stage)play.city?.evening(life.folk.dusk);play.body=group.current;
+  if(play.city?.feet&&life){const all=life.standing(camera.position);if(f<.72&&!life.mounts.on)all.unshift({x:m.x,y:m.y,z:m.z,d:0});play.city.feet(all)}
  };
  useEffect(()=>{if(resting)play.life?.hear(camera.position,true)},[resting,play,camera]);
  play.step=step;useFrame((_,raw)=>step(raw));

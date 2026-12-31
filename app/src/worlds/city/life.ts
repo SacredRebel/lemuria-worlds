@@ -88,6 +88,8 @@ export class Life{
  private sit(b:typeof SITS[number]){const m=this.h.play.mover,c=Math.cos(b.yaw),s=Math.sin(b.yaw),side=Math.max(-b.w/2+.35,Math.min(b.w/2-.35,(m.x-b.x)*c-(m.z-b.z)*s));this.rest('sit');this.seated={x:b.x+c*side+s*.1,z:b.z-s*side+c*.1,y:b.y,back:{x:b.x+c*side+s*.85,z:b.z-s*side+c*.85,y:b.y}};this.faceTo=b.yaw;m.speed=0}
  /** One step on the bench; false for whoever does not sit. */
  sits(dt:number){const q=this.seated,m=this.h.play.mover;if(!q)return false;const k=1-Math.exp(-7*dt);m.x+=(q.x-m.x)*k;m.z+=(q.z-m.z)*k;m.y+=(q.y-m.y)*k;m.speed=m.want=0;return true}
+ /** Everybody who is there with a body, the nearest first enough: for what lies under their feet. */
+ standing(eye:Vector3){const out:{x:number;y:number;z:number;d:number}[]=[];for(const s of[...this.souls.values(),this.guide,...this.folk.all.map(o=>o.s)])if(s.body)out.push({x:s.m.x,y:s.m.y,z:s.m.z,d:Math.hypot(s.m.x-eye.x,s.m.z-eye.z)});return out.sort((a,b)=>a.d-b.d)}
  get busy(){return !!this.doing||this.through||!!this.talking||!!this.resting}
  /** A step of one's own gets one up again. */
  stir(){if(!this.resting||this.talking)return;this.resting=null;this.faceTo=null;this.waiting=null;if(this.seated){const m=this.h.play.mover,b=this.seated.back;m.x=b.x;m.z=b.z;m.y=b.y;this.seated=null}if(this.folk.joined||!this.task){this.carried='';this.take('')}this.folk.leave();const p=this.h.play;p.drive={...p.drive,act:null,actId:p.drive.actId+1,how:undefined}}
