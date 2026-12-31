@@ -19,3 +19,5 @@ describe('The list of every world',()=>{
   else expect(WORLDS.some(m=>m.id===(w.menu??w.id))).toBe(true)});
  it('leaves out no world the game already offers',()=>{const known=new Set(list.worlds.flatMap(w=>[w.id,w.menu??w.id]));for(const o of[...WORLDS,...REALMS,...ALL_GATES])expect([o.id,known.has(o.id)]).toEqual([o.id,true])});
 });
+/** At the edge of a shape a value can pass 1 by a hair; the power of a negative number is no number, and the glow step spreads it as black blocks. */
+it('no light beam can turn the picture black',()=>{const all=(readdirSync(new URL('app/src/worlds',root),{recursive:true}) as string[]).filter(f=>/\.tsx?$/.test(f));expect(all.filter(f=>/pow\(1\.-v[A-Z]\w*(\.[xy])?,/.test(read('app/src/worlds/'+f.replaceAll('\\','/'))))).toEqual([])});
