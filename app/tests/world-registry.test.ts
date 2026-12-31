@@ -1,0 +1,21 @@
+// No world may silently disappear: assets/world-registry.v1.json names every one, and each must still have its address, place, source and door.
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {describe,expect,it} from 'vitest';
+import {placeFor} from '../src/game/dashboard/places';
+import {ALL_GATES,REALMS} from '../src/game/multiverse/worlds';
+import {WORLDS} from '../src/menu/worlds.mjs';
+type World={id:string;name:string;path:string;source:string;door:'home'|'menu'|'realm'|'page';menu?:string;models?:string};
+const root=new URL('../../',import.meta.url),read=(f:string)=>readFileSync(new URL(f,root),'utf8');
+const list=JSON.parse(read('assets/world-registry.v1.json')) as {worlds:World[];wishes:{id:string}[]},app=read('app/src/App.tsx');
+/** Raise it when a world joins. It never goes down without Paul and Mark. */
+const AT_LEAST=20;
+describe('The list of every world',()=>{
+ it('only grows, and names each world once',()=>{expect(list.worlds.length).toBeGreaterThanOrEqual(AT_LEAST);const ids=[...list.worlds,...list.wishes].map(w=>w.id);expect(new Set(ids).size).toBe(ids.length)});
+ it.each(list.worlds.map(w=>[w.name,w] as const))('%s has its address, its place and its source',(_,w)=>{
+  expect(app).toContain(`path="${w.path}"`);expect(placeFor(w.path)?.id).toBe(w.id);
+  expect(existsSync(new URL(w.source,root))&&readdirSync(new URL(w.source,root)).length>0).toBe(true);if(w.models)expect(existsSync(new URL(w.models,root))).toBe(true)});
+ it.each(list.worlds.filter(w=>w.door!=='page').map(w=>[w.name,w] as const))('%s has its door',(_,w)=>{
+  if(w.door==='realm'){expect(REALMS.find(r=>r.id===w.id)?.path).toBe(w.path);expect(ALL_GATES.find(g=>g.id===w.id)?.path).toBe(w.path)}
+  else expect(WORLDS.some(m=>m.id===(w.menu??w.id))).toBe(true)});
+ it('leaves out no world the game already offers',()=>{const known=new Set(list.worlds.flatMap(w=>[w.id,w.menu??w.id]));for(const o of[...WORLDS,...REALMS,...ALL_GATES])expect([o.id,known.has(o.id)]).toEqual([o.id,true])});
+});
