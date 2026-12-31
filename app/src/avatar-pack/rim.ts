@@ -17,28 +17,29 @@ let on:boolean|undefined;
 export const rimOn=()=>on??=(RIM.sun>0||RIM.sky>0)&&!off('rim')&&!(typeof location!=='undefined'&&new URLSearchParams(location.search).get('rim')==='off');
 
 const PARS=/* glsl */`#include <common>
-uniform float rimSun, rimSky, rimMuch; float rimEdge = 0.;
+uniform float rimSun, rimSky, rimMuch; float rimEdge = 0., rimHigh = 1.;
 `;
 // From the shape itself and not from its fine relief, or every fold of the cloth would glitter.
 const EDGE=/* glsl */`#include <normal_fragment_maps>
-{ float k_ = 1. - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ); rimEdge = smoothstep( .34, .95, k_ ) * rimMuch; }
+{ float k_ = 1. - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ); rimEdge = smoothstep( .34, .98, k_ ) * rimMuch; rimHigh = mix( .04, 1., smoothstep( -.25, .55, dot( nonPerturbedNormal, viewMatrix[ 1 ].xyz ) ) ); rimEdge *= mix( .35, 1., rimHigh ); }
 `;
 const DIRECT='vec3 irradiance = dotNL * directLight.color;',SOFT='reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
 // Only the edge itself pays for it. Most when the light stands behind the figure, little when it stands behind the eye. The edge keeps some of the cloth's own colour.
 const SUN=DIRECT+/* glsl */`
 if ( rimEdge > 0. ) { float back_ = saturate( .5 - .5 * dot( geometryViewDir, directLight.direction ) );
-  reflectedLight.directSpecular += directLight.color * rimSun * rimEdge * smoothstep( -.25, .45, dot( geometryNormal, directLight.direction ) ) * ( .12 + .88 * back_ * back_ ) * ( .22 + .7 * material.diffuseColor ); }`;
-// In a sunlit place everything round the figure shines too: half of the sun comes back from there, most from the side where it stands.
-// The figure's own shadow does not reach that light, so the edge also holds on the side that is turned away.
+  reflectedLight.directSpecular += directLight.color * rimSun * rimEdge * smoothstep( -.05, .55, dot( geometryNormal, directLight.direction ) ) * ( .12 + .88 * back_ * back_ ) * ( .22 + .7 * material.diffuseColor ); }`;
+// The sky is brightest round the sun, so the soft edge is a little stronger when one looks that way. It comes from above: what is turned
+// to the ground (under a belly, under a sleeve) gets next to nothing, or it would read as a white outline.
 const SKY=SOFT+/* glsl */`
 if ( rimEdge > 0. ) { vec3 round_ = irradiance * rimSky;
   #if NUM_DIR_LIGHTS > 0
-  float turn_ = .5 - .5 * dot( geometryViewDir, directionalLights[ 0 ].direction ); round_ += directionalLights[ 0 ].color * rimSun * .5 * ( .25 + .75 * turn_ );
+  float turn_ = .5 - .5 * dot( geometryViewDir, directionalLights[ 0 ].direction ); round_ += directionalLights[ 0 ].color * rimSun * .42 * ( .15 + .85 * turn_ * turn_ );
   #endif
-  reflectedLight.indirectDiffuse += round_ * RECIPROCAL_PI * rimEdge * ( .22 + .7 * material.diffuseColor ); }`;
+  reflectedLight.indirectDiffuse += round_ * RECIPROCAL_PI * rimEdge * rimHigh * ( .22 + .7 * material.diffuseColor ); }`;
 let warned=false;
 /** The fragment shader with the edge in it; the same text when three.js changed and the places are not found. */
 export function withRim(frag:string){
+ if(frag.includes('rimEdge'))return frag;
  const own=frag.replace('#include <lights_physical_pars_fragment>',ShaderChunk.lights_physical_pars_fragment);
  if([own.includes('#include <common>'),own.includes('#include <normal_fragment_maps>'),own.includes(DIRECT),own.includes(SOFT)].includes(false)){if(!warned){warned=true;console.warn('Rim light: the light model changed; people keep their plain edge.')}return frag}
  return own.replace('#include <common>',PARS).replace('#include <normal_fragment_maps>',EDGE).replace(DIRECT,SUN).replace(SOFT,SKY);
