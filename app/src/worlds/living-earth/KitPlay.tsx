@@ -214,7 +214,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   if(ground.loaded!==tiles.current){tiles.current=ground.loaded;setRev(v=>v+1)}
   const g=place?{x:0,z:0}:footingSlope(ground,b.x,b.z);
   const rep:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait as Gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown:view,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
-  window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,carried:false,inside:Boolean(s.walker.inside),canJump:b.grounded,bodyY:b.y,groundY:land.height(b.x,b.z)};onReport(rep);
+  window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,walks:s.walker.mover?.table?.walk,frames:frames.current,shared:s.shared,kit:true,carried:false,inside:Boolean(s.walker.inside),canJump:b.grounded,bodyY:b.y,groundY:land.height(b.x,b.z)};onReport(rep);
  },-1.5);
 
  // Changing view glides: from where the camera was, seen from the body, to where the new view puts it. Off when motion is reduced.
