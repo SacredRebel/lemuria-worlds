@@ -11,6 +11,5 @@ Where they come from, to be shown in the credits:
 
 - Ways of moving (`st-*`): The 100STYLE Dataset, Ian Mason, CC BY 4.0. Converted to our skeleton, heads raised.
 - Many activities: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
-- Other activities, `mx-*`: Mixamo.
-- Walk, run, sprint and recorded jumps and climbs: LAFAN1, Ubisoft La Forge, CC BY-NC-ND 4.0 (non-commercial).
+- Walk, run, sprint, recorded jumps and climbs, the other activities and `mx-*` (only the name is old): Carnegie Mellon and MotionBricks, listed in `README-free.md`.
 - Animals and beasts: Mesh2Motion, CC0.

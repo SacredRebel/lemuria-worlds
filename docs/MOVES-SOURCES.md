@@ -1,6 +1,9 @@
 # Where the movement files come from, and what taking some of them out would mean
 
-Written on 29 December 2026 for a later decision. Nothing has been taken out, deleted or rewritten.
+> **On this branch it is done:** `app/scripts/release-moves.mjs` has taken the bound files out and put the free set in their places. The rest of
+> this page describes `duet/game`, where both sets lie side by side.
+
+Written on 29 December 2026 for a later decision.
 
 ## Which files are bound by conditions
 
