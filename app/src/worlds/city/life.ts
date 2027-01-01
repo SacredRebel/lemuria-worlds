@@ -1,6 +1,7 @@
 // Who lives in the city, and what one does with them: the keepers at the ten doors, the guide at the arrival, the doors themselves and
 // how they open. Plain objects beside the picture; City.tsx gives it a step every frame and asks what the hand can do here.
 import {Group,Vector3,type Camera,type Object3D} from 'three';
+import {FEEL} from '../../movement/index.mjs';
 import {campaignKey} from '../../game/sanctuary-campaign';
 import {keepPart,openWorld,openWorlds,readDoors} from '../../game/open-doors';
 import type {Menu} from '../../game/new-menu/side';
@@ -45,7 +46,7 @@ export class Life{
  refresh(){if(this.through)this.home();this.open=openWorlds(this.h.scope);for(const d of doors){this.bar(d);this.veils.set(d.id,this.isOpen(d.id))}this.through=false;this.crossed=true}
 
  // ---- talking -------------------------------------------------------------------------------------------------------------------------
- private talk(s:Soul,who:string,role:string,text:string,answers:{icon:string;name:string;line?:string;run?:()=>void}[]){const m=this.h.menu();if(!m)return;this.talking=s;s.halt();s.say(text);const end=()=>{this.talking=null};
+ private talk(s:Soul,who:string,role:string,text:string,answers:{icon:string;name:string;line?:string;run?:()=>void}[]){const m=this.h.menu();if(!m)return;this.talking=s;s.attends=true;s.halt();s.say(text);const end=()=>{s.attends=false;this.talking=null};
   m.talk({name:who,role,text,leave:true,close:end,answers:answers.map(a=>({...a,run:()=>{m.closeOver();end();a.run?.()}}))} as never)}
  private meet(k:Keeper){const s=this.souls.get(k.id)!,w=k.words,say=(t:string,a:Parameters<Life['talk']>[4])=>this.talk(s,k.who,k.role,t,a),name=placeOf(k.id)!.name,go={icon:'worlds',name:'Go through',run:()=>this.h.lead(front(doorOf(k.id)!,.2),name)},soon={icon:'foot',name:'Another time'};
   if(k.id==='future-earth')return say(w.lines[0],[{icon:'talk',name:'Go on',run:()=>say(w.lines[1]+' '+w.lines[2],[go,soon])}]);
@@ -128,6 +129,7 @@ export class Life{
  // ---- one step ------------------------------------------------------------------------------------------------------------------------
  tick(dt:number,camera:Camera){
   this.t+=dt;const p=this.h.play,m=p.mover,eye=camera.position;camera.getWorldDirection(this.front);
+  p.sense.current.listening=!!this.talking?.speaking&&!FEEL.still;
   this.walkGuide(dt);
   for(const[id,s]of this.souls){const d=s.to(m),k=this.talking===s||this.task?.k.id===id&&!s.way.length;if(!s.way.length&&s.doing!=='act-magic_1h_forward'){if(k||d<4.2)s.face=m;else if(s.face&&d>6&&!this.task)s.face=null}
    // she goes ahead to where the task is, and waits for whoever comes along

@@ -17,6 +17,7 @@ import {WorldRest} from '../../game/world-rest';
 import {goLand,useDesk,useWorldSide,type Menu} from '../../game/new-menu/side';
 import {useIdentity} from '../../plugs/identity';
 import {readShared,writeShared,lookFactor} from '../../menu/shared.mjs';
+import type {LayerInput} from '../../avatar-pack/body-layer';
 import {createCamera,createClimber,createMover,FEEL,place as put,stepCamera,stepPerson,TABLE,towards,wayToStop,type Camera,type Climber,type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {autoQuality,gpuName} from '../living-earth/kit/quality';
@@ -32,7 +33,7 @@ import './city.css';
 
 
 
-export type Play={mover:Mover;climber:Climber;view:Camera;hands:Reins|null;way:P2[];goal:string;drive:KitDrive['current'];/** Seconds since the start's signs went away; -1 under them. */since:number;first:boolean;fp:number;offer:string|null;city:Built|null;life:Life|null;/** The player's own body as it is drawn. */body:Object3D|null;/** One step of everything without drawing it, for checks on a computer that draws slowly. */step:(dt:number)=>void;stuck:number};
+export type Play={mover:Mover;climber:Climber;view:Camera;hands:Reins|null;way:P2[];goal:string;drive:KitDrive['current'];/** Seconds since the start's signs went away; -1 under them. */since:number;first:boolean;fp:number;offer:string|null;city:Built|null;life:Life|null;/** The player's own body as it is drawn. */body:Object3D|null;/** One step of everything without drawing it, for checks on a computer that draws slowly. */step:(dt:number)=>void;stuck:number;/** What the player's own body is told beside its moves. */sense:{current:Partial<LayerInput>}};
 const menu=()=>(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu,small=()=>window.matchMedia('(pointer:coarse)').matches||window.innerWidth<720;
 /** Where the start's camera stands and looks, for a wide and for an upright screen: the painted picture's own frame. */
 export const FRAME={wide:{eye:[1.0,1.5,78.0],aim:[.5,2.08,60],fov:47},tall:{eye:[.95,1.62,79.6],aim:[.62,3.4,60],fov:58}} as const;
@@ -84,7 +85,7 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
  play.step=step;useFrame((_,raw)=>step(raw));
  // Everybody who moves throws the small moving shadow.
  const n=useRef(0);useFrame(()=>{if(n.current++%20||!group.current)return;group.current.traverse(o=>{if((o as Mesh).isMesh){o.castShadow=true;o.receiveShadow=true}})});
- return <group ref={group}><Character appearance={value} motion={body} kit={drive} animated/></group>;
+ return <group ref={group}><Character appearance={value} motion={body} kit={drive} animated sense={play.sense}/></group>;
 }
 
 /** Where one appears: at a place that was asked for, at the arch one came through, where one last stood, or under the old tree. */
@@ -95,7 +96,7 @@ function arrival(asked:URLSearchParams):P2&{yaw:number}{
 export default function City(){
  const stage=useContext(StartStage),resting=useContext(WorldRest),host=useRef<HTMLDivElement>(null),[asked]=useSearchParams(),{state}=useLocation(),navigate=useNavigate(),pixels=useScreenPixels({most:small()?1.25:1.5,floor:small()?.5:.55,soft:drawnByHand(),onGiveUp:()=>{slow(true);setLevel(levelOf())}});void state;
  const [level,setLevel]=useState<Level>(levelOf),[ready,setReady]=useState(false),[gone,setGone]=useState(false),[frozen,setFrozen]=useState(false),[smooth,setSmooth]=useState(smoothEdges);
- const [play]=useState<Play>(()=>{const a=arrival(asked),m=createMover(a.x,ground(a.x,a.z),a.z,a.yaw),v=createCamera(a.yaw-Math.PI);return{mover:m,climber:createClimber(),view:v,hands:null,way:[],goal:'',drive:{base:'idle',act:null,actId:0,speed:0},since:-1,first:false,fp:0,offer:null,city:null,life:null,body:null,step:()=>{},stuck:0}}),fromStart=useRef(stage);
+ const [play]=useState<Play>(()=>{const a=arrival(asked),m=createMover(a.x,ground(a.x,a.z),a.z,a.yaw),v=createCamera(a.yaw-Math.PI);return{mover:m,climber:createClimber(),view:v,hands:null,way:[],goal:'',drive:{base:'idle',act:null,actId:0,speed:0},since:-1,first:false,fp:0,offer:null,city:null,life:null,body:null,step:()=>{},stuck:0,sense:{current:{}}}}),fromStart=useRef(stage);
  const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground}}}),[play]);
  // Whoever did not come through the start screen begins at the shoulder at once.
  if(!fromStart.current&&play.since<0&&!stage)play.since=9;

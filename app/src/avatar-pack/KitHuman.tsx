@@ -96,7 +96,7 @@ export function KitHuman({bend,position={x:0,z:0},animated=false,sprint=false,wo
   if(live?.foot)heard(body,m,(what,f)=>{if(what==='step')live.foot!(f??0)});
   if(seat&&seat.k>0)made.saddle?.sit(seat,made.frame);
   const clip=worldAction==='Smile'||previewAction==='Smile'&&!animated?1:0;if((worldAction==='Blink'||previewAction==='Blink'&&!animated)&&(blink.current-=dt)<0){blink.current=1.1;made.layer.wink()}
-  made.layer.update(dt,{planted:false,speed:m.speed,look:feel?.look,mouth:feel?.mouth,warmth:Math.max(clip,feel?.warmth??0),face:true});
+  made.layer.update(dt,{planted:false,speed:m.speed,look:feel?.look,mouth:feel?.mouth,listening:feel?.listening,warmth:Math.max(clip,feel?.warmth??0),face:true});
   // For the tests: what is really shown, read from the skeleton itself.
   const asked=animated||live?worldAction:previewAction,s=seen2.current,name=ask?(body.report.move===ask||ask==='HeartGreeting'&&body.report.move==='bow')?asked:clipName(body.report.move):asked==='Smile'||asked==='Blink'?m.speed>.1?clipName(body.report.move):asked:clipName(body.report.move);if(s.clip!==name){s.clip=name;s.pose='';s.changed=false}
   if(!s.changed){const pose=made.bones.map(b=>b.quaternion.x.toFixed(4)+b.quaternion.w.toFixed(4)).join();if(s.pose&&pose!==s.pose)s.changed=true;s.pose=pose}

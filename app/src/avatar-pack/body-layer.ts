@@ -2,7 +2,7 @@
 // Runs after the animation mixer, on any body that carries the game's bone names, and takes its changes back before the next frame.
 import {Mesh,Quaternion,Vector3,type Object3D} from 'three';
 import type {Mouth} from './lip-sync';
-import type {Feeling} from './moods';
+import {Listening,type Feeling} from './moods';
 
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v)),ease=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 /** Two-bone reach: where the middle joint goes so that the end lands on `target`, bending the way it already bends. Pure. */
@@ -15,7 +15,7 @@ export function twoBone(a:Vector3,b:Vector3,c:Vector3,target:Vector3,pole:Vector
  return{mid:a.clone().addScaledVector(dir,along).addScaledVector(bend,up),end:a.clone().addScaledVector(dir,d)};
 }
 export type Reach={side:'Left'|'Right';at:Vector3;weight:number};
-export type LayerInput={/** Ground height at a world point; leave out where there is no ground to follow. */ground?:(x:number,z:number)=>number;planted:boolean;speed:number;/** World point to look at. */look?:Vector3|null;mouth?:Mouth|null;reach?:Reach|null;/** Smile, 0..1. */warmth?:number;/** A feeling on the face (moods.ts), eased like the smile. */feeling?:Feeling|null;/** The movement kit has the body: only eyes, lids, mouth and smile are left to do here. */face?:boolean};
+export type LayerInput={/** Ground height at a world point; leave out where there is no ground to follow. */ground?:(x:number,z:number)=>number;planted:boolean;speed:number;/** World point to look at. */look?:Vector3|null;mouth?:Mouth|null;reach?:Reach|null;/** Smile, 0..1. */warmth?:number;/** A feeling on the face (moods.ts), eased like the smile. */feeling?:Feeling|null;/** Somebody is speaking to this person: they nod now and then and raise the brows, unless they walk or speak. */listening?:boolean;/** The movement kit has the body: only eyes, lids, mouth and smile are left to do here. */face?:boolean};
 
 const LEG=['UpLeg','Leg','Foot'] as const,ARM=['Arm','ForeArm','Hand'] as const,UP=new Vector3(0,1,0);
 type Morph={mesh:Mesh;i:number};
@@ -24,6 +24,7 @@ export class BodyLayer{
  private foot={Left:0,Right:0};private tilt={Left:new Vector3(0,1,0),Right:new Vector3(0,1,0)};private drop=0;private yaw=0;private pitch=0;private eyeRest=new Map<Object3D,Quaternion>();private ankle=0;private ball=0;private sink=0;
  /** Where each sole came down (null while it swings), how far it is being held back from its clip, and where the clip had it last. */
  private pin:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};private hold={Left:new Vector3(),Right:new Vector3()};private stood:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};private wasAt:{Left:Vector3|null;Right:Vector3|null}={Left:null,Right:null};
+ private hears=new Listening();private nod=0;
  private blink=1.5;private shut=0;private dart=0;private dartAt={x:0,y:0};private idle=0;private idleAt={yaw:0,pitch:0};private speed=0;private lean=0;private roll=0;private heading:number|null=null;private hand=0;private mouth:Record<string,number>={};private smile=0;private felt:Record<string,number>={};
 /** Shuts the eyes once, now. */
  wink(){this.blink=0}
@@ -90,6 +91,7 @@ export class BodyLayer{
    for(const side of['Left','Right'] as const){const toe=this.pin[side]&&(this.bone.get(side+'ToeBase')??this.bone.get(side+'Foot')),now=toe?this.at(toe):null,b=this.stood[side];if(now&&b)this.report.slid+=Math.hypot(now.x-b.x,now.z-b.z);this.stood[side]=now}
    this.report.left=this.foot.Left;this.report.right=this.foot.Right;this.report.drop=this.drop;
   }
+  const heard=this.hears.tick(dt,!!o.listening&&o.speed<.1&&!o.mouth);this.nod+=(heard.nod-this.nod)*ease(18,dt);
   // Head and eyes: someone to look at, else a wandering attention of their own.
   const neck=this.bone.get('Neck'),head=this.bone.get('Head');
   if(neck&&head){
@@ -103,6 +105,8 @@ export class BodyLayer{
    share(this.bone.get('Spine2'),.12);share(neck,.38);
    if(steady&&this.rest&&!o.face){const hold=turn.clone().multiply(this.rest),now=head.getWorldQuaternion(new Quaternion()),level=new Quaternion().setFromAxisAngle(UP,this.yaw*.5).multiply(new Quaternion().setFromAxisAngle(right,this.pitch*.5)).multiply(hold);this.spin(head,new Quaternion().slerp(level.multiply(now.invert()),steady*.5))}
    share(head,.5);
+   // a listener's nod, also when the movement kit has the body
+   if(this.nod>.005){const down=(a:number)=>new Quaternion().setFromAxisAngle(right,-a*this.nod);this.spin(neck,down(.08));this.spin(head,down(.12))}
    this.dart-=dt;if(this.dart<0){this.dart=.5+Math.random()*2.2;this.dartAt={x:(Math.random()-.5)*(o.look?.05:.2),y:(Math.random()-.5)*(o.look?.03:.08)};if(Math.random()<.2)this.blink=0}
    const ey=clamp(yaw-this.yaw+this.dartAt.x,-.45,.45),ep=clamp(pitch-this.pitch+this.dartAt.y,-.3,.25);
    for(const[e,rest]of this.eyeRest){this.keep(e);e.quaternion.copy(rest);e.updateWorldMatrix(false,false);this.spin(e,new Quaternion().setFromAxisAngle(UP,ey).multiply(new Quaternion().setFromAxisAngle(right,ep)))}
@@ -114,7 +118,8 @@ export class BodyLayer{
   const names=new Set([...Object.keys(this.mouth),...Object.keys(o.mouth??{})]);for(const n of names){const v=this.mouth[n]=(this.mouth[n]??0)+(((o.mouth as Record<string,number>|null|undefined)?.[n]??0)-(this.mouth[n]??0))*ease(24,dt);if(v<.004)delete this.mouth[n];else this.shape('viseme_'+n,v)}
   this.smile+=((o.warmth??0)-this.smile)*ease(4,dt);if(this.smile>.01)for(const s of['Left','Right']){this.shape('mouthSmile'+s,this.smile*.55);this.shape('cheekSquint'+s,this.smile*.4)}
   // A feeling is there after about a quarter of a second and goes as softly.
-  for(const n of new Set([...Object.keys(this.felt),...Object.keys(o.feeling??{})])){const v=this.felt[n]=(this.felt[n]??0)+((o.feeling?.[n]??0)-(this.felt[n]??0))*ease(10,dt);if(v<.004)delete this.felt[n];else this.shape(n,v,2)}
+  const up=heard.brow,feeling=up>.01?{...o.feeling,browInnerUp:Math.max(o.feeling?.browInnerUp??0,up*.6),browOuterUpLeft:Math.max(o.feeling?.browOuterUpLeft??0,up*.7),browOuterUpRight:Math.max(o.feeling?.browOuterUpRight??0,up*.7)}:o.feeling;
+  for(const n of new Set([...Object.keys(this.felt),...Object.keys(feeling??{})])){const v=this.felt[n]=(this.felt[n]??0)+((feeling?.[n]??0)-(this.felt[n]??0))*ease(10,dt);if(v<.004)delete this.felt[n];else this.shape(n,v,2)}
  }
  private last:Reach|null=null;private rest:Quaternion|null;
  private headRest(){const h=this.bone.get('Head');return h?this.root.getWorldQuaternion(new Quaternion()).invert().multiply(h.getWorldQuaternion(new Quaternion())):null}

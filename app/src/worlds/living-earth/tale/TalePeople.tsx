@@ -50,7 +50,7 @@ function Figure({p,spot,ground,me,talking,wants,met}:{p:Person;spot:P&{face:P|nu
    o.busy-=dt;if(d<7&&!greeted.current&&!say.current&&!mine){greeted.current=true;o.busy=2.4;o.who.play('wave')}if(d>25)greeted.current=false;
    const act=o.who.acting;if(tell.on){if(act!=='talk')o.who.play('talk')}else if(act==='talk')o.who.play(null);
    o.who.setDetail(detailAt(d,o.who.detail,quality()==='high'?1:.6));eyes.current.set(me.current.x,g.position.y+1.6,me.current.z);
-   o.who.update(dt,{speed:0,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,look:d<7?eyes.current:null,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth});return}
+   o.who.update(dt,{speed:0,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,look:d<7?eyes.current:null,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth,listening:!!mine&&!mine.calm&&!tell.on});return}
   const k=kit.current;if(!k||d>90)return;k.busy-=dt;if(d<7&&!greeted.current){greeted.current=true;k.busy=2.4}if(d>25)greeted.current=false;
   const next=k.acts[say.current?'talk':k.busy>0?'wave':'idle']??k.acts.idle;if(next&&next!==k.now){next.reset().fadeIn(.35).play();k.now?.fadeOut(.35);k.now=next}k.mixer.update(dt)});
  return<group ref={root} position={[spot.x,ground.height(spot.x,spot.z),spot.z]}><group ref={holder}/>
