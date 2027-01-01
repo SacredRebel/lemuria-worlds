@@ -9,15 +9,15 @@ moves, talking faces, one menu. Nothing in it is one of Mark's drafts. State and
 | Branch to publish from | `duet/S2-release-free` | `duet/S2-release-free` |
 | Way back | `duet/before-M2`, made from `main` just before | the same |
 
-## The one choice before it goes out: which movements
+## It goes out with the free movements only
 `main` is public. The walk, run and jumps Paul chose (Ubisoft) may not be passed on in changed form, and Mixamo's files may not be handed
-out as files, so they must not come onto `main`. `docs/MOVES-SOURCES.md` has the whole picture.
-
-- **Free movements.** Ready: the same names, every unit test passes. Compare both on the practice
-  pages of `duet/game`: `/avatar?course`, button or key M.
-- **Chosen movements.** Needs a home for the files that is not public, or Ubisoft's permission, before anything can go out.
+out as files, so they do not come onto `main` until Paul decides about them separately. `docs/MOVES-SOURCES.md` has the whole picture.
+`duet/S2-release-free` is made from the tag by `app/scripts/release-moves.mjs`: the same names, every unit test passes. Both sets can be
+compared on the practice pages of `duet/game`: `/avatar?course`, button or key M.
 
 ## Steps after the yes
+The architect puts it on `main`, publishes the map and looks at the live sites. The Celestial Kingdom and The Lost Star Calendar are on `main` before it.
+
 1. Look at `main` of both repositories again. Whatever came since is joined into `duet/game` first, and the round runs once more.
 2. `duet/before-M2` from `main` in both repositories.
 3. Worlds first: one new commit on `main` with the tree of the release branch (`git commit-tree`, one parent: `main`), so that the history

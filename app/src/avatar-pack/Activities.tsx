@@ -56,7 +56,7 @@ function Held({act,one,two}:{act:MutableRefObject<Act>;one:MutableRefObject<Grou
 export default function Activities({look}:{look:PersonLook}){
  const guide=useRef<Guide>({ring:null,word:null});
  const[id,setId]=useState(()=>{const q=new URLSearchParams(window.location.search).get('act');return ACTS.some(a=>a.id===q)?q!:'dig'}),row=ACTS.find(a=>a.id===id)!,care=BREATHS.find(b=>b.id===row.breath)?.care,act=useRef(row),sets=useMoveSet();
- const set=GYM_SETS[new URLSearchParams(window.location.search).get('set')??''];
+ const set=GYM_SETS[new URLSearchParams(window.location.search).get('place')??''];
  return<section aria-label="Activities" className="space-y-3" data-testid="activities">
   <div className="relative h-[60dvh] min-h-[320px] overflow-hidden rounded-2xl border bg-[#dfe5e0]">
    <Canvas shadows dpr={[1,1.5]} camera={{position:set?[5.2,3.6,6.4]:[2.1,1.5,2.9],fov:40}}><color attach="background" args={['#dfe5e0']}/><hemisphereLight args={['#fff7e6','#6b5a3c',.95]}/><directionalLight position={[3,5,3]} intensity={2.1} castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0004}/>{!DEMOS[id]?.water&&<mesh rotation={[-Math.PI/2,0,0]} receiveShadow><circleGeometry args={[6,64]}/><meshStandardMaterial color="#c9bd9b"/></mesh>}{DEMOS[id]&&<Prop key={id} id={id}/>}

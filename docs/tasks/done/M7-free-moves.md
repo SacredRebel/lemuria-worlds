@@ -4,7 +4,7 @@ Asked for on 28 December 2026 ("Yes, build it"). Branches `duet/M7-free-moves` (
 
 ## How to compare
 
-`/avatar?course`: the switch **Chosen moves | Free moves** is at the top right, the key is M. It works in the middle of a step, on a phone with the other thumb. `/avatar?course&set=free` opens with the free ones. `/avatar?activities` has the same switch for the dances and the magic.
+`/avatar?course`: the switch **Chosen moves | Free moves** is at the top right, the key is M. It works in the middle of a step, on a phone with the other thumb. `/avatar?course&with=free` opens with the free ones. `/avatar?activities` has the same switch for the dances and the magic.
 
 ## What was made
 

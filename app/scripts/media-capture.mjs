@@ -252,8 +252,7 @@ try {
   await film('film-sanctuary-guided-walk', 'The first Sanctuary: the village guide walks the traveller along the paths', async (p) => {
     await p.goto(base + '/sanctuary/village', {waitUntil: 'networkidle', timeout: 60000});
     await avatarCanvas(p);
-    const guide = ui.extra(p, 'Guide me there'); await guide.waitFor({timeout: 30000});
-    await guide.click();
+    await ui.pressExtra(p, 'Guide me there');
     await p.waitForTimeout(14000);
   });
 

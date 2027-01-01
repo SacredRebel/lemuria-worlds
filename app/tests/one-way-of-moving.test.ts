@@ -15,7 +15,7 @@ const OLD=['worlds/living-earth/OldKitPlay.tsx','worlds/living-earth/movement.ts
 const HANDS=['game/WalkStick.tsx','game/walk-hands.ts','game/new-menu/side.tsx','worlds/living-earth/input.ts','worlds/living-earth/LivingEarth.tsx','worlds/living-earth/tale/pad-menu.ts','worlds/future-earth/FutureEarthExplorer.tsx','avatar-pack/MovementCourse.tsx','worlds/skysea/Skysea.tsx'];
 /** For the comparison on the practice course only. */
 const COMPARED=['avatar-pack/course-other.ts','avatar-pack/PracticeCourse.tsx'];
-const usesKit=(f:typeof all[number],deep=2):boolean=>[...f.text.matchAll(/from\s*'(\.[^']+)'/g)].some(m=>{const p=normalize(join(f.dir,m[1]));if(p.startsWith(kit))return true;if(!deep)return false;const next=all.find(q=>join(src,q.name).replace(/\.tsx?$/,'')===p);return Boolean(next&&/kit|motion|locomotion/i.test(next.name)&&usesKit(next,deep-1))});
+const usesKit=(f:typeof all[number],deep=2):boolean=>[...f.text.matchAll(/from\s*'(\.[^']+)'/g)].some(m=>{const p=normalize(join(f.dir,m[1]));if(p.startsWith(kit))return true;if(!deep)return false;const next=all.find(q=>join(src,q.name).replace(/\.tsx?$/,'')===p);return Boolean(next&&/kit|motion|locomotion|\/body\.ts$/i.test(next.name)&&usesKit(next,deep-1))});
 
 describe('one way of moving',()=>{
  it('whoever reads the walking keys or the stick walks on the kit',()=>{
