@@ -21,7 +21,9 @@ export const SIGHT={k:1,near:58};
 export class Soul{
  /** False: too many are nearer. The body is given back once nobody looks closely. */may=true;readonly m:Mover;body:PersonBody|null=null;private asked=false;private gone=false;private detail:Detail='none';
  way:P2[]=[];/** Turns to this place when standing; null: as at home. */face:P2|null=null;private eyes:Vector3|null=null;private wantYaw:number;
- private line=new Saying();private act:{id:string;until:number;then?:()=>void;breath?:string}|null=null;private tool:Group|null=null;private toolB:Group|null=null;private kind='';private arms:Arms|null=null;private t=0;private run=false;private stuck=0;
+ /** In a talk with the player: between their own lines they are the one who listens. */attends=false;
+ private line=new Saying();
+ get speaking(){return this.line.on}private act:{id:string;until:number;then?:()=>void;breath?:string}|null=null;private tool:Group|null=null;private toolB:Group|null=null;private kind='';private arms:Arms|null=null;private t=0;private run=false;private stuck=0;
  constructor(public look:PersonLook&{cut?:Cut},public home:P2&{yaw:number;/** Known where one place lies over another. */y?:number},private parent:Object3D,private shadow:boolean){this.m=createMover(home.x,ground(home.x,home.z,home.y??5),home.z,home.yaw);this.wantYaw=home.yaw}
  get at():P2{return this.m}
  to(p:P2){return Math.hypot(p.x-this.m.x,p.z-this.m.z)}
@@ -56,7 +58,7 @@ export class Soul{
   const near=d<.62&&eye.y>m.y-.1&&eye.y<m.y+2;if(near)b.group.visible=false;else if(this.hid)b.group.visible=true;this.hid=near;/* the view passes through somebody: not from the inside */
   const tell=this.line.tick(dt,{close:want==='near',calm:FEEL.still,warmth:this.face?.5:.2});
   if(this.face&&d<14){this.eyes??=new Vector3();this.eyes.set(this.face.x,(this.face as P2&{y?:number}).y??m.y+1.6,this.face.z)}else this.eyes=null;
-  stand(b.group,m);b.update(dt,{mover:m,speed:m.speed,planted:true,ground:(x,z)=>ground(x,z,m.y),look:this.eyes,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth,inView:seen});
+  stand(b.group,m);b.update(dt,{mover:m,speed:m.speed,planted:true,ground:(x,z)=>ground(x,z,m.y),look:this.eyes,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth,listening:this.attends&&!tell.on&&!this.way.length&&!FEEL.still,inView:seen});
   if(this.tool&&this.arms){this.tool.visible=want!=='far'&&!near;if(this.tool.visible)holdTool(this.kind,this.arms,this.tool,this.toolB)}
  }
  dispose(){this.gone=true;this.take('');this.body?.dispose();this.body=null}

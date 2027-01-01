@@ -11,6 +11,7 @@ import {comeRound,level,LEVEL_AFTER,runs} from '../../game/walk-thumb';
 import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
+import {voice} from './tale/voice';
 import type {LayerInput} from '../../avatar-pack/body-layer';
 import type {KitDrive} from '../../avatar-pack/motion-kit';
 import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
@@ -236,6 +237,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    camera.position.lerp(g.eye,k);camera.quaternion.slerp(g.q,k);camera.updateMatrixWorld();if(body.current)body.current.visible=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>.45}
   // what the body looks at: the villager or traveller nearest to it
   const s=sense.current,out=!sim.current.walker.inside;s.planted=b.grounded&&out&&!sim.current.ride;s.look=facing(b,sim.current,s.look??null,ground);
+  const said=voice();s.listening=!!said&&!said.calm;
  },-.5);
 
  return<>

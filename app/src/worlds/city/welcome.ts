@@ -1,10 +1,9 @@
 // What Elowen does when somebody comes home. She greets everybody once on this device, whichever way they came into the city: from the start, out of a world's door, from the
 // Black Mountain map or by a link. Who steps out of a door the first time finds her waiting a few steps ahead of them.
 import {nextDoor} from '../../game/open-doors';
-import {KEEPERS} from '../../menu/doors.mjs';
-import {worldOf} from '../../menu/worlds.mjs';
+import {KEEPERS,LOCKS} from '../../menu/doors.mjs';
 import {wayTo} from './nav';
-import {ground,solidsAt,type Door,type P2} from './plan';
+import {doorOf,ground,solidsAt,type Door,type P2,placeOf} from './plan';
 import type {Soul} from './people';
 const KEY='lemuria-city-met-v1';type Store=Pick<Storage,'getItem'|'setItem'>;
 const device=():Store|null=>{try{return window.localStorage}catch{return null}};
@@ -31,6 +30,7 @@ const NEXT:Record<string,string>={
  masterworks:'Alder is still looking for three stones. The Masterworks are behind that arch.',
  sacred:'Coral has drawn a flower on the ground. It opens the Sacred Collection.',
  lyra:'You are ready for the stars, I think. Sol keeps the road to Lyra.',
+ 'star-calendar':'Tansy has three stones to turn. They lead to the Lost Star Calendar.',
  'infinite-dream':'Willa sits by the pool. The Infinite Dream is a fine place to go last.',
 };
 /** The door a keeper opened and nobody has gone through yet, kept on this device: a page that is loaded again still says so. */
@@ -39,10 +39,10 @@ export const readyDoor=(store=device())=>{try{return store?.getItem(READY)||null
 export const doorReady=(id:string|null,store=device())=>{try{store?.setItem(READY,id??'')}catch{/* it only says less */}};
 export type Word={id:string;text:string;goal:{icon:string;name:string;line:string}};
 /** Her word for this player; null when they have opened every door, then she lets them be. */
-export function word(open:ReadonlySet<string>):Word|null{const id=nextDoor(open);return id?{id,text:NEXT[id],goal:{icon:'worlds',name:'Elowen’s idea: '+worldOf(id)!.name,line:KEEPERS[id]+' keeps the door. Or go wherever you like'}}:null}
+export function word(open:ReadonlySet<string>):Word|null{const id=nextDoor(new Set([...open,...LOCKS.filter(i=>!doorOf(i))]));return id?{id,text:NEXT[id],goal:{icon:'worlds',name:'Elowen’s idea: '+placeOf(id)!.name,line:KEEPERS[id]+' keeps the door. Or go wherever you like'}}:null}
 /** How long the idea stays on the screen (s). */
 export const IDEA=75;
 /** Where she waits at a door she showed: nearer to it than the player who talks to its keeper, so that she never stands before the view. */
 export const WAIT=[3.9,-2.3] as const;
 /** What a closed door says to whoever walks into its light. */
-export const shutWord=(d:Pick<Door,'id'>,ask:string)=>`The door to ${worldOf(d.id)!.name} is still closed. ${KEEPERS[d.id]} stands beside it and opens it${ask?': '+ask.toLowerCase():''}.`;
+export const shutWord=(d:Pick<Door,'id'>,ask:string)=>`The door to ${placeOf(d.id)!.name} is still closed. ${KEEPERS[d.id]} stands beside it and opens it${ask?': '+ask.toLowerCase():''}.`;
