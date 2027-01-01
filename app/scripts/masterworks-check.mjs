@@ -105,15 +105,15 @@ async function templeSeat(tag,w,h){
   if(seated.seat!==s.id||Math.hypot(seated.position[0]-s.at[0],seated.position[2]-s.at[2])>.05||seated.canvases!==1)throw Error('cushion alignment or canvas count');
   await p.getByTestId('temple-seat-status').waitFor();
   await p.screenshot({timeout:90000,path:join(out,tag+'-temple-seated.png')});await clear(p,['temple-seat-status','resonance-seal']);
-  if(phone)await ui.extra(p,'Stand up').evaluate(b=>b.click());else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
+  if(phone)await ui.pressExtra(p,'Stand up');else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
   await wait(p,()=>window.__lemuriaMasterwork?.seatPhase===null&&!window.__lemuriaMasterwork.sit,null,120);
   const stood=await S(p);if(Math.hypot(stood.position[0]-seated.position[0],stood.position[2]-seated.position[2])>.05)throw Error('slid while standing');
-  await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
+  await p.reload({waitUntil:'domcontentloaded',timeout:120000});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
   const reloaded=await S(p);if(reloaded.sit||reloaded.seatPhase!==null)throw Error('reloaded into stale seated state');
   console.log('ok',tag,'Temple cushion interaction');
  }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
 }
-if(slugs.includes('temple-of-resonance'))await Promise.all([templeSeat('desktop',1024,640),templeSeat('390',390,844)]);
+if(slugs.includes('temple-of-resonance')){await templeSeat('desktop',1024,640);await templeSeat('390',390,844)}/* one after the other: two temples at once keep a computer without a graphics card busy for minutes */
 // L81-03: instrument feedback must remain usable with sound disabled. Isolated guest fixture only;
 // this is not the authenticated native approach or cooperative acceptance.
 async function mutedTempleInstrument(tag,w,h){
