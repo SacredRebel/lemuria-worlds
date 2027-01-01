@@ -49,4 +49,7 @@ need worlds/resonance/grand-temple-lod1.glb
 # The Temple of Resonance campus is fetched at a pinned commit; Living Earth places it.
 need worlds/resonance/l72-06-earth-chamber.glb
 need worlds/resonance/l72-06-earth-chamber.light
+# The Celestial Kingdom and The Lost Star Calendar: finished models, committed here. Without these the build would leave the worlds out.
+need worlds/celestial/materials.glb
+need worlds/star-calendar/collision.glb
 test "$missing" = 0 && echo 'Every file that production needs is there'

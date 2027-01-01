@@ -48,11 +48,12 @@ import './new-menu.css';
 const Hero=lazy(()=>import('./Hero'));
 
 /** Pages with their own 3D or their own large list: they are the whole screen, the menu lies over them. */
+/** The worlds of the menu, and the two whose models have a build step of their own where this build holds them. */
+const LANDS=[...SHARED,...builtRealms()];
 /** The practice course and the page of every move are places to walk in: opened by address, they stand in front, not behind the start. */
 const PRACTICE=/[?&](course|moves|activities|fly)(&|=|$)/;
 const FULL=new Set(['sanctuary-village','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
-const LANDS=[...SHARED,...builtRealms()];
-const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream','black-mountain':'sign-map'};
+const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream',celestial:'wide-celestial','star-calendar':'wide-star-calendar','black-mountain':'sign-map'};
 const MOVES:[string,string,string,PilotClip][]=[['wave','wave','Wave','Wave'],['heart','heart','Heart greeting','HeartGreeting'],['sit','sit','Meditation','Meditation'],['dance','dance','Dance','Dance']];
 const GROUP_ICON:Record<string,string>={Strong:'hill',Gentle:'leaf',Moods:'heart',Playful:'dance',Fantasy:'gem'};
 type Comfort={calm:boolean;strong:boolean;text:number};

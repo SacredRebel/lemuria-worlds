@@ -1,0 +1,66 @@
+# Builds the models of the two worlds that need Blender and saves each on a branch of its own: arch/models-<world>.
+name: Build the two Blender worlds
+on:
+  workflow_dispatch:
+  push:
+    branches: [arch/realm-build, arch/two-worlds-live]
+    paths: [.github/workflows/realms.yml, assets/source/celestial/**, assets/source/star-calendar/**, app/src/worlds/star-calendar/**]
+permissions:
+  contents: write
+jobs:
+  # The whole story of The Lost Star Calendar, all missions, on the models that are committed.
+  play:
+    if: github.ref_name != 'arch/realm-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci --no-audit --no-fund && npm run build:star-calendar && cp -r ../assets/export/worlds/star-calendar dist-star-calendar/assets
+        working-directory: app
+      - run: npm install --no-save --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: assets/source/star-calendar/tools
+      - run: mkdir -p /tmp/star && WORK=/tmp/star PLAY=$GITHUB_WORKSPACE/app/dist-star-calendar node bot.mjs | tee /tmp/star/log.txt && grep -q 'problems 0' /tmp/star/log.txt
+        shell: bash
+        working-directory: assets/source/star-calendar/tools
+  build:
+    if: github.ref_name == 'arch/realm-build' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        world: [celestial, star-calendar]
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Libraries Blender's Python needs
+        run: sudo apt-get update -q && sudo apt-get install -yq libxrender1 libxi6 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libgl1 libegl1
+      - run: pip install -q -r assets/source/star-calendar/requirements.txt
+      - if: matrix.world == 'celestial'
+        run: npm ci --no-audit --no-fund
+        working-directory: app
+      - name: Build
+        run: node scripts/assets/realms.mjs ${{ matrix.world }}
+        working-directory: app
+        env: {PY: python, WORK: /tmp/star}
+      - name: Compare with the list
+        run: node scripts/assets/realms.mjs --check || true
+        working-directory: app
+      - name: Save
+        run: |
+          d=assets/export/worlds/${{ matrix.world }}
+          du -sh $d; git status --short | head -20
+          git diff --stat
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q -b arch/models-${{ matrix.world }}
+          echo "$d/** -filter -diff -merge -text" >> .gitattributes
+          git add .gitattributes; git add -f $d; git add -u assets/source app/src
+          git commit -qm "The finished models of ${{ matrix.world }}, built on GitHub from the pinned sources"
+          git push -f origin arch/models-${{ matrix.world }}

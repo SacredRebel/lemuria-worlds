@@ -1,11 +1,14 @@
 // Navigation mesh from the collision model (Recast). Doors and the bridge span are left open: the game blocks them itself.
 // node navmesh.mjs OUTDIR DATADIR   -> navmesh.bin, navmesh.glb (debug view), reach.json
+import {MeshoptDecoder} from '../../../../app/node_modules/meshoptimizer/index.js';
+await MeshoptDecoder.ready;
 import {readFileSync,writeFileSync} from 'node:fs';
 import {NodeIO} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {init,NavMeshQuery,exportNavMesh,getNavMeshPositionsAndIndices} from 'recast-navigation';
 import {generateSoloNavMesh,generateTiledNavMesh} from 'recast-navigation/generators';
 const [OUT,DATA]=process.argv.slice(2);await init();const t0=Date.now();
-const doc=await new NodeIO().read(OUT+'/collision.glb');let P=[],I=[],n=0;
+const doc=await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder}).read(OUT+'/collision.glb');let P=[],I=[],n=0;
 for(const m of doc.getRoot().listMeshes())for(const p of m.listPrimitives()){const v=p.getAttribute('POSITION').getArray(),i=p.getIndices().getArray();for(const q of v)P.push(q);for(const q of i)I.push(q+n);n+=v.length/3}
 {const A=JSON.parse(readFileSync(OUT+'/anchors.json')).anchors['bridge.span'],x=3.5,z=2.6;P.push(A.x-x,A.h,-A.n-z,A.x+x,A.h,-A.n-z,A.x+x,A.h,-A.n+z,A.x-x,A.h,-A.n+z);I.push(n,n+2,n+1,n,n+3,n+2)}
 const cs=.22,ch=.1,r=generateTiledNavMesh(new Float32Array(P),new Uint32Array(I),{cs,ch,tileSize:128,walkableSlopeAngle:46,walkableHeight:Math.ceil(1.75/ch),walkableClimb:6,walkableRadius:Math.ceil(.36/cs),maxEdgeLen:40,maxSimplificationError:1.6,minRegionArea:30,mergeRegionArea:60,maxVertsPerPoly:6,detailSampleDist:6,detailSampleMaxError:.6});

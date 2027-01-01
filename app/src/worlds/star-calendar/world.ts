@@ -2,6 +2,7 @@
 // Models are generated (assets/source/star-calendar); this file only loads them and gives them light.
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
 import {PROFILES,type Profile,type Quality} from './quality';
 import PLAN from './data/plan.json';import ANCHORS from './data/anchors.json';import SCATTER from './data/scatter.json';
@@ -43,7 +44,7 @@ function noiseTexture(){
 }
 export type World=Awaited<ReturnType<typeof loadWorld>>;
 export async function loadWorld(base:string,quality:Quality,renderer:T.WebGLRenderer,progress:(f:number,what:string)=>void){
- const P:Profile=PROFILES[quality],scene=new T.Scene(),gltf=new GLTFLoader(),url=(p:string)=>base.replace(/\/?$/,'/')+p;
+ const P:Profile=PROFILES[quality],scene=new T.Scene(),gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),url=(p:string)=>base.replace(/\/?$/,'/')+p;
  const air:Air={t:{value:0},haze:{value:new T.Color()},glow:{value:new T.Color()},sun:{value:new T.Vector3(0,1,0)},thick:{value:.003},under:{value:0},noise:{value:noiseTexture()},wind:{value:1}};
  let got=0,all=1;const step=(what:string)=>progress(++got/all,what);
  const texture=new T.TextureLoader(),tex=async(p:string,srgb:boolean)=>{const t=await texture.loadAsync(url(p));t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(P.anisotropy,renderer.capabilities.getMaxAnisotropy());return t};

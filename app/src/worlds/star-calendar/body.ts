@@ -2,6 +2,7 @@
 // How it walks, runs, turns, stops, swims and jumps is the movement kit's (src/movement); where it can go is settled here.
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {createMover,place as putMover,stepMover,TABLE} from '../../movement/index.mjs';
 import PLAN from './data/plan.json';
@@ -10,7 +11,7 @@ export const RADIUS=.32,TALL=1.72,STEP=.64;
 const FLOOR={ground:()=>0},NONE={ground:()=>-1e6};
 export type Block={id:string;x:number;y:number;z:number;yaw:number;hx:number;hy:number;hz:number;on:boolean};
 export async function loadSolid(url:string){
- const s=(await new GLTFLoader().loadAsync(url)).scene;s.updateMatrixWorld(true);const pos:number[][]=[];let n=0;const parts:{p:Float32Array;i:ArrayLike<number>}[]=[];
+ const s=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene;s.updateMatrixWorld(true);const pos:number[][]=[];let n=0;const parts:{p:Float32Array;i:ArrayLike<number>}[]=[];
  s.traverse(o=>{const m=o as T.Mesh;if(!m.isMesh)return;const g=m.geometry.clone().applyMatrix4(m.matrixWorld);parts.push({p:g.attributes.position.array as Float32Array,i:g.index!.array});n+=g.attributes.position.count});void pos;
  const P=new Float32Array(n*3),I=new Uint32Array(parts.reduce((a,q)=>a+q.i.length,0));let v=0,k=0;for(const q of parts){P.set(q.p,v*3);for(let i=0;i<q.i.length;i++)I[k++]=q.i[i]+v;v+=q.p.length/3}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(new T.BufferAttribute(I,1));return new MeshBVH(g,{maxLeafTris:8} as object);
