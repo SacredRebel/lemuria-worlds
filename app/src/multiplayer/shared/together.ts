@@ -147,7 +147,6 @@ export class Together{
  private news(s:SharedStore){
   const say=(id:string,now:string,text:string)=>{const was=this.told.get(id);this.told.set(id,now);if(was!==undefined&&was!==now&&text)this.live.say(text)};
   const g=this.group()?.[1];if(g){say('gather',g.gather?String(g.gather.at):'',g.gather&&g.gather.by!==this.alias?this.name(g.gather.by)+' asks the group to gather.':'');say('group',g.in.slice().sort().join(),'Your group: '+g.in.map(this.name).join(', ')+'.')}else{this.told.delete('group');this.told.delete('gather')}
-  for(const m of MISSIONS){const q=s.get<Run>('mission:'+m.id);if(q)say(m.id,String(q.stage),q.stage>=m.stages.length&&q.helped.includes(this.alias)?m.thanks:'')}
  }
 }
 const r=(n:number)=>Math.round(n*100)/100;

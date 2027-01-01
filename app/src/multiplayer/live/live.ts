@@ -32,7 +32,7 @@ export class Live{
   this.client.source=()=>this.scene?.pose()??MENU;this.client.onSignal=s=>void this.voice.receive(s);this.client.onPulled=at=>this.scene?.pull?.(at);
   this.client.onEntered=again=>{if(again&&this.mode!=='off')this.tellVoice()};
   // The fast way to the others is gone for longer than a blink: one calm line, and one when it is back.
-  let rest=0,said=false;this.client.onWay=way=>{if(way==='room')void this.meet();window.clearTimeout(rest);if(way==='base')rest=window.setTimeout(()=>{if(this.inside){said=true;this.say('The fast connection is resting. Play on; it returns by itself.')}},3000);else if(said){said=false;this.say('The fast connection is back.')}};this.undo.push(()=>window.clearTimeout(rest));
+  let rest=0,said=false;this.client.onWay=way=>{if(way==='room')void this.meet();window.clearTimeout(rest);if(way==='base')rest=window.setTimeout(()=>{/* a world that was loading wakes late: give it a moment to answer */rest=window.setTimeout(()=>{if(this.inside){said=true;this.say('The fast connection is resting. Play on; it returns by itself.')}},1500)},2000);else if(said){said=false;this.say('The fast connection is back.')}};this.undo.push(()=>window.clearTimeout(rest));
   this.undo.push(this.client.subscribe(()=>this.took()));
   this.timers.push(window.setInterval(()=>this.beat(),66));
   const wake=()=>{this.client.wake()},gone=()=>this.keep(),show=()=>{if(!document.hidden){this.forget();wake()}else{this.keep();this.client.nudge()}},shown=()=>{if(this.inside)this.forget();wake()};window.addEventListener('pagehide',gone);window.addEventListener('online',wake);document.addEventListener('visibilitychange',show);window.addEventListener('pageshow',shown);
@@ -53,7 +53,7 @@ export class Live{
  carry(on:boolean){this.client.holding=on;this.scene?.perform?.(on?'act-carry-box':null,{upper:true});this.client.nudge()}
  /** The number of a winged animal (beasts.ts has the same order). */wing=(id:string)=>['dragon','pegasus','unicorn','eagle'].indexOf(id)+1;
  /** Whether this player and that one are in a move for two, so close together on purpose. */holds:(id:string)=>boolean=()=>false;
- say(text:string){const id=++this.noteId;this.notes=[...this.notes.slice(-2),{id,text}];this.changed();window.setTimeout(()=>{this.notes=this.notes.filter(n=>n.id!==id);this.changed()},7000)}
+ say(text:string){if(this.notes.at(-1)?.text===text)return;const id=++this.noteId;this.notes=[...this.notes.slice(-2),{id,text}];this.changed();window.setTimeout(()=>{this.notes=this.notes.filter(n=>n.id!==id);this.changed()},7000)}
  choose(p:Partial<Choices>){this.choices={...this.choices,...p};try{localStorage.setItem(KEY,JSON.stringify(this.choices))}catch{/* kept for this visit */}if(p.talk)this.voice.setTalk(p.talk);if(p.reach)this.client.reach=p.reach;if(p.output!==undefined)void this.voice.output(p.output);this.changed()}
  /** Its page stands in the menu (game/new-menu); the menu says how to bring it up. */ present:(on?:boolean)=>void=()=>{};
  /** Out of the menu and into the world: the one behind the menu, or the open land when there is none. */
