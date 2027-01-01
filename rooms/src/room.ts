@@ -19,7 +19,7 @@ type Person={
  syncAt:number;syncing:Promise<void>|null;good:number;/** Playground's own time of this person's last position. */heardBy:number;cursor:number;rev:number;known:Where|null;shy:boolean;call:string;
  /** What this person has been told: of faces, positions, things. */faces:Map<number,string>;sent:Int32Array;things:Map<string,number>;thingsAt:number;
 };
-type Talk={line:Line;from:string;who:Person|null;born:number;frames:Bucket;asks:Bucket;wishes:Bucket;points:Bucket;bad:number;busy:boolean;shut:boolean};
+type Talk={line:Line;from:string;who:Person|null;born:number;frames:Bucket;asks:Bucket;wishes:Bucket;points:Bucket;begs:Bucket;bad:number;busy:boolean;shut:boolean};
 export type Stats={people:number;lines:number;things:number;in:number;out:number;frames:number;beats:number;beatMs:number;worstMs:number;asks:number;wishes:number;dropped:number};
 const fresh=():Stats=>({people:0,lines:0,things:0,in:0,out:0,frames:0,beats:0,beatMs:0,worstMs:0,asks:0,wishes:0,dropped:0});
 const pair=(a:string,b:string)=>a<b?a+b:b+a;
@@ -42,10 +42,14 @@ export class Room{
  /** Nobody here and nobody at the door: the host may let the room sleep. */
  get asleep(){return this.talks.size===0&&![...this.people.values()].some(p=>!p.outside)}
 
+ /** Somebody was let in here once: there is something to remember. */
+ get used(){return this.known.size>0}
+
  // ---- Lines ----
  join(line:Line,from=''):{frame:(data:string|Uint8Array)=>void;gone:()=>void}{
-  const now=this.o.now(),t:Talk={line,from,who:null,born:now,frames:new Bucket(150,60,now),asks:new Bucket(40,12,now),wishes:new Bucket(20,8,now),points:new Bucket(3,.7,now),bad:0,busy:false,shut:false};
-  if(this.shut||this.talks.size>=MOST*3){line.close(4003,'full');return{frame:()=>{},gone:()=>{}}}this.talks.add(t);
+  const now=this.o.now(),t:Talk={line,from,who:null,born:now,frames:new Bucket(150,60,now),asks:new Bucket(40,12,now),wishes:new Bucket(20,8,now),points:new Bucket(3,.7,now),begs:new Bucket(4,.2,now),bad:0,busy:false,shut:false};
+  let waiting=0;for(const x of this.talks)if(!x.who&&x.from===from)waiting++;// Fifty friends may come from one house at once; more than that without a greeting is not friends.
+  if(this.shut||waiting>=MOST||this.talks.size>=MOST*3){line.close(4003,'full');return{frame:()=>{},gone:()=>{}}}this.talks.add(t);
   return{frame:d=>{try{this.frame(t,d)}catch{this.bad(t)}},gone:()=>this.hungUp(t)};
  }
  private bad(t:Talk){this.stats.dropped++;if(++t.bad>200)this.end(t,'Too many broken messages.',false)}
@@ -138,7 +142,8 @@ export class Room{
   const began=this.o.now(),b=p.body,w=p.known,place=p.place,travel=!w||w.place!==place||Math.hypot(w.x-b.x,w.z-b.z)>9*Math.max(0,began-p.syncAt)/1000+2;p.syncAt=began;
   try{
    const raw=await this.again(()=>this.o.passport(p.token,'sync',{conn:p.conn,place,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),speed:Math.min(20,b.speed),act:b.act,look:lookFor(p.look),away:p.away,travel,since:p.cursor,full:true,rev:p.rev})),s=readSync(raw),now=this.o.now();
-   if(!s||s.id!==p.alias)throw Error('Unexpected answer');if(!p.talk)return;p.good=now;p.heardBy=s.now;p.known={place,x:s.at.x,y:b.y,z:s.at.z};p.cursor=Math.max(p.cursor,s.cursor);this.seen(p,s,began,now);this.pass(p,raw,s);
+   if(!s)throw Error('Unexpected answer');if(!p.talk)return;// In each world an account has another name: a different one means they are not in this world now.
+   if(s.id!==p.alias)throw Error('That world is not available');p.good=now;p.heardBy=s.now;p.known={place,x:s.at.x,y:b.y,z:s.at.z};p.cursor=Math.max(p.cursor,s.cursor);this.seen(p,s,began,now);this.pass(p,raw,s);
   }catch(e){
    const why=words(e),t=p.talk;if(!t)return;if(/JWT|jwt|401/.test(why)){if(!p.shy){p.shy=true;this.tell(t,{type:'token'})}}
    else if(ENDS.test(why)||/Join a world first/.test(why)){const again=!ENDS.test(why);t.who=null;this.end(t,why,again);p.talk=null;p.line=null;if(again)this.lose(p);else this.leave(p);return}
@@ -163,6 +168,7 @@ export class Room{
  // ---- Things ----
  private wish(p:Person,t:Talk,m:Extract<FromGame,{type:'wish'}>,now:number){
   this.stats.wishes++;if(!t.wishes.take(1,now)){this.tell(t,{type:'refused',wish:m.id,thing:m.thing,reason:'One moment, then try again.'});return}
+  if((m.wish as {do?:unknown}|null)?.do==='ask'&&!t.begs.take(1,now)){this.tell(t,{type:'refused',wish:m.id,thing:m.thing,reason:'Give them a moment before you ask again.'});return}
   const r=this.things.wish(m.thing,p.alias,m.wish,m.id,now);if(r.ok===false){this.tell(t,{type:'refused',wish:m.id,thing:m.thing,reason:r.reason});return}
   if(!r.again)this.save(r.changed);const k=this.things.all.get(m.thing)!;p.things.set(m.thing,k.rev);this.tell(t,{type:'thing',id:m.thing,rev:k.rev,state:this.shown(p,k.state),wish:m.id});
  }

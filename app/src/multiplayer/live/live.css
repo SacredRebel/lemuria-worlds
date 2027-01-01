@@ -1,5 +1,6 @@
 /* Lemuria Live: what a shared world keeps on the screen, under the compass on the right, and its page in the menu's reading panel. */
 .live{--glass:rgba(9,34,30,.86);--line:rgba(236,208,143,.34);--gold:#ecd08f;position:fixed;z-index:60;right:12px;top:76px;display:grid;justify-items:end;gap:8px;max-width:calc(100vw - 24px);color:#f7f2e4;font-size:14px;line-height:1.4;pointer-events:none}
+.live-page:focus{outline:none}
 .live-page{position:static;display:block;max-width:none;pointer-events:auto}
 .live[data-large]{font-size:17px}.live>*{pointer-events:auto}
 .live button,.live input:not([type=checkbox],[type=radio],[type=range]),.live select{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:2px;color:inherit;background:#ffffff14;font:inherit}
@@ -14,9 +15,9 @@
 .live-voice,.live-notes p,.live-recent li{padding:4px 12px;border-radius:2px;background:var(--glass)}.live-voice{font-size:.92em}.live-bar{order:-1}.live-notes{display:grid;justify-items:end;gap:6px}.live-notes p{max-width:360px;padding:8px 14px;border:1px solid var(--line)}
 .live-recent{display:grid;justify-items:end;gap:4px;max-width:340px;pointer-events:none!important}.live-recent li{overflow-wrap:anywhere}.live-recent li[data-scope=direct]{border:1px solid var(--gold)}
 .live-quick{display:flex;gap:6px;padding:5px;border-radius:2px;background:var(--glass)}.live-quick input{width:min(280px,60vw)}
-.live-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:min(340px,calc(100vw - 24px));padding:12px 14px;border:-1px solid var(--gold);border-radius:2px;background:var(--glass)}.live-card p{flex:1 0 100%}
+.live-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:min(340px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--gold);border-radius:2px;background:var(--glass)}.live-card p{flex:1 0 100%}
 .live-page h3{margin:18px 0 6px;font-size:1.08em;font-weight:650}
-.live-page>nav{display:flex;gap:4px;padding:0 0 10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.live-page>nav button{flex:none;padding:0 11px}
+.live-page>nav{display:flex;box-sizing:border-box;width:100%;gap:4px;padding:0 0 10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.live-page>nav button{flex:none;padding:0 11px}
 .live-body{padding:4px 0 8px}.live-body p{margin:8px 0}.live-body label{display:block;margin:8px 0}.live-body :is(input:not([type=checkbox],[type=radio]),select){display:block;width:100%;margin-top:4px}.live-body [type=range]{accent-color:var(--gold)}
 .live-row{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:8px 0}.live-row label{flex:1;min-width:150px;margin:0}.live-row>input{flex:1;width:auto!important;min-width:0;margin:0!important}
 .live-check{display:flex!important;align-items:center;gap:10px;min-height:34px;margin:0!important}.live-check input{flex:none;width:20px;height:20px;accent-color:var(--gold)}
@@ -28,16 +29,19 @@
 .live-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.live-choices button{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:10px;text-align:left}
 .live-stop{padding:4px 12px;border:1px solid var(--line);border-radius:2px}.live-stop small{display:block}.live summary{display:list-item;min-height:40px;padding:8px 0;cursor:pointer}.live-acts summary small{float:right}.live-acts li{border-bottom:1px solid #ffffff1f}.live-acts ol{margin:4px 0 8px 20px;list-style:decimal}.live-acts ol li{border:0}.live-acts ol [data-done]{opacity:.6;text-decoration:line-through}
 .live-code{padding:4px 14px;border:1px dashed var(--gold);border-radius:2px;font:650 1.4em ui-monospace,monospace;letter-spacing:.08em}
-.live-tag{display:grid;justify-items:center;gap:1px;width:max-content;max-width:210px;padding:3px 10px;border:-1px solid transparent;border-radius:9px;color:#f7f2e4;background:#0e2623d9;text-align:center;font-size:13px;pointer-events:none}.live-tag{opacity:0;transition:opacity .35s ease}.live-tag[data-seen],.live-tag[data-speaking],.live-tag[data-says],.live-tag:not([data-state=online]){opacity:1}
+.live-tag{display:grid;justify-items:center;gap:1px;width:max-content;max-width:210px;padding:3px 10px;border:1px solid transparent;border-radius:9px;color:#f7f2e4;background:#0e2623d9;text-align:center;font-size:13px;pointer-events:none}.live-tag{opacity:0;transition:opacity .35s ease}.live-tag[data-seen],.live-tag[data-speaking],.live-tag[data-says],.live-tag:not([data-state=online]){opacity:1}
 .live-tag[data-speaking]{border-color:#7fe0a4}.live-tag i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#7fe0a4}.live-tag q{max-width:200px;overflow-wrap:anywhere;quotes:none;font-size:13px}.live-tag small{font-size:12px;opacity:.85}.live-tag:not([data-state=online]){opacity:.7}
 @media (max-width:640px){.live-choices{grid-template-columns:1fr}.live-voice{max-width:60vw}}
 /* on a phone the goal stands on the left up here: the shared world starts below it */
-@media (max-width:760px){.live:not(.live-page){top:150px}}
+@media (max-width:760px){.live:not(.live-page){top:164px}}
 
 /* Keep the shared HUD outside the open menu and the mobile camera column. */
 html.menu-open .live:not(.live-page){z-index:59}
-@media (max-width:760px){.live:not(.live-page){right:calc(70px + env(safe-area-inset-right));top:calc(150px + env(safe-area-inset-top));max-width:calc(100vw - 82px - env(safe-area-inset-right))}}
+@media (max-width:760px){.live:not(.live-page){right:calc(70px + env(safe-area-inset-right));top:calc(164px + env(safe-area-inset-top));max-width:calc(100vw - 82px - env(safe-area-inset-right))}}
 @media (max-width:760px) and (orientation:landscape) and (max-height:500px){.live:not(.live-page){top:calc(66px + env(safe-area-inset-top));right:calc(110px + env(safe-area-inset-right))}}
 
 /* Wrap live controls on narrow screens while preserving the camera column. */
 @media (max-width:760px) and (min-height:501px){.live:not(.live-page){max-width:calc(100vw - 82px - env(safe-area-inset-right) - env(safe-area-inset-left))}.live-bar{max-width:100%;box-sizing:border-box;flex-wrap:wrap;justify-content:flex-end}}
+
+/* While a page of the menu is open on a phone, news stands under it, above the menu's own row, and hides nothing that is being read. */
+@media (max-width:760px) and (min-height:501px){html.menu-open .live:not(.live-page){top:auto;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:none;justify-items:center}html.menu-open .live-notes{justify-items:center}html.menu-open .live-notes p{background:#09221e;border-color:var(--gold)}}

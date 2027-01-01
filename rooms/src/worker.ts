@@ -31,7 +31,7 @@ export class WorldRoom extends DurableObject<Env>{
   theirs.addEventListener('message',e=>seat.frame(typeof e.data==='string'?e.data:new Uint8Array(e.data as ArrayBuffer)));
   const gone=()=>{seat.gone();try{theirs.close()}catch{/* closed already */}};theirs.addEventListener('close',gone);theirs.addEventListener('error',gone);
   // The beat holds the room awake only while somebody is in it or about to return.
-  this.timer??=setInterval(()=>{room.beat();if(room.asleep){clearInterval(this.timer!);this.timer=null;void this.ctx.storage.setAlarm(Date.now()+ASLEEP_DAYS*86_400_000)}},BEAT_MS);
+  this.timer??=setInterval(()=>{room.beat();if(room.asleep){clearInterval(this.timer!);this.timer=null;if(room.used)void this.ctx.storage.setAlarm(Date.now()+ASLEEP_DAYS*86_400_000)}},BEAT_MS);
   return new Response(null,{status:101,webSocket:mine});
  }
  /** Nobody came for half a year: this world is forgotten. */

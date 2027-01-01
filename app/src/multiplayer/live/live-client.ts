@@ -87,13 +87,15 @@ export class LiveClient{
   else if(m.type==='pull')this.onPulled({place:m.place,x:m.x,z:m.z});
  }
  /** A message that came straight from the room, before Playground has numbered it: it goes to the end until then. */
- private line_(c:ChatLine){if(c.id&&this.snap.chat.some(x=>x.id===c.id))return;const last=this.snap.chat.at(-1)?.n??this.cursor;this.put({chat:[...this.snap.chat,{...c,n:last+.001}].slice(-200)})}
+ /** People this player does not want to hear for now. Nobody is told, and it can be taken back. */readonly hushed=new Set<string>();
+ hush(id:string,on:boolean){if(on){this.hushed.add(id);this.put({chat:this.snap.chat.filter(c=>c.from!==id)})}else{this.hushed.delete(id);this.put({})}}
+ private line_(c:ChatLine){if(this.hushed.has(c.from)||c.id&&this.snap.chat.some(x=>x.id===c.id))return;const last=this.snap.chat.at(-1)?.n??this.cursor;this.put({chat:[...this.snap.chat,{...c,n:last+.001}].slice(-200)})}
  /** Chat, calls and the shared world, whichever way they came. */
  private news(s:Synced,callNews:boolean){
   this.cursor=Math.max(this.cursor,s.cursor);
   // A call this traveller ended stays ended here, whatever an older answer says; the server is told again until it agrees.
   let call=callNews?s.call:this.snap.call;if(call&&call.id===this.dead&&call.state!=='ended'){call=null;void this.quick('hangup',{call:this.dead}).catch(()=>{/* asked again with the next update */})}
-  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n)),ids=new Set(fresh.map(c=>c.id).filter(Boolean)),said=this.snap.chat.filter(c=>Number.isInteger(c.n)||!ids.has(c.id));
+  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n)&&!this.hushed.has(c.from)),ids=new Set(fresh.map(c=>c.id).filter(Boolean)),said=this.snap.chat.filter(c=>Number.isInteger(c.n)||!ids.has(c.id));
   this.put({phase:'live',call,...(fresh.length?{chat:[...said,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
   for(const g of s.signals)if(g.n>this.signalled){this.signalled=g.n;this.onSignal(g)}
  }
@@ -125,7 +127,7 @@ export class LiveClient{
   if(s.full)for(const id of this.tracks.keys())if(!seen.has(id))this.tracks.delete(id);
   // A call this traveller ended stays ended here, whatever an older answer says; the server is told again until it agrees.
   let call=callNews?s.call:this.snap.call;if(call&&call.id===this.dead&&call.state!=='ended'){call=null;void this.quick('hangup',{call:this.dead}).catch(()=>{/* asked again with the next update */})}
-  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n)),ids=new Set(fresh.map(c=>c.id).filter(Boolean)),said=this.snap.chat.filter(c=>Number.isInteger(c.n)||!ids.has(c.id));
+  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n)&&!this.hushed.has(c.from)),ids=new Set(fresh.map(c=>c.id).filter(Boolean)),said=this.snap.chat.filter(c=>Number.isInteger(c.n)||!ids.has(c.id));
   if(!travel&&sent.place===s.at.place&&Math.hypot(sent.x-s.at.x,sent.z-s.at.z)>6)this.onPulled(s.at);
   this.put({phase:'live',peers:peers.sort((a,b)=>a.name.localeCompare(b.name)),call,roundTrip:trip,synced:local,...(fresh.length?{chat:[...said,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
   for(const g of s.signals)if(g.n>this.signalled){this.signalled=g.n;this.onSignal(g)}

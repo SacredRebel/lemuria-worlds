@@ -12,7 +12,7 @@ import type {Answer,SharedStore} from './store';
 type Reads=Pick<SharedStore,'get'|'all'>;
 export type Me=Where&{alias:string;yaw:number};
 export type Offer={id:string;label:string;thing:string;wish:Json;/** The move the body makes when it is done. */move?:string;/** Nearer and more pressing things come first. */far:number};
-export type Question={id:string;who:string;text:string;yes:string;no:string;thing:string;say:{yes:Json;no:Json};/** When it ends by itself. */until:number|null;/** Saying yes takes this player there. */go?:{place:string;x:number;y:number;z:number;label:string}};
+export type Question={id:string;/** Who asks. */by:string;who:string;text:string;yes:string;no:string;thing:string;say:{yes:Json;no:Json};/** When it ends by itself. */until:number|null;/** Saying yes takes this player there. */go?:{place:string;x:number;y:number;z:number;label:string}};
 export const DUO_WORDS:Record<DuoKind,{ask:string;say:string;move:readonly [string,string];/** How far apart they stand. */apart:number}>={
  dance:{ask:'Dance together',say:'wants to dance with you',move:['act-swing_dance','act-swing_dance'],apart:1.35},
  hug:{ask:'Hug',say:'offers you a hug',move:['act-magic_heal','act-magic_heal'],apart:.56},
@@ -68,7 +68,7 @@ export class Together{
  private subs=new Set<()=>void>();private timer:number;private key='';private gone='';private duoOn='';private hands='';private seat='';private told=new Map<string,string>();private n=0;private led='';private ledAt=0;
  constructor(private live:Live){
   this.timer=window.setInterval(()=>this.tick(),150);
-  live.client.onPoint=(from,at)=>this.ping(live.snap.peers.find(p=>p.id===from)?.name??'Somebody',at);
+  live.client.onPoint=(from,at)=>live.client.hushed.has(from)?undefined:this.ping(live.snap.peers.find(p=>p.id===from)?.name??'Somebody',at);
   live.holds=id=>{const d=this.duo();return Boolean(d&&(d.from===id||d.to===id))};
  }
  dispose(){window.clearInterval(this.timer)}
@@ -101,13 +101,13 @@ export class Together{
  private asked():Question[]{
   const s=this.store,me=this.alias,t=this.time;if(!s)return[];const out:Question[]=[];
   for(const[id,g]of s.all<Group>('group')){
-   if((g.asked[me]??0)>t&&!g.in.includes(me))out.push({id:id+'ask',who:this.name(g.lead??''),text:'asks you to come along in a group of '+(g.in.length+1),yes:'Come along',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:g.asked[me]});
-   const c=g.gather,here=this.me();if(c&&c.by!==me&&g.in.includes(me)&&t<c.at+30_000&&this.gathered!==c.at&&here.place!=='menu'&&!(here.place===c.place&&Math.hypot(here.x-c.x,here.z-c.z)<12))out.push({id:id+'gather'+c.at,who:this.name(c.by),text:'asks the group to gather',yes:'Go there',no:'Not now',thing:id,say:{yes:null,no:null},until:c.at+30_000,go:c});
-   const q=g.trip;if(q&&!q.gone&&g.in.includes(me)&&!q.ready.includes(me)&&!q.stay.includes(me))out.push({id:id+'trip'+q.by,who:this.name(q.by),text:'is leaving for '+q.label+'. Ready?',yes:'Ready',no:'I stay here',thing:id,say:{yes:{do:'ready'},no:{do:'stay'}},until:q.goes});
+   if((g.asked[me]??0)>t&&!g.in.includes(me))out.push({id:id+'ask',by:g.lead??'',who:this.name(g.lead??''),text:'asks you to come along in a group of '+(g.in.length+1),yes:'Come along',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:g.asked[me]});
+   const c=g.gather,here=this.me();if(c&&c.by!==me&&g.in.includes(me)&&t<c.at+30_000&&this.gathered!==c.at&&here.place!=='menu'&&!(here.place===c.place&&Math.hypot(here.x-c.x,here.z-c.z)<12))out.push({id:id+'gather'+c.at,by:c.by,who:this.name(c.by),text:'asks the group to gather',yes:'Go there',no:'Not now',thing:id,say:{yes:null,no:null},until:c.at+30_000,go:c});
+   const q=g.trip;if(q&&!q.gone&&g.in.includes(me)&&!q.ready.includes(me)&&!q.stay.includes(me))out.push({id:id+'trip'+q.by,by:q.by,who:this.name(q.by),text:'is leaving for '+q.label+'. Ready?',yes:'Ready',no:'I stay here',thing:id,say:{yes:{do:'ready'},no:{do:'stay'}},until:q.goes});
   }
-  for(const[id,d]of s.all<Duo>('duo'))if(d.stage==='asked'&&d.to===me)out.push({id:id+d.at,who:this.name(d.from!),text:DUO_WORDS[d.what!].say,yes:'Yes',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:d.at+15_000});
-  for(const[id,x]of s.all<Trade>('trade'))if(x.stage==='asked'&&x.b?.who===me)out.push({id:id+x.at,who:this.name(x.a!.who),text:x.gift?'wants to give you '+pileWords(x.a!.gives):'wants to trade with you',yes:x.gift?'Take it':'Trade',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:x.at+30_000});
-  return out;
+  for(const[id,d]of s.all<Duo>('duo'))if(d.stage==='asked'&&d.to===me)out.push({id:id+d.at,by:d.from!,who:this.name(d.from!),text:DUO_WORDS[d.what!].say,yes:'Yes',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:d.at+15_000});
+  for(const[id,x]of s.all<Trade>('trade'))if(x.stage==='asked'&&x.b?.who===me)out.push({id:id+x.at,by:x.a!.who,who:this.name(x.a!.who),text:x.gift?'wants to give you '+pileWords(x.a!.gives):'wants to trade with you',yes:x.gift?'Take it':'Trade',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:x.at+30_000});
+  return out.filter(q=>!this.live.client.hushed.has(q.by));
  }
  // ---- Doing ----
  async wish(thing:string,wish:Json):Promise<Answer>{const s=this.store;if(!s){const a={ok:false as const,reason:'This needs the room, which is resting right now.'};this.live.say(a.reason);return a}const a=await s.wish(thing,wish);if(a.ok===false&&a.reason)this.live.say(a.reason);this.tick();return a}

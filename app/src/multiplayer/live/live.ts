@@ -60,13 +60,14 @@ export class Live{
  /** The place this player stands in, also while it rests under the menu. */
  private get at():string|null{if(this.scene)return this.scene.pose().place;const r=this.rests&&placeRoute(this.rests);return r&&r===location.pathname+(r.includes('?')?location.search:'')?this.rests:null}private rests:string|null=null;
  private intoWorld(){if(this.at)this.present(false);else this.go('/worlds/living-earth')}
- show(tab?:Tab){if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh();this.present()}
+ /** Opened from the land: the keyboard starts on the page, not at the top of the menu. */jump=false;
+ show(tab?:Tab){this.jump=true;if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh();this.present()}
  /** The page is on the screen, or it is not. */ seen(on:boolean){this.open=on;if(on&&this.tab==='chat')this.read=this.lastChat();this.changed();if(on)void this.refresh()}
  lastChat(){const c=this.snap.chat;return c.length?c[c.length-1].n:0}
  get unread(){return this.snap.chat.filter(c=>c.n>this.read&&!c.mine).length}
  markRead(){const n=this.lastChat();if(n!==this.read){this.read=n;this.changed()}}
  /** Runs one request and says plainly what went wrong. */
- async run<T>(what:string,f:()=>Promise<T>):Promise<T|undefined>{if(this.busy===what)return;this.busy=what;this.changed();try{return await f()}catch(e){const m=e instanceof Error?e.message:'';this.say(offline(e)?'No connection. Try again in a moment.':/lemuria_live_v1|schema cache/.test(m)?'Playing together is not installed on this Playground yet.':m==='Slow down'?'One moment, then try again.':m?m+(/[.!?]$/.test(m)?'':'.'):'That did not work. Try again.');return undefined}finally{this.busy='';this.changed()}}
+ async run<T>(what:string,f:()=>Promise<T>):Promise<T|undefined>{if(this.busy===what)return;this.busy=what;this.changed();try{return await f()}catch(e){const m=e instanceof Error?e.message:'';this.say(offline(e)?'No connection. Try again in a moment.':/lemuria_live_v1|schema cache/.test(m)?'Playing together is not installed on this Playground yet.':m==='Slow down'?'One moment, then try again.':m==='This world is full'?'This world is full right now. Try again when somebody has left.':m==='That world is not available'?'That world does not open. Check the code, or ask a friend to invite you.':m?m+(/[.!?]$/.test(m)?'':'.'):'That did not work. Try again.');return undefined}finally{this.busy='';this.changed()}}
  // Ignore stale home reads that began before a profile write, including the periodic refresh.
  private homeRead=0;private homeWrites=0;
  async refresh(){if(this.homeWrites)return;const read=++this.homeRead;try{const home=await this.client.home();if(read===this.homeRead&&!this.homeWrites){this.home=home;this.changed()}}catch{/* shown when they act */}}
@@ -174,7 +175,7 @@ export class Live{
  private beat(){
   if(this.mode==='off'||!this.inside)return;const me=this.me(),now=Date.now();if(++this.beats%4===0)this.follow();
   if(this.voice.links.size){if(now-this.lastPose>60&&me.place!=='menu'){this.lastPose=now;const r=(n:number)=>Math.round(n*100)/100;if(this.body&&this.beats%(this.bodySaid===this.bodyKey()?45:3)===0){this.bodySaid=this.bodyKey();this.voice.pose(this.body)}this.voice.pose({place:me.place,x:r(me.x),y:r(me.y),z:r(me.z),yaw:r(Math.atan2(Math.sin(me.yaw),Math.cos(me.yaw))),speed:r(Math.min(20,me.speed)),act:me.act})}
-   const yaw=this.scene?.yaw()??0;for(const id of this.voice.links.keys()){const p=this.snap.peers.find(q=>q.id===id);if(p)this.voice.mix(id,mixFor(this.mode,me,yaw,p,this.client.tracks.get(id)?.at(now)??null,{radius:this.choices.radius,stereo:this.choices.stereo,volume:this.volumes.get(id)??1,room:this.scene?.room}))}}
+   const yaw=this.scene?.yaw()??0;for(const id of this.voice.links.keys()){const p=this.snap.peers.find(q=>q.id===id);if(p)this.voice.mix(id,mixFor(this.mode,me,yaw,p,this.client.tracks.get(id)?.at(now)??null,{radius:this.choices.radius,stereo:this.choices.stereo,volume:this.client.hushed.has(id)?0:this.volumes.get(id)??1,room:this.scene?.room}))}}
  }
 }
 export {BLANK};

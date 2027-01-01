@@ -1,5 +1,6 @@
 // What people share, drawn inside the world: the meadow's things, where somebody points, where the group gathers, and the light two
 // people lift. Fetched only inside a shared world with a room (live/RemotePlayers.tsx).
+import {readShared} from '../../menu/shared.mjs';
 import {useEffect,useMemo,useRef,useSyncExternalStore} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
@@ -10,7 +11,9 @@ import {MEADOW} from './spots';
 import type {Duo} from './kinds/people';
 import type {Together} from './together';
 type Ground=(x:number,z:number,from?:number)=>number;
-const Column=({at,name,color,small=false}:{at:{x:number;y:number;z:number};name:string;color:string;small?:boolean})=>{const o=useRef<Group>(null),began=useRef(0);useFrame((_,dt)=>{const g=o.current;if(!g)return;began.current+=dt;const k=1+.08*Math.sin(began.current*4);g.children[0].scale.set(k,1,k);(g.children[1] as Mesh).scale.setScalar(.6+(began.current*.8%1)*1.2)});
+/** Calm mode, in the game or on the device: marks stand still. */
+const calm=()=>readShared().calm===true||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Column=({at,name,color,small=false}:{at:{x:number;y:number;z:number};name:string;color:string;small?:boolean})=>{const o=useRef<Group>(null),began=useRef(0),still=useMemo(calm,[]);useFrame((_,dt)=>{const g=o.current;if(!g||still)return;began.current+=dt;const k=1+.08*Math.sin(began.current*4);g.children[0].scale.set(k,1,k);(g.children[1] as Mesh).scale.setScalar(.6+(began.current*.8%1)*1.2)});
  return<group ref={o} position={[at.x,at.y,at.z]}><mesh position={[0,small?1.1:3.5,0]}><cylinderGeometry args={[small?.03:.12,small?.1:.3,small?2.2:7,10,1,true]}/><meshBasicMaterial color={color} transparent opacity={small?.4:.13} blending={AdditiveBlending} depthWrite={false} side={DoubleSide}/></mesh><mesh position={[0,.06,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.5,.62,32]}/><meshBasicMaterial color={color} transparent opacity={.7} depthWrite={false} side={DoubleSide}/></mesh><Html center position={[0,small?2.5:2.9,0]} zIndexRange={[5,0]}><div className="live-tag" data-seen="" data-testid={small?'live-ping':'live-gather'}><b>{name}</b></div></Html></group>};
 export default function SharedThings({live,together,place,ground,rich}:{live:Live;together:Together;place:string;ground?:Ground;rich:boolean}){
  useSyncExternalStore(together.subscribe,together.stamp);const{camera}=useThree(),floor=useRef(ground);floor.current=ground;const here=place===MEADOW.place,meadow=useMemo(()=>here?new Meadow((x,z)=>floor.current?.(x,z)??0,rich):null,[here,rich]),orb=useRef<Group>(null);

@@ -17,6 +17,8 @@ export function LiveHud({live}:{live:Live}){
  useEffect(()=>{if(live.typing)box.current?.focus()},[live.typing]);
  const send=(e:FormEvent)=>{e.preventDefault();const t=line.trim();live.typing=false;setLine('');live.markRead();live.changed();box.current?.blur();if(t)void live.run('say',()=>live.say_(t,'world'))};
  const c=s.call,ring=c?.state==='ringing',invite=!live.inside||!live.home?live.home?.invites[0]:live.home.invites.find(i=>i.title!==s.shared?.title),recent=s.chat.filter(m=>Date.now()-m.at<14000).slice(-3);
+ const free=useFree(!live.inside&&s.phase==='off',live);
+ const friends=live.home?.friends.filter(f=>f.online&&f.joinable).length??0;
  const state=s.phase==='reconnecting'?'Reconnecting…':s.phase==='entering'?'Joining…':(s.peers.length+1)+' here';
  // The open land offers these through its own Use button; inside a house they are offered here.
  const me=live.inside?live.me():null,meet=me&&me.place!==EARTH&&me.place!=='menu'&&s.shared&&s.peers.some(p=>p.place===me.place)?stepHere(s.shared,me):null;
@@ -28,6 +30,7 @@ export function LiveHud({live}:{live:Live}){
   {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {live.read_(m)}</li>)}</ul>}
   {live.inside&&live.typing&&!live.open&&<form className="live-quick" onSubmit={send}><input ref={box} aria-label="Message to everyone here" placeholder="Say something, then Enter" maxLength={280} value={line} onChange={e=>setLine(e.target.value)} onBlur={()=>{if(!line.trim()){live.typing=false;live.changed()}}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setLine('');live.typing=false;live.changed()}}}/><button type="submit">Send</button></form>}
   {meet&&!live.open&&<button type="button" className="live-yes" disabled={live.busy==='step'} onClick={()=>void live.run('step',()=>live.client.step(meet.activity.id,meet.step.step))}>{meet.step.label}</button>}
+  {free&&!live.inside&&s.phase==='off'&&!live.open&&<div className="live-bar live-bar-start" role="group" aria-label="Play together"><button type="button" className="live-who" data-testid="live-start" title="Play together" aria-label={'Play together'+(friends?', '+friends+(friends===1?' friend is':' friends are')+' here now':'')} onClick={e=>{e.currentTarget.blur();live.show('people')}}><Users size={18} aria-hidden="true"/><span>Play together</span>{friends>0&&<em>{friends}</em>}</button></div>}
   {/* Its buttons are all pages of Neighbours, so while that is open the bar would only lie over the page's own tabs. */}
   {(live.inside||s.phase==='entering')&&!live.open&&<div className="live-bar" role="group" aria-label="Play together">
    <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" onClick={e=>{e.currentTarget.blur();live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/>{state}</button>
@@ -42,6 +45,13 @@ export function LiveHud({live}:{live:Live}){
   {live.inside&&(live.mode!=='off'||c?.state==='active')&&!live.open&&<p className="live-voice" data-testid="live-voice">{voiceLine(live)}</p>}
   {live.inside&&live.together?.store&&<Suspense fallback={null}><TogetherHud live={live} together={live.together}/></Suspense>}
  </div>;
+}
+let menu:ShadowRoot|null=null;
+/** The way in is offered to somebody who stands in a world and is not being told something, such as the prologue. */
+function useFree(on:boolean,live:Live){
+ const[free,set]=useState(false);
+ useEffect(()=>{if(!on){set(false);return}const look=()=>{if(!menu?.host.isConnected)menu=[...document.querySelectorAll('div')].find(x=>x.shadowRoot?.querySelector('#over'))?.shadowRoot??null;set(live.me().place!=='menu'&&!menu?.querySelector('#over .talk,#over .won'))};look();const t=window.setInterval(look,700);return()=>window.clearInterval(t)},[on,live]);
+ return free;
 }
 export function voiceLine(live:Live){
  const v=live.voice,links=[...v.links.values()],on=links.filter(l=>l.state==='connected'),names=on.map(l=>live.snap.peers.find(p=>p.id===l.id)?.name).filter(Boolean);
