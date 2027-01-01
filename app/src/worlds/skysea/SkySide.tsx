@@ -17,7 +17,7 @@ export function skySide(g:Skysea|null,company:(()=>void)|null,village=false):Sid
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},
   moves:[{id:'call',icon:'horse',name:'Call the stag'},{id:'rest',icon:'sun',name:'Rest and let time pass'}],move:id=>g.act(id),
   thumbs:[{id:'jump',icon:'jump',name:'Leap'},{id:'run',icon:'run',name:'Run'},{id:'call',icon:'horse',name:'Call the stag',short:'Call'}],thumb:(id,down)=>{if(down)g.act(id)},
-  get rows():Side['rows']{const name=village?'Back to the village':'Back to Lemuria',home:Row[]=d.leave?[{id:'sky-home',icon:'out',name,line:village?'Through the door you came by':'To the start',group:'Skysea',text:'You leave Skysea. What you found and answered stays with you.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(d.leave)}],main:{name:'Go back',run:go(d.leave)}}]:[];return{
+  get rows():Side['rows']{const name='Back to the village',home:Row[]=d.leave&&village?[{id:'sky-home',icon:'out',name,line:'Through the door you came by',group:'Skysea',text:'You leave Skysea. What you found and answered stays with you.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(d.leave)}],main:{name:'Go back',run:go(d.leave)}}]:[];return{
    'map/places':home,'map/travel':home,
    'journey/missions':d.calls().map((c):Row=>({id:'call-'+c.id,icon:c.done?'check':'water',name:c.title,line:c.now?'You are answering this now':c.done?'Answered':c.open?'A call to answer':'Opens after '+c.after+' others',later:!c.open,group:'Calls of Skysea',text:c.why,
     tale:{steps:c.open?c.steps.map(t=>({name:t,done:c.done})):undefined,learn:c.done?c.learned:undefined,hint:'Calls are play. They give no points, tokens or rewards.'},

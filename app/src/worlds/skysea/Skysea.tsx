@@ -1,5 +1,5 @@
 // The React door to Skysea. The game itself is plain three.js in game.ts, shared with the single-file build.
-// Players come here from the dashboard, through a tide door in Living Earth (?call=…), or to a friend who is already here.
+// Players come here from the Sanctuary or the menu and go back to its door in the Sanctuary, through a tide door in Living Earth (?call=…), or to a friend who is already here.
 import {useContext,useEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
@@ -24,7 +24,7 @@ export default function Skysea(){
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{through,call,why}=start.current!;
   startSkysea(el,{ownStick:false,call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
    stepped:()=>{const m=(window as unknown as {__lemuriaMenu?:Parameters<typeof gleam>[0]}).__lemuriaMenu;if(m)gleam(m,matchMedia('(prefers-reduced-motion:reduce)').matches)},
-   onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go(answered?'/worlds/living-earth':'/',answered?{state:{tide:{door:answered,answered,tabs:false}}}:undefined)})
+   onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go('/sanctuary?door=skysea')})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{skysea?:Game}).skysea=q;if(through?.tabs)q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go]);

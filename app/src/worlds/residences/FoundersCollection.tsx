@@ -132,7 +132,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
       <button type="button" data-testid="residence-return" className={btn + ' w-full border-[#d8b36a] bg-[#d8b36a]/10'} onClick={onReturn}>{cfg.returnLabel}</button>
     </aside>;
   // The house fills the screen; its rooms, its notes and the way back are rows of the menu.
-  const way = useWay(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => way('/sanctuary?resume=village');
+  const way = useWay(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => way('/sanctuary/village?resume=village');
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
   const [eyes, setEyes] = useState<Eyes>('own');
   useWorldSide({name: r.name, drawn: nothingComing, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),

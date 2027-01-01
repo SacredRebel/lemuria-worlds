@@ -180,6 +180,11 @@ Base: `M5-worlds.md`, in its order. In Mark's worlds everything stands behind "A
 
 After this list: the character creator (prompt 181). Not now.
 
+### One continuous game (branch `duet/S-one-game`, both repositories)
+
+`docs/tasks/ONE-GAME.md`: the way of a new player today, five faults of it mended, and the proposal for what opens which world. No
+locking is built before Paul has chosen.
+
 ## Only Paul decides
 
 Publishing (an older yes covers at most `duet-release-1`, never Mark's drafts). Which set of movements goes live. Jumping that feels different. Online rooms, voice, payments, tokens, the database. New packages, any download over 50 MB. Which of Mark's two temples and estates stays. One land out of Living Earth and the map.
