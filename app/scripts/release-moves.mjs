@@ -18,6 +18,11 @@ change('src/movement/real.mjs', [
   ["SETS = ['chosen', 'free']", "SETS = ['chosen']"], [readFileSync(join(app, 'src/movement/real.mjs'), 'utf8').match(/\n {2}chosen: (\{.*\}),/)[1], air], ['\n  free: ' + air + ',', ''],
   ['// The recorded moves that Paul chose by eye on 28 December 2026: the standard of everybody who walks on the kit.', '// The recorded moves of everybody who walks on the kit, all made from free recordings and free tools (assets/source/moves-2026-12-28/README-free.md).'],
   ['// There are two sets with the same names: the chosen one, and one made only from free recordings and free tools, to compare\n// (assets/source/moves-free-2026-12-29/README.md). STANDARD is the one place that says which of them the game plays.', '// A second set can stand beside them to compare; this checkout holds one.']]);
+change('src/movement/ways.mjs', [['100STYLE by Ian Mason (CC BY 4.0) and Mixamo, made by scripts/movement/styles.mjs.', '100STYLE by Ian Mason (CC BY 4.0) and the free set, listed in LICENCES.md.']]);
+change('../docs/MOVES-SOURCES.md', [['Written on 29 December 2026 for a later decision. Nothing has been taken out, deleted or rewritten.', `> **On this branch it is done:** \`app/scripts/release-moves.mjs\` has taken the bound files out and put the free set in their places. The rest of
+> this page describes \`duet/game\`, where both sets lie side by side.
+
+Written on 29 December 2026 for a later decision.`]]);
 change('src/menu/credits.mjs', [
   ["{what:'Walk, run, sprint, recorded jumps and climbs', who:'LAFAN1 by Ubisoft La Forge', terms:'CC BY-NC-ND 4.0, not for commercial use'}", "{what:'In-betweens of walks, jumps and climbs', who:'MotionBricks by NVIDIA', terms:'NVIDIA Open Model Agreement'}"],
   ["{what:'Many activities', who", "{what:'Walk, run, sprint, jumps and many activities', who"], ["  {what:'Other activities', who:'Mixamo by Adobe', terms:'Used inside the game'},\n", '']]);
