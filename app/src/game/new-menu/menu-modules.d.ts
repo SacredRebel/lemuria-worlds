@@ -10,6 +10,7 @@ declare module '*/menu/keys.mjs' {
   export const nameOf: (code: string) => string;
 }
 declare module '*/menu/icons.mjs' {
+  export const I: Record<string, string>;
   export const ic: (name: string) => string;
 }
 declare module '*/menu/worlds.mjs' {

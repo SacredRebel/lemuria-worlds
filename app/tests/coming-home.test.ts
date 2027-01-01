@@ -5,7 +5,7 @@ import {createMover} from '../src/movement/index.mjs';
 import {ARRIVE,doorOf,ground} from '../src/worlds/city/plan';
 const nothing=vi.hoisted(()=>class{group={isObject3D:true,parent:null,add(){},removeFromParent(){},dispatchEvent(){}};mounts=null;on=null;joined=null;constructor(..._:unknown[]){}});
 vi.mock('../src/worlds/city/veil',()=>({Veils:class extends nothing{set(){}tick(){}},WIDE:1,inArch:()=>({beside:9,ahead:9})}));
-vi.mock('../src/worlds/city/mounts',()=>({Mounts:nothing}));vi.mock('../src/worlds/city/folk',()=>({Folk:nothing}));vi.mock('../src/worlds/city/wings',()=>({Wings:nothing}));
+vi.mock('../src/worlds/city/garden',()=>({Garden:nothing}));vi.mock('../src/worlds/city/mounts',()=>({Mounts:nothing}));vi.mock('../src/worlds/city/folk',()=>({Folk:nothing}));vi.mock('../src/worlds/city/wings',()=>({Wings:nothing}));
 vi.mock('../src/worlds/city/own-tree',()=>({OwnTree:class extends nothing{show(){}}}));vi.mock('../src/worlds/city/sound',()=>({CitySound:nothing}));
 import {Life} from '../src/worlds/city/life';
 const disk=new Map<string,string>();
