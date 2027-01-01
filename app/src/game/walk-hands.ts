@@ -3,7 +3,7 @@ import {useEffect,type MutableRefObject} from 'react';
 import {isWorldInputPaused} from '../plugs/world-input';
 import {addStep,cameraRelative,letGo,type Motion} from '../worlds/sanctuary/courtyard-motion';
 import {runs} from './walk-thumb';
-import {oldWalker,type KitMotion} from './kit-walk';
+import {asMade,type KitMotion} from './kit-walk';
 import {holdFrom,type Holds} from '../worlds/sanctuary/CourtyardWalker';
 
 const WAYS:Record<string,readonly [number,number]>={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
@@ -25,7 +25,7 @@ export function walkHands(motion:MutableRefObject<Motion>){
   down(e:Key){
    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||elsewhere(e.target))return false;
    if(shift(e)){run.current=true;return true}
-   if(e.code==='Space'&&!oldWalker()){e.preventDefault();if(!e.repeat)jump();return true}
+   if(e.code==='Space'&&!asMade()){e.preventDefault();if(!e.repeat)jump();return true}
    const way=WAYS[e.code];if(!way)return false;
    e.preventDefault();if(!e.repeat)start(e.code,way[0],way[1],e.timeStamp);return true;
   },

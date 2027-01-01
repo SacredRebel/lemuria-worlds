@@ -3,6 +3,7 @@
 // world-walk.ts and movement.ts keep the walker from before (?walker=old) and the rules of the place that both use: where a house
 // begins, where nobody may stand, how steep is too steep.
 import {createMover,place as put,stepMover,TABLE,type Ground as Floor,type Mover,type Place} from '../../movement/index.mjs';
+import {carryMover} from '../../game/carry';
 import {treadAt} from '../../game/kit-walk';
 import {heightAt,inRect,stairLevel} from '../residences/residence-walk';
 import {glide} from '../sanctuary/sanctuary';
@@ -40,6 +41,11 @@ function outdoors(land:Land,bed:Bed,m:Mover):Place{
    return{x:nx-from.x,z:nz-from.z}}};
 }
 
+/** A step that a move itself takes (avatar-pack/performer.ts), with the walls, slopes and floors of walking. */
+export function carryKit(land:Land,bed:Bed,houses:readonly House[],w:KitWalker,x:number,z:number):KitWalker{
+ const k=w.mover,h=houseOf(w,houses);if(!k||w.inside&&!h||!carryMover(k,h?indoors(h,w.inside!.walk.level):outdoors(land,bed,k),x,z))return w;const p=h?toLocal(k,h.at):null;
+ return{...w,body:{...w.body,x:k.x,y:k.y,z:k.z},inside:h&&p?{...w.inside!,walk:{...w.inside!.walk,loco:{...w.inside!.walk.loco,position:p}}}:null};
+}
 /** In place of `stepWalker`. */
 export function stepKit(land:Land,bed:Bed,houses:readonly House[],w:KitWalker,m:KitMove,dt:number):KitWalker{
  let left=Number.isFinite(dt)&&dt>0?(dt>2.5?.1:Math.min(dt,.5)):0,s=w,jump=m.jump;const events:string[]=[];

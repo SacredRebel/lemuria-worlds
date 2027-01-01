@@ -1,0 +1,70 @@
+# Every move in every world (docs/MOVEMENT.md): a player's walk through each world, its films, and what a frame costs before and after.
+name: every-world
+on:
+  push:
+    branches: ['duet/S2c-moves']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: every-world-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: app
+jobs:
+  build:
+    strategy:
+      matrix:
+        which: [after, before]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # before: the game as it was when this work began
+      - if: matrix.which == 'before'
+        id: had
+        uses: actions/cache@v4
+        with: {path: app/dist, key: dist-before-7280a6b}
+      - uses: actions/checkout@v4
+        if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
+        with: {persist-credentials: false, ref: "${{ matrix.which == 'before' && '7280a6bb83f7766154bdee470d28137475ba5aec' || github.sha }}", clean: false}
+      - uses: actions/setup-node@v4
+        if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/cache@v4
+        if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
+        with: {path: app/.cache/asset-sources, key: "sources-${{ hashFiles('app/scripts/assets/**', 'app/scripts/movement/sources.lock.json') }}", restore-keys: sources-}
+      - if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
+        run: npm ci && npm run assets && sh scripts/built-files.sh && npm run build
+      - if: matrix.which == 'after'
+        uses: actions/cache/save@v4
+        with: {path: app/dist, key: "every-world-${{ github.sha }}-${{ github.run_attempt }}"}
+  world:
+    needs: build
+    name: ${{ matrix.world }} ${{ matrix.do }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        world: [sanctuary, sanctuary-village, living-earth, black-mountain, skysea, lyra, infinite-dream, gallery, masterworks, sacred, residences, village, estates, resort, drawn, future-earth]
+        do: [check]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - if: matrix.do == 'cost'
+        uses: actions/cache/restore@v4
+        with: {path: app/dist, key: dist-before-7280a6b, fail-on-cache-miss: true}
+      - if: matrix.do == 'cost'
+        run: mv dist /tmp/before
+      - uses: actions/cache/restore@v4
+        with: {path: app/dist, key: "every-world-${{ github.sha }}-${{ github.run_attempt }}", restore-keys: "every-world-${{ github.sha }}-", fail-on-cache-miss: true}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check pillow==11.3.0 imageio-ffmpeg==0.6.0
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium && mkdir -p $GITHUB_WORKSPACE/app/node_modules && cp -r node_modules/* $GITHUB_WORKSPACE/app/node_modules/
+      - if: matrix.world == 'black-mountain'
+        run: git clone --depth 1 -b duet/S2c-moves https://github.com/SacredRebel/black-mountain-spatial ../black-mountain && git clone -q https://github.com/SacredRebel/black-mountain-spatial /tmp/map-before && git -C /tmp/map-before checkout -q 484c859
+      - run: MAP=../black-mountain MAP_BEFORE=/tmp/map-before DIST_BEFORE=/tmp/before bash scripts/movement/every-world.sh ${{ matrix.world }} ${{ matrix.do }}

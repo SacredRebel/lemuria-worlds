@@ -54,6 +54,84 @@ What the hands mean is the same everywhere: a key or a gentle push walks, a stic
 
 `app/tests/one-way-of-moving.test.ts` fails when a world reads the walking keys without the kit, uses another mover, or writes down speeds of its own.
 
+## Every move in every world
+
+The player chooses; nothing is ever taken away. In the menu, Character has two pages that are the same in every world:
+
+- **Way of moving:** "As this world was made" on top, then the 38 ways. It counts at once, in every world and on the map, and is still there after a reload. Until somebody chooses, the shared movement is used. "As this world was made" gives a world its own first walker back (`asMade()` in `avatar-pack/old-walker.ts`); the people of a world keep their steps. Activities are always the kit's: the first walker steps in again when they end.
+- **Moves:** what the world itself brings, then the activities by kind. They start where one stands, on the real ground, and any step ends them. What a move covers (a cartwheel, a kata) is walked by the world's own walls and floor (`carry`).
+
+An improved move comes in beside the old one, as an entry of its own, until Paul has compared the two.
+
+A world says what it offers in its `Side` (`game/new-menu/side.tsx`): `ways: {made, only, why}` and `acts: {only, why, not, start}`. A figure without arms or a skeleton shows a way by lean, sway, weight and the length of its steps (`MANNERS` in `figure.mjs`, `avatar-pack/robe-acts.ts`).
+
+Crouching: Z everywhere. The Crouch button is hidden at first and can be shown in Settings, Controls.
+
+<!-- every-move: written by app/scripts/moves-table.mjs -->
+
+| World | Walk, run, sprint | Jump, land | Crouch | Turn, stop | Ways of moving | As this world was made | Climb, vault | Ladder, rope | Swim | Dive | Ride | Fly | Dance | Yoga | Tai chi | Qigong | Kung fu, karate | Ninja | Breathing | Training without equipment | Practice and breath | Music and gatherings | Gym equipment |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **Sanctuary (the city)** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **The first Sanctuary** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Living Earth** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | – | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Black Mountain (the map)** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Skysea** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | – | – | – | – | – | – | – | ✓ | – | ✓ | ✓ | – |
+| **Lyra** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **The Infinite Dream** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | – | – | – | – | – | – | – | ✓ | – | ✓ | ✓ | – |
+| **Seven Worlds** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Masterworks** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Sacred Collection** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Residences** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Lemuria Village** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Founding estates** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Resort and healing center** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Drawn buildings** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **Future Earth, where one walks** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **The Celestial Kingdom** | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open |
+| **The Lost Star Calendar** | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open | open |
+
+✓ works. – is not offered there; why:
+
+- **Climb, vault** in every world: Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each.
+- **Ladder, rope** in every world: No ladder and no rope stand in this world.
+- **Swim, Dive** in Sanctuary (the city): The creek and the pool reach to the hip: one wades.
+- **Gym equipment** in every world: The equipment stays in its own place, the practice rooms.
+- **Swim, Dive** in The first Sanctuary, The Infinite Dream, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks: No water here that is deep enough.
+- **Ride** in The first Sanctuary, Lyra, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks: No animal to ride in this world.
+- **Fly** in The first Sanctuary, Skysea, The Infinite Dream, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks: Nobody flies in this world.
+- **Dive** in Living Earth: The banks slope gently into the water: there is no edge to dive from.
+- **Fly** in Living Earth: The camera flies over the land; the body stays on foot.
+- **Swim, Dive** in Black Mountain (the map): No lake on the land is open to walkers.
+- **Swim, Dive** in Skysea: The sea has gone out: the pool is shallow and one wades.
+- **Dance, Yoga, Tai chi, Qigong, Kung fu, karate, Ninja, Training without equipment** in Skysea, The Infinite Dream: The traveller wears a robe without arms or knees to show it.
+- **Swim, Dive** in Lyra: One walks along the sea floor, as this world was made.
+
+- Sanctuary (the city): Built on the shared movement: As this world was made is Normal here. Ride the horse, fly with the eagle.
+- The first Sanctuary: Activities when one walks alone; in a shared room everybody goes in whole steps.
+- Black Mountain (the map): Horse, bicycle, car and glider. Staff form and sword form are left out: the map has no staff and no sword to hold. Breathing shows in belly and chest, the hands rest.
+- Skysea: 23 of the 38 ways: those that lean, sway, weight and the length of a step can tell. Of the breathing practices the nine that need no hands and no lying down; meditate and bow.
+- Lyra: In the form the player has taken. The ten peoples keep their own steps.
+- The Infinite Dream: 18 of the 38 ways: the robe reaches the ground, so what only feet can tell is left out too. Of the breathing practices the nine that need no hands and no lying down; meditate and bow.
+- Seven Worlds: Activities when one walks alone.
+- Masterworks: A view behind the body stands beside the own eyes; an activity changes to it and back.
+- Sacred Collection: The houses share one walk. A view behind the body stands beside the own eyes and the view from above.
+- Residences: The houses share one walk. A view behind the body stands beside the own eyes and the view from above.
+- Lemuria Village: The houses share one walk. A view behind the body stands beside the own eyes and the view from above.
+- Founding estates: The houses share one walk. A view behind the body stands beside the own eyes and the view from above.
+- Resort and healing center: The houses share one walk. A view behind the body stands beside the own eyes and the view from above.
+- Drawn buildings: The houses share one walk. A view behind the body stands beside the own eyes and the view from above.
+- Future Earth, where one walks: The seven regions behind the golden gates. The globe itself is turned, not walked.
+- The Celestial Kingdom: Comes to the game from the architect; filled when it is in this branch.
+- The Lost Star Calendar: Comes to the game from the architect; filled when it is in this branch.
+- Land on a table: Nobody walks here: it is looked at from above.
+- Library: Nobody walks here: it is a page of pictures and texts.
+
+**The live site.** On the live site, with the free movements only, no way and no activity is missing by name. 40 activities and the ways Swagger and Happy show their free version there.
+
+<!-- /every-move -->
+
+`app/tests/every-move.test.ts` fails when a way, a move or an activity disappears, when a world is missing here or a field is open, and when a world no longer offers what the table says. The table is `assets/moves-table.v1.json`.
+
 ## How a move is played
 
 ```js

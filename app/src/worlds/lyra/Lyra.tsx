@@ -5,6 +5,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {LYRA} from '../../multiplayer/live/places';
 import {WorldRest} from '../../game/world-rest';
+import {useStoop} from '../../game/stoop';
 import {useWorldSide} from '../../game/new-menu/side';
 import {liveCompany,tabsCompany} from './company';
 import {startLyra,type Game} from './game';
@@ -25,7 +26,7 @@ export default function Lyra(){
  // In a shared world everyone who comes through is seen here. Outside one, tabs of this browser may share.
  useEffect(()=>{if(!game||!live||!inside)return;game.setCompany(liveCompany(live,{yaw:()=>game.S.yaw,pull:at=>game.arrive(at.x,at.z,game.me.y)}));return()=>game.setCompany(null)},[game,live,inside]);
  useEffect(()=>{if(!game||!live||!arrival)return;const a=live.takeArrival(LYRA);if(a&&game.save.realm==='aurelia')game.arrive(a.x+1.4,a.z+1.4)},[game,live,arrival]);
- useWorldSide(lyraSide(game,()=>live?.show()));useEffect(()=>{if(game&&game.S.mode==='title')game.begin()},[game]);
+ useStoop();useWorldSide(lyraSide(game,()=>live?.show()));useEffect(()=>{if(game&&game.S.mode==='title')game.begin()},[game]);
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return<>{failed&&<p role="alert" className="p-6">Lyra could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/></>;
 }
