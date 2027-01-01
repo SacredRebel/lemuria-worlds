@@ -5,7 +5,7 @@ How shared worlds work, what protects people, and how to switch them on, run a s
 
 ## How it works
 - **One engine.** `app/src/multiplayer/live/` sits above the routes, so a walk from the open land into a house keeps the world, the conversation and the call. It is part of Living Earth and the walkable houses, not a separate page. The older same-browser session stays for two tabs without an account.
-- **The server decides.** Everything goes through one Playground function, `lemuria_live_v1` ([contract](https://github.com/SacredRebel/playground-app/blob/platform/l64-live-rooms/docs/schemas/lemuria-live.v1.md)). Each browser sends its position and gets back who is near. The pace follows need: 5 a second beside others, 2 when they are far, 1 when alone, one every 3 s in a hidden tab. No Realtime channel and no new server.
+- **The server decides.** Everything goes through one Playground function, `lemuria_live_v1` ([contract](https://github.com/SacredRebel/playground-app/blob/platform/l64-live-rooms/docs/schemas/lemuria-live.v1.md)). Each browser sends its position and gets back who is near. The pace follows need: 5 a second beside others, 2 when they are far, 1 when alone, one every 3 s in a hidden tab. No Realtime channel. A room server can carry the fast part; see the end of this page.
 - **Smooth movement.** Others are drawn slightly in the past, between known positions: about 0.4 s on a good connection, further back when news arrives late (up to 1.4 s of smoothing, on top of the connection's own delay), so they keep walking instead of stopping and jumping. The pace counts from when the last update was sent, so a slow connection does not also wait. While two people talk, positions also travel directly between their browsers; they are believed only while they agree with the server.
 - **Who sees whom.** Quick updates carry travellers within 250 m, and a full list follows every two seconds. The nearest four within 26 m get the full human model; the rest are simple figures up to 260 m.
 - **Doors.** A door opens for anyone near it, not only for the player on this screen, on the land and in every walkable house. Nothing extra is sent: each screen works it out from where people are drawn. There are no locks or doors that stay open.
@@ -86,12 +86,27 @@ Write down for the record: both devices, browsers and networks, whether each hea
 
 A test tone proves that sound travels. It does not replace two people hearing each other.
 
-## Room protocol 1 (in development, still closed)
+## The room server (protocol 1, closed like everything else)
+Playground stays the door and the passport. The room in `rooms/` carries what is fast. It is used only when the game is built with `VITE_LIVE_ROOM_URL`; without it, or when it cannot be reached, everything goes through the database as above.
 
-The local game applies its own movement immediately. The room checks movement and serializes shared actions. There is no competitive hit detection or rewind. The same LiveClient keeps the existing RPC path when the room URL is absent or the socket fails.
+- **Where things are.** `rooms/src/room.ts` is the heart, plain TypeScript. `rooms/src/worker.ts` is the thin layer for Cloudflare Durable Objects: one object for one shared world. `app/src/multiplayer/shared/` holds what game and room share: messages (`wire.ts`), shared things (`contract.ts`, `things.ts`, `kinds/`). `app/src/multiplayer/live/room-line.ts` is the game's end of the line.
+- **Coming in.** The line opens at `/rooms/<world>`. The first message carries version, world, `conn` and the sign-in token; the address carries nothing. The room asks Playground with that token (`sync`). In every world an account has another alias, so the answer also proves which world. An alias the room has never seen proves the world once more with `enter` and `rejoin`. The room has no key of its own. Tokens stay in memory and are never written or logged.
+- **Every five seconds** the room repeats `sync` for each player. Removal, sign-out, a block or a closed switch count from that moment. If somebody plays through the database at the same time, the room asks every second, so both kinds of players see each other.
+- **Who sees whom.** Two people are shown to each other only after Playground has named one to the other, and not after either answer leaves them out. Blocked people are never named to one another, not even in a shared thing: there it says "someone".
+- **Rhythm.** The room beats ten times a second and sends only what changed. Near people every beat, from 40 m every second beat, from 100 m every fifth, from 250 m every twentieth. Alone once a second, a hidden tab every three seconds, an empty room sleeps.
+- **Positions** are 15 bytes, 19 with a recorded move. A move is a number from a list that only grows at its end, and the moment it began.
+- **Walking is the player's own** and immediate. The room checks the distance for the way of moving (walk, sprint, horse, wings, fall, climb) and pulls back gently what cannot be. Doors and journeys are `place` messages, one in 0.7 s.
+- **Limits.** 20,000 bytes a message and 4,096 for most, 60 messages a second, 8 wishes a second, one new question to somebody else in five seconds after four, 64 silent lines from one address. After 200 broken messages the line is closed.
+- **Losing the line.** The seat is held for 60 seconds. What somebody held is put down, an open trade is called off, a place in a mission is kept until somebody else wants it.
 
-Connect to /rooms/<world UUID>. No credential in the address. First JSON frame is {v:1,type:"hello",world,conn,token,pose}. The pose is the existing sync input minus conn. JSON controls include refresh with a token, ping with a client timestamp, travel with a pose, and wish (shared/contract.ts). Use server time in replies. Reject malformed or oversized frames and send a reload notice on version mismatch. Never persist or log credentials.
+### Trying it
+`npm run play:together` in `app/` starts the game, the room and a stand-in for sign-in with four made-up players, without Docker and without an account. It listens on this computer only and is not part of the built site; `app/tests/stand-in.test.ts` proves that.
 
-The pinned RPC checks session and conn but sync returns the world-specific alias, **no world ID**. Validate sync before trusting any client claim. Bind the alias to the requested world before sharing anything. Where needed use enter with rejoin:true and the same conn, checking world, alias and conn against the first sync. This resets presence to menu, so restore the pose. Never use takeover here. Refresh full visibility every five seconds and intersect both directions. Only the intended recipient gets their own RPC events.
-
-Frequent frames are binary, version byte first. Use room-local indices for visible aliases. Keep place, look and roster changes in JSON. Send changed poses at 10 Hz near, 1 Hz far or alone, every three seconds hidden. Other places get names only. Stop timers when empty. Keep the database as authority for chat, voice consent, calls, friends and moderation.
+| Check | Covers |
+|---|---|
+| `rooms/`: `npm test` | Rules, blocking, random wishes with a broken network, limits, the examples in `shared-things.md` |
+| `rooms/tests/worker-check.mjs` | The real room server: false tokens, 10,000 broken messages, a full restart |
+| `scripts/live/together-check.mjs` | Two browsers: code, chat, call, journey, stone, trade and barn with the room stopped in the middle, 20 s without a line. `real` uses accounts of the throwaway backend |
+| `scripts/live/room-load.mjs 2,24,50 600` | Data, delay, memory and working time; `squares 100 600` for public squares |
+| `scripts/live/picture-check.mjs` | Time per picture with 1, 2, 8 and 24 people |
+| `scripts/live/squares-sql-check.mjs` | The proposed function for public squares, on the throwaway database |

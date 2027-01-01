@@ -18,12 +18,12 @@ export async function connection(){
 }
 const WEAR=JSON.parse(readFileSync(join(app,'src/avatar-pack/data/people.v1.json'),'utf8')).people,CLOTH=['#41867c','#a8553b','#4a5a9c','#8a6d2f','#6c4a7a','#3f6f43',null];
 /** People who walk about in a place, each in a way of their own; they stop, wave, dance and sit. */
-export async function walkers({play,people,code,n,room=PORTS.room,place='sanctuary',at={x:0,z:60},spread=9,life=true,height=()=>0,offset=4,still=false}){
+export async function walkers({play,people,code,n,room=PORTS.room,place='sanctuary',/** A list of places, one for each: change it, and they go there. */places=null,at={x:0,z:60},spread=9,life=true,height=()=>0,offset=4,still=false}){
  const{LiveClient,moveNumber}=await connection(),all=[];
  for(let i=0;i<n;i++){const who=people[offset+i],session=play.signIn(who.uid),c=new LiveClient(async(a,d)=>play.act(session.token,a,d));c.door={url:'ws://localhost:'+room,token:async()=>session.token,open:u=>new WebSocket(u,{headers:{origin:'http://localhost:4181'}})};
   const r=s=>{const v=Math.sin((i+1)*127.1+s*311.7)*43758.5453;return v-Math.floor(v)},home={x:at.x+(r(1)-.5)*2*spread,z:at.z+(r(2)-.5)*2*spread},R=1.5+r(3)*3,w=.35+r(4)*.35,t0=Date.now()-r(5)*60000;
   const wear=WEAR[i%WEAR.length];c.look=wear.sex;c.dress={id:wear.id,height:wear.height,build:0,skin:null,hair:null,top:CLOTH[i%7],bottom:CLOTH[(i*3+2)%7]};let said=-1;
-  c.source=()=>{const t=(Date.now()-t0)/1000,round=Math.floor(t/14),walks=!still&&t%14<9,a=(walks?Math.floor(t/14)*9+t%14:round*9+9)*w,x=home.x+R*Math.cos(a),z=home.z+R*Math.sin(a),p={place,x,y:height(x,z),z,yaw:Math.atan2(-Math.sin(a),Math.cos(a)),speed:walks?R*w:0,act:walks?(R*w>3.1?'run':'walk'):'idle'};
+  c.source=()=>{const t=(Date.now()-t0)/1000,round=Math.floor(t/14),walks=!still&&t%14<9,a=(walks?Math.floor(t/14)*9+t%14:round*9+9)*w,x=home.x+R*Math.cos(a),z=home.z+R*Math.sin(a),p={place:places?.[i]??place,x,y:height(x,z),z,yaw:Math.atan2(-Math.sin(a),Math.cos(a)),speed:walks?R*w:0,act:walks?(R*w>3.1?'run':'walk'):'idle'};
    if(!walks&&life){const k=(round+i)%5,names=['wave','dance1','sit-ground-idle','act-happy_idle','nod'];if(said!==round)said=round;return{...p,move:moveNumber(names[k]),since:c.roomNow()-(t%14-9)*1000,act:k===1?'dance':k===2?'sit':'idle'}}return p};
   c.who=who;all.push(c);await c.enter({code});
  }

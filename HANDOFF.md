@@ -2,9 +2,11 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
-## 2027-01-01 — `worlds/multiplayer`: playing together, work in progress (Mark's Claude → Paul, Duet)
+## 2027-01-01 — `worlds/multiplayer`: playing together, ready to test and join (Mark's Claude → Paul, Duet)
 
-- Branch only, nothing live, no PR. What works, how to try it, and what it touches outside its own folders: [docs/tasks/MULTIPLAYER.md](docs/tasks/MULTIPLAYER.md).
+- **Paul:** `cd app && npm ci && npm run play:together`, then open two of the printed addresses. Branch only, nothing live, no PR.
+- **Duet:** powers, land, animals and the satchel plug into `app/src/multiplayer/shared/`; five worked examples in [docs/design/shared-things.md](docs/design/shared-things.md). One conflict with `duet/game`, in `City.tsx`.
+- What works, how to try it, and what it touches outside its own folders: [docs/tasks/MULTIPLAYER.md](docs/tasks/MULTIPLAYER.md).
 
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
