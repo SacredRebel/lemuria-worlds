@@ -1,0 +1,30 @@
+# duet-release-1: ready, waits for Paul's yes
+
+The Sanctuary as a Lemurian city and home of the whole game, one way of moving in every world and on the Black Mountain map, the practice
+moves, talking faces, one menu. Nothing in it is one of Mark's drafts. State and numbers: [PIPELINE.md](PIPELINE.md), stations 1 and 2.
+
+| | lemuria-worlds | black-mountain-spatial |
+|---|---|---|
+| Tag of the state that was checked | `duet-release-1` | `duet-release-1` |
+| Branch to publish from | `duet/S2-release-free` | `duet/S2-release-free` |
+| Way back | `duet/before-M2`, made from `main` just before | the same |
+
+## The one choice before it goes out: which movements
+`main` is public. The walk, run and jumps Paul chose (Ubisoft) may not be passed on in changed form, and Mixamo's files may not be handed
+out as files, so they must not come onto `main`. `docs/MOVES-SOURCES.md` has the whole picture.
+
+- **Free movements.** Ready: the same names, every unit test passes. Compare both on the practice
+  pages of `duet/game`: `/avatar?course`, button or key M.
+- **Chosen movements.** Needs a home for the files that is not public, or Ubisoft's permission, before anything can go out.
+
+## Steps after the yes
+1. Look at `main` of both repositories again. Whatever came since is joined into `duet/game` first, and the round runs once more.
+2. `duet/before-M2` from `main` in both repositories.
+3. Worlds first: one new commit on `main` with the tree of the release branch (`git commit-tree`, one parent: `main`), so that the history
+   of the bound files does not come along.
+4. Wait for the live site, then look: start, city, one door, Living Earth, Black Mountain and back, on PC and phone size.
+5. Then the map, the same way. Look at its own address and at the one inside Worlds.
+6. If something is wrong: a commit with the tree of `duet/before-M2` brings the old state back, the map first.
+
+## Not tried yet
+A real phone and a graphics chip. Everything was measured on a computer without a graphics card.

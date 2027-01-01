@@ -63,16 +63,23 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 
 - [x] Six standpoint pictures at eye level, old player and direct links (`scripts/ways-in-check.mjs`), Run and Jump in Seven Worlds, Masterworks, Residences and the Infinite Dream
 - [x] No sliding feet: 14 people walking and running in the city, less than a millimetre a step at 30 and at 8 pictures a second
-- [ ] Gift link, phone menu over a running world
-- [ ] Tag `duet-release-1` in both repositories. Everything ready for publishing, then ask Paul
+- [x] Gift link: open, hear who it is from, land on the map, keep the gift, on phone and PC size. Two faults repaired on the map: the name on the
+  gift vanished while the land loaded behind it, and Enter did not always take the keyboard
+- [x] Phone menu over the running city, processor slowed four times and no graphics card: one picture at rest 481 (over Living Earth it was
+  738), 17 of 32 presses answer later than a tenth of a second (20 of 32), the slowest answer 0.23 s. After opening the map or the worlds
+  the world behind still needs about a second for its last picture; a graphics chip should take that away (not tried here)
+- [x] Everything ready for publishing, in both repositories: [RELEASE-1.md](RELEASE-1.md), with a copy that holds only the free movements (`duet/S2-release-free`)
+- [ ] Tag `duet-release-1` in both repositories, then ask Paul
 
 ### 2b. Mark's newest work
 
-- [ ] Join `worlds/l85-procedural-pbr-world-engine` 8f461ca, then `worlds/L87-campaign-validation` 99d929b. His look wins in his places, our movement for how people move. Every decision goes into `docs/tasks/J-mark.md`
-- [ ] Do not join `worlds/L84-01-physical-fidelity` 0f00dd8: compare pictures and speed, say which is better
-- [ ] Read `worlds/L86-05-citizen-intelligence-review` f796d81 (for station 6) and `media/grok-production` 78954a8 (Alder's character)
-- [ ] His places before and after from the same views: exactly like his branch. Measure on light; lower his part only there if it must be
+- [x] Join `worlds/l85-procedural-pbr-world-engine` 8f461ca, then `worlds/L87-campaign-validation` 99d929b. His look wins in his places, our movement for how people move. Every decision goes into `docs/tasks/J-mark.md`
+- [x] Do not join `worlds/L84-01-physical-fidelity` 0f00dd8: compare pictures and speed, say which is better
+- [x] Read `worlds/L86-05-citizen-intelligence-review` f796d81 (for station 6) and `media/grok-production` 78954a8 (Alder's character)
+- [x] His places before and after from the same views: exactly like his branch. Measure on light; lower his part only there if it must be
 - It is his draft (`docs/releases/L85-01_ACCEPTANCE.md`): it stays on the work branch and out of every release until Paul says so
+- Result: on `duet/J-mark`, 1,687 tests pass, his cameras equal to the dot. L85 is the better whole, L84-01 has the better light hall and is
+  faster there. A tenth slower in Living Earth on a PC on light, nothing on a phone. Open: the built files of his two fantasy worlds
 
 ### 3. Make it look real
 

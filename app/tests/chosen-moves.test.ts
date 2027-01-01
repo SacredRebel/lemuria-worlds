@@ -3,7 +3,7 @@ import {Bone,Group} from 'three';
 import {afterEach,describe,expect,it} from 'vitest';
 import {COURSE,courseHeight,SPOTS} from '../src/avatar-pack/course-land';
 // @ts-expect-error the kit's own files have no types of their own
-import {AIR,APART,CHOSEN,FIRST,JUMPS,LATER,PATHS,SET,STANDARD} from '../src/movement/real.mjs';
+import {AIR,APART,CHOSEN,FIRST,JUMPS,LATER,PATHS,SET,SETS,STANDARD} from '../src/movement/real.mjs';
 import {createClimber,createMover,createPerson,stepMover,stepPerson,useSet,WAYS,wearWay,type Person} from '../src/movement/index.mjs';
 // @ts-expect-error a build script
 import {bundle} from '../scripts/movement/build-moves.mjs';
@@ -13,7 +13,7 @@ const real='../assets/source/moves-2026-12-28/real/',file=(n:string)=>readFileSy
 /** What the build writes, from the recorded files alone: the library's own moves are not needed for this. */
 const served:Record<string,()=>ArrayBuffer>={'core-m.moves':()=>buf(bundle(FIRST.map((n:string)=>[n,file(n)]))),'recorded.moves':()=>buf(bundle(LATER.map((n:string)=>[n,file(n)]))),'real/real.json':()=>buf(readFileSync(real+'real.json'))};
 const free='../assets/source/moves-free-2026-12-29/',light=(n:string)=>readFileSync(free+'real/'+n+'.move');
-Object.assign(served,{'set-free/first.moves':()=>buf(bundle(FIRST.map((n:string)=>[n,light(n)]))),'set-free/recorded.moves':()=>buf(bundle(LATER.map((n:string)=>[n,light(n)]))),'set-free/real/real.json':()=>buf(readFileSync(free+'real/real.json'))});
+if(SETS.includes('free'))Object.assign(served,{'set-free/first.moves':()=>buf(bundle(FIRST.map((n:string)=>[n,light(n)]))),'set-free/recorded.moves':()=>buf(bundle(LATER.map((n:string)=>[n,light(n)]))),'set-free/real/real.json':()=>buf(readFileSync(free+'real/real.json'))});
 const asked:string[]=[],get=async(u:string)=>{const n=u.replace('/lab/','');asked.push(n);const f=served[n];if(!f)throw Error('not served: '+n);return f()};
 /** A bare skeleton of a grown person, bones along simple lines. */
 function body(){const at:[string,string|null,number,number,number][]=[['Hips',null,0,.95,0],['Spine','Hips',0,.1,0],['Spine1','Spine',0,.12,0],['Spine2','Spine1',0,.13,0],['Neck','Spine2',0,.17,0],['Head','Neck',0,.1,.02]];
@@ -33,7 +33,8 @@ describe('the moves Paul chose are everybody’s',()=>{
  it('a classic body keeps the library’s own steps',()=>{const p=person(true);p.ready.catch(()=>{});expect(p.moves.real).toBeNull();expect(p.body.real).toBeNull();expect(createMover().table).toBeUndefined()});
  it('the first way of moving is the chosen standard itself: nothing more to fetch',async()=>{expect(WAYS[0]).toMatchObject({id:'normal',walk:null,run:null,idle:null});const p=person();await p.ready;expect(await wearWay(p,'normal')).toBe(true);expect(p.body.own.has('walk')).toBe(false)});
 });
-describe('the free set stands beside the chosen one',()=>{
+// a public release may hold one set only (scripts/release-moves.mjs)
+describe.skipIf(!SETS.includes('free'))('the free set stands beside the chosen one',()=>{
  afterEach(async()=>{await useSet('chosen')});
  it('has the same names, and nobody wears it unless it is asked for',()=>{
   expect(STANDARD).toBe('chosen');expect(SET.now).toBe('chosen');for(const n of[...FIRST,...LATER])expect(existsSync(free+'real/'+n+'.move'),n).toBe(true);for(const p of APART)for(const d of[free,'../assets/source/moves-2026-12-28/'])expect(existsSync(d+p+'.move'),d+p).toBe(true);
