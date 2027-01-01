@@ -7,23 +7,27 @@ import {WorldView,type Build,type Look} from '../../world-kit/WorldView';
 import {glowing,Pile,solid} from './draw';
 import {makeWorld} from './land';
 import {chime,life} from './life';
-import {banks,bloomAt,flowers,houses,mist,paths,pines,sky,SUN,terrain,things} from './scene';
+import {banks,bloomAt,flowers,houses,mist,paths,pines,sky,rockSpots,terrain,things} from './scene';
+import {boulders,lights,rockMaterial} from './look';
+import {materials} from '../city/look';
 import {goal,offerAt,start,use,type State} from './trial';
 
-const look:Look={sky:'#d5cbc6',air:.0036,sun:{colour:'#ffcd94',power:2.7,from:SUN},shade:{sky:'#c3d2f0',earth:'#7a6658',power:1.55}};
+// The kit's own two lamps are put out: look.ts lights the mountain.
+const look:Look={sky:'#c9d3e6',air:.0031,sun:{power:0},shade:{power:0}};
 const menu=()=>(window as unknown as {__lemuriaMenu?:{say(t:string,ms?:number):void;hud():void}}).__lemuriaMenu;
 const say=(t:string)=>menu()?.say(t,6500);
 
-const build=(state:State,told:(line:string)=>void):Build=>(scene,{light,walk})=>{
+const build=(state:State,told:(line:string)=>void):Build=>(scene,{light,gl,walk})=>{
  const made:Object3D[]=[],add=<T extends Object3D>(o:T)=>{made.push(o);scene.add(o);return o},stone=solid(),lamp=glowing();
  const still=new Pile(),lit=new Pile();paths(still);houses(still,lit);things(still,lit);
- add(terrain(stone,light?1.8:1.15));add(still.mesh(stone));add(lit.mesh(lamp));add(pines(stone,light));add(sky()).renderOrder=-1;
+ const level=light?'low':'high',sunlight=lights(scene,gl,light);materials(level);const crag=rockMaterial(level);
+ add(terrain(crag,light)).receiveShadow=true;add(boulders(rockSpots(light?50:170),crag,light?0:2));const built=add(still.mesh(stone));built.castShadow=built.receiveShadow=true;add(lit.mesh(lamp));add(pines(stone,light));add(sky()).renderOrder=-1;
  const{sheets,map}=mist();sheets.forEach(add);const clouds=banks();add(clouds.all);const blooms=add(flowers()),move=life(add,stone,state,say);
  // The first look goes up: the summit and its window are seen from the water.
  walk.camera.pitch=-.17;
  let t=0,drops=0,line='',breathed=0;
  return{
-  tick:(dt,w)=>{t+=dt;move(dt,w);
+  tick:(dt,w)=>{t+=dt;sunlight.tick();move(dt,w);
    for(;drops<state.flowers.length;drops++)bloomAt(blooms,drops,state.flowers[drops]);
    // The mist moves as somebody breathes, very slowly; more deeply once one has breathed with it.
    if(state.secret)breathed+=dt;const deep=state.secret&&breathed<24?3:1,air=Math.sin(t*6.283/11);
@@ -32,7 +36,7 @@ const build=(state:State,told:(line:string)=>void):Build=>(scene,{light,walk})=>
    const now=goal(state);if(now!==line){line=now;told(now)}},
   offer:()=>{const m=walk.mover;if(m.mode!=='ground')return null;const o=offerAt(state,m.x,m.y,m.z);
    return o&&{word:o.word,run:()=>{use(state,o.id);if(o.say)say(o.say);if(o.act)startAct(o.act);if(o.id==='fill'||o.id==='float')chime(196)}}},
-  free:()=>{for(const o of made){scene.remove(o);o.traverse(c=>{const mesh=c as Mesh;if(mesh.isMesh){mesh.geometry.dispose();for(const q of[mesh.material].flat())q.dispose()}})}map.dispose();clouds.map.dispose();(clouds.all.children[0] as Sprite).material.dispose()}};
+  free:()=>{sunlight.free();for(const o of made){scene.remove(o);o.traverse(c=>{const mesh=c as Mesh;if(mesh.isMesh){mesh.geometry.dispose();for(const q of[mesh.material].flat())q.dispose()}})}map.dispose();clouds.map.dispose();(clouds.all.children[0] as Sprite).material.dispose()}};
 };
 
 export default function World(){

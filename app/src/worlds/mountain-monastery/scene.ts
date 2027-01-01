@@ -1,26 +1,28 @@
 // The mountain as one sees it: rock, steps, terraces, houses, pines, mist, and the sky of first light. Everything still is a few merged meshes.
 import {BackSide,CanvasTexture,Color,BufferAttribute,BufferGeometry,CircleGeometry,DynamicDrawUsage,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,PlaneGeometry,ShaderMaterial,SphereGeometry,Sprite,SpriteMaterial,Group,IcosahedronGeometry,DodecahedronGeometry,CylinderGeometry,TorusGeometry,type Material} from 'three';
+import {strata} from './look';
 import {chance,DARK,GOLD,LEAF,PALE,Pile,SAND,STONE,WOOD} from './draw';
 import {BAND,BREATH,DOOR,GATE,H,legY,LEGS,lumps,QUIET,rock,SUMMIT,TERRACES,THINGS,WALLS,way,Z,type House} from './land';
 
 const sorted=(a:number[])=>[...new Set(a.map(v=>+v.toFixed(2)))].sort((p,q)=>p-q);
-/** The island's rock, with rows and columns exactly at every edge so that cliffs stand sharp. */
-export function terrain(m:Material,step=1.15){
- const xs:number[]=[],zs:number[]=[],e=.02;for(let x=-66;x<=66;x+=step)xs.push(x);for(let z=-70;z<=68;z+=step)zs.push(z);
+/** The island's rock: rows and columns exactly at every edge, finer near the way than out at the rim. */
+export function terrain(m:Material,light:boolean){
+ const xs:number[]=[],zs:number[]=[],e=.02,fine=light?1.8:.82,far=light?2.4:1.6;
+ for(let x=-66;x<=66;x+=Math.abs(x)<42?fine:far)xs.push(x);for(let z=-70;z<=68;z+=z>-56&&z<54?fine:far)zs.push(z);
  for(const r of TERRACES){xs.push(r.x0-.35,r.x0-.35-e,r.x1+.35,r.x1+.35+e);zs.push(r.z0-.35,r.z0-.35-e,r.z1+.35,r.z1+.35+e)}
  for(let k=0;k<LEGS;k++)zs.push(Z(k)+BAND,Z(k)-BAND);xs.push(-1.45,1.45,-1.47,1.47);
- const X=sorted(xs),Zs=sorted(zs),pos=new Float32Array(X.length*Zs.length*3),idx:number[]=[];
+ const X=sorted(xs),Zs=sorted(zs),pos=new Float32Array(X.length*Zs.length*3),col:number[]=[],idx:number[]=[];
  // In the middle of a cliff the face goes in and out; at every edge it stands exactly.
  const cliff=(x:number,z:number)=>{if(z>=Z(0)+BAND||z<=Z(6)-BAND)return 0;const t=(Z(Math.floor((Z(0)+BAND-z)/13))-BAND-z)/(13-2*BAND);return t>.08&&t<.92?Math.sin(Math.PI*t)*(lumps(x*.31,z*.9)*1.5+lumps(x*.9,z*1.7)*.6):0};
- Zs.forEach((z,j)=>X.forEach((x,i)=>pos.set([x,rock(x,z),z+(Math.abs(x)<19?cliff(x,z):0)],(j*X.length+i)*3)));
+ Zs.forEach((z,j)=>X.forEach((x,i)=>{const k=j*X.length+i,y=rock(x,z);pos.set([x,y,z+(Math.abs(x)<19?cliff(x,z):0)],k*3);strata(y,x,z,col,k)}));
  for(let j=0;j<Zs.length-1;j++)for(let i=0;i<X.length-1;i++){const a=j*X.length+i,b=a+1,c=a+X.length,d=c+1;if(Math.max(pos[a*3+1],pos[b*3+1],pos[c*3+1],pos[d*3+1])<-5.5)continue;idx.push(a,c,b,b,c,d)}
- let g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(pos,3));g.setIndex(idx);g=g.toNonIndexed();g.computeVertexNormals();
- const p=g.getAttribute('position'),n=g.getAttribute('normal'),col=new Float32Array(p.count*3),r=chance(11),k=new Color(),rocks=['#8c8884','#9a9188','#85848a','#a2968a','#7f7a78'].map(c=>new Color(c)),moss=new Color('#71834f'),earth=new Color('#b3a184'),foot=new Color('#55606b');
- for(let i=0;i<p.count;i+=3){const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,x=p.getX(i),z=p.getZ(i),flat=n.getY(i);
-  const band=Math.max(0,y*.32+lumps(x*.07,z*.07)*1.8+2),n0=Math.floor(band);k.copy(rocks[n0%rocks.length]).lerp(rocks[(n0+1)%rocks.length],band-n0);
-  k.lerp(moss,Math.max(0,Math.min(1,(flat-.35)*1.6+lumps(x*.23,z*.23)*.5)));if(flat>.82)k.lerp(earth,.25+r()*.2);k.multiplyScalar(.94+r()*.12);
-  if(y<4)k.lerp(foot,Math.min(1,(4-y)/6));for(let j=0;j<3;j++)k.toArray(col,(i+j)*3)}
- g.setAttribute('color',new BufferAttribute(col,3));return new Mesh(g,m);
+ const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(pos,3));g.setAttribute('color',new BufferAttribute(new Float32Array(col),3));g.setIndex(idx);g.computeVertexNormals();return new Mesh(g,m);
+}
+/** Where the loose rocks lie: never on the way. */
+export function rockSpots(many:number){
+ const r=chance(43),out:[number,number,number,number][]=[];
+ for(let i=0;i<2500&&out.length<many;i++){const x=r()*100-50,z=r()*104-46,y=rock(x,z),s=.4+r()*r()*1.9;if(y<-1||[[0,0],[2.4,0],[-2.4,0],[0,2.4],[0,-2.4]].some(([a,b])=>way(x+a,z+b)>-Infinity))continue;out.push([x,y-s*.3,z,s])}
+ return out;
 }
 /** The bends as broad stone steps, the terraces as flagstones, and a low wall of posts wherever the ground falls away. */
 export function paths(p:Pile){
@@ -72,8 +74,6 @@ export const CROWN:[number,number,number,number][]=[];
 /** The still things of the terraces. */
 export function things(p:Pile,lit:Pile){
  const r=chance(41);
- for(let i=0,n=0;i<1500&&n<170;i++){const x=r()*100-50,z=r()*92-42,y=rock(x,z),s=.5+r()*1.4;if(y<.5||[[0,0],[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]].some(([a,b])=>way(x+a,z+b)>-Infinity))continue;n++;
-  p.add(new DodecahedronGeometry(s),['#918a84','#a1968a','#827c7b'][n%3],{x,y:y-s*.35,z,rx:r()*3,ry:r()*6,sy:.6+r()*.5},.18,r)}
  for(const[x,y,z]of LANTERNS)lantern(p,lit,x,y,z);
  const{basin,bench,gardenBench,spring,belfry,tree,tower,summitBench}=THINGS;
  p.post(STONE,basin.x,H(0)-.05,H(0)+.3,basin.z,.3,.42).lathe(STONE,basin.x,H(0)+.3,basin.z,[[0,0],[.5,.02],[.72,.3],[.62,.34],[.46,.14],[0,.1]],14);
