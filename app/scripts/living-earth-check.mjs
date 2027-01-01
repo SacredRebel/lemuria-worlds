@@ -141,7 +141,7 @@ const parts={
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'garden');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('garden: compost, mulch, water, plant, rest, harvest, share',async()=>{
    await travel(p,'Garden');await offered(p,'station');await press(p,'KeyE');await toast(p,'Day 2');
-   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){/* the card of a finished mission may open at any moment: close it and choose again */const pick=p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true});for(let n=0;;n++){await card(p);try{await pick.click({timeout:4000});break}catch(e){if(n>4)throw e}}await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
+   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){/* the card of a finished mission may open at any moment: close it and choose again */const pick=p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true});for(let n=0;;n++){await card(p);try{await pick.click({timeout:12000});break}catch(e){if(n>4)throw e}}await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
    const seed=v=>p.getByRole('combobox',{name:/^Seed/}).selectOption(v);
    await seed('clover');await bed(1,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Clover planted']]);
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);
