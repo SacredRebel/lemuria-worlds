@@ -44,7 +44,7 @@ const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH
  * buttons; a canvas is the 3D picture alone, so the menu is put away while it is taken. */
 async function still(target, name, meta) {
   const file = join(out, name + '.jpg'), page = 'goto' in target;
-  await target.screenshot({path: file, type: 'jpeg', quality: 86, ...(page ? {} : {style: '.nm-menu{display:none!important}'})});
+  await target.screenshot({timeout: 90000, path: file, type: 'jpeg', quality: 86, ...(page ? {} : {style: '.nm-menu{display:none!important}'})});
   manifest.push({file: name + '.jpg', kind: 'gameplay-capture', ...meta, commit, run});
 }
 async function attempt(label, fn) {

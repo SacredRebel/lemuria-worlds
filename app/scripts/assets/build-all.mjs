@@ -63,6 +63,15 @@ if (!process.argv.includes('--worlds')) {
   await importResonanceCampus({out: join(out, 'worlds/resonance'), cache: join(cache, 'l72-06')});
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
+// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
+// It comes before the room light, which is worked out from the finished rooms, and before the ground, which reads how much room the house needs.
+{
+  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
+  const {importSignature} = await import('./import-signature.mjs');
+  await importSignature();
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // Material library as KTX2 texture arrays, and the stored light of every walk-in building. Both keep what has not changed.
 step('Material library', () => node('build-surfaces.mjs'));
 step('Room light', () => node('build-room-light.mjs'));
@@ -94,15 +103,6 @@ for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'
     const bytes = Buffer.from(await res.arrayBuffer()); if (sha(bytes) !== hash) throw Error('Pinned source hash mismatch for ' + name);
     writeFileSync(file, bytes);
   }));
-}
-
-// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
-// It comes before the ground, which reads how much room the house needs.
-{
-  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
-  const {importSignature} = await import('./import-signature.mjs');
-  await importSignature();
-  console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
 // Living Earth ground from the pinned Black Mountain geographic pack (heights, streams and where named places sit).

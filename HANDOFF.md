@@ -2,6 +2,14 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2027-01-01 — `worlds/L85-01-two-player-gates`: now PR #40 plus four fixes (L85-01 → Paul, Mark)
+
+- **One line of work again.** This branch was moved forward onto PR #40 (8f461ca), which already holds this branch and `worlds/L84-01-physical`. PR #40 can take the commit on top as it is.
+- **Guided walk in the Temple** (`MasterworkView.tsx`): each picture counted for at most half a second of walking, so on a slow computer the guide crawled. That is the likely cause of the failed "Temple seals" step on GitHub. A guided walk now counts up to two seconds a picture, still in short steps along its clear path.
+- **Asset order** (`build-all.mjs`): the stored light of the Signature Estate was worked out before the finished house replaced the old one, so a first build kept the wrong light. The house now comes first.
+- **Checks**: still pictures may take 90 s, as elsewhere; the automatic rider slows near its goal on the stag too.
+- **Not merged with `main`** (e3fc3c2, "The Sanctuary as the home city, one way of moving in every world, one menu"): a trial merge conflicts in about 50 files, among them movement, menu, scenes and every world's body. Both sides changed the same systems, so someone has to choose which movement and menu stay.
+
 ## 2026-12-27 — `worlds/L84-01-physical`: the temple, the Signature Estate and the plaza in finer detail (L84-01 → Paul, Mark)
 
 - **What it is**: work on the existing renderer, on top of `worlds/L80-02-prototype` (33d0069). No second renderer, no pull request (the lane has one open), no deployment. Costs, checks and what is missing: `docs/STATUS.md`.
@@ -27,7 +35,7 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Left out on purpose: L81-05's `TempleDistrict` and `temple-district.mjs`.** They set the same buildings on the same sites (the same `sites-l72.json` and `walk-l72.json`, by hash) as L80-02 already does, where they have rooms, quests and sound. Merging both puts every temple there twice. **Do not merge L81-05 or L84-01 as they are.**
 - **Phones keep the lighter Temple.** The cut stone takes the campus from 227,327 to 341,103 triangles and from 5.3 to 9.4 MB. PR #39 made a lighter model as well, but nothing loaded it; phones and data savers now do (219,711 triangles, 5.2 MB).
 - **Two overlaps in the Temple** are gone: the seal's card lay over "Stand up", and on a phone the line about an instrument lay under its button. `check:masterworks` now looks for both.
-- **Not touched:** the carved district of L83-02 (`black-mountain-spatial` 80a5995, a review branch) and the Signature Estate's rooms. L80-02 has that work in hand.
+- **Since taken in:** the carved district of L83-02 and the Signature Estate's rooms, through `worlds/L84-01-physical`.
 
 ## 2026-12-27 — `worlds/L80-02-prototype`: the whole adventure in one branch, played by two accounts (L80-02 → Paul, Mark)
 

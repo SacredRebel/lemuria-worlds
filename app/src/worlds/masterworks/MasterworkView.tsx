@@ -140,7 +140,8 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     } else {
       if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
       // A slow picture is walked in short steps: the same pace on every device, and never a step wide enough to pass a wall.
-      let left = dt; do { const dt = Math.min(left, .05); left -= dt;
+      // A guided walk follows a path already found clear, so it keeps its pace on a slow computer too: up to two seconds a picture.
+      let left = w.guide ? Math.min(dt0, 2) : dt; do { const dt = Math.min(left, .05); left -= dt;
       const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt - comeRound(w.pad[0], dt);
       const seatWas=!!w.seat; if(seatWas)stepSeat(w,grid,dt,Math.hypot(fx,sx)>.05);
       if (!seatWas && (fx || sx)) { w.tour = null; w.guide = null; w.sit = false; }
