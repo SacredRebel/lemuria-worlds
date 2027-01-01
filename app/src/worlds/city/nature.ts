@@ -2,7 +2,7 @@
 // flowers and grass. Leaves and flowers are cards cut from one picture; their light comes from the way the whole plant faces.
 import {BufferAttribute,BufferGeometry} from 'three';
 import {Clay,tone,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,ARRIVE,beds,OWN,seedOf,DREAM,FLOWER,LANTERNS,MASON,SIGNS,columns,CREEK,creek,creekLevel,cypress,dice,doors,FIRE,fruit,GARDEN,ground,GRID,heightsOf,HOME,HOMES,land,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,SIZE,smooth,solids,STAIR,TEMPLE,terrain,TERRACE,toCreek,toPath,toPool,TREE,WATER,WISDOM,WORK} from './plan';
+import {ARCH,archHigh,BREAK,ARRIVE,beds,OWN,seedOf,DREAM,FLOWER,LANTERNS,MASON,SIGNS,columns,CREEK,creek,creekLevel,cypress,dice,doors,FIRE,fruit,GARDEN,ground,GRID,heightsOf,HOME,HOMES,land,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,roofFree,SIZE,smooth,solids,STAIR,TEMPLE,terrain,TERRACE,toCreek,toPath,toPool,TREE,WATER,WISDOM,WORK} from './plan';
 const {sin,cos,PI,hypot,max,min,abs,floor}=Math;
 type V=[number,number,number];
 export const enum Leaf{Spray,Spray2,Ivy,IvyFlower,Lily,Rose,Violet,Heads,Bush,Needle,Fern,Grass,Pad,Lotus,Twig,White}
@@ -106,8 +106,8 @@ function cypressTree(k:Cards,wood:Clay,x:number,z:number,h:number,r:()=>number){
 function smallTree(k:Cards,wood:Clay,x:number,z:number,h:number,r:()=>number){const y=terrain(x,z)-.1;wood.tube([[x,y-.2,z],[x+.02,y+.18,z],[x+.08,y+h*.26,z],[x-.02,y+h*.44,z+.03],[x-.04,y+h*.72,z+.05]],[.2,.12,.1,.075,.03],7,{caps:false});for(let i=0;i<4;i++){const a=i*1.57+r()*.8,l=h*(.2+r()*.08);wood.tube([[x+.03,y+h*(.36+i*.03),z],[x+sin(a)*l*.6,y+h*(.52+i*.03),z+cos(a)*l*.6],[x+sin(a)*l,y+h*(.68+i*.03),z+cos(a)*l]],[.06,.042,.02],5,{caps:false})}for(let i=0;i<64;i++){const a=r()*6.3,b=Math.acos(1-1.5*r()),d=h*.34*Math.cbrt(r()),X=x+sin(b)*sin(a)*d*1.15,Y=y+h*.66+cos(b)*d*.8,Z=z+sin(b)*cos(a)*d*1.15,s=.8+r()*.5;k.card(X,Y,Z,r()<.8?Leaf.Twig:Leaf.Spray,s,s,r()*6.3,(r()-.5)*2.4,vary(r,.75,1.1),.05,[(X-x)*.6,.6,(Z-z)*.6])}}
 /** Green that hangs from the stones: the market's edge, the arch, the temples' crowns, the planters. */
 export function hanging(dense:number){
- const k=new Cards(),r=dice(55),M=MARKET;for(let i=0;i<64*dense;i++){const a=r()*6.3,R=M.r+.12;const n=.8+r()*1.1;k.card(M.x+R*sin(a),M.floor+.12+(r()<.5?.75:0),M.z+R*cos(a),r()<.7?Leaf.Ivy:Leaf.IvyFlower,.9+r()*.5,n,a,.04,vary(r,.75,1.1),.03,[sin(a),.45,cos(a)],true)}
- for(let i=0;i<30*dense;i++){const a=r()*6.3,R=M.r-.5;bush(k,M.x+R*sin(a),M.floor+.55,M.z+R*cos(a),.8,.75,r,r()<.5?Leaf.Bush:r()<.5?Leaf.Rose:Leaf.White)}
+ const k=new Cards(),r=dice(55),M=MARKET;for(let i=0;i<64*dense;i++){const a=r()*6.3,R=M.r+.12;const n=.8+r()*1.1;if(!roofFree(a))k.card(M.x+R*sin(a),M.floor+.12+(r()<.5?.75:0),M.z+R*cos(a),r()<.7?Leaf.Ivy:Leaf.IvyFlower,.9+r()*.5,n,a,.04,vary(r,.75,1.1),.03,[sin(a),.45,cos(a)],true)}
+ for(let i=0;i<30*dense;i++){const a=r()*6.3,R=M.r-.5;if(!roofFree(a))bush(k,M.x+R*sin(a),M.floor+.55,M.z+R*cos(a),.8,.75,r,r()<.5?Leaf.Bush:r()<.5?Leaf.Rose:Leaf.White)}
  // the broken arch: thick on its back, long threads at its broken end
  const A=ARCH,s=sin(A.yaw),c=cos(A.yaw),P=(a:number,R:number,b:number):V=>{const w=-R*cos(a),h=archHigh(R,a);return[A.x+c*w+s*b,h,A.z-s*w+c*b]};
  for(let i=0;i<74*dense;i++){const a=PI*BREAK*r()**.6,e=r()<.5?1:-1,[x,y,z]=P(a,A.r+A.thick+.1,(r()-.5)*1.1);k.card(x,y+.1,z,Leaf.Ivy,.9+r()*.7,.7+r()*1.1*(a>1?1.4:1),A.yaw+(e>0?0:PI)+(r()-.5)*1.1,.1,vary(r,.7,1.12),.03,[s*e*.6,.7,c*e*.6],true);if(r()<.45)bush(k,x,y-.25,z,.8,.55,r,Leaf.Bush)}
@@ -117,7 +117,7 @@ export function hanging(dense:number){
  for(const d of doors)for(let i=0;i<9*dense;i++){const a=d.yaw+PI+(r()-.5)*4.4,R=2.75+.42;k.card(d.x+R*sin(a),d.y+3.7+.62,d.z+R*cos(a),r()<.6?Leaf.Ivy:Leaf.IvyFlower,.7,.7+r()*.9,a,.04,vary(r,.8,1.1),.03,[sin(a),.45,cos(a)],true)}
  const top=TEMPLE.y+TEMPLE.high+1.3;for(let i=0;i<12;i++)for(let j=0;j<2*dense;j++){const a=(i+.5+(r()-.5)*.34)/12*2*PI,R=TEMPLE.ring+.76;k.card(R*sin(a),top,R*cos(a),r()<.6?Leaf.Ivy:Leaf.IvyFlower,.95,.9+r()*1.1,a,.04,vary(r,.8,1.1),.03,[sin(a),.45,cos(a)],true)}
  const urn=(x:number,y:number,z:number,s:number)=>{bush(k,x,y,z,s,s*.85,r,[Leaf.Rose,Leaf.White,Leaf.Heads,Leaf.Violet][floor(r()*4)])};for(let i=0;i<8;i++){const a=(i+.5)/8*2*PI+PI/8,R=PLAZA.r-2.3;urn(R*sin(a),PLAZA.y+.95,R*cos(a),1.3)}for(const e of[-1,1]){const x=.2+e*(STAIR.half+.42);urn(x,1.45,STAIR.z0+.15,1.15);urn(x,2.65,STAIR.z1-.7,1.35);for(let i=0;i<5;i++)k.card(x+(r()-.5)*.8,1.12,STAIR.z0-1.2+(r()-.5)*1.6,Leaf.Ivy,.7,.7+r()*.5,r()*6.3,.05,vary(r,.8,1.1),.02,undefined,true)}
- for(let i=0;i<10;i++){const a=(i+.5)/10*2*PI+.1;urn(M.x+(M.r-.75)*sin(a),M.floor+.66,M.z+(M.r-.75)*cos(a),1.05)}for(const p of columns.water)if(r()<.7)k.card(p.x,WATER.y+3.9,p.z,Leaf.Ivy,.6,1.1,p.a,.05,vary(r),.03,[sin(p.a),.4,cos(p.a)],true);
+ for(let i=0;i<10;i++){const a=(i+.5)/10*2*PI+.1;if(!roofFree(a))urn(M.x+(M.r-.75)*sin(a),M.floor+.66,M.z+(M.r-.75)*cos(a),1.05)}for(const p of columns.water)if(r()<.7)k.card(p.x,WATER.y+3.9,p.z,Leaf.Ivy,.6,1.1,p.a,.05,vary(r),.03,[sin(p.a),.4,cos(p.a)],true);
  return k;
 }
 /** Lily pads and lotus on the pool, a few on the quiet creek. */

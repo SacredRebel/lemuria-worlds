@@ -20,7 +20,7 @@ function CelestialVisit({visit}:{visit:Visit}){
  const{store,account}=visit,leave=useRef(()=>{});
  const host=useRef<HTMLDivElement>(null),go=useNavigate(),gate=useRef(cameThrough(useLocation().state,'celestial')).current,[failed,setFailed]=useState(''),[game,setGame]=useState<Game|null>(null);
  // Through the gate in Living Earth back to that gate; everyone else back to the Sanctuary.
- leave.current=()=>gate?go(HOME,{state:home('celestial')}):go('/sanctuary');
+ leave.current=()=>gate?go(HOME,{state:home('celestial')}):go('/sanctuary?door=celestial');
  useEffect(()=>{
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;
   startCelestial(el,{shelf:f=>'/worlds/celestial/'+f,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),storage:store,account,onLeave:()=>leave.current()})

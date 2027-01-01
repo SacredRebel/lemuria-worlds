@@ -8,7 +8,7 @@ import {worldOf} from '../../menu/worlds.mjs';
 import {armsOf,holdTool,makeTool,type Arms} from '../../avatar-pack/held-tool';
 import type {Play} from './City';
 import {guide as GUIDE,keepers,type Keeper} from './keepers';
-import {DOOR,doorOf,doors,putSolid,type Door,type P2} from './plan';
+import {DOOR,doorOf,doors,putSolid,type Door,type P2,SKY,MARKET} from './plan';
 import {Soul,SIGHT} from './people';
 import {tasks,type Offer,type Task} from './tasks';
 import {Mounts} from './mounts';
@@ -24,6 +24,8 @@ import {awaits,IDEA,met,sees,unmet,word} from './welcome';
 import {inArch,Veils,WIDE} from './veil';
 export type Host={play:Play;group:Object3D;shadow:boolean;phone:boolean;scope:string;enter:(id:string)=>void;menu:()=>Menu|undefined;still:()=>boolean;/** The way there on foot, led by the city itself. */lead:(to:P2,name:string)=>void;/** The player's own body, for a tool in the hands. */body:()=>Object3D|null};
 type Doing={tool:string;until:number;at?:P2;then?:()=>void};
+/** On the roof over the market: whoever stands there is not with those below. */
+const up=(m:{x:number;y:number;z:number})=>m.y>MARKET.floor-1&&Math.hypot(m.x-MARKET.x,m.z-MARKET.z)<MARKET.r+2;
 const front=(d:Door,ahead:number,beside=0)=>({x:d.x+Math.sin(d.yaw)*ahead+Math.cos(d.yaw)*beside,z:d.z+Math.cos(d.yaw)*ahead-Math.sin(d.yaw)*beside});
 export class Life{
  readonly group=new Group();readonly souls=new Map<string,Soul>();readonly guide:Soul;private veils:Veils;private open:Set<string>;private shut=new Map<string,()=>void>();
@@ -36,7 +38,7 @@ export class Life{
   this.mounts=new Mounts(this.group,h.shadow);for(const d of doors)this.bar(d);
   this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw,from)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act,from)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);
  }
- isOpen(id:string){return id==='future-earth'||this.open.has(id)}
+ isOpen(id:string){return id==='future-earth'||id===SKY?.id||this.open.has(id)}
  get opened(){return doors.filter(d=>this.isOpen(d.id)).map(d=>d.id)}
  /** A closed door is a wall of light. */
  private bar(d:Door){const on=!this.isOpen(d.id),was=this.shut.get(d.id);if(on&&!was){const a=front(d,0,-DOOR.arch),b=front(d,0,DOOR.arch);this.shut.set(d.id,putSolid({x:a.x,z:a.z,bx:b.x,bz:b.z,r:.1,y0:d.y-.2,y1:d.y+2.9,thin:true}))}else if(!on&&was){was();this.shut.delete(d.id)}}
@@ -109,7 +111,7 @@ export class Life{
  /** Each time somebody comes home: one good next door, named once. */
  private idea(g:Soul,m:{x:number;z:number},hello='Welcome home. '){const w=word(this.open);this.came=null;if(!w)return;const text=hello+w.text;g.face=m;g.say(text);this.h.menu()?.say(text,6000);const till=this.t+IDEA;this.said={goal:w.goal,to:front(doorOf(w.id)!,5.6),until:()=>this.isOpen(w.id)||this.t>till};this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000)}
  private walkGuide(dt:number){const p=this.h.play,m=p.mover,g=this.guide,L=this.lead;
-  if(this.came==='here'){this.came='wait';if(!L&&(this.fresh||word(this.open)))awaits(g,m)}
+  if(this.came==='here'){this.came='wait';if(!L&&(this.fresh||word(this.open))&&!up(m))awaits(g,m)}
   if(p.goal){/* led to a keeper already: nobody steps in the way */if(this.came){this.came=null;g.goHome()}if(!L)return}
   if(this.came==='wait'&&!this.fresh&&!L&&p.since>1.6&&!this.task&&!this.talking&&g.body&&sees(g,m))return this.idea(g,m);
   if(!L){if(this.fresh&&p.since>1.6&&!this.task&&g.body&&sees(g,m)){this.fresh=false;this.lead={to:'living-earth',step:'greet',t:0};g.face=m;g.go(m.z>66?{x:m.x-1.25,z:Math.max(66,m.z-3.4)}:{x:m.x+Math.sin(m.yaw)*3,z:m.z+Math.cos(m.yaw)*3});}else if(g.to(m)<3.4&&!g.way.length)g.face=m;else if(g.face&&g.to(m)>5)g.face=null;return}
@@ -144,7 +146,7 @@ export class Life{
   let offer:Offer|null=null;if(!D&&!this.talking&&p.since>1){offer=this.task?.t.offer()??null;if(this.mounts.on)offer=this.mounts.leaving?null:this.mounts.on.kind==='horse'?{word:'Get off',icon:'foot',run:()=>this.mounts.down(p.hands?.now.yaw)}:{word:'Fly back down',icon:'foot',run:()=>this.mounts.down()};else if(!offer&&this.folk.joined&&this.resting)offer=this.folk.offer(m,2.6);else if(!offer&&!this.resting){let best=2.9;for(const k of keepers){const s=this.souls.get(k.id)!,d=s.to(m);if(d<best&&!s.way.length){best=d;offer={word:'Talk to '+k.who,icon:'talk',run:()=>this.meet(k)}}}if(this.guide.to(m)<Math.min(best,2.4)&&!this.lead)offer={word:'Talk to '+GUIDE.who,icon:'talk',run:()=>this.ask()};offer??=this.care(m)??this.folk.offer(m,2.6);if(!offer){const b=this.bench(1.35);if(b)offer={word:'Sit down',icon:'sit',run:()=>this.sit(b)}}}}
   this.offer=offer;
   // --- through a door ---
-  if(p.since>1&&!this.through&&!this.mounts.on){let inside=false;for(const d of doors){if(Math.abs(m.x-d.x)+Math.abs(m.z-d.z)>4)continue;const a=inArch(d,m.x,m.z);if(Math.abs(a.beside)<WIDE&&Math.abs(a.ahead)<.42&&this.isOpen(d.id)){inside=true;if(!this.crossed){this.through=true;this.crossed=true;p.way=[];this.said=null;this.h.enter(d.id)}}}if(!inside)this.crossed=false}
+  if(p.since>1&&!this.through&&!this.mounts.on){let inside=false;for(const d of SKY?[...doors,SKY]:doors){if(Math.abs(m.x-d.x)+Math.abs(m.z-d.z)>4||Math.abs(m.y-d.y)>1.5)continue;const a=inArch(d,m.x,m.z);if(Math.abs(a.beside)<WIDE&&Math.abs(a.ahead)<.42&&this.isOpen(d.id)){inside=true;if(!this.crossed){this.through=true;this.crossed=true;p.way=[];this.said=null;this.h.enter(d.id)}}}if(!inside)this.crossed=false}
  }
  dispose(){this.task?.t.dispose();this.mounts.dispose();this.folk.dispose();this.wings.dispose();this.own.dispose();this.sound.dispose();for(const s of this.souls.values())s.dispose();this.guide.dispose();this.veils.dispose();this.take('');for(const f of this.shut.values())f();this.group.removeFromParent()}
 }

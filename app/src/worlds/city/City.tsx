@@ -23,7 +23,7 @@ import {createCamera,createClimber,createMover,FEEL,place as put,stepCamera,step
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {autoQuality,gpuName} from '../living-earth/kit/quality';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
-import {ARRIVE,doorOf,ground,place,spotOf,type P2} from './plan';
+import {ARRIVE,doorOf,ground,place,SKY,spotOf,type P2} from './plan';
 import {reins,type Reins} from './hands';
 import {wayTo} from './nav';
 import {buildCity,type City as Built} from './scene';
@@ -91,7 +91,9 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
 
 /** Where one appears: at a place that was asked for, at the arch one came through, where one last stood, or under the old tree. */
 function arrival(asked:URLSearchParams):P2&{yaw:number}{
- const door=doorOf(asked.get('portal')??asked.get('door')??'')??(asked.get('from')==='black-mountain'?doorOf('black-mountain'):undefined);if(door)return{x:door.x+Math.sin(door.yaw)*4.6,z:door.z+Math.cos(door.yaw)*4.6,yaw:door.yaw};
+ const door=doorOf(asked.get('portal')??asked.get('door')??'')??(asked.get('from')==='black-mountain'?doorOf('black-mountain'):undefined);
+ if(!door&&SKY&&asked.get('door')===SKY.id)return{x:SKY.x+Math.sin(SKY.yaw)*1.9,z:SKY.z+Math.cos(SKY.yaw)*1.9,yaw:SKY.yaw};
+ if(door)return{x:door.x+Math.sin(door.yaw)*4.6,z:door.z+Math.cos(door.yaw)*4.6,yaw:door.yaw};
  const s=spotOf(asked.get('place')??'');if(s)return s.at;return ARRIVE;
 }
 export default function City(){
