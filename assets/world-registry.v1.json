@@ -23,7 +23,8 @@
   {"id": "resort", "name": "Resort and healing center", "state": "live", "path": "/worlds/resort", "source": "app/src/worlds/resort", "door": "page", "live": true, "together": "no", "moves_by": "app/src/game/kit-walk.ts"},
   {"id": "tabletop", "name": "Land on a table", "state": "live", "path": "/worlds/tabletop", "source": "app/src/worlds/tabletop", "door": "page", "live": true, "together": "no", "moves_by": "nobody", "figure": "nobody"},
   {"id": "library", "name": "Library", "state": "live", "path": "/worlds/library", "source": "app/src/worlds/library", "door": "page", "live": true, "together": "no", "moves_by": "nobody", "figure": "nobody"},
-  {"id": "start", "name": "A new world", "state": "the beginning every new world is copied from", "path": "/worlds/try/start", "source": "app/src/worlds/start", "door": "draft", "live": false, "together": "no", "moves_by": "app/src/world-kit/WorldView.tsx"}
+  {"id": "start", "name": "A new world", "state": "the beginning every new world is copied from", "path": "/worlds/try/start", "source": "app/src/worlds/start", "door": "draft", "live": false, "together": "no", "moves_by": "app/src/world-kit/WorldView.tsx"},
+  {"id": "mountain-monastery", "name": "Mountain monastery", "state": "in the making", "path": "/worlds/try/mountain-monastery", "source": "app/src/worlds/mountain-monastery", "door": "draft", "live": false, "together": "no", "moves_by": "app/src/world-kit/WorldView.tsx"}
  ],
  "wishes": [
   {"id": "golden-kingdom", "name": "Golden Kingdom of the Sun", "also": ["Golden Kingdom World"], "found": "No code, model, picture or design. Nearest: the golden temple Aurelion and the solar sanctuary Solarch inside the Celestial Kingdom, and the golden city of Lyra", "asked": "L78-04, L87-09"},
