@@ -7,7 +7,7 @@ Prompts 174 (Sanctuary), 176 (animals), 177 (living worlds) and 178 (powers, lan
 
 **Two lists of worlds, and no third.** `assets/world-registry.v1.json` leads on which worlds exist, and no world may ever vanish from it. `app/src/menu/worlds.mjs`
 says what the menu shows and how. `tests/world-registry.test.ts` holds them together: every world of the menu stands in the registry, every world
-marked live has an address that works. A new world gets its line in both, in the same commit. (Both files come from `arch/world-list`, on `duet/J-mark`.)
+marked live has an address that works. A new world gets its line in both, in the same commit.
 
 ## How we work
 
@@ -85,6 +85,12 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - It is his draft (`docs/releases/L85-01_ACCEPTANCE.md`): it stays on the work branch and out of every release until Paul says so
 - Result: on `duet/J-mark`, 1,687 tests pass, his cameras equal to the dot. L85 is the better whole, L84-01 has the better light hall and is
   faster there. A tenth slower in Living Earth on a PC on light, nothing on a phone. Open: the built files of his two fantasy worlds
+
+### The two worlds before the release
+
+- [x] The Celestial Kingdom and The Lost Star Calendar joined as the architect publishes them (`arch/two-worlds-live` 0ec7204): his finished models and
+  light beams, our movement, menu and city. Through both gates and back, with one step of the story kept: passes here
+- [ ] When `main` has them: join `main` once more (only what changed since), then the tag
 
 ### After the release
 
