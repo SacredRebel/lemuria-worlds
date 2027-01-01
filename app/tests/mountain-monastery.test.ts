@@ -30,7 +30,7 @@ function climb(s:State,full=false){
 
 describe('the mountain',()=>{
  it('stays on the ground: everything stands where there is floor, and the rock never covers the way',()=>{
-  for(let x=-42;x<=42;x+=.37)for(let z=-51;z<=73;z+=.41){const y=way(x,z);if(y>-Infinity&&z<60)expect(rock(x,z),`${x} ${z}`).toBeLessThan(y)}
+  for(let x=-42;x<=42;x+=.37)for(let z=-51;z<=95;z+=.41){const y=way(x,z);if(y>-Infinity&&z<60)expect(rock(x,z),`${x} ${z}`).toBeLessThan(y)}
   for(const p of[...POSTS,...Object.values(THINGS).map(q=>({...q,y:way(q.x,q.z)})),...Object.values(FOLK).map(q=>({...q,y:way(q.x,q.z)})),...Object.values(STONES).map(q=>({...q,y:H(3)}))])expect(way(p.x,p.z),`${p.x} ${p.z}`).toBeCloseTo(p.y,1);
  });
  it('has nothing inside something else, and nothing in the way of the way',()=>{

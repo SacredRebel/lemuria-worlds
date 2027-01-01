@@ -17,7 +17,7 @@ export type Rect={id:string;x0:number;x1:number;z0:number;z1:number;y:number};
 const turn=(k:number,ext:number,id:string):Rect=>{const s=k%2?1:-1;return{id,x0:s>0?20:-HALF-ext,x1:s>0?HALF+ext:-20,z0:Z(k)-BAND,z1:Z(k-1)+BAND,y:H(k)}};
 /** Level ground: where one arrives, the terrace at each turn, the summit. */
 export const TERRACES:Rect[]=[
- {id:'jetty',x0:-30,x1:-26,z0:60,z1:74,y:BASE},{id:'landing',x0:-36,x1:-19,z0:Z(0)-BAND,z1:60,y:BASE},
+ {id:'jetty',x0:-28,x1:-24,z0:60,z1:96,y:BASE},{id:'landing',x0:-36,x1:-19,z0:Z(0)-BAND,z1:60,y:BASE},
  turn(1,8,'lanterns'),turn(2,18,'breath'),turn(3,16,'garden'),turn(4,9,'rest'),turn(5,12,'spring'),turn(6,12,'bell'),
  {id:'summit',x0:-16,x1:34,z0:-52,z1:-35,y:SUMMIT},{id:'summit-step',x0:20,x1:34,z0:-35,z1:Z(6)+BAND,y:SUMMIT}];
 const within=(r:Rect,x:number,z:number,pad=0)=>x>=r.x0-pad&&x<=r.x1+pad&&z>=r.z0-pad&&z<=r.z1+pad;
@@ -25,6 +25,10 @@ const within=(r:Rect,x:number,z:number,pad=0)=>x>=r.x0-pad&&x<=r.x1+pad&&z>=r.z0
 export function way(x:number,z:number){
  for(const r of TERRACES)if(within(r,x,z))return r.y;
  const k=Math.round((48-z)/13);return k>=0&&k<LEGS&&Math.abs(z-Z(k))<=BAND&&Math.abs(x)<=HALF?legY(k,x):-Infinity;
+}
+/** Steady lumps, -1 to 1: the same on every visit. */
+export function lumps(x:number,z:number){
+ const i=Math.floor(x),j=Math.floor(z),h=(a:number,b:number)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)},u=smooth(x-i),v=smooth(z-j),p=h(i,j)+(h(i+1,j)-h(i,j))*u,q=h(i,j+1)+(h(i+1,j+1)-h(i,j+1))*u;return(p+(q-p)*v)*2-1;
 }
 /** The rock of the island itself, drawn and solid to the eye; sunk a little under everything one walks on. */
 export function rock(x:number,z:number){
@@ -37,7 +41,7 @@ export function rock(x:number,z:number){
  // Under the broken bridge the rock falls away.
  if(Math.abs(x-GATE.gap.x)<1.45&&Math.abs(z-Z(4))<BAND+.9)y-=6;
  const out=Math.abs(x)-43;if(out>0)y-=out*3+out*out*.08;
- y+=rough*(Math.sin(x*.71+z*.33)*.7+Math.sin(x*.23-z*.9)*.5)-(out>0?Math.abs(Math.sin(x*.4+z*.17))*2:0);
+ y+=rough*(lumps(x*.19,z*.19)*1.5+lumps(x*.53,z*.53)*.7)-(out>0?Math.abs(lumps(x*.2,z*.2))*4:0);
  for(const r of TERRACES)if(r.id!=='jetty'&&within(r,x,z,.35))y=r.y-.3;
  return Math.max(-6,y);
 }
@@ -60,7 +64,7 @@ export const WALLS=[...walls(BREATH),...walls(QUIET)];
 
 /** The seven who live here, and the things one walks round. */
 export const FOLK={ume:{x:-37.6,z:28.5},pupilA:{x:-35.4,z:25.9},pupilB:{x:-35.4,z:31.1},gardener:{x:36.5,z:11.5},water:{x:33.5,z:-15.5},bell:{x:-33,z:-19},cook:{x:3,z:-48}};
-export const THINGS={basin:{x:-25,z:53},bench:{x:-33.5,z:57},gardenBench:{x:26,z:21},spring:{x:33,z:-13},belfry:{x:-29,z:-24},tree:{x:12,z:-45},tower:{x:28,z:-47},summitBench:{x:2,z:-37}};
+export const THINGS={basin:{x:-23.2,z:53.5},bench:{x:-33.5,z:57},gardenBench:{x:26,z:21},spring:{x:33,z:-13},belfry:{x:-29,z:-24},tree:{x:12,z:-45},tower:{x:28,z:-47},summitBench:{x:2,z:-37}};
 export const POSTS:Post[]=[
  {...THINGS.basin,r:.7,y:H(0)},{...THINGS.spring,r:1,y:H(5)},{...THINGS.tree,r:1.1,y:SUMMIT},{...THINGS.tower,r:1.2,y:SUMMIT},
  {...FOLK.gardener,r:.4,y:H(3)},{...FOLK.water,r:.4,y:H(5)},{...FOLK.bell,r:.4,y:H(6)},{...FOLK.cook,r:.4,y:SUMMIT},
@@ -88,10 +92,10 @@ export function clear(from:number[],to:number[]){
   if(y<rock(x,z)+.2||[BREATH,QUIET].some(h=>x>h.x0-.2&&x<h.x1+.2&&z>h.z0-.2&&z<h.z1+.2&&((y>h.y+h.h-.2&&y<h.y+h.h+2.5)))||WALLS.some(w=>x>w.x0-.2&&x<w.x1+.2&&z>w.z0-.2&&z<w.z1+.2&&y>w.y&&y<w.y+w.h))return Math.max(0,(i-1.5)/16)}
  return 1;
 }
-export const START={x:-28,z:72,yaw:Math.PI};
+export const START={x:-26,z:94,yaw:Math.PI-.16};
 export const makeWorld=(g:Gates):World=>({world:'mountain-monastery',floor,at:START,clear,
  walls:(from,by)=>{const no=(x:number,z:number)=>stops(x,z,from.x,from.z,g);if(!no(from.x+by.x,from.z+by.z)||blocked(from.x,floor(from.x,from.z),from.z,g))return by;if(by.x&&!no(from.x+by.x,from.z))return{x:by.x,z:0};if(by.z&&!no(from.x,from.z+by.z))return{x:0,z:by.z};return{x:0,z:0}}});
 
 /** The way from the jetty to the old tree, point by point: the test walks it, the goat follows it. */
-export const PATH:[number,number][]=[[-28,72],[-28,55],[-23,48],
+export const PATH:[number,number][]=[[-26,94],[-26,55],[-23,48],
  ...[0,1,2,3,4,5,6].flatMap(k=>{const s=DIR(k);return k<6?[[s*22,Z(k)],[s*22,Z(k+1)]] as [number,number][]:[[s*22,Z(k)],[26,-33],[22,-39],[15,-43]] as [number,number][]})];

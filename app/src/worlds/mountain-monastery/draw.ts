@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const STONE='#c2b59c',PALE='#e9dcc2',WOOD='#7d5a39',DARK='#55402f',TILE='#86453a',GOLD='#d9b26a',LEAF='#3f5f45',SAND='#d8cfb8';
 /** A steady little chance, so that the mountain is the same each time. */
-export function chance(seed=5){return()=>(seed=seed*16807%2147483647)/2147483647}
+export function chance(seed=5){const next=()=>(seed=seed*16807%2147483647)/2147483647;next();next();return next}
 type Put={x?:number;y?:number;z?:number;rx?:number;ry?:number;rz?:number;sx?:number;sy?:number;sz?:number};
 export class Pile{
  private all:BufferGeometry[]=[];

@@ -7,6 +7,7 @@ import type {Walk} from '../../world-kit/index.mjs';
 import {chance,DARK,GOLD,Pile,SAND,STONE,WOOD} from './draw';
 import {goat as goatShape,person,rake} from './folk';
 import {BREATH,FOLK,GATE,H,legY,PATH,SUMMIT,THINGS,way,Z} from './land';
+import {CROWN} from './scene';
 import {gust,onWind,STONES,tick,type State,type Stone} from './trial';
 
 /** One low bowl. */
@@ -54,12 +55,12 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
  let held:Stone|null=null;
 
  // Stones on the summit that float while one is calm.
- const floating=Array.from({length:11},(_,i)=>{const r=chance(i*13+101),x=-14+r()*40,z=-36-r()*3.6,s=.18+r()*.3;return{s,x,z,o:mesh(p=>p.add(new DodecahedronGeometry(s),i%2?STONE:'#a89c88',{sy:.7}),x,SUMMIT+s*.5,z),high:1.2+r()*2.4,turn:r()*6}});
+ const some=chance(101),floating=Array.from({length:11},(_,i)=>{const r=some,x=-14+r()*40,z=-36-r()*3.6,s=.18+r()*.3;return{s,x,z,o:mesh(p=>p.add(new DodecahedronGeometry(s),i%2?STONE:'#a89c88',{sy:.7}),x,SUMMIT+s*.5,z),high:1.2+r()*2.4,turn:r()*6}});
  const added=mesh(p=>p.add(new DodecahedronGeometry(.24),'#d8cdb6',{sy:.65}),tower.x-1.5,SUMMIT+.15,tower.z);
  let calm=0;
 
  // The old tree's blossoms, hidden until the water reaches it.
- const petal=new MeshLambertMaterial({color:'#ffffff',emissive:'#3c2630'}),bloom=add(new InstancedMesh(new IcosahedronGeometry(.13,0),petal,320)),br=chance(131),spots=Array.from({length:320},()=>{const a=br()*6.28,h=br()*2-1,d=Math.sqrt(1-h*h)*(1.4+br()*1.5);return[tree.x+Math.cos(a)*d,SUMMIT+3.8+h*1.5+br()*.3,tree.z+Math.sin(a)*d,.5+br()] as const});
+ const petal=new MeshLambertMaterial({color:'#ffffff',emissive:'#3c2630'}),bloom=add(new InstancedMesh(new IcosahedronGeometry(.13,0),petal,320)),br=chance(131),spots=Array.from({length:320},(_,i)=>{const[cx,cy,cz,k]=CROWN[i*7%CROWN.length],a=br()*6.28,h=br()*1.5-.5,d=Math.sqrt(1-h*h);return[cx+Math.cos(a)*d*k,cy+h*k*.72,cz+Math.sin(a)*d*k,.5+br()*.6] as const});
  bloom.count=0;bloom.frustumCulled=false;let grown=0;
 
  // The seven.
@@ -86,7 +87,7 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
   if(!saidWind&&state.carry!=='none'&&onWind(p.x,p.y,p.z)){saidWind=true;say('Wind on this bend. Wait for the lull, then walk.')}
 
   // The bowl.
-  if(state.bloom){poured+=dt;const k=Math.min(1,poured/1.5);aim.set(tree.x+.2,SUMMIT+1.9-Math.max(0,poured-3.5)*1.4,tree.z+1.35);aim.y=Math.max(SUMMIT,aim.y);bowl.position.lerp(aim,dt*4);bowl.rotation.set(poured<3.5?-1.7*k:0,0,0);face.visible=false;dripping=poured<3?.3:0}
+  if(state.bloom){poured+=dt;const k=Math.min(1,poured/1.5);aim.set(tree.x+.2,SUMMIT+1.9-Math.max(0,poured-3.5)*1.4,tree.z+1.35);aim.y=Math.max(SUMMIT,aim.y);bowl.position.lerp(aim,dt*4);bowl.rotation.set(poured<3.5?-1.1*k:0,0,0);face.visible=false;dripping=poured<3?.3:0}
   else if(state.carry!=='none'){const hands=state.carry==='hands',reach=hands?.42:.9;aim.set(p.x+ahead.x*reach,p.y+(hands?1.02:1.12+Math.sin(t*1.6)*.035),p.z+ahead.z*reach);
    bowl.position.lerp(aim,dt*(bowl.position.distanceTo(aim)>4?30:hands?18:6));bowl.rotation.set(Math.sin(t*5.2)*lean*.35,p.yaw,Math.cos(t*4.3)*lean*.45);face.visible=state.water>0}
   face.position.y=.05+state.water*.085;face.scale.setScalar(.6+state.water*.4);
@@ -109,7 +110,8 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
   if(state.rung&&!rung){rung=true;swing=1;chime()}
   swing=Math.max(0,swing-dt*.16);bell.rotation.x=Math.sin(t*3.4)*swing*.22;tongue.rotation.x=Math.sin(t*3.4+1)*swing*.5;
 
-  // Lifting and putting down.
+  // Lifting and putting down. The stones stay in their garden.
+  if(state.lifted&&Math.abs(p.y-gf)>2){const o=things.find(q=>q.k===state.lifted)!;o.o.position.set(STONES[o.k].x,gf+.04,STONES[o.k].z);o.fall=0;state.lifted=held=null}
   if(state.lifted!==held){if(held){const o=things.find(q=>q.k===held)!;o.fall=1;const x=p.x+ahead.x*1.4,z=p.z+ahead.z*1.4,ok=Math.abs(way(x,z)-p.y)<.5;o.o.position.x=ok?x:p.x;o.o.position.z=ok?z:p.z}held=state.lifted}
   if(held){const o=things.find(q=>q.k===held)!;aim.set(p.x+ahead.x*1.5,p.y+1.75+Math.sin(t*1.8)*.08,p.z+ahead.z*1.5);o.o.position.lerp(aim,dt*3);o.o.rotation.y+=dt*.6;o.fall=1;
    if(p.speed>2.6){say('Too hasty: it flies off. Things held tightly spill.');state.lifted=held=null;const x=p.x+ahead.x*4,z=p.z+ahead.z*4,ok=Math.abs(way(x,z)-p.y)<.6;o.o.position.x=ok?x:p.x+ahead.x;o.o.position.z=ok?z:p.z+ahead.z}}
