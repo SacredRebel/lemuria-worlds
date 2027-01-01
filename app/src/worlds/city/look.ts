@@ -1,9 +1,13 @@
 // How the city takes the light: the few materials it is made of, one low sun from the left whose shadow over the whole city is drawn
 // once, and a second small shadow that belongs to whoever moves. Air, leaves in the wind, the path in the grass, water, falls and sky.
-import {AdditiveBlending,BackSide,Color,DataTexture,DoubleSide,FogExp2,LinearFilter,LinearMipmapLinearFilter,MeshBasicMaterial,MeshLambertMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,ShaderMaterial,SRGBColorSpace,TextureLoader,Vector2,Vector3,type Material,type Texture,type WebGLProgramParametersWithUniforms} from 'three';
+import {AdditiveBlending,BackSide,Color,DataTexture,DoubleSide,FogExp2,LinearFilter,LinearMipmapLinearFilter,MeshBasicMaterial,MeshLambertMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,ShaderMaterial,SRGBColorSpace,TextureLoader,Vector2,Vector3,type Camera,type Material,type Object3D,type Scene,type Texture,type WebGLRenderer,type WebGLProgramParametersWithUniforms} from 'three';
 export type Level='low'|'middle'|'high';
 export const SUN=new Vector3(-.80,.53,.24).normalize(),ROOT='/worlds/city/';
 export const LIGHT={sun:new Color('#ffdba4'),power:4.7,sky:new Color('#c3d6ee'),earth:new Color('#c0a271'),fill:1.75,fog:new Color('#9cc2ea'),glow:new Color('#ffe2b0'),thick:.0027};
+/** Everything new is made ready to be drawn before it is shown, so that no picture waits for a shader. Set by the canvas that draws the city. */
+export const warm:{up:(o:Object3D)=>Promise<unknown>}={up:()=>Promise.resolve()};
+/** For a renderer, a camera and the scene whose light falls on it; at most three seconds, then it is shown all the same. */
+export const warmer=(gl:WebGLRenderer,scene:Scene,camera:Camera)=>(o:Object3D):Promise<unknown>=>{if(!gl.extensions.has('KHR_parallel_shader_compile')){gl.compile(o,camera,scene);return Promise.resolve()}return Promise.race([gl.compileAsync(o,camera,scene).catch(()=>{}),new Promise(r=>setTimeout(r,3000))])};
 export const time={value:0},gust={value:1},/** Evening: 0 by day, 1 when the fire is the light. */dusk={value:0};
 export const airOf=()=>new FogExp2(LIGHT.fog,LIGHT.thick);
 
@@ -19,6 +23,12 @@ const lights=ShaderChunk.lights_fragment_begin.replace(/(getDirectionalLightInfo
  ${b}
 #endif
 `);
+/** Four looks into the shadow instead of seventeen, blended by where the point lies between them: the same soft edge, one step narrower. */
+const FEW=ShaderChunk.shadowmap_pars_fragment.replace(/(#if defined\( SHADOWMAP_TYPE_PCF \))[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))/,(_,a:string,b:string)=>`${a}
+ { vec2 grid_ = shadowCoord.xy * shadowMapSize - .5, at_ = fract( grid_ ), st_ = 1.0 / shadowMapSize, uv_ = ( floor( grid_ ) + .5 ) * st_;
+ shadow = mix( mix( texture2DCompare( shadowMap, uv_, shadowCoord.z ), texture2DCompare( shadowMap, uv_ + vec2( st_.x, 0.0 ), shadowCoord.z ), at_.x ), mix( texture2DCompare( shadowMap, uv_ + vec2( 0.0, st_.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv_ + st_, shadowCoord.z ), at_.x ), at_.y ); }
+${b}`);
+let few=false;
 const FOG=`#ifdef USE_FOG
  { float far_ = vFogDepth * fogDensity; float fog_ = AIR_MOST * ( 1.0 - exp( - far_ * far_ ) ); vec3 look_ = - normalize( vViewPosition ); float warm_ = 0.0;
  #if NUM_DIR_LIGHTS > 0
@@ -29,21 +39,24 @@ const FOG=`#ifdef USE_FOG
 type Shader=WebGLProgramParametersWithUniforms;
 /** Every material of the city: the moving shadow, the air towards the sun, and what `more` adds. */
 export function dress<M extends Material>(m:M,name:string,more?:(s:Shader)=>void):M{
- m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>','vec3 sunSeen = vec3( 0.0 );\n'+lights).replace('#include <fog_fragment>',FOG.replace('AIR_MOST',name.startsWith('far')?'.40':'.56'));
+ const cheap=few;m.onBeforeCompile=s=>{if(cheap)s.fragmentShader=s.fragmentShader.replace('#include <shadowmap_pars_fragment>',FEW);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>','vec3 sunSeen = vec3( 0.0 );\n'+lights).replace('#include <fog_fragment>',FOG.replace('AIR_MOST',name.startsWith('far')?'.40':'.56'));
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = [^;]*;/,'vec3 mapN; mapN.xy = texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0; mapN.z = sqrt( max( .04, 1.0 - dot( mapN.xy, mapN.xy ) ) );'));more?.(s)};
- m.customProgramCacheKey=()=>'city-'+name;return m;
+ m.customProgramCacheKey=()=>'city-'+name+(cheap?'-few':'');return m;
 }
 /** Slanting floors stay sharp at a price; the light drawing pays less. */
 let sharp=8;
 const loader=new TextureLoader(),kept=new Map<string,Texture>();
-export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){t=loader.load(ROOT+name+'.webp');if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=sharp;kept.set(k,t)}return t}
+/** A picture that failed is asked for once more, then a plain colour stands in: the city must never wait for it for good. */
+const again=(t:Texture,name:string,colour:boolean)=>{const put=(image:unknown)=>{t.image=image;t.needsUpdate=true};
+ loader.load(ROOT+name+'.webp?again',n=>put(n.image),undefined,()=>{const c=document.createElement('canvas'),g=c.getContext('2d')!;c.width=c.height=1;g.fillStyle=colour?'#8f8a78':'#8080ff';g.fillRect(0,0,1,1);put(c)})};
+export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){const own=t=loader.load(ROOT+name+'.webp',undefined,undefined,()=>again(own,name,colour));if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=sharp;kept.set(k,t)}return t}
 /** Resolves when every picture asked for so far is here. */
-export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i?.complete)r();else setTimeout(on,30)};on()})));
+export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i&&i.complete!==false)r();else setTimeout(on,30)};on()})));
 
 const WIND=`float w_ = uTime; vec3 wp_ = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float s_ = sin( w_ * 1.1 + wp_.x * .35 + wp_.z * .27 ) + .5 * sin( w_ * 2.7 + wp_.x * 1.3 - wp_.z * .9 );
  transformed.xz += vec2( .8, .45 ) * s_ * sway * uGust; transformed.y += sin( w_ * 3.1 + wp_.x * 2.1 + wp_.y ) * sway * .28 * uGust;`;
 export function materials(level:Level){
- sharp=level==='low'?2:8;for(const t of kept.values())if(t.anisotropy!==sharp){t.anisotropy=sharp;if(t.image)t.needsUpdate=true}
+ few=level==='low';sharp=few?1:8;for(const t of kept.values())if(t.anisotropy!==sharp){t.anisotropy=sharp;if(t.image)t.needsUpdate=true}
  const relief=level!=='low',stoneRelief=relief?{normalMap:picture('stone-relief',false),normalScale:new Vector2(.75,.75)}:{};
  const stone=dress(new MeshLambertMaterial({map:picture('stone'),vertexColors:true,...stoneRelief}),'stone'+level);
  // What is turned towards a sunlit floor gets some of it back.
@@ -64,10 +77,15 @@ export function groundMaterial(level:Level,mask:DataTexture){
  const m=new MeshLambertMaterial({map:picture('grass'),vertexColors:true});
  return dress(m,'ground'+level,s=>{Object.assign(s.uniforms,{uMask:{value:mask},uPave:{value:picture('paving')},uRelief:{value:picture('paving-relief',false)}});
   s.vertexShader='varying vec3 vAt;\n'+s.vertexShader.replace('#include <project_vertex>','vAt=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-  s.fragmentShader='varying vec3 vAt;uniform sampler2D uMask,uPave,uRelief;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=(level==='low'?'#define CITY_FEW\n':'')+'varying vec3 vAt;uniform sampler2D uMask,uPave,uRelief;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    vec4 mask_ = texture2D( uMask, vAt.xz / 200.0 + .5 ); vec2 q_ = vAt.xz; float mott_ = texture2D( map, q_ * .013 ).g;
+   #ifdef CITY_FEW
+   vec3 lawn_ = mix( texture2D( map, q_ * .37 ).rgb, vec3( .172, .218, .042 ), smoothstep( 25.0, 90.0, vFogDepth ) ) * ( .62 + 1.0 * mott_ ) * 1.12; lawn_ = mix( lawn_, lawn_ * vec3( 1.25, 1.08, .62 ), smoothstep( .42, .3, mott_ ) );
+   vec3 pave_ = vec3( 0.0 ), rel_ = vec3( .5, .5, .6 ); if ( mask_.r > .3 ) pave_ = texture2D( uPave, q_ * .25 ).rgb * 1.12;
+   #else
    vec3 lawn_ = mix( texture2D( map, q_ * .37 ).rgb, texture2D( map, q_.yx * .083 + .37 ).rgb, .45 ) * ( .62 + 1.0 * mott_ ) * 1.12; lawn_ = mix( lawn_, lawn_ * vec3( 1.25, 1.08, .62 ), smoothstep( .3, .55, texture2D( map, q_ * .0051 + .3 ).g ) );
    vec3 pave_ = texture2D( uPave, q_ * .25 ).rgb * 1.12, rel_ = texture2D( uRelief, q_ * .25 ).rgb;
+   #endif
    float ragged_ = ( mott_ - .35 ) * .5 + ( rel_.b - .6 ) * .32, way_ = smoothstep( .47, .53, mask_.r + ragged_ * .12 );
    vec3 mud_ = vec3( .30, .235, .15 ) * ( .7 + mott_ ); lawn_ = mix( lawn_, mud_, smoothstep( .62, .9, mask_.g ) * .85 );
    float hill_ = smoothstep( .80, .62, normalize( vWorldUp ).y ); lawn_ = mix( lawn_, vec3( .46, .41, .33 ) * ( .6 + mott_ ), hill_ );

@@ -10,12 +10,12 @@ const src=fileURLToPath(new URL('../src/',import.meta.url)),kit=join(src,'moveme
 const files=(d:string):string[]=>readdirSync(d).flatMap(f=>{const p=join(d,f);return statSync(p).isDirectory()?files(p):/\.tsx?$/.test(f)&&!f.endsWith('.d.ts')?[p]:[]});
 const all=files(src).filter(f=>!f.startsWith(kit)).map(f=>({name:f.slice(src.length).replace(/\\/g,'/'),dir:dirname(f),text:readFileSync(f,'utf8')}));
 /** Walkers from before the kit, kept only for ?walker=old. */
-const OLD=['worlds/living-earth/OldKitPlay.tsx','worlds/living-earth/movement.ts','worlds/living-earth/kit/steady.ts','worlds/sanctuary/sanctuary-locomotion.ts','avatar-pack/character-controller.ts','avatar-pack/motion-kit.ts',/* also the body of a model without a person's skeleton */'avatar-pack/HumanModel.tsx'];
+const OLD=['worlds/living-earth/OldKitPlay.tsx','worlds/living-earth/movement.ts','worlds/living-earth/kit/steady.ts','worlds/sanctuary/sanctuary-locomotion.ts','avatar-pack/character-controller.ts','avatar-pack/motion-kit.ts',/* also the body of a model without a person's skeleton */'avatar-pack/HumanModel.tsx',/* the player's own choice, As this world was made */'avatar-pack/made-walks.ts'];
 /** They read the walking keys and move nobody: hands, menus, a globe that turns, a door that opens the world. */
 const HANDS=['game/WalkStick.tsx','game/walk-hands.ts','game/new-menu/side.tsx','worlds/living-earth/input.ts','worlds/living-earth/LivingEarth.tsx','worlds/living-earth/tale/pad-menu.ts','worlds/future-earth/FutureEarthExplorer.tsx','avatar-pack/MovementCourse.tsx','worlds/skysea/Skysea.tsx'];
 /** For the comparison on the practice course only. */
 const COMPARED=['avatar-pack/course-other.ts','avatar-pack/PracticeCourse.tsx'];
-const usesKit=(f:typeof all[number],deep=2):boolean=>[...f.text.matchAll(/from\s*'(\.[^']+)'/g)].some(m=>{const p=normalize(join(f.dir,m[1]));if(p.startsWith(kit))return true;if(!deep)return false;const next=all.find(q=>join(src,q.name).replace(/\.tsx?$/,'')===p);return Boolean(next&&/kit|motion|locomotion/i.test(next.name)&&usesKit(next,deep-1))});
+const usesKit=(f:typeof all[number],deep=2):boolean=>[...f.text.matchAll(/from\s*'(\.[^']+)'/g)].some(m=>{const p=normalize(join(f.dir,m[1]));if(p.startsWith(kit))return true;if(!deep)return false;const next=all.find(q=>join(src,q.name).replace(/\.tsx?$/,'')===p);return Boolean(next&&/kit|motion|locomotion|\/body\.ts$/i.test(next.name)&&usesKit(next,deep-1))});
 
 describe('one way of moving',()=>{
  it('whoever reads the walking keys or the stick walks on the kit',()=>{

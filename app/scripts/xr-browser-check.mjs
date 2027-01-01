@@ -39,7 +39,7 @@ const ignorable = (t) => /GPU stall due to ReadPixels|Failed to load resource.*f
 
 /** A first game opens on the story's prologue, a sheet over everything; these scenarios are about the headset. */
 const noPrologue = async (page) => { const intro = page.getByTestId('tale-intro'); if (!await intro.waitFor({timeout: 5000}).then(() => true, () => false)) return; await page.getByRole('option', {name: 'Skip the prologue'}).click(); await intro.waitFor({state: 'detached', timeout: 30000}); };
-async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary'} = {}) {
+async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary/village'} = {}) {
   if (only.length && !only.some((w) => name.toLowerCase().includes(w))) return;
   const context = await browser.newContext({viewport: {width, height}, ...(process.env.XR_CHECK_VIDEO ? {recordVideo: {dir: process.env.XR_CHECK_VIDEO, size: {width, height}}} : {})});
   const page = await context.newPage();
@@ -142,7 +142,7 @@ await scenario('no WebXR: accessible fallback, nothing requested', async (page) 
   const items = await page.getByRole('list', {name: 'Spatial access options'}).getByRole('listitem').allTextContents();
   assert.ok(items.some((t) => /available/.test(t) && /3D|browser/i.test(t)), 'a browser route is always listed: ' + items.join(' / '));
   assert.equal((await log(page)).requests.length, 0);
-}, {route: '/sanctuary#sanctuary-xr', config: {vr: false, ar: false}});
+}, {route: '/sanctuary/village#sanctuary-xr', config: {vr: false, ar: false}});
 
 await scenario('confirm step: cancel requests nothing', async (page) => {
   await sanctuaryReady(page);
@@ -479,6 +479,7 @@ await scenario('Table in VR: two eyes, tracked hands, pinch and pull, pacing, de
   const t = await table(page); assert.ok(t.y > .45 && t.y <= 1.05 && Math.hypot(t.x, t.z) < 1.2, 'at hand height within reach: ' + JSON.stringify(t));
   await page.evaluate(() => window.__xr.setInputs([{handedness: 'right', hand: true, origin: {x: .15, y: 1.35, z: -.35}, dir: {x: -.1, y: -.3, z: -1}}, {handedness: 'left', hand: true, origin: {x: -.2, y: 1.35, z: -.35}, dir: {x: .1, y: -.3, z: -1}}])); await frames(page, 4);
   assert.equal((await table(page)).hands, 2); await page.getByText('Hands detected').waitFor();
+  await frames(page, 31); // the device report notes the input on every 30th frame only
   // The two eyes must see different pictures, and the near hands must shift more between them than the far floor does.
   const shot = await page.getByTestId('table-view').locator('canvas').screenshot({path: join(out, 'table-vr-stereo.png')});
   const seen = await page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const h = Math.floor(i.width / 2), L = g.getImageData(0, 0, h, i.height).data, R = g.getImageData(h, 0, h, i.height).data; let differ = 0; const tones = [new Set(), new Set()]; for (let k = 0; k < L.length; k += 4) { if (Math.abs(L[k] - R[k]) + Math.abs(L[k + 1] - R[k + 1]) > 40) differ++; tones[0].add(L[k] >> 4 | (L[k + 1] >> 4) << 4); tones[1].add(R[k] >> 4 | (R[k + 1] >> 4) << 4); } return {differ: differ / (L.length / 4), left: tones[0].size, right: tones[1].size}; }, shot.toString('base64'));

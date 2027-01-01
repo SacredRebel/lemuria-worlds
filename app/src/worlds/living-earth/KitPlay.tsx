@@ -11,6 +11,7 @@ import {comeRound,level,LEVEL_AFTER,runs} from '../../game/walk-thumb';
 import {Group,Mesh,MeshBasicMaterial,PerspectiveCamera,Matrix4,PlaneGeometry,Quaternion,Vector3} from 'three';
 import {Character,type BodyMotion} from '../../avatar-pack/Character';
 import type {HigherSelf} from '../../avatar-pack/higher-self';
+import {voice} from './tale/voice';
 import type {LayerInput} from '../../avatar-pack/body-layer';
 import type {KitDrive} from '../../avatar-pack/motion-kit';
 import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
@@ -21,7 +22,7 @@ import {advanceFilm,sample} from './director';
 import {useFilmHook} from './film-hook';
 import {padLook,readPad,RIM,type Action} from './input';
 import {gaitOf,pose,type Body,type Gait,type Land,type Solid} from './movement';
-import {feetOn,stepKit,type Bed,type KitMove as Push} from './kit-walk';
+import {carryKit,feetOn,stepKit,type Bed,type KitMove as Push} from './kit-walk';
 import {toLocal,type Ground} from './terrain';
 import {shutAt} from './world-walk';
 import {depthAt,footing,footingSlope,overWater,wading,waterAt} from './water';
@@ -154,6 +155,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   const mo=motion.current;mo.x=b.x;mo.y=b.y;mo.z=b.z;mo.yaw=b.yaw;mo.speed=paused?0:b.grounded?speed:Math.min(speed,1);
   // Everything else about the body is the kit's: starts, stops, turns on the spot, jumps, swimming, and the floor for its feet.
   mo.mover=s.ride?undefined:s.walker.mover;mo.ground=s.ride?null:feetOn(bed,houses.current,s.walker);
+  mo.carry??=(x,z)=>{const s=sim.current;s.walker=carryKit(land,bed,houses.current,s.walker,x,z)};
   mo.foot??=f=>{own.current=0;foot.current=f?1:0;const q=sim.current.walker.body;emitKit({type:'step',x:q.x,y:q.y,z:q.z,speed:Math.hypot(q.vx,q.vz),foot:foot.current})};
   if(s.ride){const at=rider(s.ride),tilt=tiltOf(s.ride,(x,z)=>ground.height(x,z)),high=RIDE.seat+(s.bob??0),off=lean(tilt,s.ride.yaw,high);
    mo.x+=off.x*at.k;mo.z+=off.z*at.k;mo.y=b.y+(ground.height(s.ride.x,s.ride.z)-b.y)*at.k+at.up+(off.y-RIDE.seat)*at.k;mo.lean={x:tilt.x*at.k,z:tilt.z*at.k};mo.speed=0;dv.speed=0;dv.base='idle';dv.seat=seat.current}else{up.current=0;dv.seat=undefined;mo.lean=undefined}
@@ -214,7 +216,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   if(ground.loaded!==tiles.current){tiles.current=ground.loaded;setRev(v=>v+1)}
   const g=place?{x:0,z:0}:footingSlope(ground,b.x,b.z);
   const rep:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait as Gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown:view,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
-  window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared,kit:true,carried:false,inside:Boolean(s.walker.inside),canJump:b.grounded,bodyY:b.y,groundY:land.height(b.x,b.z)};onReport(rep);
+  window.__livingEarth={...rep,house:null,view:t.view,boom:c?.distance??boomLen.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,walks:s.walker.mover?.table?.walk,frames:frames.current,shared:s.shared,kit:true,carried:false,inside:Boolean(s.walker.inside),canJump:b.grounded,bodyY:b.y,groundY:land.height(b.x,b.z)};onReport(rep);
  },-1.5);
 
  // Changing view glides: from where the camera was, seen from the body, to where the new view puts it. Off when motion is reduced.
@@ -235,6 +237,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
    camera.position.lerp(g.eye,k);camera.quaternion.slerp(g.q,k);camera.updateMatrixWorld();if(body.current)body.current.visible=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)>.45}
   // what the body looks at: the villager or traveller nearest to it
   const s=sense.current,out=!sim.current.walker.inside;s.planted=b.grounded&&out&&!sim.current.ride;s.look=facing(b,sim.current,s.look??null,ground);
+  const said=voice();s.listening=!!said&&!said.calm;
  },-.5);
 
  return<>

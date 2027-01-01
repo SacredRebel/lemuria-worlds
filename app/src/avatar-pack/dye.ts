@@ -5,6 +5,7 @@
 import {Color,DataTexture,Mesh,NoColorSpace,TextureLoader,Vector3,type Material,type Object3D,type Texture} from 'three';
 import meta from './data/dye.json';
 import type {CardColors} from '../plugs/character-entry';
+import {rim} from './rim';
 
 const HERE='/assets/avatars/masks/',MASKS='https://raw.githubusercontent.com/SacredRebel/playground-app/a269c1f2eba7dddee81b5bb27b1f59382cf965eb/src/character/masks/';
 const maskSha:Record<string,string>={
@@ -56,6 +57,7 @@ function patch(material:Material,uniforms:Uniforms){
 #endif`);
  };
  material.customProgramCacheKey=()=>'pg-dye';
+ rim(material,material.transparent||material.alphaTest>0?.4:1);
  material.needsUpdate=true;
 }
 

@@ -1,0 +1,3 @@
+import http from 'node:http';import{readFile}from'node:fs/promises';import{extname,join,normalize}from'node:path';
+const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.webp':'image/webp','.png':'image/png'};
+export const serve=(root,port=0)=>new Promise(r=>{const s=http.createServer(async(q,a)=>{const p=normalize(decodeURIComponent(q.url.split('?')[0]));try{const b=await readFile(join(root,p==='/'?'index.html':p));a.writeHead(200,{'content-type':T[extname(p)]??(p==='/'?'text/html':'application/octet-stream')});a.end(b)}catch{a.writeHead(404);a.end()}});s.listen(port,'127.0.0.1',()=>r(s))});

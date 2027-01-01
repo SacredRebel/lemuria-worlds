@@ -9,6 +9,7 @@ import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {downloadStockAvatar} from '../../../avatar-pack/stock-avatars';
 import {fetchLook} from '../../../avatar-pack/wardrobe';
+import {Saying} from '../../../avatar-pack/moods';
 import {loadKitClips} from '../../../avatar-pack/motion-kit';
 import {PersonBody,detailAt} from '../../../avatar-pack/person-body';
 import type {Ground} from '../terrain';
@@ -16,6 +17,7 @@ import {quality} from '../kit/quality';
 import {COMMONS,PEOPLE,site,type Body,type P,type Person,type PersonId} from './places';
 import {lookOf} from './looks';
 import {helpers,type Tale} from './tale';
+import {voice} from './voice';
 const SEX:Record<Body,'masculine'|'feminine'>={aarav:'masculine',ananya:'feminine',feminine:'feminine',masculine:'masculine'};
 type Clip='idle'|'walk'|'talk'|'wave';type Loaded={gltf:GLTF;clips:Awaited<ReturnType<typeof loadKitClips>>};
 const shelf=new Map<Body,Promise<Loaded>>();
@@ -37,15 +39,18 @@ function Figure({p,spot,ground,me,talking,wants,met}:{p:Person;spot:P&{face:P|nu
   const older=()=>body(quality()==='low'?SEX[p.body]:p.body).then(({gltf,clips})=>{if(!live||!holder.current)return;const o=body0=sized(gltf.scene,p.height,quality()!=='low'),mixer=new AnimationMixer(o),acts:Partial<Record<Clip,AnimationAction>>={};for(const n of['idle','walk','talk','wave'] as const)if(clips[n])acts[n]=mixer.clipAction(clips[n]!);holder.current.add(o);kit.current={mixer,acts,now:null,busy:0};mixer.update(p.at.x%3);setGot(true)});
   void PersonBody.make(lookOf(p.id),quality()!=='low',['idle','wave','talk']).then(who=>{if(!live||!holder.current){who.dispose();return}own.current={who,busy:0};holder.current.add(who.group);setGot(true)},older).catch(e=>console.warn('A neighbour could not load; a plain figure stands in.',e));
   return()=>{live=false;own.current?.who.dispose();own.current=null;if(kit.current){kit.current.mixer.stopAllAction();if(body0)kit.current.mixer.uncacheRoot(body0)}body0?.removeFromParent();kit.current=null}},[p]);
- const greeted=useRef(false),eyes=useRef(new Vector3());
+ const greeted=useRef(false),line=useRef(new Saying()),heard=useRef(0),eyes=useRef(new Vector3());
  useFrame((_,raw)=>{const g=root.current;if(!g)return;const dt=Math.min(raw,.1),d=Math.hypot(me.current.x-spot.x,me.current.z-spot.z),close=d<16;if(close!==near)setNear(close);
   const look=d<7||!spot.face?me.current:spot.face,want=d<14||spot.face?Math.atan2(look.x-spot.x,look.z-spot.z):g.rotation.y;g.rotation.y+=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))*(1-Math.exp(-4*dt));
   const o=own.current;if(o){
+   // The line on the screen is theirs: mouth, hands and feeling go with the words and rest when these are over.
+   const v=voice(),mine=v?.who===p.id?v:null;if((mine?.n??0)!==heard.current){heard.current=mine?.n??0;if(mine)line.current.start(mine.text,mine.mood);else line.current.stop()}
+   const tell=line.current.tick(dt,{close:o.who.detail==='near',calm:mine?.calm,warmth:say.current||mine?.8:.2});
    // Lemuria's people carry their own moves: a wave on meeting, a warm way of talking, eyes on the player.
-   o.busy-=dt;if(d<7&&!greeted.current&&!say.current){greeted.current=true;o.busy=2.4;o.who.play('wave')}if(d>25)greeted.current=false;
-   const act=o.who.acting;if(say.current){if(act!=='talk')o.who.play('talk')}else if(act==='talk')o.who.play(null);
+   o.busy-=dt;if(d<7&&!greeted.current&&!say.current&&!mine){greeted.current=true;o.busy=2.4;o.who.play('wave')}if(d>25)greeted.current=false;
+   const act=o.who.acting;if(tell.on){if(act!=='talk')o.who.play('talk')}else if(act==='talk')o.who.play(null);
    o.who.setDetail(detailAt(d,o.who.detail,quality()==='high'?1:.6));eyes.current.set(me.current.x,g.position.y+1.6,me.current.z);
-   o.who.update(dt,{speed:0,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,look:d<7?eyes.current:null,warmth:say.current?.8:.2});return}
+   o.who.update(dt,{speed:0,planted:true,ground:d<20?(x,z)=>ground.height(x,z):undefined,look:d<7?eyes.current:null,mouth:tell.mouth,feeling:tell.feeling,warmth:tell.warmth,listening:!!mine&&!mine.calm&&!tell.on});return}
   const k=kit.current;if(!k||d>90)return;k.busy-=dt;if(d<7&&!greeted.current){greeted.current=true;k.busy=2.4}if(d>25)greeted.current=false;
   const next=k.acts[say.current?'talk':k.busy>0?'wave':'idle']??k.acts.idle;if(next&&next!==k.now){next.reset().fadeIn(.35).play();k.now?.fadeOut(.35);k.now=next}k.mixer.update(dt)});
  return<group ref={root} position={[spot.x,ground.height(spot.x,spot.z),spot.z]}><group ref={holder}/>

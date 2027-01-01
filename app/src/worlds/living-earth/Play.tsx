@@ -15,7 +15,7 @@ import {padLook,readPad,RIM,type Action} from './input';
 import {pose,type Gait,type Land,type Move,type Solid} from './movement';
 import type {Ground} from './terrain';
 import {feetOn,stepKit,type Bed} from './kit-walk';
-import {oldWalker} from '../../avatar-pack/old-walker';
+import {asMade} from '../../avatar-pack/old-walker';
 import {runs} from '../../game/walk-thumb';
 import type {Ride} from './kit/ride';
 import {depthAt,footing,footingSlope,overWater,wading,waterAt} from './water';
@@ -34,7 +34,7 @@ export type Sim={/** The horse being ridden (kit/ride.ts); only the kit walker c
  focus?:V3};
 export type Shown=View|'film';
 export type Report={x:number;y:number;z:number;yaw:number;face:number;gait:Gait;speed:number;steep:number;house:House|null;room:string|null;interior:boolean;level:number;arrived:boolean;shown:Shown;/** Second of the shot, and the hour it asks for; null when no shot is set. */filmT?:number|null;filmHour?:number|null;filmPlaying?:boolean;moved:number;turned:number;jumped:number;sprinted:number};
-declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;frames:number;shared:readonly(string|null)[];kit?:boolean;carried?:boolean;inside?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
+declare global{interface Window{__livingEarth?:Report&{view:View;boom:number;fps:number;houses:number;grounded:boolean;/** The pace at which this body's own walk does not slide, in metres a second. */walks?:number;frames:number;shared:readonly(string|null)[];kit?:boolean;carried?:boolean;inside?:boolean;canJump?:boolean;bodyY?:number;groundY?:number}}}
 export type Tuning={view:View;sensitivity:number;invert:boolean;reduced:boolean;indoorFirst:boolean;hold:boolean;paused:boolean};
 const damp=(rate:number,dt:number)=>1-Math.exp(-rate*dt);
 
@@ -50,7 +50,7 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
   if(s.goto){if(ground.ready(s.goto.x,s.goto.z)){s.walker=placeWalker(land,houses.current,s.goto.x,s.goto.z,s.goto.yaw);s.goto=null;s.arrived=true;pivotY.current=null}else s.arrived=false}
   let pad:ReturnType<typeof readPad>|null=null;
   if(!document.hidden&&document.hasFocus()){try{const p=Array.from(navigator.getGamepads?.()??[]).find(q=>q?.connected&&q.mapping==='standard');if(p){pad=readPad(p,s.padHeld);s.padHeld=pad.held;for(const a of pad.pressed)if(!paused)onAction(a)}else s.padHeld=0}catch{/* gamepads blocked */}}
-  let mx=0,mz=0,sprint=false,walk=false,run=false;const kit=!oldWalker();
+  let mx=0,mz=0,sprint=false,walk=false,run=false;const kit=!asMade();
   if(!paused){
    const k=s.held;mx=Number(k.has('right'))-Number(k.has('left'));mz=Number(k.has('back'))-Number(k.has('forward'));
    if(!mx&&!mz){mx=s.stick.x;mz=s.stick.z;if(kit)run=runs({x:mx,z:mz});else if(Math.hypot(mx,mz)>=RIM)sprint=true}
@@ -116,5 +116,5 @@ export function Play({sim,ground,houses,solids,tuning,self,act,tour,onAction,onR
   const r:Report={x:b.x,y:b.y,z:b.z,yaw:s.yaw,face:b.yaw,gait:b.gait,speed,steep:Math.hypot(g.x,g.z),house:place?.house??null,room:place?.room?.name??null,interior,level:place?.level??0,arrived:s.arrived,shown,filmT:s.film?s.film.t:null,filmHour,filmPlaying:Boolean(s.film?.playing),moved:s.moved,turned:s.turned,jumped:s.jumped,sprinted:s.sprinted};
   window.__livingEarth={...r,house:null,view:t.view,boom:length.current,fps:fps.current,houses:houses.current.length,grounded:b.grounded,frames:frames.current,shared:s.shared};onReport(r);
  },-1);
- return<group ref={body}><Character act={act} appearance={self} motion={motion} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>;
+ return<group ref={body}><Character made act={act} appearance={self} motion={motion} animated bend={()=>pose(sim.current.walker.body,sim.current.crouch,tuning.current.reduced)}/></group>;
 }

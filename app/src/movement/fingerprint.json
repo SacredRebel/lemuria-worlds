@@ -1,9 +1,11 @@
 {
  "files": [
   "LICENCES.md",
+  "activities.mjs",
   "animals.mjs",
   "body.mjs",
   "bones.mjs",
+  "breath.mjs",
   "camera.mjs",
   "canon.mjs",
   "climb.mjs",
@@ -16,12 +18,14 @@
   "move-file.mjs",
   "mover.mjs",
   "moves.mjs",
+  "perform.mjs",
   "person.mjs",
   "real.mjs",
   "rig.mjs",
+  "shapes.mjs",
   "table.mjs",
   "track.mjs",
   "ways.mjs"
  ],
- "sha256": "d6a873a8fefbe7ebd70ae5d4304733f11976ee33c724296dc9ed465785d31980"
+ "sha256": "7784cb969be02e8dc09c00a21821c66b4a335be64a2a0a7ad8a5927270949e40"
 }

@@ -37,6 +37,7 @@ export function earthSide(p:EarthParts):Side{
    return{hands:{jump:{off:p.riding,name:p.view==='free'?'Up':'Jump'},sprint:{on:p.running,...(p.riding?{name:'Gallop',icon:'horse'}:{})},crouch:{off:p.riding,on:p.crouched,name:p.view==='free'?'Down':'Crouch',need:p.view==='free'}},goal:p.arriving?{icon:'journey',name:p.arriving}:p.lead,heading,marks:to===null?[]:[{icon:p.lead?.icon??'journey',at:to,goal:true}],act,
     extra:[...(p.view==='free'?[{icon:'picture',name:'Save picture',run:p.shoot},{live:true,name:'Free fly. Choose another View to come down.'}]:[]),...(p.view==='cinematic'?[{icon:'foot',name:'End the film walk',run:()=>p.goView('third')}]:[])]}},
   views:VIEW.map(([,icon,name])=>({icon,name})),view:()=>VIEW.findIndex(v=>v[0]===p.view),setView:i=>p.goView(VIEW[i][0]),ownCamera:()=>p.view==='flyover'||p.view==='cinematic',
+  ways:{made:'Its first walker, on a physics engine'},acts:{not:()=>p.riding?'Get off the horse first':null},
   pad:{jump:'A',use:'X',camera:'Y',sprint:'RT'},
   moves:[{id:'wave',icon:'wave',name:'Wave'},{id:'sit',icon:'sit',name:'Sit down'},{id:'dance',icon:'dance',name:'Sway'},{id:'dance2',icon:'dance',name:'Groove'},{id:'dance3',icon:'dance',name:'Playful'},{id:'dance4',icon:'dance',name:'Bold'},{id:'talk',icon:'talk',name:'Talk'},{id:'nod',icon:'talk',name:'Nod'},{id:'laugh',icon:'talk',name:'Laugh'},{id:'shrug',icon:'wave',name:'Shrug'},{id:'clap',icon:'wave',name:'Clap'},{id:'cheer',icon:'wave',name:'Cheer'}],
   move:id=>{if(id==='wave')p.act('wave');else p.move((id==='dance'?'dance1':id) as KitMove)},

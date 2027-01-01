@@ -96,10 +96,12 @@ try {
   await attempt('sanctuary', async () => {
     await page.goto(base + '/sanctuary', {waitUntil: 'networkidle', timeout: 60000});
     const canvas = await avatarCanvas(page);
-    await still(canvas, 'desktop-sanctuary-arrival', {route: '/sanctuary', viewport: '1440x810', shows: 'Lemurian Sanctuary: arrival path, temple and village under the shared sky'});
+    await still(canvas, 'desktop-sanctuary-arrival', {route: '/sanctuary', viewport: '1440x810', shows: 'The Sanctuary, the city that is the home of the game: the arrival'});
+    // The first Sanctuary stands under an address of its own.
+    await page.goto(base + '/sanctuary/village', {waitUntil: 'networkidle', timeout: 60000}); await avatarCanvas(page);
     await ui.walking(page); await ui.view(page, 2);
     await page.waitForTimeout(2500);
-    await still(canvas, 'desktop-sanctuary-overview', {route: '/sanctuary', viewport: '1440x810', shows: 'Lemurian Sanctuary from the orbit overview'});
+    await still(canvas, 'desktop-sanctuary-overview', {route: '/sanctuary/village', viewport: '1440x810', shows: 'The first Sanctuary from the orbit overview'});
     await ui.view(page, 0);
   });
   for (const w of worlds) await attempt('world ' + w.id, async () => {
@@ -181,7 +183,7 @@ try {
   const mob = await phone.newPage();
   await attempt('phone sanctuary', async () => {
     await mob.goto(base + '/sanctuary', {waitUntil: 'networkidle', timeout: 60000});
-    await still(await avatarCanvas(mob), 'phone-sanctuary-arrival', {route: '/sanctuary', viewport: '390x844@2x', shows: 'Lemurian Sanctuary on a phone'});
+    await still(await avatarCanvas(mob), 'phone-sanctuary-arrival', {route: '/sanctuary', viewport: '390x844@2x', shows: 'The Sanctuary, the home of the game, on a phone'});
   });
   await attempt('phone collection', async () => {
     await mob.goto(base + '/worlds/residences', {waitUntil: 'networkidle', timeout: 60000});
@@ -247,11 +249,10 @@ try {
     await p.waitForFunction(() => window.__lemuriaMasterwork.guide === null, null, {timeout: 90000});
     await p.waitForTimeout(1000);
   });
-  await film('film-sanctuary-guided-walk', 'Lemurian Sanctuary: the village guide walks the traveller along the paths', async (p) => {
-    await p.goto(base + '/sanctuary', {waitUntil: 'networkidle', timeout: 60000});
+  await film('film-sanctuary-guided-walk', 'The first Sanctuary: the village guide walks the traveller along the paths', async (p) => {
+    await p.goto(base + '/sanctuary/village', {waitUntil: 'networkidle', timeout: 60000});
     await avatarCanvas(p);
-    const guide = ui.extra(p, 'Guide me there'); await guide.waitFor({timeout: 30000});
-    await guide.click();
+    await ui.pressExtra(p, 'Guide me there');
     await p.waitForTimeout(14000);
   });
 

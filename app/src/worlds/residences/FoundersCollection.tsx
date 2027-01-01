@@ -2,16 +2,19 @@
 // Discover the collection, read each identity, choose one, walk up to it, go in, explore it room by room
 // (stairs included) and come back. Data: /worlds/residences/manifest.json and each GLB's interaction node.
 import {goLand, useWay, useWorldSide, type Row} from '../../game/new-menu/side';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link, Navigate, useParams, useSearchParams} from 'react-router-dom';
 import {resolveResidence, residencePath, shortResidenceId} from './residence-links';
 import {Intro,Nearby} from '../Collection';
-import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus, type Eyes} from './ResidenceExplorer';
+import {ResidenceExplorer, type ExplorerCommand, type ExplorerStatus, type Eyes, type HouseHands} from './ResidenceExplorer';
 import type {ResidenceInteraction, ResidenceRoom} from './residence-walk';
 import {useExplorationMark, type ExplorationMark} from '../../game/journey-marks';
 import {usePlaceDiscovery} from '../../game/usePlaceDiscovery';
 import {doorways, roomInsight, waysOut, type Doorway} from '../../game/place-interactions';
 import {fieldNoteTopics} from '../../game/game-start';
+import {asMade} from '../../game/kit-walk';
+import {STOOP_THUMB, stoop, stooping, useStoop} from '../../game/stoop';
+import {useAsMade} from '../../avatar-pack/old-walker';
 import {campaignActivities} from '../../game/sanctuary-campaign';
 import {nothingComing} from '../../game/new-menu/loaded';
 
@@ -32,6 +35,8 @@ const short = shortResidenceId;
 
 /** What differs between building collections that share the card, the explorer and the walk (V34). */
 export type CollectionConfig = {label: string; root: string; mark: ExplorationMark | null; cardTestId: (id: string) => string; returnLabel: string};
+/** The newest view stands last, so the others keep their places. */
+const EYES: Eyes[] = ['own', 'above', 'behind'];
 const RESIDENCES: CollectionConfig = {label: 'Founders Collection', root: '/worlds/residences/', mark: {kind: 'residence'}, cardTestId: (id) => 'residence-card-' + short(id), returnLabel: 'Return to the collection'};
 const PHASE: Record<string, string> = {phase1: 'Phase 1', phase2: 'Phase 2', phase3: 'Phase 3'};
 
@@ -78,6 +83,7 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   const [status, setStatus] = useState<ExplorerStatus>({level: 0, floor: 'ground', room: null, inside: false, guiding: null, note: ''});
   useExplorationMark(cfg.mark, status.inside);
   const [command, setCommand] = useState<ExplorerCommand | null>(null), [rooms, setRooms] = useState<ResidenceRoom[]>([]), [ix, setIx] = useState<ResidenceInteraction | null>(null);
+  const thumbs = useRef<HouseHands>({run: false, jump: false});
   const send = (kind: ExplorerCommand['kind'], room?: ResidenceRoom) => setCommand((c) => ({id: (c?.id ?? 0) + 1, kind, room}));
   const onStatus = useCallback((s: ExplorerStatus) => setStatus(s), []);
   // Room discovery and the guided tour (game/place-interactions): practice progress kept on this device.
@@ -132,11 +138,12 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
   // The house fills the screen; its rooms, its notes and the way back are rows of the menu.
   const way = useWay(), [params] = useSearchParams(), fromSanctuary = params.get('from') === 'sanctuary', home = () => way('/sanctuary?resume=village');
   const walk = (room: ResidenceRoom) => goLand(() => send('room', room));
-  const [eyes, setEyes] = useState<Eyes>('own');
-  useWorldSide({name: r.name, drawn: nothingComing, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}], view: () => eyes === 'own' ? 0 : 1, setView: (i) => setEyes(i ? 'above' : 'own'),
+  const [eyes, setEyes] = useState<Eyes>('own'); useStoop(); useAsMade();// the buttons go with the walk that was chosen
+  useWorldSide({name: r.name, drawn: nothingComing, views: [{icon: 'eye', name: 'Your own eyes'}, {icon: 'layers', name: 'From above'}, {icon: 'character', name: 'Behind'}], view: () => EYES.indexOf(eyes), setView: (i) => setEyes(EYES[i] ?? 'own'), ways: {made: 'The steps of its first version'}, acts: {start: () => send('stop')},
     hud: () => ({goal: status.guiding ? {icon: 'foot', name: status.guiding, line: 'The guide walks you there'} : status.room ? {icon: 'home', name: status.room, line: (status.inside ? 'Inside' : 'Outside') + ' · ' + status.floor} : place.next ? {icon: 'journey', name: r.name, line: 'Walk up to the door, or follow the tour'} : {icon: 'home', name: r.name, line: 'Every room is found'},
       act: status.inside && !place.next && out ? {icon: 'out', name: 'Nearest way out', run: () => send('room', doorwayGoal(out))} : place.next && !status.guiding ? {icon: 'foot', name: (status.inside ? 'Next room: ' : 'Go in: ') + place.next.name, run: () => send('room', place.next!)} : null,
-      extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : []}),
+      extra: status.guiding ? [{icon: 'out', name: 'Stop here', run: () => send('stop')}] : [], hands: {run: {on: thumbs.current.run}, crouch: {on: stooping()}}}),
+    ...(asMade() ? {} : {rimRuns: true, thumbs: [{id: 'jump', icon: 'jump', name: 'Jump'}, {id: 'run', icon: 'run', name: 'Run'}, STOOP_THUMB], thumb: (id: string, down: boolean) => { if (!down) return; if (id === 'jump') thumbs.current.jump = true; else if (id === 'run') thumbs.current.run = !thumbs.current.run; else stoop(); }}),
     rows: {
       'map/places': [...rooms.map((room, i): Row => ({id: 'room-' + i, icon: status.room === room.name && status.level === room.level ? 'check' : 'home', name: room.name, line: room.level ? 'Upper level' : 'Ground level', group: r.name, text: roomInsight(room)?.text ?? 'A room of this concept.', acts: [{icon: 'foot', gold: true, name: 'Walk me there', run: walk(room)}], main: {name: 'Walk me there', run: walk(room)}}))],
       'map/travel': [{id: 'approach', icon: 'foot', name: 'To the entry', line: 'The way up to the house', text: 'The guide walks you to the entry.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => send('approach'))}], main: {name: 'Go there', run: goLand(() => send('approach'))}},
@@ -146,9 +153,9 @@ export function Explorer({r, onReturn, cfg = RESIDENCES}: {r: ResidenceSummary; 
         {id: 'back', icon: 'map', name: cfg.returnLabel, line: cfg.label, text: 'Leaves this building and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}],
       'map/study': [{id: 'about-building', icon: 'study', name: 'About ' + r.name, line: 'Rooms, ways in and out, materials', slot: about}],
       'journey/found': [{id: 'rooms-found', icon: 'home', name: r.name, line: place.summary.found + ' of ' + place.summary.total + ' rooms found', text: place.line, tale: {finds: rooms.map((room) => ({name: room.name, got: place.seen(room)}))}}]},
-    options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk where you look'], ['Shift', 'Run'], ['Mouse', 'Look: drag, or click once and move. Esc frees the mouse'], ['C', 'Your own eyes, or from above'], [', .', 'Turn without a mouse']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
+    options: {'settings/controls': {hint: 'These keys belong to the buildings.', rows: ([['W A S D', 'Walk where you look'], ['Shift', 'Run'], ['Z', 'Crouch'], ['Mouse', 'Look: drag, or click once and move. Esc frees the mouse'], ['C', 'Your own eyes, or from above'], [', .', 'Turn without a mouse']] as const).map(([k, name]) => ({type: 'text' as const, icon: 'keys', name, value: k}))}}});
   useEffect(() => { document.querySelector('.nm-page')?.scrollTo(0, 0); }, []);
-  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} eyes={eyes} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx}/></section>;
+  return <section aria-label={r.name} className="whole-view"><ResidenceExplorer id={r.concept} name={r.name} root={cfg.root} eyes={eyes} command={command} onStatus={onStatus} onRooms={setRooms} onInteraction={setIx} hands={thumbs}/></section>;
 }
 
 export default function FoundersCollection() {

@@ -3,11 +3,12 @@
 import {AnimationMixer,Box3,Group,LoopOnce,LoopRepeat,MathUtils,Matrix4,Mesh,Skeleton,SkinnedMesh,Sphere,Vector3,type AnimationAction,type AnimationClip,type Bone,type Material,type Object3D} from 'three';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {BodyLayer,type LayerInput} from './body-layer';
+import {breathBody} from './breath-body';
 import {dressPerson,type Dress} from './human-materials';
 import {cadence,KIT_LOCO,KIT_LOOPS,KIT_PACE,paceOf,loadKitClips,locoWeights,type KitMove} from './motion-kit';
 import {readGait,type Gait} from './gait';
 import {fullPictures,fullPicturesAllowed,wearFull} from './full-pictures';
-import {carried,createMover,createPerson,LIBRARY,type Mover,type Person} from '../movement/index.mjs';
+import {breathAt,BREATHS,carried,createMover,createPerson,LIBRARY,type Breath,type BreathNow,type Mover,type Person} from '../movement/index.mjs';
 import {oldWalker} from './old-walker';
 import {WAYS,wearWay} from './ways';
 import {wearRobe,type Cut} from './robe';
@@ -60,7 +61,7 @@ export class PersonBody{
   g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);this.kit=createPerson(g,{sex:this.sex,any:this.every});g.position.copy(at);g.rotation.copy(turn);up?.add(g);if(was)this.kit?.moves.get(was);if(this.kit&&this.look.way)void wearWay(this.kit,this.look.way)}
  private robe:SkinnedMesh|null=null;
  /** Clothes of the city over the body's own; null takes them off. */
- robed(cut:Cut|null){if(this.robe){this.robe.removeFromParent();this.robe.geometry.dispose();(this.robe.material as Material).dispose();this.robe.skeleton.dispose();this.robe=null}if(cut)this.robe=wearRobe(this.rig,this.mid as SkinnedMesh[],cut,this.shadow)}
+ robed(cut:Cut|null){if(this.robe){this.robe.removeFromParent();this.robe.geometry.dispose();(this.robe.material as Material).dispose();this.robe.skeleton.dispose();this.robe=null}if(cut)this.robe=wearRobe(this.rig,this.mid as SkinnedMesh[],cut,this.shadow);for(const d of[this.dress,this.nearDress])d?.under(!!cut)}
  private height=0;private tall(){if(!this.height){const g=this.mid[0] as SkinnedMesh,b=new Box3();for(const m of[...this.mid,...this.far])b.union(new Box3().setFromBufferAttribute((m as Mesh).geometry.attributes.position as never));this.height=g?b.max.y:1.75}return this.height}
  /** Loads a move ahead of its use. */
  async need(m:KitMove){this.wanted.add(m);if(this.kit){await this.kit.moves.need(NOW[m]??m).catch(()=>{});return}const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
@@ -76,7 +77,7 @@ export class PersonBody{
   if(this.gone||this.near)return;const made:SkinnedMesh[]=[],holder=new Group();let skeleton:Skeleton|null=null;scene.updateMatrixWorld(true);
   scene.traverse(o=>{if(!(o instanceof SkinnedMesh))return;skeleton??=new Skeleton(o.skeleton.bones.map(b=>this.bones.get(b.name)??this.bones.values().next().value!),o.skeleton.boneInverses.map(m=>m.clone()));
    const m=new SkinnedMesh(o.geometry,o.material);m.name=o.name;m.morphTargetDictionary=o.morphTargetDictionary;m.morphTargetInfluences=o.morphTargetInfluences?.map(()=>0);m.castShadow=this.shadow;m.receiveShadow=this.shadow;holder.add(m);m.bind(skeleton,new Matrix4());made.push(m)});
-  if(skeleton)this.skeletons.add(skeleton);unlit(holder);this.rig.add(holder);this.near=made;this.nearDress=dressPerson(holder);this.wear(this.look);this.layer.faces();this.setDetail(this.detail);
+  if(skeleton)this.skeletons.add(skeleton);unlit(holder);this.rig.add(holder);this.near=made;this.nearDress=dressPerson(holder);this.nearDress.under(!!this.robe);this.wear(this.look);this.layer.faces();this.setDetail(this.detail);
  }
  /** Plays a one-off or a held move on top of standing and walking; null goes back to them. */
  play(m:KitMove|null,then:KitMove|null=null,fade=.3){
@@ -84,6 +85,22 @@ export class PersonBody{
   this.after=then;if(!m){this.act?.fadeOut(fade);this.act=null;return}
   const a=this.acts.get(m);if(!a){void this.need(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
   if(this.act===a&&KIT_LOOPS.has(m))return;const loop=KIT_LOOPS.has(m);this.act?.fadeOut(fade);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(a.getClip().duration/(this.lengthOf(m)||1)).setEffectiveWeight(1).fadeIn(fade).play();this.act=a;
+ }
+ /** Breathes a pattern of movement/breath.mjs over its held move; null stops. Nobody breathes visibly unless asked. */
+ breathe(id:string|null){
+  const b=BREATHS.find(x=>x.id===id)??null,k=this.kit;if(b===(this.breathing?.b??null))return;
+  this.breathing=b&&k?{b,t:0,w:0}:null;this.breath=null;for(const d of[this.dress,this.nearDress])d?.breath(0,0);
+  if(!k)return;if(!b||b.base==='idle')k.stop();else k.play(b.base,{hold:true});
+ }
+ private breathing:{b:Breath;t:number;w:number}|null=null;/** Where the breath stands, for a guide. */breath:BreathNow|null=null;
+ private breatheStep(dt:number){
+  const s=this.breathing!,k=this.kit!;s.t+=dt;s.w=Math.min(1,s.w+dt/.8);const now=this.breath=breathAt(s.b,s.t);
+  // lying: the first moment of getting up is lying flat on the back
+  if(s.b.base==='laytoidle'&&k.body.act?.t.name==='laytoidle')k.body.time=0;
+  for(const d of[this.dress,this.nearDress])d?.breath(now.belly*s.w,now.chest*s.w,s.b.base==='laytoidle'?this.group.position.y+.004:undefined);
+  breathBody(this.layer,n=>this.bones.get(n)!,s.b,now,this.look.height/1.75,s.w*s.w*(3-2*s.w),(this.nearDress??this.dress).front);
+  if(s.b.eyes){this.layer.shape('eyeBlinkLeft',s.w);this.layer.shape('eyeBlinkRight',s.w)}
+  if(now.mouth)this.layer.shape('viseme_aa',now.mouth);
  }
  get acting():string|null{return this.kit?this.kit.body.acting:this.act?.getClip().name??null}
  /** One step. `speed` in m/s picks and paces the walk; `state` covers crouching and jumping. */
@@ -111,7 +128,7 @@ export class PersonBody{
   const k=this.kit!,g=this.group,m=o.mover??carried(this.mover??=createMover(g.position.x,g.position.y,g.position.z,g.rotation.y),{x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,air:o.state==='jumpStart'||o.state==='jumpAir',crouch:o.state==='crouch'},dt);
   const r=o.reach,hand=r?[0,1].map(i=>(i?'Right':'Left')===r.side?{x:r.at.x,y:r.at.y,z:r.at.z,w:r.weight,rate:6}:null):undefined;
   k.update(m,dt,{ground:o.ground??null,look:o.look,hand},this.detail==='near'?0:this.detail==='mid'?1:2);this.showing=k.body.report.move;
-  if(this.detail!=='far'){this.was=o;this.layer.update(dt,{...o,face:true})}else this.was=null;
+  if(this.detail!=='far'){this.was=o;this.layer.update(dt,{...o,face:true});if(this.breathing)this.breatheStep(dt)}else this.was=null;
  }
  dispose(){this.gone=true;this.robed(null);this.mixer.stopAllAction();this.mixer.uncacheRoot(this.rig);this.group.removeFromParent();for(const s of this.skeletons)s.dispose();for(const m of[...this.dress.materials,...(this.nearDress?.materials??[])])m.dispose()}
 }

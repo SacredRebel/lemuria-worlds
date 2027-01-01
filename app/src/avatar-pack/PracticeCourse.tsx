@@ -7,9 +7,12 @@ import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {BufferAttribute,BufferGeometry,DoubleSide,Group,Mesh,PerspectiveCamera,Shape,Vector3,Path} from 'three';
 import {createCamera,createClimber,createMover,place as put,stand,stepCamera,stepPerson,TABLE,VIEW,type Climber,type Mover} from '../movement/index.mjs';
 import {allowFullPictures} from './full-pictures';
-import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,WALL} from './course-land';
+import {BEAM,BOXES,clear,COURSE,courseHeight,DECK,HOLDS,LADDER,LEDGES,POLE,POOL,RAIL,RAMP,ROPE,SEAT,SLIDE,SPOTS,STAIR,STEEP,STONES,surfaceAt,TREE,WALL} from './course-land';
+import {Prop} from './climb-demo';
+import {footsteps} from './footsteps';
 import type {OtherMover} from './course-other';
 import {mouthAt,speak} from './lip-sync';
+import {MoveSets,SET_NAMES,useMoveSet} from './MoveSets';
 
 import {PersonBody,detailAt} from './person-body';
 import {defaultLook,people,tones,type PersonLook} from './people';
@@ -64,6 +67,7 @@ function Scene({look,input,crowd,other,onShown}:{look:PersonLook;input:MutableRe
    const rail=i.touch&&!s.on&&m.mode==='ground'&&Math.abs(m.z-RAIL.z)<RAIL.l/2&&Math.abs(m.x-RAIL.x)<.75,side=rail&&(RAIL.x-m.x)*Math.cos(m.yaw)>0?'Left':'Right';
    b.setDetail('near');if(b.kit)m.scale=b.kit.scale;stand(b.group,m);const t0=performance.now();
    b.update(dt,{mover:m,speed,planted:m.mode==='ground'&&!s.on,ground:courseHeight,look:q?tmp.look.set(q.o.x,q.o.b.group.position.y+q.o.b.look.height*.93,q.o.z):null,reach:rail?{side,at:tmp.at.set(RAIL.x,RAIL.h+.035,Math.max(RAIL.z-RAIL.l/2,Math.min(RAIL.z+RAIL.l/2,m.z+Math.cos(m.yaw)*.22))),weight:1}:null,warmth:q&&q.d<3?.4:0});cost.current+=(performance.now()-t0-cost.current)*.05;
+   if(b.kit)footsteps(b.kit.body,m,()=>surfaceAt(m.x,m.z,m.y));
    // How far a toe that carries weight has really moved, read from the bones.
    b.group.updateMatrixWorld(true);const S=slide.current;for(const[n,k]of['LeftToeBase','RightToeBase'].entries()){const on=!!b.kit?.body.feet[n].pin,p=b.group.getObjectByName(k)!.getWorldPosition(tmp.toe);if(on&&S.toes[n])S.slid+=Math.hypot(p.x-S.toes[n]!.x,p.z-S.toes[n]!.z);S.toes[n]=on?p.clone():null}if(m.mode==='ground')S.far+=speed*dt;
   }
@@ -134,6 +138,7 @@ function Dressing(){
   {LEDGES.map((l,n)=><mesh key={n} position={[(l.x0+l.x1)/2,l.y-.05,4.76]} castShadow><boxGeometry args={[l.x1-l.x0,.1,.12]}/><meshStandardMaterial color="#8d6c46" roughness={.9}/></mesh>)}
   {Array.from({length:rungs},(_,n)=><mesh key={n} position={[LADDER.x,(n+1)*.3,LADDER.z]} rotation={[0,0,Math.PI/2]} castShadow><cylinderGeometry args={[.017,.017,.5,8]}/><meshStandardMaterial color="#7b5b3c" roughness={.8}/></mesh>)}{[-.25,.25].map(q=><mesh key={q} position={[LADDER.x+q,LADDER.top/2+.45,LADDER.z]} castShadow><cylinderGeometry args={[.022,.022,LADDER.top+.9,8]}/><meshStandardMaterial color="#7b5b3c" roughness={.8}/></mesh>)}
   {holds.map((h,n)=><mesh key={n} position={[23.72,h.y,h.z]} scale={[.6,.7,1]} castShadow><sphereGeometry args={[h.s*1.5,8,6]}/><meshStandardMaterial color={n%3?'#8f7f66':'#a2703f'} roughness={1}/></mesh>)}
+  <group position={[TREE.x,0,TREE.z]}><Prop id="climb-tree"/></group>
   <mesh position={[POLE.x,POLE.top/2,POLE.z]} castShadow><cylinderGeometry args={[.035,.035,POLE.top,12]}/><meshStandardMaterial color="#6d5034" roughness={.6}/></mesh>
   <mesh position={[ROPE.x,ROPE.top+.06,ROPE.z]} rotation={[0,0,Math.PI/2]} castShadow><cylinderGeometry args={[.07,.07,3.6,10]}/><meshStandardMaterial color="#7b5b3c" roughness={.9}/></mesh>{[-1.7,1.7].map(q=><mesh key={q} position={[ROPE.x+q,ROPE.top/2,ROPE.z]} castShadow><cylinderGeometry args={[.07,.08,ROPE.top,10]}/><meshStandardMaterial color="#7b5b3c" roughness={.9}/></mesh>)}
  </>;
@@ -143,6 +148,7 @@ function Dressing(){
 const KEYS:Record<string,'f'|'b'|'l'|'r'>={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
 const WAVES:readonly[string,string][]=[['wave','Wave'],['talkLively','Talk'],['laugh','Laugh'],['clap','Clap'],['shrug','Shrug'],['think','Think'],['dance1','Dance']];
 export default function PracticeCourse({look}:{look:PersonLook}){
+ const sets=useMoveSet();
  const q=useMemo(()=>new URLSearchParams(window.location.search),[]),[crowd,setCrowd]=useState(Math.max(0,Math.min(120,Number(q.get('crowd')??3)||0))),[first,setFirst]=useState(false),[crouch,setCrouch]=useState(false),[sit,setSit]=useState(false),[touch,setTouch]=useState(true),[other,setOther]=useState(q.get('mover')==='other'),[shown,setShown]=useState<Shown>({word:null,speed:0,slide:0,did:''});
  const input=useRef<CourseInput>({x:0,z:0,run:false,full:false,jump:false,action:false,hold:false,crouch:false,view:'third',act:null,actId:0,sit:false,touch:true,yaw:0,pitch:.12}),held=useRef(new Set<string>()),stick=useRef({x:0,z:0}),box=useRef<HTMLDivElement>(null);
  // Assigned, never replaced: the scene and the checks hold on to the same object.
@@ -154,12 +160,13 @@ export default function PracticeCourse({look}:{look:PersonLook}){
  const act=(m:string)=>{input.current.act=m;input.current.actId++;setSit(false);box.current?.focus()},go=(n:string)=>{const[x,z,yaw,y]=SPOTS[n];window.__course?.put(x,z,yaw,y);input.current.yaw=yaw+Math.PI;setSit(false);box.current?.focus()};
  const drag=useRef<{id:number;x:number;y:number}|null>(null),button='min-h-11 select-none rounded-lg border bg-white/90 px-3 text-sm text-stone-900 aria-pressed:bg-stone-800 aria-pressed:text-white';
  return<section aria-label="Movement course" className="space-y-2">
-  <div ref={box} tabIndex={0} role="application" aria-label="Movement course. Arrow keys or W A S D walk, Shift sprints, Space jumps, E does what fits the place in front, Z crouches, C changes view." className="relative h-[66dvh] min-h-[340px] touch-none overflow-hidden rounded-2xl border outline-offset-2" data-testid="movement-course"
+  <div ref={box} tabIndex={0} role="application" aria-label="Movement course. Arrow keys or W A S D walk, Shift sprints, Space jumps, E does what fits the place in front, Z crouches, C changes view, M changes the movements." className="relative h-[66dvh] min-h-[340px] touch-none overflow-hidden rounded-2xl border outline-offset-2" data-testid="movement-course"
    onKeyDown={e=>key(e,true)} onKeyUp={e=>key(e,false)} onBlur={()=>{held.current.clear();input.current.hold=false;aim()}}
    onPointerDown={e=>{if((e.target as HTMLElement).closest('button,[data-stick]'))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const i=input.current;i.yaw-=(e.clientX-d.x)*.006;i.pitch=Math.max(VIEW.low,Math.min(VIEW.top,i.pitch+(e.clientY-d.y)*.004));d.x=e.clientX;d.y=e.clientY;aim()}} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}}>
    <Canvas shadows dpr={[1,1.75]} camera={{position:[0,1.9,6.6],fov:60,near:.05,far:160}}><Suspense fallback={null}><Scene look={look} input={input} crowd={crowd} other={other} onShown={setShown}/></Suspense></Canvas>
    <Stick move={v=>{stick.current=v;aim()}}/>
-   <output className="pointer-events-none absolute left-3 top-3 rounded-lg bg-stone-900/60 px-2 py-1 text-xs tabular-nums text-white" data-testid="course-numbers">{shown.speed.toFixed(1)} m/s · {other?'three-player-controller':'our kit · '+shown.did+' · foot slides '+(shown.slide*100).toFixed(1)+' cm a metre'}</output>
+   <output className="pointer-events-none absolute left-3 top-3 rounded-lg bg-stone-900/60 px-2 py-1 text-xs tabular-nums text-white" data-testid="course-numbers">{shown.speed.toFixed(1)} m/s · {other?'three-player-controller':SET_NAMES[sets.now]+' · '+shown.did+' · foot slides '+(shown.slide*100).toFixed(1)+' cm a metre'}</output>
+   {!other&&<MoveSets {...sets} className="absolute right-3 top-12 sm:top-3"/>}
    <div className="absolute bottom-3 right-3 grid justify-items-end gap-2">
     {shown.word&&!other&&<button type="button" data-testid="course-action" className={button+' min-w-24 bg-[#e6d4a1] text-base font-semibold'} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press(true)}} onPointerUp={()=>press(false)} onPointerCancel={()=>press(false)}>{shown.word}<span className="ml-2 hidden text-xs opacity-60 sm:inline">E</span></button>}
     <div className="grid gap-2 sm:grid-cols-2"><button type="button" className={button} onPointerDown={e=>{e.preventDefault();input.current.jump=true}}>Jump</button><button type="button" className={button} aria-pressed={crouch} onClick={()=>setCrouch(v=>!v)}>Crouch</button>
@@ -171,7 +178,7 @@ export default function PracticeCourse({look}:{look:PersonLook}){
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)}/>The ready-made mover, to compare</label>
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={touch} onChange={e=>setTouch(e.target.checked)}/>Hand on the rail</label>
    <label className="flex min-h-11 items-center gap-2 text-sm">People<input type="range" min={0} max={60} step={3} value={crowd} aria-valuetext={crowd+' people'} onChange={e=>setCrowd(Number(e.target.value))}/>{crowd}</label></div>
-  <p className="text-xs text-muted-foreground">Walk {TABLE.walk} m/s, the stick pushed all the way runs {TABLE.run} m/s, Shift sprints {TABLE.sprint} m/s. W A S D or the stick, Space jumps, E climbs, vaults, grabs, dives or sits, whatever fits, Z crouches, C changes view. Practice only: nothing here is saved or counted.</p>
+  <p className="text-xs text-muted-foreground">Walk {TABLE.walk} m/s, the stick pushed all the way runs {TABLE.run} m/s, Shift sprints {TABLE.sprint} m/s. W A S D or the stick, Space jumps, E climbs, vaults, grabs, dives or sits, whatever fits, Z crouches, C changes view, M changes between the chosen and the free movements. Practice only: nothing here is saved or counted.</p>
  </section>;
 }
 function Stick({move}:{move:(v:{x:number;z:number})=>void}){

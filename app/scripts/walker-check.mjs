@@ -1,6 +1,7 @@
 // Living Earth's walker at chosen frame rates. The page's clock is driven by the frames themselves, so every drawn frame
 // counts as exactly 1/60, 1/30 or 1/8 of a second however slowly this machine draws, and the result is the same anywhere.
-// At each rate the real keys must walk, sprint, jump, land, stop and crouch at the paces of src/movement/table.mjs, the same in every world.
+// At each rate the real keys must walk, sprint, jump, land, stop and crouch at the paces of src/movement/table.mjs, the same in every world;
+// the walk at the pace of the body's own recorded walk, so that no foot slides (person.mjs, paces).
 // Usage (after `npm run assets && npm run build`): node scripts/walker-check.mjs [fps ...]   (WALKER_DIST=<folder> for another build)
 import {createServer} from 'node:http';
 import {existsSync,readFileSync,statSync} from 'node:fs';
@@ -28,10 +29,10 @@ async function at(fps){
   await noPrologue(p);
   const st=()=>p.evaluate(()=>{const s=window.__livingEarth;return{x:s.x,y:s.y,z:s.z,speed:s.speed,gait:s.gait,grounded:s.grounded,frames:s.frames,groundY:s.groundY}});
   /** Let the game run for this many of its own seconds, and return every state it reported on the way. */
-  const run=s=>p.evaluate(({n})=>new Promise(done=>{const seen=[];let k=0;const f=()=>{const s=window.__livingEarth;seen.push({x:s.x,y:s.y,z:s.z,speed:s.speed,gait:s.gait,grounded:s.grounded,up:s.y-s.groundY});if(++k>=n)done(seen);else requestAnimationFrame(f)};requestAnimationFrame(f)}),{n:Math.ceil(s*fps)});
+  const run=s=>p.evaluate(({n})=>new Promise(done=>{const seen=[];let k=0;const f=()=>{const s=window.__livingEarth;seen.push({x:s.x,y:s.y,z:s.z,speed:s.speed,walks:s.walks,gait:s.gait,grounded:s.grounded,up:s.y-s.groundY});if(++k>=n)done(seen);else requestAnimationFrame(f)};requestAnimationFrame(f)}),{n:Math.ceil(s*fps)});
   await p.evaluate(v=>window.__setRate(v),fps);await run(4);
   const top=l=>Math.max(...l.map(q=>q.speed)),last=l=>l.at(-1);
-  await p.keyboard.down('KeyS');let l=await run(1.5);say(last(l).gait==='walk'&&Math.abs(last(l).speed-1.6)<.1,'walks',last(l).gait+' at '+last(l).speed.toFixed(2)+' m/s');
+  await p.keyboard.down('KeyS');let l=await run(1.5);say(last(l).gait==='walk'&&last(l).walks>1&&last(l).walks<1.8&&Math.abs(last(l).speed-last(l).walks)<.1,'walks',last(l).gait+' at '+last(l).speed.toFixed(2)+' m/s');
   await p.keyboard.down('ShiftLeft');l=await run(1.5);say(last(l).gait==='sprint'&&last(l).speed>6.7&&last(l).speed<7.1,'sprints',last(l).gait+' at '+last(l).speed.toFixed(1)+' m/s');
   await p.keyboard.down('Space');l=await run(2/fps);await p.keyboard.up('Space');l.push(...await run(1.6));const high=Math.max(...l.map(q=>q.up));say(l.some(q=>!q.grounded)&&last(l).grounded&&high>.6&&high<.95,'jumps and lands',high.toFixed(2)+' m up');
   await p.keyboard.up('ShiftLeft');await p.keyboard.up('KeyS');l=await run(1.5);say(last(l).speed<.1,'stops',last(l).speed.toFixed(2)+' m/s');

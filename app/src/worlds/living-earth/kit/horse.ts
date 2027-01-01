@@ -3,6 +3,7 @@
 import {AnimationMixer,BufferAttribute,BufferGeometry,DoubleSide,Group,Matrix4,Mesh,MeshStandardMaterial,Vector3,type AnimationClip,type Object3D} from 'three';
 import type {GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
+import {rimAll} from '../../../avatar-pack/rim';
 
 /** The size the map rides it at, and where the bit's rings are on the model as it stands. */
 const TALL=1.06,BIT=[.066,1.6,1.27] as const,N=14;
@@ -17,7 +18,7 @@ export class Horse{
  private readonly line=new BufferGeometry();private readonly reins:Mesh;private readonly p=new Vector3();private readonly inv=new Matrix4();
  /** `more`: clips of the land's own horse (grazing), made for the same skeleton. */
  constructor(gltf:GLTF,more:readonly AnimationClip[],shadow:boolean){
-  this.body=clone(gltf.scene);this.body.scale.setScalar(TALL);this.root.add(this.body);this.body.traverse(o=>{if(o instanceof Mesh){o.castShadow=shadow;o.frustumCulled=false}});
+  this.body=rimAll(clone(gltf.scene));this.body.scale.setScalar(TALL);this.root.add(this.body);this.body.traverse(o=>{if(o instanceof Mesh){o.castShadow=shadow;o.frustumCulled=false}});
   this.mixer=new AnimationMixer(this.body);this.stride=(gltf.asset.extras as{stride:Record<string,number>}).stride;
   for(const c of[...gltf.animations,...more.filter(m=>m.name==='Eating'||m.name==='Idle_2')]){this.acts.set(c.name as Clip,this.mixer.clipAction(c).play());this.w.set(c.name as Clip,c.name==='Idle'?1:0)}
   this.back=this.body.getObjectByName('Spine1')!;this.head=this.body.getObjectByName('Head')!;this.root.updateMatrixWorld(true);this.restY=this.back.getWorldPosition(this.p).y;

@@ -143,17 +143,14 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       if (touch) await press('main [data-pick="go"]'); else await page.keyboard.press('Enter');
       await page.waitForURL((u) => u.pathname === '/sanctuary', {timeout: 60000}); await page.locator('.city[data-ready]').waitFor({state: 'attached', timeout: 240000}); await land(page);
     });
-    await step('Worlds knows which doors are open, and leads to a closed one', async () => {
+    await step('Worlds shows every world, the fantasy worlds first, and leads straight in', async () => {
       await menu(); if (touch) await press('#top [data-go="worlds"]'); else for (const part of ['settings', 'worlds']) { await page.keyboard.press('KeyQ'); await opens(part); }
       await opens('worlds');
-      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['sanctuary', 'living-earth', 'black-mountain', 'skysea', 'lyra', 'infinite-dream', 'seven-worlds', 'masterworks', 'sacred', 'residences', 'future-earth', 'build']);
+      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['sanctuary', 'celestial', 'star-calendar', 'lyra', 'infinite-dream', 'skysea', 'living-earth', 'black-mountain', 'seven-worlds', 'masterworks', 'sacred', 'residences', 'future-earth', 'build']);
       assert.match(worlds.find((x) => x.id === 'black-mountain').text, /A proposal/);
       assert.equal(await chosen(page), 'sanctuary', 'the world one stands in is the one in the middle');
-      if (touch) { await turnTo('living-earth'); await shot('worlds'); await ui.press(page, 'Walk me there'); }
-      else { await page.keyboard.press('ArrowRight'); assert.equal(await chosen(page), 'living-earth'); await shot('worlds'); await page.keyboard.press('Enter'); }
-      await land(page); assert.equal(new URL(page.url()).pathname, '/sanctuary', 'a closed door let somebody through');
-      const a = await here(page); await page.waitForFunction((a) => { const m = window.__city.play.mover; return Math.hypot(m.x - a.x, m.z - a.z) > 2; }, a, {timeout: 60000}); await goal(page, /Living Earth|Mira/);
-      await page.evaluate(() => localStorage.setItem('lemuria-doors-v1', JSON.stringify({v: 1, open: {'living-earth': '2026-12-28T00:00:00.000Z'}, part: {}}))); await page.reload({waitUntil: 'domcontentloaded'}); await ui.ready(page); await page.locator('.city[data-ready]').waitFor({state: 'attached', timeout: 240000}); await land(page);
+      if (touch) await turnTo('celestial'); else { await page.keyboard.press('ArrowRight'); assert.equal(await chosen(page), 'celestial'); }
+      await shot('worlds');
       await ui.show(page, 'worlds', undefined, 'living-earth'); await ui.press(page, 'Walk through'); await page.waitForURL((u) => u.pathname === '/worlds/living-earth', {timeout: 60000}); await earth(page);
     });
     await step('the first Sanctuary is a row of the menu', async () => {

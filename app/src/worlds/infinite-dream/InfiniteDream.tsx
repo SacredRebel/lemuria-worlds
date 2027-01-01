@@ -4,6 +4,8 @@
 import {useContext, useEffect, useRef, useState} from 'react';
 import {WorldRest} from '../../game/world-rest';
 import {useWorldSide, type Side} from '../../game/new-menu/side';
+import {ROBE_ACTS, robeWays} from '../../avatar-pack/robe-acts';
+import {useStoop} from '../../game/stoop';
 import type {Dream} from './dream';
 import type {Page} from './ui';
 import styles from './infinite-dream.css?inline';
@@ -20,11 +22,13 @@ export default function InfiniteDream() {
   const host = useRef<HTMLDivElement>(null), dream = useRef<Dream | null>(null), [failed, setFailed] = useState(false), [ready, setReady] = useState(false), resting = useContext(WorldRest), asleep = useRef(resting); asleep.current = resting;
   const desk = useWorldSide({name: 'The Infinite Dream', wear: WEAR, drawn: () => ready, hud: () => ({sheet: true}), busy: () => !!dream.current?.ui.panel.open,
     own: (part, tab) => { const page = pageFor(part, tab), d = dream.current; if (!page || !d) return false; desk?.menu.current?.show('hud'); d.ui.open(d.started || page !== 'map' ? page : 'settings'); return true; },
-    escape: () => { dream.current?.ui.toggle(); return true; }});
+    escape: () => { dream.current?.ui.toggle(); return true; },
+    ways: {made: 'The sway of its first version', only: robeWays(false), why: 'In the dream a robe down to the ground is all that shows: the ways that need arms or feet are left out here.'},
+    acts: {only: ROBE_ACTS, why: 'Dances, yoga and training need arms and legs that the traveller of the dream does not show.', not: () => dream.current?.riding ? 'Get off the unicorn first' : null}}); useStoop();
   const ways = useRef(desk); ways.current = desk;
   useEffect(() => {
     let live = true; const main = host.current!, root = main.shadowRoot ?? main.attachShadow({mode: 'open'}), style = document.createElement('style'), box = document.createElement('div'); style.textContent = ':host{all:initial}' + styles; box.className = 'dream-host'; box.dataset.page = 'infinite-dream'; root.replaceChildren(style, box); void loadLetters();
-    void import('./dream').then(({Dream}) => { if (!live) return; const d = dream.current = new Dream(box, {menu: {worlds: () => ways.current?.worlds() ?? [], enter: (id) => ways.current?.enter(id)}}); (main as HTMLElement & {dream?: Dream}).dream = d; if (asleep.current) d.rest(true); return d.boot().then(() => { if (live) setReady(true); }); }).catch((e) => { console.error(e); if (live) setFailed(true); });
+    void import('./dream').then(({Dream}) => { if (!live) return; const d = dream.current = new Dream(box, {menu: {worlds: () => ways.current?.worlds() ?? [], enter: (id) => ways.current?.enter(id), character: (tab) => ways.current?.menu.current?.show('character', tab)}}); (main as HTMLElement & {dream?: Dream}).dream = d; if (asleep.current) d.rest(true); return d.boot().then(() => { if (live) setReady(true); }); }).catch((e) => { console.error(e); if (live) setFailed(true); });
     return () => { live = false; setReady(false); dream.current?.dispose(); dream.current = null; root.replaceChildren(); };
   }, []);
   useEffect(() => dream.current?.rest(resting), [resting]); useDreamCompany(dream, ready && !resting);

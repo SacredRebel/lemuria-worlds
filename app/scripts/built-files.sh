@@ -15,6 +15,9 @@ for f in core-m.moves core-f.moves moves.json m-sit.move climb-ladder.move anima
 # Lemuria's people: the villagers and ten of the bodies anyone can wear.
 for who in wren hazel iris coral willow alder rowan jasper reed sol; do need "assets/people/$who.glb"; need "assets/people/$who-far.glb"; done
 need assets/life/cow.glb
+# The Sanctuary city: its surfaces and leaves, and the eagle that waits at one of its doors.
+for f in stone stone-relief paving paving-relief grass grass-relief bark bark-relief leaves leaves-small clouds; do need "worlds/city/$f.webp"; done
+need assets/beasts/eagle.glb
 need assets/sound/steps-grass.ogg
 # The colours of the two stock people: served from here, so that a visitor does not depend on GitHub.
 need assets/avatars/masks/aarav-body.png
@@ -39,4 +42,7 @@ need worlds/earth-kit/paving/stone.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light
+# The Celestial Kingdom and The Lost Star Calendar: finished models, committed here. Without these the build would leave the worlds out.
+need worlds/celestial/materials.glb
+need worlds/star-calendar/collision.glb
 test "$missing" = 0 && echo 'Every file that production needs is there'

@@ -1,6 +1,6 @@
 // The one small thing each keeper asks for. A task says where to go next, what the hand can do here, and when it is done. What is
 // done of a longer one is kept (open-doors.ts), so nobody begins again.
-import {AdditiveBlending,Color,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,RingGeometry,SphereGeometry,Sprite,SpriteMaterial,CylinderGeometry,TorusGeometry,CircleGeometry,CanvasTexture,SRGBColorSpace,Vector3,type Object3D} from 'three';
+import {AdditiveBlending,Color,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,RingGeometry,SphereGeometry,Sprite,SpriteMaterial,CylinderGeometry,TorusGeometry,CircleGeometry,CanvasTexture,BoxGeometry,SRGBColorSpace,Vector3,type Object3D} from 'three';
 import {campaignKey,updateCampaign,readCampaign} from '../../game/sanctuary-campaign';
 import type {PlotId} from '../../game/garden-challenge';
 import type {Mover} from '../../movement/index.mjs';
@@ -140,24 +140,39 @@ function breaths(c:Ctx):Task{
 
 // ---- Black Mountain: once round on the horse ----------------------------------------------------------------------------------------------------
 export const HORSE={...ahead('black-mountain',7.6,-2.6),yaw:doorOf('black-mountain')!.yaw+1.2};
+/** Where one comes to stand beside an animal, on the side of the way: never in its middle. */
+const beside=(o:P2&{yaw:number},far:number,to:P2):P2=>{const s=Math.cos(o.yaw)*(to.x-o.x)-Math.sin(o.yaw)*(to.z-o.z)<0?-far:far;return{x:o.x+Math.cos(o.yaw)*s,z:o.z-Math.sin(o.yaw)*s}};
+export const BY_HORSE=beside(HORSE,1.35,{x:0,z:0});
 function round(c:Ctx):Task{
  // Eight places on the ring path; whichever way one rides, all of them are passed.
  const from=63.3,spots=Array.from({length:8},(_,i)=>{const a=(from+45*(i+1))*Math.PI/180;return{x:-49.6*Math.sin(a),z:49.6*Math.cos(a)}}),marks=spots.map(p=>new Beacon(c.scene,p,'#ffcf8a',2.2));let got=0;
  const next=()=>spots.map((p,i)=>({p,i})).filter(o=>!(got>>o.i&1)).sort((a,b)=>near(a.p,c.me)-near(b.p,c.me))[0];
- return{goal:()=>!c.riding()&&got<255?{icon:'horse',name:'Get on the horse',line:'She waits beside the door'}:{icon:'horse',name:'Once round the ring',line:`${bits(got)} of 8 lights`},target:()=>c.riding()?next()?.p??null:HORSE,
+ return{goal:()=>!c.riding()&&got<255?{icon:'horse',name:'Get on the horse',line:'She waits beside the door'}:{icon:'horse',name:'Once round the ring',line:`${bits(got)} of 8 lights`},target:()=>c.riding()?next()?.p??null:BY_HORSE,
   offer:()=>c.riding()||near(HORSE,c.me)>2.3?null:{word:'Get on the horse',icon:'horse',run:()=>c.ride('horse',{home:HORSE,each:p=>{spots.forEach((s,i)=>{if(!(got>>i&1)&&near(s,p)<4.6){got|=1<<i;if(got===255)c.done()}})}})},
   tick(dt){marks.forEach((m,i)=>{m.on=c.riding()&&!(got>>i&1);m.tick(dt,c.still())})},dispose(){marks.forEach(m=>m.dispose())}};
 }
 
 // ---- Skysea: through three rings round the crystal ------------------------------------------------------------------------------------------------
 export const EAGLE={...ahead('skysea',9.5,-3.4),yaw:doorOf('skysea')!.yaw};
+export const BY_EAGLE=beside(EAGLE,1.9,doorOf('skysea')!);
 export const HOOPS=[[-24,17,14],[6,25,-25],[25,20,12]] as const;
 function rings(c:Ctx):Task{
  const shape=new TorusGeometry(4.2,.16,10,56),made=HOOPS.map((r,i)=>{const n=HOOPS[(i+1)%3],p=HOOPS[(i+2)%3],m=new Mesh(shape,new MeshBasicMaterial({color:'#ffd98a',fog:false,toneMapped:false,transparent:true})),s=glow('#ffe3a8',9,.35);m.position.set(r[0],r[1],r[2]);m.rotation.y=Math.atan2(n[0]-p[0],n[2]-p[2]);s.position.copy(m.position);c.scene.add(m,s);return{m,s,k:1}});let got=0,t=0;
  const next=()=>HOOPS.map((r,i)=>({x:r[0],y:r[1],z:r[2],i})).filter(o=>!(got>>o.i&1)).sort((a,b)=>near(a,c.me)-near(b,c.me))[0];
- return{goal:()=>!c.riding()?{icon:'wing',name:'Get on the eagle',line:'It sits in front of the door'}:{icon:'wing',name:'Through the three rings',line:`${bits(got)} of 3`},target:()=>c.riding()?next()??null:EAGLE,
+ return{goal:()=>!c.riding()?{icon:'wing',name:'Get on the eagle',line:'It sits in front of the door'}:{icon:'wing',name:'Through the three rings',line:`${bits(got)} of 3`},target:()=>c.riding()?next()??null:BY_EAGLE,
   offer:()=>c.riding()||near(EAGLE,c.me)>3.2?null:{word:'Fly',icon:'wing',run:()=>c.ride('eagle',{home:EAGLE,each:p=>{HOOPS.forEach((r,i)=>{if(!(got>>i&1)&&Math.hypot(p.x-r[0],p.y+1.2-r[1],p.z-r[2])<5.6){got|=1<<i;c.say(['The first!','And another.','That was all three.'][bits(got)-1]);if(got===7){c.done();window.setTimeout(()=>c.down(),900)}}})}})},
   tick(dt){t+=dt;made.forEach((o,i)=>{o.k+=((got>>i&1?0:1)-o.k)*(1-Math.exp(-3*dt));(o.m.material as MeshBasicMaterial).opacity=o.k;o.m.scale.setScalar(1+(1-o.k)*.8);o.m.visible=o.s.visible=o.k>.02;o.s.material.opacity=o.k*(.28+.1*Math.sin(t*2+i))})},
   dispose(){for(const o of made){o.m.removeFromParent();o.s.removeFromParent();(o.m.material as MeshBasicMaterial).dispose();o.s.material.dispose()}shape.dispose()}};
 }
-export const tasks:Record<string,(c:Ctx)=>Task>={'living-earth':garden,'black-mountain':round,skysea:rings,lyra:movements,'infinite-dream':breaths,'seven-worlds':signs,masterworks:stones,sacred:flower,residences:lanterns};
+// ---- The Lost Star Calendar: three stones, turned in the order of the day -----------------------------------------------------------------
+/** Where its three stones lie, before its door: metres ahead and beside. */
+export const DIAL=()=>[[9,-3.5],[13,.5],[9.5,4]].map(([a,b])=>ahead('star-calendar',a,b));
+const disc=new CylinderGeometry(.5,.56,.3,20),notch=new BoxGeometry(.1,.04,.42);
+function dial(c:Ctx):Task{
+ let n=bits(c.part),busy=false;const at=DIAL(),names=['sunrise','noon','evening'],mark=new Beacon(c.scene,at[0],'#7ff0c4'),stone=new MeshLambertMaterial({color:'#b9ad8c'}),made=at.map((p,i)=>{const g=new Group(),top=new Group(),m=new MeshBasicMaterial({color:['#f2a56b','#ffe9a0','#9fb4ff'][i],fog:false,toneMapped:false}),hand=new Mesh(notch,m),dot=new Mesh(ball,m);hand.position.set(0,.17,.16);dot.scale.setScalar(.07);dot.position.y=.17;top.add(new Mesh(disc,stone),hand,dot);top.children[0].castShadow=top.children[0].receiveShadow=true;g.add(top);g.position.set(p.x,terrain(p.x,p.z)+.06,p.z);c.scene.add(g);top.rotation.y=i<n?0:2.2+i;return{g,top,m}});
+ return{goal:()=>({icon:'compass',name:'Turn the stone of '+names[Math.min(n,2)],line:`${n} of 3, in the order of the day`}),target:()=>at[n]??null,
+  offer:()=>busy||n>2||near(at[n],c.me)>1.5?null:{word:'Turn the stone',icon:'hand',run:()=>{busy=true;c.act('interact',{seconds:1.4,at:at[n],then:()=>{busy=false;n++;c.keep((1<<n)-1);if(n===3)c.done();else c.say('Now '+names[n]+'.')}})}},
+  tick(dt){mark.on=n<3&&!busy;if(n<3)mark.move(at[n]);mark.tick(dt,c.still());made.forEach((o,i)=>{if(i<n)o.top.rotation.y*=Math.exp(-3*dt)})},
+  dispose(){mark.dispose();window.setTimeout(()=>{for(const o of made){o.g.removeFromParent();o.m.dispose()}stone.dispose()},n>2?60000:0)}};
+}
+export const tasks:Record<string,(c:Ctx)=>Task>={'star-calendar':dial,'living-earth':garden,'black-mountain':round,skysea:rings,lyra:movements,'infinite-dream':breaths,'seven-worlds':signs,masterworks:stones,sacred:flower,residences:lanterns};

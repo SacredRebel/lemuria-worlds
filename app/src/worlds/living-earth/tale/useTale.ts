@@ -10,7 +10,9 @@ import {CHOICES,callParty,COSTS,give,make,mend,siteStage,partyHere,take,TONE_AT,
 import {missing,taleTarget,taleWhere} from './reach';
 import {SITES,site,item,KEEPS} from './places';
 import {nodeOf,opening,optionsOf,said,THANKS,type Option} from './talk';
+import {feels} from './feelings';
 import {playSong,playTone} from './tones';
+import {utter} from './voice';
 export type TaleSheet={kind:'intro'}|{kind:'talk';who:PersonId;entry:string;at:string;note?:string}|{kind:'gift';who:PersonId}|{kind:'party'}|{kind:'lesson';id:LessonId}|{kind:'design'}|{kind:'song'}|{kind:'evening'};
 export const worldOf=(e:Earth):World=>({learned:e.learned,areas:e.areas,seen:e.seen,day:e.garden.day,hour:hourOf(e.seconds),garden:e.garden});
 type Io={earth:Earth;latest:MutableRefObject<Earth>;change:(f:(e:Earth)=>Earth)=>void;say:(t:string)=>void;save:()=>void;/** Opens and closes the game's own sheet. */show:(on:boolean)=>void;finished:(q:Quest,note:string)=>void;stepped:(big:boolean)=>void;/** In a headset there is no sheet to read: people speak in the message line. */headset:boolean;volume:number};
@@ -32,7 +34,7 @@ export function useTale(io:Io){
  const talk=useCallback((who:PersonId)=>{
   const c=now();if(!c.t.met.includes(who)){put(t=>({...t,met:[...t.met,who]}));if(who==='idris')at.current.say('Idris lends you gloves and a trowel.');if(who==='kofi')at.current.say('Kofi lends you the stone lever.')}
   const d=now(),entry=opening(who,d);
-  if(at.current.headset){const s=speaking.current?.who===who?speaking.current:{who,entry,at:entry},node=nodeOf(s.at,d);at.current.say(person(who).name+': '+said(node,d));const o=optionsOf(node,d);if(o.some(q=>q.choose)){at.current.say('This choice is yours to read slowly: leave VR to make it.');return}const next=o.find(q=>!q.open)??o[0];if(next.trust)put(t=>({...t,trust:{...t.trust,[who]:Math.min(9,(t.trust[who]??0)+next.trust!)}}));if(next.to){speaking.current={...s,at:next.to};return}speaking.current=null;send({kind:'talk',who,node:s.entry});return}
+  if(at.current.headset){const s=speaking.current?.who===who?speaking.current:{who,entry,at:entry},node=nodeOf(s.at,d);at.current.say(person(who).name+': '+said(node,d));utter(who,said(node,d),feels(s.at));const o=optionsOf(node,d);if(o.some(q=>q.choose)){at.current.say('This choice is yours to read slowly: leave VR to make it.');return}const next=o.find(q=>!q.open)??o[0];if(next.trust)put(t=>({...t,trust:{...t.trust,[who]:Math.min(9,(t.trust[who]??0)+next.trust!)}}));if(next.to){speaking.current={...s,at:next.to};return}speaking.current=null;send({kind:'talk',who,node:s.entry});return}
   open({kind:'talk',who,entry,at:entry});
  },[open,put,send]);
  /** An answer in a conversation. Leaving half way says nothing and costs nothing. */

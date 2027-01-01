@@ -26,7 +26,7 @@ export const BOXES:readonly Box[]=[
  // A pier to dive from.
  {id:'pier',x:-24,z:-12.2,w:3,d:3.4,top:2.4,look:'wood',climb:true},
 ];
-export const BEAM={x:22,z0:10,z1:14.4,w:.24,y:1.2},POLE={x:13.6,z:8.8,top:4.2},ROPE={x:17.4,z:9.6,top:5,bottom:1.15},LADDER={x:19.9,z:-4.68,top:6},WALL={x:23.72,z0:-9,z1:-5,top:6},SLIDE={x0:19,x1:9.6,z:-7,w:1.6,top:6};
+export const BEAM={x:22,z0:10,z1:14.4,w:.24,y:1.2},POLE={x:13.6,z:8.8,top:4.2},ROPE={x:17.4,z:9.6,top:5,bottom:1.15},TREE={x:3,z:12.5,r:.17,top:5},LADDER={x:19.9,z:-4.68,top:6},WALL={x:23.72,z0:-9,z1:-5,top:6},SLIDE={x0:19,x1:9.6,z:-7,w:1.6,top:6};
 export const LEDGES=[{x0:19.2,x1:22.8,y:2.6},{x0:19.2,x1:22.8,y:3.9},{x0:24.5,x1:27.3,y:2.9}];
 /** The pool: a beach on its near side, deep water beyond. */
 export const POOL={x0:-31,x1:-14,z0:-10.4,z1:8,deep:-3,shore:6,level:-.12};
@@ -34,7 +34,7 @@ const inPool=(x:number,z:number)=>x>POOL.x0&&x<POOL.x1&&z>POOL.z0&&z<POOL.z1;
 export const HALF=44,RADIUS=.34;
 /** Thin things: x, z, half width, half depth, bottom, top. */
 const THIN:readonly(readonly[number,number,number,number,number,number])[]=[
- [BEAM.x,(BEAM.z0+BEAM.z1)/2,BEAM.w/2,(BEAM.z1-BEAM.z0)/2,BEAM.y-.12,BEAM.y],[RAIL.x,RAIL.z,.03,RAIL.l/2,0,RAIL.h+.03],[POLE.x,POLE.z,.035,.035,0,POLE.top],
+ [BEAM.x,(BEAM.z0+BEAM.z1)/2,BEAM.w/2,(BEAM.z1-BEAM.z0)/2,BEAM.y-.12,BEAM.y],[RAIL.x,RAIL.z,.03,RAIL.l/2,0,RAIL.h+.03],[POLE.x,POLE.z,.035,.035,0,POLE.top],[TREE.x,TREE.z,.12,.12,0,TREE.top],
  [ROPE.x-1.7,ROPE.z,.08,.08,0,ROPE.top],[ROPE.x+1.7,ROPE.z,.08,.08,0,ROPE.top],[LADDER.x,LADDER.z,.27,.02,0,LADDER.top]];
 const HEAD=1.72,THINR=.24;
 const boxAt=(x:number,z:number,pad=0)=>{let b:Box|null=null;for(const q of BOXES)if(Math.abs(x-q.x)<q.w/2+pad&&Math.abs(z-q.z)<q.d/2+pad&&(!b||q.top>b.top))b=q;return b};
@@ -74,19 +74,26 @@ export const MARKS:readonly object[]=[
  {kind:'ladder',x:LADDER.x,z:LADDER.z,n:0,bottom:0,top:LADDER.top},
  {kind:'wall',a:[WALL.x-.02,WALL.z0],b:[WALL.x-.02,WALL.z1],n:Math.PI/2,bottom:0,top:WALL.top,holds:HOLDS},
  {kind:'run',a:[29.75,-9.5],b:[29.75,3.5],n:-Math.PI/2,bottom:0,top:3.6},{kind:'run',a:[30.25,-9.5],b:[30.25,3.5],n:Math.PI/2,bottom:0,top:3.6},
+ {kind:'pole',x:TREE.x,z:TREE.z,r:TREE.r,bottom:0,top:TREE.top},
  {kind:'pole',x:POLE.x,z:POLE.z,bottom:0,top:POLE.top},{kind:'rope',x:ROPE.x,z:ROPE.z,bottom:ROPE.bottom,top:ROPE.top},
  {kind:'slide',a:[SLIDE.x0,SLIDE.top,SLIDE.z],b:[SLIDE.x1,0,SLIDE.z],w:SLIDE.w},
  {kind:'beam',a:[BEAM.x,BEAM.z0],b:[BEAM.x,BEAM.z1],w:BEAM.w,y:BEAM.y},
 ];
 export const CLIMB:Climbable[]=markClimb(MARKS as object[]);
+/** What is underfoot, for the sound of a step. */
+export function surfaceAt(x:number,z:number,y:number):'grass'|'stone'|'wood'|'sand'|'water'{
+ const b=boxAt(x,z);if(b&&Math.abs(y-b.top)<.15)return b.look==='wood'?'wood':'stone';
+ if(x>POOL.x0&&x<POOL.x1&&z>POOL.z0&&z<POOL.z1)return y<POOL.level-.05?'water':'sand';
+ return y>.12?'wood':'grass';
+}
 export const COURSE:Place={ground:courseHeight,move,water,climb:CLIMB,glide:true};
 /** The posts of the rope and the climbing pole: thin, but right in front of the lens they hide everybody. */
-const POSTS=[[ROPE.x-1.7,ROPE.z],[ROPE.x+1.7,ROPE.z],[POLE.x,POLE.z]] as const;
+const POSTS=[[ROPE.x-1.7,ROPE.z],[ROPE.x+1.7,ROPE.z],[POLE.x,POLE.z],[TREE.x,TREE.z]] as const;
 /** How much of the way from the head to the camera is free of the big things. */
 export function clear(from:number[],to:number[]):number{const n=14;for(let i=1;i<=n;i++){const u=i/n,x=from[0]+(to[0]-from[0])*u,y=from[1]+(to[1]-from[1])*u,z=from[2]+(to[2]-from[2])*u,b=boxAt(x,z,.12);if(b&&y<b.top+.12||POSTS.some(p=>Math.hypot(x-p[0],z-p[1])<.42))return(i-1)/n}return 1}
 /** Places to begin at, for the menu of the course and for films. x, z, yaw (0 looks along +z), height. */
 export const SPOTS:Record<string,readonly[number,number,number,number?]>={
  'Start':[0,3,Math.PI],'Gentle slope':[-4,1.2,Math.PI],'Steep slope':[-9.4,3.6,Math.PI],'Stairs':[-.6,-3.6,Math.PI],'Narrow door':[-8,11.6,Math.PI],'Crate':[10.4,7,Math.PI],'Low wall':[10.4,1.7,Math.PI],'Gap':[10.4,8.1,0,1],
- 'Chest-high wall':[15.4,6.2,Math.PI],'High wall':[15.4,1,Math.PI],'Two ledges':[21,7,Math.PI],'Ladder':[19.9,-3,Math.PI],'Climbing wall':[25.6,-7,-Math.PI/2],'Pole':[12,8.8,Math.PI/2],'Rope':[17.4,12,Math.PI],'Beam':[22,8.6,0,1.2],
+ 'Chest-high wall':[15.4,6.2,Math.PI],'High wall':[15.4,1,Math.PI],'Two ledges':[21,7,Math.PI],'Ladder':[19.9,-3,Math.PI],'Climbing wall':[25.6,-7,-Math.PI/2],'Pole':[12,8.8,Math.PI/2],'Tree':[TREE.x,TREE.z-.7,0],'Rope':[17.4,12,Math.PI],'Beam':[22,8.6,0,1.2],
  'Slide':[21,-7,-Math.PI/2,6],'Wall run':[29,6.5,Math.PI],'Roll':[-9.4,-3.6,Math.PI,3.2],'Dive':[-24,-12.6,0,2.4],'Swim':[-15,-1,-Math.PI/2],'Glide':[21.4,-6.6,Math.PI,6],
 };

@@ -42,16 +42,37 @@ export function stepCamera(c: Camera, m: Mover, world: { ground?: Ground; clear?
 export function look(c: Camera, yaw: number, pitch: number): void;
 export const VIEW: Record<string, number>;
 export function strideAt(speed: number): number;
+/** What a way of moving is for a figure without arms (figure.mjs). */
+export type Manner = { lean?: number; roll?: number; twist?: number; bob?: number; pace?: number; lift?: number; wide?: number; low?: number; idle?: number; walk?: number; feet?: boolean };
+export const MANNERS: Record<string, Manner>;
 /** The cloth of a figure without a skeleton (figure.mjs). */
-export class Robe { back: number; side: number; twist: number; wide: number; lean: number; roll: number; phase: number; stride: number; bob: number; speed: number; far: number; air: boolean; vx: number; vy: number; vz: number; readonly still: boolean; step(at: { x: number; y: number; z: number; ry: number; air?: boolean }, dt: number): Robe }
+export class Robe { back: number; side: number; twist: number; wide: number; lean: number; roll: number; phase: number; stride: number; bob: number; speed: number; far: number; air: boolean; manner: Manner | null; low: number; vx: number; vy: number; vz: number; readonly still: boolean; step(at: { x: number; y: number; z: number; ry: number; air?: boolean }, dt: number): Robe }
 export function drape(r: Robe, out: Float32Array, rest: Float32Array, at: readonly number[], top?: number, high?: number, on?: boolean): void;
 export type LegAngles = { thigh: number; shin: number; foot: number; side: number };
 export class Legs { constructor(o: { hip: number; wide: number; thigh: number; shin: number }); drop: number; angles: LegAngles[]; foot: { x: number; y: number; z: number; t: number; swing?: boolean }[]; step(at: { x: number; y: number; z: number; ry: number }, r: Robe, dt: number, ground?: ((x: number, z: number) => number) | null): Legs }
 export function bendLeg(a: LegAngles, thigh: number, shin: number, rest: Float32Array, normal: Float32Array, out: Float32Array, outN: Float32Array): void;
 export const CHOSEN: Record<string, string>;
+/** The two sets of recorded moves: which one is worn, and how often it changed. */
+export const SET: { now: string; turn: number }; export const SETS: readonly string[]; export const STANDARD: string;
+/** Everybody goes over to the other set while they walk; true once it is worn. */
+export function useSet(set: string): Promise<boolean>;
+export function fetchMove(path: string): Promise<unknown>;
 export type Way = { id: string; name: string; line: string; group: string; walk: string | null; run: string | null; idle: string | null };
 export const WAYS: readonly Way[];
 export function wayOf(id: string): Way;
 export function wearWay(p: Person, id: string): Promise<boolean>;
 /** How the camera answers the body; still: nothing of it (less motion). */
 export const FEEL: { on: boolean; still: boolean; [k: string]: unknown };
+export type BreathPhase = { word: string; s: number; at: number; open?: 'left' | 'right' | 'none'; from: Record<string, number>; to: Record<string, number> };
+export type Breath = { id: string; name: string; base: string; hands: 'belly' | 'chest' | 'both' | 'rest' | 'nose' | 'ears' | 'knees' | 'rise'; eyes?: boolean; /** Chin a little down (radians). */ tuck?: number; care?: string; seconds: number; phases: BreathPhase[] };
+export type BreathNow = { word: string; open: 'left' | 'right' | 'none'; belly: number; chest: number; arms: number; lean: number; mouth: number };
+export const BREATHS: readonly Breath[];
+export const CARE: string;
+export function breathAt(b: Breath, t: number): BreathNow;
+/** What the hips cover becomes the way of the body (perform.mjs); null for a move that stays where it is. */
+export function goes(move: unknown): unknown | null;
+/** The activities of every world's menu, for a game without React (activities.mjs is written from avatar-pack/doing.ts). */
+export type Activity = { id: string; name: string; list: string; file?: string; kit?: string; breath?: string; tool?: string; once?: boolean };
+export const ACTIVITIES: readonly Activity[]; export const LISTS: readonly { name: string; icon: string }[];
+/** One person's activities with nothing more than the kit (perform.mjs). */
+export class Doer { constructor(person: Person); readonly act: Activity | null; readonly word: string; start(a: Activity): void; stop(): void; step(m: Mover, dt: number): boolean; after(m: Mover, dt: number, carry?: (x: number, z: number) => void): void }

@@ -34,7 +34,7 @@ try{
  await go('places','walk-1');
  await p.waitForFunction(()=>/The guide walks you/.test(window.__lemuriaMenu.root.querySelector('.goal').textContent));
  await gait('Walking');
- const stop=ui.extra(p,'Stop the guide');await stop.waitFor();await stop.evaluate(b=>b.click());
+ await ui.pressExtra(p,'Stop the guide');
  await gait('Standing');
  console.log('Guide sets off and stops passed');
  await ui.view(p,1);

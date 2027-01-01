@@ -1,8 +1,7 @@
 // What hangs in the arch of every door. Closed: a quiet curtain of light in the colour of its world, with the flower's lines in it.
 // Open: the world itself shows through, deeper than the arch, and one walks through it.
 import {AdditiveBlending,Color,DoubleSide,Group,Mesh,PlaneGeometry,ShaderMaterial,Shape,ShapeGeometry,Sprite,SpriteMaterial,SRGBColorSpace,Texture,TextureLoader,Vector2,Vector3} from 'three';
-import {worldOf} from '../../menu/worlds.mjs';
-import {DOOR,doors} from './plan';
+import {DOOR,doors,placeOf,SKY} from './plan';
 import {puff,time} from './look';
 const W=1.27,FOOT=1.35,PIC:Record<string,string>={'black-mountain':'sign-map'};
 const shape=(()=>{let g:ShapeGeometry|null=null;return()=>{if(g)return g;const s=new Shape();s.moveTo(-W,.02);s.lineTo(W,.02);s.lineTo(W,FOOT);s.absarc(0,FOOT,W,0,Math.PI,false);s.lineTo(-W,.02);return g=new ShapeGeometry(s,20)}})();
@@ -28,7 +27,7 @@ const loader=new TextureLoader();
 export class Veils{
  readonly group=new Group();private all=new Map<string,{m:ShaderMaterial;glow:Sprite;open:number;want:number;flash:number;asked:boolean;at:Vector3;pic:Texture|null}>();private burst:Sprite;private beam:Mesh;private ring=0;private from=new Vector3();
  constructor(open:(id:string)=>boolean){
-  for(const d of doors){const w=worldOf(d.id)!,seeds=w.seeds as string[]|undefined,m=new ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,transparent:true,side:DoubleSide,depthWrite:false,uniforms:{pic:{value:null},has:{value:0},open:{value:open(d.id)?1:0},t:time,flash:{value:0},still:{value:0},colour:{value:new Color(seeds?.[1]??w.colour)},second:{value:new Color(seeds?.[2]??'#fff3d8')},fit:{value:new Vector2(1,1)}}}),o=new Mesh(shape(),m);
+  for(const d of SKY?[...doors,SKY]:doors){const w=placeOf(d.id)!,seeds=w.seeds as string[]|undefined,m=new ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,transparent:true,side:DoubleSide,depthWrite:false,uniforms:{pic:{value:null},has:{value:0},open:{value:open(d.id)?1:0},t:time,flash:{value:0},still:{value:0},colour:{value:new Color(seeds?.[1]??w.colour)},second:{value:new Color(seeds?.[2]??'#fff3d8')},fit:{value:new Vector2(1,1)}}}),o=new Mesh(shape(),m);
    o.position.set(d.x,d.y,d.z);o.rotation.y=d.yaw;o.renderOrder=4;o.updateMatrix();o.matrixAutoUpdate=false;this.group.add(o);
    const glow=new Sprite(new SpriteMaterial({map:puff(),color:w.colour,transparent:true,depthWrite:false,blending:AdditiveBlending,opacity:0,fog:false}));glow.position.set(d.x+Math.sin(d.yaw)*.5,d.y+1.4,d.z+Math.cos(d.yaw)*.5);glow.scale.set(7,7,1);glow.renderOrder=5;this.group.add(glow);
    const k=open(d.id)?1:0;this.all.set(d.id,{m,glow,open:k,want:k,flash:0,asked:false,at:new Vector3(d.x,d.y+1.3,d.z),pic:null})}
@@ -41,7 +40,7 @@ export class Veils{
  still(on:boolean){for(const v of this.all.values())v.m.uniforms.still.value=on?1:0}
  tick(dt:number,eye:Vector3){
   let to:string|undefined;if(this.ring>0){this.ring=Math.max(0,this.ring-dt);to=this.burst.userData.to as string;const v=this.all.get(to)!,k=1-this.ring/1.15,s=this.burst;s.visible=true;s.position.lerpVectors(this.from,v.at,k*k*(3-2*k));s.position.y+=Math.sin(k*Math.PI)*.9;s.scale.setScalar(1.1+1.6*Math.sin(k*Math.PI));(s.material as SpriteMaterial).opacity=Math.min(1,k*5);if(!this.ring){s.visible=false;v.flash=1}}
-  for(const[id,v]of this.all){const d=v.at.distanceTo(eye);if(!v.asked&&(d<60||v.want&&d<90)){v.asked=true;if(!(worldOf(id)!.seeds))loader.load(`/menu/${PIC[id]??id}.webp`,t=>{t.colorSpace=SRGBColorSpace;v.pic=t;v.m.uniforms.pic.value=t;v.m.uniforms.has.value=1;const i=t.image as{width:number;height:number};(v.m.uniforms.fit.value as Vector2).set(.94,.94*i.width/i.height)})}
+  for(const[id,v]of this.all){const d=v.at.distanceTo(eye);if(!v.asked&&(d<60||v.want&&d<90)){v.asked=true;if(!(placeOf(id)!.seeds))loader.load(`/menu/${PIC[id]??id}.webp`,t=>{t.colorSpace=SRGBColorSpace;v.pic=t;v.m.uniforms.pic.value=t;v.m.uniforms.has.value=1;const i=t.image as{width:number;height:number};(v.m.uniforms.fit.value as Vector2).set(.94,.94*i.width/i.height)})}
    if(to===id)continue;v.open+=(v.want-v.open)*(1-Math.exp(-2.4*dt));v.flash=Math.max(0,v.flash-dt*.8);v.m.uniforms.open.value=v.open;v.m.uniforms.flash.value=v.flash**1.6;const g=v.glow.material as SpriteMaterial;g.opacity=.16*v.open+.75*v.flash;v.glow.scale.setScalar(6+9*v.flash);v.glow.visible=g.opacity>.01}
  }
  dispose(){for(const v of this.all.values()){v.m.dispose();v.glow.material.dispose();v.pic?.dispose()}this.burst.material.dispose();this.group.removeFromParent()}

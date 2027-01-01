@@ -2,7 +2,7 @@
 // people and the page of activities hold the same ones.
 import {BoxGeometry,CylinderGeometry,Group,IcosahedronGeometry,Mesh,MeshBasicMaterial,MeshStandardMaterial,SphereGeometry,Vector3,type BufferGeometry,type Material,type Object3D} from 'three';
 /** How a tool lies in the hands. two: along the line from one hand to the other, its head past the hand named. one: up out of the right fist; on: straight on from the right arm; mid: between the hands; both: one at each hand. */
-const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],lantern:['one'],bowl:['mid'],box:['mid'],stone:['mid'],drum:['mid'],guitar:['mid'],glow:['both']};
+const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={staff:['two','L'],sword:['on'],shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],lantern:['one'],bowl:['mid'],box:['mid'],stone:['mid'],drum:['mid'],guitar:['mid'],glow:['both']};
 const mats=new Map<string,Material>(),mat=(c:string,rough=.8,metal=0)=>{const k=c+rough+metal;let m=mats.get(k);if(!m)mats.set(k,m=new MeshStandardMaterial({color:c,roughness:rough,metalness:metal}));return m},light=(c:string,opacity=1)=>{const k=c+'*'+opacity;let m=mats.get(k);if(!m)mats.set(k,m=new MeshBasicMaterial({color:c,transparent:opacity<1,opacity,depthWrite:opacity===1}));return m};
 const WOOD='#8a6239',IRON='#5d6468',shapes=new Map<string,BufferGeometry>(),shape=(k:string,f:()=>BufferGeometry)=>{let g=shapes.get(k);if(!g)shapes.set(k,g=f());return g};
 /** Drawn along +y, held at 0. Shapes and materials are shared by everyone: nothing here has to be given back. */
@@ -10,6 +10,8 @@ export function makeTool(kind:string):Group{
  const g=new Group(),put=(geo:BufferGeometry,m:Material,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=!(m instanceof MeshBasicMaterial);g.add(o);return o};
  const rod=(long:number,y=0,r=.014)=>put(shape(`p${long}/${r}`,()=>new CylinderGeometry(r,r,long,8)),mat(WOOD),0,y,0),box=(w:number,h:number,d:number,x:number,y:number,z:number,m=mat(IRON,.45,.6))=>put(shape(`b${w}/${h}/${d}`,()=>new BoxGeometry(w,h,d)),m,x,y,z),can=(a:number,b:number,h:number,m:Material,x=0,y=0,z=0,rx=0)=>put(shape(`c${a}/${b}/${h}`,()=>new CylinderGeometry(a,b,h,14)),m,x,y,z,rx),ball=(r:number,m:Material,x=0,y=0,z=0)=>put(shape('s'+r,()=>new SphereGeometry(r,14,10)),m,x,y,z);
  switch(kind){
+  case'staff':rod(1.75,.2,.017);break;
+  case'sword':rod(.22,.02,.016);box(.09,.02,.03,0,.14,0);box(.006,.74,.04,0,.52,0);break;
   case'shovel':rod(1,.2);box(.19,.27,.02,0,.8,0);break;
   case'rake':rod(1.25,.3);box(.4,.025,.025,0,.93,0);for(let i=-3;i<4;i++)box(.012,.012,.09,i*.06,.93,.05);break;
   case'broom':case'mop':rod(1.2,.25);can(.13,.035,.24,mat('#c9a45a',1),0,.93,0);break;

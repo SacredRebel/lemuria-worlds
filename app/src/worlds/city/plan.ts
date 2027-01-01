@@ -1,6 +1,7 @@
 // The Sanctuary city on paper: where everything stands, how high the ground is, what stands in the way. Pure data and arithmetic, so
 // the scene, the walker, the camera, the menu's map and the tests all read the same plan. Metres; x east, z south, y up.
-import {DOORS} from '../../menu/worlds.mjs';
+import {DOORS,worldOf} from '../../menu/worlds.mjs';
+import {builtRealms,isBuilt} from '../../game/multiverse/worlds';
 
 export type P2={x:number;z:number};
 export const SIZE=100,TERRACE=1,PLAZA={r:20,y:TERRACE+.72,steps:4,rise:.18,run:.44},TEMPLE={r:8.1,y:TERRACE+.72+.9,steps:5,rise:.18,run:.4,columns:12,ring:6.7,high:7},CRYSTAL={y:TEMPLE.y+18.6,r:2.5,high:15};
@@ -13,23 +14,34 @@ export function dice(seed:number){return()=>{seed=seed+0x6d2b79f5|0;let t=Math.i
 const hash=(x:number,z:number)=>{const s=sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 export function noise(x:number,z:number){const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),a),mix(hash(i,j+1),hash(i+1,j+1),a),b)}
 
-// ---- the ten doors stand on a ring, in the order of the menu's list ---------------------------------------------------------------
+// ---- the ten doors stand on a ring, in the order of the menu's list; the Lost Star Calendar, where a build holds it, stands between them on the west --
 /** `yaw`: the way the door looks, towards the crystal. */
 export type Door=P2&{id:string;yaw:number;y:number};
 export const DOOR={r:3,columns:8,high:3.7,steps:2,rise:.17,run:.4,arch:1.45};
-export const doors:Door[]=DOORS.map((id:string,i:number)=>{const a=(30+i*100/3)*PI/180,x=-56*sin(a),z=56*cos(a);return{id,x,z,yaw:Math.atan2(-x,-z),y:TERRACE+DOOR.steps*DOOR.rise}});
+const REALM_AT:Record<string,number>={'star-calendar':113.3};
+/** What stands behind a door, by its name. */
+export const placeOf=(id:string)=>worldOf(id)??builtRealms().find(w=>w.id===id)??null;
+export const doors:Door[]=[...DOORS,...Object.keys(REALM_AT).filter(id=>builtRealms().some(w=>w.id===id))].map((id:string,i:number)=>{const a=(REALM_AT[id]??30+i*100/3)*PI/180,x=-56*sin(a),z=56*cos(a);return{id,x,z,yaw:Math.atan2(-x,-z),y:TERRACE+DOOR.steps*DOOR.rise}});
 export const doorOf=(id:string)=>doors.find(d=>d.id===id);
 
 // ---- the places between them. `id` is the name today's village and courtyard use, so nothing that was ever saved is lost ------------
 export type Spot=P2&{id:string;name:string;line:string;/** Where a visitor is led to, and looks. */at:P2&{yaw:number};r:number};
 const spot=(id:string,name:string,line:string,x:number,z:number,r:number,ax:number,az:number):Spot=>({id,name,line,x,z,r,at:{x:ax,z:az,yaw:Math.atan2(x-ax,z-az)}});
 export const MARKET={x:-15.6,z:37.5,r:5.6,y:TERRACE+.45,floor:TERRACE+4.55,columns:12,ramp:{from:1.02*PI,sweep:-1.12*PI,wide:1.7}};
+/** Where the balustrade of the roof begins again beside the head of the ramp, as an angle: wide enough to turn in without touching it. And how far the landing goes, as a part of the ramp. */
+export const GAP=.16,LANDING=39/36;
+/** Whether this angle at the edge of the roof has to stay free of urns and green: the way in from the ramp, and the sky door. */
+export const roofFree=(a:number)=>{const end=MARKET.ramp.from+MARKET.ramp.sweep,d=(b:number)=>Math.abs(((a-b)%(2*PI)+3*PI)%(2*PI)-PI);return d(end-.1)<.4||SKY!==null&&d(end+PI)<.34};
+/** From this part of the ramp on there is room to stand below it. */
+export const UNDER=.5;
+/** A door up in the sky: on the roof garden, opposite the head of the ramp. It has no keeper and no lock, whoever climbs up may go through. Only in a build that holds its world. */
+export const SKY:Door|null=(()=>{const a=MARKET.ramp.from+MARKET.ramp.sweep,r=-3.55;return isBuilt('celestial')?{id:'celestial',x:MARKET.x+r*sin(a),z:MARKET.z+r*cos(a),yaw:a,y:MARKET.floor}:null})();
 export const HOMES=[{x:66,z:6,yaw:.2},{x:77,z:7.5,yaw:-.25},{x:67,z:22.5,yaw:PI-.2},{x:78,z:21,yaw:PI+.3}],HOME={r:3.3};
 export const WISDOM={x:-21,z:-31.5,r:4.6,y:TERRACE+.36},WATER={x:39.5,z:-23,r:3.6,y:TERRACE+.36},WORK={x:-33,z:27.5,r:4.8,y:TERRACE+.18},FIRE={x:-20.5,z:17.6,r:4.4},ORCHARD={x:47,z:52},GARDEN={x:-35,z:-3.5},LOOKOUT={x:0,z:-68.5,r:5.6,y:5.7};
 export const spots:Spot[]=[
  spot('arrival','The arrival','Where every visit begins, under the old tree',.5,72,4,.5,75.1),
  spot('sanctuary','The Crystal Temple','The middle of the city',0,0,8,0,11.6),
- spot('market','The market terrace','Fruit, bread and craft under teal cloth',MARKET.x,MARKET.z,6,-7.8,38.6),
+ spot('market','The market terrace','Fruit, bread and craft. A ramp leads up to the quiet roof garden',MARKET.x,MARKET.z,6,-7.8,38.6),
  spot('circle','The fire circle','Music and dancing in the evening',FIRE.x,FIRE.z,4.5,-15.4,14.2),
  spot('soil','The living gardens','Beds to plant and to water',GARDEN.x,GARDEN.z,9,-29.5,-3.3),
  spot('wisdom','The house of wisdom','Lessons and quiet talk',WISDOM.x,WISDOM.z,5,-15.6,-24.8),
@@ -180,12 +192,15 @@ export const solids:Solid[]=[
  ...curve(LOOKOUT,LOOKOUT.r-.15,PI*.62,PI*1.38,LOOKOUT.y,LOOKOUT.y+.95,.14,{thin:true}),
  ...bridges.flatMap(b=>[-1,1].map(s=>{const w=(b.half+.08)*s,cx=b.x+cos(b.yaw)*w,cz=b.z-sin(b.yaw)*w,l=b.long*.82;return{x:cx-sin(b.yaw)*l,z:cz-cos(b.yaw)*l,bx:cx+sin(b.yaw)*l,bz:cz+cos(b.yaw)*l,r:.12,y0:b.y-.5,y1:b.y+1.5,thin:true}})),
 ];
+if(SKY)for(const s of[-1,1])solids.push({x:SKY.x+cos(SKY.yaw)*s*DOOR.arch,z:SKY.z-sin(SKY.yaw)*s*DOOR.arch,r:.26,y0:SKY.y,y1:SKY.y+3,thin:true});
 /** The roof garden's balustrade, open where the ramp arrives. */
-{const m=MARKET,g=m.ramp,end=g.from+g.sweep;solids.push(...curve(m,m.r-.12,end+.02,end+2*PI-.36,m.floor-.2,m.floor+.95,.12,{thin:true}));
+{const m=MARKET,g=m.ramp,end=g.from+g.sweep;solids.push(...curve(m,m.r-.12,end+GAP,end+2*PI-.36,m.floor-.2,m.floor+.95,.12,{thin:true}));
  // and the ramp's outer rail
  const n=22;for(let i=1;i<n;i++){const a=g.from+g.sweep*i/n,b=g.from+g.sweep*(i+1)/n,r=m.r+g.wide+.02,y=mix(TERRACE,m.floor,i/n);solids.push({x:m.x+r*sin(a),z:m.z+r*cos(a),bx:m.x+r*sin(b),bz:m.z+r*cos(b),r:.1,y0:y-.4,y1:y+1.05,thin:true})}
+ // and round the landing at its head, outside and across its end
+ const last=g.from+g.sweep*LANDING,o=m.r+g.wide+.02;solids.push(...curve(m,o,end,last,m.floor-.4,m.floor+1.05,.1,{thin:true}),{x:m.x+(m.r-.05)*sin(last),z:m.z+(m.r-.05)*cos(last),bx:m.x+o*sin(last),bz:m.z+o*cos(last),r:.1,y0:m.floor-.4,y1:m.floor+1.05,thin:true});
  // under the high part of the ramp nobody walks through its wall
- for(let i=4;i<n;i++){const a=g.from+g.sweep*i/n,b=g.from+g.sweep*(i+1)/n,y=mix(TERRACE,m.floor,i/n);for(const r of[m.r+.12,m.r+g.wide-.12])if(y-TERRACE<2.6)solids.push({x:m.x+r*sin(a),z:m.z+r*cos(a),bx:m.x+r*sin(b),bz:m.z+r*cos(b),r:.1,y0:0,y1:y-.35,thin:true})}}
+ for(let i=4;i<n;i++){const a=g.from+g.sweep*i/n,b=g.from+g.sweep*(i+1)/n,y=mix(TERRACE,m.floor,i/n);for(const r of[m.r+.12,m.r+g.wide-.12])if(i/n<UNDER)solids.push({x:m.x+r*sin(a),z:m.z+r*cos(a),bx:m.x+r*sin(b),bz:m.z+r*cos(b),r:.1,y0:0,y1:y-.35,thin:true})}}
 
 const CELL=4,cells=new Map<number,Solid[]>(),cellKey=(i:number,j:number)=>i*4096+j;
 const file=(s:Solid)=>{const x0=min(s.x,s.bx??s.x)-s.r-.6,x1=max(s.x,s.bx??s.x)+s.r+.6,z0=min(s.z,s.bz??s.z)-s.r-.6,z1=max(s.z,s.bz??s.z)+s.r+.6;for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++)for(let j=Math.floor(z0/CELL);j<=Math.floor(z1/CELL);j++){const k=cellKey(i,j);const l=cells.get(k);if(l)l.push(s);else cells.set(k,[s])}};
