@@ -38,6 +38,8 @@ export const use = (p) => p.evaluate(() => window.__lemuriaMenu.root.querySelect
 export const goal = (p) => p.evaluate(() => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return !g || g.hidden ? '' : g.textContent.replace(/\s+/g, ' ').trim(); });
 /** The smaller buttons above the hand's own: "Guide me there", "Save picture", "Call the stag". */
 export const extra = (p, name) => p.locator('.nm-menu .extra button').filter({hasText: name}).first();
+/** Presses one of them, found and pressed in one go, for the same reason as `press`. */
+export const pressExtra = (p, name, ms = 30000) => p.waitForFunction((t) => { const b = [...(window.__lemuriaMenu?.root.querySelectorAll('.extra button') ?? [])].find((e) => e.textContent.includes(t)); if (!b) return false; b.click(); return true; }, name, {timeout: ms, polling: 100});
 /** Chooses one of the camera's views by its place in the row, 0 is behind the character. */
 export const view = (p, i) => p.evaluate((i) => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[i + 1].click(), i);
 /** The start: the first of the three signs. */
