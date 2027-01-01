@@ -20,6 +20,8 @@ export function LiveProvider({children}:{children:ReactNode}){
    try{const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);if(error)throw Error(error.message);return out}finally{window.clearTimeout(t)}});
   // The room server, where one is set. Without it nothing else changes: playing together goes through Playground as ever.
   const url=env.VITE_LIVE_ROOM_URL?.trim();if(url)l.client.door={url,token:async fresh=>{const a=playground!.auth,{data}=fresh?await a.refreshSession():await a.getSession();return data.session?.access_token??null}};
+  // Public squares have a switch of their own, and need the proposal in docs/design/proposed/lemuria-squares.v1.sql.
+  if(env.VITE_LIVE_SQUARES==='true')l.square=async()=>{const{data:out,error}=await playground!.rpc('lemuria_square_v1');if(error)throw Error(error.message);return String((out as {world?:unknown}|null)?.world??'')};
   // Checks against a disposable local backend may look inside; a deployment never sets this flag.
   if(env.VITE_LIVE_LOCAL_STACK==='true')(window as unknown as {__live?:Live}).__live=l;
   let mine=true;setLive(l);void l.refresh().then(()=>{if(mine)return l.resume()});const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);

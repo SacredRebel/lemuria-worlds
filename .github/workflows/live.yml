@@ -37,6 +37,24 @@ jobs:
       - name: The game's side of it
         run: npx vitest run tests/live-bodies.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
         working-directory: app
+  # Programs that walk about, ten minutes long: 2, 24 and 50 in rooms of their own at once, then a hundred over the squares.
+  long:
+    name: room server, ten minutes with up to 100
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+        working-directory: rooms
+      - run: node scripts/live/room-load.mjs 2,24,50 600 --at-once
+        working-directory: app
+      - run: node scripts/live/room-load.mjs squares 100 600
+        working-directory: app
   live:
     name: ${{ matrix.part.name }}
     runs-on: ubuntu-24.04
@@ -45,8 +63,8 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - {name: 'all unit tests of the game', run: 'npx tsc --noEmit -p . && npm run lint && npx vitest run'}
-          - {name: 'database rules', run: 'node "$PLAYGROUND_DIR/scripts/test-local-lemuria-live.mjs"'}
+          - {name: 'all unit tests of the game', run: 'npm run typecheck && npm run lint && npx vitest run'}
+          - {name: 'database rules', run: 'node "$PLAYGROUND_DIR/scripts/test-local-lemuria-live.mjs" && node scripts/live/squares-sql-check.mjs'}
           - {name: 'two-player journey', run: 'node scripts/live/journey-check.mjs'}
           - {name: 'phone and relay', run: 'node scripts/live/more-check.mjs phone relay'}
           - {name: 'tour, activities and second device', run: 'node scripts/live/more-check.mjs tour limits'}

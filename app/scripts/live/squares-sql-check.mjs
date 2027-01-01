@@ -1,0 +1,18 @@
+// Tries the proposal docs/design/proposed/lemuria-squares.v1.sql on the throwaway database (stack.mjs is running), and nowhere else.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {account,ANON,API} from './harness.mjs';
+const sql=t=>execFileSync('docker',['exec','-i','-e','PGPASSWORD=postgres','lemlive-db','psql','-h','localhost','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-qAt'],{input:t,encoding:'utf8'}).trim();
+const square=async(a,key=a.session.access_token)=>{const r=await fetch(API+'/rest/v1/rpc/lemuria_square_v1',{method:'POST',headers:{'content-type':'application/json',apikey:ANON,authorization:'Bearer '+key},body:'{}'}),v=await r.json();if(!r.ok)throw Error(v.message);return v};
+let failed=false;const step=async(n,f)=>{try{await f();console.log('ok   '+n)}catch(e){failed=true;console.log('FAIL '+n+'\n     '+e.message)}};
+const before=sql("select count(*) from playground_private.live_worlds");if(sql("select to_regclass('playground_private.live_squares') is null")==='t'){sql(readFileSync(new URL('../../../docs/design/proposed/lemuria-squares.v1.sql',import.meta.url),'utf8'));await new Promise(r=>setTimeout(r,1500))}
+const people=[];for(let i=0;i<12;i+=4)people.push(...await Promise.all([0,1,2,3].map(k=>account('square'+(i+k)))));const[ana,ben,cleo,...rest]=people;
+await step('stays closed until its own switch is opened, and is not for strangers',async()=>{await assert.rejects(square(ana),/not open yet/);sql('update playground_private.live_squares_switch set open=true');await assert.rejects(square(ana,ANON),/permission denied/);assert.equal(sql("select count(*) from playground_private.live_worlds"),before)});
+let one;
+await step('the first one opens a square, and the next ones land there',async()=>{one=await square(ana);assert.equal(one.square,1);await ana.rpc('enter',{world:one.world});const two=await square(ben);assert.equal(two.world,one.world);await ben.rpc('enter',{world:one.world})});
+await step('many at the same moment open only one more when it is full',async()=>{sql(`update playground_private.live_worlds set cap=2 where id='${one.world}'`);const all=await Promise.all(rest.map(a=>square(a)));assert.deepEqual([...new Set(all.map(x=>x.square))],[2]);await rest[0].rpc('enter',{world:all[0].world})});
+await step('friends land together, even where fewer people are; whoever is hidden is not given away',async()=>{sql(`update playground_private.live_worlds set cap=50 where id='${one.world}'`);assert.equal((await square(cleo)).square,1);const u=a=>a.session.user.id,[x,y]=[u(cleo),u(rest[0])].sort();sql(`insert into playground_private.connect_contacts(a,b,state,requester) values('${x}','${y}','accepted','${x}')`);assert.equal((await square(cleo)).square,2);await new Promise(r=>setTimeout(r,600));await rest[0].rpc('prefs',{showOnline:false});assert.equal((await square(cleo)).square,1)});
+await step('fifty are allowed, and whoever was removed is not sent back',async()=>{assert.equal(sql(`select cap from playground_private.live_worlds where title='Sanctuary square 2'`),'50');sql(`update playground_private.live_members set removed=true where world='${one.world}' and uid='${ben.session.user.id}'`);assert.equal((await square(ben)).square,2)});
+await step('nobody can read or write its tables',async()=>{for(const t of['live_squares','live_squares_switch'])assert.equal(sql(`select has_table_privilege('authenticated','playground_private.${t}','select') or has_table_privilege('anon','playground_private.${t}','insert')`),'f')});
+process.exit(failed?1:0);

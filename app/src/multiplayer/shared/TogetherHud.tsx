@@ -65,7 +65,7 @@ function TradeTable({t,id,x}:{t:Together;id:string;x:Trade}){
 function MissionStrip({t}:{t:Together}){
  const on=t.mission();if(!on)return null;const[m,r]=on,me=t.me(),mine=r.team.find(h=>h.who===me.alias&&!h.away),here=r.team.filter(h=>!h.away),thing='mission:'+m.id;if(!mine&&r.stage>=m.stages.length&&!r.helped.includes(me.alias))return null;
  return<section className="live-card tg-mission" aria-label={m.title} data-testid="tg-mission"><p><b><Hammer size={15}/>{m.title}</b><small>{r.stage<0?here.length+' of '+m.most:r.stage<m.stages.length?'Step '+(r.stage+1)+' of '+m.stages.length+': '+m.stages[r.stage].say:'Finished'}</small></p>
-  <p role="status">{hint(m,r,me,t.time,t.name)}</p>
+  {/* Somebody passing by needs one line; the how belongs to those who take part. */(mine||here.length>0||r.stage>=m.stages.length)&&<p role="status">{hint(m,r,me,t.time,t.name)}</p>}
   {here.length>0&&r.stage<m.stages.length&&<ul>{r.team.map(h=><li key={h.who} data-away={h.away||undefined} data-on={h.on>0||undefined}>{h.who===me.alias?'You':t.name(h.who)}<small>{h.away?'away':m.jobs[h.job]}</small></li>)}</ul>}
   {mine&&r.stage<m.stages.length&&<div className="live-row">{Object.entries(m.jobs).length>1&&Object.entries(m.jobs).filter(([j])=>j!==mine.job).map(([j,l])=><button key={j} type="button" className="live-text" onClick={()=>void t.wish(thing,{do:'job',job:j})}>Change to {l.toLowerCase()}</button>)}<button type="button" className="live-text" onClick={()=>void t.wish(thing,{do:'leave'})}>Step out</button></div>}</section>;
 }

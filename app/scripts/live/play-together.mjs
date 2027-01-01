@@ -15,7 +15,7 @@ export async function build(force=false){
  const made=join(dist,'index.html');if(!force&&existsSync(made)&&statSync(made).mtimeMs>Math.max(newest(join(app,'src')),statSync(join(app,'package.json')).mtimeMs))return false;
  if(!existsSync(join(app,'..','assets','export','worlds','living-earth'))){console.log('\nMaking the lands and buildings. This happens once and takes a few minutes.');await run('The assets',[join(app,'scripts/assets/build-all.mjs'),'--worlds'],{cwd:app})}
  console.log('\nBuilding the game. This takes about a minute, and only after a change.');
- await run('The build',[join(app,'node_modules/vite/bin/vite.js'),'build','--outDir','dist-together','--emptyOutDir','--logLevel','warn'],{cwd:app,env:{...process.env,VITE_APP_ENV:'development',VITE_LIVE_LOCAL_STACK:'true',VITE_LIVE_ROOM_URL:'ws://localhost:'+PORTS.room,VITE_PLAYGROUND_SUPABASE_URL:'http://localhost:'+PORTS.playground,VITE_PLAYGROUND_SUPABASE_ANON_KEY:PUBLIC_KEY}});return true;
+ await run('The build',[join(app,'node_modules/vite/bin/vite.js'),'build','--outDir','dist-together','--emptyOutDir','--logLevel','warn'],{cwd:app,env:{...process.env,VITE_APP_ENV:'development',VITE_LIVE_LOCAL_STACK:'true',VITE_LIVE_SQUARES:'true',VITE_LIVE_ROOM_URL:'ws://localhost:'+PORTS.room,VITE_PLAYGROUND_SUPABASE_URL:'http://localhost:'+PORTS.playground,VITE_PLAYGROUND_SUPABASE_ANON_KEY:PUBLIC_KEY}});return true;
 }
 /** One address for each player, so that each window keeps its own sign-in. */
 export function gameFor(signIn,dir=dist){return createServer((q,r)=>{

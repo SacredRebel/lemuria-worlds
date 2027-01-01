@@ -76,6 +76,9 @@ export class Live{
   await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.join(by,near,true);return}throw e}
   this.arriveBy=near??'';this.open=false;this.changed();
  }
+/** Asks which public square to enter. Null while the squares are closed. */ square:(()=>Promise<string>)|null=null;
+ /** To the square: friends land together, otherwise where most people are. It may fill up on the way, so it asks twice. */
+ async toSquare(){for(let i=0;;i++){const world=await this.square!();try{await this.join({world},null);break}catch(e){if(i||!(e instanceof Error&&/full/.test(e.message)))throw e}}if(this.inside)this.travel({place:'sanctuary',x:0,z:62,label:'the Sanctuary square'})}
  async start(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false):Promise<void>{
   await this.hush();try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.start(o,true);return}throw e}
   this.changed();void this.refresh();this.intoWorld();

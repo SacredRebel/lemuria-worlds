@@ -76,7 +76,7 @@ export class Room{
  // ---- Coming in ----
  private async hello(t:Talk,m:Extract<FromGame,{type:'hello'}>){
   const now=this.o.now();if(m.v!==ROOM_PROTOCOL){this.end(t,'reload',false);return}if(m.world!==this.world){this.end(t,'That world is not available',false);return}
-  let door=this.doors.get(t.from);if(!door)this.doors.set(t.from,door=new Bucket(30,1,now));if(!door.take(1,now)){this.end(t,'Slow down',true);return}
+  let door=this.doors.get(t.from);if(!door)this.doors.set(t.from,door=new Bucket(60,3,now));if(!door.take(1,now)){this.end(t,'Slow down',true);return}
   await this.open();
   const ask=(action:string,data:Record<string,unknown>)=>this.o.passport(m.token,action,{...data,conn:m.conn});
   const pose={place:m.place,x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:0,act:'idle',look:lookFor(m.look),away:false,travel:true};

@@ -14,6 +14,7 @@ export function standInServer({people=PLAYERS,more=0}={}){
   const say=(code,v)=>{r.writeHead(code,{...cors,'content-type':'application/json'});r.end(JSON.stringify(v))};if(!near||!HOST.test(q.headers.host??'')){say(403,{message:'Only on this computer'});return}if(q.method==='OPTIONS'){r.writeHead(204,cors);r.end();return}
   let raw='';q.on('data',c=>{raw+=c;if(raw.length>50_000)q.destroy()});q.on('end',()=>{const url=new URL(q.url,'http://x'),path=url.pathname;let body={};try{body=raw?JSON.parse(raw):{}}catch{say(400,{message:'Invalid request'});return}const token=(q.headers.authorization??'').slice(7),me=play.sessions.get(token);
    if(path==='/rest/v1/rpc/lemuria_live_v1'){if(!me){say(401,{message:'JWT expired'});return}try{say(200,play.act(token,body.p_action,body.p_data??{}))}catch(e){say(400,{message:e.message})}return}
+   if(path==='/rest/v1/rpc/lemuria_square_v1'){if(!me){say(401,{message:'JWT expired'});return}try{say(200,play.square(token))}catch(e){say(400,{message:e.message})}return}
    if(path==='/auth/v1/token'){const f=fresh.get(body.refresh_token);if(!f){say(400,{error_code:'refresh_token_not_found',msg:'Sign in again'});return}fresh.delete(body.refresh_token);say(200,session(f.p,f.sid));return}
    if(path==='/auth/v1/user'){if(me)say(200,user(all.find(p=>p.uid===me.uid)));else say(401,{msg:'Sign in again'});return}
    if(path==='/auth/v1/logout'){play.signOut(token);say(200,{});return}if(path==='/auth/v1/health'){say(200,{ok:true});return}

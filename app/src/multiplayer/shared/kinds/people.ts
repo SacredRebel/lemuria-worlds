@@ -1,6 +1,6 @@
 // Things between people: a group, something two do together, what one carries, and a trade. Nothing here happens to somebody
 // who has not said yes.
-import {count,isAlias,isWhere,no,onlyKeys,plain,word,yes,type Context,type Decision,type Json,type Thing,type Where} from '../contract';
+import {away,count,isAlias,isWhere,no,onlyKeys,plain,word,yes,type Context,type Decision,type Json,type Thing,type Where} from '../contract';
 const people=(v:unknown,most:number):v is string[]=>Array.isArray(v)&&v.length<=most&&v.every(isAlias)&&new Set(v).size===v.length;
 const does=(v:unknown,all:readonly string[]):v is {do:string}=>plain(v)&&onlyKeys(v,'do')&&all.includes(v.do as string);
 const withWho=(v:unknown,all:readonly string[])=>plain(v)&&onlyKeys(v,'do,who')&&all.includes(v.do as string)&&isAlias(v.who);
@@ -45,8 +45,8 @@ export const group:Thing<Group,GroupWish>={
  late(g,c){const t=now(c),asked=Object.fromEntries(Object.entries(g.asked).filter(([,x])=>x>t)),q=g.trip;return yes({...g,asked,trip:!q||q.goes>t?q:!q.gone?{...q,gone:true}:q.goes+4000<=t?null:q})},
 };
 // ---- Two people, one move. 'duo:<the one who asks>' ----
-export const DUOS=['dance','hug','lift','highfive'] as const;export type DuoKind=typeof DUOS[number];
-export const DUO_MS:Record<DuoKind,number>={dance:20_000,hug:3_600,lift:6_000,highfive:2_000},DUO_ASK=15_000;
+export const DUOS=['dance','hug','lift','highfive','sit'] as const;export type DuoKind=typeof DUOS[number];
+export const DUO_MS:Record<DuoKind,number>={dance:20_000,hug:3_600,lift:6_000,highfive:2_000,sit:600_000},DUO_ASK=15_000;
 export type Duo={what:DuoKind|null;from:string|null;to:string|null;stage:'none'|'asked'|'on';at:number};
 const calm:Duo={what:null,from:null,to:null,stage:'none',at:0};
 export const duo:Thing<Duo,{do:'ask';who:string;what:DuoKind}|{do:'yes'|'no'|'stop'}>={
@@ -54,11 +54,13 @@ export const duo:Thing<Duo,{do:'ask';who:string;what:DuoKind}|{do:'yes'|'no'|'st
  state:(v):v is Duo=>plain(v)&&onlyKeys(v,'what,from,to,stage,at')&&count(v.at,1e14)&&(v.stage==='none'?v.what===null&&v.from===null&&v.to===null:(v.stage==='asked'||v.stage==='on')&&DUOS.includes(v.what as DuoKind)&&isAlias(v.from)&&isAlias(v.to)&&v.from!==v.to),
  wish:(v):v is {do:'ask';who:string;what:DuoKind}|{do:'yes'|'no'|'stop'}=>does(v,['yes','no','stop'])||(plain(v)&&onlyKeys(v,'do,who,what')&&v.do==='ask'&&isAlias(v.who)&&DUOS.includes(v.what as DuoKind)),
  rule(s,w,c){const t=now(c);
-  if(w.do==='ask'){if(c.key!==c.who||w.who===c.who)return no('That does not work here.');if(s.stage!=='none')return no('One thing after the other.');if(!c.nearby(w.who,5))return no('Come a little closer.');if(!c.reach(w.who))return no('They only want to be asked by friends right now.');
+  if(w.do==='ask'){if(c.key!==c.who||w.who===c.who)return no('That does not work here.');if(s.stage!=='none'&&!(s.stage==='on'&&s.what==='sit'))return no('One thing after the other.');if(!c.nearby(w.who,5))return no('Come a little closer.');if(!c.reach(w.who))return no('They only want to be asked by friends right now.');
    return c.all('duo').some(([,d])=>{const q=d as unknown as Duo;return q.stage==='on'&&(q.from===w.who||q.to===w.who)})?no('They are busy just now.'):yes({what:w.what,from:c.who,to:w.who,stage:'asked',at:t})}
   if(w.do==='yes')return s.stage!=='asked'||s.to!==c.who?no('That question has ended.'):c.nearby(s.from!,6)?yes({...s,stage:'on',at:t+600}):no('You have walked too far apart.');
   return s.stage!=='none'&&(s.from===c.who||s.to===c.who)?yes(calm):no('That question has ended.')},
  visible:(s,c)=>s.stage==='on'||s.from===c.who||s.to===c.who,gone:()=>yes(calm),
+ // Whoever gets up and goes has ended it.
+ watch(s,c){if(s.stage!=='on'||c.time<s.at)return null;const a=c.at(s.from!),b=c.at(s.to!);return a&&b&&away(a,b)<=6?null:yes(calm)},
  due:s=>s.stage==='asked'?s.at+DUO_ASK:s.stage==='on'?s.at+DUO_MS[s.what!]:null,late:()=>yes(calm),
 };
 // ---- What one carries. Only things of the game: nothing here has a value outside it ----

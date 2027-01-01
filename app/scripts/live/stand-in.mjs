@@ -71,6 +71,12 @@ export class StandIn{
   }
   return this.view(w,p,u,d,t);
  }
+ /** Which square to enter, as docs/design/proposed/lemuria-squares.v1.sql says: friends together, else the fullest with space, else a new one. */
+ square(token){
+  const t=this.now(),s=this.sessions.get(token);if(!s)no('Sign in required');const u=s.uid,best=[...this.worlds.values()].filter(w=>w.square&&!w.closed&&!w.members.get(u)?.removed).map(w=>{const here=this.inside(w,t,u);return{w,here:here.length,friends:here.filter(p=>{const q=this.people.get(p.uid);return this.friends(u,p.uid)&&q.showOnline&&q.allowJoin}).length}}).filter(c=>c.here<c.w.cap).sort((a,b)=>b.friends-a.friends||b.here-a.here||a.w.square-b.w.square)[0];
+  if(best)return{world:best.w.id,square:best.w.square};const used=new Set([...this.worlds.values()].map(w=>w.square));let n=1;while(used.has(n))n++;if(n>40)no('Every square is full. Try again in a moment');
+  const w={id:randomUUID(),kind:'public',square:n,guided:false,title:'Sanctuary square '+n,owner:null,code:'',cap:this.squareCap??50,rev:1,waypoint:null,note:null,used:t,closed:false,members:new Map(),beds:new Map(),pieces:[],did:[],done:new Set(),events:[]};this.worlds.set(w.id,w);return{world:w.id,square:n};
+ }
  enter(u,sid,me,d,t){
   let w=null,inv=null;if('invite'in d){inv=this.invites.find(i=>i.id===d.invite&&i.target===u&&i.state!=='declined'&&i.at>t-900000);if(!inv||!this.friends(u,inv.from))no('That invitation has ended');w=this.worlds.get(inv.world)}else if('code'in d){const c=String(d.code).toUpperCase().replace(/[^A-Z0-9]/g,'');w=[...this.worlds.values()].find(x=>x.code===c)}else w=this.worlds.get(d.world);
   const m=w?.members.get(u);if(!w||w.closed||m?.removed||(w.owner!==u&&this.blocked(u,w.owner)))no('That world is not available');const friend=this.friends(u,w.owner);

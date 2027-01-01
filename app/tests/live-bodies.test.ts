@@ -1,6 +1,6 @@
 // What other travellers' bodies show: the move, the way of getting about, how much of each is drawn, and where.
 import {describe,expect,it} from 'vitest';
-import {BUDGET,Pacer,beside,share,wanted,type Level} from '../src/multiplayer/live/actor';
+import {Actor,BUDGET,Pacer,beside,share,wanted,type Level} from '../src/multiplayer/live/actor';
 import {moveNumber} from '../src/multiplayer/shared/moves';
 import {liveRide,poseOf} from '../src/multiplayer/live/usePlace';
 import {readDeed} from '../src/multiplayer/live/dream-company';
@@ -13,6 +13,11 @@ describe('moves of others',()=>{
  it('an unknown number is a normal stand',()=>expect(wanted('idle',{move:9999,since:0,ride:'feet'},0,10)).toBeNull());
  it('the older words still show, and a seat is not the ground',()=>{expect(wanted('sit',undefined,0,0)?.name).toBe('sit-ground-idle');expect(wanted('sit',{move:0,since:0,ride:'seat'},0,0)?.name).toBe('sit')});
  it('riders sit astride at any speed, swimmers swim',()=>{expect(wanted('sit',m('wave',0,'horse'),9,0)?.name).toBe('mount-idle');expect(wanted('wave',m('wave',0,'swim'),0,0)).toBeNull()});
+});
+describe('a move that is shown',()=>{
+ const kit=(seconds:number,loop=false)=>{const log:string[]=[];return{log,kit:{scale:1,body:{upper:null},moves:{has:()=>true,get:()=>({seconds,loop}),need:async()=>{}},play:(n:string,h:{hold?:boolean})=>{log.push(n+(h.hold?' held':''));return true},stop:()=>{log.push('stop')}}}};
+ it('a small shift towards a partner does not break it off, and it ends once',()=>{const{log,kit:k}=kit(2),a=new Actor({x:0,y:0,z:0,yaw:0,speed:0}),n={move:moveNumber('wave'),since:0,ride:'feet'} as never;for(let t=0;t<4000;t+=100)a.step(k as never,{x:Math.min(.3,t/2000),y:0,z:0,yaw:0,speed:0},'idle',n,t,.1);expect(log).toEqual(['wave held','stop'])});
+ it('sitting down stays until it is given up',()=>{const{log,kit:k}=kit(2,true),a=new Actor({x:0,y:0,z:0,yaw:0,speed:0}),n={move:moveNumber('sit-ground-idle'),since:0,ride:'feet'} as never;for(let t=0;t<9000;t+=100)a.step(k as never,{x:0,y:0,z:0,yaw:0,speed:0},'idle',n,t,.1);expect(log).toEqual(['sit-ground-idle held'])});
 });
 describe('where a body is drawn',()=>{
  it('never inside this player, and without a jump on the line',()=>{const me={x:5,z:5};for(let i=0;i<40;i++){const p={x:5+Math.sin(i)*.3,z:5+Math.cos(i)*.3},q=beside(me,p,'ab12cd34');expect(Math.hypot(q.x-5,q.z-5)).toBeCloseTo(.62,5)}const far=beside(me,{x:5.7,z:5},'ab12');expect(far).toEqual({x:5.7,z:5});expect(beside(me,{x:5.619,z:5},'ab12').x).toBeCloseTo(5.62,3);expect(Math.hypot(beside(me,me,'ab12cd34').x-5,beside(me,me,'ab12cd34').z-5)).toBeCloseTo(.62,5)});

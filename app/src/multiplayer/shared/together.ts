@@ -12,12 +12,13 @@ import type {Answer,SharedStore} from './store';
 type Reads=Pick<SharedStore,'get'|'all'>;
 export type Me=Where&{alias:string;yaw:number};
 export type Offer={id:string;label:string;thing:string;wish:Json;/** The move the body makes when it is done. */move?:string;/** Nearer and more pressing things come first. */far:number};
-export type Question={id:string;who:string;text:string;yes:string;no:string;thing:string;say:{yes:Json;no:Json};/** When it ends by itself. */until:number|null};
+export type Question={id:string;who:string;text:string;yes:string;no:string;thing:string;say:{yes:Json;no:Json};/** When it ends by itself. */until:number|null;/** Saying yes takes this player there. */go?:{place:string;x:number;y:number;z:number;label:string}};
 export const DUO_WORDS:Record<DuoKind,{ask:string;say:string;move:readonly [string,string];/** How far apart they stand. */apart:number}>={
  dance:{ask:'Dance together',say:'wants to dance with you',move:['act-swing_dance','act-swing_dance'],apart:1.35},
  hug:{ask:'Hug',say:'offers you a hug',move:['act-magic_heal','act-magic_heal'],apart:.56},
  lift:{ask:'Lift the light together',say:'wants to lift the light with you',move:['act-lift-box','act-lift-box'],apart:1.3},
- highfive:{ask:'High five',say:'holds up a hand for a high five',move:['help-one-arm','help-one-arm'],apart:.8}};
+ highfive:{ask:'High five',say:'holds up a hand for a high five',move:['help-one-arm','help-one-arm'],apart:.8},
+ sit:{ask:'Sit down together',say:'invites you to sit down together',move:['sit-ground-idle','sit-ground-idle'],apart:1.5}};
 export const ITEM_WORDS:Record<Item,string>={shell:'Shell',feather:'Feather','river-stone':'River stone',flower:'Flower',apple:'Apple',ribbon:'Ribbon',seed:'Seed',lantern:'Small lantern'};
 export const pileWords=(p:Pile)=>Object.entries(p).map(([k,n])=>n+' × '+ITEM_WORDS[k as Item].toLowerCase()).join(', ')||'nothing yet';
 export const PLANT_WORDS:Record<PlantId,string>={apple:'an apple tree',sage:'sage',lily:'lilies'};
@@ -61,6 +62,7 @@ export function hint(m:Mission,r:Run,me:Me,t:number,name:(a:string)=>string):str
  const line=inLine(r),i=line.indexOf(me.alias);return r.buckets.includes(i)?i===line.length-1?'Pour it over the dry bed.':'Pass it to '+name(line[i+1])+'.':i===0?'Fill the next bucket.':'A bucket is on its way from '+name(line[i-1])+'.';
 }
 export class Together{
+ /** The last call to gather that was answered. */private gathered=0;
  version=0;offers:Offer[]=[];questions:Question[]=[];follow=false;wheel=false;/** Looking on: where the eyes meet the ground. Set by what is drawn (SharedThings.tsx). */aim:()=>{x:number;y:number;z:number}|null=()=>null;
  pings:{id:number;name:string;x:number;y:number;z:number;at:number;place:string}[]=[];
  private subs=new Set<()=>void>();private timer:number;private key='';private gone='';private duoOn='';private hands='';private seat='';private told=new Map<string,string>();private n=0;private led='';private ledAt=0;
@@ -100,6 +102,7 @@ export class Together{
   const s=this.store,me=this.alias,t=this.time;if(!s)return[];const out:Question[]=[];
   for(const[id,g]of s.all<Group>('group')){
    if((g.asked[me]??0)>t&&!g.in.includes(me))out.push({id:id+'ask',who:this.name(g.lead??''),text:'asks you to come along in a group of '+(g.in.length+1),yes:'Come along',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:g.asked[me]});
+   const c=g.gather,here=this.me();if(c&&c.by!==me&&g.in.includes(me)&&t<c.at+30_000&&this.gathered!==c.at&&here.place!=='menu'&&!(here.place===c.place&&Math.hypot(here.x-c.x,here.z-c.z)<12))out.push({id:id+'gather'+c.at,who:this.name(c.by),text:'asks the group to gather',yes:'Go there',no:'Not now',thing:id,say:{yes:null,no:null},until:c.at+30_000,go:c});
    const q=g.trip;if(q&&!q.gone&&g.in.includes(me)&&!q.ready.includes(me)&&!q.stay.includes(me))out.push({id:id+'trip'+q.by,who:this.name(q.by),text:'is leaving for '+q.label+'. Ready?',yes:'Ready',no:'I stay here',thing:id,say:{yes:{do:'ready'},no:{do:'stay'}},until:q.goes});
   }
   for(const[id,d]of s.all<Duo>('duo'))if(d.stage==='asked'&&d.to===me)out.push({id:id+d.at,who:this.name(d.from!),text:DUO_WORDS[d.what!].say,yes:'Yes',no:'Not now',thing:id,say:{yes:{do:'yes'},no:{do:'no'}},until:d.at+15_000});
@@ -109,7 +112,7 @@ export class Together{
  // ---- Doing ----
  async wish(thing:string,wish:Json):Promise<Answer>{const s=this.store;if(!s){const a={ok:false as const,reason:'This needs the room, which is resting right now.'};this.live.say(a.reason);return a}const a=await s.wish(thing,wish);if(a.ok===false&&a.reason)this.live.say(a.reason);this.tick();return a}
  async take(o:Offer){const at=this.me();if(o.thing.startsWith('mission:')||o.move)this.live.perform(o.move??null);if(o.thing==='soil:meadow')void at;return this.wish(o.thing,o.wish)}
- answer(q:Question,yes:boolean){this.questions=this.questions.filter(x=>x!==q);this.changed();return this.wish(q.thing,yes?q.say.yes:q.say.no)}
+ answer(q:Question,yes:boolean){this.questions=this.questions.filter(x=>x!==q);this.changed();if(q.go){this.gathered=q.until!-30_000;if(yes)this.live.travel(q.go);return Promise.resolve({ok:true as const})}return this.wish(q.thing,yes?q.say.yes:q.say.no)}
  async invite(who:string){let g=this.group();if(!g){const a=await this.wish('group:'+this.alias,{do:'begin'});if(!a.ok)return;g=this.group()}if(!g)return;const a=await this.wish(g[0],{do:'ask',who});if(a.ok)this.live.say('You asked '+this.name(who)+' to come along.')}
  async askDuo(who:string,what:DuoKind){const a=await this.wish('duo:'+this.alias,{do:'ask',who,what});if(a.ok)this.live.say('You asked '+this.name(who)+'.')}
  async askTrade(who:string,gift?:Pile){const now=this.trade();if(now&&(now[1].stage==='done'||now[1].stage==='off')&&now[0]==='trade:'+this.alias)await this.wish(now[0],{do:'clear'});const a=await this.wish('trade:'+this.alias,{do:'ask',who,...(gift?{gift}:{})});if(a.ok)this.live.say((gift?'You hold it out to ':'You asked ')+this.name(who)+'.')}
