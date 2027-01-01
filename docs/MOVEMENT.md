@@ -83,7 +83,7 @@ Walk, run, sprint, jumps, vaults, climbs, 40 activities and two ways of moving e
 await useSet('free');                                      // everybody goes over in the middle of a step, and back with 'chosen'
 ```
 
-Compare them at `/avatar?course` and `/avatar?activities`: the switch is at the top right, the key is M, and `?course&set=free` opens with the free ones. Where each move comes from: `assets/source/moves-free-2026-12-29/README.md`. What a change-over means for the files in the repository: `docs/MOVES-SOURCES.md`.
+Compare them at `/avatar?course` and `/avatar?activities`: the switch is at the top right, the key is M, and `?course&with=free` opens with the free ones. Where each move comes from: `assets/source/moves-free-2026-12-29/README.md`. What a change-over means for the files in the repository: `docs/MOVES-SOURCES.md`.
 
 ## How a move is added
 
