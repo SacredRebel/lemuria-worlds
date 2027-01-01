@@ -1,7 +1,9 @@
-// Where the shared examples stand: the Together Meadow, on open grass south of the shared ground of Living Earth. They are
+// Where the shared examples stand: the Together Meadow, on open grass east of the shared ground of Living Earth, clear of
+// every building, tree, path and door there (found by measuring the land, docs/tasks/MULTIPLAYER.md). They are
 // drawn only inside a shared world. Another world adds a line here and nothing else.
 import type {Where} from './contract';
-export const MEADOW={place:'earth',x:0,z:-112,r:34} as const;
+export const MEADOW={place:'earth',x:64,z:-126,r:30} as const;
+/** Where somebody arrives who wants to go there. */export const MEADOW_GATE={place:MEADOW.place,x:MEADOW.x,y:0,z:MEADOW.z+18} as const;
 const at=(x:number,z:number):Where=>({place:MEADOW.place,x:MEADOW.x+x,y:0,z:MEADOW.z+z});
 export const STONES:Readonly<Record<string,Where>>={meadow:at(-9,6),brook:at(-12,9)};
 export const DOORS:Readonly<Record<string,Where>>={garden:at(0,14)};

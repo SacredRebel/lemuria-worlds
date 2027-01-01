@@ -1,5 +1,6 @@
 import {beforeEach,describe,expect,it} from 'vitest';
 import {World,uid,type Player} from './world';
+import {STONES} from '../../app/src/multiplayer/shared/spots';
 import {SEAT_MS} from '../src/room';
 let w:World;beforeEach(async()=>{w=new World();await w.open()});
 const two=async(a={},b={x:3})=>[await w.player(1,a),await w.player(2,b)] as const;
@@ -31,7 +32,7 @@ describe('moving',()=>{
 });
 describe('blocking',()=>{
  it('neither hears anything of the other from that moment on, and nobody can find a name in a shared thing',async()=>{
-  await w.player(1);const a=await w.player(2,{x:-9,z:-106}),b=await w.player(3,{x:-8,z:-106});a.wish('stone:meadow',{do:'hold'});await w.go(300);expect(b.things.get('stone:meadow')).toMatchObject({hold:[a.me]});
+  await w.player(1);const a=await w.player(2,{x:STONES.meadow.x,z:STONES.meadow.z}),b=await w.player(3,{x:STONES.meadow.x+1,z:STONES.meadow.z});a.wish('stone:meadow',{do:'hold'});await w.go(300);expect(b.things.get('stone:meadow')).toMatchObject({hold:[a.me]});
   b.ask('block',{to:a.me});await w.go(300);expect(a.sees(b)||b.sees(a)).toBe(false);const from=[a.heard.length,b.heard.length];
   a.move({x:-9.5});b.move({x:-8.5});a.ask('say',{id:uid(77),text:'hello?',scope:'world'});a.wish('stone:meadow',{do:'down'});await w.go(200);expect(JSON.stringify(b.things.get('stone:meadow'))).not.toContain(a.me);a.wish('stone:meadow',{do:'hold'});await w.go(9000);
   expect(JSON.stringify(b.heard.slice(from[1]))).not.toContain(a.me);expect(JSON.stringify(a.heard.slice(from[0]))).not.toContain(b.me);expect(JSON.stringify(b.things.get('stone:meadow'))).toContain('someone');

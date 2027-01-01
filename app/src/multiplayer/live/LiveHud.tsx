@@ -1,8 +1,9 @@
 // What a shared world keeps on the screen: a call or an invitation, the last words said, the microphone. Everything else
 // about playing together is a page of Journey, Neighbours (LivePanel.tsx).
-import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {MessageCircle,Mic,MicOff,PhoneOff,Users} from 'lucide-react';
+import {lazy,Suspense,useEffect,useRef,useState,type FormEvent} from 'react';
+import {Hand,MessageCircle,Mic,MicOff,PhoneOff,Users} from 'lucide-react';
 import type {Live} from './live';import {useLiveState} from './LiveProvider';import {EARTH,stepHere} from './places';import './live.css';
+const TogetherHud=lazy(()=>import('../shared/TogetherHud'));
 const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,textarea,select,[contenteditable=true]'));
 export function LiveHud({live}:{live:Live}){
  useLiveState(live);const s=live.snap,v=live.voice,[line,setLine]=useState(''),box=useRef<HTMLInputElement>(null),speak=v.sending&&v.speaking.has('me');
@@ -24,7 +25,7 @@ export function LiveHud({live}:{live:Live}){
   {ring&&<div className="live-card" role="group" aria-label={c.outgoing?'Calling '+c.name:c.name+' is calling'} data-testid="live-ring"><p><b>{c.name}</b><br/>{c.outgoing?'Ringing…':'wants to talk with you'}</p>
    {c.outgoing?<button type="button" onClick={()=>void live.run('call',()=>live.hangup())}>Cancel</button>:<><button type="button" className="live-yes" disabled={live.busy==='call'} onClick={()=>void live.run('call',()=>live.answer(true))}><Mic size={16}/>Answer</button><button type="button" onClick={()=>void live.run('call',()=>live.answer(false))}>Not now</button><button type="button" className="live-text" onClick={()=>void live.run('call',()=>live.answer(true,true))}>Listen without a microphone</button></>}</div>}
   {!ring&&invite&&<div className="live-card" role="group" aria-label={'Invitation from '+invite.from} data-testid="live-invite"><p><b>{invite.from}</b> invites you to<br/>{invite.title}</p><button type="button" className="live-yes" onClick={()=>void live.run('join',()=>live.join({invite:invite.id},invite.from))}>Join {invite.from}</button><button type="button" onClick={()=>void live.run('join',async()=>{live.home=await live.client.decline(invite.id)})}>Not now</button></div>}
-  {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {m.text}</li>)}</ul>}
+  {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {live.read_(m)}</li>)}</ul>}
   {live.inside&&live.typing&&!live.open&&<form className="live-quick" onSubmit={send}><input ref={box} aria-label="Message to everyone here" placeholder="Say something, then Enter" maxLength={280} value={line} onChange={e=>setLine(e.target.value)} onBlur={()=>{if(!line.trim()){live.typing=false;live.changed()}}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setLine('');live.typing=false;live.changed()}}}/><button type="submit">Send</button></form>}
   {meet&&!live.open&&<button type="button" className="live-yes" disabled={live.busy==='step'} onClick={()=>void live.run('step',()=>live.client.step(meet.activity.id,meet.step.step))}>{meet.step.label}</button>}
   {/* Its buttons are all pages of Neighbours, so while that is open the bar would only lie over the page's own tabs. */}
@@ -35,9 +36,11 @@ export function LiveHud({live}:{live:Live}){
      :live.listening||!v.hasMic?<button type="button" className="live-listen" onClick={()=>live.show('voice')}>Listening</button>
      :<button type="button" className="live-mic" data-testid="live-mic" data-muted={v.muted||undefined} data-speaking={speak||undefined} aria-pressed={v.muted} aria-label={v.muted?'Unmute (N)':'Mute (N)'} title={v.muted?'Unmute (N)':'Mute (N)'} onClick={()=>live.mute()}>{v.muted?<MicOff size={18}/>:<Mic size={18}/>}</button>}
     {live.mode!=='off'&&!live.listening&&v.hasMic&&v.talk==='push'&&!v.muted&&<button type="button" className="live-push" data-on={v.held||undefined} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);v.push(true)}} onPointerUp={()=>v.push(false)} onPointerCancel={()=>v.push(false)} onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{if(e.key===' '||e.key==='Enter')v.push(true)}} onKeyUp={()=>v.push(false)}>{v.held?'Talking':'Hold to talk (B)'}</button>}
+    {live.together?.store&&<button type="button" data-testid="live-wheel" aria-label="Gestures (F)" title="Gestures (F)" onClick={e=>{e.currentTarget.blur();const t=live.together!;t.wheel=!t.wheel;t.changed()}}><Hand size={18}/></button>}
     {c?.state==='active'&&<button type="button" className="live-end" data-testid="live-hangup" aria-label={'End call with '+c.name} title={'End call with '+c.name} onClick={()=>void live.run('call',()=>live.hangup())}><PhoneOff size={18}/></button>}</>}
   </div>}
   {live.inside&&(live.mode!=='off'||c?.state==='active')&&!live.open&&<p className="live-voice" data-testid="live-voice">{voiceLine(live)}</p>}
+  {live.inside&&live.together?.store&&<Suspense fallback={null}><TogetherHud live={live} together={live.together}/></Suspense>}
  </div>;
 }
 export function voiceLine(live:Live){

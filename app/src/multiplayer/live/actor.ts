@@ -19,7 +19,7 @@ export function wanted(act:Act,m:Pick<Moved,'move'|'since'|'ride'>|undefined,spe
  const short=m?.ride==='seat'&&act==='sit'?'sit':SAID[act];return short?{name:short,at:0,hold:HELD.test(short),key:short}:null;
 }
 export class Actor{
- readonly mover:Mover;private key='';private carrying=false;
+ readonly mover:Mover;private key='';private wait={key:'',at:0};private carrying=false;
  constructor(at:Where){this.mover=createMover(at.x,at.y,at.z,at.yaw)}
  /** One step: the mover goes where the traveller is drawn, and the body is asked for the move. */
  step(kit:Person,at:Where,act:Act,m:Moved|undefined,t:number,dt:number):Mover{
@@ -32,7 +32,9 @@ export class Actor{
   carried(w,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,air:!sit&&(act==='air'||m?.ride==='glide'||m?.ride==='hover'),swim:m?.ride==='swim',crouch:act==='crouch'},dt);if(sit){w.vx=w.vz=w.speed=w.want=0;w.mode='ground'}
   const hands=Boolean(m?.carry)&&!sit;if(hands&&!this.carrying){if(kit.moves.has('act-carry-box'))this.carrying=kit.play('act-carry-box',{upper:true});else void kit.moves.need('act-carry-box').catch(()=>{/* hands stay free */})}else if(!hands&&this.carrying){this.carrying=false;kit.body.upper=null}
   const q=wanted(act,m,at.speed,t);if(!q){this.drop(kit);return w}if(q.key===this.key)return w;
-  const move=kit.moves.get(q.name) as {seconds:number;loop?:boolean}|null;if(!move){void kit.moves.need(q.name).catch(()=>{/* a normal stand */});return w}
+  const move=kit.moves.get(q.name) as {seconds:number;loop?:boolean}|null;if(!move){if(this.wait.key!==q.key)this.wait={key:q.key,at:q.at};void kit.moves.need(q.name).catch(()=>{/* a normal stand */});return w}
+  // A recording that had to be fetched first is shown whole, a little late, not from somewhere in its middle.
+  if(this.wait.key===q.key&&!move.loop&&q.at-this.wait.at<6)q.at=this.wait.at;
   this.key=q.key;if(move.loop||q.at<move.seconds-.15)kit.play(q.name,{from:move.loop?q.at%move.seconds:q.at>.3?q.at:0,hold:q.hold,half:.18});else kit.stop();return w;
  }
  private drop(kit:Person){if(this.key){this.key='';kit.stop()}}

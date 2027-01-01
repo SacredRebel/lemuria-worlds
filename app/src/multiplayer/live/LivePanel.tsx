@@ -1,10 +1,11 @@
 // Everything about playing together, one page of Journey, Neighbours: people, chat, voice, things to do, and the world itself.
 import {goLand} from '../../game/new-menu/side';
-import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Armchair,Hand,HeartHandshake,Mic,MicOff,Music,Phone} from 'lucide-react';
 import type {Live,Tab} from './live';import {useLiveState} from './LiveProvider';import {voiceLine} from './LiveHud';
 import {ACTIVITIES,EARTH,MEETING,placeName,placeRoute,progress,stepDone,TOUR,TRUTH,whereabouts} from './places';
 import {cleanCode,showCode,type Friend,type Peer,type Scope} from './protocol';import {Voice} from './voice';
+const page=(k:'GroupPage'|'PocketPage'|'MeadowPage'|'Two')=>lazy(()=>import('../shared/TogetherHud').then(m=>({default:m[k] as React.ComponentType<Record<string,unknown>>}))),GroupPage=page('GroupPage'),PocketPage=page('PocketPage'),MeadowPage=page('MeadowPage'),Two=page('Two');
 const TABS:readonly[Tab,string][]=[['people','People'],['chat','Chat'],['voice','Voice'],['do','Do together'],['world','World']];
 export function LivePanel({live}:{live:Live}){
  useLiveState(live);
@@ -24,7 +25,8 @@ function Friends({live}:{live:Live}){
  const friends=live.home?.friends??[];if(!friends.length)return<p className="live-dim">Friends you add while playing appear here, so you can join each other next time.</p>;
  const line=(f:Friend)=>f.state==='pending'?(f.outgoing?'Asked, waiting for an answer':'Asked to be your friend. Meet in a world to accept'):f.online?'Online · '+(f.place?placeName(f.place):''):'Offline';
  return<ul className="live-list" data-testid="live-friends">{friends.map(f=><li key={f.contact}><span><b><i data-on={f.online||undefined}/>{f.name}</b><small>{line(f)}{f.online&&f.title?' · '+f.title:''}</small></span>
-  {f.joinable&&f.world&&f.world!==live.snap.world&&<Busy live={live} what={'join'+f.contact} className="live-yes" on={()=>live.join({world:f.world!},f.name)}>Join {f.name}</Busy>}
+  {live.inside&&f.world===live.snap.world&&(()=>{const p=live.snap.peers.find(q=>q.friend&&q.name===f.name);return p&&placeRoute(p.place)?<button type="button" className="live-yes" onClick={goLand(()=>live.travelTo(p))}>Go there</button>:null})()}
+  {f.joinable&&f.world&&f.world!==live.snap.world&&<Busy live={live} what={'join'+f.contact} className="live-yes" aria-label={'Go to '+f.name} on={()=>live.join({world:f.world!},f.name)}>Go there</Busy>}
   {live.inside&&f.state==='accepted'&&f.world!==live.snap.world&&(!live.snap.shared?.guided||live.snap.shared.host)&&<Busy live={live} what={'invite'+f.contact} on={async()=>{await live.client.invite(f.contact);live.say('Invitation sent to '+f.name+'.')}}>Invite</Busy>}</li>)}</ul>;
 }
 function Lobby({live}:{live:Live}){
@@ -41,7 +43,9 @@ function Lobby({live}:{live:Live}){
   <Privacy live={live}/></>;
 }
 function Privacy({live}:{live:Live}){const m=live.home?.me;if(!m)return null;const one=(k:'showOnline'|'allowJoin'|'allowInvites',l:string)=><label className="live-check"><input type="checkbox" checked={m[k]} onChange={e=>{const on=e.target.checked;void live.run('prefs',async()=>{await live.savePrefs({[k]:on})})}}/>{l}</label>;
- return<><h3>Privacy</h3>{one('showOnline','Friends can see when I am online')}{one('allowJoin','Friends can join me')}{one('allowInvites','Friends can invite me')}<p className="live-dim">Others only ever see the name you choose here, never your email or account.</p></>}
+ return<><h3>Privacy</h3>{one('showOnline','Friends can see when I am online')}{one('allowJoin','Friends can join me')}{one('allowInvites','Friends can invite me')}
+  <fieldset><legend>Who can reach me?</legend>{([['friends','Everyone here can ask me to join in. Only friends can call or write privately'],['quiet','Quiet: only friends can ask me for anything'],['everyone','Everyone in the same world, also with calls and private messages']] as const).map(([id,l])=><label key={id} className="live-check"><input type="radio" name="live-reach" checked={live.choices.reach===id} onChange={()=>live.choose({reach:id})}/>{l}</label>)}</fieldset>
+  <label className="live-check"><input type="checkbox" checked={live.choices.mild} onChange={e=>live.choose({mild:e.target.checked})}/>Hide rude words in what others write</label><p className="live-dim">Others only ever see the name you choose here, never your email or account.</p></>}
 
 function People({live}:{live:Live}){
  const s=live.snap,me=live.me(),[who,setWho]=useState<string|null>(null);
@@ -50,6 +54,7 @@ function People({live}:{live:Live}){
    {who===p.id&&<Person live={live} p={p}/>}</li>)}</ul>
   {!s.peers.length&&<p>You are the only one here.{s.shared?.code?' Share the code '+showCode(s.shared.code)+', or invite a friend below.':' Invite a friend below.'}</p>}
   <div className="live-row" role="group" aria-label="Gestures"><button type="button" onClick={()=>live.gesture('wave')}><Hand size={16}/>Wave</button><button type="button" onClick={()=>live.gesture('heart')}><HeartHandshake size={16}/>Greet</button><button type="button" onClick={()=>live.gesture('dance')}><Music size={16}/>Dance</button><button type="button" aria-pressed={live.sitting} onClick={()=>live.sitting?live.stand():live.gesture('sit')}><Armchair size={16}/>{live.sitting?'Stand up':'Sit down'}</button></div>
+  {live.together?.store&&<Suspense fallback={null}><GroupPage live={live} t={live.together}/></Suspense>}
   <h3>Friends</h3><Friends live={live}/></>;
 }
 function Person({live,p}:{live:Live;p:Peer}){
@@ -57,6 +62,7 @@ function Person({live,p}:{live:Live;p:Peer}){
  return<div className="live-person-more"><div className="live-row">
    {placeRoute(p.place)&&<button type="button" onClick={goLand(()=>live.travelTo(p))}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy><button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
    {!p.friend&&<Busy live={live} what="friend" on={async()=>{await live.client.befriend(p.id);live.say('You are friends once you have both added each other.');await live.refresh()}}>Add friend</Busy>}</div>
+  {live.together?.store&&p.place===live.me().place&&<Suspense fallback={null}><Two t={live.together} id={p.id} done={()=>live.present(false)}/></Suspense>}
   {live.voice.links.has(p.id)&&<label>{p.name}’s volume<input type="range" min={0} max={1.5} step={.05} value={live.volumes.get(p.id)??1} onChange={e=>live.volume(p.id,Number(e.target.value))}/></label>}
   <div className="live-row"><button type="button" className="live-text" onClick={()=>setAsk('block')}>Block</button><button type="button" className="live-text" onClick={()=>setAsk('report')}>Report</button>{live.snap.shared?.host&&<button type="button" className="live-text" onClick={()=>setAsk('remove')}>Remove from this world</button>}</div>
   {ask==='block'&&<p>You will not see, hear or read each other again.{live.snap.shared?.host?' They also leave this world.':''} This also blocks them in Connect, and there is no unblock button yet. <Busy live={live} what="block" on={async()=>{await live.client.block(p.id);live.say(p.name+' is blocked.')}}>Block {p.name}</Busy></p>}
@@ -69,7 +75,7 @@ function Chat({live}:{live:Live}){
  useEffect(()=>{const on=(e:Event)=>setTo((e as CustomEvent<string>).detail);window.addEventListener('live-direct',on);return()=>window.removeEventListener('live-direct',on)},[]);
  useEffect(()=>{end.current?.scrollIntoView({block:'end'});live.markRead()},[n,live]);
  const scope:Scope=to==='world'||to==='near'?to:'direct',person=s.peers.find(p=>p.id===to);
- return<div className="live-chat"><ol aria-label="Messages" data-testid="live-chat" tabIndex={0}>{s.chat.map(m=><li key={m.n} data-mine={m.mine||undefined}><b>{m.mine?'You':m.name}</b><small>{m.scope==='near'?'nearby':m.scope==='direct'?(m.mine?'to '+(s.peers.find(p=>p.id===m.to)?.name??'them')+', private':'private'):''} {new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small><p>{m.text}</p></li>)}{!n&&<li className="live-dim">Nothing said yet. Messages can be read for ten minutes, then they are removed.</li>}<div ref={end}/></ol>
+ return<div className="live-chat"><ol aria-label="Messages" data-testid="live-chat" tabIndex={0}>{s.chat.map(m=><li key={m.n} data-mine={m.mine||undefined}><b>{m.mine?'You':m.name}</b><small>{m.scope==='near'?'nearby':m.scope==='direct'?(m.mine?'to '+(s.peers.find(p=>p.id===m.to)?.name??'them')+', private':'private'):''} {new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small><p>{live.read_(m)}</p></li>)}{!n&&<li className="live-dim">Nothing said yet. Messages can be read for ten minutes, then they are removed.</li>}<div ref={end}/></ol>
   <form onSubmit={e=>{e.preventDefault();const t=text.trim();if(!t)return;void live.run('say',async()=>{if(await live.say_(t,scope,scope==='direct'?to:undefined))setText('')})}}>
    <label>To <select value={scope==='direct'&&!person?'world':to} onChange={e=>setTo(e.target.value)}><option value="world">Everyone here</option><option value="near">People near me</option>{s.peers.map(p=><option key={p.id} value={p.id}>{p.name}, privately</option>)}</select></label>
    <div className="live-row"><input aria-label="Message" value={text} maxLength={280} autoComplete="off" onChange={e=>setText(e.target.value)}/><button type="submit" className="live-yes" disabled={!text.trim()||live.busy==='say'}>Send</button></div></form></div>;
@@ -102,6 +108,7 @@ function Do({live}:{live:Live}){
   {may&&<div className="live-row">{me.place!=='menu'&&<button type="button" onClick={()=>void set(me.place===EARTH?'Beside '+(live.snap.name??''):placeName(me.place),me.place,Math.round(me.x),Math.round(me.z))}>Meet where I am</button>}<button type="button" onClick={()=>void set(MEETING.label,MEETING.place,MEETING.x,MEETING.z)}>Meet in Octave Hearth House</button></div>}
   <details open={s.guided}><summary>{s.guided?'Tour stops':'More places to go'}</summary><ul className="live-list">{TOUR.map(t=><li key={t.id}><span><b>{t.label}</b><small>{TRUTH[t.truth]}</small></span>{may&&<button type="button" aria-label={'Set '+t.label+' as the meeting point'} aria-pressed={w?.label===t.label} onClick={()=>void set(t.label,t.place,t.x,t.z)}>Set</button>}</li>)}</ul></details>
   {s.host&&<HostNote live={live}/>}
+  {live.together?.store&&<Suspense fallback={null}><MeadowPage live={live} t={live.together}/><PocketPage t={live.together}/></Suspense>}
   <h3>Practice activities</h3><p className="live-dim">Simulations for two or more. They earn a keepsake here, not Playground XP, tokens or land, and change nothing on the real land.</p>
   <ul className="live-acts">{ACTIVITIES.map(a=>{const p=progress(s,a),first=a.steps.find(k=>!stepDone(s,a,k)),spot=first??(a.id==='garden'?{label:'Garden',place:EARTH,x:26,z:-50}:a.id==='gathering'?{label:'Shared ground',place:EARTH,x:0,z:-76}:null);return<li key={a.id} data-activity={a.id} data-done={p.complete||undefined}><details><summary><b>{p.complete?'✓ ':''}{a.title}</b><small>{p.complete?'Complete':p.done+' of '+p.of}</small></summary><p>{a.how}</p>{a.steps.length>0&&<ol>{a.steps.map(k=><li key={k.step} data-done={stepDone(s,a,k)||undefined}>{k.label}</li>)}</ol>}{spot&&!p.complete&&<div className="live-row"><button type="button" onClick={goLand(()=>live.travel({...spot,z:spot.z+(spot.place===EARTH?1:0)}))}>Go there</button>{may&&<button type="button" onClick={()=>void set(spot.label,spot.place,spot.x,spot.z)}>Show everyone</button>}</div>}</details></li>})}</ul>
   {s.keepsakes.length>0&&<p data-testid="live-keepsakes"><b>Your keepsakes:</b> {s.keepsakes.map(k=>ACTIVITIES.find(a=>a.id===k)?.title??k).join(', ')}</p>}</>;

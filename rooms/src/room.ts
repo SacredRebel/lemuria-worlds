@@ -34,7 +34,7 @@ export class Room{
  private met=new Set<string>();private friends=new Set<string>();private apart=new Map<string,number>();
  private dirty=new Set<string>();private beats=0;private ready:Promise<void>|null=null;private doors=new Map<string,Bucket>();private shut=false;private watched=0;
  constructor(readonly world:string,private o:{store:Store;passport:Passport;now:()=>number;chance?:()=>number;kinds?:readonly AnyThing[];clock?:()=>number;rest?:(ms:number)=>Promise<void>}){
-  this.things=new Things(o.kinds??KINDS,{at:a=>this.where(a),meets:(a,b)=>this.meets(a,b),reach:(from,to)=>this.may(from,to)},o.chance??Math.random);
+  this.things=new Things(o.kinds??KINDS,{at:a=>this.where(a),meets:(a,b)=>this.meets(a,b),reach:(from,to)=>this.asks(from,to)},o.chance??Math.random);
  }
  /** Reads what this world remembers. Each thing has the copy before it, in case the last one is broken. */
  open():Promise<void>{return this.ready??=(async()=>{const all=await this.o.store.load();for(const[k,v]of all){if(k.startsWith('who:')&&typeof v==='string')this.known.set(k.slice(4),v);else if(k.startsWith('thing:')){const id=k.slice(6);if(this.things.restore(id,v)||this.things.restore(id,all.get('was:'+id)))this.written.set(id,this.things.stored(id))}else if(k.startsWith('was:')&&!all.has('thing:'+k.slice(4)))this.things.restore(k.slice(4),v)}})()}
@@ -108,6 +108,8 @@ export class Room{
  private where(alias:string):Where|null{const p=this.people.get(alias);return p?{place:p.spot,x:p.body.x,y:p.body.y,z:p.body.z}:null}
  private meets(a:string,b:string){return a===b||this.met.has(pair(a,b))}
  private may(from:string,to:string){const q=this.people.get(to);return Boolean(q&&this.meets(from,to)&&(q.reach==='everyone'||this.friends.has(pair(from,to))))}
+ /** To join in with something here: everybody in this world may ask, and a no costs one press. In quiet mode only friends. */
+ private asks(from:string,to:string){return this.may(from,to)||Boolean(this.meets(from,to)&&this.people.get(to)?.reach==='friends')}
  private viewers(p:Person){return[...this.people.values()].filter(v=>v!==p&&v.talk&&this.meets(v.alias,p.alias))}
  /** What one person's own answer from Playground says about everybody else. Whoever is missing from it is not shown to them, nor they to that person. */
  private seen(p:Person,s:Synced,began:number,now:number){

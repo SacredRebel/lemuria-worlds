@@ -97,10 +97,11 @@ export class LiveClient{
   this.put({phase:'live',call,...(fresh.length?{chat:[...said,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
   for(const g of s.signals)if(g.n>this.signalled){this.signalled=g.n;this.onSignal(g)}
  }
+ /** Both hands are full. */holding=false;
  /** A recorded move this player makes, by its number, until they walk on. */doing:{move:number;since:number}|null=null;
  /** The room's time as far as it is known here. */roomNow(){return this.clock()+(this.line?.ahead??0)}
  /** What is sent: the open world's own pose, with a gesture over it while standing still. */
- pose():Pose{let p=this.source();const now=this.clock();if(this.doing&&p.speed>.4)this.doing=null;if(this.doing&&!p.move&&!p.ride)p={...p,...this.doing};if(this.act&&(this.act.until<now||p.speed>.4))this.act=null;return this.act?{...p,act:this.act.act}:p}
+ pose():Pose{let p=this.source();const now=this.clock();if(this.doing&&p.speed>.4)this.doing=null;if(this.doing&&!p.move&&!p.ride)p={...p,...this.doing};if(this.act&&(this.act.until<now||p.speed>.4))this.act=null;if(this.holding)p={...p,carry:true};return this.act?{...p,act:this.act.act}:p}
  private async tick():Promise<void>{
   if(this.busy||this.line?.up||this.snap.phase==='off'||this.snap.phase==='entering')return;this.busy=true;this.again=false;const life=this.life,turn=++this.turn,leap=this.leaps,calls=this.calls,stale=()=>life!==this.life||turn!==this.turn,p=this.pose(),began=this.clock(),full=began-this.fullAt>1900,fast=p.speed>9.4&&began-this.travelled>740,travel=leap!==this.leapt_||p.place!==this.lastPlace||fast;this.beganAt=began;if(travel)this.travelled=began;
   try{
@@ -132,7 +133,7 @@ export class LiveClient{
  /** Straight from a traveller we are talking to: smoother, but only believed while it agrees with the server. */
  direct(from:string,p:Pose){const q=this.snap.peers.find(x=>x.id===from);if(!q||q.place!==p.place||Math.hypot(q.x-p.x,q.z-p.z)>25)return;let t=this.tracks.get(from);if(!t)this.tracks.set(from,t=new Track());t.add(p,this.clock(),true)}
  private over(why:string){this.hangUp();this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK,ended:why})}
- async leave(){const was=this.snap.phase;this.hangUp();this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK});if(was==='live'||was==='reconnecting')await this.ask('leave',{}).catch(()=>{/* silence removes us within seconds */})}
+ async leave(){const was=this.snap.phase;this.holding=false;this.hangUp();this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK});if(was==='live'||was==='reconnecting')await this.ask('leave',{}).catch(()=>{/* silence removes us within seconds */})}
  async close(){await this.ask('close',{});this.over('You closed this world.')}
  /** Back from sleep or a network change: a request that has hung for a while is given up, not waited for. */
  wake(){if(this.snap.phase!=='reconnecting'&&this.snap.phase!=='live')return;this.line?.wake();if(this.line?.up)return;if(this.busy&&this.clock()-this.beganAt>2500){this.turn++;this.busy=false}if(!this.busy)this.run(0)}

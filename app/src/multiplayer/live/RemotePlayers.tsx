@@ -1,7 +1,7 @@
 // Everyone else in this world, drawn where they really are. Close by they wear the full approved body, further away a
 // simple figure, and beyond that nothing, so a crowd stays cheap. Used by the open land and by every house.
 import {inEye} from './in-eye';
-import {Component,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {Component,lazy,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
 import {AnimationMixer,Group,LoopOnce,LoopRepeat,Mesh,SkinnedMesh,Vector3,type AnimationAction,type Camera} from 'three';
@@ -19,6 +19,7 @@ import {oldWalker} from '../../avatar-pack/old-walker';
 import {posedBox} from '../../avatar-pack/posed-box';
 import {useLiveState} from './LiveProvider';
 import type {Live} from './live';import type {Act,Look,Peer} from './protocol';import {paletteOf} from './look';
+const SharedThings=lazy(()=>import('../shared/SharedThings'));
 /** Where the eye is in the world. In the walk-in places and in a headset the camera rides in a rig, so its own position is only the height of the eyes. */
 const eyeAt=new Vector3(),eyeOf=(camera:{getWorldPosition:(v:Vector3)=>Vector3})=>camera.getWorldPosition(eyeAt);
 export const SIMPLE=260,NAMES=55,NAMED_MOST=8;
@@ -74,13 +75,13 @@ class Crowd{
  }
 }
 function Remote({peer,live,crowd,ground,hide,places}:{peer:Peer;live:Live;crowd:Crowd;ground?:Ground;hide?:(y:number)=>boolean;places:Map<string,BodyMotion['current']>}){
- const motion=useRef<BodyMotion['current']>({x:peer.x,y:peer.y,z:peer.z,yaw:peer.yaw,speed:0}),act=useRef<Act>(peer.act);
+ const motion=useRef<BodyMotion['current']>({x:peer.x,y:peer.y,z:peer.z,yaw:peer.yaw,speed:0}),act=useRef<Act>(peer.act),duo=useRef(0),stage=useRef<{x:number;z:number;yaw:number}|null>(null);
  const all=useRef<Group>(null),shape=useRef<Group>(null),tag=useRef<Group>(null),label=useRef<HTMLDivElement>(null),[lod,setLod]=useState<Level>('none'),[named,setNamed]=useState(false),[gltf,setGltf]=useState<GLTF|null>(null),now=useRef({lod,named});now.current={lod,named};
  const news=useMemo(()=>()=>{const c=live.client;return{moved:c.moving.get(peer.id),t:Date.now()+(c.line?.ahead??0)-(c.tracks.get(peer.id)?.delay??0)}},[live,peer.id]);
  useEffect(()=>{places.set(peer.id,motion.current);return()=>{places.delete(peer.id)}},[places,peer.id]);
  useFrame(({camera})=>{
   const c=live.client,moved=c.moving.get(peer.id),t=c.tracks.get(peer.id)?.at(Date.now()),m=motion.current;act.current=moved?.act??peer.act;
-  if(t){const air=moved?.ride==='wings'||moved?.ride==='climb'||moved?.ride==='swim',own=live.me(),q=own.place===peer.place&&Math.abs(own.y-t.y)<1.5&&!live.holds(peer.id)?beside(own,t,peer.id):t;m.x=q.x;m.z=q.z;m.y=ground&&!air?Math.max(ground(q.x,q.z,t.y+.7),t.y):t.y;m.yaw=t.yaw;m.speed=t.speed}
+  if(t){const air=moved?.ride==='wings'||moved?.ride==='climb'||moved?.ride==='swim',own=live.me(),q=own.place===peer.place&&Math.abs(own.y-t.y)<1.5&&!live.holds(peer.id)?beside(own,t,peer.id):t;const two=live.together?.stand(peer.id,t)??null;duo.current=Math.max(0,Math.min(1,duo.current+(two?1:-1)*.06));if(two)stage.current=two;const e=duo.current*duo.current*(3-2*duo.current),w=stage.current;m.x=w?q.x+(w.x-q.x)*e:q.x;m.z=w?q.z+(w.z-q.z)*e:q.z;m.y=ground&&!air?Math.max(ground(q.x,q.z,t.y+.7),t.y):t.y;m.yaw=two?two.yaw:t.yaw;m.speed=t.speed}
   const eye=eyeOf(camera),was=now.current,next=crowd.levels.get(peer.id)??'none',n=crowd.named.has(peer.id);if(next!==was.lod)setLod(next);if(n!==was.named)setNamed(n);
   if(all.current)all.current.visible=!hide?.(m.y);
   // Somebody on the very spot the eye is at would fill the picture with the inside of a face; the name stays.
@@ -90,7 +91,7 @@ function Remote({peer,live,crowd,ground,hide,places}:{peer:Peer;live:Live;crowd:
  const whole=lod==='near'||lod==='mid',own=peer.look!=='default';
  useEffect(()=>{if(!whole||!own)return;let on=true;void body(peer.look).then(g=>{if(on)setGltf(g)});return()=>{on=false}},[whole,own,peer.look]);
  const look=useMemo(()=>({...defaultSelf,name:peer.name,...paletteOf(peer.look,peer.id)}),[peer.name,peer.look,peer.id]);
- const speaking=live.voice.speaking.has(peer.id),last=live.snap.chat.filter(c=>c.from===peer.id&&c.scope!=='direct').at(-1),bubble=last&&Date.now()-last.at<8000?last.text:null;
+ const speaking=live.voice.speaking.has(peer.id),last=live.snap.chat.filter(c=>c.from===peer.id&&c.scope!=='direct').at(-1),bubble=last&&Date.now()-last.at<8000?live.read_(last):null;
  const dress=live.client.dresses.get(peer.id),worn=useMemo(()=>dress?parseLook(dress):null,[dress]),told=worn??live.looks.get(peer.id)?.person,who=told&&standIn(told.id)===peer.look?told:null,[there,setThere]=useState(false),shown=named&&live.choices.names&&!hide?.(peer.y);
  return<group ref={all}><group ref={shape}>{who&&<Safe><PersonRemote who={who} peer={peer} live={live} motion={motion} act={act} ground={ground} crowd={crowd} news={news} ready={setThere}/></Safe>}{who&&there?null:whole&&own&&gltf?<Safe><LookBody gltf={gltf} sex={/^(feminine|ananya)/.test(peer.look)?'feminine':'masculine'} ground={ground} motion={motion} act={act} news={news}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}</group>
   <group ref={tag}>{shown&&<XRNameTag name={peer.name}/>}{shown&&<Html center zIndexRange={[4,0]}><div ref={label} className="live-tag" data-speaking={speaking||undefined} data-says={bubble?true:undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
@@ -99,5 +100,5 @@ function Remote({peer,live,crowd,ground,hide,places}:{peer:Peer;live:Live;crowd:
 export function RemotePlayers({live,place,rich=true,ground,hide}:{live:Live;place:string;rich?:boolean;ground?:Ground;hide?:(y:number)=>boolean}){
  useLiveState(live);const here=live.snap.peers.filter(p=>p.place===place),crowd=useMemo(()=>new Crowd(rich),[rich]),[places]=useState(()=>new Map<string,BodyMotion['current']>());
  useFrame(({camera},dt)=>{crowd.tick(camera,dt,[...places].map(([id,at])=>({id,at})))});
- return<Suspense fallback={null}>{here.map(p=><Remote key={p.id} peer={p} live={live} crowd={crowd} ground={ground} hide={hide} places={places}/>)}</Suspense>;
+ return<Suspense fallback={null}>{here.map(p=><Remote key={p.id} peer={p} live={live} crowd={crowd} ground={ground} hide={hide} places={places}/>)}{live.together&&<Safe><SharedThings live={live} together={live.together} place={place} ground={ground} rich={rich}/></Safe>}</Suspense>;
 }

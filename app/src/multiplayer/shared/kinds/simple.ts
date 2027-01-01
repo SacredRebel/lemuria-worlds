@@ -68,14 +68,14 @@ export const plant:Thing<Plant,{do:'plant';what:PlantId}|{do:'water'}>={
 // ---- A piece of ground whose height changes ----
 /** `h`: for each cell that changed, how many steps of 5 cm it is higher or lower than the land. */
 export type Soil={h:Record<string,number>};
-export const STEP=.05,DEEP=-24,HIGH=20;
+export const STEP=.05,DEEP=-8,HIGH=8;
 export const cellOf=(x:number,z:number)=>{const k=SOIL.size/SOIL.cells,i=Math.floor((x-SOIL.x+SOIL.size/2)/k),j=Math.floor((z-SOIL.z+SOIL.size/2)/k);return i>=0&&j>=0&&i<SOIL.cells&&j<SOIL.cells?j*SOIL.cells+i:null};
 export const soil:Thing<Soil,{do:'dig'|'fill';x:number;z:number}>={
  kind:'soil',keep:true,start:k=>k==='meadow'?{h:{}}:null,
  state:(v):v is Soil=>plain(v)&&onlyKeys(v,'h')&&plain(v.h)&&Object.entries(v.h).every(([k,n])=>/^\d{1,3}$/.test(k)&&Number(k)<SOIL.cells**2&&Number.isInteger(n)&&(n as number)>=DEEP&&(n as number)<=HIGH&&n!==0),
  wish:(v):v is {do:'dig'|'fill';x:number;z:number}=>plain(v)&&onlyKeys(v,'do,x,z')&&(v.do==='dig'||v.do==='fill')&&real(v.x,8000)&&real(v.z,8000),
  rule(s,w,c){if(c.where.place!==SOIL.place||Math.hypot(c.where.x-w.x,c.where.z-w.z)>3.5)return no(TOO_FAR);const mid=cellOf(w.x,w.z);if(mid===null)return no('The ground is too firm there. Try inside the soft patch.');
-  const h={...s.h},n=SOIL.cells,i=mid%n,j=Math.floor(mid/n),down=w.do==='dig',get=(k:number)=>h[k]??0;if(down?get(mid)<=DEEP+3:get(mid)>=HIGH-3)return no(down?'Deep enough. Water would come in.':'High enough. It would slide.');
+  const h={...s.h},n=SOIL.cells,i=mid%n,j=Math.floor(mid/n),down=w.do==='dig',get=(k:number)=>h[k]??0;if(down?get(mid)<=DEEP:get(mid)>=HIGH)return no(down?'Deep enough. Water would come in.':'High enough. It would slide.');
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(a<0||b<0||a>=n||b>=n)continue;const k=b*n+a,by=di&&dj?1:di||dj?2:3,v=Math.max(DEEP,Math.min(HIGH,get(k)+(down?-by:by)));if(v)h[k]=v;else delete h[k]}
   return yes({h})},
  visible:()=>true,

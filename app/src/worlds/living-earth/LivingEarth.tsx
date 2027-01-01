@@ -19,7 +19,7 @@ import type {Live} from '../../multiplayer/live/live';
 import {ACTIVITIES,EARTH,progress as liveProgress,stepDone as liveStepDone,stepHere} from '../../multiplayer/live/places';
 import type {Act} from '../../multiplayer/live/protocol';
 import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
-import {liveRide} from '../../multiplayer/live/usePlace';
+import {livePerform,liveRide} from '../../multiplayer/live/usePlace';
 import {useIdentity} from '../../plugs/identity';
 import {backend} from '../../shared/client';
 import {WorldXR,type WorldXRMode} from '../../shared/spatial/WorldXR';
@@ -390,7 +390,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  };
 
  // ---- Live: where this player is, for everyone else ----
- useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait],...liveRide(sim.current.ride,ground)}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you')})},[live,playing,resting]);
+ useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait],...liveRide(sim.current.ride,ground)}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you'),perform:livePerform(sim,ground)})},[live,playing,resting]);
  const travelNow=useRef(travel),toGoal=useRef(false);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2;travelNow.current(a.x+Math.sin(away)*2.2,a.z+Math.cos(away)*2.2,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);
