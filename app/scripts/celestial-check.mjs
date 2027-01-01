@@ -1,0 +1,54 @@
+// Plays the Celestial Kingdom in a real browser, from the first step to the Council, with key presses only.
+// Usage: node scripts/celestial-check.mjs [--from n] [--to n] [--shots folder]     (after build-celestial.mjs --check)
+import {createRequire} from 'node:module';const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE??'playwright');
+import {createServer} from 'node:http';
+import {mkdirSync,readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const app=resolve(import.meta.dirname,'..'),arg=(n,d)=>{const i=process.argv.indexOf('--'+n);return i<0?d:process.argv[i+1]},from=+arg('from',1),to=+arg('to',13),shots=arg('shots',''),root=app+'/dist-celestial/check',[W,H]=arg('size','960x540').split('x').map(Number);
+const server=createServer((q,r)=>{try{const p=new URL(q.url,'http://x').pathname,b=readFileSync(root+(p==='/'?'/index.html':p));r.setHeader('content-type',p==='/'?'text/html':'model/gltf-binary');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(0);await new Promise(r=>server.once('listening',r));
+const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),page=await browser.newPage({viewport:{width:W,height:H}}),errors=[];
+page.on('pageerror',e=>errors.push(String(e.stack??e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});if(shots)mkdirSync(shots,{recursive:true});
+if(from>1)await page.addInitScript(g=>localStorage.setItem('lemuria.celestial.v1',JSON.stringify({v:1,gate:g,mask:0,done:false})),from-1);
+let bad=0;const url=`http://localhost:${server.address().port}/`;
+if(process.argv.includes('--together'))await together();else try{
+ await page.goto(`http://localhost:${server.address().port}/?manual&px=1`);await page.waitForFunction(()=>document.getElementById('celestial')?.celestial,{},{timeout:60000});
+ await page.evaluate(({from,to})=>{const root=document.getElementById('celestial'),g=root.celestial,P=root.pilot,held=new Set(),key=(c,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c,bubbles:true})),hold=(c,v)=>{if(v!==held.has(c)){v?held.add(c):held.delete(c);key(c,v)}},tap=c=>{key(c,true);key(c,false)},log=[];let turn=null;
+  document.querySelector('.cel-go').click();
+  const h={body:g.body,run:()=>g.run,clock:()=>g.S.t,walk(x,z,run){const go=Math.hypot(x,z)>.01;if(go)g.S.yaw=Math.atan2(x,z);hold('KeyW',go);hold('ShiftLeft',Boolean(go&&run))},jump:()=>tap('Space'),use:()=>tap('KeyE'),fly:()=>tap('KeyF'),rise:v=>{hold('Space',v>0);hold('KeyC',v<0)},talk:()=>tap('KeyE'),answer:(i,a)=>tap('Digit'+(a+1)),tone:n=>tap('Digit'+(n+1)),
+   sight(i){turn=i},note:s=>log.push(s)};
+  const T=g.run.mission.steps,sight=()=>{if(turn===null||g.S.mode!=='scope')return;const d=g.starAt(turn);g.S.yaw=Math.atan2(d.x,d.z);g.S.pitch=Math.asin(d.y)};void T;
+  const gen=P.journey(h,n=>g.S.open>=n-1&&!g.S.rise,from,to),st={falls:0,km:0,air:0,steps:0,log,done:false};window.celestialPlay=(max)=>{const n0=log.length,t0=performance.now();while(!st.done&&performance.now()-t0<max){const r=gen.next();if(r.done){st.done=true;break}sight();const x=g.body.x,z=g.body.z,y=g.body.y;g.step(1/30);if(y<-51)st.falls++;st.km+=Math.min(3,Math.hypot(g.body.x-x,g.body.z-z))/1000;if(g.body.mode!=='ground')st.air+=1/30;st.steps++;if(log.length>n0)break}return{...st,log:log.slice(n0),open:g.S.open,won:g.S.won,t:g.S.t}}},{from,to});
+ let r,n=0;const t0=Date.now();do{r=await page.evaluate(()=>window.celestialPlay(4000));for(const l of r.log){n++;if(shots){await page.evaluate(()=>{const g=document.getElementById('celestial').celestial;for(let i=0;i<0;i++)g.step(1/30);g.draw()});await page.screenshot({path:`${shots}/${String(from).padStart(2,'0')}-${String(n).padStart(3,'0')}-${l.replace(/\W+/g,'-')}.jpg`,type:'jpeg',quality:82})}console.log(l.padEnd(18),(r.t/60).toFixed(1)+' min')}}while(!r.done);
+ const say=(ok,t)=>{console.log(ok?'ok  ':'FAIL',t);if(!ok)bad++};say(r.open>=Math.min(12,to),`gates ${from} to ${Math.min(12,to)} opened`);if(to===13)say(r.won,'the Council is awake');say(r.falls===0,'nobody fell into the clouds');say(!errors.length,'no errors in the page');console.log(`${(r.t/60).toFixed(1)} minutes of play, ${r.km.toFixed(2)} km, ${Math.round(r.air)} s in the air; checked in ${Math.round((Date.now()-t0)/1000)} s`);
+}catch(e){bad++;console.log('FAIL',String(e.message).slice(0,900));await page.evaluate(()=>document.getElementById('celestial').celestial.draw()).catch(()=>{});if(shots)await page.screenshot({path:shots+'/fail.png'}).catch(()=>{})}
+/** Two windows of one browser, a journey picked up again after closing, and a phone. */
+async function together(){const say=(ok,t)=>{console.log(ok?'ok  ':'FAIL',t);if(!ok)bad++};await page.close();const open=async(ctx,save)=>{const p=await ctx.newPage();p.on('pageerror',e=>errors.push(String(e.stack??e)));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});if(save)await p.addInitScript(g=>{if(!localStorage.getItem('lemuria.celestial.v1'))localStorage.setItem('lemuria.celestial.v1',JSON.stringify({v:1,gate:g,mask:0,done:false}))},save);await p.goto(url+'?manual&px=1');await p.waitForFunction(()=>document.getElementById('celestial')?.celestial,{},{timeout:60000});await p.evaluate(()=>{window.g=document.getElementById('celestial').celestial;window.tap=c=>{for(const t of['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(t,{code:c,bubbles:true}))};window.run=n=>{for(let i=0;i<n;i++)g.step(1/30)}});return p};
+ try{
+  // Aurelion: both plates, two people, no echo
+  const ctx=await browser.newContext({viewport:{width:W,height:H}}),a=await open(ctx,3),b=await open(ctx,3);for(const p of[a,b]){await p.click('.cel-go');await p.click('[data-a=menu]');await p.click('[data-tabs]');await p.click('[data-close]')}
+  const beat=async n=>{for(let i=0;i<n;i++){await a.evaluate(()=>run(3));await b.evaluate(()=>run(3));await a.waitForTimeout(60)}};await beat(8);
+  say(await a.evaluate(()=>g.mates.length)===1&&await b.evaluate(()=>g.mates.length)===1,'two windows see each other');
+  const steps=await a.evaluate(()=>g.run.mission.steps.map(s=>s.id));
+  await a.evaluate(()=>{const s=g.run.step;g.body.put({x:s.at.x+1.5,y:s.at.y,z:s.at.z},0);run(3);tap('KeyE');for(let i=0;i<9;i++){run(2);tap('KeyE')}});await beat(8);
+  say(await b.evaluate(()=>g.run.index)===1&&await a.evaluate(()=>g.run.index)===1,'what one hears, both have heard ('+steps.join(', ')+')');
+  // one window works the levers, and the other sees the rings turn
+  const pulls=await a.evaluate(()=>{const s=g.run.step;return document.getElementById('celestial').pilot.solve(s.start,s.turns,s.k)});let first=null;for(const[d,c]of pulls.entries())for(let i=0;i<c;i++){await a.evaluate(d=>{const l=g.run.step.levers[d];g.body.put({x:l.x+1,y:l.y,z:l.z},0);run(20);tap('KeyE');run(2)},d);if(first===null){await beat(6);first=await Promise.all([a,b].map(p=>p.evaluate(()=>g.run.dials().join())))}}
+  say(first&&first[0]===first[1]&&first[0]!=='3,6,2','a lever pulled in one window turns the rings in the other ('+first+')');await beat(14);say(await b.evaluate(()=>g.run.step?.id)==='plates','the rings settle for both');
+  for(const[i,p]of[a,b].entries())await p.evaluate(i=>{const q=g.run.step.spots[i];g.body.put({x:q.x,y:q.y+.1,z:q.z},0)},i);await beat(34);
+  say(await a.evaluate(()=>g.run.step?.id)==='gate'&&await b.evaluate(()=>g.run.step?.id)==='gate'&&await a.evaluate(()=>!g.S.echo),'two people hold the two plates, without an echo');
+  if(shots){await a.evaluate(()=>{const o=g.mates[0];g.S.yaw=Math.atan2(o.x-g.body.x,o.z-g.body.z);run(20);g.draw()});await a.screenshot({path:shots+'/together.jpg',type:'jpeg',quality:86})}
+  // shared music
+  const c=await browser.newContext({viewport:{width:W,height:H}}),m=await open(c,11),n=await open(c,11);for(const p of[m,n]){await p.click('.cel-go');await p.click('[data-a=menu]');await p.click('[data-tabs]');await p.click('[data-close]')}
+  const both=async k=>{for(let i=0;i<k;i++){await m.evaluate(()=>run(3));await n.evaluate(()=>run(3));await m.waitForTimeout(60)}};await both(5);await m.evaluate(()=>{const s=g.run.step;g.body.put({x:s.at.x+1.5,y:s.at.y,z:s.at.z},0);run(3);tap('KeyE');for(let i=0;i<9;i++){run(2);tap('KeyE')}});await both(6);
+  for(const p of[m,n])await p.evaluate(()=>{const t=g.world().isles[11].I,c=Math.cos(t.yaw),s=Math.sin(t.yaw);g.body.put({x:t.x+8*s,y:t.y+1.2,z:t.z+8*c},0);run(4)});
+  const line=await m.evaluate(()=>g.run.phrase.notes);for(const[i,q]of line.entries()){await(i%2?n:m).evaluate(q=>{tap('Digit'+(q+1));run(2)},q);await both(4)}
+  say(await m.evaluate(()=>g.run.count.done)>=1&&await n.evaluate(()=>g.run.count.done)>=1,'two windows play one melody between them ('+line.map(q=>q+1).join(' ')+')');
+  await n.close();const again=await open(c,11);await again.click('.cel-go');say(await again.evaluate(()=>g.S.open===11&&g.run.index===1),'a closed journey is picked up where it was');
+  // a phone
+  const ph=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),t=await open(ph,4);if(shots){await t.evaluate(()=>{run(2);g.draw()});await t.screenshot({path:shots+'/phone-title.jpg',type:'jpeg',quality:86})}await t.tap('.cel-go');await t.waitForTimeout(1000);
+  const cdp=await ph.newCDPSession(t),touch=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts}),p0=await t.evaluate(()=>[g.body.x,g.body.z]);await touch('touchStart',[{x:90,y:640}]);await touch('touchMove',[{x:90,y:560}]);await t.evaluate(()=>run(45));if(shots){await t.evaluate(()=>g.draw());await t.screenshot({path:shots+'/phone-walk.jpg',type:'jpeg',quality:86})}
+  const p1=await t.evaluate(()=>[g.body.x,g.body.z]);await touch('touchEnd',[]);say(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>4,'the thumb stick walks');const y0=await t.evaluate(()=>g.S.yaw);await touch('touchStart',[{x:300,y:400}]);await touch('touchMove',[{x:240,y:400}]);await touch('touchEnd',[]);say(Math.abs(await t.evaluate(()=>g.S.yaw)-y0)>.2,'the other thumb looks');
+  await t.evaluate(()=>g.draw());await t.tap('[data-h=fly]');await t.evaluate(()=>run(40));say(await t.evaluate(()=>g.body.mode)==='fly','the fly button lifts off');if(shots){await t.evaluate(()=>g.draw());await t.screenshot({path:shots+'/phone-fly.jpg',type:'jpeg',quality:86});await t.tap('[data-a=map]');await t.screenshot({path:shots+'/phone-map.jpg',type:'jpeg',quality:86});await t.tap('[data-close]');await t.tap('[data-a=menu]');await t.screenshot({path:shots+'/phone-menu.jpg',type:'jpeg',quality:86})}
+  say(await t.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing hangs over the side at 390 px');say(!errors.length,'no errors in the pages')
+ }catch(e){bad++;console.log('FAIL',String(e.stack).slice(0,900))}}
+for(const e of errors)console.log('page error:',e.slice(0,900));await browser.close();server.close();process.exit(bad?1:0);

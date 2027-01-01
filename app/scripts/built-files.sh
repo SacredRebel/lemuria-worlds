@@ -37,4 +37,7 @@ need worlds/earth-kit/paving/stone.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light
+# The Celestial Kingdom and The Lost Star Calendar: finished models, committed here. Without these the build would leave the worlds out.
+need worlds/celestial/materials.glb
+need worlds/star-calendar/collision.glb
 test "$missing" = 0 && echo 'Every file that production needs is there'

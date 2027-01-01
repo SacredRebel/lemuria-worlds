@@ -15,3 +15,7 @@ assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
 assets/export/welcome/*.bin -filter -diff -merge -text
 # The village's paving and light are a few small files, read straight from a checkout.
 assets/export/worlds/earth-kit/** -filter -diff -merge -text
+# Finished models of two worlds: plain files, so that a deployment gets them and not LFS pointers.
+assets/export/worlds/celestial/** -filter -diff -merge -text
+assets/export/worlds/star-calendar/** -filter -diff -merge -text
+assets/export/menu/** -filter -diff -merge -text

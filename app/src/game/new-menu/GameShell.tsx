@@ -34,6 +34,7 @@ import {NEIGHBOUR_LOOKS} from '../../worlds/living-earth/tale/looks';
 import {accountRows,doneRows,foundRows,learnRows,missionRows,peopleRows,PIC,placeRow,storyRows,studyRows,togetherRows,useLooks,useStory} from './base-rows';
 import {OPENS,wayOf} from './way';
 import type {Shelf} from '../../worlds/library/Library.tsx';
+import {isBuilt,REALMS} from '../multiverse/worlds';
 import {askInGame,DeskContext,HereContext,type Act,type Desk,type Menu,type Option,type Row,type Side,type Spot} from './side';
 import '@fontsource-variable/manrope';
 import './new-menu.css';
@@ -55,8 +56,10 @@ const WORLDS=[
  {id:'masterworks',name:'Masterworks',line:'Temples, gardens and lookouts. A proposal',colour:'#5fd3b4',to:'/worlds/masterworks',seeds:['#eafff6','#5fd3b4','#8fe0c8','#3fa58f','#b9efd9','#6cc4e8','#ecd08f'],inside:[['sacred','Temples and quiet places'],['leaf','Gardens and plants'],['foot','A walk through each']]},
  {id:'sacred',name:'Sacred Collection',line:'Homes drawn from proportion. A proposal',colour:'#d9a7e8',to:'/worlds/sacred',seeds:['#fdf0ff','#d9a7e8','#b49cff','#ecd08f','#f0b9c8','#8f9cf0','#ffe6a8'],inside:[['sacred','Octagons and golden ratios'],['home','Homes and houses of learning'],['study','Every room']]},
  {id:'infinite-dream',name:'The Infinite Dream',line:'Seven realms, seven keys. A fantasy world',colour:'#c79bff',to:'/worlds/infinite-dream',inside:[['worlds','Seven realms'],['horse','Ride a unicorn'],['people','Puzzles for two']]},
+ // Offered only in a build that holds their models (vite.config.ts).
+ ...REALMS.filter(w=>isBuilt(w.id)).map(w=>({...w,to:w.path})),
 ] as const;
-const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream','black-mountain':'sign-map'};
+const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream',celestial:'wide-celestial','star-calendar':'wide-star-calendar','black-mountain':'sign-map'};
 const MOVES:[string,string,string,PilotClip][]=[['wave','wave','Wave','Wave'],['heart','heart','Heart greeting','HeartGreeting'],['sit','sit','Meditation','Meditation'],['dance','dance','Dance','Dance']];
 const COMFORT='lemuria-menu-comfort';
 type Comfort={calm:boolean;strong:boolean;text:number};
