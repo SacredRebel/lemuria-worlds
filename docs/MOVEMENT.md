@@ -65,7 +65,9 @@ An improved move comes in beside the old one, as an entry of its own, until Paul
 
 A world says what it offers in its `Side` (`game/new-menu/side.tsx`): `ways: {made, only, why}` and `acts: {only, why, not, start}`. A figure without arms or a skeleton shows a way by lean, sway, weight and the length of its steps (`MANNERS` in `figure.mjs`, `avatar-pack/robe-acts.ts`).
 
-Crouching: Z everywhere. The Crouch button is hidden at first and can be shown in Settings, Controls.
+Crouching: Z everywhere. The Crouch button is hidden at first and can be shown in Settings, Controls. The Celestial Kingdom and The Lost Star Calendar have buttons of their own and no Crouch among them.
+
+How it is checked: `tests/every-move.test.ts` on every push; `scripts/movement/every-world.sh <world> check|film|cost` plays a world in a browser (`every-world.yml`, on GitHub). Those machines have no graphics card: their frame times compare before and after and say nothing of a real computer.
 
 <!-- every-move: written by app/scripts/moves-table.mjs -->
 
