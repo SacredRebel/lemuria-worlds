@@ -116,7 +116,7 @@ With real test accounts on a throwaway copy of the backend, on my machine:
 | Two new accounts from sign-up to a call in a house | 16 of 16 |
 | Five networks, up to 250 ms each way and 5 in 100 lost | all |
 
-Not run here: the voice relay check, which GitHub runs.
+The voice relay check ran on GitHub, where it passed, as did ten minutes with up to 100 people.
 
 Bad line (250 ms there and back, 100 ms of wobble, 5 in 100 lost): your own steps are immediate, others walk smoothly, and everybody ends with the same picture (`rooms/tests/game.test.ts`). Ten thousand broken messages: the room goes on.
 

@@ -34,6 +34,9 @@ jobs:
         working-directory: rooms
       - run: npm run typecheck && npm test && npm run test:worker
         working-directory: rooms
+      # Here, where exactly the locked packages are installed: the jobs below add Playwright beside the lock file, which moves others along.
+      - run: npm run typecheck && npm run lint
+        working-directory: app
       - name: The game's side of it
         run: npx vitest run tests/live-bodies.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
         working-directory: app
@@ -63,7 +66,7 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - {name: 'all unit tests of the game', run: 'npm run typecheck && npm run lint && npx vitest run'}
+          - {name: 'all unit tests of the game', run: 'npx vitest run'}
           - {name: 'database rules', run: 'node "$PLAYGROUND_DIR/scripts/test-local-lemuria-live.mjs" && node scripts/live/squares-sql-check.mjs'}
           - {name: 'two-player journey', run: 'node scripts/live/journey-check.mjs'}
           - {name: 'phone and relay', run: 'node scripts/live/more-check.mjs phone relay'}
