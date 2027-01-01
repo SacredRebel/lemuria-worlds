@@ -7,3 +7,13 @@
 .city-poster img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .city[data-ready] .city-poster { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .city-poster { transition-duration: .3s; } }
+/* The garden's powers (GardenBar.tsx): one row above the thumbs. */
+.garden-bar{position:absolute;z-index:5;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content;max-width:calc(100% - 12px);pointer-events:auto;-webkit-user-select:none;user-select:none}
+.garden-bar button{width:50px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;border:1px solid rgba(236,208,143,.45);background:rgba(8,29,27,.72);color:#f6eccf;font-size:18px;line-height:1;touch-action:manipulation;cursor:pointer}
+.garden-bar button:active{transform:scale(.96)}
+.garden-bar button:focus-visible{outline:2px solid #ecd08f;outline-offset:2px}
+.garden-bar button[aria-pressed='true']{border-color:#ecd08f;background:rgba(60,92,64,.85)}
+.garden-bar small{font-size:10px;white-space:nowrap}
+.garden-glow{flex-basis:100%;height:4px;margin:0 8px 2px;border-radius:2px;background:rgba(8,29,27,.5)}
+.garden-glow i{display:block;height:100%;border-radius:2px;background:#f3dc9a;transition:width .25s}
+@media(max-width:760px){.garden-bar{bottom:calc(190px + env(safe-area-inset-bottom))}}

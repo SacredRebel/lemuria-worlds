@@ -29,6 +29,7 @@ import {Life} from './life';
 import {warm,warmer,type Level} from './look';
 import {citySide,feelOf} from './CitySide';
 import './city.css';
+import {GardenBar} from './GardenBar';
 
 
 
@@ -108,7 +109,7 @@ export default function City(){
  useEffect(()=>{if(resting||!ready)return;const go=()=>{const id=takeWish(),d=id?doorOf(id):null,k=d&&play.life?.souls.get(d.id);if(d&&k)goLand(()=>lead({x:k.home.x+Math.sin(d.yaw)*1.5,z:k.home.z+Math.cos(d.yaw)*1.5},'the keeper of '+worldOf(d.id)!.name))()};go();return watchWish(go)},[resting,ready,play]);// eslint-disable-line react-hooks/exhaustive-deps -- lead only reads what stands in `play`
  // What was chosen anywhere in the game holds here, also after a menu.
  useEffect(()=>{if(resting)return;const s=readShared();feelOf(play);FEEL.still=s.calm??window.matchMedia('(prefers-reduced-motion: reduce)').matches;play.city?.still(FEEL.still);setLevel(levelOf())},[resting,play,ready]);
- useEffect(()=>{if(resting||stage)play.hands?.free()},[resting,stage,play]);
+ useEffect(()=>{if(resting||stage){play.hands?.free();play.life?.garden.release()}},[resting,stage,play]);
  const desk=useDesk(),{session}=useIdentity(),scope=session?.user.id??'guest',ways=useRef({go:(_:string)=>{},lead:(_:P2,_n:string)=>{}});ways.current={go:id=>{if(desk)desk.enter(id);else{const w=worldOf(id);if(w?.path)navigate(w.path)}},lead};
  const side=citySide({play,navigate,ready,setLevel:q=>{writeShared({quality:q});if(q==='full')slow(false);setLevel(levelOf());const e=smoothEdges();if(e!==smooth){/* a new canvas: the painted picture stands in until it is there */setReady(false);setGone(false);setSmooth(e)}},lead});useWorldSide(side);
  return <div className="city" data-ready={ready||undefined}>
@@ -116,6 +117,7 @@ export default function City(){
    <SteadyClock/>{ready&&pixels.steady}<Suspense fallback={null}><Land key={level} play={play} level={level} scope={scope} enter={ways} onReady={()=>{setReady(true);window.setTimeout(()=>setGone(true),1400)}}/><Walk play={play} stage={stage} resting={resting} body={body}/></Suspense></Canvas></div>
   {!gone&&<picture className="city-poster" aria-hidden="true"><source media="(max-width:760px) and (orientation:portrait)" srcSet="/menu/start-small.webp"/><img src="/menu/start.webp" alt=""/></picture>}
   {!stage&&<WalkStick disabled={resting} onMove={v=>play.hands?.stick(v.x,v.z,runs(v))}/>}
+  {!stage&&!resting&&<GardenBar play={play}/>}
   <output className="city-note" hidden data-pace={TABLE.walk}/>
  </div>;
 }
