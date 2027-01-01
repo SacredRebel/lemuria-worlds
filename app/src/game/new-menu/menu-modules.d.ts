@@ -32,6 +32,23 @@ declare module '*/menu/shared.mjs' {
   export const lookFactor: (n: number) => number;
   export const lookPart: (f: number) => number;
 }
+declare module '*/menu/doors.mjs' {
+  export type DoorsRecord = {v: 1; open: Record<string, string>; /** What of a keeper's small task is done, as bits. */ part: Record<string, number>};
+  type DoorStore = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'key' | 'length'>> | null;
+  export const DOORS_KEY: string;
+  export const CAMPAIGN: string;
+  export const KEEPERS: Record<string, string>;
+  export const GOOD_NEXT: string[];
+  export const cleanDoors: (v: unknown) => DoorsRecord;
+  export const readDoors: (store?: DoorStore) => DoorsRecord;
+  export const joinDoors: (a: DoorsRecord, b: DoorsRecord) => DoorsRecord;
+  export const addDoors: (more: DoorsRecord, store?: DoorStore) => DoorsRecord;
+  export const beenIn: (id: string, store?: DoorStore, now?: Date) => void;
+  export const visitedBefore: (scope?: string, store?: DoorStore) => string[];
+  export const openDoors: (scope?: string, store?: DoorStore) => Set<string>;
+  export const isOpenDoor: (id: string, open: ReadonlySet<string>) => boolean;
+  export const nextDoor: (open: ReadonlySet<string>) => string | null;
+}
 declare module '*/menu/credits.mjs' {
   export const CREDITS: readonly {what: string; who: string; terms: string}[];
 }

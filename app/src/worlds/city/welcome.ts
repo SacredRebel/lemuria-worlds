@@ -1,5 +1,8 @@
-// Elowen greets everybody once on this device, whichever way they came into the city: from the start, out of a world's door, from the
+// What Elowen does when somebody comes home. She greets everybody once on this device, whichever way they came into the city: from the start, out of a world's door, from the
 // Black Mountain map or by a link. Who steps out of a door the first time finds her waiting a few steps ahead of them.
+import {nextDoor} from '../../game/open-doors';
+import {KEEPERS} from '../../menu/doors.mjs';
+import {worldOf} from '../../menu/worlds.mjs';
 import {wayTo} from './nav';
 import {ground,solidsAt,type P2} from './plan';
 import type {Soul} from './people';
@@ -18,3 +21,20 @@ export function awaits(g:Pick<Soul,'m'|'home'|'to'>,p:P2&{yaw:number}){
 }
 /** She can greet whoever stands near her; to somebody far off she does not call across the city. */
 export const sees=(g:Pick<Soul,'to'>,p:P2)=>g.to(p)<=SIGHT;
+/** Each time a player comes home she names one good next door, and only names it: every other keeper can be asked just as well. */
+const NEXT:Record<string,string>={
+ 'living-earth':'Mira has a seed put by for you. Living Earth is a good place to begin.',
+ 'black-mountain':'Rook has a horse ready. Black Mountain would be a good next ride.',
+ skysea:'There is a good wind up there. Alis would take you to Skysea.',
+ 'seven-worlds':'Jory has hidden seven signs in the city. They lead to the Seven Worlds.',
+ residences:'Reed could use a hand with the lanterns. The homes are behind that door.',
+ masterworks:'Alder is still looking for three stones. The Masterworks are behind that arch.',
+ sacred:'Coral has drawn a flower on the ground. It opens the Sacred Collection.',
+ lyra:'You are ready for the stars, I think. Sol keeps the road to Lyra.',
+ 'infinite-dream':'Willa sits by the pool. The Infinite Dream is a fine place to go last.',
+};
+export type Word={id:string;text:string;goal:{icon:string;name:string;line:string}};
+/** Her word for this player; null when they have opened every door, then she lets them be. */
+export function word(open:ReadonlySet<string>):Word|null{const id=nextDoor(open);return id?{id,text:NEXT[id],goal:{icon:'worlds',name:'Elowen’s idea: '+worldOf(id)!.name,line:KEEPERS[id]+' keeps the door. Or go wherever you like'}}:null}
+/** How long the idea stays on the screen (s). */
+export const IDEA=75;

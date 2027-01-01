@@ -182,8 +182,9 @@ After this list: the character creator (prompt 181). Not now.
 
 ### One continuous game (branch `duet/S-one-game`, both repositories)
 
-`docs/tasks/ONE-GAME.md`: the way of a new player today, six faults of it mended, and the proposal for what opens which world. No
-locking is built before Paul has chosen.
+`docs/tasks/ONE-GAME.md`: the way of a new player, what was mended on it, and Paul's choice: free, with a guide. Built: Elowen names one
+good next door at every homecoming, and the Black Mountain map goes by the same doors (`menu/doors.mjs`). Tested in numbers, not seen on a
+screen yet.
 
 ## Only Paul decides
 

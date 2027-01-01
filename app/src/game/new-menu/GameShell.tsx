@@ -31,7 +31,7 @@ import {portalDestinations} from '../portal-destinations';
 import {enterPlan,writeStart} from '../start-game';
 import {GlobalWorldWalk,SCENES,fetchAhead} from '../scenes';
 import {atStart,holdWorld,START,WorldRest,type Held} from '../world-rest';import {StartStage} from '../start-stage';
-import {openWorld,openWorlds,watchDoors} from '../open-doors';
+import {isOpenDoor,openWorld,openWorlds,watchDoors} from '../open-doors';
 import {wishKeeper} from '../city-wish';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
 import {LivePanel} from '../../multiplayer/live/LivePanel';
@@ -115,7 +115,7 @@ export default function GameShell(){
   if(id==='black-mountain'){const map=withComfort(mapAddress('?walk=1'+(worldId&&worldId!==id&&worldOf(worldId)?'&portal='+worldId:''),characterEntryHash(cardForMap(card,model))),comfort);void menu.current?.portal({name:w.name,picture:PIC+PICTURE[id]+'.webp',until:async()=>{window.location.href=carry(map);await pause(8000)}});return}
   if((held?.id===id&&held.here)||scene===id){menu.current?.show('hud');return}go(w.path+(id===HOME&&worldId&&worldId!==id?'?door='+worldId:''),w.name,PICTURE[id],{enter:'chosen'})},[go,held,scene,worldId,card,model,comfort]);
  // A closed world is not entered from a list: its keeper stands in the Sanctuary, and the way there is walked.
- const isOpen=useCallback((id:string)=>id===HOME||id==='future-earth'||!worldOf(id)||openWorlds(scope).has(id),[scope]);
+ const isOpen=useCallback((id:string)=>isOpenDoor(id,openWorlds(scope)),[scope]);
  const step=useCallback((id:string)=>{if(isOpen(id))return enter(id);wishKeeper(id);enter(HOME)},[enter,isOpen]);
  useEffect(()=>watchDoors(()=>setRound(r=>r+1)),[]);
  // Whoever is in a world, by whatever way, has it open from then on. Black Mountain is a page of its own and leaves only its name as the

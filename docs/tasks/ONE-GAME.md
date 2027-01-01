@@ -1,7 +1,7 @@
 # One continuous game
 
 What a new player goes through today, where it breaks, and a proposal for what opens which world. Read in the code of both
-repositories (lemuria-worlds 8da6ed0, black-mountain-spatial 5164024), not yet looked at on a screen. Nothing new is locked by this page.
+repositories (lemuria-worlds 8da6ed0, black-mountain-spatial 5164024), not yet looked at on a screen. The choice at the end is made and built.
 
 ## Today
 
@@ -36,44 +36,29 @@ repositories (lemuria-worlds 8da6ed0, black-mountain-spatial 5164024), not yet l
 - **Nobody greeted those who came by Black Mountain** or by a link. Elowen now greets everybody once, whichever way they came.
 - **Two words differed in the menus:** the best quality is called "Full" on both sides, and the map no longer says "Signed in as
   Visitor" to somebody who is signed in. Read in the code, every other button leads somewhere and stands in the same place on both sides.
+- **The map knew nothing of the doors,** so one visit to the ranch went round all keepers. It goes by them now.
+- **After the first world nobody said what comes next.** Elowen does now.
 - **"Go back to where you were"** set one down at the arrival of Black Mountain. Now it is where one stood.
 
 ## Where it still confuses
 
-1. **The map knows nothing of the doors.** In Lemuria Worlds a closed world says "Its keeper waits in the Sanctuary". On Black Mountain
-   the same world says "Walk through" and opens, so one visit to the ranch goes round all keepers.
-2. **After the first world nobody says what comes next.** Elowen only speaks again when she is asked.
-3. **Three doors open a page of cards,** not a place: Masterworks, Sacred Collection, Residences.
-4. **Four places are called Sanctuary:** the city, the courtyard, the first Sanctuary, and the first of the Seven Worlds.
-5. The start says "Lemuria Worlds" here and "Lemuria, Black Mountain" there. The seven notes on the map never light up, also for
+1. **Three doors open a page of cards,** not a place: Masterworks, Sacred Collection, Residences.
+2. **Four places are called Sanctuary:** the city, the courtyard, the first Sanctuary, and the first of the Seven Worlds.
+3. The start says "Lemuria Worlds" here and "Lemuria, Black Mountain" there. The seven notes on the map never light up, also for
    someone who has found them.
 
-## Proposal: what opens which world
+## Chosen: free, with a guide
 
-The keepers and their wishes stay as they are. New is only when a keeper is ready to ask. Three ways to do it:
+Paul chose this on 1 January 2027, over three rings of worlds and over one fixed road. It is built on `duet/S-one-game`.
 
-- **A. Free, with a guide.** Every door can be opened from the first minute, as today. Elowen names the next one each time one comes home.
-- **B. Three rings.** A ring opens after the first thing to do in two worlds of the ring before it.
-  - First: Living Earth, Black Mountain, Future Earth.
-  - Second: Skysea, Seven Worlds, Residences, Masterworks, Sacred Collection.
-  - Third: Lyra, The Infinite Dream, and the two gates in Living Earth (Celestial Kingdom, Star Calendar).
-- **C. One road.** One world after the other, in a fixed order.
+- **No rings and no waiting.** Every keeper can be asked from the first minute. Their small wishes are as before, and so is "Open it for
+  me, please".
+- **Elowen names one good next door** each time a player comes home, and it stands at the top of the screen for 75 seconds. Her order:
+  Living Earth, Black Mountain, Skysea, Seven Worlds, Residences, Masterworks, Sacred Collection, Lyra, The Infinite Dream. She never
+  names a door that is open already, and with all of them open she says nothing. It is an idea only: the player goes wherever they like.
+- **The Black Mountain map follows the same doors.** A closed world there says "Its keeper waits in the Sanctuary", and "Walk me there"
+  leads to that keeper. Walking into the arch of a closed world asks the same. On its own old address the map cannot know the doors, and
+  there everything stays open.
+- **Nothing closes.** Old saves, earlier players, direct links and houses entered from the map keep or open their door.
 
-Suggested: **B**. It gives the feeling of unlocking, puts the ranch at the front, and one stuck world never stops a player, since two of
-several are enough. Future Earth has no task, so the first ring asks for Living Earth and Black Mountain. It also keeps the heaviest
-fantasy worlds for players who can already ride, fly and climb.
-
-With any of the three:
-
-- **The map follows the same doors:** a closed world there says that its keeper waits, and leads to that keeper.
-- **Elowen names the next door** whenever one comes home.
-- **Nothing closes:** old saves, earlier players and direct links keep what they have. "Open it for me, please" stays.
-- **Nothing is sold,** and progress stays on the device and in the existing saves.
-
-## To decide
-
-1. A, B or C, and which worlds stand in which ring.
-2. May the map follow the same doors?
-
-Size: A is small. B is the record of first things done (most worlds keep it already), the keepers' "not yet" line, and the same rule on
-the map. C is as B, with more waiting for the player.
+Both games read one file for this, `menu/doors.mjs`, copied with the menu. Elowen's words are in `worlds/city/welcome.ts`.
