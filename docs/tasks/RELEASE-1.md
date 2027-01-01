@@ -5,15 +5,29 @@ moves, talking faces, one menu. Nothing in it is one of Mark's drafts. State and
 
 | | lemuria-worlds | black-mountain-spatial |
 |---|---|---|
-| Tag of the state that was checked | `duet-release-1` | `duet-release-1` |
+| Tag of the shared state it was made from | `duet-release-1` | `duet-release-1` |
+| Commit the tag belongs on | `16640fd` | `435608a` |
 | Branch to publish from | `duet/S2-release-free` | `duet/S2-release-free` |
+| Its commit, all green on GitHub | `c2dc006` | `d6c6525` |
 | Way back | `duet/before-M2`, made from `main` just before | the same |
+
+The tags are not on GitHub yet: the computer that prepared this may push branches, but no tags. One line in each repository sets them:
+
+```
+git fetch origin duet/game && git tag duet-release-1 16640fd && git push origin duet-release-1   # lemuria-worlds
+git fetch origin duet/game && git tag duet-release-1 435608a && git push origin duet-release-1   # black-mountain-spatial
+```
 
 ## It goes out with the free movements only
 `main` is public. The walk, run and jumps Paul chose (Ubisoft) may not be passed on in changed form, and Mixamo's files may not be handed
 out as files, so they do not come onto `main` until Paul decides about them separately. `docs/MOVES-SOURCES.md` has the whole picture.
 `duet/S2-release-free` is made from the tag by `app/scripts/release-moves.mjs`: the same names, every unit test passes. Both sets can be
 compared on the practice pages of `duet/game`: `/avatar?course`, button or key M.
+
+## What its last rounds found
+- A woman's hands hung 16 cm under a ledge, the hands of the cartwheel went 14 cm into the floor (both only in the free set). Now 3 and 1 cm.
+- Meditation in the city's menu asked for a move that does not exist. Now one sits down and meditates; a test holds it.
+- On the map two door checks ran out of time on a slow machine; the doors were right, the checks look by the clock now.
 
 ## Steps after the yes
 The architect puts it on `main`, publishes the map and looks at the live sites. The Celestial Kingdom and The Lost Star Calendar are on `main` before it.

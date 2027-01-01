@@ -26,7 +26,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 | | Station | Branch | Last commit |
 |---|---|---|---|
 | -> | **1. Join and make green** | `duet/game` | see below |
-| [ ] | **2. Speed before beauty**, open ends of M2, tag `duet-release-1` | `duet/game` | |
+| [x] | **2. Speed before beauty**, open ends of M2, tag `duet-release-1` | `duet/game` | |
 | [ ] | **2b. Mark's newest work** | `duet/J-mark` | |
 | [ ] | **2c. Every move in every world** | `duet/S2c-moves` | |
 | [ ] | **3. Make it look real** | `duet/S3-look` | |
@@ -74,7 +74,8 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
   738), 17 of 32 presses answer later than a tenth of a second (20 of 32), the slowest answer 0.23 s. After opening the map or the worlds
   the world behind still needs about a second for its last picture; a graphics chip should take that away (not tried here)
 - [x] Everything ready for publishing, in both repositories: [RELEASE-1.md](RELEASE-1.md), with a copy that holds only the free movements (`duet/S2-release-free`)
-- [ ] Tag `duet-release-1` in both repositories, then ask Paul
+- [ ] Tag `duet-release-1` in both repositories: on 16640fd, map 435608a. This computer may push branches but no tags (GitHub answers 403), so the
+  architect sets both, the lines stand in [RELEASE-1.md](RELEASE-1.md). The copies to publish are green: c2dc006 (50 parts) and, on the map, d6c6525. Paul is asked
 
 ### 2b. Mark's newest work
 
@@ -91,6 +92,8 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - [x] The Celestial Kingdom and The Lost Star Calendar joined as the architect publishes them (`arch/two-worlds-live` 0ec7204): his finished models and
   light beams, our movement, menu and city. Through both gates and back, with one step of the story kept: passes here
 - [x] `main` has them since 6644782: joined once more (9b5230b). Only check files differed
+- [x] The free set, found by its own round and by the movement thread: a woman's hands hung 16 cm under a ledge (now 3), the hands of the
+  cartwheel went 14 cm into the floor (now 1). And Meditation in the city's menu asked for a move that does not exist
 
 ### After the release
 

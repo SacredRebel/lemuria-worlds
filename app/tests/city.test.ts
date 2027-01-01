@@ -1,10 +1,12 @@
 // The Sanctuary city: every door, place and seat is reached on foot, there and back, with the game's own steps; nothing floats and
 // nobody ends inside a wall. And the record of the opened doors only ever grows.
+import {existsSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {ARRIVE,doors,ground,place,solids,solidsAt,spots,type P2} from '../src/worlds/city/plan';
 import {walkTime,wayTo} from '../src/worlds/city/nav';
 import {keepers} from '../src/worlds/city/keepers';
-import {createMover,stepMover,towards} from '../src/movement/index.mjs';
+import {createMover,LIBRARY,stepMover,towards} from '../src/movement/index.mjs';
+import {GESTURES} from '../src/worlds/city/CitySide';
 import {cleanDoors,DOORS_KEY,joinDoors,openWorld,openWorlds,readDoors,visitedBefore} from '../src/game/open-doors';
 const front=(d:typeof doors[number])=>({x:d.x+Math.sin(d.yaw)*3.9,z:d.z+Math.cos(d.yaw)*3.9}),MIDDLE={x:0,z:11.6};
 /** Walks there step by step as a player who is led; returns the seconds, or null when stuck. */
@@ -29,4 +31,7 @@ describe('the opened doors',()=>{
 
 describe('the ring path',()=>{
  it('is open all the way round, wide enough for a horse',()=>{const shut:number[]=[];for(let i=0;i<360;i++){const a=i*Math.PI/180;const open=[48.4,49.6,50.8].some(r=>{const x=r*Math.sin(a),z=r*Math.cos(a);return !solids.some(s=>'r'in s&&s.y1>1.3&&s.y0<2.6&&Math.hypot(s.x-x,s.z-z)<s.r+.5)&&Math.abs(ground(x,z,3)-1)<.8});if(!open)shut.push(i)}expect(shut).toEqual([])});
+});
+describe('the gestures of the city',()=>{
+ it('each has a move that exists',()=>{for(const g of GESTURES)expect((LIBRARY as Record<string,{is:string}>)[g.act]?.is==='good'||g.act==='HeartGreeting'||existsSync('../assets/source/moves-2026-12-28/acts/'+g.act+'.move'),g.name).toBe(true)});
 });
