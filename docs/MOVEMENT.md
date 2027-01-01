@@ -91,17 +91,18 @@ How it is checked: `tests/every-move.test.ts` on every push; `scripts/movement/e
 | **Future Earth, where one walks** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | **The Celestial Kingdom** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ | – | – | – | – | – | – | ✓ | – | ✓ | ✓ | – |
 | **The Lost Star Calendar** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| **A new world (the pattern every new one is copied from)** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 
 ✓ works. – is not offered there; why:
 
-- **Climb, vault** in every world: Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each.
+- **Climb, vault** in Sanctuary (the city), The first Sanctuary, Living Earth, Black Mountain (the map), Skysea, Lyra, The Infinite Dream, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks, The Celestial Kingdom, The Lost Star Calendar: Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each.
 - **Ladder, rope** in every world: No ladder and no rope stand in this world.
 - **Swim, Dive** in Sanctuary (the city): The creek and the pool reach to the hip: one wades.
 - **Gym equipment** in every world: The equipment stays in its own place, the practice rooms.
 - **Swim, Dive** in The first Sanctuary, The Infinite Dream, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks: No water here that is deep enough.
-- **Ride** in The first Sanctuary, Lyra, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks, The Celestial Kingdom, The Lost Star Calendar: No animal to ride in this world.
-- **Fly** in The first Sanctuary, Skysea, The Infinite Dream, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks, The Lost Star Calendar: Nobody flies in this world.
-- **Dive** in Living Earth: The banks slope gently into the water: there is no edge to dive from.
+- **Ride** in The first Sanctuary, Lyra, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks, The Celestial Kingdom, The Lost Star Calendar, A new world (the pattern every new one is copied from): No animal to ride in this world.
+- **Fly** in The first Sanctuary, Skysea, The Infinite Dream, Seven Worlds, Masterworks, Sacred Collection, Residences, Lemuria Village, Founding estates, Resort and healing center, Drawn buildings, Future Earth, where one walks, The Lost Star Calendar, A new world (the pattern every new one is copied from): Nobody flies in this world.
+- **Dive** in Living Earth, A new world (the pattern every new one is copied from): The banks slope gently into the water: there is no edge to dive from.
 - **Fly** in Living Earth: The camera flies over the land; the body stays on foot.
 - **Swim, Dive** in Black Mountain (the map): No lake on the land is open to walkers.
 - **Swim, Dive** in Skysea: The sea has gone out: the pool is shallow and one wades.
@@ -128,6 +129,7 @@ How it is checked: `tests/every-move.test.ts` on every push; `scripts/movement/e
 - Future Earth, where one walks: The seven regions behind the golden gates. The globe itself is turned, not walked.
 - The Celestial Kingdom: 23 of the 38 ways, as in Skysea, with the arms of the robe swinging along. The leap, the wings and the free flight are the kingdom's own and stay as they are. The same nine breathing practices; meditate and bow.
 - The Lost Star Calendar: The scholars and fellow travellers keep the steps they have.
+- A new world (the pattern every new one is copied from): Built on the shared movement: As this world was made is Normal here. A garden wall and a crate are marked for climbing, a pond for swimming.
 - Land on a table: Nobody walks here: it is looked at from above.
 - Library: Nobody walks here: it is a page of pictures and texts.
 

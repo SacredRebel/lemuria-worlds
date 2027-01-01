@@ -17,7 +17,7 @@ const clear=(x:number,z:number,y:number)=>solidsAt(x,z).every(q=>{if(y+1.7<q.y0|
 /** Called once, while nobody is drawn yet: from her place at the arrival to the player, when they came out of a door instead. */
 export function awaits(g:Pick<Soul,'m'|'home'|'to'>,p:P2&{yaw:number}){
  if(g.to(p)<=SIGHT)return;
- /* beside the line of sight: straight ahead the player's own body would hide her */for(const side of [2,-2,1.5,-1.5,.9,-.9,0])for(const ahead of [5.5,4.2,3]){const x=p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,z=p.z+Math.cos(p.yaw)*ahead-Math.sin(p.yaw)*side,y=ground(x,z,5);if(Math.abs(y-ground(p.x,p.z,5))<1.2&&clear(x,z,y)&&wayTo({x,z},p).length){g.m.x=x;g.m.z=z;g.m.y=y;g.m.yaw=p.yaw+Math.PI;return}}
+ for(const side of [.9,-.9,2,-2,0])for(const ahead of [5.5,4.2,3]){const x=p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,z=p.z+Math.cos(p.yaw)*ahead-Math.sin(p.yaw)*side,y=ground(x,z,5);if(Math.abs(y-ground(p.x,p.z,5))<1.2&&clear(x,z,y)&&wayTo({x,z},p).length){g.m.x=x;g.m.z=z;g.m.y=y;g.m.yaw=p.yaw+Math.PI;return}}
 }
 /** She can greet whoever stands near her; to somebody far off she does not call across the city. */
 export const sees=(g:Pick<Soul,'to'>,p:P2)=>g.to(p)<=SIGHT;

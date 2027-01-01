@@ -1,6 +1,6 @@
 // The Celestial Kingdom and The Lost Star Calendar: the shared movement beside the walk they were made with (docs/MOVEMENT.md).
 import * as T from 'three';
-import {describe,expect,it} from 'vitest';
+import {describe,expect,it,vi} from 'vitest';
 import {boneName} from '../src/avatar-pack/rocketbox-names';
 import {Body as Sky,still} from '../src/worlds/celestial/body';
 import {newLand,SPAWN,ground} from '../src/worlds/celestial/plan';
@@ -31,7 +31,7 @@ describe('The Celestial Kingdom',()=>{
   put('body',0,.98,0,.2,1.42,.44,.17);put('head',0,1.5,0,.2,.3,.2);put('cape',0,1.42,-.12,.1,1.2,.3,.6);for(const[n,x]of[['L',-1],['R',1]]as const){put('arm'+n,x*.23,1.4,0,.05,.55,.05,.27);put('leg'+n,x*.1,.8,0,.06,.8,.06,.4)}return m};
  const points=(o:T.Object3D)=>{const out:number[]=[],v=new T.Vector3();o.updateMatrixWorld(true);o.traverseVisible(q=>{const g=(q as T.Mesh).geometry?.getAttribute('position');if(g)for(let i=0;i<g.count;i++)out.push(...v.fromBufferAttribute(g,i).applyMatrix4(q.matrixWorld).toArray())});return out};
  const at=(z:number,speed:number)=>({x:0,y:0,z,yaw:0,speed,act:speed>.1?'walk' as const:'idle' as const});
- it('gives the traveller back exactly as drawn when the first walk is chosen again',()=>{const a=traveller(parts()),b=traveller(parts());for(let i=0;i<60;i++){a.go(at(i/60*1.6,1.6),DT,N);b.go(at(i/60*1.6,1.6),DT,null)}for(let i=0;i<240;i++){a.go(at(1.6,0),DT,null);b.go(at(1.6,0),DT,null)}
+ it('gives the traveller back exactly as drawn when the first walk is chosen again',()=>{/* each figure begins its sway at a moment of chance: here both at the same one */const same=vi.spyOn(Math,'random').mockReturnValue(.5),a=traveller(parts()),b=traveller(parts());same.mockRestore();for(let i=0;i<60;i++){a.go(at(i/60*1.6,1.6),DT,N);b.go(at(i/60*1.6,1.6),DT,null)}for(let i=0;i<240;i++){a.go(at(1.6,0),DT,null);b.go(at(1.6,0),DT,null)}
   const size=(o:T.Object3D)=>new T.Box3().setFromObject(o,true).getSize(new T.Vector3());expect(size(a.o).distanceTo(size(b.o))).toBeLessThan(.06);expect(points(a.o)).toHaveLength(points(b.o).length)});
  it('sits on the ground and not in it, and stands up as tall as before',()=>{const a=traveller(parts());for(let i=0;i<30;i++)a.go(at(0,0),DT,N);const top=(o:T.Object3D)=>new T.Box3().setFromArray(points(o)),tall=top(a.o).max.y;for(let i=0;i<120;i++)a.go(at(0,0),DT,{...N,sit:1});const b=top(a.o);expect(b.max.y).toBeLessThan(tall-.35);expect(b.min.y).toBeGreaterThan(-.03);for(let i=0;i<120;i++)a.go(at(0,0),DT,N);expect(top(a.o).max.y).toBeCloseTo(tall,1)});
  it('sets a foot down and leaves it there',()=>{const a=traveller(parts());let slid=0,was:number[][]|null=null,steps=0,stood=0;const from=a.step;for(let i=0;i<300;i++){const z=i/60*1.6;a.go(at(z,1.6),DT,N);a.o.updateMatrixWorld(true);if(i<120)continue;const legs=[points(a.P.legR),points(a.P.legL)];if(was)for(const k of[0,1]){/* what touches the floor in both pictures */let least=9;for(let j=0;j<legs[k].length;j+=3)if(legs[k][j+1]<.012&&was[k][j+1]<.012)least=Math.min(least,Math.abs(legs[k][j+2]-was[k][j+2]));if(least<9){slid+=least;stood++}}was=legs}steps=a.step-from;expect(stood).toBeGreaterThan(100);expect(steps).toBeGreaterThan(8);expect(slid/stood).toBeLessThan(.005)});

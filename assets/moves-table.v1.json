@@ -785,6 +785,40 @@
     "music": "works",
     "gym": "The equipment stays in its own place, the practice rooms"
    }
+  },
+  {
+   "id": "start",
+   "name": "A new world (the pattern every new one is copied from)",
+   "registry": [
+    "start"
+   ],
+   "source": "src/world-kit/WorldView.tsx",
+   "note": "Built on the shared movement: As this world was made is Normal here. A garden wall and a crate are marked for climbing, a pond for swimming.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "works",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "works",
+    "dive": "The banks slope gently into the water: there is no edge to dive from",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
   }
  ]
 }

@@ -50,7 +50,7 @@ describe('every move in every world',()=>{
  it('docs/MOVEMENT.md shows this table (node scripts/moves-table.mjs writes it)',()=>{expect(shown()).toBe(text(T))});
  it('a world offers what the table says',()=>{
   const wrong:string[]=[];for(const w of walked){if(w.repo)continue;expect(has(w),w.id).toBe(true);if(w.walks)expect(readFileSync(w.source,'utf8'),w.id).toMatch(/<Explorer\b/);const s=readFileSync(w.walks??w.source,'utf8');
-   const acts=/\bacts:\s*\{/.test(s),ways=/\bways:\s*\{/.test(s);if(!acts)wrong.push(w.id+' offers no activities');if(!ways&&w.id!=='sanctuary')wrong.push(w.id+' says nothing of its first walk');
+   const acts=/\bacts:\s*\{/.test(s),ways=/\bways:\s*\{/.test(s);if(!acts)wrong.push(w.id+' offers no activities');if(!ways&&!['sanctuary','start'].includes(w.id)/* built on the shared movement: their first walk is the shared one */)wrong.push(w.id+' says nothing of its first walk');
    if(w.robe){if(!/only:\s*ROBE_ACTS/.test(s)||!new RegExp('only:\\s*robeWays\\('+(w.robe==='legs')+'\\)').test(s))wrong.push(w.id+' offers more than a robe can show')}else if(/\bacts:\s*\{[^}]*only:/.test(s))wrong.push(w.id+' leaves activities out without a word in the table');
    for(const[c,list]of Object.entries(LIST)){const some=listed.find(l=>l.name===list)!.acts.some(a=>!w.robe||ROBE_ACTS.includes(a.id));if(some!==(w.cells[c]==='works'))wrong.push(w.id+': '+c)}}
   expect(wrong).toEqual([]);
