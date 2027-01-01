@@ -46,9 +46,12 @@ export function dress<M extends Material>(m:M,name:string,more?:(s:Shader)=>void
 /** Slanting floors stay sharp at a price; the light drawing pays less. */
 let sharp=8;
 const loader=new TextureLoader(),kept=new Map<string,Texture>();
-export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){t=loader.load(ROOT+name+'.webp');if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=sharp;kept.set(k,t)}return t}
+/** A picture that failed is asked for once more, then a plain colour stands in: the city must never wait for it for good. */
+const again=(t:Texture,name:string,colour:boolean)=>{const put=(image:unknown)=>{t.image=image;t.needsUpdate=true};
+ loader.load(ROOT+name+'.webp?again',n=>put(n.image),undefined,()=>{const c=document.createElement('canvas'),g=c.getContext('2d')!;c.width=c.height=1;g.fillStyle=colour?'#8f8a78':'#8080ff';g.fillRect(0,0,1,1);put(c)})};
+export function picture(name:string,colour=true,repeat=true){const k=name;let t=kept.get(k);if(!t){const own=t=loader.load(ROOT+name+'.webp',undefined,undefined,()=>again(own,name,colour));if(colour)t.colorSpace=SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=sharp;kept.set(k,t)}return t}
 /** Resolves when every picture asked for so far is here. */
-export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i?.complete)r();else setTimeout(on,30)};on()})));
+export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i&&i.complete!==false)r();else setTimeout(on,30)};on()})));
 
 const WIND=`float w_ = uTime; vec3 wp_ = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float s_ = sin( w_ * 1.1 + wp_.x * .35 + wp_.z * .27 ) + .5 * sin( w_ * 2.7 + wp_.x * 1.3 - wp_.z * .9 );
  transformed.xz += vec2( .8, .45 ) * s_ * sway * uGust; transformed.y += sin( w_ * 3.1 + wp_.x * 2.1 + wp_.y ) * sway * .28 * uGust;`;
