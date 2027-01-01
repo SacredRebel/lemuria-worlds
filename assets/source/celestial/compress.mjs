@@ -1,0 +1,11 @@
+// Packs the raw Blender exports for the web: joins equal corners, quantises, and compresses with meshopt.
+// Usage: node assets/source/celestial/compress.mjs     (after build.py; needs app/node_modules)
+import {createRequire} from 'node:module';
+import {existsSync,mkdirSync,readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=fileURLToPath(new URL('../../../',import.meta.url)),req=createRequire(root+'app/package.json'),load=n=>import(pathToFileURL(req.resolve(n)).href);
+const {Logger,NodeIO}=await load('@gltf-transform/core'),{ALL_EXTENSIONS}=await load('@gltf-transform/extensions'),{dedup,meshopt,prune,weld}=await load('@gltf-transform/functions'),{MeshoptEncoder,MeshoptDecoder}=await load('meshoptimizer');
+await MeshoptEncoder.ready;const io=new NodeIO().setLogger(new Logger(Logger.Verbosity.ERROR)).registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
+const from=root+'app/.cache/celestial/raw/',to=root+'assets/export/worlds/celestial/',man=new URL('./scene-manifest.json',import.meta.url),M=JSON.parse(readFileSync(man,'utf8'));mkdirSync(to,{recursive:true});let sum=0;
+await Promise.all(readdirSync(from).filter(f=>f.endsWith('.glb')).map(async f=>{if(!process.argv.includes('--all')&&existsSync(to+f)&&statSync(to+f).mtimeMs>statSync(from+f).mtimeMs){const n=statSync(to+f).size;sum+=n;if(M.files[f])M.files[f].bytes=n;return}const d=await io.read(from+f);/* quantizing moves a mesh's node; a node of its own keeps every pivot where Blender put it */for(const n of d.getRoot().listNodes()){const m=n.getMesh();if(m){const c=d.createNode(n.getName()+'_mesh').setMesh(m);n.setMesh(null).addChild(c)}}await d.transform(dedup(),prune({keepAttributes:true,keepLeaves:true}),weld(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:f==='materials.glb'?14:16,quantizeNormal:10,quantizeTexcoord:14,quantizeColor:8}));await io.write(to+f,d);const n=statSync(to+f).size;sum+=n;if(M.files[f])M.files[f].bytes=n;console.log(f.padEnd(22),(statSync(from+f).size/1024).toFixed(0).padStart(6),'->',(n/1024).toFixed(0).padStart(5),'KB')}));
+writeFileSync(man,JSON.stringify(M,null,1)+'\n');console.log('total',(sum/1048576).toFixed(2),'MB');
