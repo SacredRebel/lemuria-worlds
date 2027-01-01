@@ -1,5 +1,5 @@
 // What moves on the mountain: the seven and their goat, the bowl, the door, the planks, the bell, the stones and the old tree.
-import {CircleGeometry,Color,CylinderGeometry,DodecahedronGeometry,DoubleSide,Group,IcosahedronGeometry,InstancedMesh,LatheGeometry,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,SphereGeometry,Vector2,Vector3,type Material} from 'three';
+import {CircleGeometry,CylinderGeometry,DodecahedronGeometry,DoubleSide,Group,InstancedMesh,LatheGeometry,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,SphereGeometry,Vector2,Vector3,type Material} from 'three';
 import {soundOn} from '../../avatar-pack/footsteps';
 import {doing} from '../../avatar-pack/doing';
 import {breathAt,BREATHS} from '../../movement/breath.mjs';
@@ -7,7 +7,6 @@ import type {Walk} from '../../world-kit/index.mjs';
 import {chance,DARK,GOLD,Pile,SAND,STONE,WOOD} from './draw';
 import {goat as goatShape,person,rake} from './folk';
 import {BREATH,FOLK,GATE,H,legY,PATH,SUMMIT,THINGS,way,Z} from './land';
-import {CROWN} from './scene';
 import {gust,onWind,STONES,tick,type State,type Stone} from './trial';
 
 /** One low bowl. */
@@ -16,7 +15,7 @@ export function chime(hz=174){if(!soundOn())return;try{ctx??=new AudioContext();
  for(const[k,v,long]of[[1,.16,7],[2.76,.07,4],[5.4,.025,2]] as const){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+long);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+long+.1)}}catch{/* silent is fine */}}
 
 const near=(a:number,b:number,k:number)=>a+(b-a)*Math.min(1,k);
-export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say:(t:string)=>void){
+export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say:(t:string)=>void,blossom:Mesh){
  const mesh=(build:(p:Pile)=>unknown,x=0,y=0,z=0,mat=m)=>{const p=new Pile();build(p);const o=add(p.mesh(mat));o.position.set(x,y,z);return o};
  const glow=new MeshBasicMaterial({color:'#5a4530',side:DoubleSide}),water=new MeshLambertMaterial({color:'#7fc4d6',emissive:'#1d4652',transparent:true,opacity:.86});
  const disc=(r:number,mat=water)=>add(new Mesh(new CircleGeometry(r,20).rotateX(-Math.PI/2),mat));
@@ -59,9 +58,8 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
  const added=mesh(p=>p.add(new DodecahedronGeometry(.24),'#d8cdb6',{sy:.65}),tower.x-1.5,SUMMIT+.15,tower.z);
  let calm=0;
 
- // The old tree's blossoms, hidden until the water reaches it.
- const petal=new MeshLambertMaterial({color:'#ffffff',emissive:'#3c2630'}),bloom=add(new InstancedMesh(new IcosahedronGeometry(.13,0),petal,320)),br=chance(131),spots=Array.from({length:320},(_,i)=>{const[cx,cy,cz,k]=CROWN[i*7%CROWN.length],a=br()*6.28,h=br()*1.5-.5,d=Math.sqrt(1-h*h);return[cx+Math.cos(a)*d*k,cy+h*k*.72,cz+Math.sin(a)*d*k,.5+br()*.6] as const});
- bloom.count=0;bloom.frustumCulled=false;let grown=0;
+ // The old tree's blossom, hidden until the water reaches it.
+ const petal=blossom.material as MeshLambertMaterial,blooms=blossom.geometry.index!.count;let grown=0;
 
  // The seven.
  const ume=add(person(m,'#b0563f','#d9b26a',1,true,.85));ume.position.set(FOLK.ume.x,BREATH.y+.42,FOLK.ume.z);ume.rotation.y=Math.PI/2;
@@ -80,7 +78,7 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
  // The goat waits across the fourth bend, then walks ahead.
  const goat=add(goatShape(m)),way4:[number,number][]=[[GATE.goat.x,Z(GATE.goat.leg)],...PATH.slice(9)];goat.position.set(GATE.goat.x,legY(3,GATE.goat.x),Z(3));goat.rotation.y=.5;let leg=1;
 
- let t=0,yaw=0,rung=false,swing=0,poured=0,dripping=0,lastWater=state.water,saidWind=false,dropped=0;const ahead=new Vector3(),aim=new Vector3(),tint=new Color();
+ let t=0,yaw=0,rung=false,swing=0,poured=0,dripping=0,lastWater=state.water,saidWind=false,dropped=0;const ahead=new Vector3(),aim=new Vector3();
  return(dt:number,walk:Walk)=>{
   t+=dt;const p=walk.mover,turn=Math.abs(Math.atan2(Math.sin(p.yaw-yaw),Math.cos(p.yaw-yaw)))/Math.max(dt,1e-3);yaw=p.yaw;ahead.set(Math.sin(p.yaw),0,Math.cos(p.yaw));
   const lean=tick(state,{dt,time:t,speed:p.speed,turn,x:p.x,y:p.y,z:p.z});
@@ -122,8 +120,8 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
   const still=Math.abs(p.y-SUMMIT)<2&&p.speed<.3;calm=Math.max(0,Math.min(1,calm+(still?dt*.22:-dt*.5)));
   for(const s of floating){const rise=calm*calm*(3-2*calm);s.o.position.y=SUMMIT+s.s*.5+rise*(s.high+Math.sin(t*.8+s.turn)*.12);s.o.rotation.y=s.turn+t*.15*rise}
   if(state.added){aim.set(tower.x,SUMMIT+2.55,tower.z);added.position.x=near(added.position.x,aim.x,dt*.8);added.position.z=near(added.position.z,aim.z,dt*.8);added.position.y=near(added.position.y,aim.y+(Math.abs(added.position.x-aim.x)>.15?1:0),dt*1.4)}
-  if(state.bloom&&grown<1){grown=Math.min(1,grown+dt*.16);tint.set(state.bloom==='pale'?'#fbe7ee':state.bloom==='rose'?'#ee9fba':'#f2c96b');petal.color.copy(tint);
-   bloom.count=Math.ceil(grown*(state.bloom==='gold'?220:320));for(let i=0;i<bloom.count;i++){const[x,y,z,s]=spots[i];one.position.set(x,y,z);one.scale.setScalar(s*Math.min(1,grown*320/(i+1)-.8+grown));one.rotation.set(i,i*2,0);one.updateMatrix();bloom.setMatrixAt(i,one.matrix)}bloom.instanceMatrix.needsUpdate=true;if(grown===1)chime(262)}
+  if(state.bloom&&grown<1){grown=Math.min(1,grown+dt*.16);petal.color.set(state.bloom==='pale'?'#fff2f6':state.bloom==='rose'?'#ffb0c8':'#ffd884');petal.emissive.set('#4a3038');
+   blossom.geometry.setDrawRange(0,Math.ceil(grown*blooms*(state.bloom==='gold'?.7:1)/6)*6);if(grown===1)chime(262)}
 
   // The people's day.
   const act=doing()?.act.id,inHall=Math.abs(p.y-BREATH.y)<1&&p.x<BREATH.x1&&p.z>BREATH.z0&&p.z<BREATH.z1;

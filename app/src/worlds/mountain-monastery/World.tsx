@@ -7,7 +7,8 @@ import {WorldView,type Build,type Look} from '../../world-kit/WorldView';
 import {glowing,Pile,solid} from './draw';
 import {makeWorld} from './land';
 import {chime,life} from './life';
-import {banks,bloomAt,flowers,houses,mist,paths,pines,sky,rockSpots,terrain,things} from './scene';
+import {banks,bloomAt,flowers,houses,mist,paths,sky,rockSpots,terrain,things} from './scene';
+import {growth,pines,summitTree} from './trees';
 import {boulders,lights,rockMaterial} from './look';
 import {materials} from '../city/look';
 import {goal,offerAt,start,use,type State} from './trial';
@@ -20,9 +21,9 @@ const say=(t:string)=>menu()?.say(t,6500);
 const build=(state:State,told:(line:string)=>void):Build=>(scene,{light,gl,walk})=>{
  const made:Object3D[]=[],add=<T extends Object3D>(o:T)=>{made.push(o);scene.add(o);return o},stone=solid(),lamp=glowing();
  const still=new Pile(),lit=new Pile();paths(still);houses(still,lit);things(still,lit);
- const level=light?'low':'high',sunlight=lights(scene,gl,light);materials(level);const crag=rockMaterial(level);
- add(terrain(crag,light)).receiveShadow=true;add(boulders(rockSpots(light?50:170),crag,light?0:2));const built=add(still.mesh(stone));built.castShadow=built.receiveShadow=true;add(lit.mesh(lamp));add(pines(stone,light));add(sky()).renderOrder=-1;
- const{sheets,map}=mist();sheets.forEach(add);const clouds=banks();add(clouds.all);const blooms=add(flowers()),move=life(add,stone,state,say);
+ const level=light?'low':'high',sunlight=lights(scene,gl,light);const mats=materials(level),petals=materials(level),crag=rockMaterial(level);
+ add(terrain(crag,light)).receiveShadow=true;add(boulders(rockSpots(light?50:170),crag,light?0:2));const built=add(still.mesh(stone));built.castShadow=built.receiveShadow=true;add(lit.mesh(lamp));pines(mats,light).forEach(add);growth(mats,light).forEach(add);const tree=summitTree(mats,petals,light);add(tree.group);add(sky()).renderOrder=-1;
+ const{sheets,map}=mist();sheets.forEach(add);const clouds=banks();add(clouds.all);const blooms=add(flowers()),move=life(add,stone,state,say,tree.bloom);
  // The first look goes up: the summit and its window are seen from the water.
  walk.camera.pitch=-.17;
  let t=0,drops=0,line='',breathed=0;

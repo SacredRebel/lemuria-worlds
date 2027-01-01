@@ -9,7 +9,7 @@ const sorted=(a:number[])=>[...new Set(a.map(v=>+v.toFixed(2)))].sort((p,q)=>p-q
 export function terrain(m:Material,light:boolean){
  const xs:number[]=[],zs:number[]=[],e=.02,fine=light?1.8:.82,far=light?2.4:1.6;
  for(let x=-66;x<=66;x+=Math.abs(x)<42?fine:far)xs.push(x);for(let z=-70;z<=68;z+=z>-56&&z<54?fine:far)zs.push(z);
- for(const r of TERRACES){xs.push(r.x0-.35,r.x0-.35-e,r.x1+.35,r.x1+.35+e);zs.push(r.z0-.35,r.z0-.35-e,r.z1+.35,r.z1+.35+e)}
+ for(const r of TERRACES){xs.push(r.x0-.35,r.x1+.35);zs.push(r.z0-.35,r.z1+.35);if(!light){xs.push(r.x0-.35-e,r.x1+.35+e);zs.push(r.z0-.35-e,r.z1+.35+e)}}
  for(let k=0;k<LEGS;k++)zs.push(Z(k)+BAND,Z(k)-BAND);xs.push(-1.45,1.45,-1.47,1.47);
  const X=sorted(xs),Zs=sorted(zs),pos=new Float32Array(X.length*Zs.length*3),col:number[]=[],idx:number[]=[];
  // In the middle of a cliff the face goes in and out; at every edge it stands exactly.
@@ -69,8 +69,6 @@ export function houses(p:Pile,lit:Pile){
 export function lantern(p:Pile,lit:Pile,x:number,y:number,z:number){p.post(STONE,x,y-.1,y+.15,z,.24,.28).post(STONE,x,y+.15,y+.85,z,.08).box(DARK,x,y+.85,y+.95,z,.42,.42);lit.box('#ffc873',x,y+.95,y+1.25,z,.28,.28);p.cone(DARK,x,y+1.25,z,.36,.26,4)}
 export const LANTERNS:[number,number,number][]=[[-31,H(0),59],[-21,H(0),58],[29,H(1),48],[-40,H(2),35.5],[-22,H(2),36],[38,H(3),22.5],[-31.5,H(4),9],[30,H(5),-17],[-22,H(6),-29.5],[-6,SUMMIT,-36.5],[10,SUMMIT,-37],[32,SUMMIT,-36.5]];
 
-/** Where the old tree's leaves are, for its blossoms to sit on. */
-export const CROWN:[number,number,number,number][]=[];
 /** The still things of the terraces. */
 export function things(p:Pile,lit:Pile){
  const r=chance(41);
@@ -83,15 +81,6 @@ export function things(p:Pile,lit:Pile){
  for(let i=0;i<9;i++)p.add(new DodecahedronGeometry(.4+r()*.5),STONE,{x:spring.x+1.1+r(),y:H(5)+r()*1.6,z:spring.z-.9+r()*1.8,ry:r()*6},.3,r);p.box(WOOD,spring.x+.75,H(5)+1.1,H(5)+1.2,spring.z,.9,.18);
  // the belfry: the bell itself moves, so it is not here
  for(const s of[-1.4,1.4]){p.box(DARK,belfry.x,H(6)-.05,H(6)+3.1,belfry.z+s,.34,.34);p.box(STONE,belfry.x,H(6)-.05,H(6)+.25,belfry.z+s,.6,.6)}p.box(WOOD,belfry.x,H(6)+2.9,H(6)+3.2,belfry.z,.36,3.5);p.roof(belfry.x,H(6)+3.15,belfry.z,1,3,1);
- // the old tree
- p.post('#6b5546',tree.x,SUMMIT-.1,SUMMIT+1.9,tree.z,.5,.85,9);
- // Branches all round, each ending in its own cloud of leaves, and a crown that joins them.
- CROWN.length=0;
- const clump=(x:number,y:number,z:number,k:number,i:number)=>(CROWN.push([x,y,z,k]),p.add(new DodecahedronGeometry(k),['#63804a','#556f41','#738f52'][i%3],{x,y,z,sy:.68,ry:r()*6},.14,r));
- for(let i=0;i<7;i++){const a=i*.9+r()*.3,tilt=.55+r()*.4,len=2.2+r()*1.1,from=1.5+r()*.5,out=Math.sin(tilt)*len,ex=tree.x-out*Math.cos(a),ey=SUMMIT+from+Math.cos(tilt)*len,ez=tree.z+out*Math.sin(a);
-  p.add(new CylinderShape(len).rotateZ(tilt).rotateY(a),'#6b5546',{x:tree.x,y:SUMMIT+from,z:tree.z});
-  clump(ex,ey+.1,ez,.72,i);for(let k=0;k<4;k++)clump(ex+(r()-.5)*1.3,ey+(r()-.3)*.8,ez+(r()-.5)*1.3,.34+r()*.28,i+k)}
- for(let i=0;i<12;i++){const a=r()*6.28,d=r()*1.3;clump(tree.x+Math.cos(a)*d,SUMMIT+3.6+r()*1.1,tree.z+Math.sin(a)*d,.5+r()*.35,i)}
  for(let i=0;i<5;i++){const a=i*1.3;p.add(new DodecahedronGeometry(.45),STONE,{x:tree.x+Math.cos(a)*1.3,y:SUMMIT+.1,z:tree.z+Math.sin(a)*1.3,sy:.5},.25,r)}
  // the tower people have built for years
  let y=SUMMIT;for(let i=0;i<11;i++){const s=1.1-i*.075,hh=.16+s*.18;p.add(new DodecahedronGeometry(.6),i%2?STONE:'#a89c88',{x:tower.x+(r()-.5)*.14,y:y+hh/2,z:tower.z+(r()-.5)*.14,sx:s,sy:hh/1.1,sz:s*.9,ry:r()*6},.2,r);y+=hh*.86}
@@ -102,21 +91,6 @@ export function things(p:Pile,lit:Pile){
  for(let i=0;i<7;i++){const a=i/7*6.283,x=(BREATH.x0+BREATH.x1)/2+Math.cos(a)*3.1,z=BREATH.at+Math.sin(a)*3.1;p.post(i%2?'#8a5a4c':'#5d6f7d',x,BREATH.y+.02,BREATH.y+.14,z,.46,.52,10)}
  // a far range, so that the island stands in a country
  for(let i=0;i<26;i++){const a=i/26*6.283+r()*.2,d=340+r()*120,h=35+r()*60;p.add(new IcosahedronGeometry(1,0),i%2?'#8b97a8':'#97a1ae',{x:Math.cos(a)*d,y:-8,z:Math.sin(a)*d,sx:45+r()*45,sy:h,sz:45+r()*45,ry:r()*6})}
-}
-class CylinderShape extends CylinderGeometry{constructor(len:number){super(.07,.24,len,6);this.translate(0,len/2,0)}}
-
-/** Pines: one shape, drawn many times. */
-export function pines(m:Material,light:boolean){
- const p=new Pile();p.post('#5b4636',0,0,1.1,0,.1,.18,6).cone(LEAF,0,.7,0,1.25,1.7).cone('#4a6c4c',0,1.6,0,.95,1.5).cone('#55775a',0,2.45,0,.62,1.3);
- const one=p.mesh(m),r=chance(61),many=light?100:280,mesh=new InstancedMesh(one.geometry,m,many),o=new Object3D();let n=0;
- for(let i=0;i<6000&&n<many;i++){const x=r()*120-60,z=r()*135-66,y=rock(x,z);if(y<1)continue;
-  if([[0,0],[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]].some(([a,b])=>way(x+a,z+b)>-Infinity))continue;
-  const flank=Math.abs(x)>28||z<-53,s=flank?.9+r()*1.4:.45+r()*.35,next=Math.floor((Z(0)-z)/13)+1;
-  // On the cliffs a pine stays below the way above it, so that nobody loses sight of where they go.
-  if(!flank&&next>=0&&next<LEGS&&y+3.8*s>legY(next,Math.max(-24,Math.min(24,x)))+.8)continue;
-  if(Math.abs(rock(x+1,z)-y)>2.4)continue;
-  o.position.set(x,y-.35*s,z);o.scale.setScalar(s);o.rotation.y=r()*6.28;o.updateMatrix();mesh.setMatrixAt(n++,o.matrix)}
- mesh.count=n;return mesh;
 }
 /** Soft patches for the mist, painted once. */
 function patches(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d')!,r=chance(71);
