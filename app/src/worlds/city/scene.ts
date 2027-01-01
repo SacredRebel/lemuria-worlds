@@ -4,7 +4,7 @@ import {BufferAttribute,BufferGeometry,DirectionalLight,Group,HemisphereLight,Me
 import {plain,type Clay} from './clay';
 import {CRYSTAL,doors,FIRE,land,TERRACE,type Door} from './plan';
 import {picture,airOf,crystalMaterial,dress,dusk,fallMaterial,glowMaterial,groundMaterial,gust,LIGHT,maskOf,materials,mistMaterial,pictures,skyMaterial,SUN,time,waterMaterial,warm,type Level} from './look';
-import {bridgeStones,brokenArch,arrivalStones,craftHouse,crystalShape,crystalTemple,doorTemple,fireCircle,gardenBeds,taskStones,homes,lookout,market,waterHouse,wisdomHouse,type Lumps} from './stones';
+import {bridgeStones,brokenArch,arrivalStones,craftHouse,crystalShape,crystalTemple,doorTemple,fireCircle,gardenBeds,skyArch,taskStones,homes,lookout,market,waterHouse,wisdomHouse,type Lumps} from './stones';
 import {Cards,Leaf,groundMask,groundShapes,hanging,lilies,MASK,oldTree,plants,waterShape} from './nature';
 import {Feet} from './feet';
 import {cliffs,onCliffs,falls,fallShapes,mountains,woods} from './far';
@@ -46,7 +46,7 @@ export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}
   // what the arrival sees
   const mask=maskOf(groundMask(),MASK),land0=groundMaterial(level,mask);made.push(land0);for(const g of groundShapes())add(g,land0,{order:.4});await breath();if(gone)return;
   const old=oldTree(phone||level==='low'?2:3);put(old.wood,mats.wood);leaf(old.leaves,true);put(brokenArch(),mats.stone);lay(arrivalStones(fine));await breath();if(gone)return;
-  lay(crystalTemple(fine));lay(market(fine));await breath();if(gone)return;for(const p of plants(dense)){leaf(p.green,true);const g=leaf(p.grass,false);if(g)grass.push(g);put(p.wood,mats.wood)}await breath();if(gone)return;
+  lay(crystalTemple(fine));lay(market(fine));lay(skyArch());await breath();if(gone)return;for(const p of plants(dense)){leaf(p.green,true);const g=leaf(p.grass,false);if(g)grass.push(g);put(p.wood,mats.wood)}await breath();if(gone)return;
   leaf(hanging(dense),true);leaf(lilies(dense),false);add(waterShape(),waterM,{receive:false,order:2});for(const g of mountains())add(g,far,{receive:false,order:.8});{const g=cliffs();add(g,mats.stone,{order:.7});const k=new Cards();for(const t of onCliffs(g))for(let i=0;i<2;i++)k.card(t.x,t.y,t.z,Leaf.Bush,t.s*1.3,t.s,i*1.4+t.s,0,[.8,.8,.62],.05,[-.4,.8,.4]);leaf(k,false)}add(fallShapes(),fallM,{receive:false,order:3});await breath();if(gone)return;
   {const k=new Cards();for(const t of woods(phone?700:1300,land)){const w=t.slim?t.s*.42:t.s,h=t.slim?t.s*1.5:t.s*1.05,c:[number,number,number]=t.slim?[t.k*.72,t.k*.8,t.k*.72]:[t.k*1.08,t.k,t.k*.72];for(let i=0;i<2;i++)k.card(t.x,t.y,t.z,t.slim?Leaf.Needle:Leaf.Bush,w,h,t.k*9+i*1.57,0,c,.1,[Math.sin(t.k*9+i*1.57)*.3-.35,.8,.3])}leaf(k,false)}for(const f of falls){const g=new SphereGeometry(1,2,2);g.dispose();for(let i=0;i<3;i++){const s=new Sprite(new SpriteMaterial({map:mist.map,color:'#eef6f8',opacity:.34,transparent:true,depthWrite:false,fog:false}));s.position.set(f.x+(i-1)*f.wide*.5,f.foot+1.6,f.z+6);s.scale.set(f.wide*1.7,5.5,1);group.add(s);made.push(s.material)}}
   shadow();await pictures();if(gone)return;await warm.up(group);if(gone)return;first();await breath();

@@ -1,7 +1,7 @@
 // Every building of the city, formed from the same few pieces: a column in three heights, one arch, one dome, steps, a balustrade.
 // One family of shapes: round temples of warm white stone, open to all sides. Where they stand is written in plan.ts.
 import {Clay,column,tone,WARM,PALE,SHADE,GREY,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2,placeOf} from './plan';
+import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2,placeOf,SKY,GAP,UNDER,roofFree} from './plan';
 const {sin,cos,PI,hypot,max,min,abs}=Math;
 type V=[number,number,number];
 export type Lumps={stone:Clay;paved:Clay;plain:Clay;gold:Clay;wood:Clay;cloth:Clay};
@@ -55,11 +55,15 @@ const GLASS:Record<string,string>={};
 export function doorTemple(d:Door,fine:boolean){
  const L=lumps(),{stone:k,paved:f,gold:g,plain:q}=L,c=tone(GLASS[d.id]??=placeOf(d.id)?.colour??'#ecd08f'),pale:Tone=[mix(1,c[0],.45),mix(1,c[1],.45),mix(1,c[2],.45)],D=DOOR;k.floor=d.y;k.damp=.55;
  drum(k,d.x,d.y,d.z,D.r+.35,D.steps,D.rise,D.run,40);court(f,d.x,d.y+.004,d.z,0.02,D.r+.1,32);for(const p of columns.door(d))column(k,p.x,d.y,p.z,D.high,.215,fine?1:0);const y=d.y+D.high;crown(k,d.x,y,d.z,D.r-.25,.52,40);dome(k,d.x,y+.72,d.z,D.r-.05,1.75,0,40,pale,16,.7);tip(g,d.x,y+2.42,d.z,.85);
- // the arch inside, with its golden line
- const s=sin(d.yaw),o=cos(d.yaw),n=28,P=(w:number,h:number,b:number):V=>[d.x+o*w+s*b,d.y+h,d.z-s*w+o*b],pts:V[]=[],line:V[]=[];const R=D.arch;pts.push(P(-R,0,0));for(let i=0;i<=n;i++){const a=PI-PI*i/n;pts.push(P(R*cos(a),1.35+R*sin(a),0))}pts.push(P(R,0,0));k.tube(pts,[.2],10);
- for(let i=0;i<pts.length;i++){const p=pts[i];line.push([p[0]+s*.2,p[1],p[2]+o*.2])}g.tube(line,[.028],6);for(const e of[-1,1])k.turned(...P(e*R,0,0),[[.34,0],[.34,.18],[.27,.24],[.27,.42],[.22,.46]],14);const gem=P(0,1.35+R+.02,0);q.tint=c;q.turned(gem[0]+s*.12,gem[1]-.2,gem[2]+o*.12,[[0,0],[.15,.2],[0,.42]],6);q.tint=PALE;
- return L;
+ arch(L,d,c);return L;
 }
+/** The arch of a door, with its golden line and a stone in the colour of its world. */
+function arch({stone:k,gold:g,plain:q}:Lumps,d:Door,c:Tone){
+ const D=DOOR,s=sin(d.yaw),o=cos(d.yaw),n=28,P=(w:number,h:number,b:number):V=>[d.x+o*w+s*b,d.y+h,d.z-s*w+o*b],pts:V[]=[],line:V[]=[];const R=D.arch;pts.push(P(-R,0,0));for(let i=0;i<=n;i++){const a=PI-PI*i/n;pts.push(P(R*cos(a),1.35+R*sin(a),0))}pts.push(P(R,0,0));k.tube(pts,[.2],10);
+ for(let i=0;i<pts.length;i++){const p=pts[i];line.push([p[0]+s*.2,p[1],p[2]+o*.2])}g.tube(line,[.028],6);for(const e of[-1,1])k.turned(...P(e*R,0,0),[[.34,0],[.34,.18],[.27,.24],[.27,.42],[.22,.46]],14);const gem=P(0,1.35+R+.02,0);q.tint=c;q.turned(gem[0]+s*.12,gem[1]-.2,gem[2]+o*.12,[[0,0],[.15,.2],[0,.42]],6);q.tint=PALE;
+}
+/** The open arch on the roof garden, without a temple round it. */
+export function skyArch(){const L=lumps();if(SKY){L.stone.floor=SKY.y;L.stone.damp=.4;arch(L,SKY,tone(GLASS[SKY.id]??=placeOf(SKY.id)?.colour??'#ffe2a0'))}return L}
 /** The market: an arcade under a garden, a ramp that winds up round it, teal cloth towards the path. */
 export function market(fine:boolean){
  const L=lumps(),{stone:k,paved:f,plain:q,cloth:t}=L,w=q,m=MARKET;k.floor=TERRACE;k.damp=1.1;
@@ -68,16 +72,16 @@ export function market(fine:boolean){
  k.turned(m.x,m.floor-.3,m.z,[[m.r-.15,-.16],[m.r-.02,-.1],[m.r+.02,0],[m.r+.26,.12],[m.r+.3,.18],[m.r+.3,.3],[m.r+.16,.3]],64);k.disc(m.x,m.floor-.3,m.z,.4,m.r-.2,40,{down:true,dark:.6});k.disc(m.x,m.floor,m.z,0,m.r+.2,48,{tint:WARM});column(k,m.x,m.y,m.z,high,.42,1);
  // vaulting ribs under the floor
  for(let i=0;i<12;i++){const a=(i+.5)/12*2*PI,pts:V[]=[];for(let j=0;j<=6;j++){const u=j/6,R=mix(.45,m.r-.7,u);pts.push([m.x+R*sin(a),m.floor-.36-.75*(2*u-1)**2,m.z+R*cos(a)])}k.tube(pts,[.09],6,{dark:.72})}
- const g=m.ramp,end=g.from+g.sweep;ringRail(k,m.x,m.floor,m.z,m.r-.06,end+.04,end+2*PI-.36,.92,.36);
- const n=36,at=(i:number,r:number,y:number):V=>{const a=g.from+g.sweep*i/n;return[m.x+r*sin(a),y,m.z+r*cos(a)]},Y=(i:number)=>mix(TERRACE,m.floor,min(1,i/n));for(let i=0;i<n+3;i++){const r0=m.r-.05,r1=m.r+g.wide,y0=Y(i)+.012,y1=Y(i+1)+.012;f.face(at(i,r0,y0),at(i,r1,y0),at(i+1,r1,y1),at(i+1,r0,y1),1,WARM,[0,i*.55,1.75,(i+1)*.55]);k.face(at(i,r1,TERRACE-.4),at(i+1,r1,TERRACE-.4),at(i+1,r1,y1),at(i,r1,y0),.95);if(i>20)k.face(at(i+1,r0,y1-.35),at(i+1,r1,y1-.35),at(i,r1,y0-.35),at(i,r0,y0-.35),.6)}
- {const a=at(n+3,m.r-.05,0),b=at(n+3,m.r+g.wide,0);k.face([b[0],TERRACE-.4,b[2]],[a[0],TERRACE-.4,a[2]],[a[0],m.floor,a[2]],[b[0],m.floor,b[2]],.9)}
- k.rail(u=>at(u*(n+3),m.r+g.wide-.12,Y(u*(n+3))),(n+3)*.62,.92,{gap:.4});
+ const g=m.ramp,end=g.from+g.sweep;ringRail(k,m.x,m.floor,m.z,m.r-.06,end+GAP+.02,end+2*PI-.36,.92,.36);
+ const n=36,at=(i:number,r:number,y:number):V=>{const a=g.from+g.sweep*i/n;return[m.x+r*sin(a),y,m.z+r*cos(a)]},Y=(i:number)=>mix(TERRACE,m.floor,min(1,i/n));for(let i=0;i<n+3;i++){const r0=m.r-.05,r1=m.r+g.wide,y0=Y(i)+.012,y1=Y(i+1)+.012;/* the ramp turns against the clock, so its corners go the other way round: otherwise its floor is seen only from below and its wall only from inside */f.face(at(i+1,r0,y1),at(i+1,r1,y1),at(i,r1,y0),at(i,r0,y0),1,WARM,[0,(i+1)*.55,1.75,i*.55]);/* walled down to the ground as long as nobody could stand below it, then only its own thickness, and one sees and walks into the arcade */const low=i/n<UNDER,b0=low?TERRACE-.4:y0-.35,b1=low?TERRACE-.4:y1-.35;k.face(at(i+1,r1,b1),at(i,r1,b0),at(i,r1,y0),at(i+1,r1,y1),.95);k.face(at(i,r0,b0),at(i+1,r0,b1),at(i+1,r0,y1),at(i,r0,y0),.85);if(!low)k.face(at(i,r0,y0-.35),at(i,r1,y0-.35),at(i+1,r1,y1-.35),at(i+1,r0,y1-.35),.6);if(low&&(i+1)/n>=UNDER)k.face(at(i+1,r0,TERRACE-.4),at(i+1,r1,TERRACE-.4),at(i+1,r1,y1),at(i+1,r0,y1),.85)}
+ {const a=at(n+3,m.r-.05,0),b=at(n+3,m.r+g.wide,0);k.face([a[0],m.floor-.35,a[2]],[b[0],m.floor-.35,b[2]],[b[0],m.floor,b[2]],[a[0],m.floor,a[2]],.9)}
+ k.rail(u=>at(u*(n+3),m.r+g.wide-.12,Y(u*(n+3))),(n+3)*.62,.92,{gap:.4});{const a=at(n+3,m.r+.2,m.floor),b=at(n+3,m.r+g.wide-.12,m.floor);k.rail(u=>[mix(a[0],b[0],u),m.floor,mix(a[2],b[2],u)],g.wide-.3,.92,{gap:.4})}
  // the teal cloth on its poles, three stalls, baskets
  const sail=(A:V,B:V,C:V,D:V,sag:number,tint:Tone)=>{const N=8,s0=t.size;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const u=i/N,v=j/N,p=[0,1,2].map(e=>(A[e]*(1-u)+B[e]*u)*(1-v)+(D[e]*(1-u)+C[e]*u)*v);const h=-sag*4*(u*(1-u)*.6+v*(1-v)*.4);t.vertex(p[0],p[1]+h,p[2],.1,.9,.3,u,v,1-.18*abs(sin(u*9+v*2)),tint)}for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=s0+i*(N+1)+j;t.quad(p,p+1,p+N+2,p+N+1)}};
- const pole=(x:number,z:number,h:number)=>{w.tube([[x,terrain(x,z)-.1,z],[x,terrain(x,z)+h,z]],[.055,.04],6,{tint:TIMBER});return[x,terrain(x,z)+h,z]as V},hook=(a:number,h:number):V=>[m.x+(m.r+.1)*sin(a),m.floor+h,m.z+(m.r+.1)*cos(a)];
- const a1=pole(-7.2,33.6,2.9),a2=pole(-7,41.8,2.7),a3=pole(-9.2,45.6,2.9);sail(hook(1.95,-.1),hook(1.5,-.15),a1,[a1[0]-1.8,a1[1]+.3,a1[2]-2.6],.55,TEAL);w.tube([[a1[0]-1.8,terrain(a1[0]-1.8,a1[2]-2.6)-.1,a1[2]-2.6],[a1[0]-1.8,a1[1]+.3,a1[2]-2.6]],[.055,.04],6,{tint:TIMBER});sail(hook(1.2,-.15),hook(.72,-.1),a3,a2,.6,TEAL);sail(hook(.55,.1),hook(.2,.05),[a3[0]-3.6,a3[1]+.2,a3[2]+.8],a3,.5,CREAM);pole(a3[0]-3.6,a3[2]+.8,3.1);
+ const pole=(x:number,z:number,h:number)=>{w.tube([[x,terrain(x,z)-.1,z],[x,terrain(x,z)+h,z]],[.055,.04],6,{tint:TIMBER});return[x,terrain(x,z)+h,z]as V},/* the cloth begins outside the ramp: hung from the house it crossed the way up at the height of a head */hook=(a:number,h:number):V=>pole(m.x+(m.r+g.wide+.4)*sin(a),m.z+(m.r+g.wide+.4)*cos(a),h);
+ const a1=pole(-7.2,33.6,2.9),a2=pole(-7,41.8,2.7),a3=pole(-9.2,45.6,2.9);sail(hook(1.95,3.3),hook(1.5,3.2),a1,[a1[0]-1.8,a1[1]+.3,a1[2]-2.6],.55,TEAL);w.tube([[a1[0]-1.8,terrain(a1[0]-1.8,a1[2]-2.6)-.1,a1[2]-2.6],[a1[0]-1.8,a1[1]+.3,a1[2]-2.6]],[.055,.04],6,{tint:TIMBER});sail(hook(1.2,3.2),hook(.72,3.3),a3,a2,.6,TEAL);sail(hook(.55,3.5),hook(.2,3.5),[a3[0]-3.6,a3[1]+.2,a3[2]+.8],a3,.5,CREAM);pole(a3[0]-3.6,a3[2]+.8,3.1);
  const r=dice(5);for(const[x,z,yaw,c]of STALLS){const y=max(TERRACE,terrain(x,z));w.move(x,y,z,yaw);w.box(0,.78,0,2.1,.07,.85,0,TIMBER,.02);for(const e of[-1,1])for(const b of[-1,1])w.box(e*.92,0,b*.34,.08,.78,.08,0,TIMBER,0,.8);w.home();q.move(x,y,z,yaw);for(let i=0;i<5;i++){const X=-.82+i*.41;q.turned(X,.85,0,[[.13,0],[.18,.12],[.17,.13]],10,{tint:tone('#9c7443')});for(let j=0;j<7;j++){const A=r()*6.3,R=r()*.11;ball(q,X+R*cos(A),.95+r()*.05,R*sin(A),.045+r()*.02,FRUIT[(i+c)%FRUIT.length])}}q.home()}
- for(let i=0;i<10;i++){const a=(i+.5)/10*2*PI+.1;if(abs(((a-(end-.16)+PI*5)%(2*PI))-PI)<.3)continue;urn(k,m.x+(m.r-.75)*sin(a),m.floor,m.z+(m.r-.75)*cos(a),1)}
+ for(let i=0;i<10;i++){const a=(i+.5)/10*2*PI+.1;if(roofFree(a))continue;urn(k,m.x+(m.r-.75)*sin(a),m.floor,m.z+(m.r-.75)*cos(a),1)}
  for(let i=0;i<4;i++){const a=i/4*2*PI+.5,x=m.x+2.5*sin(a),z=m.z+2.5*cos(a);w.turned(x,m.y,z,[[.3,0],[.08,.06],[.07,.68],[.52,.72],[.52,.77],[0,.77]],16,{tint:TIMBER})}
  return L;
 }

@@ -4,7 +4,7 @@
 import {fill,Ico} from '../../game/new-menu/look';
 import {BEST,HAND,HandBar} from './HandBar';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
-import {Component,lazy,memo,Suspense,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
+import {Component,lazy,memo,Suspense,useCallback,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type ComponentProps,type MutableRefObject,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react';
 import {Canvas,useThree} from '@react-three/fiber';
 import {Vector3,type WebGLRenderer} from 'three';
 import {Link,useLocation,useSearchParams} from 'react-router-dom';
@@ -61,11 +61,13 @@ import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTI
 import {standing,type Solid} from './movement';
 import {Play,type Report,type Sim,type Tuning} from './Play';
 import type {KitMove} from '../../avatar-pack/motion-kit';
-import {oldWalker} from '../../avatar-pack/old-walker';
+import {useAsMade} from '../../avatar-pack/old-walker';
 import type {XRWords} from './XRPlay';
 // The walker on the movement kit (src/movement), with camera-controls for the views. Loaded
 // lazily; Play stands in while it loads, and on ?walker=classic. ?walker=old brings back the one from before (ecctrl on Rapier).
-const KitPlay=lazy(()=>oldWalker()?import('./OldKitPlay'):import('./KitPlay'));
+// Whoever chose "As this world was made" walks with that one too; they change places where the player stands.
+const NewPlay=lazy(()=>import('./KitPlay')),OldPlay=lazy(()=>import('./OldKitPlay'));
+const KitPlay=(q:ComponentProps<typeof NewPlay>)=>useAsMade()?<OldPlay {...q}/>:<NewPlay {...q}/>;
 // The player in a headset: loaded when a VR session starts, in place of the walkers above.
 const XRPlay=lazy(()=>import('./XRPlay'));
 const Life=lazy(()=>import('./kit/Life'));// villagers and animals near the village (kit/Life.tsx)

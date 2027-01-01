@@ -12,7 +12,7 @@ const AT_LEAST=20;
 describe('The list of every world',()=>{
  it('only grows, and names each world once',()=>{expect(list.worlds.length).toBeGreaterThanOrEqual(AT_LEAST);const ids=[...list.worlds,...list.wishes].map(w=>w.id);expect(new Set(ids).size).toBe(ids.length)});
  it.each(list.worlds.map(w=>[w.name,w] as const))('%s has its address, its place and its source',(_,w)=>{
-  if(w.door==='draft'){expect(w.path).toBe('/worlds/try/'+w.id);expect(w.live).toBe(false);expect(placeFor(w.path)?.id).toBe('try-world');expect(existsSync(new URL(w.source+'/World.tsx',root))).toBe(true)}
+  if(w.door==='draft'){expect(w.path).toBe('/worlds/try/'+w.id);expect(w.live).toBe(false);expect(placeFor(w.path)?.id).toBe('try-world');expect(readFileSync('src/game/new-menu/GameShell.tsx','utf8'),'entered by its address, past the start screen').toMatch(/FULL=new Set\(\[[^\]]*'try-world'/);expect(existsSync(new URL(w.source+'/World.tsx',root))).toBe(true)}
   else{expect(app).toContain(`path="${w.path}"`);expect(placeFor(w.path)?.id).toBe(w.id)}
   expect(existsSync(new URL(w.source,root))&&readdirSync(new URL(w.source,root)).length>0).toBe(true);if(w.models)expect(existsSync(new URL(w.models,root))).toBe(true)});
  it.each(list.worlds.filter(w=>w.door!=='page'&&w.door!=='draft').map(w=>[w.name,w] as const))('%s has its door',(_,w)=>{

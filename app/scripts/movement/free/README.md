@@ -17,3 +17,6 @@ Steps:
 3. `sprint.mjs` leads a cycle through the model to another speed and posture.
 4. `calm.mjs` finds the places where the model joined two pieces (the whole body jumps a little within one picture) and spreads the jump over the pictures around it. `smooth.mjs` evens out a stretch, `knee.mjs` lifts the swinging knee.
 5. `node make.mjs` makes walk, run, sprint, jumps and climbs, `node acts.mjs` the activities. `look.mjs` draws rows of pictures.
+6. `node hands.mjs`, once, after the climbs are made: brings the resting hands onto the edge, because our people are built a little differently from the skeleton the model works with.
+7. `node ground.mjs`, once, after the activities are made: the same for the cartwheel, whose hands went into the floor.
+8. `node arms.mjs`, once, after step 5: the elbows, wrists and fingers of the walk, run, sprint, jumps and the two free ways of walking. The model knows no fingers; `hand.json` holds the closed hand of Microsoft Rocketbox's own jog (MIT).

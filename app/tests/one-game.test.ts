@@ -18,7 +18,7 @@ describe('the way back',()=>{
  const sides={lyra:(gate:boolean)=>lyraSide(any as never,()=>{},gate),celestial:(gate:boolean)=>celestialSide(any as never,()=>{},false,gate),star:(gate:boolean)=>starSide(any as never,()=>{},false,gate)};
  for(const[id,side]of Object.entries(sides))it(`${id}: the gate in Living Earth is offered only to whoever came through it`,()=>{const out=(gate:boolean)=>(side(gate).rows?.['map/travel']??[]).filter(r=>/Living Earth/.test(r.line??'')).length;expect(out(true)).toBe(1);expect(out(false)).toBe(0)});
  it('the shared menu offers the Sanctuary in every world',()=>expect(text('game/new-menu/GameShell.tsx')).toMatch(/worldId!==HOME\?\[\{id:'to-sanctuary'/));
- it('leaving without a gate leads to the Sanctuary, never into another closed world',()=>{expect(text('worlds/lyra/Lyra.tsx')).toContain("go('/sanctuary?door=lyra')");expect(text('worlds/skysea/Skysea.tsx')).toContain("go('/sanctuary?door=skysea')");for(const f of['celestial/Celestial','star-calendar/StarCalendar'])expect(text('worlds/'+f+'.tsx')).toContain(":go('/sanctuary')")});
+ it('leaving without a gate leads to the Sanctuary, never into another closed world',()=>{expect(text('worlds/lyra/Lyra.tsx')).toContain("go('/sanctuary?door=lyra')");expect(text('worlds/skysea/Skysea.tsx')).toContain("go('/sanctuary?door=skysea')");expect(text('worlds/celestial/Celestial.tsx')).toContain("go('/sanctuary?door=celestial')");expect(text('worlds/star-calendar/StarCalendar.tsx')).toContain(":go('/sanctuary')")});
 });
 it('the door to Black Mountain stays open when another world becomes the last one',()=>{
  const s=store({'lemuria-shared-v1':'{"last":"black-mountain"}'});expect(openWorlds('one-game',s).has('black-mountain')).toBe(true);

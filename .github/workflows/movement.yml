@@ -47,6 +47,8 @@ jobs:
         with: {path: app/dist, key: "dist-${{ github.sha }}-${{ github.run_attempt }}"}
   film:
     needs: build
+    # every-world.yml films this one
+    if: github.ref_name != 'duet/S2c-moves'
     name: film ${{ matrix.n }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60

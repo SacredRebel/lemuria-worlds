@@ -13,7 +13,8 @@ import {setLocalWorldInputPaused} from '../../plugs/world-input';
 import {useHumanAvatar} from '../../avatar-pack/HumanAvatarContext';
 import {cardForMap,useChosenCharacter} from '../../avatar-pack/chosen-character';
 import {characterEntryHash} from '../../plugs/character-entry';
-import {readWay,saveWay,WAYS} from '../../avatar-pack/ways';
+import {actWord,watchAct} from '../../avatar-pack/doing';
+import {doing as doingNow,movesPage,stopAct,wayPage} from './moves-page';
 import type {PilotClip} from '../../avatar-pack/avatar-pilot.mjs';
 import {readEarth} from '../../worlds/living-earth/save';
 import styles from '../../menu/menu.css?url';
@@ -52,10 +53,9 @@ const Hero=lazy(()=>import('./Hero'));
 const LANDS=[...SHARED,...builtRealms()];
 /** The practice course and the page of every move are places to walk in: opened by address, they stand in front, not behind the start. */
 const PRACTICE=/[?&](course|moves|activities|fly)(&|=|$)/;
-const FULL=new Set(['sanctuary-village','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
+const FULL=new Set(['try-world','sanctuary-village','infinite-dream','gallery','future-earth','black-mountain','residences','village','drawn','estates','resort','sacred','masterworks','tabletop','library','builder','build-future-earth','playground']);
 const PICTURE:Record<string,string>={'living-earth':'wide-living-earth',sanctuary:'sanctuary',skysea:'wide-skysea','seven-worlds':'wide-seven-worlds','future-earth':'wide-future-earth',lyra:'wide-lyra','infinite-dream':'wide-infinite-dream',celestial:'wide-celestial','star-calendar':'wide-star-calendar','black-mountain':'sign-map'};
 const MOVES:[string,string,string,PilotClip][]=[['wave','wave','Wave','Wave'],['heart','heart','Heart greeting','HeartGreeting'],['sit','sit','Meditation','Meditation'],['dance','dance','Dance','Dance']];
-const GROUP_ICON:Record<string,string>={Strong:'hill',Gentle:'leaf',Moods:'heart',Playful:'dance',Fantasy:'gem'};
 type Comfort={calm:boolean;strong:boolean;text:number};
 const readComfort=():Comfort=>{const s=readShared();return{calm:s.calm===true,strong:s.strong===true,text:s.text??1}};
 /** What the player chose on the map comes along in the address when the map is on another site: kept as if it were chosen here, then taken out, so a later change here stays. */
@@ -104,7 +104,7 @@ export default function GameShell(){
  const {tale,world}=useStory(),looks=useLooks(),{card}=useChosenCharacter(),{model}=useHumanAvatar(),all=useAll(),visit=useMapVisit(),{live:others,why}=useLive();useLiveState(others);
  // Playing together is a page of Neighbours; the live session asks for it by name.
  useEffect(()=>{if(!others)return;others.present=()=>menu.current?.show('journey','people','live');return()=>{others.present=()=>{}}},[others]);
- const [shelf,setShelf]=useState<Shelf>({}),[broken,setBroken]=useState(false),[find,setFind]=useState({q:'',kind:'',most:24}),[comfort,setComfort]=useState(arriving),[clip,setClip]=useState<PilotClip>('Idle'),[doing,setDoing]=useState<string|null>(null),turn=useRef(0);
+ const [shelf,setShelf]=useState<Shelf>({}),[broken,setBroken]=useState(false),[find,setFind]=useState({q:'',kind:'',most:24}),[comfort,setComfort]=useState(arriving),[clip,setClip]=useState<PilotClip>('Idle'),[doing,setDoing]=useState<string|null>(null),[look,setLook]=useState<string|null>(null),turn=useRef(0);
  const go=useCallback((to:string,name:string,picture?:string,state?:unknown)=>{const m=menu.current;if(!m)return navigate(to,{state});const was=side.current;
   void m.portal({name,picture:picture?PIC+picture+'.webp':null,line:picture?'The portal opens':'One moment',wait:picture?1500:300,until:async()=>{navigate(to,{state});m.begun=true;m.show('hud');
    // Stay until the new place is really there: a world has drawn its first real picture, a page stands, or something went wrong and says so.
@@ -146,7 +146,7 @@ export default function GameShell(){
    case'map/places':{const q=find.q.trim().toLowerCase(),fit=(r:{name:string;line?:string})=>!q||(r.name+' '+(r.line??'')).toLowerCase().includes(q),list=find.kind?[]:own.filter(fit),built=all.items.filter(i=>(!find.kind||i.kind===find.kind)&&(!q||(i.name+' '+i.line+' '+i.rooms.join(' ')).toLowerCase().includes(q)));
     return[...list.map(r=>({...r,group:r.group??side.current?.name})),...(find.kind||q&&!'courtyard sanctuary'.includes(q)?[]:[{id:'courtyard',icon:'sacred',name:'The courtyard of the Sanctuary',line:'Alone or together',group:'Ways in',text:'The quiet courtyard with its four gates, its garden and its practice journey. A concept world.',acts:[{icon:'foot',gold:true,name:'Go there',run:()=>go('/portal?depth=world','Sanctuary','sanctuary')}],main:{name:'Go there',run:()=>go('/portal?depth=world','Sanctuary','sanctuary')}}]),...built.slice(0,find.most).map(i=>({...placeRow(i,openPage,travel,source),group:find.kind?undefined:'Every building'}))]}
    case'map/study':return[...(visit?[{id:'from-map',icon:'map',name:visit.name,line:'From the Black Mountain map',slot:visit.body,acts:[{icon:'map',gold:true,name:'Back to the map',run:()=>{window.location.href=visit.href}}]}]:[]),...own,...studyRows(travel,shelf,setShelf)];
-   case'map/travel':return[...own,...(here&&worldId&&worldId!==HOME?[{id:'to-sanctuary',icon:'sacred',name:'Back to the Sanctuary',line:worldOf(worldId)?'Out of this world’s own door':'To the city, where every door is',text:'You leave this world. What you did here stays as it is.',acts:[{icon:'foot',gold:true,name:'Go back',run:()=>enter(HOME)}],main:{name:'Go back',run:()=>enter(HOME)}}]:[]),...(visit?[{id:'back-to-map',icon:'map',name:'Back to the map',line:visit.name,text:'The Black Mountain map opens at this building.',acts:[{icon:'map',gold:true,name:'Go back',run:()=>{window.location.href=visit.href}}],main:{name:'Go back',run:()=>{window.location.href=visit.href}}}]:[])];
+   case'map/travel':{const home:Row[]=here&&worldId&&worldId!==HOME?[{id:'to-sanctuary',icon:'sacred',name:'Back to the Sanctuary',line:worldOf(worldId)?'Out of this world’s own door':'To the city, where every door is',text:'You leave this world. What you did here stays as it is.',acts:[{icon:'foot',gold:true,name:'Go back',run:()=>enter(HOME)}],main:{name:'Go back',run:()=>enter(HOME)}}]:[];/* a long list would hide the way home below its edge: there it stands first */return[...(own.length>4?home.map(r=>({...r,group:'The way home'})):[]),...own,...(own.length>4?[]:home),...(visit?[{id:'back-to-map',icon:'map',name:'Back to the map',line:visit.name,text:'The Black Mountain map opens at this building.',acts:[{icon:'map',gold:true,name:'Go back',run:()=>{window.location.href=visit.href}}],main:{name:'Go back',run:()=>{window.location.href=visit.href}}}]:[])];}
    case'journey/story':return own.length?own:storyRows(tale,world,{play:earth});
    case'journey/people':return[...(own.length?own:peopleRows(tale,{meet:earth})),{id:'live',icon:'people',name:others?.inside?others.snap.shared?.title??'Your shared world':'Play together online',line:others?.inside?(others.snap.peers.length+1)+' here now':others?'Friends, invitations and shared worlds':'Not open yet',group:'Here now',slot:others?<LivePanel live={others}/>:<p>{why}</p>},...togetherRows()];
    case'journey/found':return own.length?own:foundRows(tale,earth);
@@ -169,7 +169,7 @@ export default function GameShell(){
  useEffect(()=>{writeShared(comfort);menu.current?.comfort(comfort);menu.current?.values?.()},[comfort,ready]);
 
  // ---- the adapter: made once, always reading the newest picture of the game ---------------------------------------------------
- const latest={rows,base,looks,find,setFind,enter,step,isOpen,openPage,go,scene,here,held,pre,loading,account,tale,scope,navigate,comfort,clip,setClip,doing,setDoing,pathname,all,way};
+ const latest={rows,base,looks,find,setFind,enter,step,isOpen,openPage,go,scene,here,held,pre,loading,account,tale,scope,navigate,comfort,clip,setClip,doing,setDoing,setLook,pathname,all,way};
  const live=useRef(latest);live.current=latest;
  const host=useRef<HTMLDivElement>(null);
  const paint=useRef<(()=>void)|null>(null);
@@ -195,16 +195,17 @@ export default function GameShell(){
    get views(){return side.current?.views},view:()=>side.current?.view?.()??0,setView:(i:number)=>side.current?.setView?.(i),ownCamera:()=>side.current?.ownCamera?.()??false,escape:()=>side.current?.escape?.()??false,
    get thumbs(){return side.current?.thumbs},thumbsReady:(els:HTMLElement[],box?:HTMLElement)=>{for(const el of els){const id=el.dataset.thumb!;for(const n of ['pointerdown','pointerup','pointercancel','pointerleave'] as const)el.addEventListener(n,e=>{e.preventDefault();side.current?.thumb?.(id,n==='pointerdown')})}
     drawing=null;if(box&&side.current?.mini){drawing=Object.assign(document.createElement('canvas'),{width:232,height:232});box.append(drawing)}},
-   hud:()=>{const h=side.current?.hud?.();if(h)return h;return{sheet:!!document.querySelector('.nm-page')&&!document.querySelector('.nm-page :is(.whole-view,.whole-screen,.gallery-world)')}},
+   hud:()=>{const h=side.current?.hud?.(),d=doingNow();
+    // Something is being done: its name, the word of the breath, and a way to end it without a step.
+    if(h&&d)return{...h,goal:{icon:d.act.breath?'sit':'dance',name:d.act.name,line:actWord()||'Any step ends it'},extra:[{icon:'foot',name:'Stop',run:()=>{stopAct();made?.hud()}},...(h.extra??[])]};if(h)return h;return{sheet:!!document.querySelector('.nm-page')&&!document.querySelector('.nm-page :is(.whole-view,.whole-screen,.gallery-world)')}},
    tabs:(p:string)=>three((TABS[p]??[]).filter(([id])=>p==='character'&&(id==='pet'||id==='moves'||id==='look'||id==='way')||(p==='settings'&&id!=='account'?!!side.current?.options?.[spotOf(p,id)]?.rows.length||!!L().base[spotOf(p,id)]?.length:L().rows(spotOf(p,id)).length>0))),
    page:(p:string,t:string)=>{
     if(p==='worlds')return{kind:'arc',chosen:L().held?.id,rows:[...LANDS.map(w=>({id:w.id,name:w.name,line:L().isOpen(w.id)?w.line:'Its keeper waits in the Sanctuary'+(/A proposal/.test(w.line)?'. A proposal':''),colour:w.colour,...(L().isOpen(w.id)?{}:{later:true}),...(w.seeds?{seeds:w.seeds}:{picture:PIC+(w.id==='black-mountain'?'sign-map':w.id)+'.webp'})})),{id:'build',name:'Build your own',line:'The world builder',colour:'#ecd08f',seeds:['#fff3cf','#7fc77a','#6cc4e8','#ecd08f','#e9a06c','#b49cff','#5fd3b4']}],
      detail:(id:string)=>({type:'inside',parts:LANDS.find(w=>w.id===id)?.inside??[['home','Your own sanctuary'],['people','Together, in a room'],['leaf','Future Earth']]}),main:(id:string)=>id?{name:L().scene===id||L().held?.id===id&&!L().pre?'Go on':L().isOpen(id)?'Walk through':'Walk me there',run:()=>L().step(id)}:null};
     if(p==='settings'&&t!=='account'){const o=side.current?.options?.[spotOf(p,t)],calm=t==='comfort',hands=t==='controls'&&side.current&&(made?.by()==='touch'||window.matchMedia('(pointer: coarse)').matches);return{kind:'settings',rows:[...(hands?touchRows(side.current!,made):[]),...(o?.rows??[]),...(L().base[spotOf(p,t)]??[])],hint:hands?'What your thumbs do. The keys further down are for a keyboard.':o?.hint??(t==='controls'?'The keys of the menu. Walking keys are listed here inside a world.':undefined),reset:o?.reset||calm?()=>{o?.reset?.();if(calm)setComfort({calm:false,strong:false,text:1});desk.changed()}:undefined}}
     if(p==='character'&&t==='look')return{...list(p,t),chosen:side.current?.first?.['character/look']??L().looks.now,hint:'Your look goes with you into every world. Drag to turn around.',choose:(id:string)=>{L().setClip('Idle');L().looks.wear(id)}};
-    if(p==='character'&&t==='moves'){const own=side.current?.moves;return{kind:'list',loose:true,chosen:L().doing,rows:own??MOVES.map(([id,icon,name])=>({id,icon,name})),hint:own?'Choose one to see it. On the land you stop by walking on.':'Choose one to see it.',
-     choose:(id:string)=>{L().setDoing(id);L().setClip(MOVES.find(m=>m[0]===id)?.[3]??'Gesture')},main:(id:string)=>id&&own&&side.current?.move?{name:'Do it on the land',run:()=>{made?.show('hud');side.current?.move?.(id)}}:null}}
-    if(p==='character'&&t==='way')return{kind:'list',loose:true,chosen:readWay(),rows:WAYS.map(w=>({id:w.id,icon:w.id==='normal'?'character':GROUP_ICON[w.group]??'foot',name:w.name,line:w.line,group:w.group})),hint:'How you stand, walk and run, in every world. Choose one to see it.',choose:(id:string)=>{L().setClip('Walk');saveWay(id);made?.draw()}};
+    if(p==='character'&&t==='moves')return movesPage(side.current,side.current?.moves??MOVES.map(([id,icon,name])=>({id,icon,name})),{chosen:L().doing,look:(id,act)=>{L().setDoing(id);L().setLook(act);L().setClip(act?'Idle':MOVES.find(m=>m[0]===id)?.[3]??'Gesture')},out:()=>made?.show('hud'),draw:()=>made?.draw(),say:(s,ms)=>made?.say(s,ms)});
+    if(p==='character'&&t==='way')return wayPage(side.current,{show:()=>L().setClip('Walk'),draw:()=>made?.draw()});
     if(p==='character'&&t==='pet')return{kind:'list',rows:[],empty:'',detail:()=>({type:'soon',name:'Companion',text:'An animal friend that walks with you. It is planned and not built yet, so there is nothing to choose here.'})};
     return list(p,t)},
    signs:(begun:boolean)=>{const plan=enterPlan(localStorage,L().scope,readShared().last),last=begun?null:plan.last,name=side.current?.name??null,goOn=begun?'Walk on'+(name?' in '+name:''):plan.returning?'Walk on in '+plan.title:'Arrive in '+plan.title,to=(p:string)=>()=>made?.show(p);
@@ -253,7 +254,9 @@ export default function GameShell(){
  useEffect(()=>{if(now.part!=='hud'||menu.current?.part!=='hud'||here||shownFor.current!==key)return;const back=held?held.location.pathname:entered?'/portal?depth=world':'/';navigate(back,{replace:true})},[now.part,here,held,entered,navigate,key]);
  useEffect(()=>{document.documentElement.classList.toggle('menu-open',open);if(!open)return;setLocalWorldInputPaused(true,'menu');return()=>setLocalWorldInputPaused(false,'menu')},[open]);
  useEffect(()=>()=>document.documentElement.classList.remove('menu-open'),[]);
- useEffect(()=>{if(now.part==='character'&&now.tab==='way')setClip('Walk');else if(now.part!=='character'||now.tab!=='moves'){setClip('Idle');setDoing(null)}},[now.part,now.tab]);
+ // What is being done on the land shows at once, and so does the word of a breath.
+ useEffect(()=>watchAct(()=>menu.current?.hud()),[]);
+ useEffect(()=>{if(now.part==='character'&&now.tab==='way')setClip('Walk');else if(now.part!=='character'||now.tab!=='moves'){setClip('Idle');setDoing(null);setLook(null)}},[now.part,now.tab]);
  // The looks change the list while a model is on its way.
  useEffect(()=>{const m=menu.current;if(m?.open&&m.part==='character'&&m.tab==='look')m.draw()},[looks.busy,looks.now]);
  // The neighbours' pictures are drawn when their page is opened, and stand in the list as they come.
@@ -283,7 +286,7 @@ export default function GameShell(){
    <GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary asleep={!courtyard||resting} stowed={!courtyard&&(!!held||full)} keysOff={!courtyard||open} startShared={false} onDiscover={()=>{}}/></Suspense></div></HereContext.Provider></section>}
   {full&&<section className="nm-scene nm-page lm-dark" data-place={at!.id} data-rest={resting?'':undefined} aria-label={at!.label} {...(open?{inert:''}:{})}><WorldRest.Provider value={resting}><h1 className="nm-title">{at!.label}</h1><Suspense fallback={wait(at!.label)}>{outlet}</Suspense></WorldRest.Provider></section>}
   <div ref={behind} className="nm-behind" aria-hidden="true"/>
-  {(person||figure)&&<Suspense fallback={null}><Hero shown={person} turn={turn} clip={clip} low={now.part==='character'} beside={now.part==='circle'} flower={now.part!=='settings'}/></Suspense>}
+  {(person||figure)&&<Suspense fallback={null}><Hero shown={person} turn={turn} clip={clip} act={now.part==='character'&&now.tab==='moves'?look:null} low={now.part==='character'} beside={now.part==='circle'} flower={now.part!=='settings'}/></Suspense>}
   {broken&&<p role="alert" className="nm-wait"><span>The menu did not load. <button type="button" onClick={()=>window.location.reload()}>Try again</button></span></p>}
   <div ref={host} className="nm-menu"/>
   <Slot host={host} ready={ready} on={open&&!!chosen} page={page} paint={paint}/>

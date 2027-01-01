@@ -53,7 +53,7 @@ describe('any figure walks',()=>{
   const figure=make(),w=joinWorld({floor:flat,figure,person});expect(w.missing).toEqual([]);expect(w.person).toBeTruthy();await w.person!.ready;
   const toes=['LeftToeBase','RightToeBase'].map(n=>w.person!.rig.bones.find((b:Object3D|null)=>b&&namesOf(figure).rename(b.name)===n) as Object3D),size=w.person!.scale;
   for(const h of[{z:1},{z:1,full:true},{z:1,sprint:true}] as Partial<Hands>[]){go(w,h,2);let slid=0,low=9,planted=0;const was=[[0,0,0],[0,0,0]],down=[false,false];
-   go(w,h,2,()=>{figure.updateMatrixWorld(true);toes.forEach((t,k)=>{const e=t.matrixWorld.elements,pin=!!w.person!.body.feet[k].pin;low=Math.min(low,e[13]);if(pin&&down[k]){slid+=Math.hypot(e[12]-was[k][0],e[14]-was[k][2]);planted++}down[k]=pin;was[k]=[e[12],e[13],e[14]]})});
+   go(w,h,3,()=>{figure.updateMatrixWorld(true);toes.forEach((t,k)=>{const e=t.matrixWorld.elements,pin=!!w.person!.body.feet[k].pin;low=Math.min(low,e[13]);if(pin&&down[k]){slid+=Math.hypot(e[12]-was[k][0],e[14]-was[k][2]);planted++}down[k]=pin;was[k]=[e[12],e[13],e[14]]})});
    expect(planted).toBeGreaterThan(20);expect(slid/planted/dt,JSON.stringify(h)).toBeLessThan(.1);expect(low).toBeGreaterThan(-.03*size)}
   expect(w.person!.body.report.move).toMatch(/run|sprint/);expect(w.mover.speed).toBeGreaterThan(5)});
  it('wears the moves chosen for the whole game, not older ones',async()=>{const w=joinWorld({floor:flat,figure:body(),person});await w.person!.ready;expect(w.person!.moves.real).toBeTruthy();expect(w.person!.moves.get('walk').real).toBe(true);expect(SET.now).toBeTruthy()});

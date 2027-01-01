@@ -2,9 +2,10 @@
 // On the ground the movement kit walks them, as everywhere (src/movement); the leap, the wings and the flight are this kingdom's own.
 // Pure arithmetic over plan.ts, so the game, the tests and the pilot all walk on exactly the same ground.
 import {DRAFTS,FALL,ceiling,clamp,ground,push,turnTo,type Ground,type Land,type V3} from './plan';
+import {SKY_WALK} from '../../avatar-pack/made-walks';
 import {createMover,place as putMover,stepMover,TABLE,type Mover} from '../../movement/index.mjs';
 export type Mode='ground'|'air'|'glide'|'fly';
-export type Wish={/** Direction and strength in the world, no longer than 1. */x:number;z:number;/** A stick pushed all the way. */full?:boolean;/** Shift or the Run button. */run:boolean;/** Pressed this very step. */jump:boolean;/** Pressed this very step. */fly:boolean;up:boolean;down:boolean};
+export type Wish={/** Direction and strength in the world, no longer than 1. */x:number;z:number;/** A stick pushed all the way. */full?:boolean;/** Shift or the Run button. */run:boolean;/** Kept low. */crouch?:boolean;/** The walk this kingdom was made with. */made?:boolean;/** Pressed this very step. */jump:boolean;/** Pressed this very step. */fly:boolean;up:boolean;down:boolean};
 export const still=():Wish=>({x:0,z:0,run:false,jump:false,fly:false,up:false,down:false});
 export type Motion='jump'|'land'|'open'|'fold'|'fly'|'fallen'|'updraft';
 /** The kit knows no walls here: how far a step really goes is settled by push() and ground() below. */
@@ -13,16 +14,19 @@ export const GLIDE=13.5,FLY=15,DASH=27,GRAVITY=19,JUMP=7.9,EDGE=440,TOP=250;
 export class Body implements V3{
  x:number;y:number;z:number;vx=0;vy=0;vz=0;yaw:number;mode:Mode='ground';under:Ground|null=null;/** Metres dropped since leaving the ground. */drop=0;/** Leaning into turns, for the wings. */bank=0;lifted=false;safe:V3&{yaw:number};private calm=0;private high=0;/** Who walks on the ground. */private legs:Mover=createMover();
  constructor(at:V3&{yaw?:number},public canFly=false){this.x=at.x;this.y=at.y;this.z=at.z;this.yaw=at.yaw??0;this.safe={x:at.x,y:at.y,z:at.z,yaw:this.yaw}}
+ /** What the kit knows of this walker, for the practices and the pace of a way. */
+ get walker():Mover{const m=this.legs;m.mode=this.mode==='ground'?'ground':'air';m.speed=this.speed;return m}
  get speed(){return Math.hypot(this.vx,this.vz)}
  put(p:V3,yaw=this.yaw){this.x=p.x;this.y=p.y;this.z=p.z;this.vx=this.vy=this.vz=0;this.yaw=yaw;this.mode='ground';this.under=null;this.safe={x:p.x,y:p.y,z:p.z,yaw}}
  step(dt:number,w:Wish,l:Land,pace=99):Motion[]{
   const out:Motion[]=[],wl=Math.min(1,Math.hypot(w.x,w.z)),face=wl>.05?Math.atan2(w.x,w.z):this.yaw;
   if(w.fly&&this.canFly){if(this.mode==='fly'){this.mode='air';this.drop=0;out.push('fold')}else{this.mode='fly';this.vy=Math.max(this.vy,4);out.push('fly')}}
-  else if(w.jump){if(this.mode==='ground'){this.vy=JUMP;this.mode='air';this.high=this.y;out.push('jump')}else if(this.mode==='air'){this.mode='glide';out.push('open')}else if(this.mode==='glide'){this.mode='air';out.push('fold')}}
+  else if(w.jump&&!(w.crouch&&this.mode==='ground')){if(this.mode==='ground'){this.vy=JUMP;this.mode='air';this.high=this.y;out.push('jump')}else if(this.mode==='air'){this.mode='glide';out.push('open')}else if(this.mode==='glide'){this.mode='air';out.push('fold')}}
   this.bank+=(clamp(turnTo(this.yaw,face)*1.2,-.7,.7)*(this.mode==='glide'||this.mode==='fly'?1:0)-this.bank)*Math.min(1,dt*4);
-  let tx=w.x,tz=w.z,s=0,k=0;const lim=(v:number)=>Math.min(v,pace),afoot=w.run?TABLE.sprint:w.full?TABLE.run:TABLE.walk;
-  if(this.mode==='ground'){const m=this.legs;if(m.mode!=='ground'||Math.abs(m.yaw-this.yaw)>1e-6)putMover(m,0,0,0,this.yaw);m.x=m.z=0;m.vx=this.vx;m.vz=this.vz;m.speed=this.speed;
-   stepMover(m,{x:w.x,z:w.z,run:w.full,sprint:w.run,pace:wl>.05&&afoot>pace?pace:undefined},FLAT,dt);this.vx=m.vx;this.vz=m.vz;this.yaw=m.yaw}
+  let tx=w.x,tz=w.z,s=0,k=0;const lim=(v:number)=>Math.min(v,pace),afoot=w.made?w.run||w.full?SKY_WALK.run:SKY_WALK.walk:w.run?TABLE.sprint:w.full?TABLE.run:TABLE.walk;
+  if(this.mode==='ground'&&w.made){s=lim(afoot);k=11;if(wl>.05)this.yaw+=turnTo(this.yaw,face)*Math.min(1,dt*13);this.legs.want=wl>.05?s:0;this.legs.crouch=false;this.legs.turn=null}
+  else if(this.mode==='ground'){const m=this.legs;if(m.mode!=='ground'||Math.abs(m.yaw-this.yaw)>1e-6)putMover(m,0,0,0,this.yaw);m.x=m.z=0;m.vx=this.vx;m.vz=this.vz;m.speed=this.speed;
+   stepMover(m,{x:w.x,z:w.z,run:w.full,sprint:w.run,crouch:w.crouch,pace:wl>.05&&afoot>pace?pace:undefined},FLAT,dt);this.vx=m.vx;this.vz=m.vz;this.yaw=m.yaw}
   else if(this.mode==='air'){s=lim(afoot);k=wl>.05?3.2:.5;if(wl>.05)this.yaw+=turnTo(this.yaw,face)*Math.min(1,dt*7)}
   else if(this.mode==='glide'){this.yaw+=clamp(turnTo(this.yaw,face),-2.3*dt,2.3*dt)*(wl>.05?1:0);s=lim(wl>.05?GLIDE:GLIDE*.62);tx=Math.sin(this.yaw);tz=Math.cos(this.yaw);k=2.6}
   else{if(wl>.05)this.yaw+=turnTo(this.yaw,face)*Math.min(1,dt*5);s=lim(w.run?DASH:FLY);k=3.4}

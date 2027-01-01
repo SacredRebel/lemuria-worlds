@@ -1,6 +1,6 @@
 # People: one more door, and people who listen
 
-Branch `arch/people`, from b2b5b82. Not pushed.
+Branch `arch/people`, from b2b5b82, joined with `duet/S-release-2` at 392aab89. Nine files touched the same lines; both sides were kept, with the names of doors read through `placeOf` everywhere.
 
 ## What works
 - **A door for the Lost Star Calendar**, only in a build that holds its models (the same condition as the menu). It stands on the ring's west side (113°), between the ten, which did not move. Tansy, the stone reader: turn three stones, sunrise, noon, evening. A half-done wish is kept. Elowen names it after Masterworks and Sacred, before Lyra and the Infinite Dream.
@@ -17,6 +17,8 @@ Branch `arch/people`, from b2b5b82. Not pushed.
 
 ## Looked at
 Both doors, as they stood before Orin's was taken out, and Orin at rest and mid-nod, PC size, in a build with flat stand-in textures (the city's leaf, stone and ground pictures are not on this PC; the stand-ins are in `split/scripts-people/stub`). Pictures: `split/scripts-people/door-celestial.jpg`, `door-star-calendar.jpg`, `listen-rest.jpg`, `listen-nod.jpg`. The nod in the picture was held by a script; its timing is covered by a test.
+
+After the join, in the real city: the Celestial door on the roof, open meadow where its ring door was, the Star Calendar door with Tansy. Seen on the roof and not changed: the robes of the people who sit there stand open at the front like tubes.
 
 ## Nobody has looked at
 - The three stones in the picture (tested in code only), and Elowen beside the way.

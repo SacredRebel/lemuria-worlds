@@ -3,7 +3,7 @@
 import {nextDoor} from '../../game/open-doors';
 import {KEEPERS,LOCKS} from '../../menu/doors.mjs';
 import {wayTo} from './nav';
-import {doorOf,ground,solidsAt,type P2,placeOf} from './plan';
+import {doorOf,ground,solidsAt,type Door,type P2,placeOf} from './plan';
 import type {Soul} from './people';
 const KEY='lemuria-city-met-v1';type Store=Pick<Storage,'getItem'|'setItem'>;
 const device=():Store|null=>{try{return window.localStorage}catch{return null}};
@@ -33,8 +33,16 @@ const NEXT:Record<string,string>={
  'star-calendar':'Tansy has three stones to turn. They lead to the Lost Star Calendar.',
  'infinite-dream':'Willa sits by the pool. The Infinite Dream is a fine place to go last.',
 };
+/** The door a keeper opened and nobody has gone through yet, kept on this device: a page that is loaded again still says so. */
+const READY='lemuria-door-ready-v1';
+export const readyDoor=(store=device())=>{try{return store?.getItem(READY)||null}catch{return null}};
+export const doorReady=(id:string|null,store=device())=>{try{store?.setItem(READY,id??'')}catch{/* it only says less */}};
 export type Word={id:string;text:string;goal:{icon:string;name:string;line:string}};
 /** Her word for this player; null when they have opened every door, then she lets them be. */
 export function word(open:ReadonlySet<string>):Word|null{const id=nextDoor(new Set([...open,...LOCKS.filter(i=>!doorOf(i))]));return id?{id,text:NEXT[id],goal:{icon:'worlds',name:'Elowen’s idea: '+placeOf(id)!.name,line:KEEPERS[id]+' keeps the door. Or go wherever you like'}}:null}
 /** How long the idea stays on the screen (s). */
 export const IDEA=75;
+/** Where she waits at a door she showed: nearer to it than the player who talks to its keeper, so that she never stands before the view. */
+export const WAIT=[3.9,-2.3] as const;
+/** What a closed door says to whoever walks into its light. */
+export const shutWord=(d:Pick<Door,'id'>,ask:string)=>`The door to ${placeOf(d.id)!.name} is still closed. ${KEEPERS[d.id]} stands beside it and opens it${ask?': '+ask.toLowerCase():''}.`;

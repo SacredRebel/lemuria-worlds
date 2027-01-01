@@ -17,7 +17,8 @@ import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {WalkStick} from '../../game/WalkStick';
 import {comeRound, runs} from '../../game/walk-thumb';
-import {oldWalker, stepHouse, treadAt} from '../../game/kit-walk';
+import {asMade, carryHouse, stepHouse, treadAt} from '../../game/kit-walk';
+import {stooping} from '../../game/stoop';
 import {alongView, turn, useMouseLook} from '../../game/mouse-look';
 import {floorAt} from '../../game/place-interactions';
 import {chooseView, drawn, GHOST_OPACITY, occluder, openYaw, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
@@ -29,7 +30,7 @@ const keys: Record<string, [number, number]> = {ArrowUp: [0, -1], KeyW: [0, -1],
 const TURN: Record<string, number> = {Comma: 1, Period: -1};
 const RUN = new Set(['ShiftLeft', 'ShiftRight']);
 /** How the building is seen: with the player's own eyes (behind them outside, through their eyes inside), or from above with the roof cut away. */
-export type Eyes = 'own' | 'above';
+export type Eyes = 'own' | 'above' | 'behind';
 /** The light of the sky and what sunlit ground throws back under a roof, and in a room with its roof on: as eyes that have got used to it. */
 const DAY = 1.05, OUTSIDE = 1.45, INDOORS = 3, SOIL = '#5d4e36', SUNLIT = '#b3a982', LIME = '#b9a88c'; // DAY and SOIL: seen from above; the others: at the walker's height
 const EYE = 1.62, BACK = 4.2, SIDE = .42, WHOLE: Presentation = {section: null, ghostFoliage: false, interior: false}, soil = new Color(SOIL), sunlit = new Color(SUNLIT), lime = new Color(LIME);
@@ -119,8 +120,8 @@ function House({url, view, group, occ, onReady}: {url: string; view: Presentatio
  * the preferred offset while the traveller is in clear sight past every drawn triangle, otherwise an alternative
  * offset, then the section cut, then ghosted foliage. Every few frames an independent three.js ray against the drawn
  * meshes checks that the traveller really is in view, for acceptance (`window.__lemuriaResidence.view`). */
-function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, where, view, setView, house, occ, report}: {
-  side: MutableRefObject<number>; own: MutableRefObject<boolean>; sky: MutableRefObject<HemisphereLight | null>; feet: () => Vec3; gaze: MutableRefObject<{yaw: number; pitch: number}>; held: MutableRefObject<Set<string>>; body: MutableRefObject<Group | null>; above: MutableRefObject<number>;
+function Follow({side, own, behind, sky, feet, gaze, held, body, above, target, ix, where, view, setView, house, occ, report}: {
+  side: MutableRefObject<number>; own: MutableRefObject<boolean>; /** Behind the body in the rooms too, as near as their walls ask for. */ behind: boolean; sky: MutableRefObject<HemisphereLight | null>; feet: () => Vec3; gaze: MutableRefObject<{yaw: number; pitch: number}>; held: MutableRefObject<Set<string>>; body: MutableRefObject<Group | null>; above: MutableRefObject<number>;
   target: MutableRefObject<Vector3>; ix: ResidenceInteraction | null; where: MutableRefObject<{level: number; room: ResidenceRoom | null}>;
   view: Presentation; setView: (v: Presentation) => void; house: MutableRefObject<Group | null>; occ: MutableRefObject<Occluder[]>; report: MutableRefObject<ResidenceView>;
 }) {
@@ -128,20 +129,20 @@ function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, wher
   const still = useRef(0), rest = useRef(0), atRest = useRef(false), last = useRef(new Vector3(NaN, 0, 0)), frames = useRef(0), ray = useMemo(() => new Raycaster(), []), chest = useMemo(() => new Vector3(), []), dir = useMemo(() => new Vector3(), []);
   const key = viewKey(view);
   useEffect(() => { still.current = 0; }, [key]);
-  const boom = useRef(BACK), free = useRef(1), floor = useRef(NaN);
+  const boom = useRef(BACK), free = useRef(1), floor = useRef(NaN), low = useRef(0);
   /** The player's own view: behind the shoulder outside, nearer where a wall is in the way, and through their eyes in a room. */
   const ownView = (camera: PerspectiveCamera, dt: number) => {
     const [x, y, z] = feet(), g = gaze.current, room = where.current.room, indoors = !!room && !['court', 'terrace'].includes(room.use);
     if (!isWorldInputPaused()) for (const k of held.current) g.yaw += (TURN[k] ?? 0) * 1.6 * dt;
     if (!isWorldInputPaused()) g.yaw -= comeRound(side.current, dt);
     floor.current = Math.abs(y - floor.current) < 1.5 ? floor.current + (y - floor.current) * (1 - Math.exp(-14 * dt)) : y;   // stairs are a slope for the eyes
-    const cp = Math.cos(g.pitch), dx = -Math.sin(g.yaw) * cp, dy = Math.sin(g.pitch), dz = -Math.cos(g.yaw) * cp, head = floor.current + EYE;
+    const cp = Math.cos(g.pitch), dx = -Math.sin(g.yaw) * cp, dy = Math.sin(g.pitch), dz = -Math.cos(g.yaw) * cp, head = floor.current + EYE - (low.current += ((stooping() ? .45 : 0) - low.current) * (1 - Math.exp(-10 * dt)));
     const at = (b: number): Vec3 => { const s = SIDE * b / BACK; return [x - dx * b + Math.cos(g.yaw) * s, Math.max(floor.current + .25, head - dy * b), z - dz * b - Math.sin(g.yaw) * s]; };
-    if (!indoors && frames.current % 3 === 0) free.current = [1, .8, .6, .45, .3, .15].find((k) => !sightBlocked(occ.current, WHOLE, [x, head, z], at(BACK * k + .25))) ?? 0;
-    const want = indoors ? 0 : BACK * free.current; boom.current += (want - boom.current) * (1 - Math.exp(-(want < boom.current ? 14 : 4) * dt));
+    if ((!indoors || behind) && frames.current % 3 === 0) free.current = [1, .8, .6, .45, .3, .15].find((k) => !sightBlocked(occ.current, WHOLE, [x, head, z], at(BACK * k + .25))) ?? 0;
+    const want = indoors && !behind ? 0 : BACK * free.current; boom.current += (want - boom.current) * (1 - Math.exp(-(want < boom.current ? 14 : 4) * dt));
     const c = at(boom.current); camera.position.set(...c); camera.lookAt(c[0] + dx, c[1] + dy, c[2] + dz);
     if (camera.fov !== 62) { camera.fov = 62; camera.near = .1; camera.updateProjectionMatrix(); }
-    if (body.current) body.current.visible = boom.current > 1;
+    if (body.current) body.current.visible = boom.current > (behind ? .55 : 1);
     if (sky.current) { const k = 1 - Math.exp(-3 * dt); sky.current.intensity += ((indoors ? INDOORS : OUTSIDE) - sky.current.intensity) * k; sky.current.groundColor.lerp(indoors ? lime : sunlit, k); }
     if (viewKey(WHOLE) !== key) setView(WHOLE);
     rest.current = last.current.distanceToSquared(target.current) < 1e-6 ? rest.current + dt : 0; last.current.copy(target.current);
@@ -201,22 +202,24 @@ function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, wher
 function Walker({hands, world, state, input, heading, body, guide, onCommit, onArrive}: {
   /** The figure, moved every frame like the camera behind it. */ body: BodyMotion;
   /** Where forward goes: along the view. */ heading: () => number;
-  hands?: MutableRefObject<HouseHands>; world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>;
+  hands?: MutableRefObject<HouseHands>; world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean; crouch?: boolean}>;
   guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
 }) {
   const since = useRef(0);
   useFrame((_, dt) => {
     if (isWorldInputPaused()) return;
     const i = {...input.current, ...alongView(input.current.x, input.current.z, heading())}, t = Math.min(dt, 0.25), thumbs = hands?.current;
+    if (stooping()) i.crouch = true;
     if (thumbs) { if (thumbs.run) i.sprint = true; if (thumbs.jump) { thumbs.jump = false; if (!guide.current) i.jump = true; } }
     if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
     if (guide.current) {
       // The guide steers in small steps of its own, so on a slow device it keeps walking pace instead of slow motion.
-      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5), oldWalker() ? undefined : stepHouse);
+      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5), asMade() ? undefined : stepHouse);
       state.current = r.state; guide.current = r.guide.legs.length ? r.guide : null;
       if (!guide.current) onArrive();
-    } else state.current = oldWalker() ? stepResidence(world, state.current, {...i, run: i.run || !!i.sprint}, t) : stepHouse(world, state.current, i, t);
+    } else state.current = asMade() ? stepResidence(world, state.current, {...i, run: i.run || !!i.sprint}, t) : stepHouse(world, state.current, i, t);
     input.current.jump = false;
+    body.current.carry = (x, z) => { state.current = carryHouse(world, state.current, x, z); };
     const s = state.current, {x, z} = s.loco.position, v = s.loco.velocity, speed = Math.hypot(v.x, v.z), b = body.current, by = speed > .2 ? Math.atan2(v.x, v.z) - b.yaw : 0;
     if (s.loco.mover) { const m = s.loco.mover, ix = world.ix; Object.assign(b, {x, y: m.y, z, speed: m.speed, yaw: m.yaw, mover: m, ground: world.mesh ? ((px: number, pz: number, py: number) => world.mesh!.grid.floor(px, pz, py)) : (px: number, pz: number) => treadAt(ix, s.level, {x: px, z: pz})}); }
     else Object.assign(b, {mover: undefined, x, y: s.y ?? heightAt(world.ix, s.level, s.loco.position), z, speed, yaw: b.yaw + Math.atan2(Math.sin(by), Math.cos(by)) * (1 - Math.exp(-14 * t))});
@@ -236,12 +239,12 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   const opened = useMemo(() => (next: ResidenceInteraction, walk: Float32Array | null) => { setMesh(walk); setIx(next); }, []);
   useEffect(() => { if (ix) { onRooms?.(ix.rooms); onInteraction?.(ix); } }, [ix, onRooms, onInteraction]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
-  const state = useRef<WalkState>(restingWalk(start)), input = useRef<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
+  const state = useRef<WalkState>(restingWalk(start)), input = useRef<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean; crouch?: boolean}>({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
   const target = useRef(new Vector3(0, 0, 12));
   // A guide shows the way from above; the first step or look of one's own comes back to the own eyes: into the room, or where the body faces outdoors.
-  const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes === 'own'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
-  useEffect(() => { led.current = false; own.current = eyes === 'own'; }, [eyes]);
-  const mine = () => { if (!led.current) return; led.current = false; own.current = eyes === 'own'; if (!own.current) return;
+  const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes !== 'above'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
+  useEffect(() => { led.current = false; own.current = eyes !== 'above'; }, [eyes]);
+  const mine = () => { if (!led.current) return; led.current = false; own.current = eyes !== 'above'; if (!own.current) return;
     const b = body.current, r = where.current.room, indoors = !!r && !['court', 'terrace'].includes(r.use);
     gaze.current = {yaw: indoors ? openYaw(occ.current, [b.x, b.y + EYE, b.z]) : b.yaw + Math.PI, pitch: -.08}; };
   const lead = () => { led.current = true; own.current = false; };
@@ -336,10 +339,10 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
             {world && <Walker hands={hands} world={world} state={state} input={input} heading={heading} body={body} guide={guide} onCommit={commit} onArrive={arrive}/>}
             {ix.leaves && <Leaves ix={ix} house={house} target={target}/>}
             <PlaceDoors ix={ix} traveller={traveller} others={others}/>
-            <group ref={figure}><Character appearance={value} motion={body} act={acting} animated/></group>
+            <group ref={figure}><Character made appearance={value} motion={body} act={acting} animated/></group>
             {together && <><Ears yaw={ears} target={target} own={own} gaze={gaze}/><RemotePlayers live={live!} place={housePlace(id)} hide={(h) => !!view.section && h > view.section.y - 0.3}/></>}
           </>}
-          <Follow side={side} own={own} sky={sky} feet={feet} gaze={gaze} held={held} body={figure} above={above} target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
+          <Follow side={side} own={own} behind={eyes === 'behind'} sky={sky} feet={feet} gaze={gaze} held={held} body={figure} above={above} target={target} ix={ix} where={where} view={view} setView={setView} house={house} occ={occ} report={report}/>
         </Suspense>
       </Canvas>
     </Boundary>

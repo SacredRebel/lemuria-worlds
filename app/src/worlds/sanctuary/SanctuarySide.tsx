@@ -21,6 +21,7 @@ export function sanctuarySide(p:SanctuaryParts):Side{
    hands:{run:{on:p.running},crouch:{on:c.crouch}},
    extra:p.guiding?[{icon:'out',name:'Stop the guide',run:p.stopGuide}]:to&&!p.social?[{icon:'foot',name:'Guide me there',run:()=>p.guideTo(to)}]:[]}),
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'},{icon:'map',name:'From above'}],view:()=>p.overview?2:c.first?1:0,setView:p.view,
+  ways:{made:'The steps of its first version'},...(p.social?{}:{acts:{}}),
   moves:[{id:'Wave',icon:'wave',name:'Wave'},{id:'HeartGreeting',icon:'heart',name:'Heart greeting'},{id:'sit',icon:'sit',name:'Meditation'}],move:id=>{if(id==='sit')p.meditate();else p.gesture(id as 'Wave')},
   thumbs:[{id:'jump',icon:'jump',name:'Jump'},{id:'run',icon:'run',name:'Run'},{id:'crouch',icon:'crouch',name:'Crouch'}],thumb:(id,down)=>{if(down)(id==='jump'?p.hop:id==='run'?p.toggleRun:p.crouch)()},
   get rows():Side['rows']{return{

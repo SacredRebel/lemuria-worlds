@@ -3,6 +3,7 @@
 import {useContext,useEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {WorldRest} from '../../game/world-rest';
+import {useStoop} from '../../game/stoop';
 import {useWorldSide} from '../../game/new-menu/side';
 import {cameThrough,home,HOME} from '../../game/multiverse/worlds';
 import {useVisit,type Visit} from '../../game/multiverse/useVisit';
@@ -19,14 +20,14 @@ function CelestialVisit({visit}:{visit:Visit}){
  const{store,account}=visit,leave=useRef(()=>{});
  const host=useRef<HTMLDivElement>(null),go=useNavigate(),gate=useRef(cameThrough(useLocation().state,'celestial')).current,[failed,setFailed]=useState(''),[game,setGame]=useState<Game|null>(null);
  // Through the gate in Living Earth back to that gate; everyone else back to the Sanctuary.
- leave.current=()=>gate?go(HOME,{state:home('celestial')}):go('/sanctuary');
+ leave.current=()=>gate?go(HOME,{state:home('celestial')}):go('/sanctuary?door=celestial');
  useEffect(()=>{
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;
-  startCelestial(el,{shelf:f=>'/worlds/celestial/'+f,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),storage:store,account,onLeave:()=>leave.current()})
+  startCelestial(el,{shelf:f=>'/worlds/celestial/'+f,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),storage:store,account,shared:true,onLeave:()=>leave.current()})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{celestial?:Game}).celestial=q;setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go,store,account]);
- useWorldSide(celestialSide(game,()=>leave.current(),account,gate));
+ useStoop();useWorldSide(celestialSide(game,()=>leave.current(),account,gate));
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">The Celestial Kingdom could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0,'--shared-menu':'44px'} as React.CSSProperties/* the game's own Menu button stands under the thumb buttons */}/></>;
 }
