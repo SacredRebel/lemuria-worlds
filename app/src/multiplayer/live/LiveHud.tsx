@@ -15,7 +15,7 @@ export function LiveHud({live}:{live:Live}){
   window.addEventListener('keydown',down,true);window.addEventListener('keyup',up,true);window.addEventListener('blur',off);return()=>{window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',up,true);window.removeEventListener('blur',off)};
  },[live,v]);
  useEffect(()=>{if(live.typing)box.current?.focus()},[live.typing]);
- const send=(e:FormEvent)=>{e.preventDefault();const t=line.trim();live.typing=false;setLine('');live.markRead();live.changed();box.current?.blur();if(t)void live.run('say',()=>live.say_(t,'world'))};
+ const send=(e:FormEvent)=>{e.preventDefault();const t=line.trim();live.typing=false;setLine('');live.markRead();live.changed();box.current?.blur();if(t)void live.run('say',()=>live.say_(t,'world')).then(sent=>{/* It could not go out at all: nobody has to write it again. */if(sent===undefined&&live.inside&&!live.typing){setLine(t);live.typing=true;live.changed()}})};
  const c=s.call,ring=c?.state==='ringing',invite=!live.inside||!live.home?live.home?.invites[0]:live.home.invites.find(i=>i.title!==s.shared?.title),recent=s.chat.filter(m=>Date.now()-m.at<14000).slice(-3);
  const free=useFree(!live.inside&&s.phase==='off',live);
  const friends=live.home?.friends.filter(f=>f.online&&f.joinable).length??0;

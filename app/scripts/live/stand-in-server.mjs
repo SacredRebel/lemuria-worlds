@@ -2,7 +2,7 @@
 import {createServer} from 'node:http';
 import {StandIn} from './stand-in.mjs';
 const HOST=/^(localhost|127\.0\.0\.1)(:\d+)?$/,b64=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
-export const PLAYERS=['Amara','Bodhi','Cleo','Davi'].map((name,i)=>({uid:'00000000-0000-4000-8000-00000000000'+(i+1),name}));
+export const PLAYERS=['Amara','Bodhi','Cleo','Davi'].map((name,i)=>({uid:'00000000-0000-4000-8000-00000000000'+(i+1),name,/* so that nobody looks like anybody else; changed as usual in the game */figure:['coral','sol','iris','jasper'][i]}));
 /** Looks like a public key and a sign-in, and is neither: nothing but this file would ever accept them. */
 export const PUBLIC_KEY=[b64({alg:'none',typ:'JWT'}),b64({iss:'stand-in',role:'anon'}),'stand-in'].join('.');
 export function standInServer({people=PLAYERS,more=0}={}){

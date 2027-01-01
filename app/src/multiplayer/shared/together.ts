@@ -130,11 +130,13 @@ export class Together{
   const key=s.version+'|'+o.map(x=>x.id+x.label).join()+'|'+q.map(x=>x.id).join()+'|'+(m?hint(m[0],m[1],me,t,this.name):'')+this.close().map(p=>p.id).join();
   if(key!==this.key||old!==this.pings.length){this.key=key;this.offers=o;this.questions=q;this.changed()}
  }
- private rest(){if(this.hands){this.hands='';this.live.carry(false)}this.seat='';this.duoOn='';this.follow=false}
+ private stood=0;private rest(){if(this.hands){this.hands='';this.live.carry(false)}this.seat='';this.duoOn='';this.follow=false}
  /** What this player's own body does while hands are full, in a dance, or on a seat. */
  private body(s:SharedStore,me:Me){
   const stone=s.all<Stone>('stone').find(([,o])=>o.up&&o.hold.includes(me.alias)),run=this.mission(),bucket=run&&run[1].stage>=0&&run[1].buckets.includes(inLine(run[1]).indexOf(me.alias)),lifts=run&&run[1].team.some(h=>h.who===me.alias&&h.on>0&&h.job==='lift'&&!h.away)&&run[1].stage<run[0].stages.length;
   const hands=stone?'stone':bucket?'bucket':lifts?'frame':'';if(hands!==this.hands){this.hands=hands;this.live.carry(Boolean(hands))}
+  // People who stand and hold a stone or a frame face it, and do not go on holding out their arms to where they walked.
+  const p=this.live.me(),now=performance.now();if(!(stone||hands==='frame')||p.speed>.2)this.stood=now;else if(now-this.stood>350){this.stood=now;const other=stone?.[1].hold.find(h=>h!==me.alias),at=other?this.live.client.tracks.get(other)?.seen:run?.[0].at,yaw=at?Math.atan2(at.x-me.x,at.z-me.z):null;if(yaw!==null&&Math.cos(yaw-p.yaw)<.9)this.live.turn(yaw)}
   const d=this.duo(),on=d?d.from+''+d.at:'';if(on!==this.duoOn){this.duoOn=on;if(d){const other=d.from===me.alias?d.to!:d.from!,p=this.live.snap.peers.find(x=>x.id===other),at=this.live.client.tracks.get(other)?.seen??p;this.live.perform(DUO_WORDS[d.what!].move[d.from===me.alias?0:1],at?{yaw:Math.atan2(at.x-me.x,at.z-me.z)}:{})}else this.live.perform(null)}
   const seat=s.all<Seat>('seat').find(([,o])=>o.who===me.alias)?.[0]??'';if(seat!==this.seat){const was=this.seat;this.seat=seat;if(seat){const k=SEATS[seat.slice(5)];if(k)this.live.perform('sit',{yaw:k.yaw,x:k.x,z:k.z})}else if(was)this.live.perform(null)}
   // Whoever gets up and walks off has left the seat.

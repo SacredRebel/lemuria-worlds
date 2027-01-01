@@ -1,7 +1,7 @@
 // The connection to one shared world. One update is in flight at a time; the pace follows what is happening. The server
 // decides who is here, what was said and what the world looks like; this file only keeps the latest answer.
 import {readEntered,readHome,readPeer,readShared,readSync,wirePlace,wireYaw,type Act,type Call,type ChatLine,type Home,type Ice,type Look,type Peer,type Pose,type Scope,type Shared,type Signal,type SignalType,type Synced,type VoiceMode,type Waypoint} from './protocol';
-import {Track} from './smoothing';
+import {Track} from './smoothing';import {alarm,silence} from './steady';
 import type {RoomDoor,RoomLine} from './room-line';import type {Body,Face,FromRoom,Moved,Reach} from '../shared/wire';import type {Json} from '../shared/contract';
 export type Ask=(action:string,data:Record<string,unknown>)=>Promise<unknown>;
 export type Phase='off'|'entering'|'live'|'reconnecting';
@@ -35,7 +35,7 @@ export class LiveClient{
  /** How everybody near moves, as the room last said: read while drawing, without waking the menu. */
  readonly moving=new Map<string,Moved>();/** What everybody wears, as the room passed it on. */readonly dresses=new Map<string,Json>();private faces=new Map<number,string>();private spread=0;
  private ask:Ask;
- constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:(f,ms)=>setTimeout(f,ms),clear:t=>clearTimeout(t as number)},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=(a,d)=>this.line?.takes(a)?this.line.ask(a,d):ask(a,this.conn?{...d,conn:this.conn}:d)}
+ constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:alarm,clear:silence},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=(a,d)=>this.line?.takes(a)?this.line.ask(a,d):ask(a,this.conn?{...d,conn:this.conn}:d)}
  subscribe=(f:()=>void)=>{this.listeners.add(f);return()=>{this.listeners.delete(f)}};
  get=()=>this.snap;
  private put(p:Partial<Snapshot>){this.snap={...this.snap,...p};for(const f of this.listeners)f()}
@@ -142,7 +142,12 @@ export class LiveClient{
  private async quick(action:string,data:Record<string,unknown>){
   const life=this.life,began=this.clock();this.calls++;try{const s=readSync(await this.ask(action,{...data,since:this.cursor}));if(life!==this.life)return;if(s)this.took(s,this.clock()-began,this.pose(),true)}finally{this.calls++}this.nudge()}
  /** Sending the same words again after a lost answer keeps the same id, so nobody reads them twice. */
- async say(text:string,scope:Scope,to?:string):Promise<boolean>{const key=[scope,to??'',text].join('\n');if(this.draft.key!==key)this.draft={key,id:crypto.randomUUID()};const r=await this.ask('say',{id:this.draft.id,text,scope,...(to?{to}:{})}) as {sent?:boolean};if(r?.sent&&this.line?.up&&this.snap.me)this.line_({n:0,id:this.draft.id,from:this.snap.me,name:this.snap.name??'',mine:true,at:Math.round(this.line.now()),text:text.trim(),scope,to:to??null});this.draft={key:'',id:''};this.nudge();return r?.sent===true}
+ /** A word that meets a break in the line is sent again for a while. It keeps its id, so it is never said twice. */
+ async say(text:string,scope:Scope,to?:string):Promise<boolean>{
+  const key=[scope,to??'',text].join('\n'),life=this.life;if(this.draft.key!==key)this.draft={key,id:crypto.randomUUID()};const id=this.draft.id;let r:{sent?:boolean}|null=null;
+  for(let n=0;;n++)try{r=await this.ask('say',{id,text,scope,...(to?{to}:{})}) as {sent?:boolean};break}
+   catch(e){if(n>=8||life!==this.life||!/fetch|network|load failed|timed? ?out|abort|Join a world first/i.test(e instanceof Error?e.message:''))throw e;await new Promise<void>(ok=>{this.timers.set(ok,Math.min(3000,400*2**n))})}
+  if(r?.sent&&this.line?.up&&this.snap.me)this.line_({n:0,id,from:this.snap.me,name:this.snap.name??'',mine:true,at:Math.round(this.line.now()),text:text.trim(),scope,to:to??null});if(this.draft.id===id)this.draft={key:'',id:''};this.nudge();return r?.sent===true}
  signal=(to:string,type:SignalType,data:Record<string,unknown>)=>this.ask('signal',{to,type,data});
  voice=(mode:VoiceMode,muted:boolean)=>this.ask('voice',{mode,muted});
  call=(to:string)=>this.quick('call',{to});answer=(call:string,accept:boolean)=>this.quick('answer',{call,accept});

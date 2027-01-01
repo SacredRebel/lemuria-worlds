@@ -41,7 +41,7 @@ It prints four addresses, one for each made-up player. Open two, side by side. `
 | 11 | `F`, *Trade*. Put things down, both *Agree* | Both things move at once. Walk away before: nothing happened |
 | 12 | Go to the beams. Both *Join* the barn, one presses *Begin* | One lifts, one pegs. After three frames and the ridge, the roof closes |
 | 13 | "2 here", *People*, *Ask …* to form a group, then *The Sanctuary* | "Ready?" in the other window. Both arrive together |
-| 14 | In one window, close the tab and open the same address again | "Reconnecting", then they are back where they stood |
+| 14 | In one window, reload the page (`F5`) | "Reconnecting" in the other window, then they are back on the spot where they stood. Whoever closes the tab comes back with *Play together*, *Go there* |
 | 15 | Stop the command, start it again, enter the world | The world is new: this try-out forgets when it ends. On a real room server the barn would still stand |
 
 ### What is weak, and what was not tested
@@ -128,7 +128,7 @@ Trial merge with `origin/duet/game` (3492d908), on my machine only, not pushed: 
 | File | What was added |
 |---|---|
 | `worlds/city/City.tsx` | `usePlace({place:'sanctuary',…})`, and `RemotePlayers` inside the canvas, loaded only when needed |
-| `worlds/living-earth/LivingEarth.tsx` | In `enterScene`: who rides (`liveRide`) and moves of the own body (`livePerform`) |
+| `worlds/living-earth/LivingEarth.tsx` | In `enterScene`: who rides (`liveRide`) and moves of the own body (`livePerform`). On arrival: nobody is set down beside a spot that is their own (`exact`, after a reload) |
 | `worlds/living-earth/Play.tsx`, `KitPlay.tsx` | `kitAct` may say how a move is done (`how`): hands only, or held |
 | `worlds/infinite-dream/InfiniteDream.tsx` | `useDreamCompany(dream, ready && !resting)` |
 | `worlds/seven-worlds/SevenWorlds.tsx` | `useGallery({…})`, and `RemotePlayers` inside the canvas |
@@ -184,6 +184,14 @@ More than 50 in one world would need a change of the limit in `lemuria_live_v1`.
 
 ### Found on the way, and repaired
 - *Go there* to the land from inside a house did nothing, also before this work: the menu took the land that waits behind the house for the place one is in. Repaired in `LiveProvider.tsx`; the menu itself (`way` in `GameShell.tsx`) is untouched.
+
+**Played by hand as two people, 1 January 2027** (mouse and keyboard in two windows, then a 390 px window beside a computer):
+- While a line was typed on a slow computer, the browser held all timers back for many seconds: the line to the room broke, the others saw "Reconnecting", and the words were lost. What is due is now also done while a picture is drawn (`live/steady.ts`), a busy page no longer takes its line for dead, and words are sent again until they arrive, once.
+- The leader of a group who left from the menu was asked once more by the menu, and stayed behind alone. Whoever says "we go" now goes.
+- After a reload people stood at the entrance. In Living Earth and the Sanctuary they are now back on their spot; elsewhere they arrive at the entrance.
+- Two people who carried a stone stood with their backs to it after walking. Whoever stands now faces what they hold.
+- The four made-up players looked the same. Each has their own figure now.
+- Two checks on GitHub came out red now and then, and both were the check: the tap on "Skip the prologue" had worked, and the party voice was measured before it had come up softly to full volume.
 
 ### Checks that were red before
 On `duet/M2-sanctuary` (b6d6637): `ci`, for 11 city pictures and two animal files in the binary check, and `menu`. Not mine, left alone.
