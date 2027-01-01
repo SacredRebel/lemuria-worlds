@@ -54,6 +54,7 @@ It prints four addresses, one for each made-up player. Open two, side by side. `
 - In the Infinite Dream at most eight others are shown, and they show no gestures: it draws cloaked figures of its own.
 - In houses your own body does not show your gestures; the others see them.
 - Rude words are covered in chat, not in names and world titles.
+- On a very slow computer (two windows and the room server on one processor core) one journey as a group did not finish within 90 seconds. With two cores it took 25.
 - A block cannot be taken back yet. That is Playground's rule.
 - Station 12, voice for more than seven people, was left out.
 
