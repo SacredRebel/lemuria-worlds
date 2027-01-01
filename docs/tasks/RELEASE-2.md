@@ -4,10 +4,10 @@ Nothing here is published. Publishing waits for Paul's yes, goes out with the fr
 
 | Layer | lemuria-worlds | the map | What is in it |
 |---|---|---|---|
-| 1 | `duet/S-release-2` | `duet/S-release-2` | `duet/game`, `duet/S2c-moves` d9ecbee (map 0a66acc), `duet/S-one-game` b2b5b82 (map 750c9c7) |
+| 1 | `duet/S-release-2` | `duet/S-release-2` | `duet/game`, `duet/S2c-moves` ab9fc90 (map 0a66acc), `duet/S-one-game` b2b5b82 (map 750c9c7) |
 | 2, a draft | `duet/S-release-2-mark` | none needed | layer 1 and Mark's newest work, `duet/J-mark` 8ead152. It stays out until Paul says yes |
 
-Layer 1 can go out by itself. Still to come in: the repairs from the movement check, and what the architect's helpers build on `arch/`.
+Layer 1 goes out by itself. What the architect's helpers build on `arch/` goes into the release after.
 
 ## Changed while joining
 - Travel: in a world with a long list, "Back to the Sanctuary" stands first. It was below the edge at 1366x768 (Lyra).
@@ -16,9 +16,21 @@ Layer 1 can go out by itself. Still to come in: the repairs from the movement ch
 - Layer 2: in Mark's temple, his cushions and bowls work beside crouching, the view from behind and the activities; seated, one looks through one's own eyes. The Infinite Dream returns to the Sanctuary, or to the gate one came through.
 - Two checks that hung on chance or on a slow computer. No limit was loosened.
 
-## Known faults, for the one list
-1. Welcome home: Elowen waits straight ahead, hidden by the player's own body, and Mira beside one seems to speak. She should wait to the side (`app/src/worlds/city/welcome.ts`, `beside`: 2 m to the side first). Left alone while `arch/people` changes the city.
-2. Layer 2: the browser journey stopped once after the picture `garden-restored`, waiting 30 s. Not yet known whether the game or the check is slow.
+## Repaired
+- The round house: its ramp can be seen and walked, up to the roof. There: the door to the Celestial Kingdom, and five people who sit, breathe and balance. `app/tests/city-floors.test.ts` walks every floor of the city.
+- Elowen waits beside the way when somebody comes home.
+- From `done/RELEASE-2-TEST.md` (branch `arch/release-2-test`):
+  - 1: taken over from `arch/two-worlds-live` 17e2dc8.
+  - 2 and 3: in the Celestial Kingdom A begins the journey, Start and Back open only the one menu, the cross upwards opens the star map, B closes it. Enter begins as well.
+  - 4: "Walk me there" ends beside the horse and the eagle, and nobody walks through them.
+  - 5: a closed door says who opens it and leads to them.
+  - 6: Elowen waits nearer to the door than whoever talks to its keeper.
+  - 8: an opened door stays the goal until somebody has gone through, also after a reload.
+  - 12: a villager's words stay whole on the screen.
+  - 13 and 14, **menu files** (`menu.css`, `thumbs.mjs`, the same in the map), a commit of their own: a long word on the golden button takes a second line; no button can lie on Menu.
+
+## For the release after
+7, 9, 10, 11 and 15 to 25 of that list. Layer 2: the browser journey stopped once after the picture `garden-restored`, waiting 30 s.
 
 ## Not seen on a screen yet
 - The map's arch to Skysea on foot, with its door closed.

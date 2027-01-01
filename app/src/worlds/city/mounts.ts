@@ -9,7 +9,7 @@ import {mountOf} from '../../avatar-pack/Skyride';
 import {BEASTS,fly,type Air,type Flight} from '../../avatar-pack/sky';
 import type {Seat} from '../../avatar-pack/saddle';
 import type {Mover} from '../../movement/index.mjs';
-import {CRYSTAL,DOOR,doors,ground,land,MARKET,SIZE,solidsAt,TEMPLE,terrain,water,type P2} from './plan';
+import {CRYSTAL,DOOR,doors,ground,land,MARKET,putSolid,SIZE,solidsAt,TEMPLE,terrain,water,type P2} from './plan';
 import type {Hands} from './hands';
 import {EAGLE,HORSE} from './tasks';
 export type Seated={kind:'horse'|'eagle';each:(at:{x:number;y:number;z:number})=>void};
@@ -29,7 +29,11 @@ export class Mounts{
   if(kind==='horse')void new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(HORSE_FILE).then(g=>{if(this.gone)return;this.horse=new Horse(g,[],this.shadow);this.horse.root.rotation.order='YXZ';this.parent.add(this.horse.root)},fail);
   else void mountOf('eagle').then(m=>{if(this.gone){m.dispose();return}m.root.rotation.order='YXZ';if(!this.shadow)m.root.traverse(o=>{if(o instanceof Mesh)o.castShadow=false});this.bird=m;this.parent.add(m.root)},fail)}
  ready(kind:'horse'|'eagle'){return!!(kind==='horse'?this.horse:this.bird)}
- mount(s:Seated,m:Mover){this.on=s;this.home=null;if(s.kind==='horse')this.ride=getOn(this.stand,{x:m.x,z:m.z,yaw:m.yaw});else{this.f={...this.f,mode:'ground',t:0,v:0,vy:0};this.up=.9}}
+ /** Nobody walks through an animal that stands there. */
+ private posts:{horse?:()=>void;eagle?:()=>void}={};
+ private post(kind:'horse'|'eagle',p:P2&{yaw:number},long:number,r:number){const s=Math.sin(p.yaw)*long,c=Math.cos(p.yaw)*long,y=terrain(p.x,p.z);this.posts[kind]??=putSolid({x:p.x-s,z:p.z-c,bx:p.x+s,bz:p.z+c,r,y0:y-.5,y1:y+1.9,thin:true})}
+ private unpost(kind:'horse'|'eagle'){this.posts[kind]?.();delete this.posts[kind]}
+ mount(s:Seated,m:Mover){this.unpost(s.kind);this.on=s;this.home=null;if(s.kind==='horse')this.ride=getOn(this.stand,{x:m.x,z:m.z,yaw:m.yaw});else{this.f={...this.f,mode:'ground',t:0,v:0,vy:0};this.up=.9}}
  /** Asks to come down: beside the horse here; the eagle first flies back to its place. */
  down(view=0){if(!this.on)return;if(this.on.kind==='horse'){if(this.ride&&!this.ride.leaving){const q=getOff(this.ride,roam,view);if(q)this.ride=q}}else if(!this.home){const f=this.f,b=new Vector3(EAGLE.x,terrain(EAGLE.x,EAGLE.z),EAGLE.z),a=new Vector3(f.x,f.y,f.z),out=Math.min(30,a.distanceTo(b)*.45),/* it comes in from over the city */c=new Vector3(b.x+Math.sin(EAGLE.yaw)*out,Math.max(a.y,b.y+9),b.z+Math.cos(EAGLE.yaw)*out);this.home={t:0,long:Math.max(3,(a.distanceTo(c)+c.distanceTo(b))/12),a,b,c,yaw:f.yaw}}}
  get leaving(){return!!this.home||!!this.ride?.leaving}
@@ -50,9 +54,7 @@ export class Mounts{
  get view(){return this.on?.kind==='eagle'?{back:8.6+this.f.v*.08,high:2.5,behind:this.f.yaw}:{back:4.9,high:1.95,behind:null}}
  /** While nobody rides: they stand there and breathe, where one can see them. */
  idle(dt:number,eye:Vector3){const see=(p:P2)=>Math.hypot(p.x-eye.x,p.z-eye.z);
-  if(this.on?.kind!=='horse'){const d=see(this.stand);if(d<60)this.ask('horse');if(this.horse){this.horse.root.visible=d<90;if(d<90){this.rest+=dt;const p=this.stand,q=tiltOf({...getOn(p,p)},flat);this.horse.root.position.set(p.x,flat(p.x,p.z),p.z);this.horse.root.rotation.set(q.x,p.yaw,q.z);this.horse.hold(null);this.horse.move(0,0,dt)}}}
-  if(this.on?.kind!=='eagle'){const d=see(this.f);if(d<60)this.ask('eagle');if(this.bird){this.bird.root.visible=d<100;if(d<100){const f=this.f;f.mode='ground';f.v=0;f.y=terrain(f.x,f.z);this.bird.root.position.set(f.x,f.y,f.z);this.bird.root.rotation.set(0,f.yaw,0);this.bird.root.updateMatrixWorld(true);this.bird.update(f,BIRD,dt,false)}}}}
- /** The horse in the way of whoever walks. */
- get inWay(){return this.stand}
- dispose(){this.gone=true;this.horse?.root.removeFromParent();this.horse?.dispose();this.bird?.root.removeFromParent();this.bird?.dispose()}
+  if(this.on?.kind!=='horse'){const d=see(this.stand);if(d<60)this.ask('horse');if(this.horse){this.post('horse',this.stand,.8,.3);this.horse.root.visible=d<90;if(d<90){this.rest+=dt;const p=this.stand,q=tiltOf({...getOn(p,p)},flat);this.horse.root.position.set(p.x,flat(p.x,p.z),p.z);this.horse.root.rotation.set(q.x,p.yaw,q.z);this.horse.hold(null);this.horse.move(0,0,dt)}}}
+  if(this.on?.kind!=='eagle'){const d=see(this.f);if(d<60)this.ask('eagle');if(this.bird){this.post('eagle',this.f,.8,.55);this.bird.root.visible=d<100;if(d<100){const f=this.f;f.mode='ground';f.v=0;f.y=terrain(f.x,f.z);this.bird.root.position.set(f.x,f.y,f.z);this.bird.root.rotation.set(0,f.yaw,0);this.bird.root.updateMatrixWorld(true);this.bird.update(f,BIRD,dt,false)}}}}
+ dispose(){this.gone=true;this.unpost('horse');this.unpost('eagle');this.horse?.root.removeFromParent();this.horse?.dispose();this.bird?.root.removeFromParent();this.bird?.dispose()}
 }

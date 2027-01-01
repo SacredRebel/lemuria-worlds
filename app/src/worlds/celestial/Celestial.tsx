@@ -23,7 +23,7 @@ function CelestialVisit({visit}:{visit:Visit}){
  leave.current=()=>gate?go(HOME,{state:home('celestial')}):go('/sanctuary?door=celestial');
  useEffect(()=>{
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;
-  startCelestial(el,{shelf:f=>'/worlds/celestial/'+f,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),storage:store,account,onLeave:()=>leave.current()})
+  startCelestial(el,{shelf:f=>'/worlds/celestial/'+f,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),storage:store,account,shared:true,onLeave:()=>leave.current()})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{celestial?:Game}).celestial=q;setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go,store,account]);

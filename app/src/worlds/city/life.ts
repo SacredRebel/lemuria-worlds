@@ -20,7 +20,7 @@ import {OwnTree} from './own-tree';
 import {OWN} from './plan';
 import {SITS} from './stones';
 import type {Hands} from './hands';
-import {awaits,IDEA,met,sees,unmet,word} from './welcome';
+import {awaits,doorReady,IDEA,met,readyDoor,sees,shutWord,unmet,WAIT,word} from './welcome';
 import {inArch,Veils,WIDE} from './veil';
 export type Host={play:Play;group:Object3D;shadow:boolean;phone:boolean;scope:string;enter:(id:string)=>void;menu:()=>Menu|undefined;still:()=>boolean;/** The way there on foot, led by the city itself. */lead:(to:P2,name:string)=>void;/** The player's own body, for a tool in the hands. */body:()=>Object3D|null};
 type Doing={tool:string;until:number;at?:P2;then?:()=>void};
@@ -70,10 +70,10 @@ export class Life{
  /** The keeper lifts a hand, the light goes over, the door is open. */
  private finish(k:Keeper){const s=this.souls.get(k.id)!,d=doorOf(k.id)!,name=worldOf(k.id)!.name;if(this.task?.k===k){const t=this.task.t;this.task=null;window.setTimeout(()=>t.dispose(),1500)}s.halt();s.face=d;
   window.setTimeout(()=>{s.do('act-magic_1h_forward',{tool:'glow',seconds:2.3,then:()=>{s.face=null;s.say(k.words.thanks);window.setTimeout(()=>s.goHome(),5000)}});this.h.menu()?.say(k.words.thanks,5200);
-   window.setTimeout(()=>{this.veils.reveal(k.id,s.hand());window.setTimeout(()=>{openWorld(k.id);this.open.add(k.id);this.bar(d);this.fresh=false;this.said={goal:{icon:'worlds',name:'The door to '+name+' is open',line:'Walk through the light'},to:front(d,.6)};this.h.menu()?.hud()},1150)},900)},700)}
+   window.setTimeout(()=>{this.veils.reveal(k.id,s.hand());window.setTimeout(()=>{openWorld(k.id);this.open.add(k.id);this.bar(d);this.fresh=false;doorReady(k.id);this.said=this.waits(k.id);this.h.menu()?.hud()},1150)},900)},700)}
 
  // ---- the orchard, and what is found by walking ------------------------------------------------------------------------------------------
- private looked=0;
+ private looked=0;private shutAt=-99;
  private care(m:P2):Offer|null{const S=this.steward,n=S.next;if(!n||this.task||!(S.on||S.done)||Math.hypot(n.at.x-m.x,n.at.z-m.z)>2.2)return null;return{word:n.action,icon:n.icon,run:()=>this.act(n.act,{tool:n.tool??'',seconds:n.tool?4.4:2.4,at:n.tool?{x:OWN.x,z:OWN.z}:undefined,then:()=>{S.step();this.own.show(S.done);S.on=!!S.next;this.h.menu()?.say(n.line,4200);this.h.menu()?.hud()}})}}
  follow(on:boolean){this.steward.on=on&&!!this.steward.next;this.h.menu()?.hud()}
  private find(dt:number,m:P2){this.looked-=dt;if(this.looked>0)return;this.looked=.6;const name=this.steward.visit(m);if(name)this.h.menu()?.say('Found: '+name+'. '+this.steward.districts.length+' of 4 districts, '+this.steward.gates.length+' of 4 gates.',3600)}
@@ -105,11 +105,13 @@ export class Life{
  get target():P2|null{return this.task?this.task.t.target():this.steward.on&&this.steward.next?this.steward.next.at:this.said?.to??null}
 
  // ---- the guide -----------------------------------------------------------------------------------------------------------------------
- private lookFor(id:string){const d=doorOf(id)!;this.lead={to:id,step:'go',t:0};const k=keepers.find(x=>x.id===id)!;this.guide.go(front(d,6.6,-1.3));this.said={goal:{icon:'foot',name:'Follow '+GUIDE.who,line:'To '+k.who+', who keeps the door to '+worldOf(id)!.name},to:front(d,5.6)};this.h.menu()?.hud()}
+ private lookFor(id:string){const d=doorOf(id)!;this.lead={to:id,step:'go',t:0};const k=keepers.find(x=>x.id===id)!;this.guide.go(front(d,...WAIT));this.said={goal:{icon:'foot',name:'Follow '+GUIDE.who,line:'To '+k.who+', who keeps the door to '+worldOf(id)!.name},to:front(d,5.6)};this.h.menu()?.hud()}
  private ask(){const shut=doors.filter(d=>!this.isOpen(d.id)),m=this.h.play.mover,good=word(this.open)?.id,near=shut.sort((a,b)=>Number(b.id===good)-Number(a.id===good)||Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z)).slice(0,3);
   this.talk(this.guide,GUIDE.who,'Guide',shut.length?'Shall I show you a door? Every keeper is glad to see somebody.':'All the doors know you now. It is good to have you home.',[...near.map(d=>({icon:'worlds',name:worldOf(d.id)!.name,run:()=>this.lookFor(d.id)})),{icon:'foot',name:shut.length?'I will look round first':'It is good to be here'}])}
+ /** A door stands open that nobody has gone through yet. */
+ private waits(id:string){return{goal:{icon:'worlds',name:'The door to '+worldOf(id)!.name+' is open',line:'Walk through the light'},to:front(doorOf(id)!,.6)}}
  /** Each time somebody comes home: one good next door, named once. */
- private idea(g:Soul,m:{x:number;z:number},hello='Welcome home. '){const w=word(this.open);this.came=null;if(!w)return;const text=hello+w.text;g.face=m;g.say(text);this.h.menu()?.say(text,6000);const till=this.t+IDEA;this.said={goal:w.goal,to:front(doorOf(w.id)!,5.6),until:()=>this.isOpen(w.id)||this.t>till};this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000)}
+ private idea(g:Soul,m:{x:number;z:number},hello='Welcome home. '){const r=readyDoor(),w=word(this.open);this.came=null;if(r&&doorOf(r)&&this.isOpen(r)){const t=`${hello}The door to ${worldOf(r)!.name} stands open for you. Walk through the light.`;g.face=m;g.say(t);this.h.menu()?.say(t,6000);this.said=this.waits(r);this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000);return}if(!w)return;const text=hello+w.text;g.face=m;g.say(text);this.h.menu()?.say(text,6000);const till=this.t+IDEA;this.said={goal:w.goal,to:front(doorOf(w.id)!,5.6),until:()=>this.isOpen(w.id)||this.t>till};this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000)}
  private walkGuide(dt:number){const p=this.h.play,m=p.mover,g=this.guide,L=this.lead;
   if(this.came==='here'){this.came='wait';if(!L&&(this.fresh||word(this.open))&&!up(m))awaits(g,m)}
   if(p.goal){/* led to a keeper already: nobody steps in the way */if(this.came){this.came=null;g.goHome()}if(!L)return}
@@ -120,9 +122,9 @@ export class Life{
    if(this.wake&&L.t>this.wake+5.6||L.t>22){this.came=null;if(this.isOpen(L.to)){this.lead=null;if(word(this.open))this.idea(g,m,'');else g.goHome();return}g.say(GUIDE.come);this.h.menu()?.say(GUIDE.come,3500);this.lookFor('living-earth')}return}
   const d=doorOf(L.to)!,far=g.to(m);
   if(L.step==='go'){// she waits where the player falls behind, and goes on when they come
-   if(far>9&&g.way.length){g.halt();g.face=m;L.t=0}else if(!g.way.length&&g.to(front(d,6.6,-1.3))>1.2&&far<6){g.face=null;g.go(front(d,6.6,-1.3),far<2.5&&m.speed>2.5)}
+   if(far>9&&g.way.length){g.halt();g.face=m;L.t=0}else if(!g.way.length&&g.to(front(d,...WAIT))>1.2&&far<6){g.face=null;g.go(front(d,...WAIT),far<2.5&&m.speed>2.5)}
    if(far>9&&L.t>25){L.step='lost'}
-   if(g.to(front(d,6.6,-1.3))<=1.2&&!g.way.length){g.face=m;if(far<6){L.step='there';L.t=0;const k=keepers.find(x=>x.id===L.to)!,t=L.to==='living-earth'?GUIDE.here:`This is ${k.who}, ${k.role.toLowerCase()}.`;g.say(t);this.h.menu()?.say(t,4500);this.said={goal:{icon:'talk',name:'Talk to '+k.who,line:k.role+' at the door to '+worldOf(k.id)!.name},to:front(d,4.75,1.85),until:()=>this.isOpen(k.id)}}}}
+   if(g.to(front(d,...WAIT))<=1.2&&!g.way.length){g.face=m;if(far<6){L.step='there';L.t=0;const k=keepers.find(x=>x.id===L.to)!,t=L.to==='living-earth'?GUIDE.here:`This is ${k.who}, ${k.role.toLowerCase()}.`;g.say(t);this.h.menu()?.say(t,4500);this.said={goal:{icon:'talk',name:'Talk to '+k.who,line:k.role+' at the door to '+worldOf(k.id)!.name},to:front(d,4.75,1.85),until:()=>this.isOpen(k.id)}}}}
   else if(L.t>6||L.step==='lost'){if(L.step==='lost')this.said=null;this.lead=null;g.goHome();this.h.menu()?.hud()}}
 
  private heard=0;
@@ -146,7 +148,8 @@ export class Life{
   let offer:Offer|null=null;if(!D&&!this.talking&&p.since>1){offer=this.task?.t.offer()??null;if(this.mounts.on)offer=this.mounts.leaving?null:this.mounts.on.kind==='horse'?{word:'Get off',icon:'foot',run:()=>this.mounts.down(p.hands?.now.yaw)}:{word:'Fly back down',icon:'foot',run:()=>this.mounts.down()};else if(!offer&&this.folk.joined&&this.resting)offer=this.folk.offer(m,2.6);else if(!offer&&!this.resting){let best=2.9;for(const k of keepers){const s=this.souls.get(k.id)!,d=s.to(m);if(d<best&&!s.way.length){best=d;offer={word:'Talk to '+k.who,icon:'talk',run:()=>this.meet(k)}}}if(this.guide.to(m)<Math.min(best,2.4)&&!this.lead)offer={word:'Talk to '+GUIDE.who,icon:'talk',run:()=>this.ask()};offer??=this.care(m)??this.folk.offer(m,2.6);if(!offer){const b=this.bench(1.35);if(b)offer={word:'Sit down',icon:'sit',run:()=>this.sit(b)}}}}
   this.offer=offer;
   // --- through a door ---
-  if(p.since>1&&!this.through&&!this.mounts.on){let inside=false;for(const d of SKY?[...doors,SKY]:doors){if(Math.abs(m.x-d.x)+Math.abs(m.z-d.z)>4||Math.abs(m.y-d.y)>1.5)continue;const a=inArch(d,m.x,m.z);if(Math.abs(a.beside)<WIDE&&Math.abs(a.ahead)<.42&&this.isOpen(d.id)){inside=true;if(!this.crossed){this.through=true;this.crossed=true;p.way=[];this.said=null;this.h.enter(d.id)}}}if(!inside)this.crossed=false}
+  if(p.since>1&&!this.through&&!this.mounts.on){let inside=false;for(const d of SKY?[...doors,SKY]:doors){if(Math.abs(m.x-d.x)+Math.abs(m.z-d.z)>4||Math.abs(m.y-d.y)>1.5)continue;const a=inArch(d,m.x,m.z);if(!this.isOpen(d.id)&&!this.talking&&Math.abs(a.beside)<WIDE&&a.ahead>0&&a.ahead<.75&&m.want>.2&&this.t>this.shutAt+9){const k=keepers.find(x=>x.id===d.id)!;this.shutAt=this.t;this.h.menu()?.say(shutWord(d,this.task?.k===k?'':k.words.ask),5200);if(!this.task&&!this.lead){this.said={goal:{icon:'talk',name:'Talk to '+k.who,line:k.role+' at the door to '+worldOf(k.id)!.name},to:front(d,4.75,1.85),until:()=>this.isOpen(k.id)};this.h.menu()?.hud()}}
+   if(Math.abs(a.beside)<WIDE&&Math.abs(a.ahead)<.42&&this.isOpen(d.id)){inside=true;if(!this.crossed){this.through=true;this.crossed=true;p.way=[];this.said=null;if(readyDoor()===d.id)doorReady(null);this.h.enter(d.id)}}}if(!inside)this.crossed=false}
  }
  dispose(){this.task?.t.dispose();this.mounts.dispose();this.folk.dispose();this.wings.dispose();this.own.dispose();this.sound.dispose();for(const s of this.souls.values())s.dispose();this.guide.dispose();this.veils.dispose();this.take('');for(const f of this.shut.values())f();this.group.removeFromParent()}
 }
