@@ -1,6 +1,6 @@
 // Everyone else in this world, drawn where they really are. Close by they wear the full approved body, further away a
 // simple figure, and beyond that nothing, so a crowd stays cheap. Used by the open land and by every house.
-import {inEye} from './in-eye';
+import {inEye} from './in-eye';import {tidyNames} from './apart';import {LightFigure,LIGHT_MS} from './LightFigure';
 import {Component,lazy,Suspense,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Html} from '@react-three/drei';
@@ -92,13 +92,16 @@ function Remote({peer,live,crowd,ground,hide,places}:{peer:Peer;live:Live;crowd:
  useEffect(()=>{if(!whole||!own)return;let on=true;void body(peer.look).then(g=>{if(on)setGltf(g)});return()=>{on=false}},[whole,own,peer.look]);
  const look=useMemo(()=>({...defaultSelf,name:peer.name,...paletteOf(peer.look,peer.id)}),[peer.name,peer.look,peer.id]);
  const speaking=live.voice.speaking.has(peer.id),last=live.snap.chat.filter(c=>c.from===peer.id&&c.scope!=='direct').at(-1),bubble=last&&Date.now()-last.at<8000?live.read_(last):null;
- const dress=live.client.dresses.get(peer.id),worn=useMemo(()=>dress?parseLook(dress):null,[dress]),told=worn??live.looks.get(peer.id)?.person,who=told&&standIn(told.id)===peer.look?told:null,[there,setThere]=useState(false),shown=named&&live.choices.names&&!hide?.(peer.y);
- return<group ref={all}><group ref={shape}>{who&&<Safe><PersonRemote who={who} peer={peer} live={live} motion={motion} act={act} ground={ground} crowd={crowd} news={news} ready={setThere}/></Safe>}{who&&there?null:whole&&own&&gltf?<Safe><LookBody gltf={gltf} sex={/^(feminine|ananya)/.test(peer.look)?'feminine':'masculine'} ground={ground} motion={motion} act={act} news={news}/></Safe>:lod!=='none'&&<ProceduralCharacter appearance={look} motion={motion} act={act}/>}</group>
-  <group ref={tag}>{shown&&<XRNameTag name={peer.name}/>}{shown&&<Html center zIndexRange={[5,5]}><div ref={label} className="live-tag" data-speaking={speaking||undefined} data-says={bubble?true:undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
+ const dress=live.client.dresses.get(peer.id),worn=useMemo(()=>dress?parseLook(dress):null,[dress]),told=worn??live.looks.get(peer.id)?.person,who=told&&standIn(told.id)===peer.look?told:null,[there,setThere]=useState(false),[late,setLate]=useState(false),shown=named&&live.choices.names&&!hide?.(peer.y);
+ // Until somebody's own figure is there they are a soft shape of light. Only one that never comes is replaced by the drawn figure.
+ const come=who?there:own&&Boolean(gltf);useEffect(()=>{if(come){setLate(false);return}const t=window.setTimeout(()=>setLate(true),LIGHT_MS);return()=>window.clearTimeout(t)},[come]);
+ return<group ref={all}><group ref={shape}>{who&&<Safe><PersonRemote who={who} peer={peer} live={live} motion={motion} act={act} ground={ground} crowd={crowd} news={news} ready={setThere}/></Safe>}{who&&there?null:whole&&own&&gltf?<Safe><LookBody gltf={gltf} sex={/^(feminine|ananya)/.test(peer.look)?'feminine':'masculine'} ground={ground} motion={motion} act={act} news={news}/></Safe>:lod!=='none'&&(late?<ProceduralCharacter appearance={look} motion={motion} act={act}/>:<LightFigure motion={motion}/>)}</group>
+  <group ref={tag}>{shown&&<XRNameTag name={peer.name}/>}{shown&&<Html center zIndexRange={[5,5]}><div ref={label} className="live-tag" data-who={peer.id} data-speaking={speaking||undefined} data-says={bubble?true:undefined} data-state={peer.state} data-testid="live-tag">{bubble&&<q>{bubble}</q>}<b>{speaking&&<i aria-label="speaking"/>}{peer.name}</b>{peer.state!=='online'&&<small>{peer.state==='away'?'Away':'Reconnecting…'}</small>}</div></Html>}</group></group>;
 }
 /** `place` is the world being drawn; only travellers in that same place appear. */
 export function RemotePlayers({live,place,rich=true,ground,hide}:{live:Live;place:string;rich?:boolean;ground?:Ground;hide?:(y:number)=>boolean}){
  useLiveState(live);const here=live.snap.peers.filter(p=>p.place===place),crowd=useMemo(()=>new Crowd(rich),[rich]),[places]=useState(()=>new Map<string,BodyMotion['current']>());
- useFrame(({camera},dt)=>{crowd.tick(camera,dt,[...places].map(([id,at])=>({id,at})))});
+ const tidy=useRef(0);useFrame(({camera},dt)=>{crowd.tick(camera,dt,[...places].map(([id,at])=>({id,at})));if((tidy.current-=dt)<=0&&places.size){tidy.current=.15;const eye=eyeOf(camera);tidyNames(e=>{const p=places.get(e.dataset.who??'');return p?Math.hypot(p.x-eye.x,p.z-eye.z):99})}});
+ useEffect(()=>()=>{for(const e of document.querySelectorAll('[data-under-name]'))e.removeAttribute('data-under-name')},[]);
  return<Suspense fallback={null}>{here.map(p=><Remote key={p.id} peer={p} live={live} crowd={crowd} ground={ground} hide={hide} places={places}/>)}{live.together&&<Safe><SharedThings live={live} together={live.together} place={place} ground={ground} rich={rich}/></Safe>}</Suspense>;
 }

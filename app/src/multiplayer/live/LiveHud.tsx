@@ -17,8 +17,7 @@ export function LiveHud({live}:{live:Live}){
  useEffect(()=>{if(live.typing)box.current?.focus()},[live.typing]);
  const send=(e:FormEvent)=>{e.preventDefault();const t=line.trim();live.typing=false;setLine('');live.markRead();live.changed();box.current?.blur();if(t)void live.run('say',()=>live.say_(t,'world')).then(sent=>{/* It could not go out at all: nobody has to write it again. */if(sent===undefined&&live.inside&&!live.typing){setLine(t);live.typing=true;live.changed()}})};
  const c=s.call,ring=c?.state==='ringing',invite=!live.inside||!live.home?live.home?.invites[0]:live.home.invites.find(i=>i.title!==s.shared?.title),recent=s.chat.filter(m=>Date.now()-m.at<14000).slice(-3);
- const free=useFree(!live.inside&&s.phase==='off',live);
- const friends=live.home?.friends.filter(f=>f.online&&f.joinable).length??0;
+ const friends=live.home?.friends.filter(f=>f.online&&f.joinable).length??0,free=useFree(!live.inside&&s.phase==='off',live)||(friends>0&&live.me().place!=='menu');
  const state=s.phase==='reconnecting'?'Reconnecting…':s.phase==='entering'?'Joining…':(s.peers.length+1)+' here';
  // The open land offers these through its own Use button; inside a house they are offered here.
  const me=live.inside?live.me():null,meet=me&&me.place!==EARTH&&me.place!=='menu'&&s.shared&&s.peers.some(p=>p.place===me.place)?stepHere(s.shared,me):null;
@@ -47,7 +46,7 @@ export function LiveHud({live}:{live:Live}){
  </div>;
 }
 let menu:ShadowRoot|null=null;
-/** The way in is offered to somebody who stands in a world and is not being told something, such as the prologue. */
+/** The way in is offered to somebody who stands in a world and is not being told something, such as the prologue. When friends are here already it is always offered. */
 function useFree(on:boolean,live:Live){
  const[free,set]=useState(false);
  useEffect(()=>{if(!on){set(false);return}const look=()=>{if(!menu?.host.isConnected)menu=[...document.querySelectorAll('div')].find(x=>x.shadowRoot?.querySelector('#over'))?.shadowRoot??null;set(live.me().place!=='menu'&&!menu?.querySelector('#over .talk,#over .won'))};look();const t=window.setInterval(look,700);return()=>window.clearInterval(t)},[on,live]);

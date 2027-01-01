@@ -388,11 +388,13 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const spot=useLocation(),came=useRef(spot.key);useEffect(()=>{if(came.current===spot.key)return;came.current=spot.key;if(playing&&asked.get('place'))visit()},[spot.key]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each address
  const begin=(fresh:boolean)=>{
   if(fresh){stood.current=null;latest.current=addMarks({...freshEarth(),comfort,keys:earth.keys},onAccount?marksOf(latest.current):{});setPast(pastNow.current=noPast());setEarth(latest.current);sim.current.goto={...home,yaw:home.yaw+Math.PI};sim.current.arrived=false;sim.current.yaw=home.yaw;sim.current.walker=outdoors(standing(home.x,ground.far(home.x,home.z),home.z,home.yaw+Math.PI));setView('third')}
-  try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});visit();if(!latest.current.tale.intro&&latest.current.tale.follow!=='genesis'&&!live?.arrival)taleNow.current.open({kind:'intro'});
+  try{writeStart(localStorage,scope,'living-earth')}catch{/* optional note */}setPlaying(true);viewport.current?.focus({preventScroll:true});visit();if(!latest.current.tale.intro&&latest.current.tale.follow!=='genesis'&&!live?.arrival&&!live?.inside)taleNow.current.open({kind:'intro'});
  };
+ // Whoever joins friends goes straight to them: the prologue steps back, untold, and waits for the next start alone.
+ const joined=Boolean(live?.inside||live?.arrival);useEffect(()=>{if(joined&&taleNow.current.sheet?.kind==='intro')taleNow.current.close()},[joined]);
 
  // ---- Live: where this player is, for everyone else ----
- useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait],...liveRide(sim.current.ride,ground)}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you'),perform:livePerform(sim,ground)})},[live,playing,resting]);
+ useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait],...liveRide(sim.current.ride,ground)}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you'),stand:at=>livePerform(sim,ground)(null,at),perform:livePerform(sim,ground)})},[live,playing,resting]);
  const travelNow=useRef(travel),toGoal=useRef(false);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2,off=a.exact?0:2.2;travelNow.current(a.x+Math.sin(away)*off,a.z+Math.cos(away)*off,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);

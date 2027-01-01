@@ -30,6 +30,7 @@
 .live-stop{padding:4px 12px;border:1px solid var(--line);border-radius:2px}.live-stop small{display:block}.live summary{display:list-item;min-height:40px;padding:8px 0;cursor:pointer}.live-acts summary small{float:right}.live-acts li{border-bottom:1px solid #ffffff1f}.live-acts ol{margin:4px 0 8px 20px;list-style:decimal}.live-acts ol li{border:0}.live-acts ol [data-done]{opacity:.6;text-decoration:line-through}
 .live-code{padding:4px 14px;border:1px dashed var(--gold);border-radius:2px;font:650 1.4em ui-monospace,monospace;letter-spacing:.08em}
 .live-tag{display:grid;justify-items:center;gap:1px;width:max-content;max-width:210px;padding:3px 10px;border:1px solid transparent;border-radius:9px;color:#f7f2e4;background:#0e2623d9;text-align:center;font-size:13px;pointer-events:none}.live-tag{opacity:0;transition:opacity .35s ease}.live-tag[data-seen],.live-tag[data-speaking],.live-tag[data-says],.live-tag:not([data-state=online]){opacity:1}
+[data-under-name]{opacity:0!important;transition:opacity .25s ease}.live-tag[data-up]{transition:opacity .35s ease,translate .2s ease}
 .live-tag[data-speaking]{border-color:#7fe0a4}.live-tag i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#7fe0a4}.live-tag q{max-width:200px;overflow-wrap:anywhere;quotes:none;font-size:13px}.live-tag small{font-size:12px;opacity:.85}.live-tag:not([data-state=online]){opacity:.7}
 @media (max-width:640px){.live-choices{grid-template-columns:1fr}.live-voice{max-width:60vw}}
 /* on a phone the goal stands on the left up here: the shared world starts below it */
@@ -45,3 +46,6 @@ html.menu-open .live:not(.live-page){z-index:59}
 
 /* While a page of the menu is open on a phone, news stands under it, above the menu's own row, and hides nothing that is being read. */
 @media (max-width:760px) and (min-height:501px){html.menu-open .live:not(.live-page){top:auto;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:none;justify-items:center}html.menu-open .live-notes{justify-items:center}html.menu-open .live-notes p{background:#09221e;border-color:var(--gold)}}
+
+/* Under a thumb the live buttons are round and as large as the menu's own beside them. */
+@media (max-width:760px),(pointer:coarse){.live-bar{padding:0;gap:8px;border:0;background:none}:root:root:root:root .live .live-bar button{min-width:46px;min-height:46px;padding:0;border-radius:23px;background:rgba(8,29,27,.84)}:root:root:root:root .live .live-bar :is(.live-who,.live-listen,.live-push){padding:0 15px}:root:root:root:root .live .live-bar .live-mic[data-muted],:root:root:root:root .live .live-bar .live-end{background:#a3402f}:root:root:root:root .live .live-bar .live-push[data-on]{background:#7fe0a4}}

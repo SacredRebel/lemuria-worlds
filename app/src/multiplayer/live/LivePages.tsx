@@ -10,11 +10,20 @@ const TABS:readonly[Tab,string][]=[['people','People'],['chat','Chat'],['voice',
 export function LivePages({live}:{live:Live}){
  useLiveState(live);
  const page=useRef<HTMLElement>(null);useEffect(()=>{if(live.jump){live.jump=false;page.current?.focus({preventScroll:true})}},[live]);
- useEffect(()=>{live.seen(true);return()=>live.seen(false)},[live]);
+ useEffect(()=>{live.seen(true);return()=>live.seen(false)},[live]);useClear(page);
  return<section ref={page} tabIndex={-1} className="live live-page" data-large={live.choices.large||undefined} aria-label="Play together" data-testid="live-panel">
   {live.inside&&<nav role="tablist" aria-label="Play together">{TABS.map(([id,l])=><button key={id} type="button" role="tab" id={'live-tab-'+id} aria-selected={live.tab===id} aria-controls="live-body" onClick={()=>live.show(id)}>{l}{id==='chat'&&live.unread>0?' ('+live.unread+')':''}</button>)}</nav>}
   <div className="live-body" id="live-body" role={live.inside?'tabpanel':undefined} aria-labelledby={live.inside?'live-tab-'+live.tab:undefined}>{!live.inside?<Lobby live={live}/>:live.tab==='people'?<People live={live}/>:live.tab==='chat'?<Chat live={live}/>:live.tab==='voice'?<VoiceTab live={live}/>:live.tab==='do'?<Do live={live}/>:<World live={live}/>}</div>
  </section>;
+}
+/** On a low window the menu's reading panel would lie over the row of names above it: it begins under that row instead. */
+function useClear(page:React.RefObject<HTMLElement>){
+ useEffect(()=>{
+  let e:Node|null=page.current;while(e&&!(e instanceof HTMLElement&&e.classList.contains('info')))e=(e instanceof Element&&e.assignedSlot)||e.parentNode||(e instanceof ShadowRoot?e.host:null);if(!(e instanceof HTMLElement))return;const panel=e;
+  const fit=()=>{panel.style.top=panel.style.height='';if(!/fixed|absolute/.test(getComputedStyle(panel).position))return;const row=[...(panel.getRootNode() as ShadowRoot).querySelectorAll<HTMLElement>('.sub')].find(r=>r.offsetWidth>0)?.getBoundingClientRect(),p=panel.getBoundingClientRect();
+   if(!row||p.top>=row.bottom||p.bottom<=row.top+200)return;const by=row.bottom+8-p.top;panel.style.top=parseFloat(getComputedStyle(panel).top)+by+'px';panel.style.height=p.height-by+'px'};
+  fit();const t=window.setTimeout(fit,400);window.addEventListener('resize',fit);return()=>{window.clearTimeout(t);window.removeEventListener('resize',fit);panel.style.top=panel.style.height=''};
+ },[page]);
 }
 const Busy=({live,what,children,on,...p}:{live:Live;what:string;children:ReactNode;on:()=>Promise<unknown>;className?:string;disabled?:boolean;'aria-label'?:string})=><button type="button" {...p} disabled={p.disabled||live.busy===what} onClick={()=>void live.run(what,on)}>{children}</button>;
 

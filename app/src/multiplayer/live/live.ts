@@ -5,7 +5,7 @@ import {BLANK,LiveClient,MENU,type Ask,type EnterBy,type Snapshot} from './live-
 import {readPose,type Act,type Call,type Home,type Peer,type Pose,type Scope,type VoiceMode} from './protocol';
 import {placeRoute} from './places';import {mild} from './words';import {every} from './steady';
 import {HEAR,mixFor,partners} from './voice-rules';
-import {Voice,type TalkMode} from './voice';
+import {Voice,type TalkMode} from './voice';import {ARRIVED_MS,aside,patience} from './apart';
 import {isGesture,readBody,type Body} from './people-link';import {moveNumber} from '../shared/moves';import {REACH,type Reach} from '../shared/wire';import type {Together} from '../shared/together';
 export type Choices={talk:TalkMode;echo:boolean;noise:boolean;gain:boolean;radius:number;stereo:boolean;device:string;output:string;large:boolean;names:boolean;sounds:boolean;/** Who may call, write privately or ask for something (wire.ts). */reach:Reach;/** Plain words instead of rude ones, in what others write. */mild:boolean};
 export const CHOICES:Choices={talk:'open',echo:true,noise:true,gain:true,radius:HEAR,stereo:true,device:'',output:'',large:false,names:true,sounds:true,reach:'friends',mild:true};
@@ -19,7 +19,7 @@ export type Note={id:number;text:string};
 /** What an open world tells us about itself. */
 /** Strict, because it was stored: a place, and three numbers of this land. */
 export const spot=(v:unknown):Arrival|null=>{if(!Array.isArray(v)||v.length!==4||typeof v[0]!=='string')return null;const[place,x,y,z]=v as [string,number,number,number];return[x,y,z].every(n=>typeof n==='number'&&Math.abs(n)<5000)?{place,x,y,z,label:'where you stood',exact:true}:null};
-export type Scene={pose:()=>Pose;yaw:()=>number;room?:(q:{x:number;y:number;z:number})=>string|null;pull?:(at:{x:number;z:number})=>void;/** The player's own body does a recorded move, turned or set to a spot where that is part of it. Null: nothing any more. */perform?:(move:string|null,how:Perform)=>void};
+export type Scene={pose:()=>Pose;yaw:()=>number;room?:(q:{x:number;y:number;z:number})=>string|null;pull?:(at:{x:number;z:number})=>void;/** A few steps to the side, without a word about it. */stand?:(at:{x:number;z:number})=>void;/** The player's own body does a recorded move, turned or set to a spot where that is part of it. Null: nothing any more. */perform?:(move:string|null,how:Perform)=>void};
 export type Perform={yaw?:number;x?:number;z?:number;/** From the hips up: the legs walk on. */upper?:boolean};
 export type Tab='people'|'chat'|'voice'|'do'|'world';
 export class Live{
@@ -46,8 +46,17 @@ export class Live{
  me():Pose{return this.client.pose()}
  /** The other people in a place, where they are drawn on this screen. Doors open for them there. */
  bodies(place:string):{x:number;y:number;z:number}[]{return this.inside?this.snap.peers.flatMap(p=>{const at=p.place===place?this.client.tracks.get(p.id)?.seen:null;return at&&at.place===place?[at]:[]}):[]}
- enterScene(s:Scene){this.scene=s;this.client.leapt();return()=>{if(this.scene===s){this.rests=s.pose().place;this.scene=null;this.client.leapt()}}}
- leapt(){this.client.leapt()}
+ enterScene(s:Scene){this.scene=s;this.arrivedAt=Date.now();this.onSpot.clear();this.client.leapt();return()=>{if(this.scene===s){this.rests=s.pose().place;this.scene=null;this.client.leapt()}}}
+ leapt(){this.arrivedAt=Date.now();this.client.leapt()}
+ private arrivedAt=0;private onSpot=new Map<string,number>();
+ /** Two people sent to the same door stand on the same spot: soon after arriving, one of them takes a step to the side. */
+ private makeRoom(){
+  const s=this.scene,go=s?.stand??s?.pull,now=Date.now(),mine=this.snap.me;if(!s||!go||!mine||this.snap.phase!=='live'||now-this.arrivedAt>ARRIVED_MS)return;const me=s.pose();if(me.speed>.2||me.act!=='idle')return;
+  const here=this.snap.peers.filter(p=>p.place===me.place&&!this.holds(p.id)).map(p=>{const t=this.client.tracks.get(p.id)?.at(now);return{id:p.id,x:t?.x??p.x,z:t?.z??p.z}});
+  for(const id of this.onSpot.keys())if(!here.some(p=>p.id===id&&aside(me,[p],0)))this.onSpot.delete(id);
+  for(const p of here)if(aside(me,[p],0)&&!this.onSpot.has(p.id))this.onSpot.set(p.id,now);
+  if(![...this.onSpot].some(([id,t])=>now-t>=patience(mine,id)))return;const to=aside(me,here,mine.charCodeAt(0)%8);this.onSpot.clear();if(to){go(to);this.client.leapt()}
+ }
  /** What people do together (shared/together.ts): fetched once the room server is there. */together:Together|null=null;
  private async meet(){if(this.together)return;try{const m=await import('../shared/together');if(!this.together&&!this.gone){this.together=new m.Together(this);this.changed()}}catch{/* playing on without it */}}private gone=false;
  perform(move:string|null,how:Perform={}){this.scene?.perform?.(move,how);this.showGesture(move)}
@@ -180,6 +189,7 @@ export class Live{
  readonly moveNumber=moveNumber;
  showGesture(move:string|null){const n=moveNumber(move);this.client.doing=n?{move:n,since:this.client.roomNow()}:null;this.client.nudge();if(this.body)this.body={...this.body,move:move&&isGesture(move)?move:null,n:this.body.n%1e6+1}}
  private beat(){
+  if(this.inside&&this.beats%4===0&&Date.now()-this.arrivedAt<ARRIVED_MS)this.makeRoom();if(this.mode==='off')this.beats++;
   if(this.mode==='off'||!this.inside)return;const me=this.me(),now=Date.now();if(++this.beats%4===0)this.follow();
   if(this.voice.links.size){if(now-this.lastPose>60&&me.place!=='menu'){this.lastPose=now;const r=(n:number)=>Math.round(n*100)/100;if(this.body&&this.beats%(this.bodySaid===this.bodyKey()?45:3)===0){this.bodySaid=this.bodyKey();this.voice.pose(this.body)}this.voice.pose({place:me.place,x:r(me.x),y:r(me.y),z:r(me.z),yaw:r(Math.atan2(Math.sin(me.yaw),Math.cos(me.yaw))),speed:r(Math.min(20,me.speed)),act:me.act})}
    const yaw=this.scene?.yaw()??0;for(const id of this.voice.links.keys()){const p=this.snap.peers.find(q=>q.id===id);if(p)this.voice.mix(id,mixFor(this.mode,me,yaw,p,this.client.tracks.get(id)?.at(now)??null,{radius:this.choices.radius,stereo:this.choices.stereo,volume:this.client.hushed.has(id)?0:this.volumes.get(id)??1,room:this.scene?.room}))}}
