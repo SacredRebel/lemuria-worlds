@@ -1,5 +1,5 @@
 // The switch between the two sets of recorded moves (movement/real.mjs), to compare them on the same person while he walks: the chosen
-// ones, which every world plays, and the ones made only from free recordings. It lives on the practice pages alone; `?set=free` opens
+// ones, which every world plays, and the ones made only from free recordings. It lives on the practice pages alone; `?with=free` opens
 // with the free ones, and whoever leaves these pages has the standard again.
 import {useEffect,useState} from 'react';
 import {SET,SETS,STANDARD,useSet as wear} from '../movement/index.mjs';
@@ -9,7 +9,7 @@ export const SET_NAMES:Record<string,string>=Object.fromEntries([['chosen','Chos
 export function useMoveSet(key='KeyM'){
  const [now,setNow]=useState(SET.now),[busy,setBusy]=useState(false);
  const change=(to:string)=>{setBusy(true);wear(to).then(()=>setNow(SET.now),(e:Error)=>console.warn(e.message)).finally(()=>setBusy(false))};
- useEffect(()=>{const q=new URLSearchParams(window.location.search).get('set');if(q&&q in SET_NAMES)change(q);return()=>{void wear(STANDARD)}},[]);
+ useEffect(()=>{const q=new URLSearchParams(window.location.search).get('with');if(q&&q in SET_NAMES)change(q);return()=>{void wear(STANDARD)}},[]);
  useEffect(()=>{const on=(e:KeyboardEvent)=>{if(SETS.length<2||e.code!==key||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName))return;change(SET.now==='free'?'chosen':'free')};window.addEventListener('keydown',on);return()=>window.removeEventListener('keydown',on)},[key]);
  return{now,busy,change};
 }

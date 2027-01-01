@@ -1,6 +1,6 @@
 # films.sh n : the films of this job, printed to the log
 f(){ timeout ${T:-1500} node scripts/movement/film.mjs "$@"; [ -s test-results/movement/$1.json ] && python3 scripts/movement/read.py $1; }
-pair(){ n=$1; q="$2"; shift 2; for s in chosen free; do KEEP=1 PLAY=pair timeout ${T:-1500} node scripts/movement/film.mjs $n-$s "/avatar?course&crowd=0&set=$s" & done; wait; python3 scripts/movement/pair.py $n "$q"; rm -f test-results/movement/$n-chosen*.jpg test-results/movement/$n-free*.jpg; } # both sets of moves, the same scenes from the same angle
+pair(){ n=$1; q="$2"; shift 2; for s in chosen free; do KEEP=1 PLAY=pair timeout ${T:-1500} node scripts/movement/film.mjs $n-$s "/avatar?course&crowd=0&with=$s" & done; wait; python3 scripts/movement/pair.py $n "$q"; rm -f test-results/movement/$n-chosen*.jpg test-results/movement/$n-free*.jpg; } # both sets of moves, the same scenes from the same angle
 show(){ for j in test-results/movement/*.jpg; do [ -f $j ] && echo "PICTURE $(basename $j) $(base64 -w0 $j)"; done; }
 export SIZE=800x500 CROP=.32,.2,.68,.95 CELL=230 COLS=10 EVERY=10; WIDE=.25,.15,.75,.95; DAY=walk+day
 case $1 in

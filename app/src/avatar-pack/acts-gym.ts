@@ -59,7 +59,7 @@ export const GYM_ACTS:readonly Act[]=[
  row('rope','Jump rope',{carry:'rope'}),
  row('stretch','Stretching',{place:[{name:'yoga-mat'}]}),
 ];
-/** Two places arranged, for /avatar?activities&set=temple or dojo. */
+/** Two places arranged, for /avatar?activities&place=temple or dojo. */
 const p=(name:string,x:number,z:number,turn=0,y=0):Placed=>({name,at:[x,y,z],turn});
 export const GYM_SETS:Record<string,readonly Placed[]|undefined>={
  temple:[p('wooden-dummy',-2.1,-.6,-2.2),p('balance-posts',2,-1.2,.3),p('balance-beam',2.6,.9,.2),p('bamboo-rack',0,-2.9),p('weapon-rack',-2,-2.6,.4),p('gong-set',2,-2.8,-.4),p('drum',3,-2),p('stone-weights',-1.6,.9,.6),p('rings',-3.3,-1.8,.9),p('climbing-rope',3.5,-.6,-1.2),p('lantern',-1,-3),p('lantern',1,-3),p('pull-up-bar',-3,.6,1.4)],
