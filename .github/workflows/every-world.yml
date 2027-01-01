@@ -35,6 +35,11 @@ jobs:
         if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
         with: {path: app/.cache/asset-sources, key: "sources-${{ hashFiles('app/scripts/assets/**', 'app/scripts/movement/sources.lock.json') }}", restore-keys: sources-}
       - if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
+        run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
         run: npm ci && npm run assets && sh scripts/built-files.sh && npm run build
       - if: matrix.which == 'after'
         uses: actions/cache/save@v4

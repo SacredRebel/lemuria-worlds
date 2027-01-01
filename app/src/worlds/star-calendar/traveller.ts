@@ -8,7 +8,7 @@ import {Performer} from '@/avatar-pack/performer';
 import {probe} from '@/avatar-pack/probe';
 import {nameBones} from '@/avatar-pack/rocketbox-names';
 import {readWay,watchWay,wearWay} from '@/avatar-pack/ways';
-import {createPerson,heard,type Mover,type Person} from '../../movement/index.mjs';
+import {createPerson,heard,type Person} from '../../movement/index.mjs';
 import type {Body} from './body';
 import {Someone,type Folk} from './folk';
 
@@ -40,4 +40,3 @@ export class Traveller{
  get heard(){return!this.made&&!!this.kit}
  dispose(){this.kit?.forget();this.kit?.performer.dispose()}
 }
-export type {Mover};

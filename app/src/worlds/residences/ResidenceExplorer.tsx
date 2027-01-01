@@ -202,7 +202,7 @@ function Follow({side, own, behind, sky, feet, gaze, held, body, above, target, 
 function Walker({hands, world, state, input, heading, body, guide, onCommit, onArrive}: {
   /** The figure, moved every frame like the camera behind it. */ body: BodyMotion;
   /** Where forward goes: along the view. */ heading: () => number;
-  hands?: MutableRefObject<HouseHands>; world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>;
+  hands?: MutableRefObject<HouseHands>; world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean; crouch?: boolean}>;
   guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
 }) {
   const since = useRef(0);
