@@ -4,7 +4,7 @@ import {describe,expect,it} from 'vitest';
 import {placeFor} from '../src/game/dashboard/places';
 import {ALL_GATES,REALMS} from '../src/game/multiverse/worlds';
 import {WORLDS} from '../src/menu/worlds.mjs';
-type World={id:string;name:string;path:string;source:string;door:'home'|'menu'|'realm'|'page';menu?:string;models?:string};
+type World={id:string;name:string;live:boolean;path:string;source:string;door:'home'|'menu'|'realm'|'page';menu?:string;models?:string};
 const root=new URL('../../',import.meta.url),read=(f:string)=>readFileSync(new URL(f,root),'utf8');
 const list=JSON.parse(read('assets/world-registry.v1.json')) as {worlds:World[];wishes:{id:string}[]},app=read('app/src/App.tsx');
 /** Raise it when a world joins. It never goes down without Paul and Mark. */
@@ -17,7 +17,9 @@ describe('The list of every world',()=>{
  it.each(list.worlds.filter(w=>w.door!=='page').map(w=>[w.name,w] as const))('%s has its door',(_,w)=>{
   if(w.door==='realm'){expect(REALMS.find(r=>r.id===w.id)?.path).toBe(w.path);expect(ALL_GATES.find(g=>g.id===w.id)?.path).toBe(w.path)}
   else expect(WORLDS.some(m=>m.id===(w.menu??w.id))).toBe(true)});
- it('follows the menu, which leads: the same name and the same address',()=>{for(const w of list.worlds.filter(w=>w.door==='menu')){const m=WORLDS.find(m=>m.id===(w.menu??w.id))!;expect([w.id,w.name]).toEqual([w.id,m.name]);if(m.path)expect([w.id,w.path]).toEqual([w.id,m.path])}});
+ it('agrees with the menu, which says only what it shows and how: the same name, the same address',()=>{for(const w of list.worlds.filter(w=>w.door==='menu')){const m=WORLDS.find(m=>m.id===(w.menu??w.id))!;expect([w.id,w.name]).toEqual([w.id,m.name]);if(m.path)expect([w.id,w.path]).toEqual([w.id,m.path])}});
+ it('leads on which worlds exist: every world of the menu stands in it',()=>{const known=new Set(list.worlds.map(w=>w.menu??w.id));expect(WORLDS.map(w=>w.id).filter(id=>!known.has(id))).toEqual([])});
+ it('gives every live world an address that works: a route, a page to load and a place the game knows',()=>{const live=list.worlds.filter(w=>w.live);expect(live.length).toBeGreaterThan(10);for(const w of live){const route=app.split(`path="${w.path}"`);expect([w.id,route.length]).toEqual([w.id,2]);expect([w.id,/^\s*element=\{/.test(route[1])]).toEqual([w.id,true]);expect([w.id,placeFor(w.path)?.id]).toEqual([w.id,w.id])}});
  it('leaves out no world the game already offers',()=>{const known=new Set(list.worlds.flatMap(w=>[w.id,w.menu??w.id]));for(const o of[...WORLDS,...REALMS,...ALL_GATES])expect([o.id,known.has(o.id)]).toEqual([o.id,true])});
 });
 /** At the edge of a shape a value can pass 1 by a hair; the power of a negative number is no number, and the glow step spreads it as black blocks. */
