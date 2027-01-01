@@ -948,7 +948,7 @@ try {
           await waitQuest(page, 'Next in the village');
           const {place, line} = await next();
           const start = await pos(), t = Date.now();
-          if (!/\s[01]\sm$/.test(line)) await press(ui.extra(page, 'Guide me there'));
+          if (!/\s[01]\sm$/.test(line)) await ui.pressExtra(page, 'Guide me there');
           await page.waitForFunction(place => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return g.querySelector('h3').textContent === place && /\s[01]\sm$/.test(g.querySelector('p').textContent); }, place, {timeout: 150000})
             .catch(async () => { throw Error('The guide did not reach ' + place + ', the goal says "' + await ui.goal(page) + '"'); });
           await gait.filter({hasText: 'Standing'}).waitFor({timeout: 15000});
