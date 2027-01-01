@@ -30,6 +30,8 @@ export class Live{
   this.voice.talk=this.choices.talk;this.voice.outputId=this.choices.output;
   this.client.source=()=>this.scene?.pose()??MENU;this.client.onSignal=s=>void this.voice.receive(s);this.client.onPulled=at=>this.scene?.pull?.(at);
   this.client.onEntered=again=>{if(again&&this.mode!=='off')this.tellVoice()};
+  // The fast way to the others is gone for longer than a blink: one calm line, and one when it is back.
+  let rest=0,said=false;this.client.onWay=way=>{window.clearTimeout(rest);if(way==='base')rest=window.setTimeout(()=>{if(this.inside){said=true;this.say('The fast connection is resting. Play on; it returns by itself.')}},3000);else if(said){said=false;this.say('The fast connection is back.')}};this.undo.push(()=>window.clearTimeout(rest));
   this.undo.push(this.client.subscribe(()=>this.took()));
   this.timers.push(window.setInterval(()=>this.beat(),66));
   const wake=()=>{this.client.wake()},gone=()=>this.keep(),show=()=>{if(!document.hidden){this.forget();wake()}else{this.keep();this.client.nudge()}},shown=()=>{if(this.inside)this.forget();wake()};window.addEventListener('pagehide',gone);window.addEventListener('online',wake);document.addEventListener('visibilitychange',show);window.addEventListener('pageshow',shown);

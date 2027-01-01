@@ -16,7 +16,7 @@ type Person={
  place:string;spot:string;body:Body;t:number;n:number;stage:number;look:string;dress:Json|null;reach:Reach;voice:VoiceMode;muted:boolean;voiceAt:number;away:boolean;
  face:number;coarse:number;coarseAt:string;heard:number;lost:number;
  go:Bucket;up:Bucket;journeys:Bucket;wait:{m:Extract<FromGame,{type:'place'}>}|null;
- syncAt:number;syncing:Promise<void>|null;good:number;cursor:number;rev:number;known:Where|null;shy:boolean;call:string;
+ syncAt:number;syncing:Promise<void>|null;good:number;/** Playground's own time of this person's last position. */heardBy:number;cursor:number;rev:number;known:Where|null;shy:boolean;call:string;
  /** What this person has been told: of faces, positions, things. */faces:Map<number,string>;sent:Int32Array;things:Map<string,number>;thingsAt:number;
 };
 type Talk={line:Line;from:string;who:Person|null;born:number;frames:Bucket;asks:Bucket;wishes:Bucket;points:Bucket;bad:number;busy:boolean;shut:boolean};
@@ -89,7 +89,7 @@ export class Room{
   if(t.shut||this.shut)return;const alias=s.id,at=this.o.now();let p=this.people.get(alias);const held=Boolean(p&&!p.outside);
   if(p?.talk){const old=p.talk;old.who=null;this.end(old,p.conn===m.conn?'replaced':'Moved to another device',false)}
   if(!p){const i=this.seats.findIndex((x,k)=>k>0&&!x);if(this.people.size>=MOST||i<0){this.end(t,'This world is full',false);return}p=this.person(i,alias,at);this.people.set(alias,p);this.seats[i]=p}
-  Object.assign(p,{token:m.token,conn:m.conn,line:t.line,talk:t,outside:false,name:this.known.get(alias)??p.name,look:m.look,dress:m.body,reach:m.reach,away:false,heard:at,lost:0,wait:null,stage:(p.stage+1)&255,cursor:0,rev:0,shy:false,call:'',syncAt:at,good:at,known:{place:m.place,x:s.at.x,y:m.y,z:s.at.z},faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0});
+  Object.assign(p,{token:m.token,conn:m.conn,line:t.line,talk:t,outside:false,name:this.known.get(alias)??p.name,look:m.look,dress:m.body,reach:m.reach,away:false,heard:at,lost:0,wait:null,stage:(p.stage+1)&255,cursor:0,rev:0,shy:false,call:'',syncAt:at,good:at,heardBy:s.now,known:{place:m.place,x:s.at.x,y:m.y,z:s.at.z},faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0});
   this.put(p,m.place,{...STAND,x:m.x,y:m.y,z:m.z,yaw:turn(m.yaw)},at);p.go.full();p.up.full();t.who=p;
   this.tell(t,{type:'welcome',v:ROOM_PROTOCOL,now:at,me:alias,stage:p.stage,resumed:held,at:{place:p.place,x:p.body.x,y:p.body.y,z:p.body.z}});
   this.seen(p,s,began,at);this.pass(p,raw,s);this.forward(p,at);this.catchUp(p,at);
@@ -98,7 +98,7 @@ export class Room{
  }
  private async again<T>(f:()=>Promise<T>):Promise<T>{for(let n=0;;n++)try{return await f()}catch(e){if(n>3||!/Slow down/.test(words(e)))throw e;await this.rest(120+n*200)}}
  private know(alias:string,name:string){if(this.known.get(alias)===name)return;this.known.set(alias,name);this.o.store.write({['who:'+alias]:name},[])}
- private person(i:number,alias:string,now:number):Person{return{i,alias,name:this.known.get(alias)??'',host:false,token:'',conn:'',line:null,talk:null,outside:true,place:'menu',spot:'menu',body:STAND,t:now,n:1,stage:0,look:'default',dress:null,reach:'friends',voice:'off',muted:false,voiceAt:0,away:false,face:1,coarse:1,coarseAt:'',heard:now,lost:0,go:new Bucket(20,10,now),up:new Bucket(40,24,now),journeys:new Bucket(2,1000/TRAVEL_MS,now),wait:null,syncAt:now,syncing:null,good:now,cursor:0,rev:0,known:null,shy:false,call:'',faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0}}
+ private person(i:number,alias:string,now:number):Person{return{i,alias,name:this.known.get(alias)??'',host:false,token:'',conn:'',line:null,talk:null,outside:true,place:'menu',spot:'menu',body:STAND,t:now,n:1,stage:0,look:'default',dress:null,reach:'friends',voice:'off',muted:false,voiceAt:0,away:false,face:1,coarse:1,coarseAt:'',heard:now,lost:0,go:new Bucket(20,10,now),up:new Bucket(40,24,now),journeys:new Bucket(2,1000/TRAVEL_MS,now),wait:null,syncAt:now,syncing:null,good:now,heardBy:0,cursor:0,rev:0,known:null,shy:false,call:'',faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0}}
  private leave(p:Person){
   const now=this.o.now();if(p.talk){const t=p.talk;t.who=null;t.shut=true;this.talks.delete(t);try{t.line.close(1000,'')}catch{/* closed */}}
   this.save(this.things.gone(p.alias,'left',now));this.people.delete(p.alias);this.seats[p.i]=null;for(const q of this.people.values())q.sent[p.i]=-1;for(const k of this.met)if(k.includes(p.alias))this.met.delete(k);
@@ -118,7 +118,7 @@ export class Room{
    if(o.name!==q.name||o.host!==q.host){o.name=q.name;o.host=q.host;o.face++;this.know(q.id,q.name)}
    if(o.voiceAt<began&&(o.voice!==q.voice||o.muted!==q.muted)){o.voice=q.voice;o.muted=q.muted;o.face++}
    // Somebody who plays by way of the database: shown where Playground last saw them.
-   if(!o.talk&&(o.outside||q.state==='online')&&q.at>o.t){if(!o.outside){o.outside=true;o.lost=0;o.face++}o.t=q.at;o.heard=now;if(o.look!==q.look){o.look=q.look;o.face++}const place=q.run?q.place+':'+q.run:q.place;this.put(o,place,{...STAND,x:q.x,y:q.y,z:q.z,yaw:turn(q.yaw),turns:Math.round(q.yaw/Math.PI/2),speed:q.speed,act:q.act},q.at);if(o.away!==(q.state==='away')){o.away=!o.away;o.face++}}
+   if(!o.talk&&(o.outside?q.at>o.t:q.state==='online'&&q.at>o.heardBy+150)){if(!o.outside){o.outside=true;o.lost=0;o.face++}o.t=q.at;o.heard=now;if(o.look!==q.look){o.look=q.look;o.face++}const place=q.run?q.place+':'+q.run:q.place;this.put(o,place,{...STAND,x:q.x,y:q.y,z:q.z,yaw:turn(q.yaw),turns:Math.round(q.yaw/Math.PI/2),speed:q.speed,act:q.act},q.at);if(o.away!==(q.state==='away')){o.away=!o.away;o.face++}}
    else if(o.outside)o.heard=Math.max(o.heard,q.state==='reconnecting'?o.heard:now);
    this.met.add(key);if(q.friend)this.friends.add(key);else this.friends.delete(key);
   }
@@ -136,7 +136,7 @@ export class Room{
   const began=this.o.now(),b=p.body,w=p.known,place=p.place,travel=!w||w.place!==place||Math.hypot(w.x-b.x,w.z-b.z)>9*Math.max(0,began-p.syncAt)/1000+2;p.syncAt=began;
   try{
    const raw=await this.again(()=>this.o.passport(p.token,'sync',{conn:p.conn,place,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),speed:Math.min(20,b.speed),act:b.act,look:lookFor(p.look),away:p.away,travel,since:p.cursor,full:true,rev:p.rev})),s=readSync(raw),now=this.o.now();
-   if(!s||s.id!==p.alias)throw Error('Unexpected answer');if(!p.talk)return;p.good=now;p.known={place,x:s.at.x,y:b.y,z:s.at.z};p.cursor=Math.max(p.cursor,s.cursor);this.seen(p,s,began,now);this.pass(p,raw,s);
+   if(!s||s.id!==p.alias)throw Error('Unexpected answer');if(!p.talk)return;p.good=now;p.heardBy=s.now;p.known={place,x:s.at.x,y:b.y,z:s.at.z};p.cursor=Math.max(p.cursor,s.cursor);this.seen(p,s,began,now);this.pass(p,raw,s);
   }catch(e){
    const why=words(e),t=p.talk;if(!t)return;if(/JWT|jwt|401/.test(why)){if(!p.shy){p.shy=true;this.tell(t,{type:'token'})}}
    else if(ENDS.test(why)||/Join a world first/.test(why)){const again=!ENDS.test(why);t.who=null;this.end(t,why,again);p.talk=null;p.line=null;if(again)this.lose(p);else this.leave(p);return}

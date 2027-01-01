@@ -1,12 +1,13 @@
 // The connection to one shared world. One update is in flight at a time; the pace follows what is happening. The server
 // decides who is here, what was said and what the world looks like; this file only keeps the latest answer.
-import {readEntered,readHome,readShared,readSync,wirePlace,wireYaw,type Act,type Call,type ChatLine,type Home,type Ice,type Look,type Peer,type Pose,type Scope,type Shared,type Signal,type SignalType,type Synced,type VoiceMode,type Waypoint} from './protocol';
+import {readEntered,readHome,readPeer,readShared,readSync,wirePlace,wireYaw,type Act,type Call,type ChatLine,type Home,type Ice,type Look,type Peer,type Pose,type Scope,type Shared,type Signal,type SignalType,type Synced,type VoiceMode,type Waypoint} from './protocol';
 import {Track} from './smoothing';
+import type {RoomDoor,RoomLine} from './room-line';import type {Body,Face,FromRoom,Moved,Reach} from '../shared/wire';import type {Json} from '../shared/contract';
 export type Ask=(action:string,data:Record<string,unknown>)=>Promise<unknown>;
 export type Phase='off'|'entering'|'live'|'reconnecting';
-export type Snapshot={phase:Phase;world:string|null;me:string|null;name:string|null;shared:Shared|null;peers:Peer[];chat:ChatLine[];call:Call|null;ended:string|null;roundTrip:number|null;synced:number};
+export type Snapshot={phase:Phase;world:string|null;me:string|null;name:string|null;shared:Shared|null;peers:Peer[];chat:ChatLine[];call:Call|null;ended:string|null;roundTrip:number|null;synced:number;/** Which way is in use: the room server, or Playground's database as ever. */way:'room'|'base'};
 export type EnterBy={world:string}|{code:string}|{invite:string};
-export const BLANK:Snapshot={phase:'off',world:null,me:null,name:null,shared:null,peers:[],chat:[],call:null,ended:null,roundTrip:null,synced:0};
+export const BLANK:Snapshot={phase:'off',world:null,me:null,name:null,shared:null,peers:[],chat:[],call:null,ended:null,roundTrip:null,synced:0,way:'base'};
 export const MENU:Pose={place:'menu',x:0,y:0,z:0,yaw:0,speed:0,act:'idle'};
 const near=(a:Pose,b:Pose,r:number)=>a.place===b.place&&Math.hypot(a.x-b.x,a.z-b.z)<r;
 /** Milliseconds until the next update. Quick beside others or while a call is being set up, slow when alone. */
@@ -18,6 +19,9 @@ export function verdict(message:string):'wait'|'rejoin'|'end'|'network'{
  if(/Slow down/.test(message))return'wait';if(/Join a world first/.test(message))return'rejoin';
  return /another device|not available|Sign in required|has ended|not open yet/.test(message)?'end':'network';
 }
+const ending=(m:string)=>/another device/.test(m)?'You are now playing on another device.':/not open yet/.test(m)?'Playing together is closed right now.':/Sign in/.test(m)?'You were signed out, so you left the shared world.':'This world was closed, or you no longer have access to it.';
+/** Somebody as the room describes them, read as strictly as Playground's own list. */
+function faceOf(f:Face,m?:Moved):Peer|null{return readPeer({...f,speed:m?.speed??0,act:m?.act??'idle',look:f.look})}
 type Timer={set:(f:()=>void,ms:number)=>unknown;clear:(t:unknown)=>void};
 export class LiveClient{
  snap:Snapshot=BLANK;ice:Ice={stun:[],turn:[]};tracks=new Map<string,Track>();setup=false;look:Look='default';
@@ -26,14 +30,18 @@ export class LiveClient{
  /** Where this traveller is now. The open world replaces it; without one, the traveller is in the menus. */
  source:()=>Pose=()=>MENU;onSignal:(s:Signal)=>void=()=>{};onEntered:(again:boolean)=>void=()=>{};onPulled:(at:Synced['at'])=>void=()=>{};
  private listeners=new Set<()=>void>();private cursor=0;private timer:unknown=null;private busy=false;private again=false;private failures=0;private life=0;private fullAt=0;private leaps=0;private leapt_=0;private turn=0;private beganAt=0;private calls=0;private dead:string|null=null;private signalled=0;private draft={key:'',id:''};private lastPlace='';private offset:number|null=null;private act:{act:Act;until:number}|null=null;
+ /** The room server, when one is set (room-line.ts). Everything works without it. */
+ door:RoomDoor|null=null;line:RoomLine|null=null;dress:Json|null=null;reach:Reach='friends';onPoint:(from:string,at:{x:number;y:number;z:number})=>void=()=>{};onWay:(way:'room'|'base')=>void=()=>{};
+ /** How everybody near moves, as the room last said: read while drawing, without waking the menu. */
+ readonly moving=new Map<string,Moved>();private faces=new Map<number,string>();private spread=0;
  private ask:Ask;
- constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:(f,ms)=>setTimeout(f,ms),clear:t=>clearTimeout(t as number)},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=(a,d)=>ask(a,this.conn?{...d,conn:this.conn}:d)}
+ constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:(f,ms)=>setTimeout(f,ms),clear:t=>clearTimeout(t as number)},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=(a,d)=>this.line?.takes(a)?this.line.ask(a,d):ask(a,this.conn?{...d,conn:this.conn}:d)}
  subscribe=(f:()=>void)=>{this.listeners.add(f);return()=>{this.listeners.delete(f)}};
  get=()=>this.snap;
  private put(p:Partial<Snapshot>){this.snap={...this.snap,...p};for(const f of this.listeners)f()}
  private run(ms:number){this.timers.clear(this.timer);const life=this.life;this.timer=this.timers.set(()=>{if(life===this.life)void this.tick()},ms)}
  /** Something changed that others should see soon. */
- nudge(){if(this.snap.phase!=='live')return;if(this.busy)this.again=true;else this.run(90)}
+ nudge(){if(this.snap.phase!=='live'||this.line?.up)return;if(this.busy)this.again=true;else this.run(90)}
  leapt(){this.leaps++;this.act=null;this.nudge()}
  gesture(act:Act,ms:number){this.act={act,until:this.clock()+ms};this.nudge()}
  home=async():Promise<Home>=>{const h=readHome(await this.ask('home',{}));if(!h)throw Error('Unexpected answer');return h};
@@ -48,12 +56,51 @@ export class LiveClient{
  }
  private began(e:NonNullable<ReturnType<typeof readEntered>>,again:boolean){
   this.conn=e.conn;this.ice=e.ice;this.failures=0;this.fullAt=0;this.leaps++;if(!again||e.world!==this.snap.world){this.cursor=0;this.signalled=0;this.tracks.clear();this.snap={...BLANK}}
-  this.put({phase:'live',world:e.world,me:e.id,name:e.name,shared:e.shared,ended:null});this.onEntered(again);this.run(90);
+  this.put({phase:'live',world:e.world,me:e.id,name:e.name,shared:e.shared,ended:null});this.onEntered(again);this.run(90);if(!again||!this.line)void this.reachOut(e.world);
+ }
+ // ---- The room server ----
+ private async reachOut(world:string){
+  this.hangUp();const door=this.door,life=this.life;if(!door)return;let m:typeof import('./room-line');try{m=await import('./room-line')}catch{return}if(life!==this.life||this.line)return;
+  const mine=()=>this.line===line,line:RoomLine=new m.RoomLine({door,world,host:typeof location==='undefined'?'localhost':location.hostname,clock:this.clock,conn:()=>this.conn,here:()=>{const p=this.pose();return{place:wirePlace(p),body:this.bodyOf(p),look:this.look,dress:this.dress,reach:this.reach,away:this.hidden(),company:this.snap.peers.length>0,leaps:this.leaps}},
+   hear:{up:w=>{if(!mine())return;this.turn++;this.busy=false;this.timers.clear(this.timer);this.moving.clear();this.faces.clear();this.failures=0;this.put({phase:'live',way:'room',synced:this.clock()});this.onWay('room');if(!w.resumed)this.onEntered(true)},
+    down:()=>{if(!mine())return;this.moving.clear();this.fullAt=0;this.leapt_=-1;this.put({way:'base'});this.onWay('base');this.run(1200)},
+    ended:why=>{if(mine())this.over(why==='reload'?'Lemuria has been renewed. Please reload the page to play together.':ending(why))},message:x=>{if(mine())this.heard(x)},moves:l=>{if(mine())this.stepped(l)}}});
+  this.line=line;line.store.at=a=>{if(a===this.snap.me){const p=this.pose();return{place:p.place,x:p.x,y:p.y,z:p.z}}const q=this.moving.get(a),p=this.snap.peers.find(x=>x.id===a);return p?{place:p.place,x:q?.x??p.x,y:q?.y??p.y,z:q?.z??p.z}:null};
+ }
+ private hangUp(){const l=this.line;this.line=null;l?.close();this.moving.clear();this.faces.clear()}
+ private bodyOf(p:Pose):Body{return{x:p.x,y:p.y,z:p.z,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),turns:p.turns??0,speed:p.speed,act:p.act,ride:p.ride??'feet',carry:p.carry??false,move:p.move??0,since:p.since??0}}
+ private track(id:string,p:Pose,t:number){let k=this.tracks.get(id);if(!k)this.tracks.set(id,k=new Track());k.rested(t-100);k.add(p,t,false,this.clock())}
+ private stepped(list:Moved[]){
+  const line=this.line!,now=this.clock();for(const m of list){const id=this.faces.get(m.i),p=id&&this.snap.peers.find(x=>x.id===id);if(!id||!p)continue;this.moving.set(id,m);this.track(id,{...m,place:p.place},m.t-line.ahead)}
+  // The menu's distances follow once a second; the bodies follow every picture by themselves.
+  if(now-this.spread>1000){this.spread=now;let any=false;const peers=this.snap.peers.map(p=>{const m=this.moving.get(p.id);if(!m||(Math.hypot(m.x-p.x,m.z-p.z)<.5&&m.act===p.act))return p;any=true;return{...p,x:m.x,y:m.y,z:m.z,yaw:m.yaw,turns:m.turns,speed:m.speed,act:m.act,at:m.t}});if(any)this.put({peers,roundTrip:line.trip,synced:now})}
+ }
+ private heard(m:FromRoom){
+  const line=this.line!,now=this.clock();
+  if(m.type==='faces'){
+   const gone=new Set(m.gone.map(i=>this.faces.get(i)));for(const i of m.gone)this.faces.delete(i);const next=new Map(this.snap.peers.filter(p=>!gone.has(p.id)&&(p.id&&[...this.faces.values()].includes(p.id))).map(p=>[p.id,p]));
+   for(const f of m.list){const p=faceOf(f,this.moving.get(f.id));if(!p)continue;this.faces.set(f.i,f.id);next.set(f.id,p);if(!this.moving.has(f.id)||next.get(f.id)?.place!==p.place)this.track(f.id,p,f.at-line.ahead)}
+   for(const id of[...this.tracks.keys()])if(!next.has(id)){this.tracks.delete(id);this.moving.delete(id)}this.put({peers:[...next.values()].sort((a,b)=>a.name.localeCompare(b.name)),synced:now,roundTrip:line.trip});
+  }else if(m.type==='synced'){const s=readSync({...(m.sync as object),peers:[]});if(s)this.news(s,true)}
+  else if(m.type==='heard'){const s=readSync({now:m.at,id:this.snap.me,at:{place:'menu',x:0,z:0},cursor:this.cursor,peers:[],events:[{n:1,kind:m.kind,from:m.from,name:m.name,at:m.at,id:m.id,body:m.body}]});if(s){for(const c of s.chat)this.line_(c);for(const g of s.signals)this.onSignal(g)}}
+  else if(m.type==='point')this.onPoint(m.from,m);
+  else if(m.type==='pull')this.onPulled({place:m.place,x:m.x,z:m.z});
+ }
+ /** A message that came straight from the room, before Playground has numbered it: it goes to the end until then. */
+ private line_(c:ChatLine){if(c.id&&this.snap.chat.some(x=>x.id===c.id))return;const last=this.snap.chat.at(-1)?.n??this.cursor;this.put({chat:[...this.snap.chat,{...c,n:last+.001}].slice(-200)})}
+ /** Chat, calls and the shared world, whichever way they came. */
+ private news(s:Synced,callNews:boolean){
+  this.cursor=Math.max(this.cursor,s.cursor);
+  // A call this traveller ended stays ended here, whatever an older answer says; the server is told again until it agrees.
+  let call=callNews?s.call:this.snap.call;if(call&&call.id===this.dead&&call.state!=='ended'){call=null;void this.quick('hangup',{call:this.dead}).catch(()=>{/* asked again with the next update */})}
+  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n)),ids=new Set(fresh.map(c=>c.id).filter(Boolean)),said=this.snap.chat.filter(c=>Number.isInteger(c.n)||!ids.has(c.id));
+  this.put({phase:'live',call,...(fresh.length?{chat:[...said,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
+  for(const g of s.signals)if(g.n>this.signalled){this.signalled=g.n;this.onSignal(g)}
  }
  /** What is sent: the open world's own pose, with a gesture over it while standing still. */
  pose():Pose{const p=this.source(),now=this.clock();if(this.act&&(this.act.until<now||p.speed>.4))this.act=null;return this.act?{...p,act:this.act.act}:p}
  private async tick():Promise<void>{
-  if(this.busy||this.snap.phase==='off'||this.snap.phase==='entering')return;this.busy=true;this.again=false;const life=this.life,turn=++this.turn,leap=this.leaps,calls=this.calls,stale=()=>life!==this.life||turn!==this.turn,p=this.pose(),began=this.clock(),full=began-this.fullAt>1900,travel=leap!==this.leapt_||p.place!==this.lastPlace;this.beganAt=began;
+  if(this.busy||this.line?.up||this.snap.phase==='off'||this.snap.phase==='entering')return;this.busy=true;this.again=false;const life=this.life,turn=++this.turn,leap=this.leaps,calls=this.calls,stale=()=>life!==this.life||turn!==this.turn,p=this.pose(),began=this.clock(),full=began-this.fullAt>1900,travel=leap!==this.leapt_||p.place!==this.lastPlace;this.beganAt=began;
   try{
    const r=(n:number,k:number)=>Math.round(n*k)/k,s=readSync(await this.ask('sync',{place:wirePlace(p),x:r(p.x,100),y:r(p.y,100),z:r(p.z,100),yaw:wireYaw(p.yaw,p.turns),speed:r(Math.min(20,p.speed),10),act:p.act,look:this.look,away:this.hidden(),travel,since:this.cursor,full,rev:this.snap.shared?.rev??0}));
    if(stale())return;if(!s)throw Error('Unexpected answer');
@@ -61,35 +108,36 @@ export class LiveClient{
   }catch(e){
    if(stale())return;const m=e instanceof Error?e.message:'',v=verdict(m);
    if(v==='wait'){this.busy=false;this.run(200);return}
-   if(v==='end'){this.over(/another device/.test(m)?'You are now playing on another device.':/not open yet/.test(m)?'Playing together is closed right now.':/Sign in/.test(m)?'You were signed out, so you left the shared world.':'This world was closed, or you no longer have access to it.');return}
+   if(v==='end'){this.over(ending(m));return}
    this.failures++;if(this.snap.phase!=='reconnecting')this.put({phase:'reconnecting'});
    if(v==='rejoin'&&this.snap.world&&this.failures<6)try{const r=readEntered(await this.ask('enter',{world:this.snap.world,rejoin:true}));if(stale())return;if(r){this.busy=false;this.began(r,true);return}}catch(x){if(!stale()&&verdict(x instanceof Error?x.message:'')==='end'){this.over('This world was closed, or you are playing on another device.');return}}
   }finally{if(turn===this.turn)this.busy=false}
   if(!stale())this.run(this.failures?Math.min(4000,400*2**Math.min(4,this.failures)):this.again?90:rest(pace({hidden:this.hidden(),setup:this.setup||this.snap.call?.state==='ringing',me:p,peers:this.snap.peers}),this.clock()-began));
  }
  private took(s:Synced,trip:number,sent:Pose,travel:boolean,callNews=true){
+  if(this.line?.up){this.news(s,callNews);return}
   this.cursor=Math.max(this.cursor,s.cursor);const local=this.clock(),o=local-trip/2-s.now;this.offset=this.offset===null||Math.abs(o-this.offset)>2000?o:this.offset+(o-this.offset)*.1;
   const seen=new Set(s.peers.map(p=>p.id)),peers=s.full?s.peers:[...s.peers,...this.snap.peers.filter(p=>!seen.has(p.id))];
   for(const p of s.peers){let t=this.tracks.get(p.id);if(!t)this.tracks.set(p.id,t=new Track());t.add(p,p.at+this.offset,false,local)}
   if(s.full)for(const id of this.tracks.keys())if(!seen.has(id))this.tracks.delete(id);
   // A call this traveller ended stays ended here, whatever an older answer says; the server is told again until it agrees.
   let call=callNews?s.call:this.snap.call;if(call&&call.id===this.dead&&call.state!=='ended'){call=null;void this.quick('hangup',{call:this.dead}).catch(()=>{/* asked again with the next update */})}
-  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n));
+  const have=new Set(this.snap.chat.map(c=>c.n)),fresh=s.chat.filter(c=>!have.has(c.n)),ids=new Set(fresh.map(c=>c.id).filter(Boolean)),said=this.snap.chat.filter(c=>Number.isInteger(c.n)||!ids.has(c.id));
   if(!travel&&sent.place===s.at.place&&Math.hypot(sent.x-s.at.x,sent.z-s.at.z)>6)this.onPulled(s.at);
-  this.put({phase:'live',peers:peers.sort((a,b)=>a.name.localeCompare(b.name)),call,roundTrip:trip,synced:local,...(fresh.length?{chat:[...this.snap.chat,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
+  this.put({phase:'live',peers:peers.sort((a,b)=>a.name.localeCompare(b.name)),call,roundTrip:trip,synced:local,...(fresh.length?{chat:[...said,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
   for(const g of s.signals)if(g.n>this.signalled){this.signalled=g.n;this.onSignal(g)}
  }
  /** Straight from a traveller we are talking to: smoother, but only believed while it agrees with the server. */
  direct(from:string,p:Pose){const q=this.snap.peers.find(x=>x.id===from);if(!q||q.place!==p.place||Math.hypot(q.x-p.x,q.z-p.z)>25)return;let t=this.tracks.get(from);if(!t)this.tracks.set(from,t=new Track());t.add(p,this.clock(),true)}
- private over(why:string){this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK,ended:why})}
- async leave(){const was=this.snap.phase;this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK});if(was==='live'||was==='reconnecting')await this.ask('leave',{}).catch(()=>{/* silence removes us within seconds */})}
+ private over(why:string){this.hangUp();this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK,ended:why})}
+ async leave(){const was=this.snap.phase;this.hangUp();this.life++;this.busy=false;this.timers.clear(this.timer);this.tracks.clear();this.put({...BLANK});if(was==='live'||was==='reconnecting')await this.ask('leave',{}).catch(()=>{/* silence removes us within seconds */})}
  async close(){await this.ask('close',{});this.over('You closed this world.')}
  /** Back from sleep or a network change: a request that has hung for a while is given up, not waited for. */
- wake(){if(this.snap.phase!=='reconnecting'&&this.snap.phase!=='live')return;if(this.busy&&this.clock()-this.beganAt>2500){this.turn++;this.busy=false}if(!this.busy)this.run(0)}
+ wake(){if(this.snap.phase!=='reconnecting'&&this.snap.phase!=='live')return;this.line?.wake();if(this.line?.up)return;if(this.busy&&this.clock()-this.beganAt>2500){this.turn++;this.busy=false}if(!this.busy)this.run(0)}
  private async quick(action:string,data:Record<string,unknown>){
   const life=this.life,began=this.clock();this.calls++;try{const s=readSync(await this.ask(action,{...data,since:this.cursor}));if(life!==this.life)return;if(s)this.took(s,this.clock()-began,this.pose(),true)}finally{this.calls++}this.nudge()}
  /** Sending the same words again after a lost answer keeps the same id, so nobody reads them twice. */
- async say(text:string,scope:Scope,to?:string):Promise<boolean>{const key=[scope,to??'',text].join('\n');if(this.draft.key!==key)this.draft={key,id:crypto.randomUUID()};const r=await this.ask('say',{id:this.draft.id,text,scope,...(to?{to}:{})}) as {sent?:boolean};this.draft={key:'',id:''};this.nudge();return r?.sent===true}
+ async say(text:string,scope:Scope,to?:string):Promise<boolean>{const key=[scope,to??'',text].join('\n');if(this.draft.key!==key)this.draft={key,id:crypto.randomUUID()};const r=await this.ask('say',{id:this.draft.id,text,scope,...(to?{to}:{})}) as {sent?:boolean};if(r?.sent&&this.line?.up&&this.snap.me)this.line_({n:0,id:this.draft.id,from:this.snap.me,name:this.snap.name??'',mine:true,at:Math.round(this.line.now()),text:text.trim(),scope,to:to??null});this.draft={key:'',id:''};this.nudge();return r?.sent===true}
  signal=(to:string,type:SignalType,data:Record<string,unknown>)=>this.ask('signal',{to,type,data});
  voice=(mode:VoiceMode,muted:boolean)=>this.ask('voice',{mode,muted});
  call=(to:string)=>this.quick('call',{to});answer=(call:string,accept:boolean)=>this.quick('answer',{call,accept});

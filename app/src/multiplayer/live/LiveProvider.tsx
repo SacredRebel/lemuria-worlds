@@ -18,11 +18,15 @@ export function LiveProvider({children}:{children:ReactNode}){
    // Joining voice may fall together with the first drawing of the land, so it is given longer. It is never sent twice.
    const stop=new AbortController(),t=window.setTimeout(()=>stop.abort(),action==='voice'?25000:8000);
    try{const {data:out,error}=await playground!.rpc('lemuria_live_v1',{p_action:action,p_data:data}).abortSignal(stop.signal);if(error)throw Error(error.message);return out}finally{window.clearTimeout(t)}});
+  // The room server, where one is set. Without it nothing else changes: playing together goes through Playground as ever.
+  const url=env.VITE_LIVE_ROOM_URL?.trim();if(url)l.client.door={url,token:async fresh=>{const a=playground!.auth,{data}=fresh?await a.refreshSession():await a.getSession();return data.session?.access_token??null}};
   // Checks against a disposable local backend may look inside; a deployment never sets this flag.
   if(env.VITE_LIVE_LOCAL_STACK==='true')(window as unknown as {__live?:Live}).__live=l;
   let mine=true;setLive(l);void l.refresh().then(()=>{if(mine)return l.resume()});const off=beforeSignOut(()=>l.leave()),t=window.setInterval(()=>{if(!document.hidden)void l.refresh()},15000);
   return()=>{mine=false;off();window.clearInterval(t);setLive(null);l.dispose()};
  },[gate.open,uid,loading]);
+ // A sign-in is renewed every hour or so: the room hears of it before the old one ends.
+ const token=session?.access_token;useEffect(()=>{if(token)live?.client.line?.refresh(token)},[live,token]);
  // Where everyone is drawn, for the browser checks. It belongs to the session: a world can come and go while another stays.
  useEffect(()=>{if(!live)return;window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
  useEffect(()=>{if(live)live.go=r=>{if(!live.way(r))navigate(r)}},[live,navigate]);

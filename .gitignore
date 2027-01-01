@@ -33,6 +33,7 @@ app/.cache/
 app/test-results/
 dist-account/
 dist-live/
+dist-together/
 *.tsbuildinfo
 dist-skysea/
 dist-dream/

@@ -20,6 +20,7 @@
     "assets": "node scripts/assets/build-all.mjs",
     "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
     "assets:audit": "node scripts/assets/audit-assets.mjs",
+    "play:together": "node scripts/live/play-together.mjs",
     "check:walker": "node scripts/walker-check.mjs",
     "check:stop": "node scripts/stop-check.mjs",
     "check:ride": "node scripts/ride-check.mjs",

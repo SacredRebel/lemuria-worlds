@@ -1,11 +1,12 @@
 // Lemuria Live, protocol 1: everything the server (Playground's lemuria_live_v1) sends is read here once, strictly.
 // Anything outside these shapes is dropped, never repaired. The contract is docs/schemas/lemuria-live.v1.md in playground-app.
+import type {Ride} from '../shared/wire';
 export const LIVE_PROTOCOL=1;
 export const ACTS=['idle','walk','run','air','crouch','sit','wave','heart','dance'] as const;export type Act=typeof ACTS[number];
 export const LOOKS=['default','feminine','masculine','aarav','ananya'] as const;export type Look=typeof LOOKS[number];
 export type VoiceMode='off'|'near'|'party'|'call';export type Presence='online'|'away'|'reconnecting';export type Scope='near'|'world'|'direct';export type Kind='invited'|'friends'|'public';
 /** `place` is 'earth', 'house:<id>' for the inside of one building, or 'menu' when no world is open. */
-export type Pose={place:string;/** What this traveller is busy with there, for places that use it: the tail of 'skysea:bell:3'. */run?:string;/** Whole turns added to the heading on the way out: a small number a place may use for its own purpose. It changes no angle. */turns?:number;x:number;y:number;z:number;yaw:number;speed:number;act:Act};
+export type Pose={place:string;/** What this traveller is busy with there, for places that use it: the tail of 'skysea:bell:3'. */run?:string;/** Whole turns added to the heading on the way out: a small number a place may use for its own purpose. It changes no angle. */turns?:number;x:number;y:number;z:number;yaw:number;speed:number;act:Act;/** How they get about, a recorded move and since when, and whether the hands are full: only the room passes these on. */ride?:Ride;move?:number;since?:number;carry?:boolean};
 export type Peer=Pose&{id:string;name:string;host:boolean;look:Look;voice:VoiceMode;muted:boolean;state:Presence;at:number;friend:boolean};
 export type ChatLine={n:number;id:string|null;from:string;name:string;mine:boolean;at:number;text:string;scope:Scope;to:string|null};
 export type SignalType='offer'|'answer'|'ice'|'again';export type Signal={n:number;from:string;type:SignalType;data:Record<string,unknown>};

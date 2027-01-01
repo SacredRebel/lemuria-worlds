@@ -14,6 +14,8 @@ export class Track{
   else if(l){const g=Math.max(t,now)-l.t;this.gap+=(Math.min(1400,g)-this.gap)*(g>this.gap?.35:.05)}
   this.s.push({x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:p.speed,t});if(this.s.length>24)this.s.shift();
  }
+ /** The room only speaks when somebody moves. Before the first step after a rest, they stood where they were: the pause is not a slow line. */
+ rested(t:number){const l=this.s[this.s.length-1];if(l&&l.speed<.15&&t-l.t>200)this.s.push({...l,t})}
  private shown:{x:number;y:number;z:number;now:number;place:string}|null=null;
  /** Where the traveller was last drawn, without moving them on. */
  get seen(){return this.shown}
