@@ -1,6 +1,6 @@
 // The heart of one shared world: who is here, who sees whom, what is shared. Plain TypeScript: no server, no clock of its own.
 // Playground stays the door: this room believes nothing about a person that Playground has not said about that person's token.
-import {LOOKS,isId,readEntered,readSync,splitPlace,type Look,type Synced,type VoiceMode} from '../../app/src/multiplayer/live/protocol';
+import {LOOKS,isId,plainPlace,readEntered,readSync,splitPlace,type Look,type Synced,type VoiceMode} from '../../app/src/multiplayer/live/protocol';
 import {LARGE,packMoves,readFromGame,readMine,ROOM_PROTOCOL,SMALL,type AskName,type Body,type Face,type FromGame,type FromRoom,type Moved,type Reach} from '../../app/src/multiplayer/shared/wire';
 import {mentions,Things,unnamed,type Change} from '../../app/src/multiplayer/shared/things';
 import {KINDS} from '../../app/src/multiplayer/shared/kinds/index';
@@ -83,7 +83,7 @@ export class Room{
   let door=this.doors.get(t.from);if(!door)this.doors.set(t.from,door=new Bucket(60,3,now));if(!door.take(1,now)){this.end(t,'Slow down',true);return}
   await this.open();
   const ask=(action:string,data:Record<string,unknown>)=>this.o.passport(m.token,action,{...data,conn:m.conn});
-  const pose={place:m.place,x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:0,act:'idle',look:lookFor(m.look),away:false,travel:true};
+  const pose={place:plainPlace(m.place),x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:0,act:'idle',look:lookFor(m.look),away:false,travel:true};
   let s:Synced|null,raw:unknown,began=now;
   try{
    // The first answer says who this is. It does not say in which world, so an account that was never seen here proves that once.
@@ -93,7 +93,7 @@ export class Room{
   if(t.shut||this.shut)return;const alias=s.id,at=this.o.now();let p=this.people.get(alias);const held=Boolean(p&&!p.outside);
   if(p?.talk){const old=p.talk;old.who=null;this.end(old,p.conn===m.conn?'replaced':'Moved to another device',false)}
   if(!p){const i=this.seats.findIndex((x,k)=>k>0&&!x);if(this.people.size>=MOST||i<0){this.end(t,'This world is full',false);return}p=this.person(i,alias,at);this.people.set(alias,p);this.seats[i]=p}
-  Object.assign(p,{token:m.token,conn:m.conn,line:t.line,talk:t,outside:false,name:this.known.get(alias)??p.name,look:m.look,dress:m.body,reach:m.reach,away:false,heard:at,lost:0,wait:null,stage:(p.stage+1)&255,cursor:0,rev:0,shy:false,call:'',syncAt:at,good:at,heardBy:s.now,known:{place:m.place,x:s.at.x,y:m.y,z:s.at.z},faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0});
+  Object.assign(p,{token:m.token,conn:m.conn,line:t.line,talk:t,outside:false,name:this.known.get(alias)??p.name,look:m.look,dress:m.body,reach:m.reach,away:false,heard:at,lost:0,wait:null,stage:(p.stage+1)&255,cursor:0,rev:0,shy:false,call:'',syncAt:at,good:at,heardBy:s.now,known:{place:plainPlace(m.place),x:s.at.x,y:m.y,z:s.at.z},faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0});
   this.put(p,m.place,{...STAND,x:m.x,y:m.y,z:m.z,yaw:turn(m.yaw)},at);p.go.full();p.up.full();t.who=p;
   this.tell(t,{type:'welcome',v:ROOM_PROTOCOL,now:at,me:alias,stage:p.stage,resumed:held,at:{place:p.place,x:p.body.x,y:p.body.y,z:p.body.z}});this.save(this.things.back(alias,at));
   this.seen(p,s,began,at);this.pass(p,raw,s);this.forward(p,at);this.catchUp(p,at);
@@ -139,7 +139,7 @@ export class Room{
   const call=JSON.stringify(r.call??null);if(!events.length&&call===p.call&&!s.shared)return;p.call=call;p.cursor=s.cursor;if(s.shared)p.rev=s.shared.rev;this.tell(p.talk,{type:'synced',sync:{...r,peers:[],events} as unknown as Json});
  }
  private sync(p:Person):Promise<void>{return p.syncing??=(async()=>{
-  const began=this.o.now(),b=p.body,w=p.known,place=p.place,travel=!w||w.place!==place||Math.hypot(w.x-b.x,w.z-b.z)>9*Math.max(0,began-p.syncAt)/1000+2;p.syncAt=began;
+  const began=this.o.now(),b=p.body,w=p.known,place=plainPlace(p.place),travel=!w||w.place!==place||Math.hypot(w.x-b.x,w.z-b.z)>9*Math.max(0,began-p.syncAt)/1000+2;p.syncAt=began;
   try{
    const raw=await this.again(()=>this.o.passport(p.token,'sync',{conn:p.conn,place,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),speed:Math.min(20,b.speed),act:b.act,look:lookFor(p.look),away:p.away,travel,since:p.cursor,full:true,rev:p.rev})),s=readSync(raw),now=this.o.now();
    if(!s)throw Error('Unexpected answer');if(!p.talk)return;// In each world an account has another name: a different one means they are not in this world now.
@@ -190,7 +190,7 @@ export class Room{
    const before=this.o.now(),out=await this.o.passport(p.token,a,{...d,conn:p.conn});this.after(p,a,d,out,to,before);say(true,out??null);
   }catch(e){say(false,words(e)||'No answer')}
  }
- private drift(p:Person){const k=p.known;return!k||k.place!==p.place?1e9:Math.hypot(k.x-p.body.x,k.z-p.body.z)}
+ private drift(p:Person){const k=p.known;return!k||k.place!==plainPlace(p.place)?1e9:Math.hypot(k.x-p.body.x,k.z-p.body.z)}
  private async fresh(p:Person){if(p.syncing)await p.syncing;const rest=85-(this.o.now()-p.syncAt);if(rest>0)await this.rest(rest);await this.sync(p)}
  private after(p:Person,a:AskName,d:Record<string,Json>,out:unknown,to:Person|undefined,began:number){
   const now=this.o.now(),soon=(q:Person|undefined,ms=90)=>{if(q?.talk)q.syncAt=Math.min(q.syncAt,now-SYNC_MS+ms)};

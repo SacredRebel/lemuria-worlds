@@ -28,6 +28,11 @@ describe('moving',()=>{
  it('never pulls back a sprint, a horse or a slow line',async()=>{w.net={delay:120,jitter:100,loss:.05,play:40};const[a]=await two();let x=0;await w.go(4000,()=>{x+=.95;a.move({x,speed:9.5,act:'run',ride:'horse'})});await w.go(1500);expect(a.heard.some(m=>m.type==='pull')).toBe(false)});
  it('hardly believes wings where nobody can fly',async()=>{const[a]=await two();let x=0;await w.go(3000,()=>{x+=3.5;a.move({x,ride:'wings',speed:35,act:'run'})});expect(a.heard.some(m=>m.type==='pull')).toBe(true)});
  it('drops a late step from the place before',async()=>{const[a,b]=await two();const old=a.stage;a.go('skysea',50,50);await w.go(200);const now=a.stage;a.stage=old;a.move({x:1,z:1});a.stage=now;await w.go(200);expect(b.faces.size).toBe(1);expect(w.room.people.get(a.me)!.body.x).toBe(50)});
+ it('two people in the Celestial Kingdom see each other’s gate and fly there, and Playground hears only its plain name',async()=>{
+  const told:string[]=[],act=w.play.act.bind(w.play);w.play.act=(t:string,x:string,d:{place?:string})=>{if(x==='sync')told.push(d.place!);return act(t,x,d)};const[a,b]=await two();a.go('celestial-kingdom:g3:5',0,0);b.go('celestial-kingdom:g4:0',3,0);await w.go(1000);
+  expect([...b.faces.values()][0].place).toBe('celestial-kingdom:g3:5');let x=0;await w.go(3000,()=>{x+=2.6;a.move({x,ride:'wings',speed:26,act:'air'})});expect(a.heard.some(m=>m.type==='pull')).toBe(false);
+  const n=b.ask('say',{id:uid(53),text:'up here',scope:'near'});await w.go(5500);expect(b.answers.get(n)!.ok).toBe(true);expect(new Set(told)).toEqual(new Set(['earth','celestial-kingdom']));
+ });
  it('doors cannot be used as a way to be everywhere',async()=>{const[a]=await two();for(let i=0;i<12;i++)a.go('earth',i*500,0);await w.go(300);const x=w.room.people.get(a.me)!.body.x;await w.go(3000);expect(w.room.people.get(a.me)!.body.x).toBe(5500);expect(x).toBeLessThan(5500+1)});
 });
 describe('blocking',()=>{

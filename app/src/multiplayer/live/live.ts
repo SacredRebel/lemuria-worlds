@@ -14,7 +14,7 @@ type Before={mode:VoiceMode;listening:boolean};
 const offline=(e:unknown)=>/fetch|network|load failed|timed? ?out|abort/i.test(e instanceof Error?e.message:'');
 const KEY='lemuria:live-choices:v1',RESUME='lemuria-account-live',RESUME_MS=15*60_000;
 export function readChoices(raw:string|null):Choices{try{const v=JSON.parse(raw??'{}');const b=(k:keyof Choices)=>typeof v[k]==='boolean'?v[k]:CHOICES[k];return{...CHOICES,talk:['open','push','auto'].includes(v.talk)?v.talk:'open',echo:b('echo'),noise:b('noise'),gain:b('gain'),stereo:b('stereo'),large:b('large'),names:b('names'),sounds:b('sounds'),mild:b('mild'),reach:REACH.includes(v.reach)?v.reach:'friends',radius:Number.isFinite(v.radius)?Math.max(6,Math.min(24,v.radius)):HEAR,device:typeof v.device==='string'?v.device.slice(0,200):'',output:typeof v.output==='string'?v.output.slice(0,200):''}as Choices}catch{return CHOICES}}
-export type Arrival={place:string;/** Which part of it, where a world has several. */run?:string;x:number;y?:number;z:number;label:string;/** This very spot, not one beside it: nobody else stands there. */exact?:boolean};
+export type Arrival={place:string;/** Which part of it, where a world has several. */run?:string;x:number;y?:number;z:number;label:string;/** The person they are going to. */who?:string;/** This very spot, not one beside it: nobody else stands there. */exact?:boolean};
 export type Note={id:number;text:string};
 /** What an open world tells us about itself. */
 /** Strict, because it was stored: a place, and three numbers of this land. */
@@ -109,7 +109,7 @@ export class Live{
  dispose(){this.gone=true;this.together?.dispose();this.voice.stop();void this.client.leave();this.timers.forEach(t=>window.clearInterval(t));this.undo.forEach(f=>f());this.listeners.clear()}
  /** Travel the player asked for: straight there, a few steps from the person or place. */
  travel(a:Arrival){const r=placeRoute(a.place);if(!r){this.say(a.label+' is in the menus right now.');return}this.arrival=a;this.open=false;this.changed();if(this.at!==a.place)this.go(r);else this.present(false)}
- travelTo(p:Peer){this.travel({place:p.place,run:p.run,x:p.x,y:p.y,z:p.z,label:p.name})}
+ travelTo(p:Peer){this.travel({place:p.place,run:p.run,x:p.x,y:p.y,z:p.z,label:p.name,who:p.id})}
  takeArrival(place:string):Arrival|null{const a=this.arrival;if(!a||a.place!==place)return null;this.arrival=null;return a}
  gesture(act:Act){this.client.gesture(act,act==='sit'?3_600_000:act==='dance'?9000:4000);this.changed()}
  stand(){this.client.doing=null;this.client.gesture('idle',0);this.changed()}

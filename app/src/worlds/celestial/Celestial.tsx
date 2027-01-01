@@ -10,6 +10,9 @@ import {useVisit,type Visit} from '../../game/multiverse/useVisit';
 import {CELESTIAL_PASSPORT} from './passport';
 import {celestialSide} from './CelestialSide';
 import {tabsCompany} from './company';
+import {celestialCompany,PLACE} from './live-company';
+import {useLive} from '../../multiplayer/live/LiveProvider';
+import {usePlace,AWAY} from '../../multiplayer/live/usePlace';
 import {startCelestial,type Celestial as Game} from './game';
 import './celestial.css';
 export default function Celestial(){
@@ -28,6 +31,8 @@ function CelestialVisit({visit}:{visit:Visit}){
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go,store,account]);
  useStoop();useWorldSide(celestialSide(game,()=>leave.current(),account,gate));
- const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
+ const resting=useContext(WorldRest),live0=useLive(),told=useRef<ReturnType<typeof celestialCompany>|null>(null),live=usePlace({place:PLACE,on:!!game&&!resting,yaw:()=>game?.S.yaw??0,pose:()=>game&&game.S.mode!=='title'&&told.current?.pose()||{...AWAY},go:(x,z,y,who)=>game?.come(x,z,y,live0.live?.snap.peers.find(p=>p.id===who)?.run?.split('--')[0])}),inside=Boolean(live?.inside);
+ useEffect(()=>{if(!game||!live||!inside)return;const c=told.current=celestialCompany(live);game.setCompany(c.company);return()=>{told.current=null;game.setCompany(null)}},[game,live,inside]);
+useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">The Celestial Kingdom could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0,'--shared-menu':'44px'} as React.CSSProperties/* the game's own Menu button stands under the thumb buttons */}/></>;
 }

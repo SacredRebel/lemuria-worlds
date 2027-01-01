@@ -1,6 +1,6 @@
 // The connection to one shared world. One update is in flight at a time; the pace follows what is happening. The server
 // decides who is here, what was said and what the world looks like; this file only keeps the latest answer.
-import {readEntered,readHome,readPeer,readShared,readSync,wirePlace,wireYaw,type Act,type Call,type ChatLine,type Home,type Ice,type Look,type Peer,type Pose,type Scope,type Shared,type Signal,type SignalType,type Synced,type VoiceMode,type Waypoint} from './protocol';
+import {plainPlace,readEntered,readHome,readPeer,readShared,readSync,wirePlace,wireYaw,type Act,type Call,type ChatLine,type Home,type Ice,type Look,type Peer,type Pose,type Scope,type Shared,type Signal,type SignalType,type Synced,type VoiceMode,type Waypoint} from './protocol';
 import {Track} from './smoothing';import {alarm,silence} from './steady';
 import type {RoomDoor,RoomLine} from './room-line';import type {Body,Face,FromRoom,Moved,Reach} from '../shared/wire';import type {Json} from '../shared/contract';
 export type Ask=(action:string,data:Record<string,unknown>)=>Promise<unknown>;
@@ -107,7 +107,7 @@ export class LiveClient{
  private async tick():Promise<void>{
   if(this.busy||this.line?.up||this.snap.phase==='off'||this.snap.phase==='entering')return;this.busy=true;this.again=false;const life=this.life,turn=++this.turn,leap=this.leaps,calls=this.calls,stale=()=>life!==this.life||turn!==this.turn,p=this.pose(),began=this.clock(),full=began-this.fullAt>1900,fast=p.speed>9.4&&began-this.travelled>740,travel=leap!==this.leapt_||p.place!==this.lastPlace||fast;this.beganAt=began;if(travel)this.travelled=began;
   try{
-   const r=(n:number,k:number)=>Math.round(n*k)/k,s=readSync(await this.ask('sync',{place:wirePlace(p),x:r(p.x,100),y:r(p.y,100),z:r(p.z,100),yaw:wireYaw(p.yaw,p.turns),speed:r(Math.min(20,p.speed),10),act:p.act,look:this.look,away:this.hidden(),travel,since:this.cursor,full,rev:this.snap.shared?.rev??0}));
+   const r=(n:number,k:number)=>Math.round(n*k)/k,s=readSync(await this.ask('sync',{place:plainPlace(wirePlace(p)),x:r(p.x,100),y:r(p.y,100),z:r(p.z,100),yaw:wireYaw(p.yaw,p.turns),speed:r(Math.min(20,p.speed),10),act:p.act,look:this.look,away:this.hidden(),travel,since:this.cursor,full,rev:this.snap.shared?.rev??0}));
    if(stale())return;if(!s)throw Error('Unexpected answer');
    this.leapt_=leap;this.lastPlace=p.place;if(full)this.fullAt=began;this.failures=0;this.took(s,this.clock()-began,p,travel,calls===this.calls);
   }catch(e){
