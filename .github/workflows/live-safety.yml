@@ -1,0 +1,55 @@
+# The safety change for the multiplayer database (docs/design/proposed/live-safety), tried on the disposable backend:
+# real Supabase Postgres, sign-in and PostgREST, every older Playground migration first. No hosted project, no secrets.
+name: live safety
+on:
+  push:
+    branches: ['arch/live-safety']
+permissions:
+  contents: read
+concurrency:
+  group: live-safety
+  cancel-in-progress: true
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAYGROUND_DIR: ${{ github.workspace }}/playground
+      GOTRUE_DIR: ${{ github.workspace }}/gotrue
+      DB_CONTAINER: lemlive-db
+      LIVE_POOL: '20'
+      D: docs/design/proposed/live-safety
+    steps:
+      - uses: actions/checkout@v4
+      # Playground's main, pinned.
+      - uses: actions/checkout@v4
+        with: {repository: SacredRebel/playground-app, ref: 1de8fcd29196d461cf87f5d074813abfa710ce84, path: playground, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: The sign-in server Supabase uses, pinned
+        run: |
+          mkdir -p "$GOTRUE_DIR" && curl -fsSL -o "$RUNNER_TEMP/auth.tgz" https://github.com/supabase/auth/releases/download/v2.186.0/auth-v2.186.0-x86.tar.gz
+          echo "2683b9549e922d0644621129fdabd7edb8b78c35274e133e61a3280ad9675161  $RUNNER_TEMP/auth.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/auth.tgz" -C "$GOTRUE_DIR"
+      - name: Start the disposable backend with both new files
+        run: |
+          cp $D/2*.sql playground/supabase/migrations/
+          node app/scripts/live/keys.mjs >> "$GITHUB_ENV"
+          nohup node app/scripts/live/stack.mjs > "$RUNNER_TEMP/stack.log" 2>&1 &
+          for i in $(seq 180); do grep -qE '^ready|failed|Error' "$RUNNER_TEMP/stack.log" && break; sleep 1; done; cat "$RUNNER_TEMP/stack.log"; grep -q '^ready' "$RUNNER_TEMP/stack.log"
+          echo 'docker exec -i lemlive-db psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt' > "$RUNNER_TEMP/psql.sh"; echo "PSQL=bash $RUNNER_TEMP/psql.sh" >> "$GITHUB_ENV"
+          sed -i 's/docker exec -i/docker exec -i -e PGPASSWORD=postgres/' "$RUNNER_TEMP/psql.sh"
+      - name: The safety rules
+        run: |
+          echo "update playground_private.live_switch set open=false" | $PSQL
+          $PSQL < $D/live-safety.test.sql
+          $PSQL < $D/skysea-scene.test.sql
+      - name: Everything that worked before, for people who chose "everyone"
+        run: |
+          echo "update playground_private.live_switch set open=true; alter table playground_private.live_people alter column reach set default 'everyone'" | $PSQL
+          node playground/scripts/test-local-lemuria-live.mjs
+      - name: And back again
+        run: |
+          $PSQL < $D/undo.sql
+          echo "update playground_private.live_switch set open=false" | $PSQL
+          $PSQL < $D/skysea-scene.test.sql
