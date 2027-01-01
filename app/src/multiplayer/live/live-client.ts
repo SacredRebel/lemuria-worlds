@@ -21,7 +21,7 @@ export function verdict(message:string):'wait'|'rejoin'|'end'|'network'{
 }
 const ending=(m:string)=>/another device/.test(m)?'You are now playing on another device.':/not open yet/.test(m)?'Playing together is closed right now.':/Sign in/.test(m)?'You were signed out, so you left the shared world.':'This world was closed, or you no longer have access to it.';
 /** Somebody as the room describes them, read as strictly as Playground's own list. */
-function faceOf(f:Face,m?:Moved):Peer|null{return readPeer({...f,speed:m?.speed??0,act:m?.act??'idle',look:f.look})}
+function faceOf(f:Face,m?:Moved):Peer|null{return readPeer({...f,speed:Math.min(20,m?.speed??0),act:m?.act??'idle',look:f.look})}
 type Timer={set:(f:()=>void,ms:number)=>unknown;clear:(t:unknown)=>void};
 export class LiveClient{
  snap:Snapshot=BLANK;ice:Ice={stun:[],turn:[]};tracks=new Map<string,Track>();setup=false;look:Look='default';
@@ -29,11 +29,11 @@ export class LiveClient{
  conn:string|null=null;
  /** Where this traveller is now. The open world replaces it; without one, the traveller is in the menus. */
  source:()=>Pose=()=>MENU;onSignal:(s:Signal)=>void=()=>{};onEntered:(again:boolean)=>void=()=>{};onPulled:(at:Synced['at'])=>void=()=>{};
- private listeners=new Set<()=>void>();private cursor=0;private timer:unknown=null;private busy=false;private again=false;private failures=0;private life=0;private fullAt=0;private leaps=0;private leapt_=0;private turn=0;private beganAt=0;private calls=0;private dead:string|null=null;private signalled=0;private draft={key:'',id:''};private lastPlace='';private offset:number|null=null;private act:{act:Act;until:number}|null=null;
+ private listeners=new Set<()=>void>();private cursor=0;private timer:unknown=null;private busy=false;private again=false;private failures=0;private life=0;private fullAt=0;private leaps=0;/** Whoever goes faster than Playground follows on foot says so, as often as it allows. */private travelled=0;private leapt_=0;private turn=0;private beganAt=0;private calls=0;private dead:string|null=null;private signalled=0;private draft={key:'',id:''};private lastPlace='';private offset:number|null=null;private act:{act:Act;until:number}|null=null;
  /** The room server, when one is set (room-line.ts). Everything works without it. */
  door:RoomDoor|null=null;line:RoomLine|null=null;dress:Json|null=null;reach:Reach='friends';onPoint:(from:string,at:{x:number;y:number;z:number})=>void=()=>{};onWay:(way:'room'|'base')=>void=()=>{};
  /** How everybody near moves, as the room last said: read while drawing, without waking the menu. */
- readonly moving=new Map<string,Moved>();private faces=new Map<number,string>();private spread=0;
+ readonly moving=new Map<string,Moved>();/** What everybody wears, as the room passed it on. */readonly dresses=new Map<string,Json>();private faces=new Map<number,string>();private spread=0;
  private ask:Ask;
  constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:(f,ms)=>setTimeout(f,ms),clear:t=>clearTimeout(t as number)},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=(a,d)=>this.line?.takes(a)?this.line.ask(a,d):ask(a,this.conn?{...d,conn:this.conn}:d)}
  subscribe=(f:()=>void)=>{this.listeners.add(f);return()=>{this.listeners.delete(f)}};
@@ -67,7 +67,7 @@ export class LiveClient{
     ended:why=>{if(mine())this.over(why==='reload'?'Lemuria has been renewed. Please reload the page to play together.':ending(why))},message:x=>{if(mine())this.heard(x)},moves:l=>{if(mine())this.stepped(l)}}});
   this.line=line;line.store.at=a=>{if(a===this.snap.me){const p=this.pose();return{place:p.place,x:p.x,y:p.y,z:p.z}}const q=this.moving.get(a),p=this.snap.peers.find(x=>x.id===a);return p?{place:p.place,x:q?.x??p.x,y:q?.y??p.y,z:q?.z??p.z}:null};
  }
- private hangUp(){const l=this.line;this.line=null;l?.close();this.moving.clear();this.faces.clear()}
+ private hangUp(){const l=this.line;this.line=null;l?.close();this.moving.clear();this.faces.clear();this.dresses.clear()}
  private bodyOf(p:Pose):Body{return{x:p.x,y:p.y,z:p.z,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),turns:p.turns??0,speed:p.speed,act:p.act,ride:p.ride??'feet',carry:p.carry??false,move:p.move??0,since:p.since??0}}
  private track(id:string,p:Pose,t:number){let k=this.tracks.get(id);if(!k)this.tracks.set(id,k=new Track());k.rested(t-100);k.add(p,t,false,this.clock())}
  private stepped(list:Moved[]){
@@ -79,8 +79,8 @@ export class LiveClient{
   const line=this.line!,now=this.clock();
   if(m.type==='faces'){
    const gone=new Set(m.gone.map(i=>this.faces.get(i)));for(const i of m.gone)this.faces.delete(i);const next=new Map(this.snap.peers.filter(p=>!gone.has(p.id)&&(p.id&&[...this.faces.values()].includes(p.id))).map(p=>[p.id,p]));
-   for(const f of m.list){const p=faceOf(f,this.moving.get(f.id));if(!p)continue;this.faces.set(f.i,f.id);next.set(f.id,p);if(!this.moving.has(f.id)||next.get(f.id)?.place!==p.place)this.track(f.id,p,f.at-line.ahead)}
-   for(const id of[...this.tracks.keys()])if(!next.has(id)){this.tracks.delete(id);this.moving.delete(id)}this.put({peers:[...next.values()].sort((a,b)=>a.name.localeCompare(b.name)),synced:now,roundTrip:line.trip});
+   for(const f of m.list){const p=faceOf(f,this.moving.get(f.id));if(!p)continue;this.faces.set(f.i,f.id);next.set(f.id,p);if(f.body)this.dresses.set(f.id,f.body);else this.dresses.delete(f.id);if(!this.moving.has(f.id)||next.get(f.id)?.place!==p.place)this.track(f.id,p,f.at-line.ahead)}
+   for(const id of[...this.tracks.keys()])if(!next.has(id)){this.tracks.delete(id);this.moving.delete(id);this.dresses.delete(id)}this.put({peers:[...next.values()].sort((a,b)=>a.name.localeCompare(b.name)),synced:now,roundTrip:line.trip});
   }else if(m.type==='synced'){const s=readSync({...(m.sync as object),peers:[]});if(s)this.news(s,true)}
   else if(m.type==='heard'){const s=readSync({now:m.at,id:this.snap.me,at:{place:'menu',x:0,z:0},cursor:this.cursor,peers:[],events:[{n:1,kind:m.kind,from:m.from,name:m.name,at:m.at,id:m.id,body:m.body}]});if(s){for(const c of s.chat)this.line_(c);for(const g of s.signals)this.onSignal(g)}}
   else if(m.type==='point')this.onPoint(m.from,m);
@@ -97,10 +97,12 @@ export class LiveClient{
   this.put({phase:'live',call,...(fresh.length?{chat:[...said,...fresh].sort((a,b)=>a.n-b.n).slice(-200)}:{}),...(s.shared?{shared:s.shared}:{})});
   for(const g of s.signals)if(g.n>this.signalled){this.signalled=g.n;this.onSignal(g)}
  }
+ /** A recorded move this player makes, by its number, until they walk on. */doing:{move:number;since:number}|null=null;
+ /** The room's time as far as it is known here. */roomNow(){return this.clock()+(this.line?.ahead??0)}
  /** What is sent: the open world's own pose, with a gesture over it while standing still. */
- pose():Pose{const p=this.source(),now=this.clock();if(this.act&&(this.act.until<now||p.speed>.4))this.act=null;return this.act?{...p,act:this.act.act}:p}
+ pose():Pose{let p=this.source();const now=this.clock();if(this.doing&&p.speed>.4)this.doing=null;if(this.doing&&!p.move&&!p.ride)p={...p,...this.doing};if(this.act&&(this.act.until<now||p.speed>.4))this.act=null;return this.act?{...p,act:this.act.act}:p}
  private async tick():Promise<void>{
-  if(this.busy||this.line?.up||this.snap.phase==='off'||this.snap.phase==='entering')return;this.busy=true;this.again=false;const life=this.life,turn=++this.turn,leap=this.leaps,calls=this.calls,stale=()=>life!==this.life||turn!==this.turn,p=this.pose(),began=this.clock(),full=began-this.fullAt>1900,travel=leap!==this.leapt_||p.place!==this.lastPlace;this.beganAt=began;
+  if(this.busy||this.line?.up||this.snap.phase==='off'||this.snap.phase==='entering')return;this.busy=true;this.again=false;const life=this.life,turn=++this.turn,leap=this.leaps,calls=this.calls,stale=()=>life!==this.life||turn!==this.turn,p=this.pose(),began=this.clock(),full=began-this.fullAt>1900,fast=p.speed>9.4&&began-this.travelled>740,travel=leap!==this.leapt_||p.place!==this.lastPlace||fast;this.beganAt=began;if(travel)this.travelled=began;
   try{
    const r=(n:number,k:number)=>Math.round(n*k)/k,s=readSync(await this.ask('sync',{place:wirePlace(p),x:r(p.x,100),y:r(p.y,100),z:r(p.z,100),yaw:wireYaw(p.yaw,p.turns),speed:r(Math.min(20,p.speed),10),act:p.act,look:this.look,away:this.hidden(),travel,since:this.cursor,full,rev:this.snap.shared?.rev??0}));
    if(stale())return;if(!s)throw Error('Unexpected answer');

@@ -6,7 +6,7 @@ import {readPose,type Act,type Call,type Home,type Peer,type Pose,type Scope,typ
 import {placeRoute} from './places';
 import {HEAR,mixFor,partners} from './voice-rules';
 import {Voice,type TalkMode} from './voice';
-import {isGesture,readBody,type Body} from './people-link';
+import {isGesture,readBody,type Body} from './people-link';import {moveNumber} from '../shared/moves';
 export type Choices={talk:TalkMode;echo:boolean;noise:boolean;gain:boolean;radius:number;stereo:boolean;device:string;output:string;large:boolean;names:boolean;sounds:boolean};
 export const CHOICES:Choices={talk:'open',echo:true,noise:true,gain:true,radius:HEAR,stereo:true,device:'',output:'',large:false,names:true,sounds:true};
 /** The voice a call interrupted, to return to afterwards. */
@@ -14,7 +14,7 @@ type Before={mode:VoiceMode;listening:boolean};
 const offline=(e:unknown)=>/fetch|network|load failed|timed? ?out|abort/i.test(e instanceof Error?e.message:'');
 const KEY='lemuria:live-choices:v1',RESUME='lemuria-account-live',RESUME_MS=15*60_000;
 export function readChoices(raw:string|null):Choices{try{const v=JSON.parse(raw??'{}');const b=(k:keyof Choices)=>typeof v[k]==='boolean'?v[k]:CHOICES[k];return{...CHOICES,talk:['open','push','auto'].includes(v.talk)?v.talk:'open',echo:b('echo'),noise:b('noise'),gain:b('gain'),stereo:b('stereo'),large:b('large'),names:b('names'),sounds:b('sounds'),radius:Number.isFinite(v.radius)?Math.max(6,Math.min(24,v.radius)):HEAR,device:typeof v.device==='string'?v.device.slice(0,200):'',output:typeof v.output==='string'?v.output.slice(0,200):''}as Choices}catch{return CHOICES}}
-export type Arrival={place:string;x:number;y?:number;z:number;label:string};
+export type Arrival={place:string;/** Which part of it, where a world has several. */run?:string;x:number;y?:number;z:number;label:string};
 export type Note={id:number;text:string};
 /** What an open world tells us about itself. */
 export type Scene={pose:()=>Pose;yaw:()=>number;room?:(q:{x:number;y:number;z:number})=>string|null;pull?:(at:{x:number;z:number})=>void};
@@ -43,13 +43,17 @@ export class Live{
  me():Pose{return this.client.pose()}
  /** The other people in a place, where they are drawn on this screen. Doors open for them there. */
  bodies(place:string):{x:number;y:number;z:number}[]{return this.inside?this.snap.peers.flatMap(p=>{const at=p.place===place?this.client.tracks.get(p.id)?.seen:null;return at&&at.place===place?[at]:[]}):[]}
- enterScene(s:Scene){this.scene=s;this.client.leapt();return()=>{if(this.scene===s){this.scene=null;this.client.leapt()}}}
+ enterScene(s:Scene){this.scene=s;this.client.leapt();return()=>{if(this.scene===s){this.rests=s.pose().place;this.scene=null;this.client.leapt()}}}
  leapt(){this.client.leapt()}
+ /** The number of a winged animal (beasts.ts has the same order). */wing=(id:string)=>['dragon','pegasus','unicorn','eagle'].indexOf(id)+1;
+ /** Whether this player and that one are in a move for two, so close together on purpose. */holds:(id:string)=>boolean=()=>false;
  say(text:string){const id=++this.noteId;this.notes=[...this.notes.slice(-2),{id,text}];this.changed();window.setTimeout(()=>{this.notes=this.notes.filter(n=>n.id!==id);this.changed()},7000)}
  choose(p:Partial<Choices>){this.choices={...this.choices,...p};try{localStorage.setItem(KEY,JSON.stringify(this.choices))}catch{/* kept for this visit */}if(p.talk)this.voice.setTalk(p.talk);if(p.output!==undefined)void this.voice.output(p.output);this.changed()}
  /** Its page stands in the menu (game/new-menu); the menu says how to bring it up. */ present:(on?:boolean)=>void=()=>{};
  /** Out of the menu and into the world: the one behind the menu, or the open land when there is none. */
- private intoWorld(){if(this.scene)this.present(false);else this.go('/worlds/living-earth')}
+ /** The place this player stands in, also while it rests under the menu. */
+ private get at():string|null{if(this.scene)return this.scene.pose().place;const r=this.rests&&placeRoute(this.rests);return r&&r===location.pathname+(r.includes('?')?location.search:'')?this.rests:null}private rests:string|null=null;
+ private intoWorld(){if(this.at)this.present(false);else this.go('/worlds/living-earth')}
  show(tab?:Tab){if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh();this.present()}
  /** The page is on the screen, or it is not. */ seen(on:boolean){this.open=on;if(on&&this.tab==='chat')this.read=this.lastChat();this.changed();if(on)void this.refresh()}
  lastChat(){const c=this.snap.chat;return c.length?c[c.length-1].n:0}
@@ -79,11 +83,11 @@ export class Live{
   for(let n=0;n<3;n++)try{await this.client.enter({world:w});this.say('You are back in '+(this.snap.shared?.title??'the shared world')+'. Voice is off until you turn it on.');return}catch(e){if(/another device/.test(e instanceof Error?e.message:'')){this.say('You are playing in another tab or on another device. Join from Play together to move here.');break}if(!offline(e))break;await new Promise(r=>setTimeout(r,900))}}
  dispose(){this.voice.stop();void this.client.leave();this.timers.forEach(t=>window.clearInterval(t));this.undo.forEach(f=>f());this.listeners.clear()}
  /** Travel the player asked for: straight there, a few steps from the person or place. */
- travel(a:Arrival){const r=placeRoute(a.place);if(!r){this.say(a.label+' is in the menus right now.');return}this.arrival=a;this.open=false;this.changed();if(this.scene?.pose().place!==a.place)this.go(r);else this.present(false)}
- travelTo(p:Peer){this.travel({place:p.place,x:p.x,y:p.y,z:p.z,label:p.name})}
+ travel(a:Arrival){const r=placeRoute(a.place);if(!r){this.say(a.label+' is in the menus right now.');return}this.arrival=a;this.open=false;this.changed();if(this.at!==a.place)this.go(r);else this.present(false)}
+ travelTo(p:Peer){this.travel({place:p.place,run:p.run,x:p.x,y:p.y,z:p.z,label:p.name})}
  takeArrival(place:string):Arrival|null{const a=this.arrival;if(!a||a.place!==place)return null;this.arrival=null;return a}
  gesture(act:Act){this.client.gesture(act,act==='sit'?3_600_000:act==='dance'?9000:4000);this.changed()}
- stand(){this.client.gesture('idle',0);this.changed()}
+ stand(){this.client.doing=null;this.client.gesture('idle',0);this.changed()}
  get sitting(){return this.inside&&this.me().act==='sit'}
  // ---- Voice ----
  private mic(){return{device:this.choices.device||undefined,echo:this.choices.echo,noise:this.choices.noise,gain:this.choices.gain}}
@@ -155,7 +159,7 @@ export class Live{
  /** What each connected traveller really looks like and the gesture they are making, told from one browser to the other (people-link.ts). */
  readonly looks=new Map<string,Body>();body:Body|null=null;private bodySaid='';private bodyKey(){return JSON.stringify(this.body)}
  /** Makes the next gesture visible to everyone connected by voice. */
- showGesture(move:string){if(this.body)this.body={...this.body,move:isGesture(move)?move:null,n:this.body.n%1e6+1}}
+ showGesture(move:string|null){const n=moveNumber(move);this.client.doing=n?{move:n,since:this.client.roomNow()}:null;this.client.nudge();if(this.body)this.body={...this.body,move:move&&isGesture(move)?move:null,n:this.body.n%1e6+1}}
  private beat(){
   if(this.mode==='off'||!this.inside)return;const me=this.me(),now=Date.now();if(++this.beats%4===0)this.follow();
   if(this.voice.links.size){if(now-this.lastPose>60&&me.place!=='menu'){this.lastPose=now;const r=(n:number)=>Math.round(n*100)/100;if(this.body&&this.beats%(this.bodySaid===this.bodyKey()?45:3)===0){this.bodySaid=this.bodyKey();this.voice.pose(this.body)}this.voice.pose({place:me.place,x:r(me.x),y:r(me.y),z:r(me.z),yaw:r(Math.atan2(Math.sin(me.yaw),Math.cos(me.yaw))),speed:r(Math.min(20,me.speed)),act:me.act})}

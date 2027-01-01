@@ -2,7 +2,7 @@
 // allowed than anyone really goes, so that nobody honest is ever pulled back.
 import type {Ride} from '../../app/src/multiplayer/shared/wire';
 /** Metres a second over the land, and up or down. */
-export const PACE:Readonly<Record<Ride,readonly [number,number]>>={feet:[10,24],horse:[13,24],wings:[40,30],swim:[5,8],climb:[5,8],glide:[18,30],hover:[14,16],seat:[10,24]};
+export const PACE:Readonly<Record<Ride,readonly [number,number]>>={feet:[10,24],horse:[15.5,24],wings:[40,30],swim:[5,8],climb:[5,8],glide:[18,30],hover:[14,16],seat:[10,24]};
 /** Places with something to fly on. Anywhere else, wings count as feet. */
 const SKIES=/^(sanctuary|infinite-dream|lyra|skysea)(:|$)/;
 export const paceFor=(ride:Ride,place:string)=>PACE[(ride==='wings'||ride==='glide'||ride==='hover')&&!SKIES.test(place)?'feet':ride];

@@ -31,7 +31,7 @@ export function LiveProvider({children}:{children:ReactNode}){
  useEffect(()=>{if(!live)return;window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
  useEffect(()=>{if(live)live.go=r=>{if(!live.way(r))navigate(r)}},[live,navigate]);
  useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:standIn(id)??'default';
-  const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:{...lookFor(model.stockId),way:readWay()},move:live.body?.move??null,n:live.body?.n??0}:null};tell();const a=watchPersonLook(tell),b=watchWay(tell);return()=>{a();b()}}},[live,model]);
+  const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:{...lookFor(model.stockId),way:readWay()},move:live.body?.move??null,n:live.body?.n??0}:null;live.client.dress=live.body?{...live.body.person}:null};tell();const a=watchPersonLook(tell),b=watchWay(tell);return()=>{a();b()}}},[live,model]);
  const value=useMemo(()=>({live,why:gate.why}),[live,gate.why]);
  return<Context.Provider value={value}>{children}{live&&pathname!=='/sign-in'&&<LiveHud live={live}/>}</Context.Provider>;
 }

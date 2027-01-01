@@ -1,7 +1,7 @@
 // The Sanctuary, the home of the game: one city that one walks into from the start screen. The start's own signs stand over this very
 // place, with the player's own person under the old tree; when they go away the camera eases to the shoulder and one walks on. While
 // the city is being put together, the painted picture stands there in the same frame and melts into it.
-import {Suspense,useContext,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
+import {lazy,Suspense,useContext,useEffect,useMemo,useRef,useState,type MutableRefObject} from 'react';
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {Group,Mesh,PerspectiveCamera,Vector3,type Object3D} from 'three';
@@ -28,6 +28,8 @@ import {Life} from './life';
 import type {Level} from './look';
 import {citySide,feelOf} from './CitySide';
 import './city.css';
+import {usePlace} from '../../multiplayer/live/usePlace';
+const RemotePlayers=lazy(()=>import('../../multiplayer/live/RemotePlayers').then(m=>({default:m.RemotePlayers})));
 
 
 
@@ -100,10 +102,11 @@ export default function City(){
  useEffect(()=>{if(resting)return;const s=readShared(),h=play.hands;if(h){h.set.look=lookFactor(s.look??50);h.set.invert=s.invert??false}FEEL.still=s.calm??window.matchMedia('(prefers-reduced-motion: reduce)').matches;play.city?.still(FEEL.still);setLevel(levelOf())},[resting,play,ready]);
  useEffect(()=>{if(resting||stage)play.hands?.free()},[resting,stage,play]);
  const desk=useDesk(),{session}=useIdentity(),scope=session?.user.id??'guest',ways=useRef({go:(_:string)=>{},lead:(_:P2,_n:string)=>{}});ways.current={go:id=>{if(desk)desk.enter(id);else{const w=worldOf(id);if(w?.path)navigate(w.path)}},lead};
+ const live=usePlace({place:'sanctuary',on:ready&&!resting&&!stage,mover:()=>play.mover,drive:()=>play.drive,mount:()=>play.life?.mounts.on?.kind??null,ground,yaw:()=>play.hands?.now.yaw??play.view.yaw,go:(x,z,y)=>{play.way=[];put(play.mover,x,ground(x,z,y===undefined?undefined:y+1),z,play.mover.yaw);play.climber=createClimber()}});
  const side=citySide({play,navigate,ready,setLevel:q=>{writeShared({quality:q});setLevel(levelOf())},lead});useWorldSide(side);
  return <div className="city" data-ready={ready||undefined}>
   <div ref={host} className="city-stage" tabIndex={-1}><Canvas shadows="percentage" frameloop={resting||frozen?'never':'always'} dpr={pixels.dpr} camera={{position:FRAME.wide.eye as unknown as [number,number,number],fov:FRAME.wide.fov,near:.12,far:1600}} gl={{antialias:!small(),powerPreference:'high-performance'}}>
-   <SteadyClock/>{ready&&pixels.steady}<Suspense fallback={null}><Land key={level} play={play} level={level} scope={scope} enter={ways} onReady={()=>{setReady(true);window.setTimeout(()=>setGone(true),1400)}}/><Walk play={play} stage={stage} resting={resting} body={body}/></Suspense></Canvas></div>
+   <SteadyClock/>{ready&&pixels.steady}<Suspense fallback={null}><Land key={level} play={play} level={level} scope={scope} enter={ways} onReady={()=>{setReady(true);window.setTimeout(()=>setGone(true),1400)}}/><Walk play={play} stage={stage} resting={resting} body={body}/>{live?.inside&&<RemotePlayers live={live} place="sanctuary" ground={ground} rich={level!=='low'}/>}</Suspense></Canvas></div>
   {!gone&&<picture className="city-poster" aria-hidden="true"><source media="(max-width:760px) and (orientation:portrait)" srcSet="/menu/start-small.webp"/><img src="/menu/start.webp" alt=""/></picture>}
   {!stage&&<WalkStick disabled={resting} onMove={v=>play.hands?.stick(v.x,v.z,runs(v))}/>}
   <output className="city-note" hidden data-pace={TABLE.walk}/>

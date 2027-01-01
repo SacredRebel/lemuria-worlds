@@ -28,7 +28,20 @@ export const MOVES:readonly string[]=(
  'sword-regular-c sword-regular-c-rm sword-regular-combo two-hand-blast two-handed-horizontal-swing two-handed-overhead-slam weapon-block weapon-draw '+
  'zombie-rise zombie-scratch zombie-yell').split(' ');
 
-const at=new Map(MOVES.map((m,i)=>[m,i+1]));
+/** The recorded climbs and falls the kit asks for by their short names, and the things people do with their hands (avatar-pack/acts.ts), from 1001 on. This list too only grows at its end. */
+export const MORE:readonly string[]=(
+ 'laf-b rb sa jr jg jh jb js jm jl rl br bm vt vh up hi sh gr hu hr hc wc '+
+ 'act-dig act-dig-slow act-rake act-plant-flower act-plant-tree act-plant-row act-chop-wood act-hammer act-saw act-screw act-build act-paint '+
+ 'act-lift-box act-carry-box act-pick-up act-pick-low act-pick-graceful act-catch act-pet-animal act-feed-hand act-fish act-fish-wait act-row act-broom '+
+ 'act-mop act-wash-window act-cook act-eat act-drink act-magic_idle act-casting_spell act-magic_spell_casting act-magic_heal act-summon_spell '+
+ 'act-magic_1h_upward act-magic_1h_forward act-magic_1h_sweep act-magic_2h_blast act-magic_2h_beam act-fireball act-tai-chi act-yoga-sun '+
+ 'act-yoga-balance act-yoga-triangle act-stand1 act-stretch act-flexing_muscles act-front_flip act-cartwheel act-hopscotch act-swing act-salsa_dance '+
+ 'act-samba_dance act-rumba_dance act-swing_dance act-belly_dance act-belly_dance_groove act-whirl act-ballet act-jazz_dance act-house_dance '+
+ 'act-hip_hop_side_step act-hip_hop_slide act-running_man act-twist_dance act-macarena_dance act-breakdance_footwork act-northern_soul_spin '+
+ 'act-silly_dance act-clapping act-cheering act-laughing act-excited act-thankful act-formal_bow act-two_hand_wave act-blow_a_kiss act-bored_idle '+
+ 'act-happy_idle').split(' ');
+
+const at=new Map([...MOVES.map((m,i)=>[m,i+1] as const),...MORE.map((m,i)=>[m,i+1001] as const)]);
 /** 0 is no move at all. */
 export const moveNumber=(name:string|null|undefined)=>name?at.get(name)??0:0;
-export const moveName=(n:number):string|null=>MOVES[n-1]??null;
+export const moveName=(n:number):string|null=>(n>1000?MORE[n-1001]:MOVES[n-1])??null;

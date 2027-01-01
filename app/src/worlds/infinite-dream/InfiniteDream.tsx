@@ -7,6 +7,7 @@ import {useWorldSide, type Side} from '../../game/new-menu/side';
 import type {Dream} from './dream';
 import type {Page} from './ui';
 import styles from './infinite-dream.css?inline';
+import {useDreamCompany} from '../../multiplayer/live/dream-company';
 import letters from './fonts/marcellus-latin-400-normal.woff2?url';
 /** The dream's night, gold and letters, for the strips and the way through a portal that the shared menu draws. */
 const WEAR: Side['wear'] = {gold: '#ffd995', ink: '#fdf6ea', dim: '#cbc6e6', deep: '#0b0d26', glass: '#171a42', lift: '#434794', on: '#221a3a', serif: "Marcellus,'Cormorant Garamond',Optima,Palatino,serif", round: '22px'};
@@ -26,6 +27,6 @@ export default function InfiniteDream() {
     void import('./dream').then(({Dream}) => { if (!live) return; const d = dream.current = new Dream(box, {menu: {worlds: () => ways.current?.worlds() ?? [], enter: (id) => ways.current?.enter(id)}}); (main as HTMLElement & {dream?: Dream}).dream = d; if (asleep.current) d.rest(true); return d.boot().then(() => { if (live) setReady(true); }); }).catch((e) => { console.error(e); if (live) setFailed(true); });
     return () => { live = false; setReady(false); dream.current?.dispose(); dream.current = null; root.replaceChildren(); };
   }, []);
-  useEffect(() => dream.current?.rest(resting), [resting]);
+  useEffect(() => dream.current?.rest(resting), [resting]); useDreamCompany(dream, ready && !resting);
   return <><main className="whole-screen" style={{position: 'fixed', inset: 0, zIndex: 40, display: 'block', background: '#0b0d22'}} ref={host} data-page="infinite-dream"/>{failed && <p role="alert" style={{position: 'fixed', inset: 0, zIndex: 41, padding: 24, color: '#fdf6ea', background: '#0b0d22'}}>This world could not open. It needs WebGL 2, which this browser or device does not offer.</p>}</>;
 }

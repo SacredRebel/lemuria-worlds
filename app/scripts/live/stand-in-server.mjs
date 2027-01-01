@@ -20,5 +20,5 @@ export function standInServer({people=PLAYERS,more=0}={}){
    if(path==='/rest/v1/profiles'&&me){const p=all.find(x=>x.uid===me.uid),row={id:p.uid,display_name:p.name,avatar_url:null,region:'',public_opt_in:false};say(200,/vnd\.pgrst\.object/.test(q.headers.accept??'')?row:[row]);return}
    // Saving to an account is not part of trying this out: the game keeps to this browser.
    say(404,{message:'Not part of the stand-in'})})});
- return{play,session,server,listen:port=>new Promise((ok,no)=>{server.once('error',no);server.listen(port,'127.0.0.1',()=>ok(server.address().port))}),close:()=>{server.closeAllConnections?.();server.close()}};
+ return{play,people:all,session,server,listen:port=>new Promise((ok,no)=>{server.once('error',no);server.listen(port,'127.0.0.1',()=>ok(server.address().port))}),close:()=>{server.closeAllConnections?.();server.close()}};
 }

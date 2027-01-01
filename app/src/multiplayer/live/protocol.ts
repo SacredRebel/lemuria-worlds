@@ -26,7 +26,7 @@ const num=(v:unknown,m:number):v is number=>typeof v==='number'&&Number.isFinite
 export const isId=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 export const isPlace=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9:-]{1,64}$/.test(v);
 /** Skysea says which call a player is answering in the tail of its place name, and Lyra which of its worlds they are in. Everyone in one of them is still in one place. */
-export function splitPlace(place:string):{place:string;run?:string}{for(const world of['skysea','lyra'])if(place.startsWith(world+':'))return{place:world,run:place.slice(world.length+1)};return{place}}
+export function splitPlace(place:string):{place:string;run?:string}{for(const world of['skysea','lyra','infinite-dream'])if(place.startsWith(world+':'))return{place:world,run:place.slice(world.length+1)};return{place}}
 /** A heading within one turn, plus the whole turns a place adds to it. Kept a hair inside the half turn, so that rounding never moves the count. */
 export const wireYaw=(yaw:number,turns=0)=>Math.round((Math.max(-3.13,Math.min(3.13,Math.atan2(Math.sin(yaw),Math.cos(yaw))))+(turns?turns*Math.PI*2:0))*1000)/1000;
 export const turnsOf=(yaw:number)=>Math.round(yaw/Math.PI/2)||0;
