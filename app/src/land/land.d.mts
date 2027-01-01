@@ -12,6 +12,6 @@ export function thirsty(t:Tree,day:number):boolean;
 export function treeAt(state:Land,x:number,z:number,r?:number):Tree|undefined;
 export function stoneAt(state:Land,x:number,z:number,r?:number):Stone|undefined;
 export function why(x:number,z:number,blocked?:Blocked):string|null;
-export function apply(state:Land,wish:Wish):{state:Land;said?:string;no?:undefined}|{no:string;state?:undefined};
+export function apply(state:Land,wish:Wish):{state:Land;said?:string;no?:undefined}|{no:string;state?:undefined;said?:undefined};
 export function save(state:Land):string;
 export function load(text:string|null):Land;
