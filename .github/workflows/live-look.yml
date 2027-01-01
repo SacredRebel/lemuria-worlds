@@ -1,0 +1,28 @@
+name: live look
+on: {push: {branches: ['arch/live-look']}}
+permissions: {contents: read}
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {part: [city, mountain], size: [desktop, phone]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: npm init -y >/dev/null && npm i playwright@1.55.0 && npx playwright install --with-deps chromium
+      - run: node look.mjs ${{ matrix.part }} ${{ matrix.size }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'look-${{ matrix.part }}-${{ matrix.size }}', path: out}
+  keep:
+    needs: look
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: seen, merge-multiple: true}
+      - run: |
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add seen && git commit -m "Pictures of the live sites" && git push
