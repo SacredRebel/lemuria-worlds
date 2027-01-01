@@ -36,7 +36,7 @@ export function traveller(parts:Map<string,THREE.Object3D>):Traveller{
  const put=(c:Cloth)=>{(c.p.array as Float32Array).set(c.rest);(c.n.array as Float32Array).set(c.up);c.p.needsUpdate=c.n.needsUpdate=true};
  /** What would go into the ground lies on it, spread around the body. */
  const pool=(a:Float32Array,floor:number,spread:number)=>{for(let j=0;j<a.length;j+=3){const under=floor-a[j+1];if(under<=0)continue;const l=Math.hypot(a[j],a[j+2])||1,k=1+under*spread/l;a[j]*=k;a[j+2]*=k;a[j+1]=floor+(j%5)*.002}};
- const inside=(a:Float32Array,hip:number,drop:number)=>{for(let j=0;j<a.length;j+=3){const y=a[j+1]+HIP-drop,held=clamp((y-.24)/.16);if(!held)continue;const t=clamp(y*10,0,12.99),i=Math.floor(t),q=ring[i],r=ring[i+1],u=t-i,w=clamp((1.1-y)/.9)**2,x=a[j]+hip+robe.side*w+(y-WAIST)*Math.sin(lean.rotation.z),z=a[j+2]+robe.back*w-(y-WAIST)*Math.sin(lean.rotation.x),W=mix(q[0],r[0],u),D=z>0?mix(q[1],r[1],u):-mix(q[2],r[2],u),far=Math.hypot(x/W,z/D);if(far>.86){const k=1-held*(1-.86/far);a[j]-=x-x*k;a[j+2]-=z-z*k}}};
+ const inside=(a:Float32Array,hip:number,drop:number)=>{for(let j=0;j<a.length;j+=3){const y=a[j+1]+HIP-drop,held=clamp((y-.22)/.16);if(!held)continue;const t=clamp(y*10,0,12.99),i=Math.floor(t),q=ring[i],r=ring[i+1],u=t-i,w=clamp((1.1-y)/.9)**2,x=a[j]+hip+robe.side*w+(y-WAIST)*Math.sin(lean.rotation.z),z=a[j+2]+robe.back*w-(y-WAIST)*Math.sin(lean.rotation.x),W=mix(q[0],r[0],u),D=z>0?mix(q[1],r[1],u):-mix(q[2],r[2],u),far=Math.hypot(x/W,z/D);if(far>.86){const k=1-held*(1-.86/far);a[j]-=x-x*k;a[j+2]-=z-z*k}}};
  const q0=new THREE.Quaternion(),v=new THREE.Vector3(),go=(p:Pose,dt:number,k:Grounded|null)=>{
   if(!k){if(!made)asDrawn();f.pose(p,dt);steps=f.step;return}if(made)onKit();
   const flying=p.act==='glide'||p.act==='fly';fly+=((flying?1:0)-fly)*(1-Math.exp(-dt*7));if(fly<.002&&!flying)fly=0;const was={x:lean.rotation.x,z:lean.rotation.z};f.pose(p,dt);
@@ -51,9 +51,9 @@ export function traveller(parts:Map<string,THREE.Object3D>):Traveller{
   if(free){const a=mix(-.06-bend*.9,-.62,sit),w=.05+air*.3+Math.max(0,robe.wide)*.8;P.armL.rotation.x=a-c*(1-sit);P.armR.rotation.x=a+c*(1-sit);P.armL.rotation.z=mix(-w,.32,sit)-fly*.9;P.armR.rotation.z=mix(w,-.32,sit)+fly*.9}
   P.head.rotation.x+=(-bend*.35+crouch*-.12)*on;
   // the robe: behind the way it goes, bent at the waist, on the ground when sitting
-  const floor=WAIST-lean.position.y+.02;for(const q of robes){const A=q.p.array as Float32Array;drape(robe,A,q.rest,q.all,1.12,.95,fly<.5);if(bend>.002)for(let j=0;j<A.length;j+=3){const y=A[j+1]-WAIST,t=soft(clamp((y+.14)/.26));if(!t)continue;const z=A[j+2],Y=y*cb-z*sb,Z=y*sb+z*cb;A[j+1]=WAIST+mix(y,Y,t);A[j+2]=mix(z,Z,t)}if(low>.02)pool(A,floor,.34);q.p.needsUpdate=true}
+  const floor=WAIST-lean.position.y+.02;for(const q of robes){const A=q.p.array as Float32Array;drape(robe,A,q.rest,q.all,1.12,.95,fly<.5);if(bend>.002)for(let j=0;j<A.length;j+=3){const y=A[j+1]-WAIST,t=soft(clamp((y+.14)/.26));if(!t)continue;const z=A[j+2],Y=y*cb-z*sb,Z=y*sb+z*cb;A[j+1]=WAIST+mix(y,Y,t);A[j+2]=mix(z,Z,t)}if(low+(M?.low??0)>.02)pool(A,floor,.34);q.p.needsUpdate=true}
   P.cape.rotation.x=mix(.05+robe.back*1.5+(robe.air?.25:0)-bend*.3,P.cape.rotation.x,fly)*(1-sit);P.cape.rotation.z=robe.side*1.2*on;
-  for(const q of cape){const A=q.p.array as Float32Array;A.set(q.rest);if(low>.02)for(let j=0;j<A.length;j+=3){const under=floor+.02-A[j+1];if(under>0){A[j+2]-=under*.55;A[j+1]=floor+.02+(j%5)*.003}}q.p.needsUpdate=true}
+  for(const q of cape){const A=q.p.array as Float32Array;A.set(q.rest);if(low+(M?.low??0)>.02)for(let j=0;j<A.length;j+=3){const under=floor+.02-A[j+1];if(under>0){A[j+2]-=under*.55;A[j+1]=floor+.02+(j%5)*.003}}q.p.needsUpdate=true}
   if(low>.01)for(const n in P)if(n.startsWith('wing'))P[n].scale.multiplyScalar(1-.5*clamp(low/.5)*on);
   // the legs
   const H=HIP-walk.drop;for(const[i,l]of legs.entries()){const side=i?-WIDE:WIDE;l.g.visible=sit<.6;if(!l.g.visible)continue;const a=walk.angles[i],A={thigh:a.thigh*on,shin:a.shin*on,foot:a.foot*on,side:a.side*on};
