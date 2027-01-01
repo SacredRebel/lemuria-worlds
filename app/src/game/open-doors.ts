@@ -2,7 +2,7 @@
 // pages and the city that want to hear of a change, and what was opened while the storage says no.
 import {addDoors,LOCKS,openDoors,readDoors,visitedBefore as before} from '../menu/doors.mjs';
 import type {DoorsRecord} from '../menu/doors.mjs';
-export {cleanDoors,DOORS_KEY,isOpenDoor,joinDoors,nextDoor,readDoors} from '../menu/doors.mjs';
+export {cleanDoors,DOORS_KEY,GATEKEEPERS,isFreed,isOpenDoor,joinDoors,nextDoor,readDoors} from '../menu/doors.mjs';
 export type {DoorsRecord} from '../menu/doors.mjs';
 type Store=Pick<Storage,'getItem'|'setItem'>&Partial<Pick<Storage,'key'|'length'>>;
 const device=():Store|null=>{try{return window.localStorage}catch{return null}};

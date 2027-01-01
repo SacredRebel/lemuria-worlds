@@ -8,7 +8,8 @@ const head=MARKET.ramp.from+MARKET.ramp.sweep;
 const seat=(round:number,r:number):Spot&{y:number}=>{const a=head+round;return{x:MARKET.x+r*Math.sin(a),z:MARKET.z+r*Math.cos(a),yaw:a+Math.PI,y:MARKET.floor}};
 const sit=(from:number,breath?:string):Doing&{from:number}=>({act:'meditate',breath,from,join:'Sit down too',icon:'sit',together:true});
 const TREE:Doing&{from:number}={act:'act-yoga-tree',form:[['act-yoga-tree',20.3],['act-yoga-mountain',16.4]],from:0,join:'Join the yoga',icon:'sit',together:true};
-const look=(id:string,height:number,cloth:string,trim:string,sash:string,hair:string,skin:string|null=null):Resident['look']=>({id,height,build:0,skin,hair,top:cloth,bottom:'#c9b48a',way:'normal',cut:{cloth,trim,sash}});
+/** A tunic over wide trousers: somebody who sits with crossed legs in a robe to the ground looks like an open tube. */
+const look=(id:string,height:number,cloth:string,trim:string,sash:string,hair:string,skin:string|null=null,bottom='#cdbd9a'):Resident['look']=>({id,height,build:0,skin,hair,top:cloth,bottom,way:'normal',cut:{cloth,trim,sash,hem:.43,wide:.03,sleeve:.8}});
 export const sitters:Resident[]=[
  {id:'ines',who:'Ines',role:'Sits up here every day',trade:'elder',look:look('willow',1.66,'#e9ddc4','#8fb7a4','#8fb7a4','#dcd9d4'),hello:'Sit with us, if you like. There is no hurry.',day:[],stays:{at:seat(.72,3.35),do:sit(0,'ocean')}},
  {id:'bram',who:'Bram',role:'Learning to be still',trade:'wanderer',look:look('alder',1.8,'#6f8f9f','#efe2c4','#3f5f6f','#6b4226'),hello:'Four in, four hold, four out. It helps.',day:[],stays:{at:seat(1.16,3.0),do:sit(3.1,'box')}},

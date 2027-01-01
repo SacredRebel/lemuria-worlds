@@ -3,7 +3,7 @@
 import {Group,Vector3,type Camera,type Object3D} from 'three';
 import {FEEL} from '../../movement/index.mjs';
 import {campaignKey} from '../../game/sanctuary-campaign';
-import {keepPart,openWorld,openWorlds,readDoors} from '../../game/open-doors';
+import {isFreed,isOpenDoor,keepPart,openWorld,openWorlds,readDoors} from '../../game/open-doors';
 import type {Menu} from '../../game/new-menu/side';
 import {armsOf,holdTool,makeTool,type Arms} from '../../avatar-pack/held-tool';
 import type {Play} from './City';
@@ -38,7 +38,8 @@ export class Life{
   this.mounts=new Mounts(this.group,h.shadow);for(const d of doors)this.bar(d);
   this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw,from)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act,from)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);
  }
- isOpen(id:string){return id==='future-earth'||id===SKY?.id||this.open.has(id)}
+ /** One can walk through. */isOpen(id:string){return isOpenDoor(id,this.open)}
+ /** Its keeper has opened it, or the player has been there: the keepers and Elowen go by this, also while every door stands open. */private freed(id:string){return isFreed(id,this.open)}
  get opened(){return doors.filter(d=>this.isOpen(d.id)).map(d=>d.id)}
  /** A closed door is a wall of light. */
  private bar(d:Door){const on=!this.isOpen(d.id),was=this.shut.get(d.id);if(on&&!was){const a=front(d,0,-DOOR.arch),b=front(d,0,DOOR.arch);this.shut.set(d.id,putSolid({x:a.x,z:a.z,bx:b.x,bz:b.z,r:.1,y0:d.y-.2,y1:d.y+2.9,thin:true}))}else if(!on&&was){was();this.shut.delete(d.id)}}
@@ -52,11 +53,11 @@ export class Life{
   m.talk({name:who,role,text,leave:true,close:end,answers:answers.map(a=>({...a,run:()=>{m.closeOver();end();a.run?.()}}))} as never)}
  private meet(k:Keeper){const s=this.souls.get(k.id)!,w=k.words,say=(t:string,a:Parameters<Life['talk']>[4])=>this.talk(s,k.who,k.role,t,a),name=placeOf(k.id)!.name,go={icon:'worlds',name:'Go through',run:()=>this.h.lead(front(doorOf(k.id)!,.2),name)},soon={icon:'foot',name:'Another time'};
   if(k.id==='future-earth')return say(w.lines[0],[{icon:'talk',name:'Go on',run:()=>say(w.lines[1]+' '+w.lines[2],[go,soon])}]);
-  if(this.isOpen(k.id))return say(w.again,[go,soon]);
+  const walk=this.isOpen(k.id)?[go]:[];if(this.freed(k.id)&&this.task?.k!==k)return say(w.again,[go,...(w.ask&&tasks[k.id]?[{icon:'check',name:w.ask,run:()=>this.begin(k)}]:[]),soon]);
   // Whoever wants it calm may go through without the task; so may anybody who has begun it.
   const gentle={icon:'heart',name:'Open it for me, please',run:()=>this.finish(k)};
-  if(this.task?.k===k)return say(w.on,[...(this.task.t.target()?[{icon:'foot',name:'Walk me there',run:()=>{const p=this.task?.t.target();if(p)this.h.lead(p,'the next step')}}]:[]),gentle,{icon:'check',name:'I am on it'}]);
-  const last=()=>say(w.lines[2],[{icon:'check',name:w.ask,run:()=>this.begin(k)},...(this.h.still()||readDoors().part[k.id]?[gentle]:[]),soon]);
+  if(this.task?.k===k)return say(w.on,[...(this.task.t.target()?[{icon:'foot',name:'Walk me there',run:()=>{const p=this.task?.t.target();if(p)this.h.lead(p,'the next step')}}]:[]),...(walk.length?walk:[gentle]),{icon:'check',name:'I am on it'}]);
+  const last=()=>say(w.lines[2],[{icon:'check',name:w.ask,run:()=>this.begin(k)},...walk,...(!walk.length&&(this.h.still()||readDoors().part[k.id])?[gentle]:[]),soon]);
   if(readDoors().part[k.id]&&!this.fresh)return last();
   say(w.lines[0],[{icon:'talk',name:'Go on',run:()=>say(w.lines[1],[{icon:'talk',name:'Go on',run:last}])}])}
  start(id:string){const k=keepers.find(x=>x.id===id);if(k){this.fresh=false;this.begin(k)}return !!k}
@@ -106,12 +107,12 @@ export class Life{
 
  // ---- the guide -----------------------------------------------------------------------------------------------------------------------
  private lookFor(id:string){const d=doorOf(id)!;this.lead={to:id,step:'go',t:0};const k=keepers.find(x=>x.id===id)!;this.guide.go(front(d,...WAIT));this.said={goal:{icon:'foot',name:'Follow '+GUIDE.who,line:'To '+k.who+', who keeps the door to '+placeOf(id)!.name},to:front(d,5.6)};this.h.menu()?.hud()}
- private ask(){const shut=doors.filter(d=>!this.isOpen(d.id)),m=this.h.play.mover,good=word(this.open)?.id,near=shut.sort((a,b)=>Number(b.id===good)-Number(a.id===good)||Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z)).slice(0,3);
+ private ask(){const shut=doors.filter(d=>!this.freed(d.id)),m=this.h.play.mover,good=word(this.open)?.id,near=shut.sort((a,b)=>Number(b.id===good)-Number(a.id===good)||Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z)).slice(0,3);
   this.talk(this.guide,GUIDE.who,'Guide',shut.length?'Shall I show you a door? Every keeper is glad to see somebody.':'All the doors know you now. It is good to have you home.',[...near.map(d=>({icon:'worlds',name:placeOf(d.id)!.name,run:()=>this.lookFor(d.id)})),{icon:'foot',name:shut.length?'I will look round first':'It is good to be here'}])}
  /** A door stands open that nobody has gone through yet. */
  private waits(id:string){return{goal:{icon:'worlds',name:'The door to '+placeOf(id)!.name+' is open',line:'Walk through the light'},to:front(doorOf(id)!,.6)}}
  /** Each time somebody comes home: one good next door, named once. */
- private idea(g:Soul,m:{x:number;z:number},hello='Welcome home. '){const r=readyDoor(),w=word(this.open);this.came=null;if(r&&doorOf(r)&&this.isOpen(r)){const t=`${hello}The door to ${placeOf(r)!.name} stands open for you. Walk through the light.`;g.face=m;g.say(t);this.h.menu()?.say(t,6000);this.said=this.waits(r);this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000);return}if(!w)return;const text=hello+w.text;g.face=m;g.say(text);this.h.menu()?.say(text,6000);const till=this.t+IDEA;this.said={goal:w.goal,to:front(doorOf(w.id)!,5.6),until:()=>this.isOpen(w.id)||this.t>till};this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000)}
+ private idea(g:Soul,m:{x:number;z:number},hello='Welcome home. '){const r=readyDoor(),w=word(this.open);this.came=null;if(r&&doorOf(r)&&this.isOpen(r)){const t=`${hello}The door to ${placeOf(r)!.name} stands open for you. Walk through the light.`;g.face=m;g.say(t);this.h.menu()?.say(t,6000);this.said=this.waits(r);this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000);return}if(!w)return;const text=hello+w.text;g.face=m;g.say(text);this.h.menu()?.say(text,6000);const till=this.t+IDEA;this.said={goal:w.goal,to:front(doorOf(w.id)!,5.6),until:()=>this.freed(w.id)||this.t>till};this.h.menu()?.hud();window.setTimeout(()=>{if(!this.lead)g.goHome()},8000)}
  private walkGuide(dt:number){const p=this.h.play,m=p.mover,g=this.guide,L=this.lead;
   if(this.came==='here'){this.came='wait';if(!L&&(this.fresh||word(this.open))&&!up(m))awaits(g,m)}
   if(p.goal){/* led to a keeper already: nobody steps in the way */if(this.came){this.came=null;g.goHome()}if(!L)return}
@@ -119,12 +120,12 @@ export class Life{
   if(!L){if(this.fresh&&p.since>1.6&&!this.task&&g.body&&sees(g,m)){this.fresh=false;this.lead={to:'living-earth',step:'greet',t:0};g.face=m;g.go(m.z>66?{x:m.x-1.25,z:Math.max(66,m.z-3.4)}:{x:m.x+Math.sin(m.yaw)*3,z:m.z+Math.cos(m.yaw)*3});}else if(g.to(m)<3.4&&!g.way.length)g.face=m;else if(g.face&&g.to(m)>5)g.face=null;return}
   L.t+=dt;
   if(L.step==='greet'){g.face=m;const near=g.to(m)<4.6;if(near&&!this.wake){this.wake=L.t;met();g.halt();g.do('wave',{seconds:2});g.say(GUIDE.hello);this.h.menu()?.say(GUIDE.hello,6000)}
-   if(this.wake&&L.t>this.wake+5.6||L.t>22){this.came=null;if(this.isOpen(L.to)){this.lead=null;if(word(this.open))this.idea(g,m,'');else g.goHome();return}g.say(GUIDE.come);this.h.menu()?.say(GUIDE.come,3500);this.lookFor('living-earth')}return}
+   if(this.wake&&L.t>this.wake+5.6||L.t>22){this.came=null;if(this.freed(L.to)){this.lead=null;if(word(this.open))this.idea(g,m,'');else g.goHome();return}g.say(GUIDE.come);this.h.menu()?.say(GUIDE.come,3500);this.lookFor('living-earth')}return}
   const d=doorOf(L.to)!,far=g.to(m);
   if(L.step==='go'){// she waits where the player falls behind, and goes on when they come
    if(far>9&&g.way.length){g.halt();g.face=m;L.t=0}else if(!g.way.length&&g.to(front(d,...WAIT))>1.2&&far<6){g.face=null;g.go(front(d,...WAIT),far<2.5&&m.speed>2.5)}
    if(far>9&&L.t>25){L.step='lost'}
-   if(g.to(front(d,...WAIT))<=1.2&&!g.way.length){g.face=m;if(far<6){L.step='there';L.t=0;const k=keepers.find(x=>x.id===L.to)!,t=L.to==='living-earth'?GUIDE.here:`This is ${k.who}, ${k.role.toLowerCase()}.`;g.say(t);this.h.menu()?.say(t,4500);this.said={goal:{icon:'talk',name:'Talk to '+k.who,line:k.role+' at the door to '+placeOf(k.id)!.name},to:front(d,4.75,1.85),until:()=>this.isOpen(k.id)}}}}
+   if(g.to(front(d,...WAIT))<=1.2&&!g.way.length){g.face=m;if(far<6){L.step='there';L.t=0;const k=keepers.find(x=>x.id===L.to)!,t=L.to==='living-earth'?GUIDE.here:`This is ${k.who}, ${k.role.toLowerCase()}.`;g.say(t);this.h.menu()?.say(t,4500);this.said={goal:{icon:'talk',name:'Talk to '+k.who,line:k.role+' at the door to '+placeOf(k.id)!.name},to:front(d,4.75,1.85),until:()=>this.freed(k.id)}}}}
   else if(L.t>6||L.step==='lost'){if(L.step==='lost')this.said=null;this.lead=null;g.goHome();this.h.menu()?.hud()}}
 
  private heard=0;

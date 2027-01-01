@@ -7,7 +7,10 @@ Nothing here is published. Publishing waits for Paul's yes, goes out with the fr
 | 1 | `duet/S-release-2` | `duet/S-release-2` | `duet/game`, `duet/S2c-moves` ab9fc90 (map 0a66acc), `duet/S-one-game` b2b5b82 (map 750c9c7) |
 | 2, a draft | `duet/S-release-2-mark` | none needed | layer 1 and Mark's newest work, `duet/J-mark` 8ead152. It stays out until Paul says yes |
 
-Layer 1 goes out by itself. What the architect's helpers build on `arch/` goes into the release after.
+Layer 1 goes out by itself. `arch/people` 0cbd2671 and `arch/two-worlds-live` (17e2dc8, 64c39d0) are in it. After it, in this order: `arch/animals` 518c6bc, `arch/powers` 7fbdef9, `arch/monastery` 0a8bacd (a draft, not in the menu).
+
+## The one switch for the doors
+`GATEKEEPERS` in `app/src/menu/doors.mjs`, the same file in the map (`twin/menu/doors.mjs`). `on: false` now: every world is open from the menu, every arch in the city and every door on the map, so that Paul and Mark can walk in and test. `on: true` at the launch: a door opens when its keeper has opened it. Keepers, wishes and Elowen are there either way, and what a player has opened is kept. After the change run `node scripts/menu-fingerprint.mjs <path to the map>`. The tests cover both positions. The browser checks `ways-in-check.mjs` and `start-game-check.mjs` expect the open position.
 
 ## Changed while joining
 - Travel: in a world with a long list, "Back to the Sanctuary" stands first. It was below the edge at 1366x768 (Lyra).
@@ -23,10 +26,12 @@ Layer 1 goes out by itself. What the architect's helpers build on `arch/` goes i
   - 1: taken over from `arch/two-worlds-live` 17e2dc8.
   - 2 and 3: in the Celestial Kingdom A begins the journey, Start and Back open only the one menu, the cross upwards opens the star map, B closes it. Enter begins as well.
   - 4: "Walk me there" ends beside the horse and the eagle, and nobody walks through them.
-  - 5: a closed door says who opens it and leads to them.
+  - 5: a closed door says who opens it and leads to them (seen only with the keepers at their doors).
   - 6: Elowen waits nearer to the door than whoever talks to its keeper.
   - 8: an opened door stays the goal until somebody has gone through, also after a reload.
   - 12: a villager's words stay whole on the screen.
+  - Phone: the menu was invisible in the Celestial Kingdom, the Lost Star Calendar, the Infinite Dream and on pages to read (ebecc1f, **menu files**). In the first and the third it no longer covers their own buttons (`menu.mjs`, `celestial.css`).
+  - The people on the roof wear tunics and trousers: a long robe stood open when somebody sat.
   - 13 and 14, **menu files** (`menu.css`, `thumbs.mjs`, the same in the map), a commit of their own: a long word on the golden button takes a second line; no button can lie on Menu.
 
 ## For the release after

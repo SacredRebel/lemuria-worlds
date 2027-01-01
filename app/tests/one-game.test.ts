@@ -9,7 +9,7 @@ import {doors,ground} from '../src/worlds/city/plan';
 import {wayTo} from '../src/worlds/city/nav';
 import {awaits,met,sees,unmet,word} from '../src/worlds/city/welcome';
 import {allKeepers as keepers} from '../src/worlds/city/keepers';
-import {beenIn,GOOD_NEXT,isOpenDoor,KEEPERS,LOCKS,nextDoor,openDoors} from '../src/menu/doors.mjs';
+import {beenIn,GOOD_NEXT,GATEKEEPERS,isFreed,isOpenDoor,KEEPERS,LOCKS,nextDoor,openDoors} from '../src/menu/doors.mjs';
 const text=(f:string)=>readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
 const store=(had:Record<string,string>={})=>{const m=new Map(Object.entries(had));return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v)},key:(i:number)=>[...m.keys()][i]??null,get length(){return m.size}}};
 /** A game that answers everything: only which ways out stand in the menu is asked here. */
@@ -42,5 +42,9 @@ describe('free, with a guide',()=>{
  it('the map goes by the same record, and counts old saves, links and every player of this device',()=>{
   const s=store({'playground:sanctuary-campaign:v1:somebody':'{"journey":{"residence":true,"worlds":["x"]}}','lemuria:lyra:v1':'{}'});expect([...openDoors(undefined,s)].sort()).toEqual(['lyra','residences','seven-worlds']);expect([...openDoors('guest',s)]).toEqual(['lyra']);
   beenIn('black-mountain',s);expect(openWorlds('guest',s).has('black-mountain')).toBe(true);openWorld('skysea',s);expect(openDoors(undefined,s).has('skysea')).toBe(true);
-  for(const id of['sanctuary','future-earth','build'])expect(isOpenDoor(id,new Set())).toBe(true);expect(isOpenDoor('masterworks',openDoors(undefined,s))).toBe(false)});
+  for(const id of['sanctuary','future-earth','build'])expect([isOpenDoor(id,new Set()),isFreed(id,new Set())]).toEqual([true,true]);expect(isFreed('masterworks',openDoors(undefined,s))).toBe(false)});
+ it('one switch: every door open for testing, or behind the keepers for the launch; what was opened counts in both',()=>{const was=GATEKEEPERS.on,open=new Set(['lyra']);
+  try{GATEKEEPERS.on=false;for(const id of LOCKS)expect(isOpenDoor(id,new Set())).toBe(true);expect(nextDoor(new Set())).toBe('living-earth');expect(word(open)!.id).toBe('living-earth');
+   GATEKEEPERS.on=true;for(const id of LOCKS)expect(isOpenDoor(id,open)).toBe(id==='lyra'||id==='future-earth');expect(isOpenDoor('celestial',new Set())).toBe(true);expect(nextDoor(new Set())).toBe('living-earth')}finally{GATEKEEPERS.on=was}});
+ it('city, menu and map ask the one rule, and nothing else closes a door',()=>{expect(text('worlds/city/life.ts')).toContain('isOpen(id:string){return isOpenDoor(id,this.open)}');expect(text('game/new-menu/GameShell.tsx')).toContain('isOpenDoor(id,openWorlds(scope))');expect(text('menu/doors.mjs').match(/GATEKEEPERS\.on/g)).toHaveLength(1)});
 });

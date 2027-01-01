@@ -4,8 +4,8 @@ import {ISLES,TAU} from './plan';
 const h=(html:string)=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild as HTMLElement};
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]!);
 export type Ui=ReturnType<typeof makeUi>;
-export function makeUi(root:HTMLElement,on:{start:()=>void;use:()=>void;jump:()=>void;fly:()=>void;/** Run stays on until it is pressed again. */fast:()=>boolean;rise:(v:-1|0|1)=>void;menu:()=>void;map:()=>void;tone:(n:number)=>void;answer:(n:number)=>void;next:()=>void;travel:(i:number)=>void;set:(k:string,v:string|number|boolean)=>void;again:()=>void;close:()=>void;leave?:()=>void;tabs?:()=>void;join:(id:string)=>void}){
- const coarse=matchMedia('(pointer:coarse)').matches,el=h(`<div class="cel"${coarse?' data-touch':''}>
+export function makeUi(root:HTMLElement,on:{start:()=>void;use:()=>void;jump:()=>void;fly:()=>void;/** Run stays on until it is pressed again. */fast:()=>boolean;rise:(v:-1|0|1)=>void;menu:()=>void;map:()=>void;tone:(n:number)=>void;answer:(n:number)=>void;next:()=>void;travel:(i:number)=>void;set:(k:string,v:string|number|boolean)=>void;again:()=>void;close:()=>void;leave?:()=>void;/** The one game menu lies over it. */shared?:boolean;tabs?:()=>void;join:(id:string)=>void}){
+ const coarse=matchMedia('(pointer:coarse)').matches,el=h(`<div class="cel"${coarse?' data-touch':''}${on.shared?' data-shared':''}>
  <div class="cel-task" hidden><p class="cel-gate"></p><p class="cel-ask" role="status"></p><p class="cel-pips" aria-hidden="true"></p></div>
  <div class="cel-top"><span class="cel-with" hidden></span><button class="cel-btn" data-a="map" type="button">Star map${coarse?'':' <kbd>M</kbd>'}</button><button class="cel-btn" data-a="menu" type="button">Menu${coarse?'':' <kbd>Esc</kbd>'}</button></div>
  <div class="cel-arrow" hidden aria-hidden="true"><i></i><b></b></div><div class="cel-names" aria-hidden="true"></div>

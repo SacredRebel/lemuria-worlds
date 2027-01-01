@@ -6,6 +6,12 @@ import {DOORS, HOME} from './worlds.mjs';
 import {readShared} from './shared.mjs';
 /** Every world with a lock: the ten of the menu's list, and the Lost Star Calendar, which has a door only in a build that holds it. The Celestial Kingdom's door on the roof has no keeper and no lock. */
 export const LOCKS = [...DOORS, 'star-calendar'];
+/**
+ * THE ONE SWITCH. `on: false`: every door in the Sanctuary, in the menu and on the Black Mountain map stands open, for building and testing.
+ * `on: true`, for the launch: a door opens when its keeper has opened it. What a player has opened is kept either way, and the keepers, their
+ * small wishes and Elowen are there either way. Nothing else has to change; copy the menu files to the map as always (menu-fingerprint.mjs).
+ */
+export const GATEKEEPERS = {on:false};
 export const DOORS_KEY = 'lemuria-doors-v1', CAMPAIGN = 'playground:sanctuary-campaign:v1:';
 const WHEN = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/, device = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 /** Who keeps each door, by name. Future Earth stands open. */
@@ -34,6 +40,8 @@ export function visitedBefore(scope, store = device()){ if (!store) return []; c
 /** Every open world now: opened by a keeper, or visited before. */
 export const openDoors = (scope, store = device()) => new Set([...Object.keys(readDoors(store).open), ...visitedBefore(scope, store)]);
 /** Home and Future Earth have no lock, and what has no door in the Sanctuary cannot be closed. */
-export const isOpenDoor = (id, open) => id === HOME || id === 'future-earth' || !LOCKS.includes(id) || open.has(id);
-/** The next good door for this player, never one that is open already; null when they have opened them all. */
-export const nextDoor = open => GOOD_NEXT.find(id => !isOpenDoor(id, open)) ?? null;
+export const isOpenDoor = (id, open) => !GATEKEEPERS.on || isFreed(id, open);
+/** Whether its keeper has opened it, or the player has been there: what the keepers and Elowen go by, with the switch in either place. */
+export const isFreed = (id, open) => id === HOME || id === 'future-earth' || !LOCKS.includes(id) || open.has(id);
+/** The next good door for this player, never one they have opened or seen already; null when there is none left. */
+export const nextDoor = open => GOOD_NEXT.find(id => !isFreed(id, open)) ?? null;

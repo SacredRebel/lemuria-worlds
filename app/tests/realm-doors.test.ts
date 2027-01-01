@@ -10,7 +10,7 @@ import {wayTo} from '../src/worlds/city/nav';
 import {keepers} from '../src/worlds/city/keepers';
 import {DIAL,tasks} from '../src/worlds/city/tasks';
 import {word} from '../src/worlds/city/welcome';
-import {isOpenDoor,openDoors,readDoors} from '../src/menu/doors.mjs';
+import {isFreed,openDoors,readDoors} from '../src/menu/doors.mjs';
 import {DOORS,WORLDS} from '../src/menu/worlds.mjs';
 const NEW=['star-calendar'];
 const store=(had:Record<string,string>)=>{const m=new Map(Object.entries(had));return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v)},key:(i:number)=>[...m.keys()][i]??null,get length(){return m.size}}};
@@ -27,7 +27,7 @@ describe('the door of the Lost Star Calendar',()=>{
  it('have their place in Elowen’s order, before the two biggest',()=>{const open=new Set<string>(),named:string[]=[];for(let w=word(open);w;w=word(open)){expect(w.text.length).toBeLessThan(105);named.push(w.id);open.add(w.id)}expect(named).toHaveLength(10);expect(named.slice(-3)).toEqual(['star-calendar','lyra','infinite-dream'])});
  it('keep old saves: an old record stays as it was, who played a realm before finds it open, and a reset alone opens nothing',()=>{
   const old={'lemuria-doors-v1':'{"v":1,"open":{"lyra":"2026-12-29T00:00:00.000Z"},"part":{"sacred":3}}'};expect(readDoors(store(old))).toEqual(JSON.parse(old['lemuria-doors-v1']));
-  expect([...openDoors(undefined,store(old))]).toEqual(['lyra']);for(const id of NEW)expect(isOpenDoor(id,new Set())).toBe(false);expect(isOpenDoor('celestial',new Set())).toBe(true);
+  expect([...openDoors(undefined,store(old))]).toEqual(['lyra']);for(const id of NEW)expect(isFreed(id,new Set())).toBe(false);expect(isFreed('celestial',new Set())).toBe(true);
   expect([...openDoors('guest',store({'lemuria.celestial.v1':'{}','lemuria.star-calendar.v1:somebody':'{}'}))].sort()).toEqual(NEW);
   expect([...openDoors('guest',store({'lemuria.star-calendar.v1:guest:epoch':'x'}))]).toEqual([])});
 });

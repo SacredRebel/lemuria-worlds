@@ -47,6 +47,8 @@ declare module '*/menu/doors.mjs' {
   export const beenIn: (id: string, store?: DoorStore, now?: Date) => void;
   export const visitedBefore: (scope?: string, store?: DoorStore) => string[];
   export const openDoors: (scope?: string, store?: DoorStore) => Set<string>;
+  export const GATEKEEPERS: {on: boolean};
+  export const isFreed: (id: string, open: ReadonlySet<string>) => boolean;
   export const isOpenDoor: (id: string, open: ReadonlySet<string>) => boolean;
   export const nextDoor: (open: ReadonlySet<string>) => string | null;
 }
