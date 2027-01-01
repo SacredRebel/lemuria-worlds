@@ -150,6 +150,7 @@ jobs:
       - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
         if: matrix.part == 'journeys'
         run: |
+          set +e
           npm run check:xr 2>&1 | tee xr.log; r=${PIPESTATUS[0]}
           grep -A4 '✗' xr.log | cut -c1-300 | sed 's/^/::error::/'; exit $r
         shell: bash
