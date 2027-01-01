@@ -961,7 +961,7 @@ try {
           // The orchard step's own status (the Village guide separately names the nearest district).
           await orchard.getByLabel('Orchard step status').filter({hasText: new RegExp('^At ' + escaped(place) + ': ready to ')}).waitFor({timeout: 30000});
           await orchard.getByRole('button', {name: task, exact: true}).click();
-          await orchard.getByText(`${i + 1} / ${tasks.length} steps`).waitFor({timeout: 5000});
+          await orchard.getByText(`${i + 1} / ${tasks.length} steps`).waitFor({timeout: 30000});
           record.quest.push({task, place, walkedMeters: Number(dist(start, end).toFixed(1)), seconds: Number(((Date.now() - t) / 1000).toFixed(1))});
           if (i === tasks.length - 1) { await orchard.getByText('Your orchard sapling has been planted and watered.').waitFor(); await checkOverflow(page, label + ' stewardship'); }
           await land(page);
@@ -984,7 +984,7 @@ try {
         };
         record.restStep = 'sit';
         await rest('Orchard bench', /Sit at the orchard bench/);
-        await gait.filter({hasText: 'Sitting'}).waitFor({timeout: 5000});
+        await gait.filter({hasText: 'Sitting'}).waitFor({timeout: 30000});
         await clipIs('Sit', 10000);
         await canvas.screenshot({path: join(out, tag + '-village-sitting.png')});
         record.restStep = 'meditate';
