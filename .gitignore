@@ -20,7 +20,9 @@ assets/export/assets/people/
 assets/export/assets/sound/
 assets/export/assets/lemuria/
 assets/export/portal/
-assets/export/menu/
+assets/export/menu/*
+!assets/export/menu/*celestial.webp
+!assets/export/menu/*star-calendar.webp
 assets/export/worlds/earth-kit/paving/
 assets/export/worlds/sanctuary-kit/rebuilt-source/
 assets/export/worlds/lemurian-sanctuary/manifest.json
@@ -42,3 +44,8 @@ assets/export/surfaces/
 assets/export/worlds/**/*.light
 assets/export/worlds/room-light.json
 __pycache__/
+dist-celestial/
+dist-star-calendar/
+# The finished models of The Celestial Kingdom and The Lost Star Calendar are committed.
+!assets/export/worlds/celestial/**
+!assets/export/worlds/star-calendar/**

@@ -1,0 +1,434 @@
+{
+ "gate.stela1": {
+  "gap": 0,
+  "metres": 16
+ },
+ "gate.stela2": {
+  "gap": 0,
+  "metres": 16
+ },
+ "gate.stela3": {
+  "gap": 0,
+  "metres": 35
+ },
+ "gate.fireL": {
+  "gap": 0,
+  "metres": 18
+ },
+ "gate.fireR": {
+  "gap": 0,
+  "metres": 18
+ },
+ "gate.door": {
+  "gap": 0,
+  "metres": 25
+ },
+ "npc.heron": {
+  "gap": 0,
+  "metres": 13
+ },
+ "art.gate": {
+  "gap": 0.49,
+  "metres": 27
+ },
+ "bridge.leverL": {
+  "gap": 0,
+  "metres": 85
+ },
+ "bridge.leverR": {
+  "gap": 0,
+  "metres": 85
+ },
+ "bridge.span": {
+  "gap": 0,
+  "metres": 91
+ },
+ "market.count1": {
+  "gap": 0,
+  "metres": 174
+ },
+ "market.count2": {
+  "gap": 0,
+  "metres": 176
+ },
+ "market.count3": {
+  "gap": 0,
+  "metres": 176
+ },
+ "market.count4": {
+  "gap": 0,
+  "metres": 177
+ },
+ "npc.tally": {
+  "gap": 0,
+  "metres": 163
+ },
+ "market.stela": {
+  "gap": 0,
+  "metres": 179
+ },
+ "art.market": {
+  "gap": 0,
+  "metres": 193
+ },
+ "art.royal": {
+  "gap": 0.27,
+  "metres": 265
+ },
+ "art.tower": {
+  "gap": 0,
+  "metres": 272
+ },
+ "npc.lineage": {
+  "gap": 0,
+  "metres": 263
+ },
+ "cal.wheel13": {
+  "gap": 0,
+  "metres": 194
+ },
+ "cal.wheel20": {
+  "gap": 0,
+  "metres": 194
+ },
+ "cal.lever1": {
+  "gap": 0,
+  "metres": 182
+ },
+ "cal.lever2": {
+  "gap": 0,
+  "metres": 182
+ },
+ "cal.lever3": {
+  "gap": 0,
+  "metres": 182
+ },
+ "cal.goal": {
+  "gap": 0,
+  "metres": 206
+ },
+ "art.calendar": {
+  "gap": 0,
+  "metres": 205
+ },
+ "portal.ring": {
+  "gap": 0,
+  "metres": 264
+ },
+ "portal.arrive": {
+  "gap": 0,
+  "metres": 257
+ },
+ "portal.gate": {
+  "gap": 0,
+  "metres": 262
+ },
+ "art.portal": {
+  "gap": 0,
+  "metres": 259
+ },
+ "summit.discL": {
+  "gap": 0,
+  "metres": 364
+ },
+ "summit.discR": {
+  "gap": 0,
+  "metres": 360
+ },
+ "summit.altar": {
+  "gap": 0,
+  "metres": 364
+ },
+ "npc.ninth": {
+  "gap": 0,
+  "metres": 360
+ },
+ "art.summit": {
+  "gap": 0,
+  "metres": 372
+ },
+ "pyramid.foot": {
+  "gap": 0,
+  "metres": 300
+ },
+ "sun.disc": {
+  "gap": 0,
+  "metres": 307
+ },
+ "sun.mirror1": {
+  "gap": 0,
+  "metres": 293
+ },
+ "sun.mirror2": {
+  "gap": 0,
+  "metres": 290
+ },
+ "sun.mirror3": {
+  "gap": 0,
+  "metres": 292
+ },
+ "art.sun": {
+  "gap": 0,
+  "metres": 306
+ },
+ "moon.tile1": {
+  "gap": 0,
+  "metres": 289
+ },
+ "moon.tile2": {
+  "gap": 0,
+  "metres": 289
+ },
+ "moon.tile3": {
+  "gap": 0,
+  "metres": 290
+ },
+ "moon.tile4": {
+  "gap": 0,
+  "metres": 291
+ },
+ "moon.tile5": {
+  "gap": 0,
+  "metres": 291
+ },
+ "moon.tile6": {
+  "gap": 0,
+  "metres": 291
+ },
+ "art.moon": {
+  "gap": 0,
+  "metres": 303
+ },
+ "obs.door": {
+  "gap": 0,
+  "metres": 354
+ },
+ "art.observatory": {
+  "gap": 0,
+  "metres": 360
+ },
+ "npc.vesper": {
+  "gap": 0,
+  "metres": 357
+ },
+ "obs.instrument": {
+  "gap": 0,
+  "metres": 368
+ },
+ "obs.ringA": {
+  "gap": 0,
+  "metres": 365
+ },
+ "obs.ringB": {
+  "gap": 0,
+  "metres": 370
+ },
+ "obs.holdA": {
+  "gap": 0,
+  "metres": 369
+ },
+ "obs.holdB": {
+  "gap": 0,
+  "metres": 374
+ },
+ "lib.slot1": {
+  "gap": 0,
+  "metres": 366
+ },
+ "lib.slot2": {
+  "gap": 0,
+  "metres": 365
+ },
+ "lib.slot3": {
+  "gap": 0,
+  "metres": 365
+ },
+ "lib.slot4": {
+  "gap": 0,
+  "metres": 366
+ },
+ "npc.folio": {
+  "gap": 0,
+  "metres": 362
+ },
+ "art.library": {
+  "gap": 0,
+  "metres": 368
+ },
+ "lib.wall": {
+  "gap": 0,
+  "metres": 394
+ },
+ "jag.eyeL": {
+  "gap": 0,
+  "metres": 287
+ },
+ "jag.eyeR": {
+  "gap": 0,
+  "metres": 296
+ },
+ "jag.door": {
+  "gap": 0,
+  "metres": 293
+ },
+ "art.jaguar": {
+  "gap": 0,
+  "metres": 311
+ },
+ "npc.ember": {
+  "gap": 0,
+  "metres": 298
+ },
+ "stars.disc": {
+  "gap": 3.41,
+  "metres": 375
+ },
+ "stars.stone1": {
+  "gap": 0,
+  "metres": 370
+ },
+ "stars.stone2": {
+  "gap": 0,
+  "metres": 367
+ },
+ "stars.stone3": {
+  "gap": 0,
+  "metres": 369
+ },
+ "art.stars": {
+  "gap": 0,
+  "metres": 375
+ },
+ "garden.bed1": {
+  "gap": 0,
+  "metres": 235
+ },
+ "garden.bed2": {
+  "gap": 0,
+  "metres": 243
+ },
+ "garden.bed3": {
+  "gap": 0,
+  "metres": 252
+ },
+ "garden.bed4": {
+  "gap": 0,
+  "metres": 260
+ },
+ "npc.fern": {
+  "gap": 0,
+  "metres": 234
+ },
+ "art.garden": {
+  "gap": 0,
+  "metres": 266
+ },
+ "cen.stone": {
+  "gap": 0,
+  "metres": 519
+ },
+ "cen.rub1": {
+  "gap": 0,
+  "metres": 502
+ },
+ "cen.rub2": {
+  "gap": 0,
+  "metres": 513
+ },
+ "cen.rub3": {
+  "gap": 0,
+  "metres": 516
+ },
+ "art.cenote": {
+  "gap": 0,
+  "metres": 520
+ },
+ "npc.stillwater": {
+  "gap": 0,
+  "metres": 507
+ },
+ "cen.rim": {
+  "gap": 0,
+  "metres": 440
+ },
+ "falls.door": {
+  "gap": 0,
+  "metres": 454
+ },
+ "falls.sluice1": {
+  "gap": 0,
+  "metres": 436
+ },
+ "falls.sluice2": {
+  "gap": 0,
+  "metres": 436
+ },
+ "falls.sluice3": {
+  "gap": 0,
+  "metres": 436
+ },
+ "art.falls": {
+  "gap": 0,
+  "metres": 485
+ },
+ "falls.view": {
+  "gap": 0,
+  "metres": 439
+ },
+ "mount.view1": {
+  "gap": 0,
+  "metres": 641
+ },
+ "mount.view2": {
+  "gap": 0,
+  "metres": 642
+ },
+ "mount.view3": {
+  "gap": 0,
+  "metres": 645
+ },
+ "art.sanctuary": {
+  "gap": 0,
+  "metres": 654
+ },
+ "mount.arrive": {
+  "gap": 0,
+  "metres": 634
+ },
+ "under.chime1": {
+  "gap": 0,
+  "metres": 529
+ },
+ "under.chime2": {
+  "gap": 0,
+  "metres": 532
+ },
+ "under.chime3": {
+  "gap": 0,
+  "metres": 536
+ },
+ "under.chime4": {
+  "gap": 0,
+  "metres": 539
+ },
+ "under.chime5": {
+  "gap": 0,
+  "metres": 541
+ },
+ "npc.echo": {
+  "gap": 0,
+  "metres": 538
+ },
+ "under.arrive": {
+  "gap": 0,
+  "metres": 516
+ },
+ "under.wall": {
+  "gap": 0,
+  "metres": 541
+ },
+ "art.undercity": {
+  "gap": 0.97,
+  "metres": 560
+ }
+}

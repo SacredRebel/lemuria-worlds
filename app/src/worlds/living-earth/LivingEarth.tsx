@@ -114,7 +114,7 @@ import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
 import {outdoors,roomNameAt,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
-import {LyraGateView,useLyraGate} from './LyraGate';
+import {isWorldGate,useWorldGates,WorldGatesView} from './WorldGates';
 import {askInGame,gleam,hearKey,slideIn,useDesk,useWorldSide} from '../../game/new-menu/side';
 import {drawMini,earthSide,practise} from './EarthSide';
 import './living-earth.css';
@@ -247,7 +247,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  },[account.revision,account.state,signedIn,scope,change,save,say]);
 
  const tides=useTides({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',live,tabs:shared!==null,calls:linesDone(earth.tale,'story')>0,say,save});
- const lyra=useLyraGate({at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',tabs:shared!==null,save});
+ const lyra=useWorldGates({scope,at:report,walking:playing&&!sheet&&report.arrived&&!report.house&&view!=='free'&&view!=='flyover',tabs:shared!==null,save});
  // ---- What the player does ----
  const sharedDay=shared===null?0:sharedSky(Date.now()).day,farmNow=useMemo<readonly Patch[]>(()=>sharedFarm?farmOn(sharedFarm,sharedDay,suitOf):earth.farm.patches,[sharedFarm,sharedDay,suitOf,earth.farm.patches]);
  const where={x:report.x,z:report.z},filming=view==='free'||view==='flyover';
@@ -273,7 +273,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
    if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam,s.yaw);if(h)s.ride=h;else say('No room to get off here.');return}
    if(!a)return;if(t.act==='ride'){s.ride=getOn(a,b);s.crouch=false;setCrouch(false);say(touch?'Push the stick to ride, all the way to gallop.':keyName(keys.forward)+' to ride, '+keyName(keys.sprint)+' to gallop, '+keyName(keys.use)+' to get off.');return}
    s.greet=a.id;s.kitAct={act:'wave',actId:(s.kitAct?.actId??0)+1};say('The '+a.name+' looks up at you.');return}
-  if(t.kind==='tide'){if(t.id==='lyra'){enterLyra();return}if(tidesNow.current.justCame())return;const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
+  if(t.kind==='tide'){if(isWorldGate(t.id)){enterLyra(t.id);return}if(tidesNow.current.justCame())return;const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;
   if(live&&liveWorld){
    if(t.kind==='live'){void live.run('step',()=>live.client.step(t.activity,t.step)).then(()=>{const a=ACTIVITIES.find(q=>q.id===t.activity),s=live.snap.shared,k=a?.steps.find(q=>q.step===t.step);if(a&&s&&k&&liveStepDone(s,a,k)){const p=liveProgress(s,a);if(!p.complete)say('Done: '+k.label+'. '+p.done+' of '+p.of+'.')}});return}
    if(t.kind==='shared'){void live.run('tend',()=>live.client.tend(t.bed,seed)).then(()=>{if(live.snap.peers.length)taleNow.current.send({kind:'with',what:'bed'});const b=live.snap.shared?.beds.find(q=>q.bed===t.bed);if(b&&isSpecies(b.crop))say(species(b.crop).name+(b.care?', tended '+b.care+(b.care===1?' time.':' times.'):' planted for everyone.'))});return}
@@ -398,7 +398,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const asks=opened.damaged||opened.recovered||opened.newer||(onAccount&&!account.known&&!opened.earth);
  useEffect(()=>{if(!playing&&!asks)beginNow.current(false)},[playing,asks]);
  // Out of a tide door: back on the land in front of it, without the start card in between.
- useEffect(()=>{if(!tides.coming&&!lyra.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack()??lyra.takeBack();if(!b)return;travelNow.current(b.x,b.z,lyra.coming?'the gate of Lyra':'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,lyra,playing,onAccount,account.known,opened.earth,say]);
+ useEffect(()=>{if(!tides.coming&&!lyra.coming)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const b=tides.takeBack()??lyra.takeBack();if(!b)return;travelNow.current(b.x,b.z,lyra.coming?lyra.name:'the tide door',b.to);say(b.line);if(b.tabs)togetherNow.current(true)},[tides,lyra,playing,onAccount,account.known,opened.earth,say]);
  const togetherNow=useRef(together);togetherNow.current=together;
  const acting=useRef<string>('idle');acting.current=live?.inside?live.me().act:'idle';
  const meet=liveWorld?.waypoint?.place===EARTH?liveWorld.waypoint:null;
@@ -547,7 +547,7 @@ function Scene(p:SceneProps){
   {p.shared&&<SharedBeds spot={p.ground.world.grounds.garden} beds={p.shared}/>}
   {!p.filming&&<MMarkers areas={p.ground.world.areas} ground={p.ground} found={p.areas} at={spot}/>}
   <TideDoorsView ground={p.ground} at={spot} done={p.tides}/>
-  <LyraGateView ground={p.ground} at={spot}/>
+  <WorldGatesView ground={p.ground} at={spot} still={p.reduced}/>
   {p.goal&&<MGoal at={p.goal} ground={p.ground}/>}
   {p.live?.inside&&<RemotePlayers live={p.live} place={EARTH} rich={p.detail.shadows} ground={(x,z)=>p.ground.height(x,z)}/>}
   {p.jobs.filter(j=>Math.hypot(j.x-p.at.x,j.z-p.at.z)<160).map(j=><MGoal key={j.step} at={j} ground={p.ground}/>)}

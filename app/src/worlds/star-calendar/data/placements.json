@@ -1,0 +1,1518 @@
+{
+"schema": "l75.placements/1",
+"items": [
+{
+"id": "gate.door",
+"prop": "gate_door",
+"x": 0.0,
+"h": 1.5,
+"n": -231.2,
+"yaw": 180,
+"role": "door"
+},
+{
+"id": "bridge.span",
+"prop": "bridge_span",
+"x": 0.0,
+"h": 0.32,
+"n": -165.0,
+"yaw": 180,
+"role": "span"
+},
+{
+"id": "bridge.leverL.base",
+"prop": "lever_base",
+"x": -2.6,
+"h": 0.32,
+"n": -171.2,
+"yaw": 180
+},
+{
+"id": "bridge.leverL",
+"prop": "lever_arm",
+"x": -2.6,
+"h": 0.82,
+"n": -171.2,
+"yaw": 180,
+"role": "lever"
+},
+{
+"id": "bridge.leverR.base",
+"prop": "lever_base",
+"x": 2.6,
+"h": 0.32,
+"n": -171.2,
+"yaw": 180
+},
+{
+"id": "bridge.leverR",
+"prop": "lever_arm",
+"x": 2.6,
+"h": 0.82,
+"n": -171.2,
+"yaw": 180,
+"role": "lever"
+},
+{
+"id": "market.count1",
+"prop": "pedestal",
+"x": 70.1,
+"h": 0.72,
+"n": -103.4,
+"yaw": 180,
+"role": "count"
+},
+{
+"id": "lib.slot1",
+"prop": "pedestal",
+"x": -100.4,
+"h": 2.4,
+"n": 88.2,
+"yaw": 180,
+"role": "slot"
+},
+{
+"id": "market.count2",
+"prop": "pedestal",
+"x": 72.7,
+"h": 0.72,
+"n": -103.4,
+"yaw": 180,
+"role": "count"
+},
+{
+"id": "lib.slot2",
+"prop": "pedestal",
+"x": -98.8,
+"h": 2.4,
+"n": 88.2,
+"yaw": 180,
+"role": "slot"
+},
+{
+"id": "market.count3",
+"prop": "pedestal",
+"x": 75.5,
+"h": 0.72,
+"n": -103.4,
+"yaw": 180,
+"role": "count"
+},
+{
+"id": "lib.slot3",
+"prop": "pedestal",
+"x": -97.2,
+"h": 2.4,
+"n": 88.2,
+"yaw": 180,
+"role": "slot"
+},
+{
+"id": "market.count4",
+"prop": "pedestal",
+"x": 77.9,
+"h": 0.72,
+"n": -103.4,
+"yaw": 180,
+"role": "count"
+},
+{
+"id": "lib.slot4",
+"prop": "pedestal",
+"x": -95.6,
+"h": 2.4,
+"n": 88.2,
+"yaw": 180,
+"role": "slot"
+},
+{
+"id": "cal.wheel13",
+"prop": "wheel13",
+"x": -5.0,
+"h": 1.16,
+"n": -62.0,
+"yaw": 180,
+"role": "wheel"
+},
+{
+"id": "cal.wheel20",
+"prop": "wheel20",
+"x": 6.3,
+"h": 1.16,
+"n": -62.0,
+"yaw": 180,
+"role": "wheel"
+},
+{
+"id": "cal.lever1.base",
+"prop": "lever_base",
+"x": -4.0,
+"h": 1.0,
+"n": -74.5,
+"yaw": 180
+},
+{
+"id": "cal.lever1",
+"prop": "lever_arm",
+"x": -4.0,
+"h": 1.5,
+"n": -74.5,
+"yaw": 180,
+"role": "lever"
+},
+{
+"id": "sun.mirror1.stand",
+"prop": "mirror_stand",
+"x": 84.4,
+"h": 10.8,
+"n": 13.0,
+"yaw": 270
+},
+{
+"id": "sun.mirror1",
+"prop": "mirror",
+"x": 84.4,
+"h": 12.55,
+"n": 13.0,
+"yaw": 270,
+"role": "mirror"
+},
+{
+"id": "falls.sluice1.frame",
+"prop": "sluice_frame",
+"x": -162.4,
+"h": 0.0,
+"n": 137.5,
+"yaw": 180
+},
+{
+"id": "falls.sluice1",
+"prop": "sluice",
+"x": -162.4,
+"h": 0.0,
+"n": 137.5,
+"yaw": 180,
+"role": "sluice"
+},
+{
+"id": "stars.stone1.base",
+"prop": "sight_base",
+"x": 183.6,
+"h": 15.6,
+"n": 44.2,
+"yaw": 270
+},
+{
+"id": "stars.stone1",
+"prop": "sight",
+"x": 183.6,
+"h": 15.6,
+"n": 44.2,
+"yaw": 270,
+"role": "sight"
+},
+{
+"id": "cal.lever2.base",
+"prop": "lever_base",
+"x": 0.0,
+"h": 1.0,
+"n": -74.5,
+"yaw": 180
+},
+{
+"id": "cal.lever2",
+"prop": "lever_arm",
+"x": 0.0,
+"h": 1.5,
+"n": -74.5,
+"yaw": 180,
+"role": "lever"
+},
+{
+"id": "sun.mirror2.stand",
+"prop": "mirror_stand",
+"x": 84.4,
+"h": 10.8,
+"n": -4.6,
+"yaw": 270
+},
+{
+"id": "sun.mirror2",
+"prop": "mirror",
+"x": 84.4,
+"h": 12.55,
+"n": -4.6,
+"yaw": 270,
+"role": "mirror"
+},
+{
+"id": "falls.sluice2.frame",
+"prop": "sluice_frame",
+"x": -160.4,
+"h": 0.0,
+"n": 137.5,
+"yaw": 180
+},
+{
+"id": "falls.sluice2",
+"prop": "sluice",
+"x": -160.4,
+"h": 0.0,
+"n": 137.5,
+"yaw": 180,
+"role": "sluice"
+},
+{
+"id": "stars.stone2.base",
+"prop": "sight_base",
+"x": 181.4,
+"h": 15.6,
+"n": 40.0,
+"yaw": 270
+},
+{
+"id": "stars.stone2",
+"prop": "sight",
+"x": 181.4,
+"h": 15.6,
+"n": 40.0,
+"yaw": 270,
+"role": "sight"
+},
+{
+"id": "cal.lever3.base",
+"prop": "lever_base",
+"x": 4.0,
+"h": 1.0,
+"n": -74.5,
+"yaw": 180
+},
+{
+"id": "cal.lever3",
+"prop": "lever_arm",
+"x": 4.0,
+"h": 1.5,
+"n": -74.5,
+"yaw": 180,
+"role": "lever"
+},
+{
+"id": "sun.mirror3.stand",
+"prop": "mirror_stand",
+"x": 90.0,
+"h": 10.8,
+"n": 4.0,
+"yaw": 270
+},
+{
+"id": "sun.mirror3",
+"prop": "mirror",
+"x": 90.0,
+"h": 12.55,
+"n": 4.0,
+"yaw": 270,
+"role": "mirror"
+},
+{
+"id": "falls.sluice3.frame",
+"prop": "sluice_frame",
+"x": -158.4,
+"h": 0.0,
+"n": 137.5,
+"yaw": 180
+},
+{
+"id": "falls.sluice3",
+"prop": "sluice",
+"x": -158.4,
+"h": 0.0,
+"n": 137.5,
+"yaw": 180,
+"role": "sluice"
+},
+{
+"id": "stars.stone3.base",
+"prop": "sight_base",
+"x": 183.6,
+"h": 15.6,
+"n": 35.8,
+"yaw": 270
+},
+{
+"id": "stars.stone3",
+"prop": "sight",
+"x": 183.6,
+"h": 15.6,
+"n": 35.8,
+"yaw": 270,
+"role": "sight"
+},
+{
+"id": "moon.tile1",
+"prop": "tile",
+"x": -90.4,
+"h": 10.4,
+"n": 0.6,
+"yaw": 90,
+"role": "tile"
+},
+{
+"id": "moon.tile2",
+"prop": "tile",
+"x": -90.4,
+"h": 10.4,
+"n": 1.96,
+"yaw": 90,
+"role": "tile"
+},
+{
+"id": "moon.tile3",
+"prop": "tile",
+"x": -90.4,
+"h": 10.4,
+"n": 3.32,
+"yaw": 90,
+"role": "tile"
+},
+{
+"id": "moon.tile4",
+"prop": "tile",
+"x": -90.4,
+"h": 10.4,
+"n": 4.68,
+"yaw": 90,
+"role": "tile"
+},
+{
+"id": "moon.tile5",
+"prop": "tile",
+"x": -90.4,
+"h": 10.4,
+"n": 6.04,
+"yaw": 90,
+"role": "tile"
+},
+{
+"id": "moon.tile6",
+"prop": "tile",
+"x": -90.4,
+"h": 10.4,
+"n": 7.4,
+"yaw": 90,
+"role": "tile"
+},
+{
+"id": "jag.eyeL",
+"prop": "eye_plate",
+"x": -147.8,
+"h": 0.0,
+"n": -27.2,
+"yaw": 90,
+"role": "plate"
+},
+{
+"id": "summit.discL.stand",
+"prop": "disc_stand",
+"x": -3.1,
+"h": 35.8,
+"n": 92.4,
+"yaw": 180
+},
+{
+"id": "summit.discL",
+"prop": "disc",
+"x": -3.1,
+"h": 36.48,
+"n": 92.4,
+"yaw": 180,
+"role": "disc"
+},
+{
+"id": "jag.eyeR",
+"prop": "eye_plate",
+"x": -147.8,
+"h": 0.0,
+"n": -16.8,
+"yaw": 90,
+"role": "plate"
+},
+{
+"id": "summit.discR.stand",
+"prop": "disc_stand",
+"x": 3.1,
+"h": 35.8,
+"n": 92.4,
+"yaw": 180
+},
+{
+"id": "summit.discR",
+"prop": "disc",
+"x": 3.1,
+"h": 36.48,
+"n": 92.4,
+"yaw": 180,
+"role": "disc"
+},
+{
+"id": "jag.door",
+"prop": "mouth_door",
+"x": -150.6,
+"h": 0.0,
+"n": -22.0,
+"yaw": 90,
+"role": "door"
+},
+{
+"id": "falls.door",
+"prop": "star_door",
+"x": -178.0,
+"h": 0.0,
+"n": 149.0,
+"yaw": 180,
+"role": "door"
+},
+{
+"id": "obs.door",
+"prop": "star_door",
+"x": 111.0,
+"h": 0.0,
+"n": 73.55,
+"yaw": 180,
+"role": "door"
+},
+{
+"id": "under.chime1",
+"prop": "chime",
+"x": -6.41,
+"h": -26.68,
+"n": 99.5,
+"yaw": 180,
+"role": "chime"
+},
+{
+"id": "under.chime2",
+"prop": "chime",
+"x": -3.7,
+"h": -26.68,
+"n": 101.33,
+"yaw": 180,
+"role": "chime"
+},
+{
+"id": "under.chime3",
+"prop": "chime",
+"x": 0.0,
+"h": -26.68,
+"n": 102.0,
+"yaw": 180,
+"role": "chime"
+},
+{
+"id": "under.chime4",
+"prop": "chime",
+"x": 3.7,
+"h": -26.68,
+"n": 101.33,
+"yaw": 180,
+"role": "chime"
+},
+{
+"id": "under.chime5",
+"prop": "chime",
+"x": 6.41,
+"h": -26.68,
+"n": 99.5,
+"yaw": 180,
+"role": "chime"
+},
+{
+"id": "obs.core",
+"prop": "star_core",
+"x": 95.0,
+"h": 6.0,
+"n": 94.0,
+"yaw": 190,
+"role": "core"
+},
+{
+"id": "obs.ringAx",
+"prop": "ringA",
+"x": 95.0,
+"h": 8.0,
+"n": 94.0,
+"yaw": 190,
+"role": "ring"
+},
+{
+"id": "obs.ringBx",
+"prop": "ringB",
+"x": 95.0,
+"h": 8.0,
+"n": 94.0,
+"yaw": 190,
+"role": "ring"
+},
+{
+"id": "obs.holdA",
+"prop": "eye_plate",
+"x": 92.65,
+"h": 6.0,
+"n": 95.63,
+"yaw": 10,
+"role": "plate",
+"scale": 0.7
+},
+{
+"id": "obs.ringA",
+"prop": "lever_arm",
+"x": 92.75,
+"h": 6.0,
+"n": 92.16,
+"yaw": 190,
+"role": "lever"
+},
+{
+"id": "obs.holdB",
+"prop": "eye_plate",
+"x": 97.77,
+"h": 6.0,
+"n": 94.73,
+"yaw": 10,
+"role": "plate",
+"scale": 0.7
+},
+{
+"id": "obs.ringB",
+"prop": "lever_arm",
+"x": 96.49,
+"h": 6.0,
+"n": 91.5,
+"yaw": 190,
+"role": "lever"
+},
+{
+"id": "portal.ring",
+"prop": "portal_ring",
+"x": 0.0,
+"h": 1.8,
+"n": 0.0,
+"yaw": 180,
+"role": "portal"
+},
+{
+"id": "garden.bed1.0",
+"prop": "crop_maize",
+"x": 162.9,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.1",
+"prop": "crop_maize",
+"x": 160.5,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.2",
+"prop": "crop_maize",
+"x": 158.1,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.3",
+"prop": "crop_maize",
+"x": 155.7,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.4",
+"prop": "crop_maize",
+"x": 162.9,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.5",
+"prop": "crop_maize",
+"x": 160.5,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.6",
+"prop": "crop_maize",
+"x": 158.1,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.7",
+"prop": "crop_maize",
+"x": 155.7,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.8",
+"prop": "crop_maize",
+"x": 162.9,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.9",
+"prop": "crop_maize",
+"x": 160.5,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.10",
+"prop": "crop_maize",
+"x": 158.1,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed1.11",
+"prop": "crop_maize",
+"x": 155.7,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.0",
+"prop": "crop_beans",
+"x": 180.2,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.1",
+"prop": "crop_beans",
+"x": 177.8,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.2",
+"prop": "crop_beans",
+"x": 175.4,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.3",
+"prop": "crop_beans",
+"x": 173.0,
+"h": 0.7,
+"n": -100.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.4",
+"prop": "crop_beans",
+"x": 180.2,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.5",
+"prop": "crop_beans",
+"x": 177.8,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.6",
+"prop": "crop_beans",
+"x": 175.4,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.7",
+"prop": "crop_beans",
+"x": 173.0,
+"h": 0.7,
+"n": -103.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.8",
+"prop": "crop_beans",
+"x": 180.2,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.9",
+"prop": "crop_beans",
+"x": 177.8,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.10",
+"prop": "crop_beans",
+"x": 175.4,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed2.11",
+"prop": "crop_beans",
+"x": 173.0,
+"h": 0.7,
+"n": -105.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.0",
+"prop": "crop_squash",
+"x": 162.9,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.1",
+"prop": "crop_squash",
+"x": 160.5,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.2",
+"prop": "crop_squash",
+"x": 158.1,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.3",
+"prop": "crop_squash",
+"x": 155.7,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.4",
+"prop": "crop_squash",
+"x": 162.9,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.5",
+"prop": "crop_squash",
+"x": 160.5,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.6",
+"prop": "crop_squash",
+"x": 158.1,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.7",
+"prop": "crop_squash",
+"x": 155.7,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.8",
+"prop": "crop_squash",
+"x": 162.9,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.9",
+"prop": "crop_squash",
+"x": 160.5,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.10",
+"prop": "crop_squash",
+"x": 158.1,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed3.11",
+"prop": "crop_squash",
+"x": 155.7,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.0",
+"prop": "crop_cacao",
+"x": 180.2,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.1",
+"prop": "crop_cacao",
+"x": 177.8,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.2",
+"prop": "crop_cacao",
+"x": 175.4,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.3",
+"prop": "crop_cacao",
+"x": 173.0,
+"h": 0.7,
+"n": -64.8,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.4",
+"prop": "crop_cacao",
+"x": 180.2,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.5",
+"prop": "crop_cacao",
+"x": 177.8,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.6",
+"prop": "crop_cacao",
+"x": 175.4,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.7",
+"prop": "crop_cacao",
+"x": 173.0,
+"h": 0.7,
+"n": -67.0,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.8",
+"prop": "crop_cacao",
+"x": 180.2,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.9",
+"prop": "crop_cacao",
+"x": 177.8,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.10",
+"prop": "crop_cacao",
+"x": 175.4,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "garden.bed4.11",
+"prop": "crop_cacao",
+"x": 173.0,
+"h": 0.7,
+"n": -69.2,
+"yaw": 180,
+"role": "crop"
+},
+{
+"id": "art.gate",
+"prop": "record",
+"x": 12.4,
+"h": 2.56,
+"n": -238.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.gate.stand",
+"prop": "pedestal",
+"x": 12.4,
+"h": 1.54,
+"n": -238.0,
+"yaw": 180
+},
+{
+"id": "art.market",
+"prop": "record",
+"x": 94.0,
+"h": 1.14,
+"n": -96.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.market.stand",
+"prop": "pedestal",
+"x": 94.0,
+"h": 0.12,
+"n": -96.0,
+"yaw": 180
+},
+{
+"id": "art.royal",
+"prop": "record",
+"x": -92.0,
+"h": 6.22,
+"n": -122.2,
+"yaw": 0,
+"role": "record"
+},
+{
+"id": "art.royal.stand",
+"prop": "pedestal",
+"x": -92.0,
+"h": 5.2,
+"n": -122.2,
+"yaw": 0
+},
+{
+"id": "art.tower",
+"prop": "record",
+"x": -90.4,
+"h": 5.42,
+"n": -91.2,
+"yaw": 0,
+"role": "record"
+},
+{
+"id": "art.tower.stand",
+"prop": "pedestal",
+"x": -90.4,
+"h": 4.4,
+"n": -91.2,
+"yaw": 0
+},
+{
+"id": "art.calendar",
+"prop": "record",
+"x": -14.5,
+"h": 2.02,
+"n": -55.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.calendar.stand",
+"prop": "pedestal",
+"x": -14.5,
+"h": 1.0,
+"n": -55.0,
+"yaw": 180
+},
+{
+"id": "art.portal",
+"prop": "record",
+"x": 17.5,
+"h": 1.07,
+"n": 0.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.portal.stand",
+"prop": "pedestal",
+"x": 17.5,
+"h": 0.05,
+"n": 0.0,
+"yaw": 180
+},
+{
+"id": "art.summit",
+"prop": "record",
+"x": 7.0,
+"h": 36.82,
+"n": 103.1,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.summit.stand",
+"prop": "pedestal",
+"x": 7.0,
+"h": 35.8,
+"n": 103.1,
+"yaw": 180
+},
+{
+"id": "art.sun",
+"prop": "record",
+"x": 103.0,
+"h": 11.82,
+"n": 10.3,
+"yaw": 270,
+"role": "record"
+},
+{
+"id": "art.sun.stand",
+"prop": "pedestal",
+"x": 103.0,
+"h": 10.8,
+"n": 10.3,
+"yaw": 270
+},
+{
+"id": "art.moon",
+"prop": "record",
+"x": -102.2,
+"h": 11.42,
+"n": 9.4,
+"yaw": 90,
+"role": "record"
+},
+{
+"id": "art.moon.stand",
+"prop": "pedestal",
+"x": -102.2,
+"h": 10.4,
+"n": 9.4,
+"yaw": 90
+},
+{
+"id": "art.observatory",
+"prop": "record",
+"x": 80.0,
+"h": 4.02,
+"n": 78.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.observatory.stand",
+"prop": "pedestal",
+"x": 80.0,
+"h": 3.0,
+"n": 78.0,
+"yaw": 180
+},
+{
+"id": "art.library",
+"prop": "record",
+"x": -116.0,
+"h": 3.42,
+"n": 77.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.library.stand",
+"prop": "pedestal",
+"x": -116.0,
+"h": 2.4,
+"n": 77.0,
+"yaw": 180
+},
+{
+"id": "art.jaguar",
+"prop": "record",
+"x": -172.0,
+"h": 6.62,
+"n": -22.0,
+"yaw": 90,
+"role": "record"
+},
+{
+"id": "art.jaguar.stand",
+"prop": "pedestal",
+"x": -172.0,
+"h": 5.6,
+"n": -22.0,
+"yaw": 90
+},
+{
+"id": "art.stars",
+"prop": "record",
+"x": 189.6,
+"h": 16.62,
+"n": 34.8,
+"yaw": 270,
+"role": "record"
+},
+{
+"id": "art.stars.stand",
+"prop": "pedestal",
+"x": 189.6,
+"h": 15.6,
+"n": 34.8,
+"yaw": 270
+},
+{
+"id": "art.garden",
+"prop": "record",
+"x": 168.0,
+"h": 1.08,
+"n": -68.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.garden.stand",
+"prop": "pedestal",
+"x": 168.0,
+"h": 0.06,
+"n": -68.0,
+"yaw": 180
+},
+{
+"id": "art.cenote",
+"prop": "record",
+"x": -86.68,
+"h": -15.18,
+"n": 168.22,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.cenote.stand",
+"prop": "pedestal",
+"x": -86.68,
+"h": -16.2,
+"n": 168.22,
+"yaw": 180
+},
+{
+"id": "art.falls",
+"prop": "record",
+"x": -185.0,
+"h": 1.05,
+"n": 155.6,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.falls.stand",
+"prop": "pedestal",
+"x": -185.0,
+"h": 0.03,
+"n": 155.6,
+"yaw": 180
+},
+{
+"id": "art.sanctuary",
+"prop": "record",
+"x": 184.0,
+"h": 48.62,
+"n": 215.0,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.sanctuary.stand",
+"prop": "pedestal",
+"x": 184.0,
+"h": 47.6,
+"n": 215.0,
+"yaw": 180
+},
+{
+"id": "art.undercity",
+"prop": "record",
+"x": 13.0,
+"h": -24.65,
+"n": 115.1,
+"yaw": 180,
+"role": "record"
+},
+{
+"id": "art.undercity.stand",
+"prop": "pedestal",
+"x": 13.0,
+"h": -25.67,
+"n": 115.1,
+"yaw": 180
+},
+{
+"id": "npc.ninth",
+"prop": "jaguar_statue",
+"x": -9.6,
+"h": 34.2,
+"n": 86.6,
+"yaw": 180,
+"role": "guardian"
+},
+{
+"id": "npc.ember",
+"prop": "jaguar_statue",
+"x": -144.6,
+"h": 0.0,
+"n": -15.1,
+"yaw": 90,
+"role": "guardian"
+},
+{
+"id": "npc.stillwater",
+"prop": "jaguar_statue",
+"x": -69.9,
+"h": -16.2,
+"n": 158.72,
+"yaw": 180,
+"role": "guardian"
+},
+{
+"id": "cave.crystal0",
+"prop": "crystal",
+"x": -104,
+"h": -17.8,
+"n": 46.2,
+"yaw": 0,
+"scale": 1.1,
+"role": "crystal"
+},
+{
+"id": "cave.crystal1",
+"prop": "crystal",
+"x": -107.5,
+"h": -17.8,
+"n": 42,
+"yaw": 77,
+"scale": 1.4500000000000002,
+"role": "crystal"
+},
+{
+"id": "cave.crystal2",
+"prop": "crystal",
+"x": -100.5,
+"h": -17.599999999999998,
+"n": 38.5,
+"yaw": 154,
+"scale": 1.8,
+"role": "crystal"
+},
+{
+"id": "cave.crystal3",
+"prop": "crystal",
+"x": -68,
+"h": -22.2,
+"n": 63.5,
+"yaw": 231,
+"scale": 1.1,
+"role": "crystal"
+},
+{
+"id": "cave.crystal4",
+"prop": "crystal",
+"x": -131,
+"h": -13.799999999999999,
+"n": 24,
+"yaw": 308,
+"scale": 1.4500000000000002,
+"role": "crystal"
+},
+{
+"id": "cave.crystal5",
+"prop": "crystal",
+"x": 63,
+"h": -19.5,
+"n": 115.5,
+"yaw": 25,
+"scale": 1.8,
+"role": "crystal"
+},
+{
+"id": "cave.crystal6",
+"prop": "crystal",
+"x": 70,
+"h": -18.8,
+"n": 108.7,
+"yaw": 102,
+"scale": 1.1,
+"role": "crystal"
+},
+{
+"id": "cave.crystal7",
+"prop": "crystal",
+"x": 90,
+"h": -14.2,
+"n": 113.6,
+"yaw": 179,
+"scale": 1.4500000000000002,
+"role": "crystal"
+},
+{
+"id": "cave.crystal8",
+"prop": "crystal",
+"x": -134,
+"h": -13.799999999999999,
+"n": 188.5,
+"yaw": 256,
+"scale": 1.8,
+"role": "crystal"
+},
+{
+"id": "cave.crystal9",
+"prop": "crystal",
+"x": -130,
+"h": -13.899999999999999,
+"n": 180.5,
+"yaw": 333,
+"scale": 1.1,
+"role": "crystal"
+},
+{
+"id": "cave.crystal10",
+"prop": "crystal",
+"x": -161,
+"h": -11.2,
+"n": 184,
+"yaw": 50,
+"scale": 1.4500000000000002,
+"role": "crystal"
+},
+{
+"id": "cave.crystal11",
+"prop": "crystal",
+"x": -47,
+"h": -21.9,
+"n": 136,
+"yaw": 127,
+"scale": 1.8,
+"role": "crystal"
+},
+{
+"id": "cave.crystal12",
+"prop": "crystal",
+"x": -55,
+"h": -18.2,
+"n": 150,
+"yaw": 204,
+"scale": 1.1,
+"role": "crystal"
+},
+{
+"id": "cave.crystal13",
+"prop": "crystal",
+"x": 36,
+"h": -25.599999999999998,
+"n": 106,
+"yaw": 281,
+"scale": 1.4500000000000002,
+"role": "crystal"
+},
+{
+"id": "cave.crystal14",
+"prop": "crystal",
+"x": -36,
+"h": -26.9,
+"n": 86,
+"yaw": 358,
+"scale": 1.8,
+"role": "crystal"
+}
+]
+}
