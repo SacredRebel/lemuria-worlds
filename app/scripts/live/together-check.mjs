@@ -11,7 +11,7 @@ import {join} from 'node:path';
 const real=process.argv[2]==='real',store=mkdtempSync(join(tmpdir(),'lemuria-room-')),done=[],facts={},errors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));let failed=null,ends=[],room,out;
 const step=async(name,f)=>{const t=Date.now();try{await f();done.push({name,ok:true,ms:Date.now()-t});console.log('ok   '+name+' ('+(Date.now()-t)+' ms)')}catch(e){failed??=name;done.push({name,ok:false});console.log('FAIL '+name+'\n     '+String(e.message).slice(0,900));throw e}};
 const until=(p,f,arg,ms=30000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
-const WHO=real?['Mark','Paul']:['Amara','Bodhi'];let a,b,again;
+const WHO=real?['Ena','Finn']:['Amara','Bodhi'];let a,b,again;
 async function begin(){
  if(!real){const{stage}=await import('./stage.mjs');const s=await stage({store});ends.push(()=>s.close());room=s.room;out=(await import('./stage.mjs')).out;again=s.again;
   [a,b]=await Promise.all([1,2].map(n=>s.open(n,{path:'/worlds/living-earth',scale:.5})));for(const e of[s.errors])Object.defineProperty(facts,'seen',{value:e});return}
@@ -37,6 +37,9 @@ try{
   await a.evaluate(()=>window.__live.start({title:'An evening',kind:'invited',guided:false}));await inRoom(a);code=await a.evaluate(()=>window.__live.snap.shared.code);assert.match(code,/^[A-Z2-9]{5}-?[A-Z2-9]{5}$/);const t=Date.now();
   await b.evaluate(c=>window.__live.join({code:c},null),code);await both(inRoom);await until(a,()=>window.__live.snap.peers.length===1);facts.joinedMs=Date.now()-t;await both(p=>until(p,()=>window.__livePeers?.().length===1))});
  await step('chat arrives',async()=>{await b.evaluate(()=>window.__live.say_('Hello from the meadow','world'));const t=Date.now();await until(a,()=>window.__live.snap.chat.some(c=>c.text==='Hello from the meadow'));facts.chatMs=Date.now()-t});
+ if(real)await step('a stranger cannot call; once both have added each other, a friend can',async()=>{
+  assert.match(await a.evaluate(()=>window.__live.client.call?.(window.__live.snap.peers[0].id).then(()=>'let through',e=>String(e.message))),/friends only/);
+  await a.evaluate(()=>window.__live.client.befriend(window.__live.snap.peers[0].id));await b.evaluate(()=>window.__live.client.befriend(window.__live.snap.peers[0].id));await both(p=>until(p,()=>window.__live.snap.peers[0]?.friend))});
  await step('a call is answered, and ends',async()=>{await a.evaluate(()=>window.__live.call(window.__live.snap.peers[0]));await until(b,()=>window.__live.snap.call?.state==='ringing');await b.evaluate(()=>window.__live.answer(true));await both(p=>until(p,()=>[...window.__live.voice.links.values()].some(l=>l.state==='connected')));await a.evaluate(()=>window.__live.hangup());await both(p=>until(p,()=>!window.__live.snap.call||window.__live.snap.call.state==='ended'))});
  await step('a journey as a group, to the Sanctuary and back',async()=>{const other=await id(b);await a.evaluate(o=>window.__live.together.invite(o),other);await say(b,true);await until(a,()=>window.__live.together.group()?.[1].in.length===2);
   for(const[to,label]of[[{place:'sanctuary',x:0,y:0,z:62},'The Sanctuary'],[{place:'earth',x:64,y:0,z:-108},'Together Meadow']]){await a.evaluate(([to,l])=>window.__live.together.trip(to,l),[to,label]);await say(b,true);await both(p=>until(p,t=>window.__live.me().place===t&&!window.__live.arrival&&window.__live.snap.peers[0]?.place===t,to.place,90000))}});
