@@ -106,7 +106,7 @@ jobs:
       # L60-07: map building -> Worlds arrival -> walk-in -> reload -> way back, desktop + 390 px.
       # L63: both sides are real. M2: the map as it stands on its own branch for this work; pin it to its main again once that is merged.
       - uses: actions/checkout@v4
-        if: matrix.part == 'journeys'
+        if: "!cancelled() && matrix.part == 'journeys'"
         with:
           repository: SacredRebel/black-mountain-spatial
           ref: duet/game
@@ -121,7 +121,7 @@ jobs:
           git -C "$GITHUB_WORKSPACE/spatial" show "$map:twin/data/placements.json" > "$RUNNER_TEMP/placements.json"
           node scripts/parity-check.mjs "$RUNNER_TEMP/placements.json" --check
       - name: The map's own pinned three.js (the app uses a newer one)
-        if: matrix.part == 'journeys'
+        if: "!cancelled() && matrix.part == 'journeys'"
         run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/twin-three" three@0.170.0
       - name: Twin transitions (map to building to map, desktop + 390 px)
         if: matrix.part == 'journeys'

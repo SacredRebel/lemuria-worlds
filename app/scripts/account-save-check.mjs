@@ -146,7 +146,7 @@ try {
     await ui.begin(d.page); await d.page.waitForURL(/\/sanctuary(\?|$)/, {timeout: 60000 * patience, waitUntil: 'commit'}); await d.page.waitForFunction(() => document.querySelector('.city[data-ready]'), null, {timeout: 90000 * patience, polling: 500}); for (let i = 0; i < 120 * patience && rows[A].save.destination !== 'sanctuary'; i++) await d.page.waitForTimeout(500);
     assert.equal(rows[A].save.destination, 'sanctuary', 'the account follows the player into the Sanctuary'); assert.equal(rows[A].save.progress.journey.moved, true); await d.c.close();
   });
-  await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.answered(); await other.sign(/^Begin.*Arrive in Living Earth/); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
+  await step('another account sees none of it', async () => { const other = await device('other', B, {width: 390, height: 844}, true); await other.answered(); await other.sign(/^Begin.*Arrive in the Sanctuary/); assert.equal(await other.journey(B), null); assert.equal(rows[B], undefined); await other.c.close(); });
   await step('without the save calls the game begins all the same and stays device-only', async () => {
     installed = false; const old = await device('old server', B, {width: 390, height: 844}, true, '/worlds/living-earth'); await playing(old.page);
     await old.page.waitForFunction((k) => localStorage.getItem(k) !== null, 'lemuria:living-earth:v1:' + B, {timeout: 60000 * patience, polling: 500}); await old.page.locator('[data-testid=earth-save][data-saved=yes]').waitFor({state: 'attached', timeout: 20000 * patience});
