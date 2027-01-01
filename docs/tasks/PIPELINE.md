@@ -91,6 +91,8 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - [x] The Celestial Kingdom and The Lost Star Calendar joined as the architect publishes them (`arch/two-worlds-live` 0ec7204): his finished models and
   light beams, our movement, menu and city. Through both gates and back, with one step of the story kept: passes here
 - [x] `main` has them since 6644782: joined once more (9b5230b). Only check files differed
+- [x] The free set, found by its own round and by the movement thread: a woman's hands hung 16 cm under a ledge (now 3), the hands of the
+  cartwheel went 14 cm into the floor (now 1). And Meditation in the city's menu asked for a move that does not exist
 
 ### After the release
 
