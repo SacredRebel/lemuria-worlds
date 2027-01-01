@@ -153,10 +153,10 @@ jobs:
       # Browser-verifiable only; physical headset and phone acceptance is a separate manual procedure.
       # PR-only on purpose: the production job tests the already-deployed build.
       - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
-        if: matrix.part == 'journeys'
+        if: "!cancelled() && matrix.part == 'journeys'"
         run: npm run check:xr
       - name: Phone input acceptance (isolated configured origin, actual Worlds renderer)
-        if: matrix.part == 'journeys'
+        if: "!cancelled() && matrix.part == 'journeys'"
         env:
           VITE_PLAYGROUND_ORIGIN: https://playground.example
         run: |

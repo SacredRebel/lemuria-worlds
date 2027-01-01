@@ -39,7 +39,7 @@ const ignorable = (t) => /GPU stall due to ReadPixels|Failed to load resource.*f
 
 /** A first game opens on the story's prologue, a sheet over everything; these scenarios are about the headset. */
 const noPrologue = async (page) => { const intro = page.getByTestId('tale-intro'); if (!await intro.waitFor({timeout: 5000}).then(() => true, () => false)) return; await page.getByRole('option', {name: 'Skip the prologue'}).click(); await intro.waitFor({state: 'detached', timeout: 30000}); };
-async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary'} = {}) {
+async function scenario(name, fn, {width = 1280, height = 900, config = {}, route = '/sanctuary/village'} = {}) {
   if (only.length && !only.some((w) => name.toLowerCase().includes(w))) return;
   const context = await browser.newContext({viewport: {width, height}, ...(process.env.XR_CHECK_VIDEO ? {recordVideo: {dir: process.env.XR_CHECK_VIDEO, size: {width, height}}} : {})});
   const page = await context.newPage();
@@ -142,7 +142,7 @@ await scenario('no WebXR: accessible fallback, nothing requested', async (page) 
   const items = await page.getByRole('list', {name: 'Spatial access options'}).getByRole('listitem').allTextContents();
   assert.ok(items.some((t) => /available/.test(t) && /3D|browser/i.test(t)), 'a browser route is always listed: ' + items.join(' / '));
   assert.equal((await log(page)).requests.length, 0);
-}, {route: '/sanctuary#sanctuary-xr', config: {vr: false, ar: false}});
+}, {route: '/sanctuary/village#sanctuary-xr', config: {vr: false, ar: false}});
 
 await scenario('confirm step: cancel requests nothing', async (page) => {
   await sanctuaryReady(page);
