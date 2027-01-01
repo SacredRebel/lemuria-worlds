@@ -3,7 +3,7 @@
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
-import {Component, Suspense, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode} from 'react';
+import {Component, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type MutableRefObject, type ReactNode} from 'react';
 import {WorldRest} from '../../game/world-rest';
 import {Canvas, useFrame} from '@react-three/fiber';
 import {useGLTF} from '@react-three/drei';
@@ -252,7 +252,8 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
   /** Along the view. From above the camera picks its own side of the house: forward is up the screen, and stays so until the key is let go. */
   const heading = () => { if (own.current) { course.current = null; return gaze.current.yaw; } if (!input.current.x && !input.current.z) { course.current = null; return 0; } return course.current ??= Math.round(above.current / (Math.PI / 2)) * Math.PI / 2; };
   const [shown, setShown] = useState<WalkState>(state.current), [guiding, setGuiding] = useState<string | null>(null), [note, setNote] = useState('');
-  useEffect(() => { state.current = restingWalk(start); setShown(state.current); guide.current = null; setGuiding(null); gaze.current = {yaw: 0, pitch: -.08}; body.current.yaw = Math.PI; }, [start]);
+  // Before anything is drawn or told to friends: the waiting spot of a house still loading lies close enough to open its front door.
+  useLayoutEffect(() => { state.current = restingWalk(start); setShown(state.current); guide.current = null; setGuiding(null); gaze.current = {yaw: 0, pitch: -.08}; Object.assign(body.current, {x: start.p.x, z: start.p.z, yaw: Math.PI}); }, [start]);
   const p = shown.loco.position, y = ix ? shown.y ?? heightAt(ix, shown.level, p) : 0, room = ix ? roomAt(ix, shown.level, p) : null;
   const inside = !!room && !['court', 'terrace'].includes(room.use);
   // The presentation (section cut, ghosted foliage) is chosen by the camera (Follow) for the room the traveller is in.
@@ -278,7 +279,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
     const a = live.takeArrival(housePlace(id)); if (!a) return;
     const level = a.y === undefined ? 0 : ix.levels.reduce((b, l, i) => (Math.abs(l.y - a.y!) < Math.abs(ix.levels[b].y - a.y!) ? i : b), 0);
     const spot = standBeside(world, start, level, a); if (!spot) return;
-    state.current = restingWalk(spot); guide.current = null; setGuiding(null); setShown(state.current); live.leapt();
+    state.current = restingWalk(spot); Object.assign(body.current, {x: spot.p.x, z: spot.p.z}); guide.current = null; setGuiding(null); setShown(state.current); live.leapt();
   }, [live, live?.arrival, world, ix, id, start]);
 
   // Guided walking: a command from the panel plans a route through doors and stairs and walks it.

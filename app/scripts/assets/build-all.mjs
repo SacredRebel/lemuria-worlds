@@ -19,6 +19,7 @@ const step = (name, fn) => { const t = Date.now(); process.stdout.write(name + '
 const node = (script) => execFileSync(process.execPath, [join(here, script)], {stdio: ['ignore', 'ignore', 'inherit']});
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
+step('L84 physical production contract', () => execFileSync(process.execPath, [join(here, 'l84-validate.mjs'), '--dictionary'], {stdio: ['ignore', 'inherit', 'inherit']}));
 step('Sanctuary source', () => node('source-sanctuary-generator.mjs'));
 step('Sanctuary kit', () => {
   const source = join(out, 'worlds/sanctuary-kit/source-sanctuary.glb');
@@ -55,6 +56,13 @@ step('Resort and healing center', () => node('resort-generator.mjs'));
 }
 // Raster pictures listed in assets/quanta.json become .q2 Quanta files (see AGENTS.md → Images).
 step('Quanta pictures', () => node('build-quanta.mjs'));
+// The Temple of Resonance campus (L72-06): eleven concept buildings round the great temple, pinned by commit and hash. Before the room light, which reads them.
+if (!process.argv.includes('--worlds')) {
+  const t = Date.now(); process.stdout.write('Temple of Resonance campus … ');
+  const {importResonanceCampus} = await import('./import-resonance-campus.mjs');
+  await importResonanceCampus({out: join(out, 'worlds/resonance'), cache: join(cache, 'l72-06')});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
 // Material library as KTX2 texture arrays, and the stored light of every walk-in building. Both keep what has not changed.
 step('Material library', () => node('build-surfaces.mjs'));
 step('Room light', () => node('build-room-light.mjs'));
@@ -95,6 +103,15 @@ for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'
   }));
 }
 
+// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
+// It comes before the ground, which reads how much room the house needs.
+{
+  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
+  const {importSignature} = await import('./import-signature.mjs');
+  await importSignature();
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // Living Earth ground from the pinned Black Mountain geographic pack (heights, streams and where named places sit).
 {
   const t = Date.now(); process.stdout.write('Living Earth ground … ');
@@ -111,14 +128,6 @@ for (const [list, to] of [['menu', 'menu'], ['paving', 'worlds/earth-kit/paving'
   // The Temple of Resonance (L71-01) joins their list: a concept without a place on the land.
   const {buildResonance} = await import('./resonance-temple-generator.mjs');
   buildResonance({out: join(out, 'worlds/masterworks')});
-  console.log('ok ' + (Date.now() - t) + 'ms');
-}
-
-// L69-B: Lemuria Signature Estate 1.2.0 takes the place of the compiled 1.1.0 (import-signature.mjs says how to go back).
-{
-  const t = Date.now(); process.stdout.write('Signature Estate 1.2.0 … ');
-  const {importSignature} = await import('./import-signature.mjs');
-  await importSignature();
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 

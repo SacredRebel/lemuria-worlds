@@ -10,9 +10,9 @@ import {account,hearing,land,mics,openPanel,out,panel,player,playing,serve,shut,
 import * as ui from '../menu-kit.mjs';
 const site=await serve(),want=process.argv.slice(2),results=[];
 const sql=t=>execFileSync('docker',['exec','-i','-e','PGPASSWORD=postgres','lemlive-db','psql','-h','localhost','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-qAt'],{input:t,encoding:'utf8'});
-const shot=(q,n)=>q.screenshot({path:join(out,n+'.png')}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const shot=(q,n)=>q.screenshot({path:join(out,n+'.png'),timeout:120000}),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const go=async q=>{await q.goto(site.base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await until(q,()=>window.__live?.home,null,60000)};
-const connected=q=>until(q,()=>[...window.__live.voice.links.values()].some(l=>l.state==='connected'),null,40000);
+const connected=q=>until(q,()=>[...window.__live.voice.links.values()].some(l=>l.state==='connected'),null,process.env.CI?90000:40000);
 /** A second person without a browser: the same calls the app makes, one position a second. */
 async function companion(tag,name,code){const a=await account(tag);await a.rpc('prefs',{name});const e=await a.rpc('enter',{code});let at={place:'earth',x:14,y:-9,z:-21},since=0,trips=1,told=0,live=true,busy=Promise.resolve();const one=f=>{const r=busy.catch(()=>{}).then(async()=>{await wait(230);return f()});busy=r;return r};
  const sync=()=>one(()=>{const trip=trips;return a.rpc('sync',{...at,yaw:0,speed:0,act:'idle',look:'feminine',away:false,travel:trip!==told,since,full:true,rev:0}).then(s=>{told=trip;since=s.cursor;return s})});const loop=(async()=>{while(live){await sync().catch(()=>{});await wait(700)}})();
@@ -65,5 +65,5 @@ const parts={
  },
 };
 const run=async name=>{const errors=[];const step=async(n,f)=>{const t=Date.now();try{await f();results.push({name:n,ok:true,ms:Date.now()-t});console.log('ok   '+n+' ('+(Date.now()-t)+' ms)')}catch(e){results.push({name:n,ok:false});console.log('FAIL '+n+'\n     '+String(e.stack??e).slice(0,900));throw e}};try{await parts[name](step,errors);await step(name+': no page errors',async()=>assert.deepEqual(errors,[]))}catch(e){if(results.at(-1)?.ok!==false){results.push({name,ok:false});console.log('FAIL '+name+' '+String(e.stack??e).slice(0,700))}}};
-const list=Object.keys(parts).filter(n=>!want.length||want.includes(n));for(let i=0;i<list.length;i+=2)await Promise.all(list.slice(i,i+2).map(run));
+const list=Object.keys(parts).filter(n=>!want.length||want.includes(n));/* GitHub's machines draw two pictures a second: one part at a time there */const pair=process.env.CI?1:2;for(let i=0;i<list.length;i+=pair)await Promise.all(list.slice(i,i+pair).map(run));
 writeFileSync(join(out,'more.json'),JSON.stringify(results,null,1));const bad=results.filter(r=>!r.ok).length;console.log(results.length-bad+' passed, '+bad+' failed');process.exit(bad?1:0);

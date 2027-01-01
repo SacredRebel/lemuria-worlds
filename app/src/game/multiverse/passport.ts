@@ -5,7 +5,7 @@
 import {decodePlaceProgress,encodePlaceProgress,placeProgressKey,placeRecord,recordVisit} from '../place-interactions';
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 /** The key each world has always written to. */
-export const WORLD_KEYS={celestial:'lemuria.celestial.v1','star-calendar':'lemuria.star-calendar.v1'} as const;
+export const WORLD_KEYS={lyra:'lemuria:lyra:v1','infinite-dream':'lemuria-infinite-dream-v1',celestial:'lemuria.celestial.v1','star-calendar':'lemuria.star-calendar.v1'} as const;
 export type WorldId=keyof typeof WORLD_KEYS;
 /** How a world speaks to its passport. `marks` lists what is finished in a save; `fold` returns that save with the marks added. */
 export type Passport={id:WorldId;/** Every mark there can be, in a fixed order: it decides which record holds it. */all:readonly string[];marks:(raw:string|null)=>string[];fold:(raw:string|null,marks:readonly string[])=>string|null};

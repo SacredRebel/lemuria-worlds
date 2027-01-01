@@ -58,7 +58,8 @@ async function lake(fps){
   await (await ui.open(p,'map','places','whole')).getByRole('button',{name:'Go to The Lake'}).first().click();await ui.walking(p);await p.waitForFunction(([x,z])=>{const s=window.__livingEarth;return s.arrived&&Math.hypot(s.x-x,s.z-z)<15&&window.__earthWater?.drawn},[bank.x,bank.z],{timeout:300000}).catch(async e=>{const s=await p.evaluate(()=>{const s=window.__livingEarth;return{x:s.x,z:s.z,arrived:s.arrived,frames:s.frames,water:window.__earthWater??null}});throw Error('the bank of the lake is not reached: '+JSON.stringify(s)+' '+e.message)});
   const run=s=>p.evaluate(({n})=>new Promise(done=>{const seen=[];let k=0;const f=()=>{const s=window.__livingEarth,w=window.__earthWater;seen.push({y:s.y,speed:s.speed,depth:w.depth,wading:w.wading});if(++k>=n)done(seen);else requestAnimationFrame(f)};requestAnimationFrame(f)}),{n:Math.ceil(s*fps)});
   let l=await run(3);say(l.at(-1).wading==='dry','stands on the bank',l.at(-1).wading);
-  await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');l=await run(22);
+  // Straight ahead stands the lookout, whose rail keeps a walker dry: along the shore first, then into the water.
+  await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyA');await run(3.4);await p.keyboard.up('KeyA');await p.keyboard.down('KeyW');l=await run(22);
   // A few frames to slow down in, then nobody runs through water.
   const wet=l.filter((q,i)=>q.wading!=='dry'&&l[Math.max(0,i-20)].wading!=='dry');say(wet.length>60&&Math.max(...wet.map(q=>q.speed))<2.6,'no running in the water',wet.length+' wet frames, fastest '+Math.max(0,...wet.map(q=>q.speed)).toFixed(1)+' m/s');
   const deep=l.filter(q=>q.wading==='swim');say(deep.length>30&&Math.min(...deep.map(q=>q.y))>level-1.24-.15,'floats at the shoulders',deep.length?'lowest feet '+(level-Math.min(...deep.map(q=>q.y))).toFixed(2)+' m under':'never swam');

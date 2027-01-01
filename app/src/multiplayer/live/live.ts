@@ -45,7 +45,9 @@ export class Live{
  leapt(){this.client.leapt()}
  say(text:string){const id=++this.noteId;this.notes=[...this.notes.slice(-2),{id,text}];this.changed();window.setTimeout(()=>{this.notes=this.notes.filter(n=>n.id!==id);this.changed()},7000)}
  choose(p:Partial<Choices>){this.choices={...this.choices,...p};try{localStorage.setItem(KEY,JSON.stringify(this.choices))}catch{/* kept for this visit */}if(p.talk)this.voice.setTalk(p.talk);if(p.output!==undefined)void this.voice.output(p.output);this.changed()}
- /** Its page stands in the menu (game/new-menu); the menu says how to bring it up. */ present:()=>void=()=>{};
+ /** Its page stands in the menu (game/new-menu); the menu says how to bring it up. */ present:(on?:boolean)=>void=()=>{};
+ /** Out of the menu and into the world: the one behind the menu, or the open land when there is none. */
+ private intoWorld(){if(this.scene)this.present(false);else this.go('/worlds/living-earth')}
  show(tab?:Tab){if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh();this.present()}
  /** The page is on the screen, or it is not. */ seen(on:boolean){this.open=on;if(on&&this.tab==='chat')this.read=this.lastChat();this.changed();if(on)void this.refresh()}
  lastChat(){const c=this.snap.chat;return c.length?c[c.length-1].n:0}
@@ -53,7 +55,10 @@ export class Live{
  markRead(){const n=this.lastChat();if(n!==this.read){this.read=n;this.changed()}}
  /** Runs one request and says plainly what went wrong. */
  async run<T>(what:string,f:()=>Promise<T>):Promise<T|undefined>{if(this.busy===what)return;this.busy=what;this.changed();try{return await f()}catch(e){const m=e instanceof Error?e.message:'';this.say(offline(e)?'No connection. Try again in a moment.':/lemuria_live_v1|schema cache/.test(m)?'Playing together is not installed on this Playground yet.':m==='Slow down'?'One moment, then try again.':m?m+(/[.!?]$/.test(m)?'':'.'):'That did not work. Try again.');return undefined}finally{this.busy='';this.changed()}}
- async refresh(){try{this.home=await this.client.home();this.changed()}catch{/* shown when they act */}}
+ // Ignore stale home reads that began before a profile write, including the periodic refresh.
+ private homeRead=0;private homeWrites=0;
+ async refresh(){if(this.homeWrites)return;const read=++this.homeRead;try{const home=await this.client.home();if(read===this.homeRead&&!this.homeWrites){this.home=home;this.changed()}}catch{/* shown when they act */}}
+ async savePrefs(p:Parameters<LiveClient['prefs']>[0]){this.homeWrites++;++this.homeRead;try{const home=await this.client.prefs(p);this.home=home;this.changed();return home}finally{this.homeWrites--;if(!this.homeWrites)void this.refresh()}}
  // ---- Entering and leaving ----
  async join(by:EnterBy,near:string|null,takeover=false){
   await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.join(by,near,true);return}throw e}
@@ -61,7 +66,7 @@ export class Live{
  }
  async start(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false):Promise<void>{
   await this.hush();try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.start(o,true);return}throw e}
-  this.changed();void this.refresh();if(!this.scene)this.go('/worlds/living-earth');
+  this.changed();void this.refresh();this.intoWorld();
  }
  async leave(){this.quiet();this.forget();await this.client.leave();void this.refresh()}
  /** Written only as the page goes away. While it is open nothing is stored, so a duplicated tab has nothing to resume. */
@@ -72,7 +77,7 @@ export class Live{
   for(let n=0;n<3;n++)try{await this.client.enter({world:w});this.say('You are back in '+(this.snap.shared?.title??'the shared world')+'. Voice is off until you turn it on.');return}catch(e){if(/another device/.test(e instanceof Error?e.message:'')){this.say('You are playing in another tab or on another device. Join from Play together to move here.');break}if(!offline(e))break;await new Promise(r=>setTimeout(r,900))}}
  dispose(){this.voice.stop();void this.client.leave();this.timers.forEach(t=>window.clearInterval(t));this.undo.forEach(f=>f());this.listeners.clear()}
  /** Travel the player asked for: straight there, a few steps from the person or place. */
- travel(a:Arrival){const r=placeRoute(a.place);if(!r){this.say(a.label+' is in the menus right now.');return}this.arrival=a;this.open=false;this.changed();if(this.scene?.pose().place!==a.place)this.go(r)}
+ travel(a:Arrival){const r=placeRoute(a.place);if(!r){this.say(a.label+' is in the menus right now.');return}this.arrival=a;this.open=false;this.changed();if(this.scene?.pose().place!==a.place)this.go(r);else this.present(false)}
  travelTo(p:Peer){this.travel({place:p.place,x:p.x,y:p.y,z:p.z,label:p.name})}
  takeArrival(place:string):Arrival|null{const a=this.arrival;if(!a||a.place!==place)return null;this.arrival=null;return a}
  gesture(act:Act){this.client.gesture(act,act==='sit'?3_600_000:act==='dance'?9000:4000);this.changed()}
@@ -133,7 +138,7 @@ export class Live{
    const last=this.lastChat();if(last>this.seenChat){if(this.seenChat===0&&s.synced)this.read=Math.max(this.read,s.chat.filter(x=>x.at<Date.now()-20000).reduce((a,x)=>Math.max(a,x.n),0));this.seenChat=last;if(this.open&&this.tab==='chat')this.read=last}
    const w=s.shared?.waypoint,key=w?w.label+w.place+w.x+w.z:'';if(key!==this.waypointWas){if(w&&w.by!==s.name)this.say(w.by+' set a meeting point: '+w.label+'.');this.waypointWas=key}
    const d=s.shared?.done.join()??'';if(this.doneWas!==null&&d.length>this.doneWas.length)this.say('Finished together! A practice keepsake is in your journal under Play together.');this.doneWas=d;
-   if(this.arriveBy!==null&&s.synced){const by=this.arriveBy,p=s.peers.find(q=>q.name===by||(by&&q.name.replace(/ \d+$/,'')===by))??s.peers.find(q=>q.host)??s.peers[0];this.arriveBy=null;if(p&&placeRoute(p.place))this.travelTo(p);else if(!this.scene)this.go('/worlds/living-earth')}
+   if(this.arriveBy!==null&&s.synced){const by=this.arriveBy,p=s.peers.find(q=>q.name===by||(by&&q.name.replace(/ \d+$/,'')===by))??s.peers.find(q=>q.host)??s.peers[0];this.arriveBy=null;if(p&&placeRoute(p.place))this.travelTo(p);else this.intoWorld()}
   }
   this.follow();this.changed();
  }

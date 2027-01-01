@@ -2,6 +2,114 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2026-12-27 — `worlds/L84-01-physical`: the temple, the Signature Estate and the plaza in finer detail (L84-01 → Paul, Mark)
+
+- **What it is**: work on the existing renderer, on top of `worlds/L80-02-prototype` (33d0069). No second renderer, no pull request (the lane has one open), no deployment. Costs, checks and what is missing: `docs/STATUS.md`.
+- **A fault in the game today**: `Buildings.tsx` drew the Signature Estate's walking mesh (`collider`). Visitors saw white slabs. The fix is one line in `useStanding`, and worth taking even if nothing else here is.
+- **Taken in from L83-02**: the carved temple and its campus (`resonance-campus.json`, 80a5995) and the finished rooms of the estate (`signature.json`, ee5ccc2). `assets/structures.v1.json` was written again to match.
+- **Renderer files touched**: `depth.ts` (new), `library.ts`, `ground.ts`, `micro.ts`, `response.ts`, `Finish.tsx`, `Daylight.tsx`, `profiles.ts`, `parts.ts`. Switches: `--off deep`, `--off shafts` in `render-check.mjs`. Beams: 0 steps on phones and headsets, 32 on `desktop` (High in Settings), 48 `ultra`, 64 `cinematic`.
+- **Room light**: `build-room-light.mjs` never covered `estates`; now it does. The other 90 files keep the same bytes.
+- **The land lies 17 cm lower under the Signature Estate** (`SUNK` in `terrain.ts`): its forecourt was drawn below the ground.
+- **Permanent**: `docs/art-direction/visual-dictionary.json` (32 entries), `app/scripts/visual-dictionary.mjs` (`--for <kind>`, `--asset <file.glb>`), a test that fails when an entry names code that is gone, and the skill `.claude/skills/lemuria-visual-language`.
+- **Paul, please decide**:
+  1. One temple only: `worlds/L81-05-sacred-integration` draws the same one. Do not merge both.
+  2. One dictionary only: `worlds/L84-01-temple-craft-pin-review` has its own `l84-visual-dictionary.json`. Its three tide-door commits are already here (`cherry-pick -x`).
+  3. Whether beams and joint depth stay on at High, once seen on a real graphics card.
+## 2026-12-27 — `worlds/L85-01-two-player-gates` (on `worlds/L80-02-prototype` 33d0069; no PR opened): why its GitHub runs failed, and what was still outside (L85-01 → Paul, Mark, L80-02)
+
+- **GitHub did not test what ships.** After `npm ci`, the workflows ran `npm install --package-lock=false` for two test tools. That moved 369 packages off the lockfile (supabase-js 2.49 to 2.121, drei, react-router, Vite, TypeScript 5.6 to 5.9). Without that flag none move. **`main` has the same line in `ci.yml` and `live.yml`**, so earlier green runs were on other versions than the lockfile's. Playwright is now installed beside the locked packages.
+- **Three type errors** showed only with the locked TypeScript 5.6 (`ways.ts`, `ways-paint.ts`). They are gone in 5.6 and 5.9. This replaces `L82-land-buffer-fix`: on a conflict in those two files, keep `Bytes`.
+- **A voice invitation could not be seen.** In the Community Circle "Accept and enable microphone" lay below the edge of the panel, and an invitation lapses after 30 s. It now stands above the tabs and is scrolled to. The browser check presses only a button that is really under the pointer, and sends a lapsed invitation again, at most twice.
+- **"Spire: could not reach"** was the automatic rider, not the stag: between two slow pictures it thought it was stuck and turned aside. It now goes by the game's clock.
+- **"Each sees exactly one other avatar"**: the server takes a browser that is silent for 12 s off the others' lists until it answers. The check now waits for both, and fails at once if one person appears twice.
+- **New:** `LIVE_SLOW=8` before a live check slows the processor eight times, to look for faults of slow machines here.
+- **L84-01, L81-05 and the end of PR #39 are taken in, except one part.** From L84: the tide door's water and its even response at any frame rate, the cloth, the visual dictionary with its tests, the cost report. From L81-05: "Go there" closes the menu before it travels, and joining voice is given 25 s. From PR #39 (db71cd1, cc1c92b, 3c8c2cc): instruments answer with sound off, cut stone and pleated cushions in the walkable campus.
+- **Left out on purpose: L81-05's `TempleDistrict` and `temple-district.mjs`.** They set the same buildings on the same sites (the same `sites-l72.json` and `walk-l72.json`, by hash) as L80-02 already does, where they have rooms, quests and sound. Merging both puts every temple there twice. **Do not merge L81-05 or L84-01 as they are.**
+- **Phones keep the lighter Temple.** The cut stone takes the campus from 227,327 to 341,103 triangles and from 5.3 to 9.4 MB. PR #39 made a lighter model as well, but nothing loaded it; phones and data savers now do (219,711 triangles, 5.2 MB).
+- **Two overlaps in the Temple** are gone: the seal's card lay over "Stand up", and on a phone the line about an instrument lay under its button. `check:masterworks` now looks for both.
+- **Not touched:** the carved district of L83-02 (`black-mountain-spatial` 80a5995, a review branch) and the Signature Estate's rooms. L80-02 has that work in hand.
+
+## 2026-12-27 — `worlds/L80-02-prototype`: the whole adventure in one branch, played by two accounts (L80-02 → Paul, Mark)
+
+- **What it is**: one branch with every open candidate in it: PR #39 (88f267e), `L80-coherent-prototype-review` (61aba1e), `l78-sanctuary-guide-slow-frames` (a5f92c3), L78-01, L78-04, L79-01, L79-02, L79-04, L80-05B/C (89993e1), L80-07 (f16b84d). No pull request was opened, because the lane has one open. Nothing was deployed. What passes and what does not: `docs/STATUS.md`.
+- **What two accounts can do now**: sign in, meet on the land, talk and call, go into a house and the Temple of Resonance, play its four bowls, go through the tide door to Sky Sea, answer the bell together, wake Lyra's Two Lights, come back, close both browsers, sign in again and find their own progress.
+- **New for one player**: the chapter "Arrival in Lemuria", 15 quests from the gate to the Grand Portal.
+- **Faults put right**: the walker slid on for up to 17 m after travelling by map; the first key held down on a touch screen with keys did nothing (the note of 26 December below); Sky Sea and Lyra showed an empty picture when the quality stepped down; the Temple's guide found no way to a bowl from most of the campus; friends in the Temple and in houses were measured from the wrong point, so their detail and names were wrong and a friend on one's own spot filled the picture; going offline while a person's movement was loading threw errors, and that movement never came back.
+- **L80-05B at b8c4111 did not compile** (two things called `Community`, and a `remember` that hid another). Repaired in the merge. From 89993e1, residents are remembered by their id.
+- **Checks changed, none made easier for the game**: the walking helpers let go of the key near a mark and look again after stopping; they put away the card of a side mission; the lake is entered beside the lookout, whose rail stops a walker; the tour is stopped with a real press; the two-tab check closes the whole menu. The new browser step in `skysea-live-check` is an addition. The campus count in the places test went from 12 to 11, and the arrival test follows the masterplan's gate and paths.
+- **For Paul to decide**:
+  1. Merge order. This branch holds #39; merging #39 first is just as good.
+  2. The Temple stands on the map's candidate site (`s-l72-grand-temple`), not surveyed and not approved.
+  3. The masterplan's paths use OpenStreetMap lines (ODbL). Is the notice we give enough?
+  4. Where the models of the Celestial Kingdom (19 MB) and the Lost Star Calendar (128 MB) are hosted. Without them both worlds are left out.
+  5. The graphics changes of L79, before they reach `main`.
+- **For the owner of the shared menu** (`app/src/menu`, not changed here): it sometimes puts an equal button in the place of a small button at the top left, and a press under way at that moment is lost.
+
+## 2026-12-26 — `worlds/L78-04-multiverse` (main at cbe6fa8 and PR #39 at eab2874 merged in): five worlds, one passport (L78-04 → Paul, Mark, and L78-01)
+
+- **What it is**: Lyra (L75-10), the Dream, the Celestial Kingdom (L75-05) and the Lost Star Calendar (L75-02) each stand behind a gate in Living Earth, next to Sky Sea's tide doors, and lead back to that gate. Progress is kept for each account and travels between its devices through the existing practice save. No new renderer, server call or save format. Read `docs/design/MULTIVERSE.md`; what passes and what does not is in `docs/STATUS.md`.
+- **It contains PR #39.** Merging this brings all of #39 with it; merging #39 first is just as good. No pull request was opened, because the lane has one open.
+- **Shared files touched**: `LivingEarth.tsx` (about five lines: the gates' hook and view), `LyraGate.tsx`, `living-earth.css` (one line), `GameShell.tsx`, `scenes.ts`, `world-rest.ts`, `places.ts`, `account-progress.ts`, `vite.config.ts`. **L78-01**: your masterplan also changes `LivingEarth.tsx` and the ground; `tests/multiverse.test.ts` says at once if a building comes to stand on a gate.
+- **Found on main, not changed here**: on a touch screen that also has keys, the first key held down in Living Earth does nothing until it is pressed again (`setTouch(false)` in `LivingEarth.tsx` makes the key listeners start over, and that lets go of every key).
+- **To decide**: where the models of the Celestial Kingdom (19 MB) and the Star Calendar (128 MB) are hosted. CI does not build them; without them both worlds are left out and the rest works.
+- **Not run**: Lemuria Live with two accounts (no Docker here), any real phone or graphics card.
+
+## 2026-12-26 — `worlds/L75-10-lyra` (main at cbe6fa8 merged in): Lyra, the rest of it (L75-10 → Mark; Paul for deploying)
+
+- **Main holds an early copy of Lyra** (99dfd03) with the round map, thumb controls and arrival made here since. This branch keeps all of that and adds what came later. Read `docs/design/lyra/README.md` first; it also says what is not done.
+- **Faults in the early copy, put right here**: the campaign stopped at the third key (a bell took the button meant for the key); one person on the moon could not be reached; the gate stood on the seed library's work site; two players in different forms could not hear each other nearby, nor wake the Two Lights together.
+- **Also new**: lawns from the first picture, carved walls that no longer flicker from afar, the person who speaks is seen beside the player, 28 tests, a check with two accounts, a check that plays the whole campaign, and a 90-second film with its score.
+- **Files**: 20.3 MB from `black-mountain-spatial`, branch `l75-10/lyra-assets`, pinned by commit in `lyra.json`, fetched by the shared loader in `build-all.mjs`. **Keep that branch, or merge it**: the pin names a commit on it. The film and stills are in the same place, under `film/`.
+- **Touched outside `worlds/lyra`**: `multiplayer/live/protocol.ts` and `live-client.ts` (a place may add whole turns to the heading; no change for anyone else); `living-earth/kit/Sound.tsx` (an error when a player left Living Earth while its sounds were still loading).
+- **For Paul to decide**: whether Lyra's progress should be kept on the account (today: this device only), and whether 20 MB suits the first visit on a phone.
+- **Not found**: an "L75 Multiverse Engine" or "L75-08" in any repository or folder open to this lane. Lyra uses the portal, menu and Live that are here.
+
+## 2026-12-26 — `worlds/L79-02-landscape-craft` (on top of `worlds/L78-01-masterplan`; no PR opened): everyday life, craft and the Temple of Resonance on the land (L79-02 → Paul, Mark)
+
+- **What is new in Living Earth**: about 490 everyday things placed by rule at the doors, along the walls and on the walks, planting at the feet of walls, limestone paving in the village, and the Temple of Resonance with a walk to its door. How it works: `docs/design/LIVING-EARTH.md`.
+- **The temple stands on the map's own candidate site** (`s-l72-grand-temple`, L72-06). It is not surveyed and not approved, and at 80 ft it breaks a mapped height rule. Its sign in the game says so. It is not the walkable L71-01 campus, which stays as it was: that one has no place on the map.
+- **Nothing recorded, approved or laid by L78-01 moved**: its buildings, places, furniture and 107 paths come out of the build the same. Two paths are added.
+- **L78-01's street benches, planters and tables** now use the shapes of this lane; their places are the same.
+- **Before merging**: `npm run assets` must run again (`world.json` changed, and `worlds/resonance/` is new). L78-01 must go first.
+- **Cost against L78-01**, same four views, software drawing: 0 to 5% more time for a frame, but 18 to 146 more draws. On a phone or a weak card, look at the draws first.
+- **`check:living-earth` misses at low frame rates**: with three parts at once, five failed; two at a time all pass, except that `sanctuary` misses now and then, on L78-01 too.
+- **Not done**: no run on a real graphics card or phone.
+
+## 2026-12-26 — `worlds/L78-01-masterplan` (from `main` cbe6fa8, with L74-05 69d797d merged in; no PR opened): the Black Mountain masterplan, playable (L78-01 → Paul, Mark)
+
+- **What is new in Living Earth**: an arrival gate, avenue, plaza, artisan street, courts, gardens, greens, a lake terrace, nine estates round a green and the Grand Portal, joined into one net of footpaths, with twenty districts in the menu. How it works: `docs/design/LIVING-EARTH.md`.
+- **Nothing recorded or approved moved.** All new places are concepts of the game and say so. The White Buffalo proposal is left out and nothing new comes within 200 m of its middle, which is about how far the proposed area reaches.
+- **3,380 acres, not 3,600**: that is what the recorded proposal boundary adds up to. The plan shows the recorded figure.
+- **17 buildings have no gentle path** (hilltops, far homes, the yard's small pieces). Each names the explorer where it can be walked.
+- **`garden` and `land` in `check:living-earth`**: the faults were in the script, not in the game. It read a key tap as a hold, missed a jump, expected a fixed day although the garden's clock runs by itself, and walked past the bench on slow frames. `village` and `lake` had the same kind of fault. `lake` now wades in beside the lookout: straight ahead from the arrival its rail stops a walker. This replaces the note under L74-05 that two checks fail.
+- **Parity ledger**: `parity-check.mjs` now also counts the resort and the estates that stand on the land (twelve and nine).
+- **Before merging**: `npm run assets` must run again, because `world.json` changed. The Signature Estate must be imported before the land is built; `build-all.mjs` does so.
+- **For Paul to decide**: OpenStreetMap lines in the build, as asked under L74-05; and which of L74-06, L76-05B (draft PR 39) and this goes first. They touch some of the same Living Earth files.
+- **Two open faults in `check:tale`, with and without the masterplan** (compared with a build of `main` plus L74-05): (1) after travelling from the Octave Hearth House to its own stop on the map, the walker goes on south by itself for 25 to 60 m; the script holds no key then, so this may be a fault of the game. It makes the quest "Eight sides and a fire" need several tries. (2) `together` stops at "two travellers meet". The twelve story quests and all other side quests pass.
+- **Gates of L78-04**: the one at (-10, 72) stands on the edge of the Garden Walk. Move the gate or the path when both come together. Trial merges conflict in `LivingEarth.tsx` (PR 39 and L78-04), `HANDOFF.md` (L78-04, L79-04) and `assets/LICENSES.md` (L79-04).
+- **Not done**: no run on a real graphics card or phone, so frame rate is unmeasured. L77-03 is not included, because it is not on GitHub.
+
+## 2026-12-26 — `worlds/L79-01-physical-detail`: surfaces that hold up at arm's length, and a written standard (Mark's Claude → Paul and the other render lanes)
+
+**Read first:** [`docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md`](docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md). The numbers are in `assets/physical-detail.v1.json`, and a test holds them equal to the code.
+
+- **A fault in `main`, fixed here:** relief on every building surface switched off wherever a pixel was finer than about 1 mm, so walls went flat as one walked up to them. The guard in `bendBy` (`render/library.ts`) was too large. It can be taken on its own: change `k>1e-12` to `k>1e-24` in both places.
+- **New `render/micro.ts`:** grain, pores, yarn, brush marks and rammed layers by formula, for 47 material names. No new pictures and no new downloads. High and above only.
+- **New `render/meso.ts`:** the moving doors get stiles, rails, panels, a lever and hinges (at most 900 triangles, still two draws). Sloped metal roofs get real standing seams.
+- **Colour:** pale stone loses its yellow and lilac blocks, because hue now comes from the material and the small picture gives only light and dark. Fieldstone looks greyer than before.
+- **Touches shared files:** `render/library.ts`, `render/wear.ts` (one export), `game/PlaceDoors.tsx`, `scripts/render-check.mjs` (four shots).
+- **To check on a real graphics card:** frame time close to a wall. It was measured here only without one, where timings are not reliable.
+- **Not in a pull request**, because the lane has one open already.
+
+## 2026-12-26 — `worlds/L79-04-material-response`: how materials answer light (Lane 4 → Mark, architect)
+
+- **Same renderer, from `cbe6fa8`.** Tone mapping, exposure, bloom and the water are not touched. New: `render/response.ts` (index of refraction, metals, cloth fuzz, brushed metal, less sparkle from fine bumps) and `render/fur.ts` (animal coats). Both hook into `library.ts` and `wear.ts`.
+- **What you see:** limestone without yellow and lilac blotches; bronze as metal with a dull patina; soft shadows without white dots; light that passes softly round a cheek; window glass that reflects as much as glass does; standing hair on near animals, on Ultra and Cinematic only.
+- **Numbers:** copper and brass are measured (`assets/LICENSES.md`), gold is from Epic's page. Bronze is an estimate, three parts copper to one part brass.
+- **Cost**, software renderer, before → after, ms a picture at 400×300: Ultra bronze 249 → 258, linen 326 → 325, skin 163 → 164, a goat filling the view 152 → 260. Cinematic bronze 451 → 461, goat 332 → 545. **The coat is the one dear thing**; `SHELLS` in `fur.ts` turns it down. Not yet seen on a real graphics card, phone or headset.
+- **New:** `node scripts/material-bench.mjs --out <dir>` draws nine materials under four lights; `--src <other checkout>/app/src` draws the same with older code, `--measure` times it.
+- **Open:** no building uses `clay_tile` yet. L74-05 (`69d797d`) is not in `main` and not in here. No L78-05 brief was found in lemuria-life#33.
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.
@@ -66,6 +174,60 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Yours to decide**: whether sign-in may return to this address (`RETURN_ROUTES`, left alone), an arch picture, and whether `check:dream` belongs in CI (about two minutes on software graphics).
 - **Not done**: online rooms (the partner is computer-led, or a second tab of the same browser), and no run on a real graphics card or phone. Frame rate is therefore unmeasured; the picture lowers its own quality when frames are slow.
 - 14 test files fail here with or without this branch, because the generated GLBs are not in a plain checkout.
+## 2026-12-26 — `worlds/L75-02-lost-star-calendar` (from 0711e41): The Lost Star Calendar (L75-02 → Mark, architect, Paul)
+
+An invented, Maya-inspired city to walk, with sixteen missions for one or two travellers. **Prototype: no route, no PR, not deployed.** Read `docs/design/star-calendar/README.md`, then `RESEARCH.md` (what is known, what is invented).
+
+- **New, on its own**: `app/src/worlds/star-calendar/`, `app/scripts/build-star-calendar.mjs`, `app/scripts/star-calendar-relay.mjs`, `app/tests/star-calendar.test.ts`, `assets/source/star-calendar/`. No existing world, page or rule changed.
+- **Packages**: `three-mesh-bvh` 0.7.8 was already installed through another package and is now named; `ws` is new, for the relay script only, never in the app.
+- **Assets** are built by `assets/source/star-calendar/build.sh` from pinned sources; none are committed and CI does not build them yet.
+- **Checks**: typecheck, lint (0 errors), 1,114 tests, production build. A bot played all sixteen missions on real collision to the open portal. Two windows, and two browsers over the relay, solved a shared mission. `stairs.mjs` walks the three hidden stairs both ways; `faces.mjs` looks from every route for walls that face away (none left that a player sees; what it still lists is undersides and rock behind rock).
+- **Not done**: route and door (four steps in the README), VR, speed on a real graphics card or phone, sound by ear, a Maya reader's review of the text.
+- **Decide**: where the models are built or hosted (about 100 MB, needs Blender's `bpy`), and what the "L75 Multiverse Engine" is. No repository this lane can read holds it, so the JSON manifests are this world's own proposal.
+
+## 2026-12-25 — `worlds/L74-05-landscape-engine` (from `duet/G-land` ef60b60): a district between village, lake and sanctuary (L74-05 → Paul, Mark)
+
+- **What is new in Living Earth**: footpaths laid into the recorded ground, five timber bridges over drainage lines, a lake lookout, dry-stone walls, lanterns, finger posts, a botanical garden of ten native beds, shore and creek stones, and the recorded roads and tracks. How it works: `docs/design/LIVING-EARTH.md`.
+- **Nothing recorded moved.** `ground.natural` is the elevation as before; no building, clearing or temple was moved or added. Paths keep 200 m from the ceremonial proposal. All new parts are labelled a concept.
+- **Other lanes**: use `ground.land(x, z)` for things that stand on the ground, `ground.height(x, z)` for feet (it includes bridge decks). `world.json` has a new optional `ways`; without it everything works as before.
+- **For Paul to decide: OpenStreetMap.** The road lines are ODbL 1.0, from `circulation.geojson` of the spatial pack. The credit is under the map and in `assets/LICENSES.md`. If you do not want ODbL data in the build, set `recorded: []` in `build-living-earth.mjs`; nothing else depends on it.
+- **A trap found**: `kit/Fade.tsx` wraps materials in one function, so three.js takes two plain materials without `customProgramCacheKey` for the same shader. It turned the ground on Low black until both got a name. Give every new material with `onBeforeCompile` its own key.
+- **Also fixed**: `scripts/nature-film.mjs` waited for a start button that the game no longer has.
+- **Before merging**: `npm run assets` must run again, because `world.json` changed. Checks: `npm run check:living-earth ways` walks a bridge and the lookout. Not measured on a real phone or graphics card.
+- **Two checks fail here with and without this branch**, on a computer without a graphics card: `garden` (waits for the bed) and `land` (changing a key). `sanctuary` passes with `CI=1` and ran out of time without it.
+- Optional: `node scripts/export-unreal.mjs <new folder>`. Not tried in Unreal itself.
+## 2026-12-26: `worlds/L74-06-arrival` (from `main` 06482d1, no PR opened): Arrival in Lemuria, the first playable chapter (L74-06 → Paul)
+
+**What it is.** One chapter in the existing Living Earth world, on the existing story engine, save, multiplayer session and menu. Nothing was replaced. `/worlds/living-earth` opens as before; after the prologue the player chooses the gateway, the village (The Listening Land, unchanged), a guide, their own way, or the air.
+
+**Implemented**
+- **25 new quests** (41 → 66): 15 in Arrival in Lemuria, 9 in The Temple of Resonance, 1 for two travellers. Data: `tale/arrival.ts`, `arrival-quests.ts`, `arrival-talk.ts`.
+- **The Temple of Resonance campus** (great temple, seven chambers, four courts and pavilions) stands on the land, fetched at build from `black-mountain-spatial` 06f2186 `docs/master-plan/l72-06` by hash. It uses that study's own candidate sites. No other place on the land moved.
+- Main gateway and path, three hosts (Ilan, Nerin, Cass), six playable instruments with one call-and-answer game, eleven places to sit, four hidden sanctuaries, 30 discoveries that open three pavilion colours, a 12-stop guided visit, free exploring without quests, return travel to what was found.
+- Two people sit together in the **same-browser** session (new `sit` message in `coop.ts`). The breathing follows each device's clock.
+- `check:` parts `arrival`, `temple`, `ways`, `sitting` in `scripts/tale-check.mjs`; `tests/living-earth-arrival.test.ts`. That script used to report a pass when a part stopped between two steps; it now fails.
+
+**Not in it**
+- *Closed:* sitting together between devices. Live rooms stay behind their gate, and the `sit` message is not in the live protocol.
+- *Demo or concept:* all buildings, people and gardens. The gateway is drawn for this game; the map holds only an arrival-lot point, no gateway design.
+- *Planned:* recorded ambience (sounds are synthesised), instruments and sitting in VR (the gong works there, the sheets need a screen), account sync of discoveries (finished quests sync; discoveries, instruments and seats of unfinished quests stay on the device and in the backup file).
+- *Signature Estate 1.2* is untouched at `/worlds/estates`. It has no approved place on the land, so the chapter visits the Founders homes and Octave Hearth instead.
+
+**Tested in the built app** (software-drawn Chromium, a scripted player using real keys)
+- `node scripts/tale-check.mjs arrival temple ways sitting phone gamepad saves`: all pass. `arrival` was played in several sittings with `RESUME=1`, 49 minutes of game time for the scripted player.
+- `living-earth-check.mjs`: every part passes **except `garden`**, which stops at the same mark on untouched `main`. The parts are sensitive to load: run them one at a time on a slow machine.
+- The older Listening Land story was only spot-checked: its first two quests, not all 41.
+- Not measured: speed on a real graphics card or phone. Software drawing gave 5 to 16 pictures a second. The `same-breath` quest was not played to its end; its two-person sitting was.
+
+**The 163 buildings** (`assets/structures.v1.json`): 41 have a walk-in model, 44 are map boxes that a drawing may fit, 78 are map boxes only. None is approved.
+
+**Not found** in the repositories or by title in the project Drive: `L71-06-Immersive-Game-Pack.zip`, the L71-02 chamber models and the L71-03 craft library. Expected source: the original chats or the project Drive folder.
+
+**To integrate**
+1. `npm run assets && npm run build` in `app/`. The build now also needs `docs/master-plan/l72-06` at the pinned commit of `black-mountain-spatial`, which is public.
+2. It merges cleanly into `main` at 06482d1. It **conflicts with `worlds/W5-console-look`** in ten or more files (Living Earth, menu rows, story models and the two checks). Decide which goes first; the second one needs a careful merge by hand.
+3. Paul decides: the temple's place on the land (still a candidate), and whether discoveries join the account save.
+4. To undo: revert the branch. Older code ignores the new save fields, and drops them the next time it saves.
 
 ## 2026-12-24 — `worlds/W4-partner` (from 3770bd3): a partner's own character (W4 → Mark, architect)
 

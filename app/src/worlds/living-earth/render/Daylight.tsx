@@ -3,18 +3,19 @@
 // Low, phones and headsets keep the painted sky in ../Sky.tsx.
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {BackSide,ClampToEdgeWrapping,Color,DirectionalLight,Fog,HalfFloatType,LightProbe,LinearFilter,Mesh,NoToneMapping,OrthographicCamera,PlaneGeometry,PMREMGenerator,RepeatWrapping,Scene,ShaderMaterial,SphereGeometry,Vector3,WebGLRenderTarget,type IUniform} from 'three';
+import {BackSide,ClampToEdgeWrapping,Color,DirectionalLight,Fog,HalfFloatType,LightProbe,LinearFilter,Matrix4,Mesh,NoToneMapping,OrthographicCamera,PlaneGeometry,PMREMGenerator,RepeatWrapping,Scene,ShaderMaterial,SphereGeometry,Vector3,Vector4,WebGLRenderTarget,type IUniform} from 'three';
 import type {Air} from '../air';
 import {lightAt} from '../Sky';
-import {AIR,daylight,exposureFor,skyLight,SKY_GLSL,SKY_MAP,sunThrough,type Daylight as Day} from './atmosphere';
+import {AIR,cloudTransmission,daylight,exposureFor,skyLight,SKY_GLSL,SKY_MAP,sunThrough,type Daylight as Day} from './atmosphere';
 import {installCascades} from './cascades';
 import {finishing} from './finishing';
 import type {Profile} from './profiles';
 import {off} from './parts';
 
 /** What the finishing pass and the water read. Written here once a frame. */
-export type Sun={sky:IUniform;sun:IUniform<Vector3>;light:IUniform<Color>;haze:IUniform<number>;exposure:IUniform<number>;/** Sun and sky on level ground, for light that bounces indoors. */bounce:IUniform<Color>;/** 0 when no sun reaches the ground. */direct:IUniform<number>};
-export const newSun=():Sun=>({sky:{value:null},sun:{value:new Vector3(0,1,0)},light:{value:new Color(1,1,1)},haze:{value:1},exposure:{value:1},bounce:{value:new Color(.5,.5,.5)},direct:{value:1}});
+export type Sun={sky:IUniform;sun:IUniform<Vector3>;light:IUniform<Color>;haze:IUniform<number>;exposure:IUniform<number>;/** Sun and sky on level ground, for light that bounces indoors. */bounce:IUniform<Color>;/** 0 when no sun reaches the ground. */direct:IUniform<number>;
+ /** The middle shadow picture and how to find a place in it, for sunbeams. */shade:IUniform;into:IUniform<Matrix4>;/** The hall whose air is lit: middle and floor, then radius; radius 0 is none. */hall:IUniform<Vector4>;/** How high its air reaches. */hallTop:IUniform<number>};
+export const newSun=():Sun=>({sky:{value:null},sun:{value:new Vector3(0,1,0)},light:{value:new Color(1,1,1)},haze:{value:1},exposure:{value:1},bounce:{value:new Color(.5,.5,.5)},direct:{value:1},shade:{value:null},into:{value:new Matrix4()},hall:{value:new Vector4(0,0,0,0)},hallTop:{value:0}});
 const EARTH=[.105,.115,.055] as const;
 const FLAT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const NOISE=`float h2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -92,6 +93,11 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
    air.sky.top.fromArray(at(.75));air.sky.low.fromArray(at(.06));air.sky.lit.fromArray(d.sun).multiplyScalar(1/3);air.sky.glow.fromArray(d.sun).multiplyScalar(.12);
   }
   const d=l.day!;
+  const transmission=off('clouds')||off('cloud-shade')?1:cloudTransmission(air.sun,air.time.value,w.cloud);
+  // Rebase every frame, even when the sky cache is unchanged. Never compound attenuation.
+  sun.light.value.fromArray(d.sun).multiplyScalar(transmission);
+  air.sky.lit.fromArray(d.sun).multiplyScalar(transmission/3);
+
   // Clouds are dear to draw, so the next picture is made a strip a frame while the sky fades from the last one to this one.
   // Only a jump (first frame, sleep till morning, a cut in a film) draws them whole.
   const set=()=>{const u=own.cloudMat.uniforms;u.uSun.value.copy(air.sun.y>-.06?air.sun:air.moon);/* Two kilometres up the sun stays white longer. */if(air.sun.y>-.06)u.uLit.value.fromArray(sunThrough(2,Math.max(air.sun.y,-.02)).map((v,_,a)=>(v*.62+(a[0]*.45+a[1]*.4+a[2]*.15)*.38)*AIR.sun*Math.min(l.gain,7)));else u.uLit.value.set(.12,.14,.19);u.uSoft.value.fromArray(d.sky);u.uTime.value=air.time.value;u.uCover.value=w.cloud;u.uRain.value=w.rain;l.seen.copy(air.sun);l.seenCloud=w.cloud+w.rain},show=()=>{const u=own.uniforms;u.uClouds.value=own.clouds[0].texture;u.uNext.value=own.clouds[1].texture};
@@ -103,9 +109,9 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
   // Haze is laid over the finished picture (Finish.tsx); the scene's own fog stands aside.
   if(scene.fog instanceof Fog){scene.fog.near=1e6;scene.fog.far=2e6}
   const bySun=air.sun.y>-.045,dir=bySun?air.sun:air.moon,p=where();
-  t.z.set(dir.x,Math.max(.035,dir.y),dir.z).normalize();t.x.crossVectors(Math.abs(t.z.y)>.99?t.side:t.up,t.z).normalize();t.y.crossVectors(t.z,t.x);camera.getWorldDirection(t.f);t.f.y*=.3;
+  t.z.set(dir.x,Math.max(.035,dir.y),dir.z).normalize();t.x.crossVectors(Math.abs(t.z.y)>.99?t.side:t.up,t.z).normalize();t.y.crossVectors(t.z,t.x);camera.getWorldDirection(t.f);t.f.y*=.3;{const m=lamps.current[1]?.shadow;sun.shade.value=bySun?m?.map?.texture??null:null;if(m)sun.into.value.copy(m.matrix)}
   profile.shadows.forEach(([half,size,every],i)=>{const lamp=lamps.current[i];if(!lamp)return;
-   if(i===0){if(bySun)lamp.color.setRGB(d.sun[0],d.sun[1],d.sun[2]);else lamp.color.setRGB(.7,.78,.95);lamp.intensity=bySun?1:.42*Math.min(1,(-.045-air.sun.y)/.12)*Math.min(1,Math.max(0,air.moon.y/.12))*(1-w.cloud*.5)*(1-w.rain*.7)}
+   if(i===0){if(bySun)lamp.color.setRGB(d.sun[0],d.sun[1],d.sun[2]);else lamp.color.setRGB(.7,.78,.95);lamp.intensity=bySun?transmission:.42*Math.min(1,(-.045-air.sun.y)/.12)*Math.min(1,Math.max(0,air.moon.y/.12))*(1-w.cloud*.5)*(1-w.rain*.7)}
    const sh=lamp.shadow,due=l.frame%every===i%every||moved||sh.map===null||gl.shadowMap.needsUpdate;sh.autoUpdate=false;if(!due||(sh.map!==null&&off((['near','mid','far'] as const)[i])))return;
    // Near pictures sit ahead of the camera, held to whole texels so edges do not crawl; the player stays inside the first.
    const c=t.c.copy(camera.position).addScaledVector(t.f,half*(i===0?.62:.7));if(i===0&&Math.hypot(p.x-c.x,p.z-c.z)<half*1.6)c.lerp(t.side.set(p.x,p.y+1,p.z),.3);t.side.set(1,0,0);

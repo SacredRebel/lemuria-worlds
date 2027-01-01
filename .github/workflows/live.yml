@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/**', 'community/**', '.github/workflows/live.yml']
   push:
-    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-XR-living-vr', 'worlds/L70-07-live']
+    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-XR-living-vr', 'worlds/L70-07-live', 'worlds/L80-02-prototype', 'worlds/L80-coherent-prototype-review', 'worlds/L85-01-two-player-gates', 'worlds/L87-campaign-validation']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
   live:
     name: ${{ matrix.part.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +27,7 @@ jobs:
           - {name: 'phone and relay', run: 'node scripts/live/more-check.mjs phone relay'}
           - {name: 'tour, activities and second device', run: 'node scripts/live/more-check.mjs tour limits'}
           - {name: 'founder journey, two new accounts', run: 'node scripts/live/founder-check.mjs'}
+          - {name: 'native architecture, Temple, Skysea and Lyra, two fixture accounts', run: 'node scripts/live/skysea-live-check.mjs', playground_ref: '646a4e487dc82f43fd7991767b4ca2f29623c1fe'}
           - {name: 'slow and lossy networks', run: 'node scripts/live/network-check.mjs'}
           - {name: '2 to 50 simulated players', run: 'node scripts/live/load-check.mjs'}
     env:
@@ -44,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SacredRebel/playground-app
-          ref: 07c26b4f39295ee986c03cad8cd1632f79446768
+          ref: ${{ matrix.part.playground_ref || '07c26b4f39295ee986c03cad8cd1632f79446768' }}
           path: playground
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -62,7 +63,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/auth.tgz" -C "$GOTRUE_DIR"
       - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
       - run: npm ci
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save playwright@1.51.1
       - run: npm run assets
       - run: npx playwright install --with-deps chromium
       - if: contains(matrix.part.name, 'relay')

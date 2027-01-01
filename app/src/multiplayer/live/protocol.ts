@@ -5,7 +5,7 @@ export const ACTS=['idle','walk','run','air','crouch','sit','wave','heart','danc
 export const LOOKS=['default','feminine','masculine','aarav','ananya'] as const;export type Look=typeof LOOKS[number];
 export type VoiceMode='off'|'near'|'party'|'call';export type Presence='online'|'away'|'reconnecting';export type Scope='near'|'world'|'direct';export type Kind='invited'|'friends'|'public';
 /** `place` is 'earth', 'house:<id>' for the inside of one building, or 'menu' when no world is open. */
-export type Pose={place:string;/** What this traveller is busy with there, for places that use it: the tail of 'skysea:bell:3'. */run?:string;x:number;y:number;z:number;yaw:number;speed:number;act:Act};
+export type Pose={place:string;/** What this traveller is busy with there, for places that use it: the tail of 'skysea:bell:3'. */run?:string;/** Whole turns added to the heading on the way out: a small number a place may use for its own purpose. It changes no angle. */turns?:number;x:number;y:number;z:number;yaw:number;speed:number;act:Act};
 export type Peer=Pose&{id:string;name:string;host:boolean;look:Look;voice:VoiceMode;muted:boolean;state:Presence;at:number;friend:boolean};
 export type ChatLine={n:number;id:string|null;from:string;name:string;mine:boolean;at:number;text:string;scope:Scope;to:string|null};
 export type SignalType='offer'|'answer'|'ice'|'again';export type Signal={n:number;from:string;type:SignalType;data:Record<string,unknown>};
@@ -26,6 +26,9 @@ export const isId=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(-[
 export const isPlace=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9:-]{1,64}$/.test(v);
 /** Skysea says which call a player is answering in the tail of its place name, and Lyra which of its worlds they are in. Everyone in one of them is still in one place. */
 export function splitPlace(place:string):{place:string;run?:string}{for(const world of['skysea','lyra'])if(place.startsWith(world+':'))return{place:world,run:place.slice(world.length+1)};return{place}}
+/** A heading within one turn, plus the whole turns a place adds to it. Kept a hair inside the half turn, so that rounding never moves the count. */
+export const wireYaw=(yaw:number,turns=0)=>Math.round((Math.max(-3.13,Math.min(3.13,Math.atan2(Math.sin(yaw),Math.cos(yaw))))+(turns?turns*Math.PI*2:0))*1000)/1000;
+export const turnsOf=(yaw:number)=>Math.round(yaw/Math.PI/2)||0;
 export const wirePlace=(p:Pick<Pose,'place'|'run'>)=>p.run?p.place+':'+p.run:p.place;
 const text=(v:unknown,m:number):v is string=>typeof v==='string'&&v.length>0&&(v.length<=m||[...v].length<=m),one=<T extends string>(v:unknown,all:readonly T[]):v is T=>all.includes(v as T);
 const keep=<T>(v:unknown,f:(x:unknown)=>T|null):T[]=>list(v).map(f).filter((x):x is Awaited<T>&T=>x!==null);

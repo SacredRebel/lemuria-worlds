@@ -29,6 +29,7 @@ need worlds/estates/estate-oak-sanctuary-lod1.glb
 # The masterworks page needs its models; they are fetched at a pinned commit, not committed here.
 need worlds/masterworks/temple-of-sound.glb
 need worlds/masterworks/temple-of-resonance.glb
+need worlds/masterworks/temple-of-resonance-lod1.glb
 need surfaces/relief-1024-a.ktx2
 need surfaces/relief-1024-b.ktx2
 # The game menu's pictures and the village paving come from the map's repository at a pinned commit.
@@ -42,6 +43,12 @@ need worlds/earth-kit/paving/stone.webp
 # Stored room light: Living Earth asks for it for every walk-in building it places. The estates are not placed there and have none.
 need worlds/residences/residence-01-oak-court.light
 need worlds/resort/resort-retreat-lodge.light
+# The Temple of Resonance on the land (import-resonance.mjs).
+need worlds/resonance/grand-temple.glb
+need worlds/resonance/grand-temple-lod1.glb
+# The Temple of Resonance campus is fetched at a pinned commit; Living Earth places it.
+need worlds/resonance/l72-06-earth-chamber.glb
+need worlds/resonance/l72-06-earth-chamber.light
 # The Celestial Kingdom and The Lost Star Calendar: finished models, committed here. Without these the build would leave the worlds out.
 need worlds/celestial/materials.glb
 need worlds/star-calendar/collision.glb

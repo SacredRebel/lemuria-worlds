@@ -11,4 +11,8 @@ describe('letting go of the key stops the player',()=>{
  it.each([['jog',SPEED.jog,.2],['sprint',SPEED.sprint,.35]])('physics walker, from a %s, about the same at every frame rate',(_,v,far)=>{
   for(const hz of [30,60,120]){let s=v,x=0;for(let i=0;i<hz;i++){s*=1-stopDrag(hz);x+=s/hz}expect(x).toBeLessThanOrEqual(far);expect(s).toBeLessThan(.01)}
  });
+ it('a body that arrives inside something solid is moved clear and then stands still',()=>{
+  const post:Land={...flat,solids:()=>[{x:0,z:0,r:1}]};
+  for(const fps of [10,30,60]){let b=standing(0,0,.5);b=stepBody(post,b,still,1/fps);const clear=b.z;expect(clear).toBeGreaterThan(1);for(let i=0;i<fps*2;i++)b=stepBody(post,b,still,1/fps);expect(b.z-clear).toBeLessThan(.05);expect(Math.hypot(b.vx,b.vz)).toBe(0)}
+ });
 });

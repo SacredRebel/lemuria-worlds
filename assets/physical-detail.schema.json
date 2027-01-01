@@ -1,0 +1,349 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "lemuria-physical-detail/1",
+ "title": "Lemuria physical detail",
+ "type": "object",
+ "required": [
+  "version",
+  "scales",
+  "materials",
+  "objects"
+ ],
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "$comment": {
+   "type": "string"
+  },
+  "version": {
+   "const": 1
+  },
+  "scales": {
+   "type": "object",
+   "required": [
+    "macro",
+    "meso",
+    "micro"
+   ]
+  },
+  "materials": {
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "construction",
+     "microstructure",
+     "edge",
+     "roughness_range",
+     "reflection",
+     "transmission",
+     "imperfections",
+     "weathering",
+     "contact",
+     "light_response",
+     "shadow",
+     "density_kg_m3",
+     "deformation",
+     "nearest_view_m",
+     "engine"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "construction": {
+      "type": "string",
+      "minLength": 4
+     },
+     "microstructure": {
+      "type": "string",
+      "minLength": 4
+     },
+     "edge": {
+      "type": "string",
+      "minLength": 3
+     },
+     "roughness_range": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "reflection": {
+      "type": "string",
+      "minLength": 4
+     },
+     "transmission": {
+      "oneOf": [
+       {
+        "type": "string",
+        "minLength": 4
+       },
+       {
+        "type": "object",
+        "required": [
+         "light_through",
+         "in_game"
+        ],
+        "properties": {
+         "light_through": {
+          "type": "string",
+          "minLength": 4
+         },
+         "in_game": {
+          "type": "boolean"
+         }
+        }
+       }
+      ]
+     },
+     "imperfections": {
+      "type": "string",
+      "minLength": 4
+     },
+     "weathering": {
+      "type": "string",
+      "minLength": 4
+     },
+     "contact": {
+      "type": "string",
+      "minLength": 4
+     },
+     "light_response": {
+      "type": "string",
+      "minLength": 4
+     },
+     "shadow": {
+      "type": "string",
+      "minLength": 4
+     },
+     "density_kg_m3": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 20000
+     },
+     "deformation": {
+      "type": "string",
+      "minLength": 4
+     },
+     "nearest_view_m": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 20
+     },
+     "engine": {
+      "type": "object",
+      "required": [
+       "micro"
+      ],
+      "properties": {
+       "layer": {
+        "type": "string"
+       },
+       "tile_m": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "texels_per_m": {
+        "type": "object",
+        "required": [
+         "high",
+         "ultra"
+        ]
+       },
+       "wear": {
+        "type": "object",
+        "required": [
+         "dirt",
+         "rub",
+         "edge_m"
+        ]
+       },
+       "micro": {
+        "type": "object",
+        "required": [
+         "kind",
+         "size",
+         "slope",
+         "rough",
+         "lift",
+         "sheen",
+         "f0",
+         "pores"
+        ],
+        "properties": {
+         "kind": {
+          "enum": [
+           "mineral",
+           "fibre",
+           "yarn",
+           "brushed"
+          ]
+         },
+         "size": {
+          "type": "number",
+          "minimum": 0.0001,
+          "maximum": 0.005
+         },
+         "f0": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.08
+         },
+         "pores": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "objects": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "scale",
+     "code",
+     "engine",
+     "dimensions",
+     "construction",
+     "materials",
+     "microstructure",
+     "edge",
+     "roughness",
+     "reflection",
+     "transmission",
+     "imperfections",
+     "weathering",
+     "contact",
+     "lighting",
+     "shadow",
+     "weight",
+     "interaction",
+     "movement",
+     "viewing_m",
+     "optics",
+     "texture_density",
+     "budget"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "scale": {
+      "enum": [
+       "macro",
+       "meso",
+       "micro"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "minLength": 4
+     },
+     "engine": {
+      "type": "object"
+     },
+     "dimensions": {
+      "type": "string",
+      "minLength": 4
+     },
+     "construction": {
+      "type": "string",
+      "minLength": 4
+     },
+     "materials": {
+      "type": "object",
+      "required": [
+       "primary",
+       "secondary"
+      ]
+     },
+     "microstructure": {
+      "type": "string",
+      "minLength": 4
+     },
+     "edge": {
+      "type": "string",
+      "minLength": 4
+     },
+     "roughness": {
+      "type": "string",
+      "minLength": 4
+     },
+     "reflection": {
+      "type": "string",
+      "minLength": 4
+     },
+     "transmission": {
+      "type": "string",
+      "minLength": 4
+     },
+     "imperfections": {
+      "type": "string",
+      "minLength": 4
+     },
+     "weathering": {
+      "type": "string",
+      "minLength": 4
+     },
+     "contact": {
+      "type": "string",
+      "minLength": 4
+     },
+     "lighting": {
+      "type": "string",
+      "minLength": 4
+     },
+     "shadow": {
+      "type": "string",
+      "minLength": 4
+     },
+     "weight": {
+      "type": "string",
+      "minLength": 4
+     },
+     "interaction": {
+      "type": "string",
+      "minLength": 4
+     },
+     "movement": {
+      "type": "string",
+      "minLength": 4
+     },
+     "viewing_m": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "optics": {
+      "type": "string",
+      "minLength": 4
+     },
+     "texture_density": {
+      "type": "string",
+      "minLength": 4
+     },
+     "budget": {
+      "type": "object",
+      "required": [
+       "triangles",
+       "draws"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "additionalProperties": false
+}

@@ -14,7 +14,7 @@ export type Target=TaleTarget
  |{kind:'bed';bed:number;tool:Tool;label:string;detail:string}|{kind:'station';id:StationId;label:string;detail:string}
  |{kind:'place';item:Item;ok:boolean;label:string;detail:string}|{kind:'remove';index:number;label:string;detail:string}
  |{kind:'work';id:WorkId;label:string;detail:string;/** The last stage settles until tomorrow: the sign says so, and offers no key. */later?:boolean}|{kind:'raise';ok:boolean;label:string;detail:string}
- |{kind:'shared';bed:number;label:string;detail:string}|{kind:'photo';label:string;detail:string}|{kind:'read';area:Area;label:string;detail:string}|{kind:'tide';id:string;label:string;detail:string}|{kind:'live';activity:string;step:string;label:string;detail:string};
+ |{kind:'shared';bed:number;label:string;detail:string}|{kind:'photo';label:string;detail:string}|{kind:'read';area:Area;label:string;detail:string}|{kind:'tide';id:string;label:string;detail:string}|{kind:'explore';id:string;label:string;detail:string}|{kind:'live';activity:string;step:string;label:string;detail:string};
 type P={x:number;z:number};
 const within=(p:P,q:P,r:number)=>Math.hypot(p.x-q.x,p.z-q.z)<=r;
 export const inPlot=(w:EarthWorld,p:P,pad=0)=>Math.abs(p.x-w.grounds.sanctuary.x)<=SIDE/2+pad&&Math.abs(p.z-w.grounds.sanctuary.z)<=SIDE/2+pad;

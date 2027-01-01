@@ -44,6 +44,7 @@ assets/export/surfaces/
 assets/export/worlds/**/*.light
 assets/export/worlds/room-light.json
 __pycache__/
+assets/export/worlds/resonance/
 dist-celestial/
 dist-star-calendar/
 # The finished models of The Celestial Kingdom and The Lost Star Calendar are committed.
