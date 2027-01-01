@@ -34,7 +34,7 @@ export class Life{
   for(const k of keepers){const d=doorOf(k.id)!,p=front(d,4.75,1.85),s=new Soul(k.look,{...p,yaw:d.yaw-.25},this.group,h.shadow);this.souls.set(k.id,s)}
   this.guide=new Soul(GUIDE.look,{x:-2.55,z:64.6,yaw:.35},this.group,h.shadow);
   this.mounts=new Mounts(this.group,h.shadow);for(const d of doors)this.bar(d);
-  this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw,from)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act,from)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);this.garden=new Garden({play:h.play,group:this.group,scope:h.scope,say:x=>h.menu()?.say(x),still:h.still,act:(id,o)=>this.act(id,o)});
+  this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw,from)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act,from)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);this.garden=new Garden({play:h.play,group:this.group,scope:h.scope,say:x=>h.menu()?.say(x),still:h.still,busy:()=>this.busy,act:(id,o)=>this.act(id,o)});
  }
  isOpen(id:string){return id==='future-earth'||this.open.has(id)}
  get opened(){return doors.filter(d=>this.isOpen(d.id)).map(d=>d.id)}

@@ -7,7 +7,7 @@ import {picture,airOf,crystalMaterial,dress,dusk,fallMaterial,glowMaterial,groun
 import {bridgeStones,brokenArch,arrivalStones,craftHouse,crystalShape,crystalTemple,doorTemple,fireCircle,gardenBeds,taskStones,homes,lookout,market,waterHouse,wisdomHouse,type Lumps} from './stones';
 import {Cards,Leaf,groundMask,groundShapes,hanging,lilies,MASK,oldTree,plants,waterShape} from './nature';
 import {Feet} from './feet';
-import {dugShape} from './dug';
+import {dugMaterial,dugShape} from './dug';
 import {cliffs,onCliffs,falls,fallShapes,mountains,woods} from './far';
 import {Color,FogExp2,MeshLambertMaterial} from 'three';
 export type City={group:Group;/** One step of everything that moves by itself. */tick:(dt:number,eye:Vector3)=>void;/** The first wave stands and may be shown. */ready:Promise<void>;/** Everything stands. */whole:Promise<void>;/** The light city: where everybody stands, for the soft shapes under their feet; null where a real shadow falls. */feet:((who:readonly{x:number;y:number;z:number}[])=>void)|null;/** Whoever moves throws a shadow here. */follow:(x:number,y:number,z:number)=>void;crystal:Group;still:(on:boolean)=>void;/** Evening comes: 0 is the light of the picture, 1 the light of the fire. */evening:(k:number)=>void;dispose:()=>void;setLevel:(l:Level)=>void};
@@ -45,7 +45,7 @@ export function buildCity(scene:Scene,gl:WebGLRenderer,level:Level,{phone=false}
  const dense=level==='low'?.45:phone?.6:level==='middle'?.8:1;let first!:()=>void,all!:()=>void;const ready=new Promise<void>(r=>{first=r}),whole=new Promise<void>(r=>{all=r});
  void(async()=>{
   // what the arrival sees
-  const mask=maskOf(groundMask(),MASK),land0=groundMaterial(level,mask);made.push(land0);for(const g of groundShapes())add(g,land0,{order:.4});add(dugShape(),land0,{order:.4});await breath();if(gone)return;
+  const mask=maskOf(groundMask(),MASK),land0=groundMaterial(level,mask);made.push(land0);for(const g of groundShapes())add(g,land0,{order:.4});{const soil=dugMaterial(level,mask);made.push(soil);add(dugShape(mats),soil,{order:.4})}await breath();if(gone)return;
   const old=oldTree(phone||level==='low'?2:3);put(old.wood,mats.wood);leaf(old.leaves,true);put(brokenArch(),mats.stone);lay(arrivalStones(fine));await breath();if(gone)return;
   lay(crystalTemple(fine));lay(market(fine));await breath();if(gone)return;for(const p of plants(dense)){leaf(p.green,true);const g=leaf(p.grass,false);if(g)grass.push(g);put(p.wood,mats.wood)}await breath();if(gone)return;
   leaf(hanging(dense),true);leaf(lilies(dense),false);add(waterShape(),waterM,{receive:false,order:2});for(const g of mountains())add(g,far,{receive:false,order:.8});{const g=cliffs();add(g,mats.stone,{order:.7});const k=new Cards();for(const t of onCliffs(g))for(let i=0;i<2;i++)k.card(t.x,t.y,t.z,Leaf.Bush,t.s*1.3,t.s,i*1.4+t.s,0,[.8,.8,.62],.05,[-.4,.8,.4]);leaf(k,false)}add(fallShapes(),fallM,{receive:false,order:3});await breath();if(gone)return;
