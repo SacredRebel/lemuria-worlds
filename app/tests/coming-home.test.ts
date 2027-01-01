@@ -14,7 +14,7 @@ const opened=(...ids:string[])=>disk.set('lemuria-doors-v1',JSON.stringify({v:1,
 function city(at:{x:number;z:number;yaw:number},since=9){
  const said:string[]=[],play={mover:createMover(at.x,ground(at.x,at.z),at.z,at.yaw),since,goal:'',way:[],drive:{}},group=new Group();
  const life=new Life({play,group,shadow:false,phone:false,scope:'guest',enter:()=>{},menu:()=>({say:(t:string)=>said.push(t),hud(){}}),still:()=>false,lead:()=>{},body:()=>null} as never);
- const inner=life as unknown as {guide:{body:unknown;way:unknown[];tick:unknown};walkGuide:(dt:number)=>void;t:number;said:{goal:{name:string};until?:()=>boolean}|null;through:boolean;refresh:()=>void};inner.guide.body={};
+ const inner=life as unknown as {guide:{body:unknown;way:unknown[];tick:unknown};walkGuide:(dt:number)=>void;t:number;said:{goal:{name:string};until?:()=>boolean}|null;through:boolean;refresh:()=>void};inner.guide.body={breathe(){}};
  return{life,inner,play,said,run:(s:number)=>{for(let t=0;t<s;t+=.1){inner.t+=.1;inner.walkGuide(.1);if(inner.said?.until?.())inner.said=null}}};
 }
 const out=(id:string)=>{const d=doorOf(id)!;return{x:d.x+Math.sin(d.yaw)*4.6,z:d.z+Math.cos(d.yaw)*4.6,yaw:d.yaw}};

@@ -2,7 +2,7 @@
 name: every-world
 on:
   push:
-    branches: ['duet/S2c-moves']
+    branches: ['duet/S2c-moves','duet/S-release-2']
   workflow_dispatch:
 permissions:
   contents: read
