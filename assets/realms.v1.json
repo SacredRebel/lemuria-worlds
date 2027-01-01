@@ -187,12 +187,12 @@
    "made": "npm run assets:realms -- celestial",
    "licence": "Original geometry; licensed scans in assets/source/celestial/sources.json",
    "files": 32,
-   "bytes": 18869748,
+   "bytes": 18869768,
    "triangles": 808711,
    "list": {
     "bridges.glb": {
-     "bytes": 1815468,
-     "sha256": "cb0d1815758f53a95f14dca42a1dd1a57938a8e9e25f50023db7b82728b1f540",
+     "bytes": 1815488,
+     "sha256": "4c4f7cc9727f95337b4f80ba8938d5cf2892400f9a28366b27f420619313c4ac",
      "triangles": 75216
     },
     "continents.glb": {
@@ -222,7 +222,7 @@
     },
     "isle-02.glb": {
      "bytes": 531440,
-     "sha256": "df18affd016422c984662fb73404229a9e84dba7304ffdc858782cbee2e63187",
+     "sha256": "476d86bb30dd1ba97cfc7ef417f4812f9e166abcb27c248f02e7b6c10d1cc234",
      "triangles": 30171
     },
     "isle-03-far.glb": {
@@ -317,7 +317,7 @@
     },
     "isle-12-far.glb": {
      "bytes": 184372,
-     "sha256": "55d9efeb19bc0cf4410c4dd9cba863f6fa7ca911a4e417fa0b757463b20e3f23",
+     "sha256": "6cb168e034eb0674762467e00f7565225c6e19bf3207a7229afe9f13f8ec7dc5",
      "triangles": 7587
     },
     "isle-12.glb": {
@@ -357,7 +357,7 @@
    "made": "npm run assets:realms -- star-calendar",
    "licence": "Original geometry; Poly Haven (CC0) and Microsoft Rocketbox (MIT) in assets/source/star-calendar/sources.lock.json",
    "files": 198,
-   "bytes": 127794730,
+   "bytes": 127793338,
    "triangles": 1041846,
    "list": {
     "anchors.json": {
@@ -401,12 +401,12 @@
     },
     "glb/cenote_0.glb": {
      "bytes": 155052,
-     "sha256": "35cc110c898fb9c97f845064b665dde7acd6e0ebb98130ff4b7809e7112f9cb3",
+     "sha256": "a3bdc0c3cb9f4dc313d453e63703fc5e877034fc530149b9d077083934e4406f",
      "triangles": 1760
     },
     "glb/cenote_1.glb": {
      "bytes": 293280,
-     "sha256": "a91c5501481a2b3a075d28b7a972ac1bdbd0890734671d043cea14c44f313522",
+     "sha256": "b556d06c02af910c173b1116ee1234f8dc77ce925e8ecc7a1a1ab72fd09b966f",
      "triangles": 3498
     },
     "glb/falls_0.glb": {
@@ -481,22 +481,22 @@
     },
     "glb/market_0.glb": {
      "bytes": 644696,
-     "sha256": "c6ea656c13b6ef5a099d7c173310d3f242af389b0d9ced42a4b4783a42c64236",
+     "sha256": "96f91018a8e81bae143b8f1fc833bb33d83e539ee9aec99c81b706c78f7fed6c",
      "triangles": 15038
     },
     "glb/market_1.glb": {
      "bytes": 1152988,
-     "sha256": "5cc3cb665c9254bf640a20fd5d143b4d6e897640358faa801052c65df154a010",
+     "sha256": "f456bc82e67885a1e684c826e9138bbb2d2c951b63c0c2eecc40abbadcf54fa3",
      "triangles": 29402
     },
     "glb/moon_0.glb": {
      "bytes": 325392,
-     "sha256": "6567b6a2cbdc49094b5d7774752429d36ec5862bd42877f584ffc3974d9b3a7b",
+     "sha256": "67fdf3309085e28913f570dc3b2295494ab9423a9a86acdadebe699ffe8b2826",
      "triangles": 4364
     },
     "glb/moon_1.glb": {
      "bytes": 761476,
-     "sha256": "707caac0a94ff23268d46cabd669f0807543086a9c0844c974d68dde8bc8a71e",
+     "sha256": "f0214c224ca02caaf8d4b5aae29bfd5cdcb48ac30a0986add3537e6db3d951ba",
      "triangles": 12192
     },
     "glb/observatory_0.glb": {
@@ -521,7 +521,7 @@
     },
     "glb/props.glb": {
      "bytes": 1022260,
-     "sha256": "2f03185c27c1755b20e25f70047ecd5fdfc15ad71cbdc38e82bafad2c0fb08a9",
+     "sha256": "a968ed2a23744d510a66ee9fd93f47fb0cb97c12fd1fbfc652255f6c384fa691",
      "triangles": 27096
     },
     "glb/pyramid_0.glb": {
@@ -556,12 +556,12 @@
     },
     "glb/stars_0.glb": {
      "bytes": 180244,
-     "sha256": "c83a07c1964778482b05414b708db428f88a121127e80c6f6d65aaa50de1484f",
+     "sha256": "2c3af696fd90c7befd47c7e29f8f6dc552287ef23fa44ca31599b08bc25be010",
      "triangles": 2098
     },
     "glb/stars_1.glb": {
      "bytes": 265456,
-     "sha256": "35a551be856f4fdc255d63af37000051c9f3d760aad770c565384d7908bbcd05",
+     "sha256": "24aca009bb54bb7b622472098de80046b4c17fc98097008089b1d3b0cf6cac1c",
      "triangles": 3446
     },
     "glb/sun_0.glb": {
@@ -602,33 +602,33 @@
      "sha256": "7178ce7c47096ab036b1c2b5bbc5e44b9b2800da5abf797265e19805618e5e92"
     },
     "people/playerA.glb": {
-     "bytes": 2917100,
-     "sha256": "4b53360506f1727b27d62177520e649f3508ae3d7b7c9067d8c88a843166e04b",
+     "bytes": 2918112,
+     "sha256": "3f139be52d4962c570a9a47d9ce5a26dbc48fb0f3d1ea568fd2a5bfad1fe4a08",
      "triangles": 7836
     },
     "people/playerB.glb": {
-     "bytes": 2233592,
-     "sha256": "296dfbf300312e56a1947ca1f435b4b4e8c7367a50b01f2cf1660f37d5faaf33",
+     "bytes": 2232612,
+     "sha256": "71ddecbfd4d5dce726b61987046a9c7c65f489e4a1d57da6557362d4c0fc05f2",
      "triangles": 9284
     },
     "people/scholarA.glb": {
-     "bytes": 2612616,
-     "sha256": "7d43993fab0fc094eaaacf9f67e0db58e8d47dedf4f1583465e4d6c75c299e10",
+     "bytes": 2611680,
+     "sha256": "ff12972a81bd9259307bfd37272eeaa0a5cba436838179152179665017e08ca1",
      "triangles": 9032
     },
     "people/scholarB.glb": {
-     "bytes": 2323968,
-     "sha256": "f05ca056ebd34f97d9a89175a16782cfa631558a225d251cc15aff7cbc90033e",
+     "bytes": 2324980,
+     "sha256": "3f4310eaed4818450850943afebcdac5ec8bbcbe941544383a3d0344241ea609",
      "triangles": 6842
     },
     "people/scholarC.glb": {
-     "bytes": 2630748,
-     "sha256": "fd7b05e145e08a322c79ca99075ab1e0f3184c0679fd7f743f1905248a2cb1b6",
+     "bytes": 2629140,
+     "sha256": "f366186c7b34294d9ef4cee462159b935107e61b0a090c824e1d2cb753f0004c",
      "triangles": 8308
     },
     "plants.glb": {
-     "bytes": 7960292,
-     "sha256": "f0a102383f87c82c1e54e38746f9895e2d031c5c6646413fe155e43c4b302d81",
+     "bytes": 7960400,
+     "sha256": "29c0c93286200de4612098665c97a9038eeb89d39d42c0767eeb012df979650a",
      "triangles": 32648
     },
     "reach.json": {
