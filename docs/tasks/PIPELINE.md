@@ -63,7 +63,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 
 - [x] Six standpoint pictures at eye level, old player and direct links (`scripts/ways-in-check.mjs`), Run and Jump in Seven Worlds, Masterworks, Residences and the Infinite Dream
 - [x] No sliding feet: 14 people walking and running in the city, less than a millimetre a step at 30 and at 8 pictures a second
-- [x] Gift link: open, hear who it is from, land on the map, keep the gift, on phone size. Two faults repaired on the map: the name on the
+- [x] Gift link: open, hear who it is from, land on the map, keep the gift, on phone and PC size. Two faults repaired on the map: the name on the
   gift vanished while the land loaded behind it, and Enter did not always take the keyboard
 - [x] Phone menu over the running city, processor slowed four times and no graphics card: one picture at rest 481 (over Living Earth it was
   738), 17 of 32 presses answer later than a tenth of a second (20 of 32), the slowest answer 0.23 s. After opening the map or the worlds
