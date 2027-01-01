@@ -88,6 +88,8 @@ Read first in `Tools-skills`: `handoffs/2026-12-28-realism-guide.md` and the not
 - [ ] Light and depth: warm sun, cool shadows, far hills that fade into bluish air
 - [ ] Dark clothes get sky and ground light until folds can be seen
 - [ ] Rim light softer: from sky and sun only, nearly nothing from below. In the Sanctuary its strength is right
+- [ ] Seen in the film of station 2: a tall flower pot between the view and the player hides the player for a moment. Living Earth melts such
+  things away (`living-earth/kit/Fade.tsx`); use the same for the city
 - [ ] The hills behind the city: size, colour, gaps, single trees
 - [ ] Light through leaves, with `THROUGH` of Living Earth's `flora.ts`
 - [ ] Small things where they belong; petals and leaves in the wind
