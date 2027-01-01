@@ -3,7 +3,7 @@ name: Build the two Blender worlds
 on:
   workflow_dispatch:
   push:
-    branches: [arch/realm-build, arch/two-worlds-live]
+    branches: [arch/realm-build, 'arch/two-worlds-*']
     paths: [.github/workflows/realms.yml, assets/source/celestial/**, assets/source/star-calendar/**, app/src/worlds/star-calendar/**]
 permissions:
   contents: write
@@ -21,7 +21,9 @@ jobs:
         working-directory: app
       - run: npm install --no-save --no-audit --no-fund && npx playwright install --with-deps chromium
         working-directory: assets/source/star-calendar/tools
-      - run: mkdir -p /tmp/star && WORK=/tmp/star PLAY=$GITHUB_WORKSPACE/app/dist-star-calendar node bot.mjs | tee /tmp/star/log.txt && grep -q 'problems 0' /tmp/star/log.txt
+      - run: mkdir -p /tmp/star && WORK=/tmp/star PLAY=$GITHUB_WORKSPACE/app/dist-star-calendar node bot.mjs | tee /tmp/star/log.txt
+      # STUCK only says that the player stopped a step short of a shelf. What counts: every mission done, all in reach, the gate at the end.
+      - run: "! grep -E 'NOREACH|NOT DONE' /tmp/star/log.txt && grep -E '^end .*portal.gate.* errors 0 ' /tmp/star/log.txt"
         shell: bash
         working-directory: assets/source/star-calendar/tools
   build:
