@@ -35,5 +35,6 @@ describe('the calendar',()=>{
   const q={...fresh(),facts:['gate.stones:gate.stela1','gate.stones:gate.stela2','gate.stones']},log:string[]=[],a=peer({place:star.PLACE,run:star.writeTail(q,{at:'gate.fireL',n:3})}),c=star.starCompany(live([a]),{press:p=>log.push('press '+p.at),shared:()=>log.push('story'),mine:()=>q},{set:()=>{}});
   c.mates();expect(log).toEqual(['story']);a.run=star.writeTail(q,{at:'gate.fireR',n:4});c.mates();c.mates();expect(log).toEqual(['story','press gate.fireR','story']);
  });
+ it('one reads the first stone, the other the second: then both are read',()=>{const a=touch(fresh(),'gate.stela1').q,b=touch(fresh(),'gate.stela2').q,got=merge(b,star.readTail(star.writeTail(a,null),'Ana',b)!.shared);expect(currentStep(got)?.s.id).toBe('fires');expect(currentStep(merge(a,star.readTail(star.writeTail(b,null),'Ben',a)!.shared))?.s.id).toBe('fires')});
  it('tells the press and the new story with the next step',()=>{let said:Omit<Pose,'place'>|null=null,q=fresh();const c=star.starCompany(live([]),{press:()=>{},shared:()=>{},mine:()=>q},{set:p=>{said=p}}),p={x:0,y:0,z:0,yaw:0,speed:0,act:'idle' as const};c.move(p);const one=said!.run;c.press('gate.fireL');c.move(p);expect(said!.run).not.toBe(one);q=touch(q,'gate.stela1').q;const two=said!.run;c.move(p);expect(said!.run).not.toBe(two)});
 });

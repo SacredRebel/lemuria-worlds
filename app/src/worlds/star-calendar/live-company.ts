@@ -25,7 +25,7 @@ export function readTail(raw:unknown,name:string,mine:Shared):{shared:Shared;pre
  const n=parseInt(m[1],36),o=STEPS[n];if(n>STEPS.length)return null;const shared=fresh(),turns=m[3].match(/.{4}/g)??[];if(turns.length!==(o?dialsOf(o).length:0))return null;
  // What is done stands as it was left: later than any turn of this player's own.
  STEPS.slice(0,n).forEach(k=>{const key=stepKey(k.m,k.s);shared.facts.push(key);if(k.s.kind==='touch')for(const a of k.s.at)shared.facts.push(key+':'+a);if(!mine.facts.includes(key))dialsOf(k).forEach((d,i)=>{shared.dials[d]=[goalOf(k,i),(mine.dials[d]?.[1]??0)+1]})});
- if(o){const key=stepKey(o.m,o.s),seen=parseInt(m[2],36);if(o.s.kind==='touch')o.s.at.forEach((a,i)=>{if(seen&1<<i)shared.facts.push(key+':'+a)});dialsOf(o).forEach((d,i)=>{const t=parseInt(turns[i].slice(2),36);if(t)shared.dials[d]=[parseInt(turns[i].slice(0,2),36),t]})}
+ if(o){const key=stepKey(o.m,o.s),seen=parseInt(m[2],36);if(o.s.kind==='touch'){const has=(x:string)=>mine.facts.includes(key+':'+x);let all=true;o.s.at.forEach((x,i)=>{if(seen&1<<i)shared.facts.push(key+':'+x);else if(!has(x))all=false});/* one of us read the first stone, the other the second: both are read */if(all)shared.facts.push(key,...o.s.at.filter(x=>!shared.facts.includes(key+':'+x)).map(x=>key+':'+x))}dialsOf(o).forEach((d,i)=>{const t=parseInt(turns[i].slice(2),36);if(t)shared.dials[d]=[parseInt(turns[i].slice(0,2),36),t]})}
  const found=parseInt(m[4],36);NOTE_IDS.forEach((id,i)=>{if(Math.floor(found/2**i)%2)shared.finds[id]=name});
  const at=m[5]==='0'?undefined:PAIRS[parseInt(m[5][0],36)];return{shared,press:at?{at,n:parseInt(m[5][1],36)}:null};
 }
