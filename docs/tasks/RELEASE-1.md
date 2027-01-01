@@ -26,5 +26,18 @@ The architect puts it on `main`, publishes the map and looks at the live sites. 
 5. Then the map, the same way. Look at its own address and at the one inside Worlds.
 6. If something is wrong: a commit with the tree of `duet/before-M2` brings the old state back, the map first.
 
+## How much has to be loaded
+Measured in the build, small files packed as the site sends them; what is loaded once stays in the browser.
+
+| First visit | Phone | PC |
+|---|---|---|
+| The city (home) | 5.4 MB | 6.5 MB |
+| Living Earth after it | at most 5.7 MB | at most 5.7 MB |
+| The Celestial Kingdom | 10.6 MB | 9.5 MB |
+| The Lost Star Calendar | 21 MB | 32 MB |
+
+Whoever publishes fetches about 11 MB for lemuria-worlds as one commit on top of a `main` that holds the two worlds, and 0.3 MB for the map.
+No assets, no models and no packages are needed on that computer: the live build makes them.
+
 ## Not tried yet
 A real phone and a graphics chip. Everything was measured on a computer without a graphics card.
