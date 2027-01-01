@@ -74,7 +74,8 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
   738), 17 of 32 presses answer later than a tenth of a second (20 of 32), the slowest answer 0.23 s. After opening the map or the worlds
   the world behind still needs about a second for its last picture; a graphics chip should take that away (not tried here)
 - [x] Everything ready for publishing, in both repositories: [RELEASE-1.md](RELEASE-1.md), with a copy that holds only the free movements (`duet/S2-release-free`)
-- [x] Tag `duet-release-1` in both repositories (16640fd, map 435608a). The copies to publish are green: c2dc006 (50 parts) and, on the map, d6c6525. Paul is asked
+- [ ] Tag `duet-release-1` in both repositories: on 16640fd, map 435608a. This computer may push branches but no tags (GitHub answers 403), so the
+  architect sets both, the lines stand in [RELEASE-1.md](RELEASE-1.md). The copies to publish are green: c2dc006 (50 parts) and, on the map, d6c6525. Paul is asked
 
 ### 2b. Mark's newest work
 

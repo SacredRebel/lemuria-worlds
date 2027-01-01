@@ -6,10 +6,17 @@ moves, talking faces, one menu. Nothing in it is one of Mark's drafts. State and
 | | lemuria-worlds | black-mountain-spatial |
 |---|---|---|
 | Tag of the shared state it was made from | `duet-release-1` | `duet-release-1` |
-| Commit the tag stands on | `16640fd` | `435608a` |
+| Commit the tag belongs on | `16640fd` | `435608a` |
 | Branch to publish from | `duet/S2-release-free` | `duet/S2-release-free` |
 | Its commit, all green on GitHub | `c2dc006` | `d6c6525` |
 | Way back | `duet/before-M2`, made from `main` just before | the same |
+
+The tags are not on GitHub yet: the computer that prepared this may push branches, but no tags. One line in each repository sets them:
+
+```
+git fetch origin duet/game && git tag duet-release-1 16640fd && git push origin duet-release-1   # lemuria-worlds
+git fetch origin duet/game && git tag duet-release-1 435608a && git push origin duet-release-1   # black-mountain-spatial
+```
 
 ## It goes out with the free movements only
 `main` is public. The walk, run and jumps Paul chose (Ubisoft) may not be passed on in changed form, and Mixamo's files may not be handed
