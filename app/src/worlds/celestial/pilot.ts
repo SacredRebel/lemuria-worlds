@@ -9,7 +9,7 @@ export type Hands={body:Body;run:()=>Run;clock:()=>number;/** Hold the stick tow
 type Go=Generator<void,void,void>;
 const DT=1/30;
 export function*wait(n:number):Go{for(let i=0;i<n;i++)yield}
-export function*go(h:Hands,p:V3|{x:number;z:number},near=1,{run=true,most=60}={}):Go{
+export function*go(h:Hands,p:V3|{x:number;z:number},near=1,{run=true,most=run?60:240}={}):Go{
  const b=h.body;let t=0,lx=b.x,lz=b.z,side=0,way=1,blocked=0;const far=()=>Math.hypot(b.x-p.x,b.z-p.z);
  while(far()>near){const d=far();let a=Math.atan2(p.x-b.x,p.z-b.z);if(side>0){a+=way*1.25;side-=DT}h.walk(Math.sin(a),Math.cos(a),run&&d>3.5);yield;t+=DT;
   if(Math.round(t/DT)%15===0){if(side<=0&&Math.hypot(b.x-lx,b.z-lz)<.45){side=.55+.35*(blocked>>1);if(++blocked%2)way=-way}lx=b.x;lz=b.z}
@@ -66,7 +66,10 @@ export function*mission(h:Hands,isle:number):Go{
      yield*go(h,p,s.r-.5);h.use();yield*wait(4)}
    if(id==='seeds')yield*along(h,isle,[[0,-9]]);
    if(r().step===s)throw Error(`gate ${n}: ${id} is not finished, ${JSON.stringify(r().count)}`);continue}
-  if(s.kind==='trace'){if(id==='heron')yield*along(h,isle,[[0,-9]]);const order=draw(s.edges.filter((_,i)=>!r().has(i)));for(const i of order){yield*go(h,s.stars[i],.7,{run:false});if(r().step!==s)break}yield*until(id,2);continue}
+  if(s.kind==='trace'){if(id==='heron')yield*along(h,isle,[[0,-9]]);const order=draw(s.edges.filter((_,i)=>!r().has(i)));for(const i of order){yield*go(h,s.stars[i],.7,{run:false});if(r().step!==s)break}
+   // A star stepped on by the way starts the line there: what is still missing is walked one line at a time.
+   for(let k=0;k<4&&r().step===s;k++)for(const[j,e]of s.edges.entries()){if(r().step!==s||r().has(j))continue;for(const i of e)yield*go(h,s.stars[i],.7,{run:false})}
+   yield*until(id,2);continue}
   if(s.kind==='rings'){const isG=n===2,d=s.rings[0];
    if(isG)yield*along(h,isle,[[0,5],[0,-9.5],[12,-12]]);else yield*along(h,isle,[[-10,-9]]);
    for(let k=0;k<4&&r().step===s;k++){yield*glide(h,{x:d.x,y:b.y,z:d.z},isG?s.rings.slice(1):s.rings.slice(2),isG?b.y+24:b.y+25);yield*land(h,isG?local(isle,-10,0,-12):local(isle,5,0,20))}
@@ -95,7 +98,7 @@ export function*mission(h:Hands,isle:number):Go{
   if(s.kind==='build'){
    for(let i=0;i<s.pieces.length&&r().step===s;i++){if(r().has(i))continue;const home=n===13?11:isle;
     if(n===8){yield*along(h,home,around(b,home,s.pieces[i],0,11,18.6));yield*go(h,s.pieces[i],2.1);h.use();yield*wait(3);yield*along(h,home,around(b,home,local(home,0,0,-8.6),0,11,18.6));yield*along(h,home,[[0,-7.5],[0,-1.5]]);const q=s.sockets[i];yield*along(h,home,around(b,home,q,0,11,10));yield*go(h,q,2.2,{run:false});h.use();yield*wait(3);yield*along(h,home,around(b,home,local(home,0,0,1),0,11,10));yield*along(h,home,[[0,-2],[0,-8.6]])}
-    else{yield*go(h,s.pieces[i],2);h.use();yield*wait(3);const q=s.sockets[i],f=s.sockets[0];if(i)yield*go(h,f,1.2);yield*go(h,q,1.8);h.use();yield*wait(6);if(i<3)yield*go(h,f,2)}}
+    else{yield*go(h,s.pieces[i],2);h.use();yield*wait(3);const q=s.sockets[i],f=s.sockets[0];/* on an unfinished bridge nobody runs */if(i)yield*go(h,f,1.2);yield*go(h,q,1.8,{run:false});h.use();yield*wait(6);if(i<3)yield*go(h,f,2,{run:false})}}
    yield*until(id,3);continue}
   if(s.kind==='melody'){yield*along(h,isle,[[0,-9],[0,5]]);while(r().step===s){const p=r().phrase!;for(const q of p.notes){h.tone(q);yield*wait(9)}yield*wait(6)}continue}
  }

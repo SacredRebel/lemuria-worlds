@@ -14,11 +14,13 @@ import {points,Pulls,stickless} from '../../shared/spatial/xr-input';
 import {XRHands} from '../../shared/spatial/XRHands';
 import {factsOf,pointedAt} from './xr-inspect';
 import type {Action} from './input';
-import type {Land,Solid} from './movement';
+import type {Land,Move,Solid} from './movement';
 import type {Report,Sim} from './Play';
 import type {Ground} from './terrain';
-import {footing,footingSlope} from './water';
-import {placeWalker,roomOf,stepWalker,type House} from './world-walk';
+import {stepKit,type Bed} from './kit-walk';
+import {oldWalker} from '../../avatar-pack/old-walker';
+import {footing,footingSlope,waterAt} from './water';
+import {placeWalker,roomOf,stepWalker,type House,type Walker} from './world-walk';
 import {aim,fromRig,headingOf,LEAP,rigOffset,rigOver,roomStep,turned,type Aim,type P3,type Rig} from './xr-walk';
 
 /** What the floating card says: the mission step, what can be used here, and the last message. */
@@ -27,10 +29,13 @@ declare global{interface Window{__earthVR?:{rig:Rig;head:P3;/** Where three.js i
 const DEAD=.22,POINTS=80;
 type Q={x:number;y:number;z:number;w:number};
 const ahead=(q:Q):P3=>({x:-2*(q.x*q.z+q.w*q.y),y:-2*(q.y*q.z-q.w*q.x),z:-(1-2*(q.x*q.x+q.y*q.y))});
+/** The kit's walk without a body to turn: the stick goes where it points at once, with a soft start and stop. */
+const walkOn=(land:Land,bed:Bed,houses:readonly House[],w:Walker,m:Move,dt:number)=>oldWalker()?stepWalker(land,houses,w,m,dt):stepKit(land,bed,houses,w,{...m,walk:false,face:w.body.yaw},dt);
 
 export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,onReport}:{sim:MutableRefObject<Sim>;ground:Ground;houses:MutableRefObject<House[]>;solids:MutableRefObject<(x:number,z:number)=>Solid[]>;comfort:ComfortSettings;words:XRWords;onAction:(a:Action)=>void;onReport:(r:Report)=>void}){
  const {gl,camera}=useThree();
  const land=useMemo<Land>(()=>({height:(x,z)=>footing(ground,x,z),slope:(x,z)=>footingSlope(ground,x,z),ready:(x,z)=>ground.ready(x,z),solids:(x,z)=>solids.current(x,z)}),[ground,solids]);
+ const bed=useMemo<Bed>(()=>({height:(x,z)=>ground.height(x,z),water:(x,z)=>waterAt(ground,x,z)?.water.level??-Infinity}),[ground]);
  const now=useRef({comfort,words,onAction,onReport});now.current={comfort,words,onAction,onReport};
  const base=useRef<XRReferenceSpace|null>(null),rig=useRef<Rig|null>(null),sent=useRef(''),last=useRef<{x:number;z:number}|null>(null),face=useRef(true);
  const snap=useRef<SnapState>({armed:true}),centre=useRef({recenter:false}),held=useRef<Record<string,boolean>>({}),vignette=useRef(0),since=useRef(1),fps=useRef(72),frames=useRef(0),teleports=useRef(0),used=useRef(0),card=useRef<Group>(null),cardAt=useRef<number|null>(null);
@@ -88,9 +93,9 @@ export default function XRPlay({sim,ground,houses,solids,comfort,words,onAction,
    if(c.turn!=='off')for(const i of inputs){if(!stickless(i))continue;const p=frame!.getPose(i.gripSpace??i.targetRaySpace,floor!);const t=p?pulls.current.move(i,p.transform.position,c.snapDegrees):0;if(t){yaw-=t*Math.PI/180;s.turned+=Math.abs(t)*Math.PI/180;if(c.vignette)vignette.current=Math.max(vignette.current,.6)}}
    const[mx,mz]=want.move,push=Math.hypot(mx,mz);
    if(c.smoothMove&&push>DEAD){
-    const k=Math.min(1,push)/push,d=turned(facing+yaw,{x:mx*k,y:0,z:mz*k}),from=s.walker.body;s.walker=stepWalker(land,houses.current,s.walker,{x:d.x,z:d.z,sprint:false,crouch:false,walk:true,jump:false},dt);
+    const k=Math.min(1,push)/push,d=turned(facing+yaw,{x:mx*k,y:0,z:mz*k}),from=s.walker.body;s.walker=walkOn(land,bed,houses.current,s.walker,{x:d.x,z:d.z,sprint:false,crouch:false,walk:true,jump:false},dt);
     const gone=Math.hypot(s.walker.body.x-from.x,s.walker.body.z-from.z);if(gone<5)s.moved+=gone;moved=gone/Math.max(dt,1e-3);
-   }else if(!s.walker.body.grounded||Math.hypot(s.walker.body.vx,s.walker.body.vz)>.01)s.walker=stepWalker(land,houses.current,s.walker,{x:0,z:0,sprint:false,crouch:false,walk:true,jump:false},dt);
+   }else if(!s.walker.body.grounded||Math.hypot(s.walker.body.vx,s.walker.body.vz)>.01)s.walker=walkOn(land,bed,houses.current,s.walker,{x:0,z:0,sprint:false,crouch:false,walk:true,jump:false},dt);
    // A or X uses what is in reach, B or Y waves. Pressed once, not held.
    for(const p of pads)for(const[button,action]of[[4,'use'],[5,'wave']]as const){const key=p.handedness+button,on=Boolean(p.buttons[button]?.pressed);if(on&&!held.current[key]){if(action==='use')used.current++;now.current.onAction(action)}held.current[key]=on}
   }

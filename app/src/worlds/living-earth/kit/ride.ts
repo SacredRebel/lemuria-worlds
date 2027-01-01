@@ -6,15 +6,15 @@ import {CLIMB,gradeFactor,type Move} from '../movement';
 export const RIDE={walk:1.6,trot:4.4,gallop:9.5,gain:6.5,brake:11,/** Turning, radians a second at a stand and at a gallop, how softly it begins, and how fast the view comes round behind. Tried out in Godot 4.7 on a slalom ridden by a slow thumb. */turn:2.4,wide:1.5,soft:10,behind:.8,seat:.77,eye:.92,back:2.8,mount:.6,beside:1.35,body:.8,/** How long it stands on the ground, for lying along a slope. */long:2.02};
 type P={x:number;z:number};
 /** x, z, yaw, v, w: the horse, w how fast it turns. t: 0 beside it … 1 in the saddle. foot: where the rider stood, or will stand. leaving: E was pressed. */
-export type Ride=P&{id:number;yaw:number;v:number;w:number;t:number;foot:P&{yaw:number};leaving:boolean};
+export type Ride=P&{id:number;yaw:number;v:number;w:number;t:number;foot:P&{yaw:number};leaving:boolean;/** Getting off to the right: the view stands on that side. */right?:boolean};
 type Free=(x:number,z:number)=>boolean;
 
 const near=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),smooth=(t:number)=>t*t*(3-2*t);
 export const getOn=(horse:P&{id:number;yaw:number},at:P&{yaw:number}):Ride=>({...horse,v:0,w:0,t:0,foot:{x:at.x,z:at.z,yaw:at.yaw},leaving:false});
 /** The free place beside the horse, the left side first, as riders do. */
-function beside(r:Ride,ok:Free){for(const a of[Math.PI/2,-Math.PI/2,Math.PI*.8,-Math.PI*.8]){const x=r.x+Math.sin(r.yaw+a)*RIDE.beside,z=r.z+Math.cos(r.yaw+a)*RIDE.beside;if(ok(x,z))return{x,z,yaw:r.yaw}}return null}
-/** null: no room to get off here. */
-export const getOff=(r:Ride,ok:Free):Ride|null=>beside(r,ok)?{...r,leaving:true}:null;
+function beside(r:Ride,ok:Free){for(const b of[Math.PI/2,-Math.PI/2,Math.PI*.8,-Math.PI*.8]){const a=r.right?-b:b,x=r.x+Math.sin(r.yaw+a)*RIDE.beside,z=r.z+Math.cos(r.yaw+a)*RIDE.beside;if(ok(x,z))return{x,z,yaw:r.yaw}}return null}
+/** null: no room to get off here. view: the yaw of the view; seen from the right, the rider comes down on the right, not hidden behind the horse. */
+export const getOff=(r:Ride,ok:Free,view=r.yaw+Math.PI):Ride|null=>{const q={...r,right:Math.sin(view-r.yaw)<-.3};return beside(q,ok)?{...q,leaving:true}:null};
 
 /** Radians to put on the view's yaw: it comes round behind the horse while the thumb points ahead, and stays when it calls the horse back. */
 export const comeBehind=(r:Ride,view:number,stick:P,dt:number)=>Math.max(-1.2,Math.min(1.2,near(r.yaw+Math.PI-view)))*RIDE.behind*Math.max(0,-stick.z)*Math.min(1,r.v/RIDE.walk)*dt;

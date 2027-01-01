@@ -2,7 +2,9 @@
 // placed sound, and VR through the shared WorldXR session. The feet always follow the model's own walk mesh, in VR too.
 // The optional activities (sanctuary.ts, SanctuaryPanel.tsx) act on this one walker in this one canvas.
 import {WalkStick} from '../../game/WalkStick';
-import {comeRound} from '../../game/walk-thumb';
+import {comeRound, runs} from '../../game/walk-thumb';
+import {handsOf, meshPlace, oldWalker} from '../../game/kit-walk';
+import {createMover, place as putMover, stepMover, TABLE, type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
@@ -31,12 +33,19 @@ import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
 import {housePlace} from '../../multiplayer/live/places';
 import {nothingComing} from '../../game/new-menu/loaded';
 
-type Walker = {p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
-type Guide = {to: string; path: P3[]; at: number; look: P3; end: number};
+type Walker = {/** The Run button of a phone: stays on until it is pressed again. */ fast?: boolean; /** The movement kit's state: soft starts and stops, jumps, the same speeds as everywhere. */ body?: Mover; p: P3; yaw: number; pitch: number; keys: Set<string>; pad: [number, number]; tour: number | null; room: string; note: string; sit: boolean; speed: number; guide: Guide | null};
+type Guide = {to: string; path: P3[]; at: number; look: P3; end: number; /** How fast it leads now, m/s. */ v?: number};
 type Hud = {plant: PlantId | null; sit: boolean; guide: string | null; room: string; note: string; tour: boolean; station: {title: string; text: string} | null};
 declare global { interface Window { __lemuriaMasterwork?: {slug: string; ready: boolean; position: P3; room: string; tour: number | null; sun: number; sound: string; vr: boolean; calls: number; triangles: number; guide: string | null; plant: string | null; sit: boolean; breath: number | null; canvases: number} } }
 /** Eyes of someone seated on the ground cushions and low benches the models carry. */
 const SIT_EYE = 1.12;
+
+/** One step of the traveller on the kit, from wherever the tour, the guide or a place button has put them. push: metres of a stick, seen from the eyes. */
+function stride(w: Walker, grid: WalkGrid, side: number, ahead: number, yaw: number, dt: number, full: boolean) {
+  const b = w.body ??= createMover(w.p[0], w.p[1], w.p[2], yaw + Math.PI); if (Math.abs(b.x - w.p[0]) + Math.abs(b.z - w.p[2]) > 1e-6) putMover(b, w.p[0], w.p[1], w.p[2], yaw + Math.PI);
+  const s = Math.sin(yaw), k = Math.cos(yaw), h = handsOf(-s * ahead + k * side, -k * ahead - s * side, {full, fast: w.keys.has('run') || !!w.fast, jump: w.keys.delete('jump')});
+  stepMover(b, {...h, face: yaw + Math.PI}, meshPlace(grid, b), dt); w.p = [b.x, b.y, b.z];
+}
 
 const SKY_V = 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
 const SKY_F = 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);float h=max(n.y,0.0),s=clamp(sun.y*3.0+.25,0.0,1.0);vec3 top=mix(vec3(.012,.02,.05),vec3(.12,.27,.55),s),low=mix(vec3(.05,.05,.08),vec3(.62,.72,.80),s);float g=max(dot(n,sun),0.0),dusk=smoothstep(.45,.0,abs(sun.y))*s;low=mix(low,vec3(.95,.55,.28),dusk*pow(g,3.0)*.8);vec3 c=mix(low,top,pow(h,.45));c+=vec3(1.0,.85,.6)*(pow(g,900.0)*18.0+pow(g,24.0)*.25)*step(-.02,sun.y);if(n.y<0.0)c=mix(low*.6,vec3(.16,.14,.09)*(s*.8+.1),min(1.0,-n.y*6.0));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
@@ -126,7 +135,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
       if (turn) { const k = -turn * Math.PI / 180, x = r.position.x + head.x, z = r.position.z + head.z; r.rotation.y += k; head.set(c.position.x, 0, c.position.z).applyQuaternion(r.quaternion); r.position.x = x - head.x; r.position.z = z - head.z; }
       look = new Vector3(0, 0, -1).applyQuaternion(c.quaternion).applyQuaternion(r.quaternion);
       let want: [number, number] = [r.position.x + head.x, r.position.z + head.z];
-      if (set.smoothMove && Math.hypot(mx, mz) > .18) { speed = 1.5; const a = Math.atan2(look.x, look.z); want = [want[0] + (-Math.sin(a) * mz - Math.cos(a) * mx) * speed * dt, want[1] + (-Math.cos(a) * mz + Math.sin(a) * mx) * speed * dt]; }
+      if (set.smoothMove && Math.hypot(mx, mz) > .18) { speed = TABLE.walk; const a = Math.atan2(look.x, look.z); want = [want[0] + (-Math.sin(a) * mz - Math.cos(a) * mx) * speed * dt, want[1] + (-Math.cos(a) * mz + Math.sin(a) * mx) * speed * dt]; }
       // Real steps count too: the floor rises and falls under the head; a wall holds artificial movement, never the head itself.
       const next = grid.walk(w.p, want[0] - w.p[0], want[1] - w.p[2]); if (speed) { r.position.x = next[0] - head.x; r.position.z = next[2] - head.z; w.p = next; } else { const y = grid.stand(want[0], want[1], w.p[1]); w.p = [want[0], y ?? w.p[1], want[1]]; }
       r.position.y += (w.p[1] + (set.seated ? SEATED_LIFT : 0) - r.position.y) * Math.min(1, dt * 12);
@@ -144,13 +153,13 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
       } else {
         const g = w.guide; if (g) {
           // Walked, not flown: the same walk mesh, at an easy pace, turning toward where the path goes and then toward the thing itself.
-          const last = g.path.length - 1; g.at = Math.min(last, g.at + dt * 1.7 / .3); const i = Math.floor(g.at), a = g.path[i], b = g.path[Math.min(last, i + 1)], f = g.at - i, to = g.at > last - 6 ? g.look : g.path[Math.min(last, i + 6)];
+          const last = g.path.length - 1; if (oldWalker()) g.v = 1.7; else { const go = Math.min(TABLE.walk, .25 + Math.sqrt(Math.max(0, last - g.at) * .3 * 3)), by = 3 * dt; g.v = Math.max((g.v ?? 0) - by * 1.6, Math.min(go, (g.v ?? 0) + by)); } g.at = Math.min(last, g.at + dt * g.v / .3); const i = Math.floor(g.at), a = g.path[i], b = g.path[Math.min(last, i + 1)], f = g.at - i, to = g.at > last - 6 ? g.look : g.path[Math.min(last, i + 6)];
           w.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; const d = Math.hypot(to[0] - w.p[0], to[2] - w.p[2]), q = Math.min(1, dt * 2.5);
           if (d > .2) { const turn = Math.atan2(w.p[0] - to[0], w.p[2] - to[2]) - w.yaw; w.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * q; w.pitch += ((to === g.look ? Math.max(-.6, Math.min(.35, Math.atan2(to[1] - w.p[1] - EYE, d))) : 0) - w.pitch) * q; }
           if (g.at >= last && (g.end += dt) > 1.4) w.guide = null;
         }
-        const n = Math.hypot(fx, sx); if (n > .05) { const v = (K.has('run') ? 4.4 : 2.1) * dt * Math.min(1, n) / n, s = Math.sin(w.yaw), k = Math.cos(w.yaw); w.p = grid.walk(w.p, (-s * fx + k * sx) * v, (-k * fx - s * sx) * v); }
-        const eye = w.p[1] + (w.sit ? SIT_EYE : EYE); r.rotation.y = 0; r.position.set(w.p[0], 0, w.p[2]); c.position.set(0, c.position.y + (eye - c.position.y) * Math.min(1, dt * 10), 0); c.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); look = new Vector3(0, 0, -1).applyEuler(c.rotation);
+        const n = Math.hypot(fx, sx); if (!oldWalker()) { if (!g) stride(w, grid, sx, fx, w.yaw, Math.min(dt0, .25), runs({x: w.pad[0], z: w.pad[1]})); else w.keys.delete('jump'); } else if (n > .05) { const v = (K.has('run') ? 4.4 : 2.1) * dt * Math.min(1, n) / n, s = Math.sin(w.yaw), k = Math.cos(w.yaw); w.p = grid.walk(w.p, (-s * fx + k * sx) * v, (-k * fx - s * sx) * v); }
+        const eye = w.p[1] + (w.sit ? SIT_EYE : EYE); r.rotation.y = 0; r.position.set(w.p[0], 0, w.p[2]); c.position.set(0, w.body?.mode === 'air' && !w.sit ? eye : c.position.y + (eye - c.position.y) * Math.min(1, dt * 10), 0); c.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); look = new Vector3(0, 0, -1).applyEuler(c.rotation);
       }
     }
     w.speed += (Math.hypot(w.p[0] - was[0], w.p[2] - was[2]) / Math.max(dt, .001) - w.speed) * .3;
@@ -158,7 +167,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     if (t - m.at > .4 || (w.guide?.to ?? null) !== shown.current.guide || w.sit !== shown.current.sit || (w.tour !== null) !== shown.current.tour) {
       m.at = t; if (echo) { m.cast.set(eye, new Vector3(0, 1, 0)); m.roof = m.cast.intersectObject(building, true).some((h) => h.object.visible); }
       const room = roomAt(info.rooms, w.p[0], w.p[2]), st = info.stations.find((q) => Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) < 3.4) ?? null, plant = (nearestPlant(plants, w.p, NOTICE, noticed) ?? nearestPlant(plants, w.p))?.id ?? null, now: Hud = {room: room?.name ?? 'Outside', note: room?.note ?? '', tour: w.tour !== null, station: st, plant, sit: w.sit, guide: w.guide?.to ?? null}, old = shown.current; if ((Object.keys(now) as (keyof Hud)[]).some((k) => now[k] !== old[k])) onHud(now);
-      window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles, guide: w.guide?.to ?? null, plant, sit: w.sit, breath: breath ? breathAt((Date.now() - breath.start) / 1000, breath.pace).fill : null, canvases: document.querySelectorAll('canvas').length};
+      window.__lemuriaMasterwork = {slug, ready: true, position: [...w.p], room: room?.name ?? '', tour: w.tour, sun: hour, sound: sound.current?.ctx.state ?? 'off', vr: xr, calls: gl.info.render.calls, triangles: gl.info.render.triangles, guide: w.guide?.to ?? null, plant, sit: w.sit, breath: breath ? breathAt((Date.now() - breath.start) / 1000, breath.pace).fill : null, canvases: document.querySelectorAll('canvas:not(.nm-still)').length};
     }
     sound.current?.quiet(!!info.quiet?.includes(shown.current.room));
     sound.current?.hear(eye.x, eye.y, eye.z, look.toArray(), [0, 1, 0], m.roof);
@@ -168,7 +177,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
     <mesh ref={ray} visible={false}><boxGeometry args={[.006, .006, 1.2]}/><meshBasicMaterial color="#ffd98a"/></mesh><ComfortVignette strength={dim}/></>;
 }
 
-const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', Comma: 'tl', Period: 'tr', ShiftLeft: 'run', ShiftRight: 'run'};
+const KEY: Record<string, string> = {KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', Comma: 'tl', Period: 'tr', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump'};
 
 const AT = 'lemuria:masterwork-at', QUIET = 'lemuria:quiet:v1', calmNow = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Where this tab last stood in a space: leaving for the map, a panel or a reload and coming back does not start the walk again. */
@@ -271,8 +280,9 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   const tour = () => { const w = walker.current; w.guide = null; w.sit = false; w.tour = w.tour === null ? 0 : null; }, again = () => { if (loaded) begin(loaded.info, loaded.grid); };
   useWorldSide({name: space.name, drawn: nothingComing,
     hud: () => { const hud = shown.current; return {goal: hud.guide ? {icon: 'foot', name: hud.guide, line: 'Walking there. Move to take over'} : quiet ? {icon: 'sacred', name: space.name, line: 'Quiet'} : !loaded ? {icon: 'sacred', name: space.name, line: 'Opening'} : {icon: hud.tour ? 'play' : 'sacred', name: hud.station?.title ?? (hud.room === 'Outside' ? space.name : hud.room), line: hud.station?.text ?? (hud.note || (space.placed === false ? 'Concept, not placed' : 'Concept, not permitted, not built'))},
-      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null,
+      heading: ((-walker.current.yaw * 180 / Math.PI) % 360 + 360) % 360, act: hand() ? {icon: 'leaf', name: 'Look closer: ' + PLANTS[hand()!].name, run: use} : null, hands: {run: {on: !!walker.current.fast, off: !!hud.sit}, jump: {off: !!hud.sit}},
       extra: loaded && !xr ? [...(hud.guide ? [{icon: 'out', name: 'Stop walking', run: stopGuide}] : []), ...(breath ? [{icon: 'out', name: 'Stop breathing', run: endBreath}] : []), ...(hud.sit ? [{icon: 'foot', name: KEYED ? 'E  Stand up' : 'Stand up', run: use}] : []), {icon: hud.tour ? 'out' : 'play', name: hud.tour ? 'Stop the tour' : 'Guided tour', run: tour}] : []}; },
+    ...(loaded && !xr && !oldWalker() ? {rimRuns: true, thumbs: [{id: 'jump', icon: 'jump', name: 'Jump'}, {id: 'run', icon: 'run', name: 'Run'}], thumb: (id: string, down: boolean) => { if (!down || resting) return; const w = walker.current; if (id === 'jump') w.keys.add('jump'); else w.fast = !w.fast; }} : {}),
     rows: {
       'map/places': loaded ? loaded.info.rooms.map((r): Row => ({id: 'room-' + r.name, icon: 'sacred', name: r.name, line: 'A place inside', group: space.name, text: 'You are brought there at once.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(() => goTo(r))}], main: {name: 'Go there', run: goLand(() => goTo(r))}})) : [],
       'map/travel': [{id: 'tour', icon: 'play', name: 'Guided tour', line: 'Station by station', text: 'The camera leads you through. Move the picture to take over.', acts: [{icon: 'play', gold: true, name: 'Set off', run: goLand(tour)}], main: {name: 'Set off', run: goLand(tour)}}, {id: 'again', icon: 'foot', name: 'Back to the start', line: 'The place where you arrived', text: 'Starts again outside.', acts: [{icon: 'foot', gold: true, name: 'Go there', run: goLand(again)}], main: {name: 'Go there', run: goLand(again)}}, ...(onReturn ? [{id: 'back', icon: 'map', name: 'All masterworks', line: 'Eleven quiet places', text: 'Leaves this space and shows the whole collection.', acts: [{icon: 'map', gold: true, name: 'Go back', run: goLand(onReturn)}], main: {name: 'Go back', run: goLand(onReturn)}}] : [])],
@@ -283,7 +293,7 @@ export default function MasterworkView({space, keeper, about, onReturn}: {space:
   useEffect(() => { if (loaded && !resting) stage.current?.focus({preventScroll: true}); }, [loaded, resting]);
   const view = <>
     <div ref={stage} tabIndex={0} role="application" aria-label={space.name + ', 3D walk. W A S D to walk, arrow keys to turn, Shift to go faster, drag to look.'} data-testid="masterwork-stage" className="whole-view touch-none overflow-hidden bg-[#10211e] outline-none"
-      onKeyDown={(e) => { if (e.code === 'KeyE' && !e.repeat && !resting && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); use(); return; } const k = KEY[e.code]; if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); walker.current.keys.add(k); } }} onKeyUp={(e) => { const k = KEY[e.code]; if (k) walker.current.keys.delete(k); }} onBlur={() => walker.current.keys.clear()}
+      onKeyDown={(e) => { if (e.code === 'KeyE' && !e.repeat && !resting && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); use(); return; } const k = KEY[e.code]; if (k === 'jump' && (e.repeat || e.target !== e.currentTarget)) return; if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); walker.current.keys.add(k); } }} onKeyUp={(e) => { const k = KEY[e.code]; if (k) walker.current.keys.delete(k); }} onBlur={() => walker.current.keys.clear()}
       onPointerDown={() => stage.current?.focus({preventScroll: true})}>
       <Canvas frameloop={resting && !xr ? 'never' : 'always'} shadows dpr={xr ? [1, 1.5] : pixels.dpr} gl={{antialias: true, powerPreference: 'high-performance'}} onCreated={({gl}) => { gl.toneMappingExposure = .95; setRenderer(gl); }}><SteadyClock/>{!xr && pixels.steady}
         <Site hour={hour} season={season} skyline={space.skyline} pad={loaded?.info.pad_m ?? 20} walker={walker}/>

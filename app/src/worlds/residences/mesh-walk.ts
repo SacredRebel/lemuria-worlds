@@ -69,7 +69,7 @@ export function meshRoute(m: MeshWalk, state: WalkState, goal: Place): Leg[] | n
   const way = findWay(m, from, [goal.p.x, y, goal.p.z]); return way ? [{level: goal.level, points: way.map(([x, h, z]) => ({x, z, y: h}))}] : null;
 }
 /** One frame of guided walking on the mesh. */
-export function guideMesh(m: MeshWalk, state: WalkState, guide: Guide, run: boolean, dt: number): {state: WalkState; guide: Guide} {
+export function guideMesh(m: MeshWalk, state: WalkState, guide: Guide, run: boolean, dt: number, step: typeof stepMesh = stepMesh): {state: WalkState; guide: Guide} {
   let left = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 2.5) : 0, s = state, g = guide;
   while (left > 1e-9 && g.legs.length) {
     const t = Math.min(left, 1 / 30), p = s.loco.position, y = s.y ?? 0; let pts = g.legs[0].points as (Point & {y?: number})[];
@@ -77,7 +77,7 @@ export function guideMesh(m: MeshWalk, state: WalkState, guide: Guide, run: bool
     const q = pts[0], d = Math.hypot(q.x - p.x, q.z - p.z); if (pts.length === 1 && d < .3 && Math.abs((q.y ?? y) - y) < .6) { g = {...g, legs: []}; break; }
     // Slow into a turn, so a running walker does not swing wide off a stair.
     const last = pts.length === 1, ease = Math.max(.3, Math.min(1, d / (last ? 1.2 : .7)));
-    s = stepMesh(m, s, {x: (q.x - p.x) / Math.max(d, 1e-9) * ease, z: (q.z - p.z) / Math.max(d, 1e-9) * ease, run: run && d > 1.4}, t); g = {...g, legs: [{level: g.legs[0].level, points: pts}]};
+    s = step(m, s, {x: (q.x - p.x) / Math.max(d, 1e-9) * ease, z: (q.z - p.z) / Math.max(d, 1e-9) * ease, run: run && d > 1.4}, t); g = {...g, legs: [{level: g.legs[0].level, points: pts}]};
     const now = s.loco.position; if (Math.hypot(now.x - g.last.x, now.z - g.last.z) > .05) g = {...g, stall: 0, last: now}; else if ((g.stall += t) > 1.5) g = {...g, stall: 0, last: now, legs: meshRoute(m, s, g.goal) ?? []};
     left -= t;
   }

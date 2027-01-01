@@ -8,7 +8,8 @@ let found=1;
  * whole window, about twice as many pixels. A machine that keeps up draws them all. One that falls behind draws fewer,
  * in small steps and never less than `floor` a side, the way the Living Earth does it: then the picture is a little
  * softer and as quick as it was in its frame. Put `steady` inside the Canvas; not in a headset, which has its own size. */
-export function useScreenPixels({most=1.5,floor=.6}:{most?:number;floor?:number}={}){
- const[scale,setScale]=useState(found),on=(v:number)=>{found=v;setScale(v)};
- return{dpr:Math.max(1,Math.min(window.devicePixelRatio||1,most))*scale,steady:<Adaptive scale={scale} floor={floor} onScale={on} soon/>};
+/** `soft`: this device is known to be slow, so it begins with the fewest. `onGiveUp`: even the fewest are too many. */
+export function useScreenPixels({most=1.5,floor=.6,soft=false,onGiveUp}:{most?:number;floor?:number;soft?:boolean;onGiveUp?:()=>void}={}){
+ const[scale,setScale]=useState(()=>soft?Math.min(found,floor):found),on=(v:number)=>{found=v;setScale(v)};
+ return{dpr:Math.max(1,Math.min(window.devicePixelRatio||1,most))*scale,steady:<Adaptive scale={scale} floor={floor} onScale={on} onGiveUp={onGiveUp} soon/>};
 }

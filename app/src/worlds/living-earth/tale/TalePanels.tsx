@@ -9,6 +9,7 @@ import {CHOICES,canMake,finished,hasTool,helpers,RECIPES,siteStage,toneList,TOOL
 import {lineQuests,STORY} from './quests';
 import {Speech} from './Speech';
 import {eveningLines,nodeOf,optionsOf,promiseLine,said,type Option} from './talk';
+import {feels,GLAD,TONIGHT} from './feelings';
 import {BEAT,playSong,playTone} from './tones';
 import type {TaleGame,TaleSheet} from './useTale';
 import './tale.css';
@@ -32,9 +33,9 @@ function Intro({game}:P){const [n,setN]=useState(0),done=()=>{game.put(t=>({...t
  note="An original story made up for this game. It is not history, not anyone’s tradition, and says nothing about the real land."
  answers={[{icon:'foot',name:n<PAGES.length-1?'Go on':'Step onto the land',run:()=>n<PAGES.length-1?setN(n+1):done()},{icon:'out',name:'Skip the prologue',run:done}]}/>}
 
-function Talk({game,s}:P&{s:Extract<TaleSheet,{kind:'talk'}>}){
+function Talk({game,s,reduced}:P&{s:Extract<TaleSheet,{kind:'talk'}>}){
  const c={t:game.tale,w:game.world},p=person(s.who),node=s.note?null:nodeOf(s.at,c),options:Option[]=node?optionsOf(node,c):[{text:'You are welcome.'}];
- return<Speech id="tale-talk" node={s.at} who={p.id} close={game.close} name={p.name} role={p.role+' · '+(trust(c.t,p.id)>=6?'an old friend by now':trust(c.t,p.id)>=2?'a friend':'a neighbour')} text={[s.note??said(node!,c)]}
+ return<Speech id="tale-talk" node={s.at} who={p.id} mood={s.note?GLAD[p.id]:feels(s.at)} calm={reduced} close={game.close} name={p.name} role={p.role+' · '+(trust(c.t,p.id)>=6?'an old friend by now':trust(c.t,p.id)>=2?'a friend':'a neighbour')} text={[s.note??said(node!,c)]}
   note={node?.options?.some(o=>o.choose)?'This is remembered. There is no wrong answer.':undefined} answers={options.map(o=>({name:o.text,icon:o.open==='gift'?'gem':o.open==='party'?'people':undefined,run:()=>s.note?game.close():game.answer(s,o)}))}/>;
 }
 function Gift({game,who}:P&{who:PersonId}){const have=RECIPES.filter(r=>game.tale.made[r.id]>0),p=person(who);return<Speech id="tale-gift" who={who} close={game.close} name={p.name} role={p.role} text={['What will you give '+p.name+'?',...(have.length?[]:['You have nothing made yet. Your Pack shows what you can make.'])]}
@@ -93,10 +94,10 @@ function Song({game,volume}:P){
   <p role="status" className="tale-phrase">{line.length?line.map(i=>TONES.find(q=>q.id===i)!.name).join(' · '):'Choose the first note.'}</p><div className="earth-row"><button type="button" disabled={!line.length} onClick={()=>playSong(line,volume)}>Hear it</button><button type="button" disabled={!line.length} onClick={()=>setLine([])}>Start again</button></div>
   {line.length===7&&<Go first on={()=>{game.put(t=>({...t,song:line}));playSong(line,volume);game.close();game.send({kind:'song'})}}>Give it to the spring</Go>}</div>;
 }
-function Evening({game,volume}:P){
+function Evening({game,volume,reduced}:P){
  const lines=useMemo(()=>eveningLines(game.tale),[game.tale]),[n,setN]=useState(0),promise=game.tale.choice.promise,[sung,setSung]=useState(-1),it={id:'tale-evening',close:game.close,name:'The evening at the commons'};
  useEffect(()=>{if(sung<0||sung>=7)return;const t=window.setTimeout(()=>setSung(sung+1),BEAT*1000);return()=>window.clearTimeout(t)},[sung]);
- if(n<lines.length){const p=person(lines[n].who);return<Speech {...it} who={p.id} name={p.name} role={p.role} text={[lines[n].text]} answers={[{icon:n===lines.length-1?'sound':'talk',name:n===lines.length-1?'Play the song':'Listen',run:()=>setN(n+1)}]}/>}
+ if(n<lines.length){const p=person(lines[n].who);return<Speech {...it} who={p.id} mood={TONIGHT[p.id]} calm={reduced} name={p.name} role={p.role} text={[lines[n].text]} answers={[{icon:n===lines.length-1?'sound':'talk',name:n===lines.length-1?'Play the song':'Listen',run:()=>setN(n+1)}]}/>}
  if(sung<0)return<Speech {...it} text={['Everyone is quiet. Your hands know the order.']} answers={[{icon:'sound',name:'Begin',run:()=>{playSong(game.tale.song,volume);setSung(0)}}]}/>;
  if(sung<7)return<Speech {...it} text={[game.tale.song.slice(0,sung+1).map(i=>TONES.find(q=>q.id===i)!.name).join(' · ')]} note={'“'+TONES.find(q=>q.id===game.tale.song[Math.min(6,sung)])?.means+'”'} answers={[]}/>;
  const after='Nobody claps. Somewhere below the garden, the spring has gone on without you: the same seven notes, very low, round and round.';

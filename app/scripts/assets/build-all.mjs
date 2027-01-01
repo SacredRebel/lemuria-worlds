@@ -60,6 +60,13 @@ step('Material library', () => node('build-surfaces.mjs'));
 step('Room light', () => node('build-room-light.mjs'));
 if (process.argv.includes('--worlds')) process.exit(0);
 
+// The Sanctuary city's stone, paving, grass, leaves and clouds, drawn from numbers; drawn again only when their script has changed.
+step('City pictures', () => {
+  const script = join(here, 'city-pictures.py'), to = join(out, 'worlds/city'), mark = join(app, '.cache/city-pictures.txt'), now = sha(readFileSync(script)), names = ['bark', 'grass', 'paving', 'stone'].flatMap((n) => [n, n + '-relief']).concat('clouds', 'leaves', 'leaves-small');
+  if (existsSync(mark) && readFileSync(mark, 'utf8') === now && names.every((n) => existsSync(join(to, n + '.webp')))) return;
+  execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-B', script, to], {stdio: ['ignore', 'ignore', 'inherit']}); mkdirSync(join(app, '.cache'), {recursive: true}); writeFileSync(mark, now);
+});
+
 // Oak Sanctuary: the project's own published Oak source, run with python3 and numpy, then fitted to the browser.
 step('Oak Sanctuary', () => node('oak-sanctuary-generator.mjs'));
 
@@ -153,6 +160,14 @@ for (const a of stock.assets) { copyFileSync(join(cache, a.name), join(out, 'ass
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
 
+// The movement library (src/movement/library.mjs): one small file per move, for every person in every world and on the map.
+{
+  const t = Date.now(); process.stdout.write('Movement library … ');
+  const {buildMoves} = await import('../movement/build-moves.mjs');
+  await buildMoves({cache, out});
+  console.log('ok ' + (Date.now() - t) + 'ms');
+}
+
 // Lemuria's people (Microsoft Rocketbox, MIT): ten bodies with speaking faces and lighter copies for a distance (people.ts).
 {
   const t = Date.now(); process.stdout.write('People … ');
@@ -168,3 +183,6 @@ for (const a of stock.assets) { copyFileSync(join(cache, a.name), join(out, 'ass
   await buildLifeKit({cache, out});
   console.log('ok ' + (Date.now() - t) + 'ms');
 }
+
+// Gym and training equipment (Poly Pizza, CC0 and CC BY), pinned by hash: assets/gym/*.glb (avatar-pack/gym.tsx).
+step('Gym equipment', () => execFileSync(process.execPath, [join(app, 'scripts/gym/pack.mjs')], {stdio: ['ignore', 'ignore', 'inherit']}));

@@ -1,4 +1,5 @@
 import {canWalk,walk,type Point,type SanctuaryManifest} from './sanctuary';
+import type {Mover} from '../../movement/index.mjs';
 
 // Third-person locomotion for the Sanctuary: frame-rate independent acceleration, walk and run
 // gaits, and collision through the existing `walk` (axis-separated sliding), so keyboard, touch
@@ -18,12 +19,12 @@ export const SLICE = 1 / 30;     // s; slow frames (3-5 fps phones, software ren
 export type Pace = {accelerate: number; brake: number};
 export type Gait = 'idle' | 'walk' | 'run';
 export type MoveInput = {x: number; z: number; run: boolean};
-export type Locomotion = {position: Point; velocity: Point; gait: Gait};
+export type Locomotion = {position: Point; velocity: Point; gait: Gait; /** The movement kit's own state of this body (game/kit-walk.ts). */ mover?: Mover};
 
 export const restingLocomotion = (position: Point): Locomotion => ({position, velocity: {x: 0, z: 0}, gait: 'idle'});
 
 /** The body as it is drawn: exactly where the player stands, plus a gap that closes when they were sent somewhere (a seat, a return). */
-export type VillageBody = {x: number; y: number; z: number; yaw: number; speed: number; gapX: number; gapZ: number};
+export type VillageBody = {x: number; y: number; z: number; yaw: number; speed: number; gapX: number; gapZ: number; mover?: Mover};
 /** Stands with its back to a camera that looks along `view`. */
 export const restingBody = (p: Point, view = 0): VillageBody => ({x: p.x, y: 0, z: p.z, yaw: view + Math.PI, speed: 0, gapX: 0, gapZ: 0});
 export function moveBody(b: VillageBody, to: Point) { b.gapX = b.x - to.x; b.gapZ = b.z - to.z; }
@@ -33,6 +34,8 @@ export function carryBody(b: VillageBody, s: Locomotion, dt: number) {
   const gap = Math.hypot(b.gapX, b.gapZ);
   if (gap < 0.01) b.gapX = b.gapZ = 0;
   b.x = s.position.x + b.gapX; b.z = s.position.z + b.gapZ;
+  // With the movement kit the body turns, starts and stops by its own rules; only the gap of somebody who was sent elsewhere is closed here.
+  b.mover = s.mover; if (s.mover) { b.y = s.mover.y; b.speed = s.mover.speed; b.yaw = s.mover.yaw; return; }
   b.speed = pace > 0.12 ? pace : gap > 0.035 ? Math.min(RUN_SPEED, gap * 9) : 0;
   if (b.speed > 0) {
     const turn = (pace > 0.12 ? Math.atan2(s.velocity.x, s.velocity.z) : Math.atan2(-b.gapX, -b.gapZ)) - b.yaw;

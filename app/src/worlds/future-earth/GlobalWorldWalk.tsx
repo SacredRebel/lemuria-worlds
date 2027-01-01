@@ -11,7 +11,7 @@ import {CourtyardGates} from '../sanctuary/CourtyardDetails';
 import {CourtyardLife} from '../sanctuary/CourtyardLife';
 import {startCourtyardSound} from '../sanctuary/courtyard-sound';
 import {sanctuaryBasin} from '../sanctuary/sanctuary-movement';
-import {WalkStick} from '../../game/WalkStick';import {runs} from '../../game/walk-thumb';
+import {WalkStick} from '../../game/WalkStick';import {oldWalker,type KitMotion} from '../../game/kit-walk';import {runs} from '../../game/walk-thumb';
 import {addStep,letGo,restingMotion,sliding} from '../sanctuary/courtyard-motion';
 import {ExplorerBody} from '../sanctuary/ExploreRig';import {bend,controls} from '../sanctuary/explore';
 import {useIdentity} from '../../plugs/identity';
@@ -98,8 +98,8 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
  const smooth=!shared&&!online&&!xr;
  const [firstMotion]=useState(()=>restingMotion({x:0,z:0},sanctuary?undefined:sliding(moveInWorld))),motion=useRef(firstMotion),holds=useRef<Holds>(new Map()),running=useRef(false),longPress=useRef(false);
  // The thumbs: the jump of the village (../sanctuary), and Run stays on until it is pressed again, as there. Alone only: a shared room knows whole steps.
- const [body]=useState(()=>({...controls(),reduced:reducedMotion})),[runOn,setRunOn]=useState(false),keep=useRef(false),[run]=useState(()=>({get current(){return running.current||keep.current}}));
- const hop=()=>{const now=performance.now();if(!isWorldInputPaused()&&now-body.jump>=800){setWorldAction('Idle');body.jump=now}};
+ const [body]=useState(()=>({...controls(),reduced:reducedMotion})),[runOn,setRunOn]=useState(false),keep=useRef(false),[run]=useState(()=>({get current(){return running.current||keep.current},get keep(){return keep.current}}));
+ const hop=()=>{const now=performance.now();if(!isWorldInputPaused()&&now-body.jump>=800){setWorldAction('Idle');body.jump=now;if(!oldWalker()){(motion.current as KitMotion).jump=true;body.high=0}}};
  const toggleRun=()=>{keep.current=!keep.current;setRunOn(keep.current)};
  // The full landscape is for the flat screen; AR and VR keep the light one.
  const landscape=sanctuary&&!xr;const [small]=useState(()=>window.matchMedia('(pointer: coarse), (max-width: 640px)').matches);const [lighter,setLighter]=useState(0);const detail:Detail=economy?'saver':(['full','phone','saver'] as const)[Math.min(2,lighter+(small?1:0))];
@@ -141,6 +141,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
   function key(e:KeyboardEvent){
    if(isWorldInputPaused()||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
    if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,button,a,[contenteditable]'))return;
+   if(e.key===' '&&smooth&&!oldWalker()){e.preventDefault();if(!e.repeat)hop();return}
    const label=({arrowup:'Move north',w:'Move north',arrowleft:'Move west',a:'Move west',arrowdown:'Move south',s:'Move south',arrowright:'Move east',d:'Move east'} as Record<string,string>)[e.key.toLowerCase()];
    const direction=steps.find(step=>step[0]===label);
    if(!direction)return;
@@ -205,7 +206,7 @@ function WorldWalk({portals,color,onDiscover:notifyDiscovery,room='sandbox',sanc
    'journey/done':sanctuary?journeyChapters(campaign,journeyContext).map(c=>({id:'chapter-'+c.id,icon:c.done?'check':'sacred',name:c.title,line:'Chapter '+c.number+' of '+JOURNEY_CHAPTERS+' · '+c.objectives.filter(o=>o.done).length+' of '+c.objectives.length,group:'The practice journey of the Sanctuary',text:c.summary,tale:{steps:c.objectives.map(o=>({name:o.title,done:o.done})),hint:'Practice only, kept on this device.'}})):[]},
   options:{'settings/graphics':{rows:[{type:'pick',icon:'gem',name:'Battery saver',value:economy?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setEconomy(v==='on')) as never}],reset:()=>setEconomy(false)},
    ...(landscape?{'settings/sound':{rows:[{type:'pick' as const,icon:'sound',name:'Nature sound',value:sound?'on':'off',options:[{id:'off',name:'Off'},{id:'on',name:'On'}],set:((v:string)=>setSound(v==='on')) as never}],reset:()=>setSound(false)}}:{}),
-   'settings/controls':{hint:'These keys belong to this place.',rows:([['W A S D','Walk'],['Shift','Run'],['Mouse','Drag to look']] as const).map(([k,name])=>({type:'text' as const,icon:'keys',name,value:k}))}},
+   'settings/controls':{hint:'These keys belong to this place.',rows:([['W A S D','Walk'],['Shift','Sprint'],['Space','Jump'],['Mouse','Drag to look']] as const).map(([k,name])=>({type:'text' as const,icon:'keys',name,value:k}))}},
   mini:c=>{const x=c.getContext('2d');if(!x)return;const n=c.width,P=(q:{x:number;z:number}):[number,number]=>[n/2+q.x*n/26,n/2+q.z*n/26];x.fillStyle='#2f5a49';x.fillRect(0,0,n,n);x.strokeStyle='rgba(236,208,143,.35)';x.lineWidth=2;for(const r of [.18,.34,.48]){x.beginPath();x.arc(n/2,n/2,n*r,0,7);x.stroke()}
    const dot=(q:{x:number;z:number},col:string,r:number)=>{const [a,b]=P(q);x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};portals.forEach(q=>dot(q,'#ecd08f',7));peers.forEach(q=>dot(q,'#8dd8cc',6));if(goalAt)dot(goalAt,'#ffd34a',9);dot(actual,'#fff',8)}});
  // A lesson or a board that opens in the courtyard opens on its page of the menu.

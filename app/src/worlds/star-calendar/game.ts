@@ -5,6 +5,7 @@ import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.j
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+import {runs} from '@/game/walk-thumb';
 import {Body,loadSolid,waterAt,type Block} from './body';
 import {browserWire,joinCompany,relayWire,type Act,type Company,type Press} from './company';
 import {Folk,type Someone} from './folk';
@@ -144,7 +145,7 @@ export async function startStarCalendar(host:HTMLElement,o:Options={}){
   if(S.mode==='play'){
    wish.set(0,0,0);if(!sheet&&!S.talk){let f=0,r=0;if(keys.has('KeyW')||keys.has('ArrowUp'))f++;if(keys.has('KeyS')||keys.has('ArrowDown'))f--;if(keys.has('KeyD')||keys.has('ArrowRight'))r++;if(keys.has('KeyA')||keys.has('ArrowLeft'))r--;f-=stick.y;r+=stick.x;const pad=navigator.getGamepads?.()[0];if(pad){const z=(v:number)=>Math.abs(v)<.16?0:v;r+=z(pad.axes[0]??0);f-=z(pad.axes[1]??0);turn(z(pad.axes[2]??0)*dt*900,z(pad.axes[3]??0)*dt*700)}
     if(steer.on)wish.set(steer.x,0,steer.z);else wish.set(Math.sin(S.look)*f-Math.cos(S.look)*r,0,Math.cos(S.look)*f+Math.sin(S.look)*r);if(wish.lengthSq()>1)wish.normalize()}
-   const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(stick.x,stick.y)>.86||(steer.on&&steer.run);const n=Math.max(1,Math.ceil(dt/.034));for(let i=0;i<n;i++){body.step(dt/n,wish,run,jump);jump=false}
+   const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||(steer.on&&steer.run),full=runs({x:stick.x,z:stick.y});const n=Math.max(1,Math.ceil(dt/.034));for(let i=0;i<n;i++){body.step(dt/n,wish,run,jump,full);jump=false}
    S.near=reach();if(!sheet&&!S.talk)hud.ask('E',S.near?.text??'',S.near?.alt);else hud.ask('E','');if(S.talk){const p=at(S.talk.p.id);if(p.distanceTo(body.at)>5){S.talk=null;hud.hush()}}
    for(const[k,z]of zonesList){const under=k==='undercity';if(Math.abs(body.at.x-z.x)<z.half[0]+2&&Math.abs(-body.at.z-z.n)<z.half[1]+2&&(under?body.at.y<-15:body.at.y>-3||k==='cenote')){if(S.zone!==k){S.zone=k;if(!seen.has(k)){seen.add(k);if(!S.talk&&S.time>8)hud.note(z.name,'',2.6);save()}}if(k==='undercity')mine.caves=true;if(k==='pyramid'&&body.at.y>33)mine.summit=true;break}}
   }

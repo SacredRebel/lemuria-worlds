@@ -35,7 +35,7 @@ import {useVerifiedProgress} from '../../shared/hooks/useVerifiedProgress';
 import {EvolutionPanel} from '../../shared/spatial/EvolutionPanel';
 import {makeTabletopGlb} from './sanctuary-tabletop';
 import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from './sanctuary';
-import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
+import {oldWalker,stepVillage,type Hands} from '../../game/kit-walk';import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
 import {nearestSeat,type SeatAction} from './sanctuary-seating';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import {WorldAtmosphere,worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
@@ -129,7 +129,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  async function exportTabletop(){setExporting(true);try{const res=await fetch(sanctuaryRoot+'sanctuary.glb');if(!res.ok)throw Error();const bytes=makeTabletopGlb(await res.arrayBuffer(),arScale);const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='lemurian-sanctuary-tabletop.glb';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setExportStatus('Tabletop GLB exported at selected scale.')}catch{setExportStatus('Tabletop export failed. Use the original GLB instead.')}finally{setExporting(false)}}
  // Locomotion: keyboard (Shift runs), the thumbs' stick, Run toggle and guided walking all feed one
  // frame-rate independent integrator. React state commits at most ~30 times a second; the avatar smooths between.
- const [drawn]=useState(()=>restingBody(p,c.yaw)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:0,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed}}}));
+ const [drawn]=useState(()=>restingBody(p,c.yaw)),[bodyMotion]=useState(()=>({get current(){return{x:drawn.x-m.spawn.x,y:drawn.y,z:drawn.z-m.spawn.z,yaw:drawn.yaw,speed:drawn.speed,mover:drawn.mover}}}));
  const loco=useRef<Locomotion>(restingLocomotion(p)),committed=useRef<Point>(p),walked=useRef(new WeakSet<Point>());
  const runRef=useRef(false),guide=useRef<Point[]>([]);
  const [gait,setGait]=useState<Gait>('idle'),[running,setRunning]=useState(false),[guiding,setGuiding]=useState(false);
@@ -137,7 +137,7 @@ function Journey({m}:{m:SanctuaryManifest}){
  // Only a position set from outside the loop (teleport, return, rest) resets the walker. On slow frames this effect
  // runs late, after the loop has committed a newer position; treating that as a teleport rolled the walk back.
  useEffect(()=>{if(p!==committed.current&&!walked.current.has(p)){moveBody(drawn,p);loco.current=restingLocomotion(p);committed.current=p;guide.current=[];setGuiding(false)}},[p,drawn]);
- useEffect(()=>{if(xr)return;const keys=heldKeys.current;let last=0,commit=0,frame=0;
+ useEffect(()=>{if(xr)return;const keys=heldKeys.current;let last=0,commit=0,frame=0,hopped=c.jump;
   const keyOf=(e:KeyboardEvent)=>{
    const k=e.key.length===1?e.key.toLowerCase():e.key;
    const index=c.layout.indexOf(k);
@@ -168,11 +168,11 @@ function Journey({m}:{m:SanctuaryManifest}){
     const v=relative(dx+c.move.x+analog.x,dz+c.move.z+analog.z,c.yaw);
     dx=v.x;dz=v.z;
    }else if(overview){const v=relative(dx,dz,aboveYaw.current);dx=v.x;dz=v.z}
-   let input={x:dx,z:dz,run:sprint||keys.has('Shift')||runRef.current||active&&runs(c.move)};
+   const fast=sprint||keys.has('Shift')||runRef.current,full=active&&runs(c.move),kit=!oldWalker();let input:Hands={x:dx,z:dz,run:kit?full:fast||full,sprint:kit&&fast};
    if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
-   else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current};if(!g.path.length)setGuiding(false)}
-   if(active&&c.crouch)input=crouched(input);
-   const before=loco.current;let next=stepLocomotion(m,before,input,dt,OUTDOORS);
+   else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current,sprint:false};if(!g.path.length)setGuiding(false)}
+   if(active&&c.crouch)input=kit?{...input,crouch:true}:crouched(input);
+   const before=loco.current;if(kit){input.jump=c.jump>hopped;input.yaw=drawn.yaw;hopped=Math.max(hopped,c.jump)}let next=kit?stepVillage(m,before,input,dt):stepLocomotion(m,before,input,dt,OUTDOORS);if(kit)c.high=next.mover!.y;
    if(online)next={...next,position:clampBetaGathering(next.position)};
    loco.current=next;carryBody(drawn,next,dt);if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
    const previous=committed.current;if((next.position.x!==previous.x||next.position.z!==previous.z)&&(t-commit>=33||next.gait==='idle')){commit=t;jumped.current=null;committed.current=next.position;walked.current.add(next.position);setP(next.position)}

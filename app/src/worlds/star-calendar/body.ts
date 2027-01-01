@@ -1,10 +1,14 @@
 // A traveller's body: a capsule against the collision model, with doors and the bridge as boxes that can go away.
+// How it walks, runs, turns, stops, swims and jumps is the movement kit's (src/movement); where it can go is settled here.
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
-import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {createMover,place as putMover,stepMover,TABLE} from '../../movement/index.mjs';
 import PLAN from './data/plan.json';
-export const RADIUS=.32,TALL=1.72,STEP=.64,WALK=2.1,RUN=5.4;
+export const RADIUS=.32,TALL=1.72,STEP=.64;
+/** What the kit is told of the ground: none in the air and in deep water, a level floor otherwise. */
+const FLOOR={ground:()=>0},NONE={ground:()=>-1e6};
 export type Block={id:string;x:number;y:number;z:number;yaw:number;hx:number;hy:number;hz:number;on:boolean};
 export async function loadSolid(url:string){
  const s=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene;s.updateMatrixWorld(true);const pos:number[][]=[];let n=0;const parts:{p:Float32Array;i:ArrayLike<number>}[]=[];
@@ -22,22 +26,23 @@ export function waterAt(x:number,z:number):number|null{
 const FEET=[[0,0],[.16,0],[-.16,0],[0,.16],[0,-.16]] as const;
 const box=new T.Box3(),seg=new T.Line3(),tp=new T.Vector3(),cp=new T.Vector3(),nor=new T.Vector3(),ray=new T.Ray(),dirv=new T.Vector3();
 export class Body{
- at=new T.Vector3();vel=new T.Vector3();ground=true;swim=false;yaw=0;speed=0;air=0;safe=new T.Vector3();private since=0;
+ at=new T.Vector3();vel=new T.Vector3();ground=true;swim=false;yaw=0;speed=0;air=0;safe=new T.Vector3();private since=0;private legs=createMover();
  constructor(private solid:Solid,private blocks:Block[]){}
  place(p:T.Vector3,yaw=this.yaw){this.at.copy(p);this.at.y+=.05;this.vel.set(0,0,0);this.yaw=yaw;this.safe.copy(this.at);this.ground=true}
  /** wish: direction along the ground, already turned to the camera, no longer than 1. */
- step(dt:number,wish:T.Vector3,run:boolean,jump:boolean){
-  const top=(run?RUN:WALK)*(this.swim?.55:1),k=this.ground||this.swim?14:3.5,f=1-Math.exp(-k*dt);this.vel.x+=(wish.x*top-this.vel.x)*f;this.vel.z+=(wish.z*top-this.vel.z)*f;
+ step(dt:number,wish:T.Vector3,run:boolean,jump:boolean,full=false){
+  const m=this.legs;if(Math.abs(m.yaw-this.yaw)>1e-6)putMover(m,0,0,0,this.yaw);m.mode=this.swim?'swim':this.ground?'ground':'air';m.x=m.y=m.z=0;m.vx=this.vel.x;m.vz=this.vel.z;m.vy=0;m.speed=Math.hypot(m.vx,m.vz);
+  stepMover(m,{x:wish.x,z:wish.z,run:full,sprint:run},this.swim||!this.ground?NONE:FLOOR,dt);this.vel.x=m.vx;this.vel.z=m.vz;this.yaw=m.yaw;
   const w=waterAt(this.at.x,this.at.z),deep=w===null?-1:w-this.at.y;this.swim=deep>1.15;
   if(this.swim){this.vel.y+=((deep-1.25)*5-this.vel.y)*Math.min(1,dt*6);this.wet=1.6}
-  else this.vel.y=Math.max(-28,this.vel.y-20*dt);
+  else this.vel.y=Math.max(-28,this.vel.y-TABLE.gravity*dt);
   // Anyone who falls in can pull themselves out: push against the bank.
   this.wet=Math.max(0,this.wet-dt);if(this.wet>0&&this.touch&&wish.lengthSq()>.1&&w!==null&&this.at.y<w+2.4)this.vel.y=3.4;
-  if(jump&&this.ground&&!this.swim){this.vel.y=6.4;this.ground=false}
+  if(jump&&this.ground&&!this.swim){this.vel.y=Math.sqrt(2*TABLE.gravity*TABLE.jump);this.ground=false}
   const n=Math.max(1,Math.ceil(this.vel.length()*dt/.14)),h=dt/n;let on=this.ground;this.touch=false;
   for(let i=0;i<n;i++){this.at.addScaledVector(this.vel,h);this.push();on=this.stand(on)}
   this.ground=on;if(on&&this.vel.y<0)this.vel.y=-1;this.air=on||this.swim?0:this.air+dt;this.lift*=Math.exp(-13*dt);
-  const flat=Math.hypot(this.vel.x,this.vel.z);this.speed=flat;if(wish.lengthSq()>.01){const to=Math.atan2(wish.x,wish.z);let d=(to-this.yaw)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;this.yaw+=d*(1-Math.exp(-12*dt))}
+  const flat=Math.hypot(this.vel.x,this.vel.z);this.speed=flat;
   if((this.since+=dt)>1&&on){this.since=0;this.safe.copy(this.at)}if(this.at.y<-60||!Number.isFinite(this.at.y))this.place(this.safe);
  }
  touch=false;private wet=0;

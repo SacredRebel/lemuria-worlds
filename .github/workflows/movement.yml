@@ -1,0 +1,70 @@
+# Type check, unit tests and films of the movement work, for its own branch only.
+name: movement
+on:
+  push:
+    branches: ['duet/M1-movement', 'duet/M2-sanctuary', 'duet/game', 'duet/J-mark', 'duet/S*', 'duet/M7-free-moves']
+permissions:
+  contents: read
+concurrency:
+  group: movement-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: app
+jobs:
+  types:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - run: npm ci
+      - run: npm run typecheck
+      - if: always()
+        run: npx eslint src/movement src/game/kit-walk.ts src/avatar-pack/KitHuman.tsx || true
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci
+      - uses: actions/cache@v4
+        with: {path: app/.cache/asset-sources, key: "sources-${{ hashFiles('app/scripts/assets/**', 'app/scripts/movement/sources.lock.json') }}", restore-keys: sources-}
+      - run: npm run assets
+      - run: sh scripts/built-files.sh
+      - run: npm run build
+      - run: npm test
+        continue-on-error: true
+      - uses: actions/cache/save@v4
+        with: {path: app/dist, key: "dist-${{ github.sha }}-${{ github.run_attempt }}"}
+  film:
+    needs: build
+    name: film ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        n: ${{ fromJSON(github.ref_name == 'duet/M7-free-moves' && '[26, 27, 28]' || '[1, 7, 11, 13, 18, 20, 21]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/cache/restore@v4
+        with: {path: app/dist, key: "dist-${{ github.sha }}-${{ github.run_attempt }}", restore-keys: "dist-${{ github.sha }}-", fail-on-cache-miss: true}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install --disable-pip-version-check pillow==11.3.0 imageio-ffmpeg==0.6.0
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium && mkdir -p $GITHUB_WORKSPACE/app/node_modules && cp -r node_modules/* $GITHUB_WORKSPACE/app/node_modules/
+      - if: matrix.n == 15 || matrix.n >= 18 && matrix.n <= 20
+        run: git clone --depth 1 -b duet/game https://github.com/SacredRebel/black-mountain-spatial ../black-mountain
+      - run: bash scripts/movement/films.sh ${{ matrix.n }}

@@ -4,10 +4,45 @@
   "installCommand": "cd app && npm ci",
   "buildCommand": "cd app && sh scripts/vercel-build.sh",
   "outputDirectory": "app/dist",
+  "redirects": [
+    {
+      "source": "/black-mountain",
+      "destination": "/black-mountain/twin/",
+      "permanent": false
+    },
+    {
+      "source": "/black-mountain/",
+      "destination": "/black-mountain/twin/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/black-mountain/(.*)",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/welcome/:file([a-z0-9]{16}\\.bin)",
       "destination": "https://black-mountain-spatial.vercel.app/twin/data/welcome/:file"
+    },
+    {
+      "source": "/black-mountain/twin",
+      "destination": "https://black-mountain-spatial.vercel.app/twin/index.html"
+    },
+    {
+      "source": "/black-mountain/twin/",
+      "destination": "https://black-mountain-spatial.vercel.app/twin/index.html"
+    },
+    {
+      "source": "/black-mountain/(.*)",
+      "destination": "https://black-mountain-spatial.vercel.app/$1"
     },
     {
       "source": "/((?!.*\\.[a-zA-Z0-9]+$).*)",

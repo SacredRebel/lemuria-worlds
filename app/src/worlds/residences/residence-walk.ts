@@ -246,12 +246,12 @@ export function steerRoute(w: ResidenceWorld, state: WalkState, legs: Leg[]): {i
  * software renderer, running) cannot carry the walker past a corner. A walker that has not moved 5 cm in 1.5 s
  * replans from where it stands (`goal`), so a graze never strands it. */
 export type Guide = {legs: Leg[]; goal: Place; stall: number; last: Point};
-export function stepGuided(w: ResidenceWorld, state: WalkState, guide: Guide, run: boolean, dt: number): {state: WalkState; guide: Guide} {
-  if (w.mesh) return guideMesh(w.mesh, state, guide, run, dt);
+export function stepGuided(w: ResidenceWorld, state: WalkState, guide: Guide, run: boolean, dt: number, /** Which walker takes the steps. */ step: typeof stepResidence = stepResidence): {state: WalkState; guide: Guide} {
+  if (w.mesh) return guideMesh(w.mesh, state, guide, run, dt, step === stepResidence ? undefined : (_, s, i, t) => step(w, s, i, t));
   let left = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 2.5) : 0, s = state, g = guide;
   while (left > 1e-9 && g.legs.length) {
     const t = Math.min(left, 1 / 30), r = steerRoute(w, s, g.legs);
-    s = stepResidence(w, s, {...r.input, run}, t);
+    s = step(w, s, {...r.input, run}, t);
     g = {...g, legs: r.legs};
     const p = s.loco.position;
     if (Math.hypot(p.x - g.last.x, p.z - g.last.z) > 0.05) g = {...g, stall: 0, last: p};
@@ -267,13 +267,13 @@ export const startGuide = (w: ResidenceWorld, state: WalkState, goal: Place): Gu
 };
 
 /** Walks a guided route to the end with the real integrator (tests and the "Walk to" guide). */
-export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: {dt?: number; seconds?: number; run?: boolean} = {}) {
+export function walkRoute(w: ResidenceWorld, start: WalkState, to: Place, opts: {dt?: number; seconds?: number; run?: boolean; step?: typeof stepResidence} = {}) {
   const dt = opts.dt ?? 1 / 30, limit = opts.seconds ?? 90;
   let state = start, guide = startGuide(w, start, to);
   const trace: {level: number; x: number; y: number; z: number}[] = [];
   if (!guide) return {state, trace, arrived: false, planned: false};
   for (let t = 0; t < limit && guide.legs.length; t += dt) {
-    const r = stepGuided(w, state, guide, !!opts.run, dt);
+    const r = stepGuided(w, state, guide, !!opts.run, dt, opts.step);
     state = r.state; guide = r.guide;
     const p = state.loco.position;
     trace.push({level: state.level, x: p.x, y: state.y ?? heightAt(w.ix, state.level, p), z: p.z});

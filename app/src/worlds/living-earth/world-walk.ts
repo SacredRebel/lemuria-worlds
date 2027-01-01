@@ -2,12 +2,13 @@
 // residence contract (doors, furniture, stairs, floors, rooms) takes over in the building's own frame, and hands back.
 import {heightAt,inRect,residenceWorld,restingWalk,roomAt,stepResidence,type Rect,type ResidenceInteraction,type ResidenceRoom,type ResidenceWorld,type WalkState} from '../residences/residence-walk';
 import {gaitOf,GRAVITY,JUMP,standing,stepBody,type Body,type Land,type Move,type Solid} from './movement';
+import type {Mover} from '../../movement/index.mjs';
 import {canWalk} from '../sanctuary/sanctuary';
 import {toLocal,toWorld,type Placed} from './terrain';
 
 export type House={at:Placed;ix:ResidenceInteraction;world:ResidenceWorld;core:Rect;top:number;solids:Solid[]};
 export type Inside={house:string;walk:WalkState;lift:number};
-export type Walker={body:Body;inside:Inside|null};
+export type Walker={body:Body;inside:Inside|null;/** The movement kit's own state of this body (kit-walk.ts); the walker from before has none. */mover?:Mover;/** Sliding down ground too steep to stand on, m/s. */slip?:number};
 
 /** The part of a building that needs its own floors and walls: plinths, terraces and walls, with a margin. */
 export function coreOf(ix:ResidenceInteraction):Rect{

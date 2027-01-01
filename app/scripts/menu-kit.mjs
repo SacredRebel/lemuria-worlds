@@ -6,6 +6,9 @@ export const ready = (p, ms = WAIT) => p.waitForFunction(() => window.__lemuriaM
 /** Where the menu is: 'hud' while walking, 'circle' at the start, or 'part/tab'. */
 export const at = (p) => p.evaluate(() => { const m = window.__lemuriaMenu; return m.part + (m.tab ? '/' + m.tab : ''); });
 export const show = (p, part, tab, id) => p.evaluate(([a, b, c]) => window.__lemuriaMenu.show(a, b ?? undefined, c ?? undefined), [part, tab, id]);
+/** A player whose doors all stand open, as after the keepers' tasks: for checks that travel. How doors open is checked in the city. */
+export const DOORS_OPEN = JSON.stringify({v: 1, open: Object.fromEntries(['living-earth', 'black-mountain', 'residences', 'skysea', 'lyra', 'future-earth', 'seven-worlds', 'masterworks', 'sacred', 'infinite-dream'].map((id) => [id, '2026-12-28T00:00:00.000Z'])), part: {}});
+export const openDoors = (context) => context.addInitScript((v) => { try { localStorage.getItem('lemuria-doors-v1') ?? localStorage.setItem('lemuria-doors-v1', v); } catch { /* a page without storage */ } }, DOORS_OPEN);
 /** Back in the world, walking: no menu over it and no portal opening. */
 export const walking = (p, ms = 60000) => p.waitForFunction(() => window.__lemuriaMenu?.part === 'hud' && !window.__lemuriaMenu.over, null, {timeout: ms});
 export const walk = async (p) => { await show(p, 'hud'); await walking(p); };
@@ -35,6 +38,8 @@ export const use = (p) => p.evaluate(() => window.__lemuriaMenu.root.querySelect
 export const goal = (p) => p.evaluate(() => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return !g || g.hidden ? '' : g.textContent.replace(/\s+/g, ' ').trim(); });
 /** The smaller buttons above the hand's own: "Guide me there", "Save picture", "Call the stag". */
 export const extra = (p, name) => p.locator('.nm-menu .extra button').filter({hasText: name}).first();
+/** Presses one of them, found and pressed in one go, for the same reason as `press`. */
+export const pressExtra = (p, name, ms = 30000) => p.waitForFunction((t) => { const b = [...(window.__lemuriaMenu?.root.querySelectorAll('.extra button') ?? [])].find((e) => e.textContent.includes(t)); if (!b) return false; b.click(); return true; }, name, {timeout: ms, polling: 100});
 /** Chooses one of the camera's views by its place in the row, 0 is behind the character. */
 export const view = (p, i) => p.evaluate((i) => window.__lemuriaMenu.root.querySelectorAll('.views [data-look]')[i + 1].click(), i);
 /** The start: the first of the three signs. */

@@ -25,7 +25,6 @@ const TALKS=['Take the slope first, then the stairs. Your feet will find them.',
 
 export type CourseInput=Input&{view:'third'|'first';act:KitMove|null;actId:number;sit:boolean;touch:boolean;yaw:number;pitch:number};
 type Hook={ready:()=>boolean;step:(seconds:number)=>void;input:CourseInput;walk:()=>Walk;feet:()=>{left:number;right:number;ground:[number,number];sole:[number,number];drop:number;gaze:number};calls:()=>number;tris:()=>number;crowd:()=>string[];showing:()=>string;put:(x:number,z:number,yaw:number)=>void;camera:(eye:number[]|null,look?:number[],fov?:number)=>void;hand:()=>number[];eye:()=>number[]};
-declare global{interface Window{__course?:Hook}}
 
 function Scene({look,input,crowd}:{look:PersonLook;input:MutableRefObject<CourseInput>;crowd:number}){
  const {scene,camera,gl,invalidate,setFrameloop}=useThree(),walk=useRef<Walk>(stand(0,3,FLOOR,Math.PI)),me=useRef<PersonBody|null>(null),others=useRef<{b:PersonBody;x:number;z:number;yaw:number;line:ReturnType<typeof speak>|null;at:number;kind:'talk'|'listen'|'stand'}[]>([]);
@@ -79,7 +78,7 @@ function Scene({look,input,crowd}:{look:PersonLook;input:MutableRefObject<Course
  };
  useFrame((_,dt)=>{if(!manual.current)tick.current(Math.min(dt,.1))});
  useEffect(()=>{const at=(n:string)=>{const v=new Vector3();me.current!.group.getObjectByName(n)!.getWorldPosition(v);return v};
-  window.__course={ready:()=>Boolean(me.current)&&others.current.length===crowd,input:input.current,step:s=>{if(!manual.current){manual.current=true;setFrameloop('never')}/* only the frames asked for are drawn */const n=Math.max(1,Math.round(s*60));for(let k=0;k<n;k++)tick.current(s/n);gl.render(scene,camera)},walk:()=>walk.current,
+  (window as unknown as{__course?:Hook}).__course={ready:()=>Boolean(me.current)&&others.current.length===crowd,input:input.current,step:s=>{if(!manual.current){manual.current=true;setFrameloop('never')}/* only the frames asked for are drawn */const n=Math.max(1,Math.round(s*60));for(let k=0;k<n;k++)tick.current(s/n);gl.render(scene,camera)},walk:()=>walk.current,
    feet:()=>{const b=me.current!;b.group.updateMatrixWorld(true);const l=at('LeftFoot'),r=at('RightFoot'),lt=at('LeftToeBase'),rt=at('RightToeBase');return{...b.layer.report,ground:[courseHeight(l.x,l.z),courseHeight(r.x,r.z)],sole:[Math.min(l.y,lt.y+.06),Math.min(r.y,rt.y+.06)]}},
    calls:()=>gl.info.render.calls,tris:()=>gl.info.render.triangles,crowd:()=>others.current.map(o=>o.b.detail),showing:()=>me.current?.showing??'',put:(x,z,yaw)=>{walk.current=stand(x,z,FLOOR,yaw)},camera:(eye,l,fov=40)=>{fixed.current=eye?{eye:new Vector3(...eye as [number,number,number]),look:new Vector3(...(l??[0,1,0]) as [number,number,number]),fov}:null},hand:()=>{me.current!.group.updateMatrixWorld(true);return at('LeftHand').toArray()},eye:()=>camera.position.toArray()};
   return()=>{delete window.__course}},[crowd,gl,scene,camera,input,invalidate,setFrameloop]);

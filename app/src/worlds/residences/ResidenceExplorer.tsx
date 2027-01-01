@@ -17,6 +17,7 @@ import {isWorldInputPaused} from '../../plugs/world-input';
 import {PlaceDoors} from '../../game/PlaceDoors';
 import {WalkStick} from '../../game/WalkStick';
 import {comeRound, runs} from '../../game/walk-thumb';
+import {oldWalker, stepHouse, treadAt} from '../../game/kit-walk';
 import {alongView, turn, useMouseLook} from '../../game/mouse-look';
 import {floorAt} from '../../game/place-interactions';
 import {chooseView, drawn, GHOST_OPACITY, occluder, openYaw, sightBlocked, UNCUT, type Occluder, type Presentation, type ViewChoice} from './residence-view';
@@ -34,6 +35,8 @@ const DAY = 1.05, OUTSIDE = 1.45, INDOORS = 3, SOIL = '#5d4e36', SUNLIT = '#b3a9
 const EYE = 1.62, BACK = 4.2, SIDE = .42, WHOLE: Presentation = {section: null, ghostFoliage: false, interior: false}, soil = new Color(SOIL), sunlit = new Color(SUNLIT), lime = new Color(LIME);
 
 export type ExplorerStatus = {level: number; floor: string; room: string | null; inside: boolean; guiding: string | null; note: string; x?: number; z?: number};
+/** The buttons of a phone: `run` stays on until it is pressed again, `jump` is spent by the next step. */
+export type HouseHands = {run: boolean; jump: boolean};
 export type ExplorerCommand = {id: number; kind: 'approach' | 'enter' | 'room' | 'exit' | 'stop'; room?: ResidenceRoom};
 /** What the camera shows, for acceptance: the section cut, the camera choice, whether the traveller is in clear
  * sight (a ray against the drawn geometry) and in frame, and whether the view has settled after the last change. */
@@ -195,25 +198,28 @@ function Follow({side, own, sky, feet, gaze, held, body, above, target, ix, wher
 }
 
 /** Steps the walker every frame (keyboard, touch pad, guide) and commits the position to React ~30 times a second. */
-function Walker({world, state, input, heading, body, guide, onCommit, onArrive}: {
+function Walker({hands, world, state, input, heading, body, guide, onCommit, onArrive}: {
   /** The figure, moved every frame like the camera behind it. */ body: BodyMotion;
   /** Where forward goes: along the view. */ heading: () => number;
-  world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean}>;
+  hands?: MutableRefObject<HouseHands>; world: ResidenceWorld; state: MutableRefObject<WalkState>; input: MutableRefObject<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>;
   guide: MutableRefObject<Guide | null>; onCommit: (s: WalkState) => void; onArrive: () => void;
 }) {
   const since = useRef(0);
   useFrame((_, dt) => {
     if (isWorldInputPaused()) return;
-    const i = {...input.current, ...alongView(input.current.x, input.current.z, heading())}, t = Math.min(dt, 0.25);
+    const i = {...input.current, ...alongView(input.current.x, input.current.z, heading())}, t = Math.min(dt, 0.25), thumbs = hands?.current;
+    if (thumbs) { if (thumbs.run) i.sprint = true; if (thumbs.jump) { thumbs.jump = false; if (!guide.current) i.jump = true; } }
     if ((i.x || i.z) && guide.current) { guide.current = null; onArrive(); }
     if (guide.current) {
       // The guide steers in small steps of its own, so on a slow device it keeps walking pace instead of slow motion.
-      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5));
+      const r = stepGuided(world, state.current, guide.current, i.run, Math.min(dt, 1.5), oldWalker() ? undefined : stepHouse);
       state.current = r.state; guide.current = r.guide.legs.length ? r.guide : null;
       if (!guide.current) onArrive();
-    } else state.current = stepResidence(world, state.current, i, t);
+    } else state.current = oldWalker() ? stepResidence(world, state.current, {...i, run: i.run || !!i.sprint}, t) : stepHouse(world, state.current, i, t);
+    input.current.jump = false;
     const s = state.current, {x, z} = s.loco.position, v = s.loco.velocity, speed = Math.hypot(v.x, v.z), b = body.current, by = speed > .2 ? Math.atan2(v.x, v.z) - b.yaw : 0;
-    Object.assign(b, {x, y: s.y ?? heightAt(world.ix, s.level, s.loco.position), z, speed, yaw: b.yaw + Math.atan2(Math.sin(by), Math.cos(by)) * (1 - Math.exp(-14 * t))});
+    if (s.loco.mover) { const m = s.loco.mover, ix = world.ix; Object.assign(b, {x, y: m.y, z, speed: m.speed, yaw: m.yaw, mover: m, ground: world.mesh ? ((px: number, pz: number, py: number) => world.mesh!.grid.floor(px, pz, py)) : (px: number, pz: number) => treadAt(ix, s.level, {x: px, z: pz})}); }
+    else Object.assign(b, {mover: undefined, x, y: s.y ?? heightAt(world.ix, s.level, s.loco.position), z, speed, yaw: b.yaw + Math.atan2(Math.sin(by), Math.cos(by)) * (1 - Math.exp(-14 * t))});
     since.current += dt;
     if (since.current > 1 / 30) { since.current = 0; onCommit(state.current); }
   });
@@ -223,14 +229,14 @@ function Walker({world, state, input, heading, body, guide, onCommit, onArrive}:
 /** Which way the listener faces, for hearing which side a voice comes from. */
 function Ears({yaw, target, own, gaze}: {yaw: MutableRefObject<number>; target: MutableRefObject<Vector3>; own: MutableRefObject<boolean>; gaze: MutableRefObject<{yaw: number}>}) { useFrame(({camera}) => { yaw.current = own.current ? gaze.current.yaw : Math.atan2(camera.position.x - target.current.x, camera.position.z - target.current.z); }); return null; }
 
-export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own', command, onStatus, onRooms, onInteraction}: {id: string; name: string; root?: string; eyes?: Eyes; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
+export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own', command, onStatus, onRooms, onInteraction, hands}: {hands?: MutableRefObject<HouseHands>; id: string; name: string; root?: string; eyes?: Eyes; command: ExplorerCommand | null; onStatus: (s: ExplorerStatus) => void; onRooms?: (rooms: ResidenceRoom[]) => void; onInteraction?: (ix: ResidenceInteraction) => void}) {
   const {value} = useHigherSelf(), resting = useContext(WorldRest);// a menu is open over the house
   const [ix, setIx] = useState<ResidenceInteraction | null>(null), [mesh, setMesh] = useState<Float32Array | null>(null), [attempt, setAttempt] = useState(0);
   const world = useMemo(() => (ix ? residenceWorld(ix, mesh) : null), [ix, mesh]);
   const opened = useMemo(() => (next: ResidenceInteraction, walk: Float32Array | null) => { setMesh(walk); setIx(next); }, []);
   useEffect(() => { if (ix) { onRooms?.(ix.rooms); onInteraction?.(ix); } }, [ix, onRooms, onInteraction]);
   const start: Place = useMemo(() => (ix ? {level: 0, p: {x: ix.markers.exit[0], z: ix.site.z1 - 1.2}} : {level: 0, p: {x: 0, z: 12}}), [ix]);
-  const state = useRef<WalkState>(restingWalk(start)), input = useRef({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
+  const state = useRef<WalkState>(restingWalk(start)), input = useRef<{x: number; z: number; run: boolean; sprint?: boolean; jump?: boolean}>({x: 0, z: 0, run: false}), guide = useRef<Guide | null>(null), held = useRef(new Set<string>()), side = useRef(0);
   const target = useRef(new Vector3(0, 0, 12));
   // A guide shows the way from above; the first step or look of one's own comes back to the own eyes: into the room, or where the body faces outdoors.
   const stage = useRef<HTMLDivElement>(null), gaze = useRef({yaw: 0, pitch: -.08}), led = useRef(false), own = useRef(eyes === 'own'), above = useRef(0), course = useRef<number | null>(null), figure = useRef<Group | null>(null), sky = useRef<HemisphereLight | null>(null);
@@ -296,8 +302,8 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
 
   // Keyboard: arrows or WASD walk where the view looks, Shift runs; typing in a field never moves the traveller.
   useEffect(() => {
-    const sync = () => { let x = 0, z = 0; for (const k of held.current) { const v = keys[k]; if (v) { x += v[0]; z += v[1]; } } input.current = {...input.current, x, z, run: [...RUN].some((k) => held.current.has(k))}; if (x || z) mine(); };
-    const down = (e: KeyboardEvent) => { if (isWorldInputPaused() || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]'))) return; const k = e.code; if (keys[k] || TURN[k] || RUN.has(k)) { if (!RUN.has(k)) e.preventDefault(); held.current.add(k); if (TURN[k]) mine(); sync(); } };
+    const sync = () => { let x = 0, z = 0; for (const k of held.current) { const v = keys[k]; if (v) { x += v[0]; z += v[1]; } } input.current = {...input.current, x, z, run: false, sprint: [...RUN].some((k) => held.current.has(k))}; if (x || z) mine(); };
+    const down = (e: KeyboardEvent) => { if (isWorldInputPaused() || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]'))) return; const k = e.code; if (k === 'Space' && !(e.target instanceof HTMLElement && e.target.closest('button,a,[role=button]'))) { e.preventDefault(); if (!e.repeat && !guide.current) { input.current.jump = true; mine(); } return; } if (keys[k] || TURN[k] || RUN.has(k)) { if (!RUN.has(k)) e.preventDefault(); held.current.add(k); if (TURN[k]) mine(); sync(); } };
     const up = (e: KeyboardEvent) => { held.current.delete(e.code); sync(); };
     const blur = () => { held.current.clear(); sync(); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', blur);
@@ -327,7 +333,7 @@ export function ResidenceExplorer({id, name, root = residenceRoot, eyes = 'own',
           {ix && <>
             <mesh position={[ix.markers.entry[0], Math.max(0.3, ix.markers.entry[1]) + 0.03, ix.markers.entry[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.7, 40]}/><meshBasicMaterial color="#d8b36a" toneMapped={false}/></mesh>
             <mesh position={[ix.markers.exit[0], heightAt(ix, 0, {x: ix.markers.exit[0], z: ix.markers.exit[2]}) + 0.04, ix.markers.exit[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.7, 0.9, 48]}/><meshBasicMaterial color="#3fd0c0" toneMapped={false}/></mesh>
-            {world && <Walker world={world} state={state} input={input} heading={heading} body={body} guide={guide} onCommit={commit} onArrive={arrive}/>}
+            {world && <Walker hands={hands} world={world} state={state} input={input} heading={heading} body={body} guide={guide} onCommit={commit} onArrive={arrive}/>}
             {ix.leaves && <Leaves ix={ix} house={house} target={target}/>}
             <PlaceDoors ix={ix} traveller={traveller} others={others}/>
             <group ref={figure}><Character appearance={value} motion={body} act={acting} animated/></group>

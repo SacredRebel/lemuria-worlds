@@ -61,10 +61,11 @@ import {CAMPAIGN,CHAPTERS,current,doneCount,MISSIONS,missionDone,nextStep,QUESTI
 import {standing,type Solid} from './movement';
 import {Play,type Report,type Sim,type Tuning} from './Play';
 import type {KitMove} from '../../avatar-pack/motion-kit';
+import {oldWalker} from '../../avatar-pack/old-walker';
 import type {XRWords} from './XRPlay';
-// The walker, camera and moves from ready-made kits (ecctrl on Rapier physics, camera-controls, mocap clips). Loaded
-// lazily; Mark's walker (Play) stands in while it loads, if physics cannot start, and on ?walker=classic.
-const KitPlay=lazy(()=>import('./KitPlay'));
+// The walker on the movement kit (src/movement), with camera-controls for the views. Loaded
+// lazily; Play stands in while it loads, and on ?walker=classic. ?walker=old brings back the one from before (ecctrl on Rapier).
+const KitPlay=lazy(()=>oldWalker()?import('./OldKitPlay'):import('./KitPlay'));
 // The player in a headset: loaded when a VR session starts, in place of the walkers above.
 const XRPlay=lazy(()=>import('./XRPlay'));
 const Life=lazy(()=>import('./kit/Life'));// villagers and animals near the village (kit/Life.tsx)
@@ -87,6 +88,7 @@ import {countOf as taleCount,leading,nextOf as taleNext,QUESTS,questsDone} from 
 import {finished as linesDone} from './tale/tale';
 import {usePadMenu} from './tale/pad-menu';
 import {ACCENTS,centre,cleanName,freshPlot,GROUNDS,isPiece,did as remember,fromCode,noPast,piece,PIECES,place,remove,shareCode,step as stepPlot,type Item,type PieceId,type Plot} from './plot';
+import {wearChosen,tellChosen} from './same';
 import {exportEarth,freshEarth,importEarth,keepCheckpoint,opened as openedPiece,readCheckpoints,readEarth,writeEarth,type Comfort,type Earth} from './save';
 import {Channels,plantSolid,siteOf,type Plant} from './scatter';
 import {loadGround,toWorld,type Ground} from './terrain';
@@ -140,7 +142,7 @@ export default function LivingEarth(){
 function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boolean}){
  const world=ground.world,{value:self}=useHigherSelf(),channels=useMemo(()=>new Channels(world.channels),[world]);
  const [opened]=useState(()=>{try{return readEarth(localStorage,scope)}catch{return{earth:null,recovered:false,newer:false,damaged:false}}});
- const [earth,setEarth]=useState<Earth>(()=>opened.earth??freshEarth()),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
+ const [earth,setEarth]=useState<Earth>(()=>wearChosen(opened.earth??freshEarth())),latest=useRef(earth);// `latest` leads and state follows: copying state back here could undo an action made during a render.
  const [playing,setPlaying]=useState(false),[sheet,setSheet]=useState<Sheet>(null),[view,setView]=useState<View>(earth.view),[report,setReport]=useState(start),[toast,setToast]=useState<Toast|null>(null);
  const [tool,setTool]=useState<Tool|null>(null),[seed,setSeed]=useState<SpeciesId>('clover'),[piecePick,setPiece]=useState<PieceId>('path'),[turn,setTurn]=useState<0|1|2|3>(0);
  const [saved,setSaved]=useState<boolean|null>(opened.earth?true:null),[landLate,setLandLate]=useState(false),[missing,setMissing]=useState(false),[houses,setHouses]=useState<House[]>([]),[directing,setDirecting]=useState(false),[crouched,setCrouch]=useState(false),[running,setRunning]=useState(false),[touch,setTouch]=useState(()=>media('(pointer: coarse)'));
@@ -172,6 +174,9 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const pausedNow=!playing||sheet!==null;
  // The side menu's sound button mutes the Settings level and gives back the level it had.
  const resting=useContext(WorldRest)&&!xr;// a menu is open over the world; in a headset the world goes on
+ // The settings that are the same in every world: taken on after a menu, and told to the others when they change here.
+ useEffect(()=>{if(resting)return;const e=wearChosen(latest.current);if(e!==latest.current){latest.current=e;setEarth(e)}},[resting]);
+ const told=useRef(earth);useEffect(()=>{tellChosen(told.current,earth);told.current=earth},[earth]);
  const tuning=useRef<Tuning>(null as unknown as Tuning);tuning.current={view:playing?view:'flyover',sensitivity:comfort.sensitivity,invert:comfort.invert,reduced,indoorFirst:comfort.indoorFirst,hold:comfort.hold,paused:resting||(playing&&sheet!==null)};
 
  // ---- Things that stop the player ----
@@ -265,7 +270,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const use=useCallback(()=>{
   const t=targetNow.current;if(!t){say('Nothing to use here. Walk up to a bed, a marker or your sanctuary.');return}learn('interact');
   if(t.kind==='animal'){const s=sim.current,b=s.walker.body,a=s.animal;
-   if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam);if(h)s.ride=h;else say('No room to get off here.');return}
+   if(t.act==='off'){const h=s.ride&&s.roam&&getOff(s.ride,s.roam,s.yaw);if(h)s.ride=h;else say('No room to get off here.');return}
    if(!a)return;if(t.act==='ride'){s.ride=getOn(a,b);s.crouch=false;setCrouch(false);say(touch?'Push the stick to ride, all the way to gallop.':keyName(keys.forward)+' to ride, '+keyName(keys.sprint)+' to gallop, '+keyName(keys.use)+' to get off.');return}
    s.greet=a.id;s.kitAct={act:'wave',actId:(s.kitAct?.actId??0)+1};say('The '+a.name+' looks up at you.');return}
   if(t.kind==='tide'){if(isWorldGate(t.id)){enterLyra(t.id);return}if(tidesNow.current.justCame())return;const d=doorFor(t.id);if(d)enterTide(d);return}if(t.kind==='tale'){taleNow.current.use(t.id);return}const g=latest.current.garden;

@@ -35,6 +35,8 @@ describe('riding',()=>{
   expect(r).toBeNull();expect(n).toBeGreaterThan(30);expect(last.up).toBeLessThan(.1);
   const right=on(),free=(x:number)=>x<=.1;let q:Ride|null=getOff(right,free),end=rider(right);while(q){end=rider(q);q=stepRide(q,still,1/60,free,flat)}expect(end.x).toBeLessThan(-1);
   expect(getOff(on(),(x,z)=>Math.hypot(x,z)<.5)).toBeNull();
+  // seen from its right side the rider gets off there, where the horse does not hide him
+  for(const [view,side] of[[Math.PI,1],[Math.PI/2,1],[-Math.PI/2,-1]] as const){let p:Ride|null=getOff(on(),open,view),last=rider(p!);while(p){last=rider(p);p=stepRide(p,still,1/60,open,flat)}expect(Math.sign(last.x),String(view)).toBe(side)}
  });
  it('takes a moment longer over pictures that come late, getting on and off, instead of leaping',()=>{
   for(const first of[getOn({id:2,x:0,z:0,yaw:0},{x:1.5,z:0,yaw:-1.5}),getOff(on(),open)!]){let r:Ride|null=first,was=rider(first),n=0;

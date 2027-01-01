@@ -4,7 +4,7 @@ import {createContext,useCallback,useContext,useEffect,useLayoutEffect,useRef,ty
 import {useNavigate} from 'react-router-dom';
 
 /** Where a row stands: the part and its second row. */
-export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
+export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/way'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
 export type Act={name:string;icon?:string;gold?:boolean;run?:()=>void;href?:string;target?:string};
 export type Step=string|{name:string;done?:boolean;now?:boolean};
 /** One entry of a list. `slot` is a piece of the game's own page, shown in the menu's reading panel. */
@@ -12,7 +12,7 @@ export type Row={id:string;icon?:string;face?:string;name:string;line?:string;gr
 export type Wheel={label:string;notes:{name:string;icon:string;on?:boolean;next?:boolean}[]};
 export type Option={type:'pick'|'range'|'text'|'do'|'key';id?:string;icon:string;name:string;line?:string;value?:unknown;options?:{id:string;name:string}[];set?:(v:never)=>void;run?:()=>void;href?:string;target?:string;redraw?:boolean};
 export type Options={rows:Option[];hint?:string;reset?:()=>void};
-export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[];/** What the thumb buttons do now: lit, renamed, or away where they would do nothing. */hands?:Record<string,{on?:boolean;off?:boolean;name?:string;icon?:string}>;/** A page to read lies under the menu, not a land. */sheet?:boolean;/** A card of the world's own is open: on a phone the small buttons step aside for it. */card?:boolean;/** Thumb buttons that do nothing just now (no jumping on a horse): they step aside. */idle?:string[]};
+export type Hud={goal?:{icon:string;name:string;line?:string}|null;heading?:number;marks?:{icon:string;at:number;goal?:boolean}[];act?:Act|null;extra?:(Act&{on?:boolean;live?:boolean})[];/** What the thumb buttons do now: lit, renamed, or away where they would do nothing. */hands?:Record<string,{on?:boolean;off?:boolean;/** Shown even where the player hid it: without it there is no way on. */need?:boolean;name?:string;icon?:string}>;/** A page to read lies under the menu, not a land. */sheet?:boolean;/** A card of the world's own is open: on a phone the small buttons step aside for it. */card?:boolean;/** Thumb buttons that do nothing just now (no jumping on a horse): they step aside. */idle?:string[]};
 export type View={icon:string;name:string};
 export type Move={id:string;icon:string;name:string};
 /** A world's own colours ('#rrggbb') and letters for the shared menu. What it leaves out stays Lemuria's. */

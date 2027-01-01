@@ -14,6 +14,7 @@ dist-phone/
 assets/export/**/*.glb
 assets/export/assets/avatars/
 assets/export/assets/motion/
+assets/export/assets/moves/
 assets/export/assets/life/
 assets/export/assets/people/
 assets/export/assets/sound/
@@ -26,6 +27,7 @@ assets/export/worlds/earth-kit/paving/
 assets/export/worlds/sanctuary-kit/rebuilt-source/
 assets/export/worlds/lemurian-sanctuary/manifest.json
 assets/export/quanta/
+assets/export/worlds/city/
 assets/export/worlds/living-earth/
 assets/export/worlds/masterworks/
 assets/export/worlds/lyra/

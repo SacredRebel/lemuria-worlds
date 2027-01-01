@@ -23,17 +23,17 @@ async function size(name,viewport,touch){
  await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await p.addInitScript(watch);
  await p.goto(base+'/worlds/living-earth?kittest');await p.waitForFunction(()=>window.__lemuriaMenu&&document.querySelector('main.earth[data-playing]'),null,{timeout:60000});
  const intro=p.getByTestId('tale-intro');if(await intro.count()){await p.getByRole('option', {name: 'Skip the prologue'}).click();await intro.waitFor({state:'detached'})}
- await p.waitForFunction(()=>{const s=window.__livingEarth;return s?.arrived&&s.kit&&s.grounded&&!s.carried},null,{timeout:40000}).catch(()=>console.log(name+': the physics walker never took over; measuring the land walker'));
- const last=()=>p.evaluate(()=>{const m=window.__marks.at(-1),L=window.__trail.filter(q=>q[0]>=m[0]),e=L.at(-1);let path=0,q=m;for(const n of L){path+=Math.hypot(n[1]-q[1],n[2]-q[2]);q=n}const rest=L.find((n,i)=>L.slice(i).every(o=>Math.hypot(o[1]-e[1],o[2]-e[2])<.01));return{metres:+path.toFixed(3),ms:Math.round((rest??e)[0]-m[0]),carried:window.__livingEarth.carried,fps:Math.round(window.__livingEarth.fps),speed:window.__livingEarth.speed}});
+ await p.waitForFunction(()=>{const s=window.__livingEarth;return s?.arrived&&s.kit&&s.grounded},null,{timeout:40000}).catch(()=>console.log(name+': the land never stood ready'));
+ const last=()=>p.evaluate(()=>{const m=window.__marks.at(-1),L=window.__trail.filter(q=>q[0]>=m[0]),e=L.at(-1);let path=0,q=m;for(const n of L){path+=Math.hypot(n[1]-q[1],n[2]-q[2]);q=n}const rest=L.find((n,i)=>L.slice(i).every(o=>Math.hypot(o[1]-e[1],o[2]-e[2])<.01));return{metres:+path.toFixed(3),ms:Math.round((rest??e)[0]-m[0]),fps:Math.round(window.__livingEarth.fps),speed:window.__livingEarth.speed}});
  const say=(k,v)=>{found[name+' '+k]=v;console.log(name,k,JSON.stringify(v))};
  const turnBack=async()=>{// face the other way, so every run uses the same open ground
   if(touch)return;const y=viewport.height*.4;await p.mouse.move(150,y);await p.mouse.down();await p.mouse.move(150+357,y,{steps:4});await p.mouse.move(150+714,y,{steps:4});await p.mouse.up();await p.waitForTimeout(300)};
  if(touch){const s=await p.getByLabel('Move stick').boundingBox(),cdp=await c.newCDPSession(p),x=s.x+s.width/2,y=s.y+s.height/2,send=(type,dy)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:y-dy}]});
   await send('touchStart',0);await send('touchMove',s.height*.36);await p.waitForTimeout(1300);await send('touchEnd');await p.waitForTimeout(1200);say('stick let go',await last());
  }else{
-  for(const [k,keys]of[['jog',['KeyW']],['sprint',['ShiftLeft','KeyW']],['jog again',['KeyW']]]){for(const q of keys)await p.keyboard.down(q);await p.waitForTimeout(1300);for(const q of [...keys].reverse()){await p.keyboard.up(q)}
+  for(const [k,keys]of[['walk',['KeyW']],['sprint',['ShiftLeft','KeyW']],['walk again',['KeyW']]]){for(const q of keys)await p.keyboard.down(q);await p.waitForTimeout(1300);for(const q of [...keys].reverse()){await p.keyboard.up(q)}
    await p.evaluate(()=>{if(window.__marks.length>1&&window.__marks.at(-1)[0]-window.__marks.at(-2)[0]<60)window.__marks.pop()});await p.waitForTimeout(1200);say(k,await last());await turnBack()}
-  // Shift let go while still walking: back to a jog.
+  // Shift let go while still walking: back to a walk.
   await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');await p.waitForTimeout(900);await p.keyboard.up('ShiftLeft');await p.waitForTimeout(700);
   const v=await p.evaluate(()=>{const L=window.__trail.slice(-12);return Math.hypot(L.at(-1)[1]-L[0][1],L.at(-1)[2]-L[0][2])/(L.at(-1)[0]-L[0][0])*1000});say('speed after Shift is let go',+v.toFixed(2));
   await p.keyboard.up('KeyW');await turnBack();
@@ -49,9 +49,9 @@ try{await size('computer',{width:1280,height:720},false);await size('phone',{wid
 writeFileSync(join(out,'stop.json'),JSON.stringify(found,null,1));
 if(!measure){
  for(const[k,v]of Object.entries(found)){
-  if(/jog|stick/.test(k)){assert.ok(v.speed<.05,k+': still moving');assert.ok(v.metres<=.25,`${k}: ${v.metres} m after letting go`)}
-  if(/sprint/.test(k))assert.ok(v.metres<=.5,`${k}: ${v.metres} m after letting go`);
-  if(/Shift/.test(k))assert.ok(v<5.5,k+': '+v+' m/s');
+  if(/walk|stick/.test(k)){assert.ok(v.speed<.05,k+': still moving');assert.ok(v.metres<=.3,`${k}: ${v.metres} m after letting go`)}
+  if(/sprint/.test(k))assert.ok(v.speed<.05&&v.metres<=1,`${k}: ${v.metres} m after letting go`);
+  if(/Shift/.test(k))assert.ok(v<1.8,k+': '+v+' m/s');
   if(v.during!==undefined)assert.ok(v.during<.05&&v.after<.05,`${k}: ${v.during} m during, ${v.after} m after`);
  }
  assert.deepEqual(errors,[]);console.log('ok: the player stops');

@@ -1,0 +1,7 @@
+// frames as pictures with things in the scene
+import {Canvas} from './stage.mjs';import {P} from './feat.mjs';import * as S from './soma.mjs';import {unpack} from '../../../src/movement/move-file.mjs';import {COUNT} from '../../../src/movement/bones.mjs';
+/** F: frames in the world; boxes: [x,y,z,w,h,d]; seen from the side with the camera standing still in the wall's place */
+export function show(rows,out,{cols=12,w=150,h=210,at=[0,1.1,0],far=5.6,fov=34,views=['side','front'],follow=false}={}){const cv=new Canvas(w*cols,h*rows.length*views.length),rig=P.rig,D=new Float32Array(COUNT*4),H=new Float32Array(3),k=rig.size/S.SIZE;
+ rows.forEach(({F,boxes=[],at:a},r)=>{const m=S.toMove(S.source(F),S.base,{name:'v',kind:'still'}),u=unpack(m.bytes.buffer.slice(m.bytes.byteOffset,m.bytes.byteOffset+m.bytes.length)),rest=S.REST.Hips.p,c=a??at;
+  for(let i=0;i<cols;i++){const f=Math.round(i/(cols-1)*(u.n-1));D.set(u.turns.subarray(f*COUNT*4,(f+1)*COUNT*4));const p=F[f].p;rig.solve(D,p.x*k,(p.y-S.SOLE)*k+rig.ball,p.z*k);rig.write(D,true);P.frame.position.set(0,0,0);
+   views.forEach((v,j)=>{const zz=follow?p.z:c[2],yy=follow===2?p.y:c[1],e=v==='side'?[far,yy+.25,zz]:v==='left'?[-far,yy+.25,zz]:v==='back'?[.9,yy+.7,zz-far]:[.8,yy+.3,zz+far];cv.view(e.map(q=>q*k),[c[0],yy,zz].map(q=>q*k),fov,[i*w,(r*views.length+j)*h,w,h]);cv.floor(-1.2,zz*k-1.6,1.2,zz*k+1.6);for(const b of boxes)cv.box(...b.map(q=>q*k),[150,160,170]);cv.person(P)})}});cv.save(out)}

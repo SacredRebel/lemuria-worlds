@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- patched shader materials, merged buffers and saved data have no useful static type */
 // Creatures grown from distance fields and skinned by nearness: unicorns, foxes, deer, great cats and the robed dreamwalkers.
+import {drape, Robe} from '../../movement/index.mjs';
+import {oldWalker} from '../../avatar-pack/old-walker';
 import * as THREE from 'three';
 import {C, Kind, Paint, Prim, TAU, V, clamp, dreamMaterial, dreamDepth, lerp, mat, painted, primsGeometry, rng, smooth, weigh} from './core';
 import {lathe, tube} from './kit';
@@ -78,6 +80,7 @@ export class Creature {
 /** Hooded traveller: folded cloak, bright trim, a face of quiet light and a lantern staff. */
 export class Walker {
   group = new THREE.Group(); body = new THREE.Group(); arm = new THREE.Group(); light = V(); t = 0; bend = 0; private tall = 1;
+  /** The robe on the movement kit; ?walker=old keeps the sway of before. */ robe = oldWalker() ? null : new Robe(); private cloth: {p: THREE.BufferAttribute; rest: Float32Array; at: number[]}[] = []; private flat = true;
   constructor(colors: {cloak: any; cloak2: any; trim: any; light: any}) {
     const folds = (g: THREE.BufferGeometry) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), k = smooth(1.25, 0, y); const f = 1 + (.085 * Math.sin(a * 11 + y * 1.5) + .05 * Math.sin(a * 5 - y * 2)) * k; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f - .05 * k * (Math.sin(a) < 0 ? 1 : 0)); } g.computeVertexNormals(); return g; };
     const sway = (p: THREE.Vector3) => smooth(1.1, .1, p.y) * .32, A = C(colors.cloak), B = C(colors.cloak2), T = C(colors.trim), cloak = folds(lathe([[.40, .04], [.41, .06], [.37, .3], [.31, .62], [.255, .95], [.225, 1.18], [.2, 1.32], [.13, 1.42], [.09, 1.46]], 88)), hem = folds(lathe([[.412, .035], [.424, .06], [.414, .11], [.404, .1]], 88));
@@ -87,8 +90,15 @@ export class Walker {
     this.body.add(mk([[hem, null, {color: T, glow: T, gi: .35, swayFn: sway}], [new THREE.TorusGeometry(.128, .014, 8, 40), mat(0, 1.53, .115, 0, 1, -.1), {color: T, glow: T, gi: .5}], [new THREE.TorusGeometry(.215, .012, 6, 40), mat(0, 1.24, 0, 0, 1, Math.PI / 2), {color: T, glow: T, gi: .25}], [new THREE.OctahedronGeometry(.035), mat(0, 1.33, .185), {color: colors.light, glow: colors.light, gi: 1.6}]], 'gold'));
     this.body.add(mk([[new THREE.SphereGeometry(.1, 24, 18), mat(0, 1.525, .035, 0, [1, 1.15, .8]), {color: '#1a1626', glow: colors.light, gi: .10}], [new THREE.SphereGeometry(.013, 10, 8), mat(.036, 1.545, .118, 0, [1, 1.5, .6]), {color: '#fff', glow: '#fff6e0', gi: 1.8}], [new THREE.SphereGeometry(.013, 10, 8), mat(-.036, 1.545, .118, 0, [1, 1.5, .6]), {color: '#fff', glow: '#fff6e0', gi: 1.8}]], 'gloss'));
     this.arm.position.set(.22, 1.27, .02); this.arm.add(mk([[new THREE.CapsuleGeometry(.055, .3, 4, 12), mat(.04, -.16, .1, 0, 1, -.75, .1), {color: A}], [new THREE.SphereGeometry(.04, 12, 10), mat(.06, -.28, .24), {color: '#e8c9a8'}]], 'hair')); this.arm.add(mk([[tube([V(.06, -1.2, .24), V(.065, -.3, .24), V(.06, .5, .24), V(.03, .72, .27), V(-.04, .74, .31)], (t) => .017 * (1.1 - .3 * t), 24, 8), null, {color: '#c9a468'}], [new THREE.TorusGeometry(.09, .008, 6, 28), mat(-.04, .62, .31), {color: '#ffd890'}], [new THREE.TorusGeometry(.09, .008, 6, 28), mat(-.04, .62, .31, Math.PI / 2), {color: '#ffd890'}]], 'gold')); this.arm.add(mk([[new THREE.IcosahedronGeometry(.045, 2), mat(-.04, .62, .31), {color: '#fff', glow: colors.light, gi: 3.2}]], 'gloss'));
-    this.body.add(this.arm); this.group.add(this.body);
+    this.body.add(this.arm); this.group.add(this.body); if (this.robe) for (const o of this.body.children) { const g = (o as THREE.Mesh).geometry, w = g?.getAttribute('position') as THREE.BufferAttribute | undefined; if (!w || o === this.arm) continue; const at: number[] = []; for (let i = 0; i < w.count; i++) if (w.getY(i) < 1.12 && Math.hypot(w.getX(i), w.getZ(i)) > .19) at.push(i); if (at.length) { w.setUsage(THREE.DynamicDrawUsage); this.cloth.push({p: w, rest: (w.array as Float32Array).slice(), at}); } }
   }
-  update(dt: number, speed: number, riding: boolean, sitting: number) { this.t += dt * (2 + speed * 1.7); const w = smooth(.1, 2, speed); this.body.position.y = riding ? -.78 : Math.abs(Math.sin(this.t)) * .035 * w - sitting * .52; this.body.rotation.set(w * .07 * (riding ? .4 : 1) + sitting * .05, 0, Math.sin(this.t) * .02 * w); this.arm.rotation.x = Math.sin(this.t) * .1 * w - (riding ? .5 : 0); this.tall = lerp(this.tall, 1 - .12 * sitting, .1); this.body.scale.set(1 + .05 * this.bend, this.tall * (1 - .13 * this.bend), 1 + .05 * this.bend); this.arm.getWorldPosition(this.light); this.light.y += .62; }
+  /** The cloth from the hips down: it trails behind the way it goes, comes round after the turn, stands out in a fall and is pushed by the knees. */
+  private drape(r: Robe, rest = r.still) {
+    if (rest && this.flat) return; this.flat = rest; for (const c of this.cloth) { drape(r, c.p.array as Float32Array, c.rest, c.at, 1.12, 1.05, !rest); c.p.needsUpdate = true; }
+  }
+  update(dt: number, speed: number, riding: boolean, sitting: number) {
+    const r = this.robe; if (r) { // the kit's traveller: at rest exactly the figure it always was
+      this.t += dt * 2; const g = this.group; r.step({x: g.position.x, y: riding ? 0 : g.position.y, z: g.position.z, ry: g.rotation.y}, dt); const k = riding ? .4 : 1; this.body.position.y = riding ? -.78 : r.bob - sitting * .52; this.body.rotation.set(r.lean * k + sitting * .05, 0, (r.roll + Math.sin(r.phase) * .022 * r.stride) * k); this.arm.rotation.x = Math.sin(r.phase) * .12 * r.stride * k - (riding ? .5 : 0); this.tall = lerp(this.tall, 1 - .12 * sitting, 1 - Math.exp(-dt * 6)); this.body.scale.set(1 + .05 * this.bend, this.tall * (1 - .13 * this.bend), 1 + .05 * this.bend); this.drape(r, riding || r.still); this.arm.getWorldPosition(this.light); this.light.y += .62; return; }
+    this.t += dt * (2 + speed * 1.7); const w = smooth(.1, 2, speed); this.body.position.y = riding ? -.78 : Math.abs(Math.sin(this.t)) * .035 * w - sitting * .52; this.body.rotation.set(w * .07 * (riding ? .4 : 1) + sitting * .05, 0, Math.sin(this.t) * .02 * w); this.arm.rotation.x = Math.sin(this.t) * .1 * w - (riding ? .5 : 0); this.tall = lerp(this.tall, 1 - .12 * sitting, .1); this.body.scale.set(1 + .05 * this.bend, this.tall * (1 - .13 * this.bend), 1 + .05 * this.bend); this.arm.getWorldPosition(this.light); this.light.y += .62; }
 }
 export { TAU };

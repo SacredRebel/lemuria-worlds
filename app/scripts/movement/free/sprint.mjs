@@ -1,0 +1,6 @@
+import * as S from './soma.mjs';import {load,feat} from './feat.mjs';import {cycles,cut,keepMove} from './gen.mjs';import {shape} from './edit.mjs';import {writeFileSync} from 'node:fs';
+const [,,tag,seeds,V,leans,untils,rates,tks]=process.argv,J=[],N=a=>a.split(',').map(Number);
+for(const s of seeds.split(','))for(const v of N(V))for(const le of N(leans))for(const u of N(untils))for(const ra of N(rates))for(const tk of N(tks||'8')){const tr=load(s.includes('/')?s:`gait/${s}.move`);if(le)shape(tr,{lean:le});const n=Math.round(tr.seconds*30),v0=tr.pace*S.SIZE,poses=[];for(let i=0;i<n;i++)poses.push(S.J(S.pose(tr,i/30)));
+ J.push({name:`${tag}_${s.split('/').pop().replace('.move','')}_${v}_${le}_${u}_${ra}_${tk}`,ctx:[0,1,2,3].map(i=>S.J(S.pose(tr,i/30,{z:v0*i/30}))),v:Array.from({length:10},(_,i)=>v0+(v-v0)*Math.min(1,(i+1)/3)),n:300,tokens:[tk],keep:tk*4-14,poses,until:u,rate:ra})}
+const o=S.ask(J),rows=[];for(const k in o){cycles(o[k],{from:150,lo:12,hi:40,top:2}).forEach((c,i)=>{keepMove(cut(o[k],c[1],c[2],c[3]),k+'-'+i);rows.push({id:k+'-'+i,fit:+c[0].toFixed(3),...feat(load(`out/${k}-${i}.move`))})})}
+writeFileSync(`run-${tag}.json`,JSON.stringify(rows));console.log(tag,rows.length);

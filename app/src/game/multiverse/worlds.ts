@@ -29,6 +29,7 @@ export const backThrough=(state:unknown)=>gateFor(rec(rec(state).gate).back);
 export const progressLine=(g:Gate,marks:readonly string[])=>{const n=marks.filter(m=>g.count.test(m)).length;return n?n+' of '+g.unit[2]+' '+g.unit[1]+' done':g.line};
 /** Two fantasy worlds whose models are made by a build step of their own: they have a gate in Living Earth and an arch here, only in a build that holds them. */
 export const REALMS=[
- {id:'celestial',name:'The Celestial Kingdom',line:'Twelve gates in the sky. A fantasy world',colour:'#ffe2a0',path:'/worlds/celestial-kingdom',inside:[['sun','Twelve islands to raise'],['wing','Wings of light'],['study','Real stars']]},
- {id:'star-calendar',name:'The Lost Star Calendar',line:'A jungle city and its calendar. An invented story',colour:'#7ff0c4',path:'/worlds/star-calendar',inside:[['sacred','Temples of sun and moon'],['water','Falls and a cenote'],['people','Mechanisms for two']]},
+ {id:'celestial',name:'The Celestial Kingdom',line:'Twelve gates in the sky. A fantasy world',colour:'#ffe2a0',path:'/worlds/celestial-kingdom',seeds:['#fffbe8','#ffe2a0','#a9c4ff','#f2b84b','#dfe6f2','#7c93e8','#f0b9c9'],inside:[['sun','Twelve islands to raise'],['wing','Wings of light'],['study','Real stars']]},
+ {id:'star-calendar',name:'The Lost Star Calendar',line:'A jungle city and its calendar. An invented story',colour:'#7ff0c4',path:'/worlds/star-calendar',seeds:['#eafff4','#7ff0c4','#3fa58f','#f0c479','#b9ad8c','#5f9270','#ffe9b0'],inside:[['sacred','Temples of sun and moon'],['water','Falls and a cenote'],['people','Mechanisms for two']]},
 ] as const;
+export const builtRealms=()=>REALMS.filter(w=>isBuilt(w.id)) as unknown as typeof import('../../menu/worlds.mjs').WORLDS;
