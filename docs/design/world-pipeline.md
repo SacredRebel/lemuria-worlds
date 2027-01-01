@@ -1,6 +1,6 @@
 # Every world moves the same
 
-A design, not built yet. It is built first after the Sanctuary city, before the animals, on a small branch of its own. It takes the "world recipe" of M6 part D forward.
+**Built on 31 December 2026:** parts 1 to 5 and the quick half of 6. How to use it: [NEW-WORLD.md](../NEW-WORLD.md). What came out different from this page: `join()` is called `joinWorld()` and lives in `app/src/world-kit`; the record of a world is its line in `assets/world-registry.v1.json`, which had become the one list of worlds meanwhile, instead of a file per world; the walk through all worlds in a browser is the check of station 2c. The table of today is from 28 December.
 
 **In Paul's words:** "If I create a new map today, I want to have the walking of the character that we do now, like the best possible walking and running and jumping. And then I can add on top as I'm building." Characters, quests, missions and surroundings are different in every map. The movement is not.
 

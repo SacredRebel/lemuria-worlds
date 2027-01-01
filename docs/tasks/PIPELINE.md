@@ -113,6 +113,16 @@ look, clothes, size and colours stay as its world made them.
 - Worlds: the city, the first Sanctuary, Living Earth, the Black Mountain map, Skysea, Lyra, Infinite Dream, Celestial Kingdom, Lost Star Calendar,
   Seven Worlds, Masterworks, Residences, Village, Estates, Resort, Drawn buildings, Sacred Collection; Future Earth only where one already walks
 
+### The shared start of every world (`duet/M5-pipeline`)
+
+- [x] `app/src/world-kit`: `joinWorld()` gives a world the whole movement from one line, for any figure; `WorldView` adds screen, hands, menu and camera
+- [x] Each line of `assets/world-registry.v1.json` is the record of its world: `moves_by`, `figure`, and the parts it may have or not
+- [x] `npm run new-world my-world "My world"`, a template, and [NEW-WORLD.md](../NEW-WORLD.md)
+- [x] `npm run check:movement`: every world has its record and walks on the kit; the template walked up, down, over, through water, in four kinds of body; three worlds that must fail do fail
+- [ ] Looked at on a screen: `/worlds/try/start`, PC and phone size
+- The older worlds keep their own plugs for now. Station 2c brings climbing and the rest to them; whoever touches a plug next may put `joinWorld()` in its place
+- [ ] The same start on the map, copied like the menu and the movement
+
 ### 3. Make it look real
 
 Read first in `Tools-skills`: `handoffs/2026-12-28-realism-guide.md` and the notes realism-words-and-device-rules, realism-order-of-operations, lighting-and-colour-rules, scale-detail-and-wear, samurai-ride-twelve-words, character-movement-fifteen-words. One thing at a time, each with a switch, a before and after picture and its cost. The target is `docs/tasks/M2-target.webp`; name the three most fake things first.
