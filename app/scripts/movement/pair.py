@@ -4,7 +4,8 @@ import imageio_ffmpeg
 from PIL import Image,ImageDraw,ImageFont
 name=sys.argv[1];crop=[float(v) for v in (sys.argv[2] if len(sys.argv)>2 and sys.argv[2] else '0,0,1,1').split(',')];d='test-results/movement/';fps=int(os.environ.get('PAIRFPS','15'))
 font=lambda s:ImageFont.load_default(s)
-sets=[('chosen','Your moves'),('free','Free moves')] if os.path.exists(d+name+'-free-scenes.json') else [('','')]
+L=os.environ.get('LABELS','Your moves,Free moves').split(',')
+sets=[('chosen',L[0]),('free',L[1])] if os.path.exists(d+name+'-free-scenes.json') else [('','')]
 S={k:json.load(open(d+f'{name}-{k}-scenes.json')) for k,_ in sets if k};P={k:sorted(glob.glob(d+f'{name}-{k}-0*.jpg')) for k,_ in sets if k}
 def pic(k,i):
     im=Image.open(P[k][min(i,len(P[k])-1)]).convert('RGB');return im.crop((int(crop[0]*im.width),int(crop[1]*im.height),int(crop[2]*im.width),int(crop[3]*im.height)))

@@ -17,6 +17,7 @@ import {goLand,useDesk,useWorldSide,type Menu} from '../../game/new-menu/side';
 import {useIdentity} from '../../plugs/identity';
 import {worldOf} from '../../menu/worlds.mjs';
 import {readShared,writeShared,lookFactor} from '../../menu/shared.mjs';
+import {carryMover} from '../../game/carry';
 import {createCamera,createClimber,createMover,FEEL,place as put,stepCamera,stepPerson,TABLE,towards,wayToStop,type Camera,type Climber,type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {autoQuality,gpuName} from '../living-earth/kit/quality';
@@ -96,7 +97,7 @@ export default function City(){
  const stage=useContext(StartStage),resting=useContext(WorldRest),host=useRef<HTMLDivElement>(null),[asked]=useSearchParams(),{state}=useLocation(),navigate=useNavigate(),pixels=useScreenPixels({most:small()?1.25:1.5,floor:small()?.5:.55,soft:drawnByHand(),onGiveUp:()=>{slow(true);setLevel(levelOf())}});void state;
  const [level,setLevel]=useState<Level>(levelOf),[ready,setReady]=useState(false),[gone,setGone]=useState(false),[frozen,setFrozen]=useState(false),[smooth,setSmooth]=useState(smoothEdges);
  const [play]=useState<Play>(()=>{const a=arrival(asked),m=createMover(a.x,ground(a.x,a.z),a.z,a.yaw),v=createCamera(a.yaw-Math.PI);return{mover:m,climber:createClimber(),view:v,hands:null,way:[],goal:'',drive:{base:'idle',act:null,actId:0,speed:0},since:-1,first:false,fp:0,offer:null,city:null,life:null,body:null,step:()=>{},stuck:0}}),fromStart=useRef(stage);
- const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground}}}),[play]);
+ const body=useMemo<BodyMotion>(()=>({get current(){const m=play.mover;return{x:m.x,y:m.y,z:m.z,yaw:m.yaw,speed:m.speed,mover:m,ground:place.ground,carry:(x,z)=>{carryMover(m,place,x,z)}}}}),[play]);
  // Whoever did not come through the start screen begins at the shoulder at once.
  if(!fromStart.current&&play.since<0&&!stage)play.since=9;
  useEffect(()=>{const el=host.current;if(!el)return;const r=reins(el,{use:()=>{}});r.now.yaw=play.view.yaw;play.hands=r;feelOf(play);(window as unknown as {__city?:unknown}).__city={play,/** For pictures on a computer that draws slowly: the last picture stays. */freeze:setFrozen,go:(x:number,z:number,yaw?:number,y?:number)=>{put(play.mover,x,y??ground(x,z),z,yaw??play.mover.yaw);play.climber=createClimber();play.way=[];if(yaw!==undefined)r.now.yaw=yaw-Math.PI},/** Begins a keeper's task without the talk, for checks. */begin:(id:string)=>play.life?.start(id),sim:(seconds:number)=>{for(let t=0;t<seconds;t+=1/30)play.step(1/30);const m=play.mover;return{x:+m.x.toFixed(2),z:+m.z.toFixed(2),goal:play.life?.goal?.name??play.goal,offer:play.offer}},walkTo:(x:number,z:number)=>{play.way=wayTo(play.mover,{x,z});return play.way.length}};

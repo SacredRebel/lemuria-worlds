@@ -5,6 +5,7 @@ import { AnimationMixer, Bone, Group, MathUtils, Mesh, LoopOnce, LoopRepeat, Qua
 import {expressionOffset} from './stock-preset.mjs';
 import {posedBox} from './posed-box';
 import {bodyStep} from './body-step';
+import {probe} from './probe';
 import {strideSpeed} from './stride';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useHumanAvatar } from './HumanAvatarContext';
@@ -259,6 +260,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     canvas.dataset.renderedClipTime = String(next?.time ?? 0);
     canvas.dataset.renderedPoseChanged = String(sample.changed);
     canvas.dataset.renderedWalkFrames = String(sample.walkFrames);
+    if (motion?.current) probe({...motion.current, y: group.position.y}, canvas.dataset.renderedClip ?? '');
     canvas.dataset.renderedX = group.position.x.toFixed(3);
     canvas.dataset.renderedZ = group.position.z.toFixed(3);
     canvas.dataset.renderedAt = performance.now().toFixed(1);

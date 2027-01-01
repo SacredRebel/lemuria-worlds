@@ -44,12 +44,12 @@ function Geometry({flower,still}:{flower:boolean;still:boolean}){
 /** Nothing in this picture can be pressed. Listening for it would also fail when the menu is closed before the picture is ready. */
 const untouched=()=>({enabled:false,priority:0});
 /** `beside`: at rest the person stands at the left, under the name of the game, and the signs keep the right. */
-export default function Hero({shown=true,turn,clip,low,beside=false,flower=true}:{/** Made, but not looked at: it neither draws nor covers anything. */shown?:boolean;beside?:boolean;turn:MutableRefObject<number>;clip:PilotClip;low:boolean;flower?:boolean}){
+export default function Hero({shown=true,turn,clip,act=null,low,beside=false,flower=true}:{/** Made, but not looked at: it neither draws nor covers anything. */shown?:boolean;beside?:boolean;turn:MutableRefObject<number>;clip:PilotClip;/** An activity to look at (avatar-pack/acts.ts). */act?:string|null;low:boolean;flower?:boolean}){
  const {value}=useHigherSelf(),[still]=useState(calm);
  return <div className="nm-hero" aria-hidden="true" data-shown={shown||undefined}><WorldCanvasBoundary>
   <Canvas frameloop={shown?'always':'never'} dpr={[1,1.5]} events={untouched} gl={{powerPreference:'low-power',alpha:true}} camera={{fov:36,position:[0,1.12,3.75]}}>
    <hemisphereLight args={['#fff1d2','#3c5a4c',1.7]}/><directionalLight position={[2.6,4,3.2]} intensity={2.6} color="#ffe2b0"/><directionalLight position={[-3,2.4,-2.5]} intensity={1.5} color="#8fd8cc"/>
-   <Suspense fallback={null}><Stand turn={turn} low={low} beside={beside}><Character appearance={value} position={{x:0,z:0}} animated={!still&&shown} worldAction={clip}/></Stand></Suspense>
+   <Suspense fallback={null}><Stand turn={turn} low={low} beside={beside}><Character appearance={value} position={{x:0,z:0}} animated={!still&&shown} worldAction={clip} preview={act}/></Stand></Suspense>
    <Geometry flower={flower} still={still}/>
    <mesh rotation={[-Math.PI/2,0,0]} position={[0,.004,0]}><circleGeometry args={[.62,40]}/><meshBasicMaterial color="#04110f" transparent opacity={.42}/></mesh>
   </Canvas></WorldCanvasBoundary></div>;

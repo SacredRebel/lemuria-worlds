@@ -1,0 +1,790 @@
+{
+ "schema": "lemuria-moves-table/1",
+ "about": "Every move in every world. A cell is works, or the reason why it is not offered there. open only while a world is not in this branch. scripts/moves-table.mjs writes docs/MOVEMENT.md from it; tests/every-move.test.ts compares it with the code.",
+ "columns": [
+  {
+   "id": "walk",
+   "name": "Walk, run, sprint"
+  },
+  {
+   "id": "jump",
+   "name": "Jump, land"
+  },
+  {
+   "id": "crouch",
+   "name": "Crouch"
+  },
+  {
+   "id": "turn",
+   "name": "Turn, stop"
+  },
+  {
+   "id": "ways",
+   "name": "Ways of moving"
+  },
+  {
+   "id": "made",
+   "name": "As this world was made"
+  },
+  {
+   "id": "climb",
+   "name": "Climb, vault"
+  },
+  {
+   "id": "ladder",
+   "name": "Ladder, rope"
+  },
+  {
+   "id": "swim",
+   "name": "Swim"
+  },
+  {
+   "id": "dive",
+   "name": "Dive"
+  },
+  {
+   "id": "ride",
+   "name": "Ride"
+  },
+  {
+   "id": "fly",
+   "name": "Fly"
+  },
+  {
+   "id": "dance",
+   "name": "Dance"
+  },
+  {
+   "id": "yoga",
+   "name": "Yoga"
+  },
+  {
+   "id": "taichi",
+   "name": "Tai chi"
+  },
+  {
+   "id": "qigong",
+   "name": "Qigong"
+  },
+  {
+   "id": "kungfu",
+   "name": "Kung fu, karate"
+  },
+  {
+   "id": "ninja",
+   "name": "Ninja"
+  },
+  {
+   "id": "breath",
+   "name": "Breathing"
+  },
+  {
+   "id": "train",
+   "name": "Training without equipment"
+  },
+  {
+   "id": "practice",
+   "name": "Practice and breath"
+  },
+  {
+   "id": "music",
+   "name": "Music and gatherings"
+  },
+  {
+   "id": "gym",
+   "name": "Gym equipment"
+  }
+ ],
+ "live": "On the live site, with the free movements only, no way and no activity is missing by name. 40 activities and the ways Swagger and Happy show their free version there.",
+ "worlds": [
+  {
+   "id": "sanctuary",
+   "name": "Sanctuary (the city)",
+   "registry": [
+    "sanctuary"
+   ],
+   "source": "src/worlds/city/CitySide.tsx",
+   "note": "Built on the shared movement: As this world was made is Normal here. Ride the horse, fly with the eagle.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "The creek and the pool reach to the hip: one wades",
+    "dive": "The creek and the pool reach to the hip: one wades",
+    "ride": "works",
+    "fly": "works",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "sanctuary-village",
+   "name": "The first Sanctuary",
+   "registry": [
+    "sanctuary-village"
+   ],
+   "source": "src/worlds/sanctuary/SanctuarySide.tsx",
+   "note": "Activities when one walks alone; in a shared room everybody goes in whole steps.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "living-earth",
+   "name": "Living Earth",
+   "registry": [
+    "living-earth"
+   ],
+   "source": "src/worlds/living-earth/EarthSide.tsx",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "works",
+    "dive": "The banks slope gently into the water: there is no edge to dive from",
+    "ride": "works",
+    "fly": "The camera flies over the land; the body stays on foot",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "black-mountain",
+   "name": "Black Mountain (the map)",
+   "registry": [
+    "black-mountain"
+   ],
+   "source": "twin/menu-map.mjs",
+   "repo": "black-mountain-spatial",
+   "note": "Horse, bicycle, car and glider. Staff form and sword form are left out: the map has no staff and no sword to hold. Breathing shows in belly and chest, the hands rest.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No lake on the land is open to walkers",
+    "dive": "No lake on the land is open to walkers",
+    "ride": "works",
+    "fly": "works",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "skysea",
+   "name": "Skysea",
+   "registry": [
+    "skysea"
+   ],
+   "source": "src/worlds/skysea/SkySide.tsx",
+   "robe": "legs",
+   "note": "23 of the 38 ways: those that lean, sway, weight and the length of a step can tell. Of the breathing practices the nine that need no hands and no lying down; meditate and bow.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "The sea has gone out: the pool is shallow and one wades",
+    "dive": "The sea has gone out: the pool is shallow and one wades",
+    "ride": "works",
+    "fly": "Nobody flies in this world",
+    "dance": "The traveller wears a robe without arms or knees to show it",
+    "yoga": "The traveller wears a robe without arms or knees to show it",
+    "taichi": "The traveller wears a robe without arms or knees to show it",
+    "qigong": "The traveller wears a robe without arms or knees to show it",
+    "kungfu": "The traveller wears a robe without arms or knees to show it",
+    "ninja": "The traveller wears a robe without arms or knees to show it",
+    "breath": "works",
+    "train": "The traveller wears a robe without arms or knees to show it",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "lyra",
+   "name": "Lyra",
+   "registry": [
+    "lyra"
+   ],
+   "source": "src/worlds/lyra/LyraSide.tsx",
+   "note": "In the form the player has taken. The ten peoples keep their own steps.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "One walks along the sea floor, as this world was made",
+    "dive": "One walks along the sea floor, as this world was made",
+    "ride": "No animal to ride in this world",
+    "fly": "works",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "infinite-dream",
+   "name": "The Infinite Dream",
+   "registry": [
+    "infinite-dream"
+   ],
+   "source": "src/worlds/infinite-dream/InfiniteDream.tsx",
+   "robe": "cloth",
+   "note": "18 of the 38 ways: the robe reaches the ground, so what only feet can tell is left out too. Of the breathing practices the nine that need no hands and no lying down; meditate and bow.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "works",
+    "fly": "Nobody flies in this world",
+    "dance": "The traveller wears a robe without arms or knees to show it",
+    "yoga": "The traveller wears a robe without arms or knees to show it",
+    "taichi": "The traveller wears a robe without arms or knees to show it",
+    "qigong": "The traveller wears a robe without arms or knees to show it",
+    "kungfu": "The traveller wears a robe without arms or knees to show it",
+    "ninja": "The traveller wears a robe without arms or knees to show it",
+    "breath": "works",
+    "train": "The traveller wears a robe without arms or knees to show it",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "gallery",
+   "name": "Seven Worlds",
+   "registry": [
+    "gallery"
+   ],
+   "source": "src/worlds/seven-worlds/SevenWorlds.tsx",
+   "note": "Activities when one walks alone.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "masterworks",
+   "name": "Masterworks",
+   "registry": [
+    "masterworks"
+   ],
+   "source": "src/worlds/masterworks/MasterworkView.tsx",
+   "note": "A view behind the body stands beside the own eyes; an activity changes to it and back.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "sacred",
+   "name": "Sacred Collection",
+   "registry": [
+    "sacred"
+   ],
+   "source": "src/worlds/sacred/SacredCollection.tsx",
+   "walks": "src/worlds/residences/FoundersCollection.tsx",
+   "note": "The houses share one walk. A view behind the body stands beside the own eyes and the view from above.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "residences",
+   "name": "Residences",
+   "registry": [
+    "residences"
+   ],
+   "source": "src/worlds/residences/FoundersCollection.tsx",
+   "walks": "src/worlds/residences/FoundersCollection.tsx",
+   "note": "The houses share one walk. A view behind the body stands beside the own eyes and the view from above.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "village",
+   "name": "Lemuria Village",
+   "registry": [
+    "village"
+   ],
+   "source": "src/worlds/village/LemuriaVillage.tsx",
+   "walks": "src/worlds/residences/FoundersCollection.tsx",
+   "note": "The houses share one walk. A view behind the body stands beside the own eyes and the view from above.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "estates",
+   "name": "Founding estates",
+   "registry": [
+    "estates"
+   ],
+   "source": "src/worlds/estates/FoundingEstates.tsx",
+   "walks": "src/worlds/residences/FoundersCollection.tsx",
+   "note": "The houses share one walk. A view behind the body stands beside the own eyes and the view from above.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "resort",
+   "name": "Resort and healing center",
+   "registry": [
+    "resort"
+   ],
+   "source": "src/worlds/resort/Resort.tsx",
+   "walks": "src/worlds/residences/FoundersCollection.tsx",
+   "note": "The houses share one walk. A view behind the body stands beside the own eyes and the view from above.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "drawn",
+   "name": "Drawn buildings",
+   "registry": [
+    "drawn"
+   ],
+   "source": "src/worlds/drawn/DrawnBuildings.tsx",
+   "walks": "src/worlds/residences/FoundersCollection.tsx",
+   "note": "The houses share one walk. A view behind the body stands beside the own eyes and the view from above.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "future-earth",
+   "name": "Future Earth, where one walks",
+   "registry": [
+    "future-earth"
+   ],
+   "source": "src/worlds/future-earth/GlobalWorldWalk.tsx",
+   "note": "The seven regions behind the golden gates. The globe itself is turned, not walked.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "No water here that is deep enough",
+    "dive": "No water here that is deep enough",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "tabletop",
+   "name": "Land on a table",
+   "registry": [
+    "tabletop"
+   ],
+   "source": "src/worlds/tabletop",
+   "cells": {
+    "walk": "Nobody walks here: it is looked at from above",
+    "jump": "Nobody walks here: it is looked at from above",
+    "crouch": "Nobody walks here: it is looked at from above",
+    "turn": "Nobody walks here: it is looked at from above",
+    "ways": "Nobody walks here: it is looked at from above",
+    "made": "Nobody walks here: it is looked at from above",
+    "climb": "Nobody walks here: it is looked at from above",
+    "ladder": "Nobody walks here: it is looked at from above",
+    "swim": "Nobody walks here: it is looked at from above",
+    "dive": "Nobody walks here: it is looked at from above",
+    "ride": "Nobody walks here: it is looked at from above",
+    "fly": "Nobody walks here: it is looked at from above",
+    "dance": "Nobody walks here: it is looked at from above",
+    "yoga": "Nobody walks here: it is looked at from above",
+    "taichi": "Nobody walks here: it is looked at from above",
+    "qigong": "Nobody walks here: it is looked at from above",
+    "kungfu": "Nobody walks here: it is looked at from above",
+    "ninja": "Nobody walks here: it is looked at from above",
+    "breath": "Nobody walks here: it is looked at from above",
+    "train": "Nobody walks here: it is looked at from above",
+    "practice": "Nobody walks here: it is looked at from above",
+    "music": "Nobody walks here: it is looked at from above",
+    "gym": "Nobody walks here: it is looked at from above"
+   },
+   "still": true
+  },
+  {
+   "id": "library",
+   "name": "Library",
+   "registry": [
+    "library"
+   ],
+   "source": "src/worlds/library",
+   "cells": {
+    "walk": "Nobody walks here: it is a page of pictures and texts",
+    "jump": "Nobody walks here: it is a page of pictures and texts",
+    "crouch": "Nobody walks here: it is a page of pictures and texts",
+    "turn": "Nobody walks here: it is a page of pictures and texts",
+    "ways": "Nobody walks here: it is a page of pictures and texts",
+    "made": "Nobody walks here: it is a page of pictures and texts",
+    "climb": "Nobody walks here: it is a page of pictures and texts",
+    "ladder": "Nobody walks here: it is a page of pictures and texts",
+    "swim": "Nobody walks here: it is a page of pictures and texts",
+    "dive": "Nobody walks here: it is a page of pictures and texts",
+    "ride": "Nobody walks here: it is a page of pictures and texts",
+    "fly": "Nobody walks here: it is a page of pictures and texts",
+    "dance": "Nobody walks here: it is a page of pictures and texts",
+    "yoga": "Nobody walks here: it is a page of pictures and texts",
+    "taichi": "Nobody walks here: it is a page of pictures and texts",
+    "qigong": "Nobody walks here: it is a page of pictures and texts",
+    "kungfu": "Nobody walks here: it is a page of pictures and texts",
+    "ninja": "Nobody walks here: it is a page of pictures and texts",
+    "breath": "Nobody walks here: it is a page of pictures and texts",
+    "train": "Nobody walks here: it is a page of pictures and texts",
+    "practice": "Nobody walks here: it is a page of pictures and texts",
+    "music": "Nobody walks here: it is a page of pictures and texts",
+    "gym": "Nobody walks here: it is a page of pictures and texts"
+   },
+   "still": true
+  },
+  {
+   "id": "celestial",
+   "name": "The Celestial Kingdom",
+   "registry": [
+    "celestial"
+   ],
+   "source": "src/worlds/celestial/CelestialSide.tsx",
+   "robe": "legs",
+   "note": "23 of the 38 ways, as in Skysea, with the arms of the robe swinging along. The leap, the wings and the free flight are the kingdom's own and stay as they are. The same nine breathing practices; meditate and bow.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "The islands stand in the clouds: there is no water to swim in",
+    "dive": "The islands stand in the clouds: there is no water to swim in",
+    "ride": "No animal to ride in this world",
+    "fly": "works",
+    "dance": "The robe shows no knees and no elbows for it",
+    "yoga": "The robe shows no knees and no elbows for it",
+    "taichi": "The robe shows no knees and no elbows for it",
+    "qigong": "The robe shows no knees and no elbows for it",
+    "kungfu": "The robe shows no knees and no elbows for it",
+    "ninja": "The robe shows no knees and no elbows for it",
+    "breath": "works",
+    "train": "The robe shows no knees and no elbows for it",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  },
+  {
+   "id": "star-calendar",
+   "name": "The Lost Star Calendar",
+   "registry": [
+    "star-calendar"
+   ],
+   "source": "src/worlds/star-calendar/StarSide.tsx",
+   "note": "The scholars and fellow travellers keep the steps they have.",
+   "cells": {
+    "walk": "works",
+    "jump": "works",
+    "crouch": "works",
+    "turn": "works",
+    "ways": "works",
+    "made": "works",
+    "climb": "Nothing in this world is marked for climbing. Paul and Mark choose what may be climbed; the practice course has one of each",
+    "ladder": "No ladder and no rope stand in this world",
+    "swim": "works",
+    "dive": "One can jump into the cenote; a dive needs an edge marked for it, and Paul and Mark choose where",
+    "ride": "No animal to ride in this world",
+    "fly": "Nobody flies in this world",
+    "dance": "works",
+    "yoga": "works",
+    "taichi": "works",
+    "qigong": "works",
+    "kungfu": "works",
+    "ninja": "works",
+    "breath": "works",
+    "train": "works",
+    "practice": "works",
+    "music": "works",
+    "gym": "The equipment stays in its own place, the practice rooms"
+   }
+  }
+ ]
+}

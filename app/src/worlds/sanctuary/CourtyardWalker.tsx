@@ -6,7 +6,7 @@ import {PerspectiveCamera,Vector3} from 'three';
 import {isWorldInputPaused,worldInputRevision} from '../../plugs/world-input';
 import type {Collider,Point} from './sanctuary';
 import {comeRound,level,LEVEL_AFTER,runs} from '../../game/walk-thumb';
-import {advanceKit,handsOf,oldWalker} from '../../game/kit-walk';
+import {advanceKit,asMade,handsOf,madeWalk} from '../../game/kit-walk';
 import {armRise,armRoom,newArm} from '../seven-worlds/gallery-camera';
 import {armPastLowObjects,advance,cameraRelative,comeBehind,quarterOf,resolve,groundHeight,tallColliders,wrap,type Motion} from './courtyard-motion';
 import {courtyardOccluders,landHeight} from './courtyard-land';
@@ -81,7 +81,7 @@ export function CourtyardWalker({motion,holds,run,enabled,follow,calm,position,o
   const thumb=holds.current.get('thumb');if(thumb&&!v.behind)v.yaw-=comeRound(thumb.x,dt);
   if((x||z)&&now-v.looked>LEVEL_AFTER)v.pitch=level(v.pitch,place.pitch,dt);
   m.view=v.yaw;const dir=cameraRelative(x,z,v.yaw);
-  if(!isWorldInputPaused()){if(oldWalker())advance(m,{...dir,run:run.current},delta);else{const stick=holds.current.get('thumb')??holds.current.get('gamepad'),full=Boolean(stick&&runs(stick));advanceKit(m,handsOf(dir.x,dir.z,{full,fast:Boolean(run.keep)||run.current&&!full}),delta)}}
+  if(!isWorldInputPaused()){if(asMade()){madeWalk(m);advance(m,{...dir,run:run.current},delta)}else{const stick=holds.current.get('thumb')??holds.current.get('gamepad'),full=Boolean(stick&&runs(stick));advanceKit(m,handsOf(dir.x,dir.z,{full,fast:Boolean(run.keep)||run.current&&!full}),delta)}}
   if(v.behind){v.yaw=calm?wrap(m.yaw+Math.PI):comeBehind(v.yaw,m,dt);v.behind=Math.abs(wrap(m.yaw+Math.PI-v.yaw))>.01}
   const quarter=quarterOf(v.yaw,v.quarter);
   if(quarter!==v.quarter||(v.behind||thumb)&&now-v.told>120||now-v.looked<250&&now-v.told>120){v.quarter=quarter;v.told=now;onQuarter(quarter,v.yaw)}

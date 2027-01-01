@@ -1,5 +1,7 @@
 // Skysea in the one game menu (game/new-menu): its calls, its twelve finds, today's small things and its settings.
 import {askInGame,goLand,type Option,type Row,type Side} from '../../game/new-menu/side';
+import {ROBE_ACTS,robeWays} from '../../avatar-pack/robe-acts';
+import {STOOP_THUMB,stoop,stooping} from '../../game/stoop';
 import type {Skysea} from './game';
 import {freshSave} from './plan';
 type Settings=Skysea['save']['settings'];
@@ -12,11 +14,13 @@ export function skySide(g:Skysea|null,company:(()=>void)|null,village=false):Sid
   name:'Skysea',drawn:()=>!document.querySelector('.sky-load'),
   hud:()=>{const t=d.goal(),offer=d.offer(),left=d.finds().filter(f=>!f.got).length;
    return{goal:t?{icon:'journey',name:t.name,line:[t.text,t.of>1?t.done+' of '+t.of:'',t.to?Math.round(t.to.d)+' m':''].filter(Boolean).join(' · ')}:{icon:'water',name:'Look around',line:left?left+' of 12 things to find':'Everything is found'},
-    idle:g.S.mode==='ride'?['call']:[],hands:{run:{on:g.running()}},heading:deg(Math.sin(g.S.yaw),Math.cos(g.S.yaw)),marks:t?.to?[{icon:'journey',at:deg(t.to.x-g.me.x,t.to.z-g.me.z),goal:true}]:[],act:offer?{icon:/ride|mount|get on|off/i.test(offer)?'horse':'wave',name:offer,run:()=>g.act('use')}:null,
+    idle:g.S.mode==='ride'?['call']:[],hands:{run:{on:g.running()},crouch:{on:stooping(),off:g.S.mode!=='foot'}},heading:deg(Math.sin(g.S.yaw),Math.cos(g.S.yaw)),marks:t?.to?[{icon:'journey',at:deg(t.to.x-g.me.x,t.to.z-g.me.z),goal:true}]:[],act:offer?{icon:/ride|mount|get on|off/i.test(offer)?'horse':'wave',name:offer,run:()=>g.act('use')}:null,
     extra:d.card()?[]:[...(g.S.mode==='foot'&&!matchMedia('(pointer:coarse)').matches?[{icon:'horse',name:'Call the stag',run:()=>g.act('call')}]:[]),{icon:'sun',name:g.S.rest?'Wake up':'Let time pass',on:g.S.rest,run:()=>g.act('rest')}]}},
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>g.S.first?1:0,setView:i=>{g.S.first=i===1},
   moves:[{id:'call',icon:'horse',name:'Call the stag'},{id:'rest',icon:'sun',name:'Rest and let time pass'}],move:id=>g.act(id),
-  thumbs:[{id:'jump',icon:'jump',name:'Leap'},{id:'run',icon:'run',name:'Run'},{id:'call',icon:'horse',name:'Call the stag',short:'Call'}],thumb:(id,down)=>{if(down)g.act(id)},
+  ways:{made:'The swinging step of its first version',only:robeWays(true),why:'In Skysea you wear a long robe and no arms show: the ways that need hands are left out here.'},
+  acts:{only:ROBE_ACTS,why:'Dances, yoga and training need arms and knees that the robe of Skysea does not have.',not:()=>g.S.mode==='foot'?null:'Get off the stag first'},
+  thumbs:[{id:'jump',icon:'jump',name:'Leap'},{id:'run',icon:'run',name:'Run'},{id:'call',icon:'horse',name:'Call the stag',short:'Call'},STOOP_THUMB],thumb:(id,down)=>{if(down)(id==='crouch'?stoop():g.act(id))},
   get rows():Side['rows']{const name=village?'Back to the village':'Back to Lemuria',home:Row[]=d.leave?[{id:'sky-home',icon:'out',name,line:village?'Through the door you came by':'To the start',group:'Skysea',text:'You leave Skysea. What you found and answered stays with you.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(d.leave)}],main:{name:'Go back',run:go(d.leave)}}]:[];return{
    'map/places':home,'map/travel':home,
    'journey/missions':d.calls().map((c):Row=>({id:'call-'+c.id,icon:c.done?'check':'water',name:c.title,line:c.now?'You are answering this now':c.done?'Answered':c.open?'A call to answer':'Opens after '+c.after+' others',later:!c.open,group:'Calls of Skysea',text:c.why,
