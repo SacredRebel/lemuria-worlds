@@ -92,7 +92,7 @@ export function lightMaterial(colour:string,strength=1,o:{fade?:'column'|'none';
 p=instanceMatrix*p;
 #endif
 vP=position;vec4 w=modelMatrix*p;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`uniform vec3 c;uniform float k,uTime;varying vec2 vU;varying vec3 vP,vN,vV;void main(){float a=1.;${o.fade==='column'?'a=pow(1.-vU.y,1.6)*pow(abs(dot(normalize(vN),vV)),1.6)*(.8+.2*sin(uTime*3.-vU.y*18.));':''}gl_FragColor=vec4(c*k*a,1.);}`});return m}
+  fragmentShader:`uniform vec3 c;uniform float k,uTime;varying vec2 vU;varying vec3 vP,vN,vV;void main(){float a=1.;${o.fade==='column'?'a=pow(max(1.-vU.y,0.),1.6)*pow(abs(dot(normalize(vN),vV)),1.6)*(.8+.2*sin(uTime*3.-vU.y*18.));':''}gl_FragColor=vec4(c*k*a,1.);}`});return m}
 
 /** Drawn straight to the screen, hand-written light needs the same exposure as everything else. Behind the glow pass this does nothing. */
 export function exposed(root:THREE.Object3D){root.traverse(o=>{const m=(o as THREE.Mesh).material as THREE.ShaderMaterial|undefined;if(!m?.isShaderMaterial||m.glslVersion===THREE.GLSL3||m.fragmentShader.includes('tonemapping_fragment'))return;const i=m.fragmentShader.lastIndexOf('}');m.fragmentShader=m.fragmentShader.slice(0,i)+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';m.needsUpdate=true})}
