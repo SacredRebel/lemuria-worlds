@@ -69,7 +69,7 @@ function MissionStrip({t}:{t:Together}){
   {here.length>0&&r.stage<m.stages.length&&<ul>{r.team.map(h=><li key={h.who} data-away={h.away||undefined} data-on={h.on>0||undefined}>{h.who===me.alias?'You':t.name(h.who)}<small>{h.away?'away':m.jobs[h.job]}</small></li>)}</ul>}
   {mine&&r.stage<m.stages.length&&<div className="live-row">{Object.entries(m.jobs).length>1&&Object.entries(m.jobs).filter(([j])=>j!==mine.job).map(([j,l])=><button key={j} type="button" className="live-text" onClick={()=>void t.wish(thing,{do:'job',job:j})}>Change to {l.toLowerCase()}</button>)}<button type="button" className="live-text" onClick={()=>void t.wish(thing,{do:'leave'})}>Step out</button></div>}</section>;
 }
-// ---- Pages in the menu (live/LivePanel.tsx) ----
+// ---- Pages in the menu (live/LivePages.tsx) ----
 export function GroupPage({live,t}:{live:Live;t:Together}){
  useTogether(t);const g=t.group()?.[1],id=t.group()?.[0],me=t.alias,peers=live.snap.peers;
  if(!g)return<><h3>Your group</h3><p className="live-dim">Up to eight people who travel together. Everybody is asked, nobody is taken along.</p>{peers.length>0&&<div className="live-row">{peers.slice(0,8).map(p=><button key={p.id} type="button" onClick={()=>void t.invite(p.id)}>Ask {p.name}</button>)}</div>}</>;

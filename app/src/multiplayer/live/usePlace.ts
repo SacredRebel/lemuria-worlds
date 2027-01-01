@@ -4,7 +4,6 @@
 //   {live?.inside&&<RemotePlayers live={live} place="sanctuary" ground={ground}/>}
 import {useEffect,useRef} from 'react';
 import {useLive,useLiveState} from './LiveProvider';
-import {moveNumber} from '../shared/moves';
 import type {Mover} from '../../movement/index.mjs';
 import type {KitDrive,KitMove} from '../../avatar-pack/motion-kit';
 import type {Live,Perform} from './live';
@@ -13,13 +12,13 @@ export type PlaceOf={place:string;/** The player stands in it now, and it is not
  pose?:()=>Omit<Pose,'place'>;mover?:()=>Mover;drive?:()=>KitDrive['current'];ground?:(x:number,z:number)=>number;/** On what somebody rides: 'horse', or the id of a winged animal. */mount?:()=>string|null;
  /** Puts the player there: on arriving beside somebody, or when the shared world has them elsewhere. */go:(x:number,z:number,y?:number)=>void;room?:(q:{x:number;y:number;z:number})=>string|null};
 /** What a mover of the movement kit is doing, in the words that travel. `did` remembers when a move began. */
-export function poseOf(place:string,m:Mover,now:number,o:{drive?:KitDrive['current'];mount?:string|null;ground?:(x:number,z:number)=>number;wing?:(id:string)=>number},did:{id:number;move:number;since:number}):Pose{
+export function poseOf(place:string,m:Mover,now:number,o:{drive?:KitDrive['current'];mount?:string|null;ground?:(x:number,z:number)=>number;wing?:(id:string)=>number;/** The number of a move, from the session. */number:(move:string|null|undefined)=>number},did:{id:number;move:number;since:number}):Pose{
  const at={place,x:m.x,y:m.y,z:m.z,yaw:m.yaw},v=Math.min(20,m.speed),d=o.drive;
  if(o.mount==='horse')return{...at,y:o.ground?.(m.x,m.z)??m.y,speed:v,act:'sit',ride:'horse'};if(o.mount)return{...at,speed:v,act:'sit',ride:'wings',move:o.wing?.(o.mount)??0,since:now};
- if(m.mode==='held'&&m.pose)return{...at,speed:0,act:'air',ride:'climb',move:moveNumber(m.pose.move),since:now-m.pose.time*1000};
+ if(m.mode==='held'&&m.pose)return{...at,speed:0,act:'air',ride:'climb',move:o.number(m.pose.move),since:now-m.pose.time*1000};
  if(m.mode==='swim')return{...at,speed:v,act:v>.15?'walk':'idle',ride:'swim'};
  const act:Act=m.mode==='air'?'air':m.crouch?'crouch':v>3.1?'run':v>.15?'walk':'idle';
- if(d&&d.actId!==did.id){did.id=d.actId;did.move=moveNumber(d.act);did.since=now}const up=d?.how?.upper===true&&d.act!==null,move=v<.4&&!up?did.move:0;
+ if(d&&d.actId!==did.id){did.id=d.actId;did.move=o.number(d.act);did.since=now}const up=d?.how?.upper===true&&d.act!==null,move=v<.4&&!up?did.move:0;
  return{...at,speed:v,act:move&&/^sit/.test(d?.act??'')?'sit':act,...(move?{move,since:did.since}:{}),...(up?{carry:true}:{}),...(d?.act==='sit'&&move?{ride:'seat' as const}:{})};
 }
 /** A rider on the open land: the others see the horse where it stands and the rider on it. */
@@ -33,7 +32,7 @@ export const livePerform=(sim:{current:EarthSim},ground:{height:(x:number,z:numb
 export function usePlace(o:PlaceOf):Live|null{
  const{live}=useLive();useLiveState(live);const now=useRef(o);now.current=o;const{place,on}=o,arrival=live?.arrival?.place===place?live.arrival:null;
  useEffect(()=>{if(!live||!on)return;const did={id:now.current.drive?.().actId??0,move:0,since:0};
-  return live.enterScene({yaw:()=>now.current.yaw(),room:q=>now.current.room?.(q)??null,perform:(move,how)=>{const q=now.current,m=q.mover?.(),d=q.drive?.();if(!m||!d)return;if(how.x!==undefined&&how.z!==undefined)q.go(how.x,how.z);const at=q.mover!();if(how.yaw!==undefined)at.yaw=how.yaw;d.act=move as KitMove|null;d.actId++;d.how=how.upper?{upper:true}:move==='sit'?{hold:true}:undefined},pull:at=>now.current.go(at.x,at.z),pose:()=>{const q=now.current,m=q.mover?.();return m?poseOf(place,m,live.client.roomNow(),{drive:q.drive?.(),mount:q.mount?.(),ground:q.ground,wing:live.wing},did):{place,...q.pose!()}}})},[live,on,place]);
+  return live.enterScene({yaw:()=>now.current.yaw(),room:q=>now.current.room?.(q)??null,perform:(move,how)=>{const q=now.current,m=q.mover?.(),d=q.drive?.();if(!m||!d)return;if(how.x!==undefined&&how.z!==undefined)q.go(how.x,how.z);const at=q.mover!();if(how.yaw!==undefined)at.yaw=how.yaw;d.act=move as KitMove|null;d.actId++;d.how=how.upper?{upper:true}:move==='sit'?{hold:true}:undefined},pull:at=>now.current.go(at.x,at.z),pose:()=>{const q=now.current,m=q.mover?.();return m?poseOf(place,m,live.client.roomNow(),{drive:q.drive?.(),mount:q.mount?.(),ground:q.ground,wing:live.wing,number:live.moveNumber},did):{place,...q.pose!()}}})},[live,on,place]);
  useEffect(()=>{if(!live||!on||!arrival)return;const a=live.takeArrival(place);if(!a)return;const way=Math.random()*Math.PI*2;now.current.go(a.x+Math.sin(way)*1.6,a.z+Math.cos(way)*1.6,a.y);live.leapt()},[live,on,arrival,place]);
  return live;
 }

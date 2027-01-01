@@ -19,5 +19,7 @@ describe('the stand-in for sign-in',()=>{
  it('is nowhere in the code the site is built from',()=>{
   const files=(d:string):string[]=>readdirSync(d).flatMap(f=>{const p=join(d,f);return statSync(p).isDirectory()?files(p):/\.(ts|tsx|mjs|js|css|html|json)$/.test(f)?[p]:[]}),root=join(__dirname,'..');
   const found=[...files(join(root,'src')),join(root,'index.html'),join(root,'vite.config.ts')].filter(f=>/stand-in-server|stand-in\.mjs|scripts\/live|play-together|iss:'stand-in'/.test(readFileSync(f,'utf8')));expect(found).toEqual([])});
+ it('a closed game does not load the live session, its page or the list of moves',()=>{
+  const live=(f:string)=>readFileSync(join(__dirname,'../src/multiplayer/live',f),'utf8'),heavy=/^import (?!type).*from '\.\/(live|LiveHud|LivePages|live-client|voice)'/m;for(const f of['LiveProvider.tsx','LivePanel.tsx','usePlace.ts'])expect(live(f),f).not.toMatch(heavy);expect(live('usePlace.ts')).not.toMatch(/import (?!type)[^;]*shared\/moves/)});
  it('builds into a folder of its own, never into the site’s',()=>{const t=readFileSync(join(__dirname,'../scripts/live/play-together.mjs'),'utf8');expect(t).toContain('dist-together');expect(t).not.toMatch(/outDir['", ]+dist['"]/)});
 });

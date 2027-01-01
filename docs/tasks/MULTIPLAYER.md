@@ -104,6 +104,8 @@ The limit was 20 %. Pictures were drawn at 640 × 360, because there was no grap
 
 Two browsers in one room: inside a world after 4.5 s, a chat line after 0.17 s, back 3.2 s after the room server was stopped and started, back 2.5 s after 20 seconds without a line.
 
+With multiplayer closed: the start file is 54 KB smaller than on `duet/M2-sanctuary` (1,631 instead of 1,685 KB), because the live session now loads only when playing online is open. Five pages compared with the version before: no call to any server was added, no line was opened, no page error. Two to five small files of the site itself load separately now.
+
 Bad line (250 ms there and back, 100 ms of wobble, 5 in 100 lost): your own steps are immediate, others walk smoothly, and everybody ends with the same picture (`rooms/tests/game.test.ts`). Ten thousand broken messages: the room goes on.
 
 ## Joining with Duet's work
@@ -155,6 +157,7 @@ More than 50 in one world would need a change of the limit in `lemuria_live_v1`.
 - No `partysocket`: reconnecting is 40 lines that also hold the seat and the stage number.
 - Cloudflare's test package for Vitest was not used: the heart is tested in plain Node, the real server by `worker-check.mjs`.
 - The game loads the room's code only when `VITE_LIVE_ROOM_URL` is set and somebody is inside a shared world.
+- The live session, its lines on screen and its page in the menu are loaded on demand (`LiveProvider`, `LivePanel` → `LivePages`).
 - Move numbers 1 to 307 are the kit's list, from 1001 further ones. The list only grows at its end.
 - Without the room server, shared things are neither shown nor offered. Everything else goes on through the database.
 - In a move for two nobody is really moved. Each screen draws the pair face to face.

@@ -171,6 +171,7 @@ export class Live{
  /** What each connected traveller really looks like and the gesture they are making, told from one browser to the other (people-link.ts). */
  readonly looks=new Map<string,Body>();body:Body|null=null;private bodySaid='';private bodyKey(){return JSON.stringify(this.body)}
  /** Makes the next gesture visible to everyone connected by voice. */
+ readonly moveNumber=moveNumber;
  showGesture(move:string|null){const n=moveNumber(move);this.client.doing=n?{move:n,since:this.client.roomNow()}:null;this.client.nudge();if(this.body)this.body={...this.body,move:move&&isGesture(move)?move:null,n:this.body.n%1e6+1}}
  private beat(){
   if(this.mode==='off'||!this.inside)return;const me=this.me(),now=Date.now();if(++this.beats%4===0)this.follow();

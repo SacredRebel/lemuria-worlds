@@ -1,5 +1,5 @@
 // What a shared world keeps on the screen: a call or an invitation, the last words said, the microphone. Everything else
-// about playing together is a page of Journey, Neighbours (LivePanel.tsx).
+// about playing together is a page of Journey, Neighbours (LivePages.tsx).
 import {lazy,Suspense,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Hand,MessageCircle,Mic,MicOff,PhoneOff,Users} from 'lucide-react';
 import type {Live} from './live';import {useLiveState} from './LiveProvider';import {EARTH,stepHere} from './places';import './live.css';
