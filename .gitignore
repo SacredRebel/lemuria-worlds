@@ -40,3 +40,8 @@ assets/export/surfaces/
 assets/export/worlds/**/*.light
 assets/export/worlds/room-light.json
 __pycache__/
+dist-celestial/
+dist-star-calendar/
+# The finished models of The Celestial Kingdom and The Lost Star Calendar are committed.
+!assets/export/worlds/celestial/**
+!assets/export/worlds/star-calendar/**
