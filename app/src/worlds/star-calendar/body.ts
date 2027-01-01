@@ -4,7 +4,8 @@ import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {createMover,place as putMover,stepMover,TABLE} from '../../movement/index.mjs';
+import {STAR_WALK} from '../../avatar-pack/made-walks';
+import {createMover,place as putMover,stepMover,TABLE,type Mover} from '../../movement/index.mjs';
 import PLAN from './data/plan.json';
 export const RADIUS=.32,TALL=1.72,STEP=.64;
 /** What the kit is told of the ground: none in the air and in deep water, a level floor otherwise. */
@@ -26,26 +27,35 @@ export function waterAt(x:number,z:number):number|null{
 const FEET=[[0,0],[.16,0],[-.16,0],[0,.16],[0,-.16]] as const;
 const box=new T.Box3(),seg=new T.Line3(),tp=new T.Vector3(),cp=new T.Vector3(),nor=new T.Vector3(),ray=new T.Ray(),dirv=new T.Vector3();
 export class Body{
- at=new T.Vector3();vel=new T.Vector3();ground=true;swim=false;yaw=0;speed=0;air=0;safe=new T.Vector3();private since=0;private legs=createMover();
+ at=new T.Vector3();vel=new T.Vector3();ground=true;swim=false;yaw=0;speed=0;air=0;safe=new T.Vector3();private since=0;/** What the kit knows of this walker; `mover` is the same, put where the body is. */private legs=createMover();
  constructor(private solid:Solid,private blocks:Block[]){}
  place(p:T.Vector3,yaw=this.yaw){this.at.copy(p);this.at.y+=.05;this.vel.set(0,0,0);this.yaw=yaw;this.safe.copy(this.at);this.ground=true}
  /** wish: direction along the ground, already turned to the camera, no longer than 1. */
- step(dt:number,wish:T.Vector3,run:boolean,jump:boolean,full=false){
-  const m=this.legs;if(Math.abs(m.yaw-this.yaw)>1e-6)putMover(m,0,0,0,this.yaw);m.mode=this.swim?'swim':this.ground?'ground':'air';m.x=m.y=m.z=0;m.vx=this.vel.x;m.vz=this.vel.z;m.vy=0;m.speed=Math.hypot(m.vx,m.vz);
-  stepMover(m,{x:wish.x,z:wish.z,run:full,sprint:run},this.swim||!this.ground?NONE:FLOOR,dt);this.vel.x=m.vx;this.vel.z=m.vz;this.yaw=m.yaw;
+ step(dt:number,wish:T.Vector3,run:boolean,jump:boolean,full=false,o:{crouch?:boolean;/** As this world was made. */made?:boolean}={}){
+  const m=this.legs,said=m.events,was=this.ground,g=o.made?STAR_WALK.gravity:TABLE.gravity;
+  if(o.made){const top=(run||full?STAR_WALK.run:STAR_WALK.walk)*(this.swim?.55:1),f=1-Math.exp(-(this.ground||this.swim?14:3.5)*dt);this.vel.x+=(wish.x*top-this.vel.x)*f;this.vel.z+=(wish.z*top-this.vel.z)*f;if(wish.lengthSq()>.01){let d=(Math.atan2(wish.x,wish.z)-this.yaw)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;this.yaw+=d*(1-Math.exp(-12*dt))}m.want=wish.length()*top;m.crouch=false}
+  else{if(Math.abs(m.yaw-this.yaw)>1e-6)putMover(m,0,0,0,this.yaw);m.mode=this.swim?'swim':this.ground?'ground':'air';m.x=m.y=m.z=0;m.vx=this.vel.x;m.vz=this.vel.z;m.vy=0;m.speed=Math.hypot(m.vx,m.vz);
+  stepMover(m,{x:wish.x,z:wish.z,run:full,sprint:run,crouch:o.crouch},this.swim||!this.ground?NONE:FLOOR,dt);this.vel.x=m.vx;this.vel.z=m.vz;this.yaw=m.yaw}
   const w=waterAt(this.at.x,this.at.z),deep=w===null?-1:w-this.at.y;this.swim=deep>1.15;
   if(this.swim){this.vel.y+=((deep-1.25)*5-this.vel.y)*Math.min(1,dt*6);this.wet=1.6}
-  else this.vel.y=Math.max(-28,this.vel.y-TABLE.gravity*dt);
+  else this.vel.y=Math.max(-28,this.vel.y-g*dt);
   // Anyone who falls in can pull themselves out: push against the bank.
   this.wet=Math.max(0,this.wet-dt);if(this.wet>0&&this.touch&&wish.lengthSq()>.1&&w!==null&&this.at.y<w+2.4)this.vel.y=3.4;
-  if(jump&&this.ground&&!this.swim){this.vel.y=Math.sqrt(2*TABLE.gravity*TABLE.jump);this.ground=false}
-  const n=Math.max(1,Math.ceil(this.vel.length()*dt/.14)),h=dt/n;let on=this.ground;this.touch=false;
+  if(jump&&this.ground&&!this.swim&&!m.crouch){this.vel.y=o.made?STAR_WALK.jump:Math.sqrt(2*TABLE.gravity*TABLE.jump);this.ground=false;m.jumps=1;m.turn=null;said.push('jump')}
+  const n=Math.max(1,Math.ceil(this.vel.length()*dt/.14)),h=dt/n;let on=this.ground;this.touch=false;const falls=-this.vel.y;
   for(let i=0;i<n;i++){this.at.addScaledVector(this.vel,h);this.push();on=this.stand(on)}
-  this.ground=on;if(on&&this.vel.y<0)this.vel.y=-1;this.air=on||this.swim?0:this.air+dt;this.lift*=Math.exp(-13*dt);
+  this.ground=on;if(on&&!was&&!this.swim){m.hit=falls;m.jumps=0;said.push('land')}else if(!on&&was&&!said.includes('jump'))said.push('fall');
+  if(said!==m.events)m.events=[...said,...m.events];if(on&&this.vel.y<0)this.vel.y=-1;this.air=on||this.swim?0:this.air+dt;this.lift*=Math.exp(-13*dt);
   const flat=Math.hypot(this.vel.x,this.vel.z);this.speed=flat;
   if((this.since+=dt)>1&&on){this.since=0;this.safe.copy(this.at)}if(this.at.y<-60||!Number.isFinite(this.at.y))this.place(this.safe);
  }
  touch=false;private wet=0;
+ /** The kit's own state of this walker where the body really is: what the figure is posed from. Whoever reads its events empties them. */
+ get mover():Mover{const m=this.legs;m.mode=this.swim?'swim':this.ground?'ground':'air';m.x=this.at.x;m.y=this.at.y+(this.swim?.1:0);m.z=this.at.z;m.vx=this.vel.x;m.vz=this.vel.z;m.vy=this.ground?0:this.vel.y;m.yaw=this.yaw;m.speed=this.speed;return m}
+ /** The floor under a foot. */
+ floor=(x:number,z:number,from:number)=>{let best=-Infinity;const top=from+.1;ray.origin.set(x,top,z);ray.direction.set(0,-1,0);const t=this.solid.raycastFirst(ray,T.DoubleSide);if(t&&t.face&&Math.abs(t.face.normal.y)>.5)best=top-t.distance;for(const b of this.blocks){if(!b.on)continue;const c=Math.cos(b.yaw),s=Math.sin(b.yaw),mx=x-b.x,mz=z-b.z,f=b.y+b.hy;if(f>best&&f<=top&&Math.abs(mx*c-mz*s)<=b.hx&&Math.abs(mx*s+mz*c)<=b.hz)best=f}return best};
+ /** The way a move itself covers (a cartwheel): walked along the same walls and floors. */
+ carry=(x:number,z:number)=>{const{at}=this,X=at.x,Y=at.y,Z=at.z,lift=this.lift;at.x+=x;at.z+=z;this.push();if(!this.stand(true))at.set(X,Y,Z);this.lift=lift};
  /** How far the feet jumped on a step just now. The picture follows over a moment, so stairs feel smooth. */
  lift=0;
  /** Rays under the feet find the floor. It may be a knee higher than the last one, or a little lower. */

@@ -3,6 +3,7 @@
 import {useContext,useEffect,useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {WorldRest} from '../../game/world-rest';
+import {useStoop} from '../../game/stoop';
 import {useWorldSide} from '../../game/new-menu/side';
 import {home,HOME} from '../../game/multiverse/worlds';
 import {useVisit,type Visit} from '../../game/multiverse/useVisit';
@@ -25,7 +26,7 @@ function CelestialVisit({visit}:{visit:Visit}){
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{celestial?:Game}).celestial=q;setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go,store,account]);
- useWorldSide(celestialSide(game,()=>leave.current(),account));
+ useStoop();useWorldSide(celestialSide(game,()=>leave.current(),account));
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">The Celestial Kingdom could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0,'--shared-menu':'44px'} as React.CSSProperties/* the game's own Menu button stands under the thumb buttons */}/></>;
 }

@@ -8,6 +8,8 @@ export function starSide(g:Game|null,leave:()=>void,account:boolean):Side{
  const name='The Lost Star Calendar';if(!g)return{name,wear:WEAR,hud:()=>({goal:{icon:'sun',name,line:'The jungle opens'}})};
  const q=g.shared,now=current(q);
  return{name,wear:WEAR,hud:()=>({sheet:true}),busy:()=>g.hud.open,escape:()=>true,
+  ways:{made:'The steps of its first version'},
+  acts:{not:()=>g.body.swim||!g.body.ground?'Stand on firm ground first':g.S.mode!=='play'||g.S.talk?'Not now':null},
   rows:{
    'map/travel':[{id:'lsc-home',icon:'out',name:'Back to Lemuria',line:'To the gate in Living Earth',text:'You leave the city. What you found and mended stays as it is.',acts:[{icon:'foot',gold:true,name:'Go back',run:goLand(leave)}],main:{name:'Go back',run:goLand(leave)}}],
    'journey/story':MISSIONS.map((m):Row=>{const done=missionDone(q,m),here=m===now;return{id:'lsc-m-'+m.id,icon:done?'check':'journey',name:done||here?m.title:'Not yet known',line:done?'Done':here?'Your next step':m.place,later:!done&&!here,group:'The Lost Star Calendar',text:done?m.after:here?m.tell:'Finish what comes before it first.',tale:{hint:'The city and its people are invented. '+(here?m.hint:'')}}}),

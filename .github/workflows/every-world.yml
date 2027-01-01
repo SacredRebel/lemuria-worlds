@@ -24,10 +24,10 @@ jobs:
       - if: matrix.which == 'before'
         id: had
         uses: actions/cache@v4
-        with: {path: app/dist, key: dist-before-7280a6b}
+        with: {path: app/dist, key: dist-before-a994d18}
       - uses: actions/checkout@v4
         if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
-        with: {persist-credentials: false, ref: "${{ matrix.which == 'before' && '7280a6bb83f7766154bdee470d28137475ba5aec' || github.sha }}", clean: false}
+        with: {persist-credentials: false, ref: "${{ matrix.which == 'before' && 'a994d184698ad33a2b147541dd99f2d9abfaa32c' || github.sha }}", clean: false}
       - uses: actions/setup-node@v4
         if: matrix.which == 'after' || steps.had.outputs.cache-hit != 'true'
         with: {node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json}
@@ -47,14 +47,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        world: [sanctuary, sanctuary-village, living-earth, black-mountain, skysea, lyra, infinite-dream, gallery, masterworks, sacred, residences, village, estates, resort, drawn, future-earth]
+        world: [sanctuary, sanctuary-village, living-earth, black-mountain, skysea, lyra, infinite-dream, gallery, masterworks, sacred, residences, village, estates, resort, drawn, future-earth, celestial, star-calendar]
         do: [check]
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - if: matrix.do == 'cost'
         uses: actions/cache/restore@v4
-        with: {path: app/dist, key: dist-before-7280a6b, fail-on-cache-miss: true}
+        with: {path: app/dist, key: dist-before-a994d18, fail-on-cache-miss: true}
       - if: matrix.do == 'cost'
         run: mv dist /tmp/before
       - uses: actions/cache/restore@v4

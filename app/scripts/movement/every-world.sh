@@ -6,6 +6,7 @@
 W=$1; DO=$2; export WORLD=$W DO SCRIPT=scripts/movement/every-world.scene.js EVERY=12 CROP= LIMIT=1500; bad=0
 case $W in
 sanctuary) at="/sanctuary";; sanctuary-village) at="/sanctuary/village";; living-earth) at="/worlds/living-earth";; skysea) at="/worlds/skysea"; export ACTS=meditate,formal_bow;;
+celestial) at="/worlds/celestial-kingdom"; export ACTS=meditate,formal_bow;; star-calendar) at="/worlds/star-calendar";;
 lyra) at="/worlds/lyra";; infinite-dream) at="/worlds/infinite-dream"; export ACTS=meditate,formal_bow;; gallery) at="/worlds?world=living-gardens";;
 masterworks) at="/worlds/masterworks?space=water-garden"; export BEHIND=1;; sacred) at="/worlds/sacred?building=octave-hearth-house"; export BEHIND=2;; residences) at="/worlds/residences/residence-01-oak-court"; export BEHIND=2;;
 village) at="/worlds/village?building=farm-stand"; export BEHIND=2;; estates) at="/worlds/estates"; export BEHIND=2;; resort) at="/worlds/resort"; export BEHIND=2;; drawn) at="/worlds/drawn"; export BEHIND=2;;
