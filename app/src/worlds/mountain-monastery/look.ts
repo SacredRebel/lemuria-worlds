@@ -36,7 +36,7 @@ export function rockMaterial(level:Level){
     float lichen_=smoothstep(.2,.34,mott_)*smoothstep(-.1,.45,n_.y);
     rock_=mix(rock_,rock_*vec3(.42,.66,.22),lichen_*(1.-moss_));
     diffuseColor.rgb=mix(rock_*vColor.rgb,green_,moss_);
-    float wet_=smoothstep(3.6,.4,vAt.y+mott_*2.-.4);diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.42,.46),wet_);`)
+    float wet_=smoothstep(3.6,.4,abs(vAt.y-.35)+mott_*2.-.05);diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.42,.46),wet_);`)
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>'+(relief?`
     {vec3 q_=vAt*.23,m_=pow(abs(normalize(vUpW)),vec3(4.));m_/=m_.x+m_.y+m_.z;vec2 a_=texture2D(uBump,q_.zy).rg-.5,b_=texture2D(uBump,q_.xz).rg-.5,c_=texture2D(uBump,q_.xy).rg-.5;
     vec3 bump_=vec3(0.,a_.y,a_.x)*m_.x+vec3(b_.x,0.,-b_.y)*m_.y+vec3(c_.x,c_.y,0.)*m_.z;normal=normalize(normal+(viewMatrix*vec4(bump_*2.4,0.)).xyz);}`:''));

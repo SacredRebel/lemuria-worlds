@@ -54,6 +54,8 @@ function project(g:BufferGeometry,tile:number){
 }
 type Put={x?:number;y?:number;z?:number;rx?:number;ry?:number;rz?:number;sx?:number;sy?:number;sz?:number};
 export class Pile{
+ /** `lean` is the phone's pile: fewer sides, and no undersides that nobody sees. */
+ constructor(readonly lean=false){}
  private all=new Map<Kind,BufferGeometry[]>();
  add(g:BufferGeometry,colour:string,p:Put={},jitter=0,r?:()=>number){
   const n=g.index?g.toNonIndexed():g;if(n!==g)g.dispose();if(!n.getAttribute('normal'))n.computeVertexNormals();
@@ -63,12 +65,12 @@ export class Pile{
   n.applyMatrix4(new Matrix4().compose(new Vector3(p.x??0,p.y??0,p.z??0),new Quaternion().setFromEuler(new Euler(p.rx??0,p.ry??0,p.rz??0)),new Vector3(p.sx??1,p.sy??1,p.sz??1)));
   if(!own)project(n,tile);let list=this.all.get(kind);if(!list)this.all.set(kind,list=[]);list.push(n);return this}
  /** A block from its underside `y0` to its top `y1`. */
- box(colour:string,x:number,y0:number,y1:number,z:number,w:number,d:number,jitter=0,r?:()=>number){return this.add(new BoxGeometry(w,y1-y0,d),colour,{x,y:(y0+y1)/2,z},jitter,r)}
+ box(colour:string,x:number,y0:number,y1:number,z:number,w:number,d:number,jitter=0,r?:()=>number){const g=new BoxGeometry(w,y1-y0,d);if(this.lean){const i=Array.from(g.index!.array);i.splice(18,6);g.setIndex(i)}return this.add(g,colour,{x,y:(y0+y1)/2,z},jitter,r)}
  /** A post from `y0` to `y1`. */
- post(colour:string,x:number,y0:number,y1:number,z:number,top:number,low=top,sides=7){return this.add(new CylinderGeometry(top,low,y1-y0,sides),colour,{x,y:(y0+y1)/2,z})}
- ball(colour:string,x:number,y:number,z:number,r:number,squash=1,sides=10){return this.add(new SphereGeometry(r,sides,Math.max(5,sides>>1)),colour,{x,y,z,sy:squash})}
+ post(colour:string,x:number,y0:number,y1:number,z:number,top:number,low=top,sides=7){return this.add(new CylinderGeometry(top,low,y1-y0,this.lean?Math.min(sides,5):sides,1,this.lean&&top<.06),colour,{x,y:(y0+y1)/2,z})}
+ ball(colour:string,x:number,y:number,z:number,r:number,squash=1,sides=10){return this.add(new SphereGeometry(r,this.lean?6:sides,this.lean?4:Math.max(5,sides>>1)),colour,{x,y,z,sy:squash})}
  cone(colour:string,x:number,y:number,z:number,r:number,h:number,sides=7){return this.add(new ConeGeometry(r,h,sides),colour,{x,y:y+h/2,z})}
- lathe(colour:string,x:number,y:number,z:number,profile:[number,number][],sides=12,ry=0){return this.add(new LatheGeometry(profile.map(([a,b])=>new Vector2(a,b)),sides),colour,{x,y,z,ry})}
+ lathe(colour:string,x:number,y:number,z:number,profile:[number,number][],sides=12,ry=0){return this.add(new LatheGeometry(profile.map(([a,b])=>new Vector2(a,b)),this.lean?Math.ceil(sides*.6):sides),colour,{x,y,z,ry})}
  /** A roof over w by d: four hollow slopes of tiles, eaves that sweep up to the corners, a ridge along x. */
  roof(x:number,y:number,z:number,w:number,d:number,h:number,colour=TILE){
   const a=w/2+1,b=d/2+1,ridge=Math.max(.3,w/2-d/2),up=.62,NU=10,NV=5;

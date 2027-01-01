@@ -1,5 +1,5 @@
 // The mountain as one sees it: rock, steps, terraces, houses, pines, mist, and the sky of first light. Everything still is a few merged meshes.
-import {BackSide,CanvasTexture,Color,BufferAttribute,BufferGeometry,CircleGeometry,DynamicDrawUsage,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,PlaneGeometry,ShaderMaterial,SphereGeometry,Sprite,SpriteMaterial,Group,IcosahedronGeometry,ExtrudeGeometry,Path,Shape,CylinderGeometry,TorusGeometry,type Material} from 'three';
+import {CanvasTexture,Color,BufferAttribute,BufferGeometry,CircleGeometry,DynamicDrawUsage,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,PlaneGeometry,SphereGeometry,Sprite,SpriteMaterial,Group,ExtrudeGeometry,Path,Shape,CylinderGeometry,TorusGeometry,type Material} from 'three';
 import {strata} from './look';
 import {chance,DARK,GOLD,PALE,PAVE,pebble,Pile,SAND,STONE,WOOD} from './draw';
 import {BAND,BREATH,DIR,DOOR,GATE,H,legY,LEGS,lumps,QUIET,rock,SUMMIT,TERRACES,THINGS,WALLS,way,Z,type House} from './land';
@@ -7,7 +7,7 @@ import {BAND,BREATH,DIR,DOOR,GATE,H,legY,LEGS,lumps,QUIET,rock,SUMMIT,TERRACES,T
 const sorted=(a:number[])=>[...new Set(a.map(v=>+v.toFixed(2)))].sort((p,q)=>p-q);
 /** The island's rock: rows and columns exactly at every edge, finer near the way than out at the rim. */
 export function terrain(m:Material,light:boolean){
- const xs:number[]=[],zs:number[]=[],e=.02,fine=light?1.8:.82,far=light?2.4:1.6;
+ const xs:number[]=[],zs:number[]=[],e=.02,fine=light?2:.82,far=light?3:1.6;
  for(let x=-66;x<=66;x+=Math.abs(x)<42?fine:far)xs.push(x);for(let z=-70;z<=68;z+=z>-56&&z<54?fine:far)zs.push(z);
  for(const r of TERRACES){xs.push(r.x0-.35,r.x1+.35);zs.push(r.z0-.35,r.z1+.35);if(!light){xs.push(r.x0-.35-e,r.x1+.35+e);zs.push(r.z0-.35-e,r.z1+.35+e)}}
  for(let k=0;k<LEGS;k++)zs.push(Z(k)+BAND,Z(k)-BAND);xs.push(-1.45,1.45,-1.47,1.47);
@@ -87,12 +87,12 @@ export function things(p:Pile,lit:Pile){
  for(const[b,y]of[[bench,H(0)],[gardenBench,H(3)],[summitBench,SUMMIT]] as const){p.box(WOOD,b.x,y+.36,y+.48,b.z,1.9,.55,0,r);for(const s of[-.75,.75])p.box(DARK,b.x+s,y-.03,y+.36,b.z,.14,.45)}
  // the spring: a stone bowl against the rock, water running into it
  p.lathe(STONE,spring.x,H(5),spring.z,[[0,0],[1,.05],[1.1,.5],[.92,.55],[.8,.25],[0,.2]],16);
- for(let i=0;i<9;i++)p.add(pebble(.4+r()*.5,i),STONE,{x:spring.x+1.1+r(),y:H(5)+r()*1.6,z:spring.z-.9+r()*1.8,ry:r()*6},.3,r);p.box(WOOD,spring.x+.75,H(5)+1.1,H(5)+1.2,spring.z,.9,.18);
+ for(let i=0;i<9;i++)p.add(pebble(.4+r()*.5,i,p.lean?1:2),STONE,{x:spring.x+1.1+r(),y:H(5)+r()*1.6,z:spring.z-.9+r()*1.8,ry:r()*6},.3,r);p.box(WOOD,spring.x+.75,H(5)+1.1,H(5)+1.2,spring.z,.9,.18);
  // the belfry: the bell itself moves, so it is not here
  for(const s of[-1.4,1.4]){p.box(DARK,belfry.x,H(6)-.05,H(6)+3.1,belfry.z+s,.34,.34);p.box(STONE,belfry.x,H(6)-.05,H(6)+.25,belfry.z+s,.6,.6)}p.box(WOOD,belfry.x,H(6)+2.9,H(6)+3.2,belfry.z,.36,3.5);p.roof(belfry.x,H(6)+3.15,belfry.z,1,3,1);
- for(let i=0;i<5;i++){const a=i*1.3;p.add(pebble(.45,i+9),STONE,{x:tree.x+Math.cos(a)*1.3,y:SUMMIT+.1,z:tree.z+Math.sin(a)*1.3,sy:.5},.25,r)}
+ for(let i=0;i<5;i++){const a=i*1.3;p.add(pebble(.45,i+9,p.lean?1:2),STONE,{x:tree.x+Math.cos(a)*1.3,y:SUMMIT+.1,z:tree.z+Math.sin(a)*1.3,sy:.5},.25,r)}
  // the tower people have built for years
- let y=SUMMIT;for(let i=0;i<11;i++){const s=1.1-i*.075,hh=.16+s*.18;p.add(pebble(.6,i+20),STONE,{x:tower.x+(r()-.5)*.14,y:y+hh/2,z:tower.z+(r()-.5)*.14,sx:s,sy:hh/1.1,sz:s*.9,ry:r()*6},.2,r);y+=hh*.86}
+ let y=SUMMIT;for(let i=0;i<11;i++){const s=1.1-i*.075,hh=.16+s*.18;p.add(pebble(.6,i+20,p.lean?1:2),STONE,{x:tower.x+(r()-.5)*.14,y:y+hh/2,z:tower.z+(r()-.5)*.14,sx:s,sy:hh/1.1,sz:s*.9,ry:r()*6},.2,r);y+=hh*.86}
  // the quiet hall: mats with cloth edges, a low table with a bowl and a sprig, two hanging lanterns
  for(const x of[-9.4,-7,-4.6]){p.box('#5f6f86',x,SUMMIT+.02,SUMMIT+.09,-47.6,1.15,1.15,.08,r);for(const s of[-.6,.6]){p.box('#c9a465',x+s,SUMMIT+.02,SUMMIT+.105,-47.6,.09,1.28);p.box('#c9a465',x,SUMMIT+.02,SUMMIT+.105,-47.6+s,1.28,.09)}}
  p.box(WOOD,-7,SUMMIT+.34,SUMMIT+.43,-49.4,1.7,.75);for(const x of[-.72,.72])for(const z of[-.26,.26])p.box(DARK,-7+x,SUMMIT,SUMMIT+.34,-49.4+z,.09,.09);
@@ -100,29 +100,20 @@ export function things(p:Pile,lit:Pile){
  for(const x of[-10,-4]){p.post(DARK,x,SUMMIT+2.75,SUMMIT+QUIET.h,-46,.012);p.cone(DARK,x,SUMMIT+2.7,-46,.3,.18,6);lit.post('#ffc873',x,SUMMIT+2.3,SUMMIT+2.7,-46,.17,.14,6);p.post(DARK,x,SUMMIT+2.24,SUMMIT+2.3,-46,.18,.18,6)}
  // the hall of breath: seven cushions in a ring
  for(let i=0;i<7;i++){const a=i/7*6.283,x=(BREATH.x0+BREATH.x1)/2+Math.cos(a)*3.1,z=BREATH.at+Math.sin(a)*3.1;p.post(i%2?'#8a5a4c':'#5d6f7d',x,BREATH.y+.02,BREATH.y+.14,z,.46,.52,18);p.add(new TorusGeometry(.47,.025,5,20),'#c9a465',{x,y:BREATH.y+.14,z,rx:Math.PI/2})}
- // a far range, so that the island stands in a country
- for(let i=0;i<26;i++){const a=i/26*6.283+r()*.2,d=340+r()*120,h=35+r()*60;p.add(new IcosahedronGeometry(1,0),i%2?'#8b97a8':'#97a1ae',{x:Math.cos(a)*d,y:-8,z:Math.sin(a)*d,sx:45+r()*45,sy:h,sz:45+r()*45,ry:r()*6})}
 }
 /** Soft patches for the mist, painted once. */
 function patches(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d')!,r=chance(71);
  for(let i=0;i<90;i++){const x=r()*256,y=r()*256,s=18+r()*34;for(const dx of[-256,0,256])for(const dy of[-256,0,256]){const q=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,s);q.addColorStop(0,'rgba(255,255,255,.34)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(x+dx-s,y+dy-s,s*2,s*2)}}
  return new CanvasTexture(c)}
-/** Three flat sheets of mist that breathe. */
-export function mist(){const map=patches();map.wrapS=map.wrapT=1000;map.repeat.set(5,5);
- const sheet=(y:number,o:number,colour:string,m=map)=>{const s=new Mesh(new PlaneGeometry(900,900).rotateX(-Math.PI/2),new MeshBasicMaterial({color:colour,map:m,transparent:true,opacity:o,depthWrite:false}));s.position.y=y;return s};
- const low=new Mesh(new CircleGeometry(600,40).rotateX(-Math.PI/2),new MeshBasicMaterial({color:'#aebbcd'}));low.position.y=-5;
- return{sheets:[low,sheet(-2.6,.75,'#d3dbe8'),sheet(-.6,.7,'#efe3dd'),sheet(.9,.4,'#fff1e2')],map}}
+/** Two thin sheets of mist that breathe over the lake. */
+export function mist(){const map=patches();map.wrapS=map.wrapT=1000;map.repeat.set(9,9);
+ const sheet=(y:number,o:number,colour:string)=>{const s=new Mesh(new PlaneGeometry(900,900).rotateX(-Math.PI/2),new MeshBasicMaterial({color:colour,map,transparent:true,opacity:o,depthWrite:false}));s.position.y=y;s.renderOrder=4;return s};
+ return{sheets:[sheet(.8,.22,'#dfe4ee'),sheet(1.5,.12,'#fff0e4')],map}}
 /** Banks of mist that lie round the island's foot. */
 export function banks(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d')!,q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,255,255,.85)');q.addColorStop(.55,'rgba(255,255,255,.35)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128);
- const map=new CanvasTexture(c),m=new SpriteMaterial({map,color:'#f6ece6',transparent:true,opacity:.75,depthWrite:false}),r=chance(83),all=new Group();
- for(let i=0;i<22;i++){const a=i/22*6.283+r()*.25,d=62+r()*60,s=new Sprite(m);s.position.set(Math.cos(a)*d,-.5+r()*2,Math.sin(a)*d*1.05+5);s.scale.set(30+r()*34,7+r()*7,1);if(Math.hypot(s.position.x+26,s.position.z-82)<24)s.position.x-=46;all.add(s)}
+ const map=new CanvasTexture(c),m=new SpriteMaterial({map,color:'#f6ece6',transparent:true,opacity:.6,depthWrite:false}),r=chance(83),all=new Group();
+ for(let i=0;i<22;i++){const a=i/22*6.283+r()*.25,d=74+r()*90,s=new Sprite(m);s.position.set(Math.cos(a)*d,1+r()*3,Math.sin(a)*d*1.05+5);s.scale.set(30+r()*34,7+r()*7,1);if(Math.hypot(s.position.x+26,s.position.z-82)<24)s.position.x-=46;all.add(s)}
  return{all,map}}
-/** The sky of first light: warm along the edge of the world, blue above, the sun low in the south-east. */
-export const SUN:[number,number,number]=[62,34,30];
-export function sky(){return new Mesh(new SphereGeometry(700,24,14),new ShaderMaterial({side:BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 v;void main(){vec3 d=normalize(v),s=normalize(vec3(${SUN[0]}.,26.,-46.));float h=max(d.y,0.),a=max(dot(d,s),0.);
- vec3 c=mix(vec3(.93,.82,.72),vec3(.66,.74,.86),smoothstep(0.,.22,h));c=mix(c,vec3(.38,.52,.75),smoothstep(.2,.8,h));c+=vec3(1.,.72,.38)*pow(a,8.)*.35+vec3(1.,.93,.75)*smoothstep(.9988,.9993,a);
- gl_FragColor=vec4(c,1.);}`}))}
 /** Flowers where water touched the ground. */
 export function flowers(){const p=new Pile();for(let i=0;i<5;i++){const a=i*1.256;p.ball(i%2?'#f4d5e4':'#fff4cf',Math.cos(a)*.08,.06,Math.sin(a)*.08,.055,.5,6)}p.ball('#e8b64a',0,.07,0,.035,1,6);p.ball('#5f8a4a',0,.02,0,.12,.2,6);
  const m=new MeshLambertMaterial({vertexColors:true,emissive:'#3a2a24'}),mesh=new InstancedMesh(p.mesh(m).geometry,m,240*3);mesh.instanceMatrix.setUsage(DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;return mesh}
