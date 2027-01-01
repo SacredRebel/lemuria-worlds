@@ -1,0 +1,7 @@
+ok 1-start 11s index-DnSBEEf7.js
+ok 2-city 15s 
+ok 3-door 21s 
+walk [[3,{"x":-27.89,"z":48.33,"goal":"","offer":null}],[2,{"x":-27.89,"z":48.33,"goal":"","offer":null}]]
+ok 4-through-the-door 28s 
+ok 5-back-in-the-city 23s 
+errors []
