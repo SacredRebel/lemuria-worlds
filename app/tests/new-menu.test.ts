@@ -7,6 +7,8 @@ import {ACTIONS,defaultKeys,keysFrom,rebind} from '../src/worlds/living-earth/in
 describe('the new game menu',()=>{
  it('is the same files as in the map',()=>{const dir=join(__dirname,'../src/menu'),f=JSON.parse(readFileSync(join(dir,'fingerprint.json'),'utf8')) as {files:string[];sha256:string};
   expect(createHash('sha256').update(f.files.map(n=>readFileSync(join(dir,n),'utf8')).join('\n')).digest('hex')).toBe(f.sha256)});
+ it('never hides itself on a phone: no class of its root is one of its cards',()=>{const at=(n:string)=>readFileSync(join(__dirname,'../src/menu',n),'utf8'),css=at('menu.css'),set=[...at('menu.mjs').matchAll(/\broot\.classList\.toggle\('(\w+)'/g)].map(m=>m[1]);
+  expect(set).toContain('paper');for(const c of set)expect(new RegExp('\\n *\\.'+c+' \\{[^}]*(visibility: hidden|translateY)').test(css),c).toBe(false)});
  it('is the only interface: nothing of the old bar, drawers or panels is left in the code',()=>{
   const all=(d:string):string[]=>readdirSync(d).flatMap(n=>{const p=join(d,n);return statSync(p).isDirectory()?all(p):/\.(tsx?|css|mjs)$/.test(n)?[p]:[]}),old=/dash-bar|[" .]lm-panel|game-panel\b|game-screen|lemuria-side(bar|-link)|earth-(side|quest|guide|use|compass|dances)\b|sky-(menu|pads|top|call|use)\b|sanctuary-(tabs|controls)\b|world-hud-(header|nav|quest|map|portrait|destinations|controls|social)|[?&]menu=(new|old)/;
   for(const f of all(join(__dirname,'../src')))expect(old.exec(readFileSync(f,'utf8'))?.[0],f).toBeUndefined()});
