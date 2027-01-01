@@ -18,15 +18,15 @@ export default function Lyra(){
  // Read once: changing these must not restart a world in progress.
  const start=useRef<{through:boolean;tabs:boolean;why:string}>();start.current??={...throughGate(state),why};
  useEffect(()=>{
-  const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{tabs,why}=start.current!;
-  startLyra(el,{tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',onLeave:()=>go('/worlds/living-earth',{state:{lyra:{back:true,tabs:g?.company?.kind==='tabs',keys:g?.journey.keys??0}}})})
+  const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{tabs,why,through}=start.current!;
+  startLyra(el,{tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',onLeave:()=>!through?go('/sanctuary?door=lyra'):go('/worlds/living-earth',{state:{lyra:{back:true,tabs:g?.company?.kind==='tabs',keys:g?.journey.keys??0}}})})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{lyra?:Game}).lyra=q;if(tabs)q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go]);
  // In a shared world everyone who comes through is seen here. Outside one, tabs of this browser may share.
  useEffect(()=>{if(!game||!live||!inside)return;game.setCompany(liveCompany(live,{yaw:()=>game.S.yaw,pull:at=>game.arrive(at.x,at.z,game.me.y)}));return()=>game.setCompany(null)},[game,live,inside]);
  useEffect(()=>{if(!game||!live||!arrival)return;const a=live.takeArrival(LYRA);if(a&&game.save.realm==='aurelia')game.arrive(a.x+1.4,a.z+1.4)},[game,live,arrival]);
- useStoop();useWorldSide(lyraSide(game,()=>live?.show()));useEffect(()=>{if(game&&game.S.mode==='title')game.begin()},[game]);
+ useStoop();useWorldSide(lyraSide(game,()=>live?.show(),start.current.through));useEffect(()=>{if(game&&game.S.mode==='title')game.begin()},[game]);
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return<>{failed&&<p role="alert" className="p-6">Lyra could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/></>;
 }

@@ -1,11 +1,11 @@
 // The React door to The Lost Star Calendar, made like Skysea's. It is offered only in a build that holds its models
 // (vite.config.ts, game/multiverse/worlds.ts).
 import {useContext,useEffect,useRef,useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation,useNavigate} from 'react-router-dom';
 import {WorldRest} from '../../game/world-rest';
 import {useStoop} from '../../game/stoop';
 import {useWorldSide} from '../../game/new-menu/side';
-import {home,HOME} from '../../game/multiverse/worlds';
+import {cameThrough,home,HOME} from '../../game/multiverse/worlds';
 import {useVisit,type Visit} from '../../game/multiverse/useVisit';
 import {STAR_CALENDAR_PASSPORT} from './passport';
 import {starSide} from './StarSide';
@@ -17,10 +17,11 @@ export default function StarCalendar(){
 }
 function StarVisit({visit,restart}:{visit:Visit;restart:()=>void}){
  const{store,account}=visit,anew=useRef(restart);anew.current=restart;const leave=useRef(()=>{});
- const host=useRef<HTMLDivElement>(null),go=useNavigate(),resting=useContext(WorldRest),[game,setGame]=useState<Game|null>(null),[failed,setFailed]=useState('');
- leave.current=()=>go(HOME,{state:home('star-calendar')});
+ const host=useRef<HTMLDivElement>(null),go=useNavigate(),gate=useRef(cameThrough(useLocation().state,'star-calendar')).current,resting=useContext(WorldRest),[game,setGame]=useState<Game|null>(null),[failed,setFailed]=useState('');
+ // Through the gate in Living Earth back to that gate; everyone else back to the Sanctuary.
+ leave.current=()=>gate?go(HOME,{state:home('star-calendar')}):go('/sanctuary');
  useEffect(()=>{const el=host.current;if(!el)return;let g:Game|null=null,gone=false;startStarCalendar(el,{store,account,restart:()=>anew.current(),onLeave:()=>leave.current()}).then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{starCalendar?:Game}).starCalendar=q;setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()}},[go,store,account]);
- useStoop();useWorldSide(starSide(game,()=>leave.current(),account));
+ useStoop();useWorldSide(starSide(game,()=>leave.current(),account,gate));
  useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">The Lost Star Calendar could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0,'--shared-menu':'32px'} as React.CSSProperties/* the game's own Menu button stands under the thumb buttons */}/></>;
 }

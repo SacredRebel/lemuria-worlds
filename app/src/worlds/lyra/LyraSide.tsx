@@ -13,7 +13,7 @@ const WEAR:Side['wear']={gold:'#f2c26b',ink:'#fbf1dc',dim:'#cfc6b4',deep:'#0c123
 const menu=()=>(window as unknown as {__lemuriaMenu?:Menu}).__lemuriaMenu;
 /** On a touch screen Sit is one of the thumb's buttons already. */
 const thumbs=()=>!!menu()?.root.querySelector('.thumbs')?.getClientRects().length;
-export function lyraSide(g:Game|null,company:()=>void):Side{
+export function lyraSide(g:Game|null,company:()=>void,/** Through the gate in Living Earth; everyone else goes back to the Sanctuary, by the shared row. */gate=true):Side{
  const deg=(x:number,z:number)=>(Math.atan2(x,-z)*180/Math.PI+360)%360,go=goLand;
  if(!g)return{name:'Lyra',wear:WEAR,hud:()=>({goal:{icon:'sun',name:'Lyra',line:'The gate is opening'}})};
  const s=g.save.settings,tune=(p:Partial<Settings>)=>g.tune(p),foot=()=>g.S.mode==='foot';
@@ -33,7 +33,7 @@ export function lyraSide(g:Game|null,company:()=>void):Side{
     {id:'lyra-keys',icon:'journey',name:'The seven keys',line:keys+' of 7 in hand',group:'Yours in Lyra',text:'Each world keeps one. '+(keys<7?'You are looking for the Key of '+KEYS[keys]+'.':'All seven roads are open.'),acts:[{icon:'journey',gold:true,name:'Open the keys',run:open('journey','story')}]},
     {id:'lyra-peoples',icon:'people',name:'The ten peoples',line:PEOPLE.filter(p=>FORMS[p].after<=keys).length+' of 10 forms open to you',group:'Yours in Lyra',text:PEOPLE.map(p=>FORMS[p].name).join(', ')+'.',acts:[{icon:'character',gold:true,name:'Open the forms',run:open('character','look','lyra-f-'+g.save.form)}]},
     {id:'lyra-tablets',icon:'eye',name:'The tablets of Aurekhet',line:TABLETS.filter(t=>g.save.read.includes(t.id)).length+' of '+TABLETS.length+' read',group:'Yours in Lyra',text:'What is known, what is believed, and what this story made up. They stand in the capital.',acts:[{icon:'book',gold:true,name:'Open the tablets',run:open('journey','learn')}]}],
-   'map/travel':[{id:'lyra-home',icon:'out',name:'Back to Lemuria',line:'Through the gate in Living Earth',text:'You leave Lyra. Your keys, forms and sanctuary stay with you on this device.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(g.leave)}],main:{name:'Go back',run:go(g.leave)}},
+   'map/travel':[...(gate?[{id:'lyra-home',icon:'out',name:'Back to Lemuria',line:'Through the gate in Living Earth',text:'You leave Lyra. Your keys, forms and sanctuary stay with you on this device.',acts:[{icon:'foot',gold:true,name:'Go back',run:go(g.leave)}],main:{name:'Go back',run:go(g.leave)}}]:[]),
     ...roads('The seven roads')],
    'journey/story':CHAPTERS.map((c,i):Row=>({id:'lyra-ch-'+i,icon:i<keys?'check':'journey',name:c.name,line:i<keys?'In hand':i===keys?'You are looking for it':REALM[c.realm].name,later:i>keys,group:'The Seven Keys of Celestial Origins',text:i<keys?QUESTS.filter(q=>q.chapter===i).at(-1)!.end:'Five missions in '+REALM[c.realm].name+' and on the way there.',tale:{steps:i<=keys?list.filter(m=>m.quest.chapter===i).map(m=>({name:m.open?m.quest.title:'Not yet known',done:m.done,now:m.now})):undefined}})),
    'journey/missions':list.filter(m=>m.open&&(m.quest.chapter<0||m.now||m.done)).reverse().map((m):Row=>({id:'lyra-q-'+m.quest.id,icon:m.done?'check':m.quest.chapter<0?'people':'journey',name:m.quest.title,line:m.done?'Done':m.quest.chapter<0?'A story on the side':'Your next step',group:m.quest.chapter<0?'Beside the road':m.done?'Done in Lyra':'Now in Lyra',text:m.quest.why,tale:{steps:m.steps,learn:m.done?m.quest.end:undefined,hint:'Lyra is play. It gives no points, tokens or rewards.'}})),
