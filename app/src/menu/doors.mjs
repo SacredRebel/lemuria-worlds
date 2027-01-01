@@ -4,14 +4,14 @@
 // address or a gift, finds its door open: nobody is locked out. Every keeper can be asked from the first minute, in any order.
 import {DOORS, HOME} from './worlds.mjs';
 import {readShared} from './shared.mjs';
-/** Every world with a lock: the ten of the menu's list, and the two realms that have a door only in a build that holds them. */
-export const LOCKS = [...DOORS, 'celestial', 'star-calendar'];
+/** Every world with a lock: the ten of the menu's list, and the Lost Star Calendar, which has a door only in a build that holds it. The Celestial Kingdom's door on the roof has no keeper and no lock. */
+export const LOCKS = [...DOORS, 'star-calendar'];
 export const DOORS_KEY = 'lemuria-doors-v1', CAMPAIGN = 'playground:sanctuary-campaign:v1:';
 const WHEN = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/, device = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 /** Who keeps each door, by name. Future Earth stands open. */
-export const KEEPERS = {'living-earth':'Mira', 'black-mountain':'Rook', skysea:'Alis', lyra:'Sol', 'infinite-dream':'Willa', 'seven-worlds':'Jory', masterworks:'Alder', sacred:'Coral', residences:'Reed', 'future-earth':'Wren', celestial:'Orin', 'star-calendar':'Tansy'};
+export const KEEPERS = {'living-earth':'Mira', 'black-mountain':'Rook', skysea:'Alis', lyra:'Sol', 'infinite-dream':'Willa', 'seven-worlds':'Jory', masterworks:'Alder', sacred:'Coral', residences:'Reed', 'future-earth':'Wren', 'star-calendar':'Tansy'};
 /** A good order to see the worlds in, for Elowen's word at home. A suggestion only: the big fantasy worlds come last. */
-export const GOOD_NEXT = ['living-earth', 'black-mountain', 'skysea', 'seven-worlds', 'residences', 'masterworks', 'sacred', 'star-calendar', 'celestial', 'lyra', 'infinite-dream'];
+export const GOOD_NEXT = ['living-earth', 'black-mountain', 'skysea', 'seven-worlds', 'residences', 'masterworks', 'sacred', 'star-calendar', 'lyra', 'infinite-dream'];
 
 export function cleanDoors(v){ const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {}, out = {v:1, open:{}, part:{}};
   for (const id of LOCKS){ const at = o.open?.[id], n = o.part?.[id]; if (typeof at === 'string' && WHEN.test(at)) out.open[id] = at; if (typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 65536) out.part[id] = n; } return out; }
@@ -22,7 +22,7 @@ export function addDoors(more, store = device()){ const now = joinDoors(readDoor
 /** Somebody is in this world: its door is open from then on. */
 export const beenIn = (id, store = device(), now = new Date()) => { if (LOCKS.includes(id) && !readDoors(store).open[id]) addDoors({open:{[id]:now.toISOString()}, part:{}}, store); };
 
-const STARTS = {'lemuria:living-earth:v1':'living-earth', 'lemuria:skysea:v1':'skysea', 'lemuria:lyra:v1':'lyra', 'lemuria-infinite-dream-v1':'infinite-dream', 'lemuria:masterworks:v1':'masterworks', 'lemuria.celestial.v1':'celestial', 'lemuria.star-calendar.v1':'star-calendar'};
+const STARTS = {'lemuria:living-earth:v1':'living-earth', 'lemuria:skysea:v1':'skysea', 'lemuria:lyra:v1':'lyra', 'lemuria-infinite-dream-v1':'infinite-dream', 'lemuria:masterworks:v1':'masterworks', 'lemuria.star-calendar.v1':'star-calendar'};
 /** The worlds whose own saves show that this player was there before there were doors. Without an account's name every one on this device counts. */
 export function visitedBefore(scope, store = device()){ if (!store) return []; const out = new Set(), keys = [];
   try { for (let i = 0; i < (store.length ?? 0); i++){ const k = store.key?.(i); if (k) keys.push(k); }

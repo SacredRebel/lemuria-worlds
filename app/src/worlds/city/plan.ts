@@ -14,14 +14,14 @@ export function dice(seed:number){return()=>{seed=seed+0x6d2b79f5|0;let t=Math.i
 const hash=(x:number,z:number)=>{const s=sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 export function noise(x:number,z:number){const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),a),mix(hash(i,j+1),hash(i+1,j+1),a),b)}
 
-// ---- the ten doors stand on a ring, in the order of the menu's list; the two realms a build may hold stand between them on the west --
+// ---- the ten doors stand on a ring, in the order of the menu's list; the Lost Star Calendar, where a build holds it, stands between them on the west --
 /** `yaw`: the way the door looks, towards the crystal. */
 export type Door=P2&{id:string;yaw:number;y:number};
 export const DOOR={r:3,columns:8,high:3.7,steps:2,rise:.17,run:.4,arch:1.45};
-const REALM_AT:Record<string,number>={celestial:81,'star-calendar':113.3};
+const REALM_AT:Record<string,number>={'star-calendar':113.3};
 /** What stands behind a door, by its name. */
 export const placeOf=(id:string)=>worldOf(id)??builtRealms().find(w=>w.id===id)??null;
-export const doors:Door[]=[...DOORS,...builtRealms().map(w=>w.id)].map((id:string,i:number)=>{const a=(REALM_AT[id]??30+i*100/3)*PI/180,x=-56*sin(a),z=56*cos(a);return{id,x,z,yaw:Math.atan2(-x,-z),y:TERRACE+DOOR.steps*DOOR.rise}});
+export const doors:Door[]=[...DOORS,...Object.keys(REALM_AT).filter(id=>builtRealms().some(w=>w.id===id))].map((id:string,i:number)=>{const a=(REALM_AT[id]??30+i*100/3)*PI/180,x=-56*sin(a),z=56*cos(a);return{id,x,z,yaw:Math.atan2(-x,-z),y:TERRACE+DOOR.steps*DOOR.rise}});
 export const doorOf=(id:string)=>doors.find(d=>d.id===id);
 
 // ---- the places between them. `id` is the name today's village and courtyard use, so nothing that was ever saved is lost ------------

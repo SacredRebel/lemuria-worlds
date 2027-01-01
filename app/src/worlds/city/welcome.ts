@@ -31,7 +31,6 @@ const NEXT:Record<string,string>={
  sacred:'Coral has drawn a flower on the ground. It opens the Sacred Collection.',
  lyra:'You are ready for the stars, I think. Sol keeps the road to Lyra.',
  'star-calendar':'Tansy has three stones to turn. They lead to the Lost Star Calendar.',
- celestial:'Orin saw stars fall in the meadow. The Celestial Kingdom is behind that door.',
  'infinite-dream':'Willa sits by the pool. The Infinite Dream is a fine place to go last.',
 };
 export type Word={id:string;text:string;goal:{icon:string;name:string;line:string}};

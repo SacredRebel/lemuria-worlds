@@ -37,7 +37,7 @@ describe('free, with a guide',()=>{
  it('names every world with a lock once, the nearest to begin with first, and never one that is open',()=>{
   expect([...GOOD_NEXT,'future-earth'].sort()).toEqual([...LOCKS].sort());const open=new Set<string>(),named:string[]=[];
   for(let w=word(open);w;w=word(open)){expect(open.has(w.id)).toBe(false);expect(w.text.length).toBeLessThan(105);named.push(w.id);open.add(w.id)}
-  expect(named).toEqual(GOOD_NEXT.filter(id=>id!=='celestial'&&id!=='star-calendar'));expect(named.slice(0,2)).toEqual(['living-earth','black-mountain']);expect(nextDoor(new Set([...open,'celestial','star-calendar']))).toBeNull()});
+  expect(named).toEqual(GOOD_NEXT.filter(id=>id!=='star-calendar'));expect(named.slice(0,2)).toEqual(['living-earth','black-mountain']);expect(nextDoor(new Set([...open,'star-calendar']))).toBeNull()});
  it('goes on with the rest when somebody went their own way',()=>expect(word(new Set(['living-earth','lyra','skysea']))!.id).toBe('black-mountain'));
  it('the map goes by the same record, and counts old saves, links and every player of this device',()=>{
   const s=store({'playground:sanctuary-campaign:v1:somebody':'{"journey":{"residence":true,"worlds":["x"]}}','lemuria:lyra:v1':'{}'});expect([...openDoors(undefined,s)].sort()).toEqual(['lyra','residences','seven-worlds']);expect([...openDoors('guest',s)]).toEqual(['lyra']);

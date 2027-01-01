@@ -1,6 +1,6 @@
 // The one small thing each keeper asks for. A task says where to go next, what the hand can do here, and when it is done. What is
 // done of a longer one is kept (open-doors.ts), so nobody begins again.
-import {AdditiveBlending,Color,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,RingGeometry,SphereGeometry,Sprite,SpriteMaterial,CylinderGeometry,TorusGeometry,CircleGeometry,CanvasTexture,BoxGeometry,OctahedronGeometry,SRGBColorSpace,Vector3,type Object3D} from 'three';
+import {AdditiveBlending,Color,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,RingGeometry,SphereGeometry,Sprite,SpriteMaterial,CylinderGeometry,TorusGeometry,CircleGeometry,CanvasTexture,BoxGeometry,SRGBColorSpace,Vector3,type Object3D} from 'three';
 import {campaignKey,updateCampaign,readCampaign} from '../../game/sanctuary-campaign';
 import type {PlotId} from '../../game/garden-challenge';
 import type {Mover} from '../../movement/index.mjs';
@@ -160,26 +160,15 @@ function rings(c:Ctx):Task{
   tick(dt){t+=dt;made.forEach((o,i)=>{o.k+=((got>>i&1?0:1)-o.k)*(1-Math.exp(-3*dt));(o.m.material as MeshBasicMaterial).opacity=o.k;o.m.scale.setScalar(1+(1-o.k)*.8);o.m.visible=o.s.visible=o.k>.02;o.s.material.opacity=o.k*(.28+.1*Math.sin(t*2+i))})},
   dispose(){for(const o of made){o.m.removeFromParent();o.s.removeFromParent();(o.m.material as MeshBasicMaterial).dispose();o.s.material.dispose()}shape.dispose()}};
 }
-// ---- The Celestial Kingdom: three fallen stars, sent home ------------------------------------------------------------------------------------
-/** Where the realms' small things lie, before their doors: metres ahead and beside. */
-export const FALLEN=(id='celestial')=>[[9,-3.5],[13,.5],[9.5,4]].map(([a,b])=>ahead(id,a,b));
-const starShape=new OctahedronGeometry(.17);
-function fallen(c:Ctx):Task{
- let got=c.part,busy=false,t=0;const at=FALLEN(),mark=new Beacon(c.scene,at[0],'#ffe2a0'),made=at.map((p,i)=>{const m=new Mesh(starShape,new MeshBasicMaterial({color:'#ffe9b0',fog:false,toneMapped:false,transparent:true})),s=glow('#ffe2a0',1.1,.6),y=terrain(p.x,p.z)+.12;m.position.set(p.x,y,p.z);s.position.copy(m.position);c.scene.add(m,s);return{m,s,y,k:got>>i&1}});
- const left=()=>at.map((p,i)=>({p,i})).filter(o=>!(got>>o.i&1)).sort((a,b)=>near(a.p,c.me)-near(b.p,c.me))[0];
- return{goal:()=>({icon:'sun',name:'Send the stars home',line:`${bits(got)} of 3 fallen stars`}),target:()=>left()?.p??null,
-  offer:()=>{const n=left();return busy||!n||near(n.p,c.me)>1.5?null:{word:'Pick up the star',icon:'hand',run:()=>{busy=true;c.act('act-pick-low',{seconds:1.7,at:n.p,then:()=>{busy=false;got|=1<<n.i;c.keep(got);if(got===7)c.done()}})}}},
-  tick(dt){t+=c.still()?0:dt;const n=left();mark.on=!!n&&!busy;if(n)mark.move(n.p);mark.tick(dt,c.still());made.forEach((o,i)=>{if(got>>i&1)o.k=Math.min(1,o.k+dt*.4);const up=o.k*o.k*14;o.m.position.y=o.s.position.y=o.y+up;o.m.rotation.y=t+i;o.m.visible=o.s.visible=o.k<1;(o.m.material as MeshBasicMaterial).opacity=1-o.k;o.s.material.opacity=.6*(1-o.k)})},
-  dispose(){mark.dispose();for(const o of made){o.m.removeFromParent();o.s.removeFromParent();(o.m.material as MeshBasicMaterial).dispose();o.s.material.dispose()}}};
-}
-
 // ---- The Lost Star Calendar: three stones, turned in the order of the day -----------------------------------------------------------------
+/** Where its three stones lie, before its door: metres ahead and beside. */
+export const DIAL=()=>[[9,-3.5],[13,.5],[9.5,4]].map(([a,b])=>ahead('star-calendar',a,b));
 const disc=new CylinderGeometry(.5,.56,.3,20),notch=new BoxGeometry(.1,.04,.42);
 function dial(c:Ctx):Task{
- let n=bits(c.part),busy=false;const at=FALLEN('star-calendar'),names=['sunrise','noon','evening'],mark=new Beacon(c.scene,at[0],'#7ff0c4'),stone=new MeshLambertMaterial({color:'#b9ad8c'}),made=at.map((p,i)=>{const g=new Group(),top=new Group(),m=new MeshBasicMaterial({color:['#f2a56b','#ffe9a0','#9fb4ff'][i],fog:false,toneMapped:false}),hand=new Mesh(notch,m),dot=new Mesh(ball,m);hand.position.set(0,.17,.16);dot.scale.setScalar(.07);dot.position.y=.17;top.add(new Mesh(disc,stone),hand,dot);top.children[0].castShadow=top.children[0].receiveShadow=true;g.add(top);g.position.set(p.x,terrain(p.x,p.z)+.06,p.z);c.scene.add(g);top.rotation.y=i<n?0:2.2+i;return{g,top,m}});
+ let n=bits(c.part),busy=false;const at=DIAL(),names=['sunrise','noon','evening'],mark=new Beacon(c.scene,at[0],'#7ff0c4'),stone=new MeshLambertMaterial({color:'#b9ad8c'}),made=at.map((p,i)=>{const g=new Group(),top=new Group(),m=new MeshBasicMaterial({color:['#f2a56b','#ffe9a0','#9fb4ff'][i],fog:false,toneMapped:false}),hand=new Mesh(notch,m),dot=new Mesh(ball,m);hand.position.set(0,.17,.16);dot.scale.setScalar(.07);dot.position.y=.17;top.add(new Mesh(disc,stone),hand,dot);top.children[0].castShadow=top.children[0].receiveShadow=true;g.add(top);g.position.set(p.x,terrain(p.x,p.z)+.06,p.z);c.scene.add(g);top.rotation.y=i<n?0:2.2+i;return{g,top,m}});
  return{goal:()=>({icon:'compass',name:'Turn the stone of '+names[Math.min(n,2)],line:`${n} of 3, in the order of the day`}),target:()=>at[n]??null,
   offer:()=>busy||n>2||near(at[n],c.me)>1.5?null:{word:'Turn the stone',icon:'hand',run:()=>{busy=true;c.act('interact',{seconds:1.4,at:at[n],then:()=>{busy=false;n++;c.keep((1<<n)-1);if(n===3)c.done();else c.say('Now '+names[n]+'.')}})}},
   tick(dt){mark.on=n<3&&!busy;if(n<3)mark.move(at[n]);mark.tick(dt,c.still());made.forEach((o,i)=>{if(i<n)o.top.rotation.y*=Math.exp(-3*dt)})},
   dispose(){mark.dispose();window.setTimeout(()=>{for(const o of made){o.g.removeFromParent();o.m.dispose()}stone.dispose()},n>2?60000:0)}};
 }
-export const tasks:Record<string,(c:Ctx)=>Task>={celestial:fallen,'star-calendar':dial,'living-earth':garden,'black-mountain':round,skysea:rings,lyra:movements,'infinite-dream':breaths,'seven-worlds':signs,masterworks:stones,sacred:flower,residences:lanterns};
+export const tasks:Record<string,(c:Ctx)=>Task>={'star-calendar':dial,'living-earth':garden,'black-mountain':round,skysea:rings,lyra:movements,'infinite-dream':breaths,'seven-worlds':signs,masterworks:stones,sacred:flower,residences:lanterns};

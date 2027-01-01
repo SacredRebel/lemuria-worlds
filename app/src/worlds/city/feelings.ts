@@ -13,7 +13,6 @@ export const FEELS:Record<string,{lines:[M,M,M];on?:M;thanks?:M;again?:M}>={
  masterworks:{lines:['thoughtful','stern','worried'],thanks:'happy',again:'happy'},
  sacred:{lines:['surprised','thoughtful','happy'],thanks:'surprised',again:'happy'},
  residences:{lines:['happy',null,'worried'],thanks:'happy',again:'happy'},
- celestial:{lines:['surprised','worried','happy'],thanks:'surprised',again:'happy'},
  'star-calendar':{lines:['happy','thoughtful',null],thanks:'happy',again:'happy'},
  'future-earth':{lines:['thoughtful','thoughtful','happy'],again:'thoughtful'},
 };
