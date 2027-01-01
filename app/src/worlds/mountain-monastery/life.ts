@@ -1,10 +1,10 @@
 // What moves on the mountain: the seven and their goat, the bowl, the door, the planks, the bell, the stones and the old tree.
-import {CircleGeometry,CylinderGeometry,DodecahedronGeometry,DoubleSide,Group,InstancedMesh,LatheGeometry,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,SphereGeometry,Vector2,Vector3,type Material} from 'three';
+import {CircleGeometry,CylinderGeometry,DoubleSide,Group,InstancedMesh,LatheGeometry,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,SphereGeometry,Vector2,Vector3,type Material} from 'three';
 import {soundOn} from '../../avatar-pack/footsteps';
 import {doing} from '../../avatar-pack/doing';
 import {breathAt,BREATHS} from '../../movement/breath.mjs';
 import type {Walk} from '../../world-kit/index.mjs';
-import {chance,DARK,GOLD,Pile,SAND,STONE,WOOD} from './draw';
+import {chance,DARK,GOLD,PALE,pebble,Pile,SAND,STONE,WOOD,type Mats} from './draw';
 import {goat as goatShape,person,rake} from './folk';
 import {BREATH,FOLK,GATE,H,legY,PATH,SUMMIT,THINGS,way,Z} from './land';
 import {gust,onWind,STONES,tick,type State,type Stone} from './trial';
@@ -15,8 +15,8 @@ export function chime(hz=174){if(!soundOn())return;try{ctx??=new AudioContext();
  for(const[k,v,long]of[[1,.16,7],[2.76,.07,4],[5.4,.025,2]] as const){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+long);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+long+.1)}}catch{/* silent is fine */}}
 
 const near=(a:number,b:number,k:number)=>a+(b-a)*Math.min(1,k);
-export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say:(t:string)=>void,blossom:Mesh){
- const mesh=(build:(p:Pile)=>unknown,x=0,y=0,z=0,mat=m)=>{const p=new Pile();build(p);const o=add(p.mesh(mat));o.position.set(x,y,z);return o};
+export function life(add:<T extends Object3D>(o:T)=>T,m:Mats,state:State,say:(t:string)=>void,blossom:Mesh){
+ const mesh=(build:(p:Pile)=>unknown,x=0,y=0,z=0,mat:Material|Mats=m)=>{const p=new Pile();build(p);const o=add(p.mesh(mat as Mats));o.position.set(x,y,z);return o};
  const glow=new MeshBasicMaterial({color:'#5a4530',side:DoubleSide}),water=new MeshLambertMaterial({color:'#7fc4d6',emissive:'#1d4652',transparent:true,opacity:.86});
  const disc=(r:number,mat=water)=>add(new Mesh(new CircleGeometry(r,20).rotateX(-Math.PI/2),mat));
 
@@ -54,8 +54,8 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Material,state:State,say
  let held:Stone|null=null;
 
  // Stones on the summit that float while one is calm.
- const some=chance(101),floating=Array.from({length:11},(_,i)=>{const r=some,x=-14+r()*40,z=-36-r()*3.6,s=.18+r()*.3;return{s,x,z,o:mesh(p=>p.add(new DodecahedronGeometry(s),i%2?STONE:'#a89c88',{sy:.7}),x,SUMMIT+s*.5,z),high:1.2+r()*2.4,turn:r()*6}});
- const added=mesh(p=>p.add(new DodecahedronGeometry(.24),'#d8cdb6',{sy:.65}),tower.x-1.5,SUMMIT+.15,tower.z);
+ const some=chance(101),floating=Array.from({length:11},(_,i)=>{const r=some,x=-14+r()*40,z=-36-r()*3.6,s=.18+r()*.3;return{s,x,z,o:mesh(p=>p.add(pebble(s,i+40),STONE,{sy:.7}),x,SUMMIT+s*.5,z),high:1.2+r()*2.4,turn:r()*6}});
+ const added=mesh(p=>p.add(pebble(.24,7),PALE,{sy:.65}),tower.x-1.5,SUMMIT+.15,tower.z);
  let calm=0;
 
  // The old tree's blossom, hidden until the water reaches it.

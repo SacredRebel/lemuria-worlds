@@ -4,7 +4,7 @@ import {useCallback,useMemo,useState} from 'react';
 import {type Mesh,type Object3D,type Sprite} from 'three';
 import {startAct} from '../../avatar-pack/doing';
 import {WorldView,type Build,type Look} from '../../world-kit/WorldView';
-import {glowing,Pile,solid} from './draw';
+import {builtMaterials,glowing,paper,Pile} from './draw';
 import {makeWorld} from './land';
 import {chime,life} from './life';
 import {banks,bloomAt,flowers,houses,mist,paths,sky,rockSpots,terrain,things} from './scene';
@@ -19,10 +19,10 @@ const menu=()=>(window as unknown as {__lemuriaMenu?:{say(t:string,ms?:number):v
 const say=(t:string)=>menu()?.say(t,6500);
 
 const build=(state:State,told:(line:string)=>void):Build=>(scene,{light,gl,walk})=>{
- const made:Object3D[]=[],add=<T extends Object3D>(o:T)=>{made.push(o);scene.add(o);return o},stone=solid(),lamp=glowing();
- const still=new Pile(),lit=new Pile();paths(still);houses(still,lit);things(still,lit);
+ const made:Object3D[]=[],add=<T extends Object3D>(o:T)=>{made.push(o);scene.add(o);return o},lamp=glowing(paper());
+ const still=new Pile(),lit=new Pile();paths(still,light);houses(still,lit);things(still,lit);
  const level=light?'low':'high',sunlight=lights(scene,gl,light);const mats=materials(level),petals=materials(level),crag=rockMaterial(level);
- add(terrain(crag,light)).receiveShadow=true;add(boulders(rockSpots(light?50:170),crag,light?0:2));const built=add(still.mesh(stone));built.castShadow=built.receiveShadow=true;add(lit.mesh(lamp));pines(mats,light).forEach(add);growth(mats,light).forEach(add);const tree=summitTree(mats,petals,light);add(tree.group);add(sky()).renderOrder=-1;
+ add(terrain(crag,light)).receiveShadow=true;add(boulders(rockSpots(light?50:170),crag,light?0:2));const stone=builtMaterials(level);add(still.mesh(stone)).traverse(o=>{o.castShadow=o.receiveShadow=true});add(lit.mesh(lamp));pines(mats,light).forEach(add);growth(mats,light).forEach(add);const tree=summitTree(mats,petals,light);add(tree.group);add(sky()).renderOrder=-1;
  const{sheets,map}=mist();sheets.forEach(add);const clouds=banks();add(clouds.all);const blooms=add(flowers()),move=life(add,stone,state,say,tree.bloom);
  // The first look goes up: the summit and its window are seen from the water.
  walk.camera.pitch=-.17;
