@@ -1,6 +1,6 @@
 // Sky, far mountains, the lake and its falls, and the small lights that drift: the city's sky, water and falling water, laid out for the island.
-import {AdditiveBlending,BufferAttribute,BufferGeometry,CircleGeometry,DoubleSide,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,PlaneGeometry,Points,PointsMaterial,SphereGeometry,type Object3D} from 'three';
-import {dress,fallMaterial,glowMaterial,puff,skyMaterial,waterMaterial} from '../city/look';
+import {AdditiveBlending,BufferAttribute,BufferGeometry,CircleGeometry,DoubleSide,Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,PlaneGeometry,Points,PointsMaterial,RingGeometry,SphereGeometry,type Object3D} from 'three';
+import {fallMaterial,glowMaterial,picture,puff,skyMaterial,waterMaterial} from '../city/look';
 import {chance} from './draw';
 import {BAND,lumps,QUIET,rock,SUMMIT,THINGS,Z} from './land';
 
@@ -12,22 +12,25 @@ export function heaven(){const m=new Mesh(new SphereGeometry(880,32,16),skyMater
 
 /** Three ranges of mountains, each further one paler in the air. */
 export function ranges(light:boolean){
- const all=new Group(),m=dress(new MeshLambertMaterial({vertexColors:true}),'mono-far'),seg=light?84:180,rows=light?5:9;
- for(const[R,wide,high,seed]of[[210,70,26,1],[330,110,66,5],[500,150,130,11]]){
-  const p:number[]=[],c:number[]=[],ix:number[]=[];
+ const all=new Group(),m=new MeshLambertMaterial({vertexColors:true,map:picture('stone'),fog:false}),seg=light?84:180,rows=light?5:12;
+ // The land beyond the lake, so that no water and no gap shows between the ranges.
+ const land=new Mesh(new RingGeometry(208,700,64,1).rotateX(-Math.PI/2),new MeshLambertMaterial({color:'#5d7078',fog:false}));land.position.y=LAKE-.15;all.add(land);
+ // The haze is painted in: each range further off is bluer and paler.
+ for(const[R,wide,high,seed,haze]of[[210,70,26,1,.22],[330,110,66,5,.45],[500,150,130,11,.66]]){
+  const p:number[]=[],c:number[]=[],uv:number[]=[],ix:number[]=[];
   for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){const a=(i%seg)/seg*6.2832,v=j/rows,r=R+wide*v,x=r*Math.sin(a),z=r*Math.cos(a);
    const ridge=1-Math.abs(lumps(x*.011+seed,z*.011)),jag=1-Math.abs(lumps(x*.04,z*.04+seed)),k=Math.sin(Math.min(1,v*1.3)*1.5708)*(1-.5*Math.max(0,v-.75)*4);
-   const y=high*k*(.15+ridge*ridge*.9+jag*jag*.22+.25*Math.max(0,lumps(a*3+seed,seed)))-8;p.push(x,y,z);
+   const y=high*k*(.15+ridge*ridge*.9+jag*jag*.22+.25*Math.max(0,lumps(a*3+seed,seed)))-1;p.push(x,y,z);uv.push(i/seg*Math.round(R/14),y/26+v*2);
    const t=y/high,wood=[.10,.17,.12],stone=[.24,.25,.28],snow=[.9,.88,.9],q=Math.min(1,Math.max(0,(t-.18)*3)),s=Math.min(1,Math.max(0,(t-.62+lumps(x*.05,z*.05)*.14)*6));
-   c.push(...[0,1,2].map(e=>(wood[e]*(1-q)+stone[e]*q)*(1-s)+snow[e]*s))}
-  for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){const k=j*(seg+1)+i;ix.push(k,k+1,k+seg+1,k+1,k+seg+2,k+seg+1)}
-  const g=new BufferGeometry();attr(g,'position',p,3);attr(g,'color',c,3);g.setIndex(ix);g.computeVertexNormals();all.add(new Mesh(g,m))}
+   c.push(...[0,1,2].map(e=>((wood[e]*(1-q)+stone[e]*q)*(1-s)+snow[e]*s)*(1-haze)*.9+[.27,.38,.56][e]*haze))}
+  for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){const k=j*(seg+1)+i;ix.push(k,k+seg+1,k+1,k+1,k+seg+1,k+seg+2)}
+  const g=new BufferGeometry();attr(g,'position',p,3);attr(g,'color',c,3);attr(g,'uv',uv,2);g.setIndex(ix);g.computeVertexNormals();all.add(new Mesh(g,m))}
  return all;
 }
 
 /** The lake: the city's water, shallow and foaming where the rock comes up under it. */
 export function lake(){
- const radii=[0,14,24,31,37,41,44,47,50,53,56,60,65,72,82,98,130,200,320,640],seg=96,p:number[]=[],uv:number[]=[],flow:number[]=[],ix:number[]=[];
+ const radii=[0,14,24,31,37,41,44,47,50,53,56,60,65,72,82,98,130,175,214],seg=96,p:number[]=[],uv:number[]=[],flow:number[]=[],ix:number[]=[];
  for(const r of radii)for(let i=0;i<=seg;i++){const a=i/seg*6.2832,x=r*Math.sin(a),z=r*Math.cos(a)+4,depth=Math.abs(x)<70&&Math.abs(z)<75?LAKE-rock(x,z):6;p.push(x,LAKE,z);uv.push(x/20,z/20);flow.push(.16,.09,Math.min(1,Math.max(0,depth/4)))}
  for(let j=0;j<radii.length-1;j++)for(let i=0;i<seg;i++){const k=j*(seg+1)+i;ix.push(k,k+seg+1,k+1,k+1,k+seg+1,k+seg+2)}
  const g=new BufferGeometry();attr(g,'position',p,3);attr(g,'uv',uv,2);attr(g,'flow',flow,3);g.setIndex(ix);

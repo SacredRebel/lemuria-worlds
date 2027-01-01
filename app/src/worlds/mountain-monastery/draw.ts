@@ -9,10 +9,10 @@ export const STONE='#c2b59c',PALE='#e9dcc2',WOOD='#7d5a39',DARK='#55402f',TILE='
 /** A steady little chance, so that the mountain is the same each time. */
 export function chance(seed=5){const next=()=>(seed=seed*16807%2147483647)/2147483647;next();next();return next}
 
-type Kind='stone'|'paved'|'wood'|'plaster'|'tile'|'plain';
-const KIND:Record<string,Kind>={[STONE]:'stone',[WOOD]:'wood',[DARK]:'wood',[PALE]:'plaster',[SAND]:'plaster',[TILE]:'tile',[PAVE]:'paved'};
+type Kind='stone'|'paved'|'wood'|'plaster'|'tile'|'sand'|'plain';
+const KIND:Record<string,Kind>={[STONE]:'stone',[WOOD]:'wood',[DARK]:'wood',[PALE]:'plaster',[SAND]:'sand',[TILE]:'tile',[PAVE]:'paved'};
 /** Metres one picture covers, and how much brighter the colour must be to stay itself under the picture. */
-const TILE_OF:Record<Kind,[number,number]>={stone:[2.4,1.3],paved:[4,1.65],wood:[1.6,1.25],plaster:[2.2,1],tile:[1.5,1.35],plain:[2,1]};
+const TILE_OF:Record<Kind,[number,number]>={stone:[2.4,1.3],paved:[4,1.65],wood:[1.6,1.25],plaster:[2.2,1],tile:[1.5,1.35],sand:[2.4,.95],plain:[2,1]};
 export type Mats=Record<Kind,Material>;
 
 function painted(w:number,h:number,paint:(g:CanvasRenderingContext2D,r:()=>number)=>void){
@@ -25,6 +25,9 @@ const grain=()=>painted(256,256,(g,r)=>{g.fillStyle='#d8d0c4';g.fillRect(0,0,256
 const tiles=()=>painted(256,256,(g,r)=>{g.fillStyle='#6d665f';g.fillRect(0,0,256,256);
  for(let row=0;row<6;row++){const y=row*256/6;for(let i=-1;i<9;i++){const x=(i+(row%2)*.5)*32,v=170+r()*80,q=g.createLinearGradient(x,0,x+32,0);q.addColorStop(0,`rgb(${v*.5},${v*.48},${v*.46})`);q.addColorStop(.5,`rgb(${v},${v*.97},${v*.93})`);q.addColorStop(1,`rgb(${v*.5},${v*.48},${v*.46})`);g.fillStyle=q;g.beginPath();g.moveTo(x+1,y);g.lineTo(x+31,y);g.lineTo(x+31,y+34);g.arc(x+16,y+34,15,0,Math.PI);g.closePath();g.fill()}
   const q=g.createLinearGradient(0,y,0,y+14);q.addColorStop(0,'rgba(20,14,10,.75)');q.addColorStop(1,'rgba(20,14,10,0)');g.fillStyle=q;g.fillRect(0,y,256,14)}});
+/** Raked sand: soft furrows and grains. */
+const furrows=()=>painted(256,256,(g,r)=>{g.fillStyle='#d6d0c4';g.fillRect(0,0,256,256);for(let i=0;i<8;i++){const y=i*32;for(const[o,c]of[[0,'rgba(90,76,56,.34)'],[9,'rgba(255,250,236,.75)']] as const){g.strokeStyle=c;g.lineWidth=8;g.beginPath();for(let x=0;x<=256;x+=8)g.lineTo(x,y+o+8+Math.sin(x/256*6.283*2)*3);g.stroke()}}
+ for(let i=0;i<2600;i++){const v=r()<.5?90:250;g.fillStyle=`rgba(${v},${v*.93},${v*.8},.4)`;g.fillRect(r()*256,r()*256,2,2)}});
 /** Paper over a wooden lattice, brighter in the middle of the room behind it. */
 export const paper=()=>painted(128,128,(g,r)=>{const q=g.createRadialGradient(64,64,6,64,64,90);q.addColorStop(0,'#fff6dc');q.addColorStop(1,'#f1d9a6');g.fillStyle=q;g.fillRect(0,0,128,128);
  for(let i=0;i<500;i++){g.fillStyle=`rgba(150,110,60,${r()*.09})`;g.fillRect(r()*128,r()*128,1+r()*5,1)}g.fillStyle='#6b4a2e';for(let i=0;i<3;i++){g.fillRect(i*64-3,0,6,128);g.fillRect(0,i*64-3,128,6)}g.fillRect(31,0,2,128);g.fillRect(95,0,2,128)});
@@ -34,7 +37,7 @@ export function builtMaterials(level:Level):Mats{
  const make=(name:Kind,o:ConstructorParameters<typeof MeshLambertMaterial>[0])=>dress(new MeshLambertMaterial({vertexColors:true,...o}),'mono-'+name+level);
  return{stone:make('stone',{map:picture('stone'),...stone}),paved:make('paved',{map:picture('paving'),...(relief?{normalMap:picture('paving-relief',false)}:{})}),
   wood:make('wood',{map:grain()}),plaster:make('plaster',{normalMap:picture('stone-relief',false),normalScale:new Vector2(.45,.45)}),
-  tile:make('tile',{map:tiles(),side:DoubleSide}),plain:make('plain',{side:DoubleSide})};
+  sand:make('sand',{map:furrows()}),tile:make('tile',{map:tiles(),side:DoubleSide}),plain:make('plain',{side:DoubleSide})};
 }
 
 /** A smooth lumpy stone of radius r. */

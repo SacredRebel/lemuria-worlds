@@ -14,8 +14,8 @@ function pineShape(r:()=>number,lean:number,pads:number){
  const at=(t:number):[number,number,number]=>[lean*t*t*1.6+Math.sin(t*6)*.12,t*3.7,Math.sin(t*4+1)*.1];
  wood.tube([at(0),at(.25),at(.5),at(.75),at(1)],[.2,.15,.11,.07,.025],5,{caps:false});
  for(let j=0;j<pads;j++){const u=j/(pads-1),[x,y,z]=at(.34+u*.63),R=(1.55-u*1.05)*(.85+r()*.3),k=.75+.5*u;
-  for(let i=0;i<3;i++){const a=i*2.094+j*1.3+r()*.5,wind=1+.45*Math.max(0,Math.sin(a))*Math.sign(lean);green.card(x,y-.05+r()*.12,z,Leaf.Needle,R*1.1,R*1.15*wind,a,1.3+r()*.2,[k,k*1.05,k*.92],.03+.04*u,[Math.sin(a)*.5,.85,Math.cos(a)*.5])}
-  for(const a of[j,j+1.57])green.card(x,y-R*.22,z,Leaf.Needle,R*1.25,R*.7,a+r(),0,[k*.9,k*.95,k*.85],.03,[0,.8,.5])}
+  for(let i=0;i<3;i++){const a=i*2.094+j*1.3+r()*.5,wind=1+.45*Math.max(0,Math.sin(a))*Math.sign(lean);green.card(x,y-.05+r()*.12,z,Leaf.Needle,R*1.1,R*1.05*wind,a,.85+r()*.35,[k,k*1.05,k*.92],.03+.04*u,[Math.sin(a)*.5,.85,Math.cos(a)*.5])}
+  for(const a of[j,j+1.57])green.card(x,y-R*.22,z,Leaf.Needle,R*1.2,R*.9,a+r(),0,[k*.9,k*.95,k*.85],.03,[0,.8,.5])}
  green.card(at(1)[0],3.45,0,Leaf.Needle,.6,.75,0,0,[1.25,1.3,1.1],.08);
  return{wood:wood.geometry(),green:green.geometry()};
 }

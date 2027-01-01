@@ -5,7 +5,7 @@ import {doing} from '../../avatar-pack/doing';
 import {breathAt,BREATHS} from '../../movement/breath.mjs';
 import type {Walk} from '../../world-kit/index.mjs';
 import {chance,DARK,GOLD,PALE,pebble,Pile,SAND,STONE,WOOD,type Mats} from './draw';
-import {goat as goatShape,person,rake} from './folk';
+import {goat as goatShape} from './folk';
 import {BREATH,FOLK,GATE,H,legY,PATH,SUMMIT,THINGS,way,Z} from './land';
 import {gust,onWind,STONES,tick,type State,type Stone} from './trial';
 
@@ -46,7 +46,7 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Mats,state:State,say:(t:
  const tongue=new Pile().post(DARK,0,-.85,0,0,.035).ball(GOLD,0,-.9,0,.09).mesh(m);tongue.position.y=-.35;bell.add(tongue);
 
  // The stone garden: raked lines, four things to lift, and the marks they leave.
- const gf=H(3);mesh(p=>{p.box('#e6dfc9',32.5,gf-.02,gf+.03,15.5,11,13);for(let x=27.4;x<38;x+=.55)p.box(SAND,x,gf+.02,gf+.045,15.5,.18,12.6)});
+ const gf=H(3);mesh(p=>p.box(SAND,32.5,gf-.02,gf+.045,15.5,11,13));
  const shapes:Record<Stone,(p:Pile)=>void>={pebble:p=>p.ball('#6d727a',0,.11,0,.19,.6),pear:p=>{p.ball('#c9b03e',0,.17,0,.18);p.ball('#c9b03e',0,.34,0,.11,1.2);p.post(DARK,0,.42,.52,0,.014)},
   frog:p=>{p.ball('#7b8f77',0,.16,0,.28,.62);p.ball('#7b8f77',0,.26,.18,.17,.8);for(const x of[-.09,.09])p.ball('#2c332c',x,.38,.24,.045);for(const x of[-.24,.24])p.ball('#6d8069',x,.08,-.08,.14,.6)},block:p=>p.box('#a8a096',0,0,.5,0,.62,.62)};
  const things=(Object.keys(STONES) as Stone[]).map(k=>({k,o:mesh(shapes[k],STONES[k].x,gf+.04,STONES[k].z),fall:0}));
@@ -61,15 +61,10 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Mats,state:State,say:(t:
  // The old tree's blossom, hidden until the water reaches it.
  const petal=blossom.material as MeshLambertMaterial,blooms=blossom.geometry.index!.count;let grown=0;
 
- // The seven.
- const ume=add(person(m,'#b0563f','#d9b26a',1,true,.85));ume.position.set(FOLK.ume.x,BREATH.y+.42,FOLK.ume.z);ume.rotation.y=Math.PI/2;
+ // The teacher's pot and cup; the people themselves are in people.ts.
  const pot=mesh(p=>{p.ball('#4d6a63',0,0,0,.13,.85);p.post('#4d6a63',0,.08,.15,0,.04);p.add(new CylinderGeometry(.018,.03,.18,6),'#4d6a63',{x:.15,rz:-.95,y:.02})},FOLK.ume.x+.5,BREATH.y+.85,FOLK.ume.z-.1);
  mesh(p=>{p.post(WOOD,0,0,.24,0,.22,.26,10);p.lathe('#e9dcc2',0,.24,0,[[0,0],[.06,0],[.085,.09],[.07,.09],[0,.03]],10)},FOLK.ume.x+.78,BREATH.y,FOLK.ume.z-.1);
- for(const[p,robe]of[[FOLK.pupilA,'#6f7f95'],[FOLK.pupilB,'#7d8a6a']] as const){const o=add(person(m,robe,'#e9dcc2',p.z>28?2:0,true,.92));o.position.set(p.x,BREATH.y+.1,p.z);o.rotation.y=Math.atan2((BREATH.x0+BREATH.x1)/2-p.x,BREATH.at-p.z)}
- const stand=(at:{x:number;z:number},y:number,robe:string,sash:string,skin:number,yaw:number)=>{const o=add(person(m,robe,sash,skin));o.position.set(at.x,y,at.z);o.rotation.y=yaw;return o};
- const gardener=stand(FOLK.gardener,H(3)+.04,'#8a7650','#5f7a5a',3,-Math.PI/2),hisRake=add(rake(m));gardener.add(hisRake);
- stand(FOLK.water,H(5),'#5f7f8a','#e9dcc2',0,-2.2);const keeper=stand(FOLK.bell,H(6),'#6a5b7d','#d9b26a',2,0);keeper.rotation.y=Math.atan2(belfry.x-FOLK.bell.x,belfry.z-FOLK.bell.z);
- const cook=stand(FOLK.cook,SUMMIT,'#a8794a','#e9dcc2',1,.4);mesh(p=>{p.post(STONE,0,0,.3,0,.4,.45,8);p.ball(DARK,0,.52,0,.3,.8);p.post(DARK,0,.68,.74,0,.2)},FOLK.cook.x+1,SUMMIT,FOLK.cook.z+.4);
+ mesh(p=>{p.post(STONE,0,0,.3,0,.4,.45,8);p.ball(DARK,0,.52,0,.3,.8);p.post(DARK,0,.68,.74,0,.2)},FOLK.cook.x+1,SUMMIT,FOLK.cook.z+.4);
 
  // Lamps in the hall of breath.
  const lamps=new Pile();for(const[x,z]of[[BREATH.x0+1,BREATH.z0+1],[BREATH.x0+1,BREATH.z1-1],[BREATH.x1-1,BREATH.z0+1],[BREATH.x1-1,BREATH.z1-1]]){lamps.box('#ffffff',x,BREATH.y+1.3,BREATH.y+1.7,z,.34,.34);mesh(p=>{p.post(DARK,x,BREATH.y,BREATH.y+1.3,z,.05,.09);p.cone(DARK,x,BREATH.y+1.7,z,.34,.22,4)})}
@@ -127,8 +122,7 @@ export function life(add:<T extends Object3D>(o:T)=>T,m:Mats,state:State,say:(t:
   const act=doing()?.act.id,inHall=Math.abs(p.y-BREATH.y)<1&&p.x<BREATH.x1&&p.z>BREATH.z0&&p.z<BREATH.z1;
   breathing=act==='breath-wave'&&inHall?breathing+dt:0;const air=breathAt(wave,breathing||t);
   bright=near(bright,breathing?Math.min(1,.35+breathing*.04)+(air.belly+air.chest)*.12:.25,dt*2);glow.color.setRGB(.22+bright*.9,.16+bright*.68,.1+bright*.36);
-  ume.position.y=BREATH.y+.42+Math.sin(t*.7)*.05;const pour=Math.max(0,Math.sin(t*.35));pot.rotation.z=-pour*.6;pot.position.y=BREATH.y+.85+pour*.08;
-  gardener.position.z=FOLK.gardener.z+Math.sin(t*.35)*.25;hisRake.position.z=Math.sin(t*1.3)*.22;gardener.rotation.y=-Math.PI/2+Math.sin(t*.65)*.12;cook.rotation.y=.4+Math.sin(t*.4)*.35;
+  const pour=Math.max(0,Math.sin(t*.35));pot.rotation.z=-pour*.6;pot.position.y=BREATH.y+.85+pour*.08;
   return lean;
  };
 }

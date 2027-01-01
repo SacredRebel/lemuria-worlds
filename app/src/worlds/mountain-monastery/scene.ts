@@ -1,5 +1,5 @@
 // The mountain as one sees it: rock, steps, terraces, houses, pines, mist, and the sky of first light. Everything still is a few merged meshes.
-import {CanvasTexture,Color,BufferAttribute,BufferGeometry,CircleGeometry,DynamicDrawUsage,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,PlaneGeometry,SphereGeometry,Sprite,SpriteMaterial,Group,ExtrudeGeometry,Path,Shape,CylinderGeometry,TorusGeometry,type Material} from 'three';
+import {CanvasTexture,Color,BufferAttribute,BufferGeometry,CircleGeometry,DynamicDrawUsage,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshLambertMaterial,Object3D,PlaneGeometry,RingGeometry,SphereGeometry,Sprite,SpriteMaterial,Group,ExtrudeGeometry,Path,Shape,CylinderGeometry,TorusGeometry,type Material} from 'three';
 import {strata} from './look';
 import {chance,DARK,GOLD,PALE,PAVE,pebble,Pile,SAND,STONE,WOOD} from './draw';
 import {BAND,BREATH,DIR,DOOR,GATE,H,legY,LEGS,lumps,QUIET,rock,SUMMIT,TERRACES,THINGS,WALLS,way,Z,type House} from './land';
@@ -106,8 +106,11 @@ function patches(){const c=document.createElement('canvas');c.width=c.height=256
  for(let i=0;i<90;i++){const x=r()*256,y=r()*256,s=18+r()*34;for(const dx of[-256,0,256])for(const dy of[-256,0,256]){const q=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,s);q.addColorStop(0,'rgba(255,255,255,.34)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(x+dx-s,y+dy-s,s*2,s*2)}}
  return new CanvasTexture(c)}
 /** Two thin sheets of mist that breathe over the lake. */
-export function mist(){const map=patches();map.wrapS=map.wrapT=1000;map.repeat.set(9,9);
- const sheet=(y:number,o:number,colour:string)=>{const s=new Mesh(new PlaneGeometry(900,900).rotateX(-Math.PI/2),new MeshBasicMaterial({color:colour,map,transparent:true,opacity:o,depthWrite:false}));s.position.y=y;s.renderOrder=4;return s};
+export function mist(){const map=patches();map.wrapS=map.wrapT=1000;map.repeat.set(4,4);
+ // Each sheet thins out to nothing before the mountains, so no edge of it is ever seen.
+ const sheet=(y:number,o:number,colour:string)=>{const g=new RingGeometry(1,170,48,6).rotateX(-Math.PI/2),p=g.getAttribute('position'),c=new Float32Array(p.count*4);
+  for(let i=0;i<p.count;i++){const q=Math.min(1,Math.max(0,(170-Math.hypot(p.getX(i),p.getZ(i)))/100));c.set([1,1,1,q*q],i*4)}
+  g.setAttribute('color',new BufferAttribute(c,4));const s=new Mesh(g,new MeshBasicMaterial({color:colour,map,vertexColors:true,transparent:true,opacity:o,depthWrite:false}));s.position.y=y;s.renderOrder=4;return s};
  return{sheets:[sheet(.8,.22,'#dfe4ee'),sheet(1.5,.12,'#fff0e4')],map}}
 /** Banks of mist that lie round the island's foot. */
 export function banks(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d')!,q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,255,255,.85)');q.addColorStop(.55,'rgba(255,255,255,.35)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128);
