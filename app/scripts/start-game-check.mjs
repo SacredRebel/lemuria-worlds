@@ -146,7 +146,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
     await step('Worlds knows which doors are open, and leads to a closed one', async () => {
       await menu(); if (touch) await press('#top [data-go="worlds"]'); else for (const part of ['settings', 'worlds']) { await page.keyboard.press('KeyQ'); await opens(part); }
       await opens('worlds');
-      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['sanctuary', 'living-earth', 'black-mountain', 'skysea', 'lyra', 'infinite-dream', 'seven-worlds', 'masterworks', 'sacred', 'residences', 'future-earth', 'build']);
+      const worlds = await ui.rows(page); assert.deepEqual(worlds.map((x) => x.id), ['sanctuary', 'living-earth', 'black-mountain', 'skysea', 'lyra', 'infinite-dream', 'seven-worlds', 'masterworks', 'sacred', 'residences', 'future-earth', 'celestial', 'star-calendar', 'build']);
       assert.match(worlds.find((x) => x.id === 'black-mountain').text, /A proposal/);
       assert.equal(await chosen(page), 'sanctuary', 'the world one stands in is the one in the middle');
       if (touch) { await turnTo('living-earth'); await shot('worlds'); await ui.press(page, 'Walk me there'); }

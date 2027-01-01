@@ -49,7 +49,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - [x] The map's `duet/game` from `duet/G-M1-movement` (1055c81, the same branch as 75e9b04 with its last corrections) and `main`, with the same kit files as here
 - [x] Older checks run again and repaired: start-game, new-menu, new-worlds, links, views, first-look, worlds, browser, media, one-home, account-save. Most still played the first Sanctuary at `/sanctuary`; it stands at `/sanctuary/village` now. One found a real fault: a body that leans into its turns circled round a waypoint for ever (`tests/steps-in-a-row.test.ts`)
 - [x] Every practice move played at PC and phone size: `/avatar?activities`, `?moves`, `?course`, `?fly` (`scripts/practice-check.mjs`). The five gym machines of Poly Pizza cannot be fetched on the computer that builds here, so they were not looked at
-- [ ] One full green round
+- [x] One full green round: 3492d90, 50 parts on GitHub (ci 12, menu 29, movement 9), 1 January 2027
 
 ### 2. Speed before beauty
 
@@ -90,7 +90,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 
 - [x] The Celestial Kingdom and The Lost Star Calendar joined as the architect publishes them (`arch/two-worlds-live` 0ec7204): his finished models and
   light beams, our movement, menu and city. Through both gates and back, with one step of the story kept: passes here
-- [ ] When `main` has them: join `main` once more (only what changed since), then the tag
+- [x] `main` has them since 6644782: joined once more (9b5230b). Only check files differed
 
 ### After the release
 
