@@ -2,11 +2,13 @@
 // starts it, the player's body shows it (performer.ts, or the world's own figure), and the first step ends it.
 import {useEffect,useState} from 'react';
 import {ACTS,type Act} from './acts';
+import {whileBusy} from './old-walker';
 import {BREATHS} from '../movement/breath.mjs';
 
 export type Doing={readonly act:Act;/** Counts up, so that the same one can be asked for twice. */readonly n:number};
 let now:Doing|null=null,n=0,word='';const ears=new Set<()=>void>(),tell=()=>ears.forEach(f=>f());
 export const doing=()=>now;
+whileBusy(()=>!!now);
 export function startAct(id:string):boolean{const act=ACTS.find(a=>a.id===id);if(!act)return false;now={act,n:++n};word='';tell();return true}
 export function stopAct(){if(!now)return;now=null;word='';tell()}
 /** For a component that has to be another one meanwhile. */

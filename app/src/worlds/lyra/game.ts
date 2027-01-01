@@ -19,6 +19,7 @@ import {Journey,ROOM_SPOTS,SAVE_KEY,THINGS,canFly,freshSave,keysOf,parts,readSav
 import {pairWakes,type Chamber,type Company,type MateAct,type Tag} from './company';
 import {ARRIVAL,FILM,frameOf,type Shot} from './film';
 import {asMade} from '@/avatar-pack/old-walker';
+import {watchAct} from '@/avatar-pack/doing';
 import {watchWay} from '@/avatar-pack/ways';
 import {carryMover} from '@/game/carry';
 import {stooping} from '@/game/stoop';
@@ -67,7 +68,7 @@ export async function startLyra(root:HTMLElement,options:LyraOptions){
  const S={mode:'title' as 'title'|'foot'|'film',yaw:0,pitch:.12,dist:4.6,first:false,time:0,fps:0,stepping:0,frame:0};
  const input={x:0,z:0,run:false,up:false,down:false,keys:new Set<string>()};let wish:{name:string;at:XYZ}|null=null;
  const wear=async()=>{const job=++bodyJob,b=await peoples.make(save.form,{lite:level.lite,dye:DYES[save.dye],player:true});if(job!==bodyJob||dead){b.dispose();return}if(being){scene.remove(being.root);being.dispose()}being=b;scene.add(b.root)};
- const unwatch=watchWay(()=>{if(onKit===!asMade())return;onKit=!asMade();me.y+=me.hop;me.hop=me.vy=0;if(being)void wear()});
+ const sides=()=>{if(onKit===!asMade())return;onKit=!asMade();me.y+=me.hop;me.hop=me.vy=0;if(being)void wear()},ears=[watchWay(sides),watchAct(sides)],unwatch=()=>ears.forEach(f=>f());
  const carry=(x:number,z:number)=>{if(me.fly||!carryMover(mover,under,x,z))return;me.x=mover.x;me.y=mover.y;me.z=mover.z};
  // ---- People -----------------------------------------------------------------------------------------------------------------------
  type Local={being:Being;npc?:Npc;line?:string;name:string;role?:string;home:XYZ;yaw:number;base:MoveName;route?:readonly (readonly [number,number])[];leg:number;at:XYZ;dir:number;busy:number};

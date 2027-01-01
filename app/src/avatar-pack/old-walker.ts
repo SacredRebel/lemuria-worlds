@@ -5,7 +5,11 @@ import {useEffect,useState} from 'react';
 import {MADE,readWay,watchWay} from './ways';
 let old:boolean|undefined;
 export const oldWalker=()=>old??=typeof location!=='undefined'&&new URLSearchParams(location.search).get('walker')==='old';
-/** The player walks as this world was made. Asked every frame: the choice counts at once. */
-export const asMade=()=>oldWalker()||readWay()===MADE;
+let busy=()=>false;
+/** doing.ts says here whether an activity is on. */
+export const whileBusy=(f:()=>boolean)=>{busy=f};
+const chosen=()=>oldWalker()||readWay()===MADE;
+/** The player walks as this world was made. Asked every frame: the choice counts at once. An activity is the kit's; the first walk steps back in when it ends. */
+export const asMade=()=>oldWalker()||readWay()===MADE&&!busy();
 /** The same for a component that has to be another one then. */
-export function useAsMade():boolean{const[made,set]=useState(asMade);useEffect(()=>{const look=()=>set(asMade());look();return watchWay(look)},[]);return made}
+export function useAsMade():boolean{const[made,set]=useState(chosen);useEffect(()=>{const look=()=>set(chosen());look();return watchWay(look)},[]);return made}

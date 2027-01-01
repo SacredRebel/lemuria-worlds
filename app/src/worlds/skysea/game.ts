@@ -13,7 +13,7 @@ import {buildCallScene,HOME_DOOR,POSTS} from './callscene';
 import {buildCrowd,walker} from './crowd';
 import {asMade} from '../../avatar-pack/old-walker';
 import {probe} from '../../avatar-pack/probe';
-import {doing} from '../../avatar-pack/doing';
+import {doing,watchAct} from '../../avatar-pack/doing';
 import {mannerNow,paceTable,RobeActor} from '../../avatar-pack/robe-acts';
 import {watchWay} from '../../avatar-pack/ways';
 import {stooping} from '../../game/stoop';
@@ -58,7 +58,7 @@ export async function startSkysea(root:HTMLElement,options:Options={}){
  const $=<T extends HTMLElement=HTMLElement>(q:string)=>ui.querySelector(q) as T,wordsEl=$('.sky-words'),hintEl=$('.sky-hint'),fpsEl=$('.sky-fps'),bars=$('.sky-bars'),veil=$('.sky-veil'),stickEl=$('.sky-stick');
  // The player's own walk: the kit's in the way they chose, or the one this world was made with. Everybody else keeps theirs.
  let onKit=!asMade(),self=walker('#2f7f80',onKit),low=0;const robed=new RobeActor();self.root.visible=false;scene.add(self.root);
- const unwatch=watchWay(()=>{if(onKit===!asMade())return;onKit=!asMade();const was=self.root;self=walker('#2f7f80',onKit);self.root.visible=was.visible;self.root.position.copy(was.position);self.root.rotation.copy(was.rotation);scene.remove(was);was.traverse(o=>(o as THREE.Mesh).geometry?.dispose?.());scene.add(self.root)}); // the player on foot, seen from behind: the body everyone else has here, in the rider's own cloak
+ const sides=()=>{if(onKit===!asMade())return;onKit=!asMade();const was=self.root;self=walker('#2f7f80',onKit);self.root.visible=was.visible;self.root.position.copy(was.position);self.root.rotation.copy(was.rotation);scene.remove(was);was.traverse(o=>(o as THREE.Mesh).geometry?.dispose?.());scene.add(self.root)},ears=[watchWay(sides),watchAct(sides)],unwatch=()=>ears.forEach(f=>f()); // the player on foot, seen from behind: the body everyone else has here, in the rider's own cloak
  root.append(ui);const crowd=buildCrowd(scene,land,$('.sky-mates')),cardEl=$('.sky-card');
  const say=(t:string,s=6.5)=>{wordsEl.textContent=t;wordsEl.classList.add('on');S.words=s},hint=(t:string,s=5)=>{hintEl.textContent=t;hintEl.classList.add('on');S.hint=s};
  const calm=()=>save.settings.calm||calmOS;

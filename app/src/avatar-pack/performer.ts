@@ -17,11 +17,12 @@ export class Performer{
  private seen=0;private on='';private held:{t:{root(t:number,k:number):number;seconds:number;loop:unknown};x:number;z:number;at:number}|null=null;private breath:{b:Breath;t:number;w:number}|null=null;
  private tool:{kind:string;one:Group;two:Group;arms:Arms|null}|null=null;private bones=new Map<string,Bone>();
  constructor(private kit:Person,private layer:BodyLayer,private frame:Object3D,private dress:Dress|null,private tall:()=>number,/** The menu's own figure only shows what is being looked at: an id, or null. Undefined: the player. */private look:()=>string|null|undefined=()=>undefined){frame.traverse(o=>{if((o as Bone).isBone&&!this.bones.has(o.name))this.bones.set(o.name,o as Bone)})}
- private shown:Doing|null=null;
+ private shown:Doing|null=null;private raw=false;
  private asked():Doing|null{const id=this.look();if(id===undefined)return doing();if(!id)return this.shown=null;if(this.shown?.act.id!==id){const act=ACTS.find(a=>a.id===id);this.shown=act?{act,n:this.seen+1}:null}return this.shown}
  private stop(){if(this.look()===undefined)stopAct();this.end()}
  /** Before the body's own step. True while it does something; `free` is false on a horse, in the water, on a wall. */
- step(m:Mover,free:boolean):boolean{
+ step(m:Mover,free:boolean,/** The world can walk what the move covers; if not, the body shows its own travel. */walks=true):boolean{
+  this.raw=!walks&&this.look()===undefined;
   const d=this.asked();if(!d){this.end();return false}
   const moves=!free||m.mode!=='ground'||m.want>0||!!m.crouch;
   if(d.n!==this.seen){if(moves){this.stop();return false}if(m.speed>.25)return false;this.end();this.seen=d.n;this.begin(d.act)}
@@ -31,11 +32,11 @@ export class Performer{
   return true;
  }
  private begin(a:Act){
-  const n=this.seen,k=this.kit,mine=a.id+'@'+SET.now;this.on=mine;const go=(name:string)=>{if(this.on===mine&&this.seen===n)k.play(name,{hold:true,half:.2})};
+  const n=this.seen,k=this.kit,mine=a.id+'@'+SET.now+(this.raw?'-raw':'');this.on=mine;const go=(name:string)=>{if(this.on===mine&&this.seen===n)k.play(name,{hold:true,half:.2})};
   if(a.breath){const b=BREATHS.find(x=>x.id===a.breath)!;this.breath={b,t:0,w:0};if(b.base==='idle')k.stop();else go(b.base)}
   else if(a.kit)void k.moves.need(a.kit).then(()=>go(a.kit!)).catch(()=>this.missing());
   else if(a.file)void fetchMove('acts/'+a.file).then(f=>{
-   if(!k.body.own.has(mine)){const on=goes(f),t=new Track((on??f) as never,k.rig);k.body.own.set(mine,Object.create(t,{name:{value:mine},goes:{value:!!on}}))}
+   if(!k.body.own.has(mine)){const on=this.raw?null:goes(f),t=new Track((on??f) as never,k.rig);k.body.own.set(mine,Object.create(t,{name:{value:mine},goes:{value:!!on}}))}
    go(mine);const t=k.body.own.get(mine);this.held=t.goes?{t,x:0,z:0,at:0}:null}).catch(()=>this.missing());
   if(a.tool&&a.tool!=='glow'){const one=makeTool(a.tool),two=makeTool(a.tool);one.visible=two.visible=false;this.tool={kind:a.tool,one,two,arms:armsOf(this.frame)}}
  }
