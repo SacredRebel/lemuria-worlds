@@ -1,4 +1,7 @@
-# duet-release-1: ready, waits for Paul's yes
+# duet-release-1: Paul said yes, the architect publishes
+
+Paul's answer to "Should the first release of Lemuria Worlds go live now?" on 1 January 2027, 12:19 PT: "Go live". It covers the two commits below and
+nothing after them. At that moment `main` stood at 6644782 (map 1811c89), both are in the release.
 
 The Sanctuary as a Lemurian city and home of the whole game, one way of moving in every world and on the Black Mountain map, the practice
 moves, talking faces, one menu. Nothing in it is one of Mark's drafts. State and numbers: [PIPELINE.md](PIPELINE.md), stations 1 and 2.
