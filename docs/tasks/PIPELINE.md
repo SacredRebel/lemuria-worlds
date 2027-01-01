@@ -5,10 +5,9 @@ Prompts 174 (Sanctuary), 176 (animals), 177 (living worlds) and 178 (powers, lan
 
 **Where to pick up:** the line marked `->`.
 
-**Two lists of worlds, one leads.** What a player can enter, its name, its address and its door: `app/src/menu/worlds.mjs`, with Mark's two fantasy
-worlds in `app/src/game/multiverse/worlds.ts`. `assets/world-registry.v1.json` (from `arch/world-list`, on `duet/J-mark`) is the memory beside it: every
-world that was ever asked for, also the unbuilt ones, and why one is missing. It follows the first list and never decides; `tests/world-registry.test.ts`
-fails when the two disagree. A new world gets its line in both, in the same commit.
+**Two lists of worlds, and no third.** `assets/world-registry.v1.json` leads on which worlds exist, and no world may ever vanish from it. `app/src/menu/worlds.mjs`
+says what the menu shows and how. `tests/world-registry.test.ts` holds them together: every world of the menu stands in the registry, every world
+marked live has an address that works. A new world gets its line in both, in the same commit. (Both files come from `arch/world-list`, on `duet/J-mark`.)
 
 ## How we work
 
@@ -29,6 +28,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 | -> | **1. Join and make green** | `duet/game` | see below |
 | [ ] | **2. Speed before beauty**, open ends of M2, tag `duet-release-1` | `duet/game` | |
 | [ ] | **2b. Mark's newest work** | `duet/J-mark` | |
+| [ ] | **2c. Every move in every world** | `duet/S2c-moves` | |
 | [ ] | **3. Make it look real** | `duet/S3-look` | |
 | [ ] | **4. Animals, and flying in the real game** | `duet/S4-animals` | |
 | [ ] | **5. Powers and land that changes** | `duet/S5-powers` | |
@@ -85,6 +85,27 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 - It is his draft (`docs/releases/L85-01_ACCEPTANCE.md`): it stays on the work branch and out of every release until Paul says so
 - Result: on `duet/J-mark`, 1,687 tests pass, his cameras equal to the dot. L85 is the better whole, L84-01 has the better light hall and is
   faster there. A tenth slower in Living Earth on a PC on light, nothing on a phone. Open: the built files of his two fantasy worlds
+
+### After the release
+
+- [ ] The Celestial Kingdom and The Lost Star Calendar get a shared room between two computers. Today they meet only between two windows of one
+  browser. First agreed with Mark's agent, because `worlds/multiplayer` owns that
+
+### 2c. Every move in every world (Paul's top wish, after `duet-release-1`, before station 3)
+
+Add, never replace: whatever moves today stays and can still be chosen. The player chooses, until then the shared movement is used. A figure's
+look, clothes, size and colours stay as its world made them.
+
+- [ ] Menu, Character, Way of moving: on top of the 38 ways "As this world was made", a world's own first walking where it has one. Counts at once, everywhere, also after a reload
+- [ ] Everywhere: walk, run, sprint, jump, land, crouch, turn, stop. Where the place offers it: climb, vault, ladder, rope, swim, dive, ride, fly. No new walls or lakes in Mark's worlds
+- [ ] Activities start from the menu in every world one walks in, on the real ground, and end when the player moves. Gym equipment stays in its places
+- [ ] A move that cannot look right on a robed figure is left out of that world's list, with the reason
+- [ ] The table in `docs/MOVEMENT.md`: worlds down, moves across, each field works, not offered here (why) or open; also which moves the live site lacks
+- [ ] One check through every world: three ways, walk, run, sprint, jump, one activity, stop, reload, same choice; no sliding, floating, sinking, on slopes and stairs too
+- [ ] A test that fails when a way, a move or an activity disappears
+- [ ] A short film per world, PC and phone size, old and new side by side; frame times before and after, at most 10 percent more; a moves file loads only when used
+- Worlds: the city, the first Sanctuary, Living Earth, the Black Mountain map, Skysea, Lyra, Infinite Dream, Celestial Kingdom, Lost Star Calendar,
+  Seven Worlds, Masterworks, Residences, Village, Estates, Resort, Drawn buildings, Sacred Collection; Future Earth only where one already walks
 
 ### 3. Make it look real
 
@@ -150,7 +171,7 @@ Publishing (an older yes covers at most `duet-release-1`, never Mark's drafts). 
 Questions that wait for him:
 
 1. After station 2: may `duet-release-1` go live?
-2. With which movements? The walk, run, jumps and vaults he chose come from Ubisoft's LAFAN1 (non-commercial, changed versions may not be passed on), some dances and climbs from Mixamo (the files may not be given away). The free set stands beside them. `docs/MOVES-SOURCES.md` has the whole picture.
+2. Later, no longer for this release, which goes out with the free movements only: the walk, run, jumps and vaults he chose come from Ubisoft's LAFAN1 (non-commercial, changed versions may not be passed on), some dances and climbs from Mixamo (the files may not be given away). The free set stands beside them. `docs/MOVES-SOURCES.md` has the whole picture.
 
 ## Where the practice moves come from
 
