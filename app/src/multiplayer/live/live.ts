@@ -58,7 +58,7 @@ export class Live{
  /** Its page stands in the menu (game/new-menu); the menu says how to bring it up. */ present:(on?:boolean)=>void=()=>{};
  /** Out of the menu and into the world: the one behind the menu, or the open land when there is none. */
  /** The place this player stands in, also while it rests under the menu. */
- private get at():string|null{if(this.scene)return this.scene.pose().place;const r=this.rests&&placeRoute(this.rests);return r&&r===location.pathname+(r.includes('?')?location.search:'')?this.rests:null}private rests:string|null=null;
+ get at():string|null{if(this.scene)return this.scene.pose().place;const r=this.rests&&placeRoute(this.rests);return r&&r===location.pathname+(r.includes('?')?location.search:'')?this.rests:null}private rests:string|null=null;
  private intoWorld(){if(this.at)this.present(false);else this.go('/worlds/living-earth')}
  /** Opened from the land: the keyboard starts on the page, not at the top of the menu. */jump=false;
  show(tab?:Tab){this.jump=true;if(tab)this.tab=tab;if(this.tab==='chat')this.read=this.lastChat();this.changed();void this.refresh();this.present()}

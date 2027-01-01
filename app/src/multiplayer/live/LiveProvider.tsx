@@ -35,7 +35,7 @@ export function LiveProvider({children}:{children:ReactNode}){
  const token=session?.access_token;useEffect(()=>{if(token)live?.client.line?.refresh(token)},[live,token]);
  // Where everyone is drawn, for the browser checks. It belongs to the session: a world can come and go while another stays.
  useEffect(()=>{if(!live)return;window.__livePeers=()=>live.snap.peers.map(p=>{const t=live.client.tracks.get(p.id)?.at(Date.now());return{id:p.id,name:p.name,x:t?.x??p.x,z:t?.z??p.z,place:p.place,act:p.act,state:p.state}});return()=>{delete window.__livePeers}},[live]);
- useEffect(()=>{if(live)live.go=r=>{if(!live.way(r))navigate(r)}},[live,navigate]);
+ useEffect(()=>{if(live)live.go=r=>{/* Out of a house, the land waits behind it: the menu takes that for being there already, so go back to it directly. */if(live.at?.startsWith('house:')&&r==='/worlds/living-earth'){live.present(false);navigate(r)}else if(!live.way(r))navigate(r)}},[live,navigate]);
  useEffect(()=>{if(live){const id=model?.lookId??model?.stockId;live.client.look=isLook(id)?id:standIn(id)??'default';
   const tell=()=>{live.body=model?.stockId&&personOf(model.stockId)?{person:{...lookFor(model.stockId),way:readWay()},move:live.body?.move??null,n:live.body?.n??0}:null;live.client.dress=live.body?{...live.body.person}:null};tell();const a=watchPersonLook(tell),b=watchWay(tell);return()=>{a();b()}}},[live,model]);
  const value=useMemo(()=>({live,why:gate.why||(missed?'Playing together could not be loaded. Check your connection, then reload the game.':'')}),[live,gate.why,missed]);

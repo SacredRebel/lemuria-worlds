@@ -27,7 +27,7 @@ sql("alter role supabase_auth_admin password 'postgres'; alter role authenticato
 const env = {...process.env, GOTRUE_API_HOST: '127.0.0.1', PORT: '54399', API_EXTERNAL_URL: 'http://localhost:54321/auth/v1', GOTRUE_DB_DRIVER: 'postgres',
   DATABASE_URL: 'postgres://supabase_auth_admin:postgres@127.0.0.1:54322/postgres?search_path=auth&sslmode=disable', GOTRUE_SITE_URL: 'http://localhost:4173', GOTRUE_URI_ALLOW_LIST: '*', GOTRUE_JWT_SECRET: SECRET,
   GOTRUE_JWT_EXP: process.env.LIVE_JWT_EXP || '3600', GOTRUE_JWT_AUD: 'authenticated', GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated', GOTRUE_JWT_ADMIN_ROLES: 'service_role', GOTRUE_DISABLE_SIGNUP: 'false', GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
-  GOTRUE_MAILER_AUTOCONFIRM: 'true', GOTRUE_DB_MIGRATIONS_PATH: join(GT, 'migrations'), GOTRUE_LOG_LEVEL: 'error', GOTRUE_RATE_LIMIT_TOKEN_REFRESH: '10000'};
+  GOTRUE_MAILER_AUTOCONFIRM: 'true', GOTRUE_DB_MIGRATIONS_PATH: join(GT, 'migrations'), GOTRUE_LOG_LEVEL: 'error', GOTRUE_RATE_LIMIT_TOKEN_REFRESH: '10000', GOTRUE_SMTP_MAX_FREQUENCY: '1s'};
 const bin = join(GT, 'auth');
 execFileSync(bin, ['migrate'], {env, stdio: ['ignore', 'ignore', 'inherit']});
 // Storage is not part of these checks: only the tables Playground's older migrations name.

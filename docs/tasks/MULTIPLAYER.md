@@ -106,6 +106,18 @@ Two browsers in one room: inside a world after 4.5 s, a chat line after 0.17 s, 
 
 With multiplayer closed: the start file is 54 KB smaller than on `duet/M2-sanctuary` (1,631 instead of 1,685 KB), because the live session now loads only when playing online is open. Five pages compared with the version before: no call to any server was added, no line was opened, no page error. Two to five small files of the site itself load separately now.
 
+With real test accounts on a throwaway copy of the backend, on my machine:
+
+| Journey | Result |
+|---|---|
+| Two accounts through the room server: code, chat, call, group journey, stone, trade, barn, room stopped twice, 20 s without a line, coming back | 13 of 13 |
+| Two players through the database, as before, with voice | 30 of 30 |
+| Phone at 390 px, guided tour, activities, second device | 17 of 17 |
+| Two new accounts from sign-up to a call in a house | 16 of 16 |
+| Five networks, up to 250 ms each way and 5 in 100 lost | all |
+
+Not run here: the voice relay check, which GitHub runs.
+
 Bad line (250 ms there and back, 100 ms of wobble, 5 in 100 lost): your own steps are immediate, others walk smoothly, and everybody ends with the same picture (`rooms/tests/game.test.ts`). Ten thousand broken messages: the room goes on.
 
 ## Joining with Duet's work
@@ -168,6 +180,9 @@ More than 50 in one world would need a change of the limit in `lemuria_live_v1`.
 - 60 people may come in at once from one address, then three a second.
 - "Stay with the leader" travels along when the leader changes place or is more than 60 m away.
 - Simple marks for pings and gathering appear only where `RemotePlayers` is drawn.
+
+### Found on the way, and repaired
+- *Go there* to the land from inside a house did nothing, also before this work: the menu took the land that waits behind the house for the place one is in. Repaired in `LiveProvider.tsx`; the menu itself (`way` in `GameShell.tsx`) is untouched.
 
 ### Checks that were red before
 On `duet/M2-sanctuary` (b6d6637): `ci`, for 11 city pictures and two animal files in the binary check, and `menu`. Not mine, left alone.
