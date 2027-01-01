@@ -1,0 +1,11 @@
+{
+  // One room for each shared world. Runs on this computer with `npm run dev`; nothing here is deployed. docs/tasks/MULTIPLAYER.md says how that would be done.
+  "name": "lemuria-rooms",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {"bindings": [{"name": "ROOMS", "class_name": "WorldRoom"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["WorldRoom"]}],
+  "observability": {"enabled": false},
+  // Playground's public address and public key, and the pages that may open a line. Set for real where it is deployed; never a secret key.
+  "vars": {"PLAYGROUND_URL": "http://localhost:54321", "PLAYGROUND_KEY": "", "ORIGINS": "http://localhost:*", "MEASURE": ""}
+}

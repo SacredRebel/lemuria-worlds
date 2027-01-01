@@ -1,0 +1,69 @@
+import {beforeEach,describe,expect,it} from 'vitest';
+import {World,uid,type Player} from './world';
+import {SEAT_MS} from '../src/room';
+let w:World;beforeEach(async()=>{w=new World();await w.open()});
+const two=async(a={},b={x:3})=>[await w.player(1,a),await w.player(2,b)] as const;
+describe('coming in',()=>{
+ it('two people see each other, and each other’s steps',async()=>{const[a,b]=await two();expect(a.sees(b)&&b.sees(a)).toBe(true);b.move({x:4,z:1,speed:2,act:'walk'});await w.go(300);expect(a.at.get(b.me)).toMatchObject({x:4,z:1,act:'walk'})});
+ it('somebody new sees everyone where they stand, without waiting for them to move',async()=>{const a=await w.player(1,{x:7});const b=await w.player(2);expect(b.at.get(a.me)?.x).toBe(7)});
+ it('refuses a false token, somebody else’s connection, another world and an old game',async()=>{
+  const a=await w.player(1),b=await w.player(2);const c=new (a.constructor as new(w:World,n:number)=>Player)(w,3);
+  c.dial({conn:a.conn,token:'stand-in.false-token-with-length'});await w.go(300);expect(c.closed).toBe('Sign in required');
+  c.dial({conn:a.conn});await w.go(300);expect(c.closed).toMatch(/Join a world first|another device/);
+  c.dial({conn:a.conn,token:b.token});await w.go(300);expect(c.closed).toBe('Moved to another device');
+  c.dial({conn:a.conn,world:uid(9)});await w.go(300);expect(c.closed).toMatch(/not available/);c.dial({v:99});await w.go(300);expect(c.closed).toBe('reload');
+  expect(c.faces.size).toBe(0);expect(a.faces.size).toBe(1);
+ });
+ it('an account that is in another world gets nothing here, even with the right address',async()=>{
+  await w.player(1);const t=w.play.signIn(uid(3)).token,e=w.play.act(t,'create',{title:'Elsewhere',kind:'invited'}) as {conn:string;id:string};
+  const c=new (w.players[0].constructor as new(w:World,n:number)=>Player)(w,3);c.token=t;c.conn=e.conn;c.dial();await w.go(600);expect(c.closed).toMatch(/not available/);expect(c.all).not.toContain('Player 1');
+ });
+ it('a second device takes over, and the first is told',async()=>{const[a,b]=await two();const c=await w.player(2,{x:3});await w.go(300);expect(b.closed).toBe('Moved to another device');expect(a.faces.size).toBe(1);expect(a.sees(c)).toBe(true)});
+ it('is full at the number Playground allows',async()=>{w=new World({delay:0,jitter:0,loss:0,play:10},4);await w.open(2);await w.player(1);await w.player(2);await expect(w.player(3)).rejects.toThrow('This world is full')});
+});
+describe('moving',()=>{
+ it('pulls back whoever moves faster than anyone can, and believes a door',async()=>{const[a,b]=await two();a.move({x:900});await w.go(300);expect(a.heard.some(m=>m.type==='pull')).toBe(true);expect(a.body.x).toBe(0);expect(b.at.get(a.me)!.x).toBe(0);
+  a.go('house:residence-01-oak-court',5,5);await w.go(300);expect([...b.faces.values()][0].place).toBe('house:residence-01-oak-court')});
+ it('never pulls back a sprint, a horse or a slow line',async()=>{w.net={delay:120,jitter:100,loss:.05,play:40};const[a]=await two();let x=0;await w.go(4000,()=>{x+=.95;a.move({x,speed:9.5,act:'run',ride:'horse'})});await w.go(1500);expect(a.heard.some(m=>m.type==='pull')).toBe(false)});
+ it('hardly believes wings where nobody can fly',async()=>{const[a]=await two();let x=0;await w.go(3000,()=>{x+=3.5;a.move({x,ride:'wings',speed:35,act:'run'})});expect(a.heard.some(m=>m.type==='pull')).toBe(true)});
+ it('drops a late step from the place before',async()=>{const[a,b]=await two();const old=a.stage;a.go('skysea',50,50);await w.go(200);const now=a.stage;a.stage=old;a.move({x:1,z:1});a.stage=now;await w.go(200);expect(b.faces.size).toBe(1);expect(w.room.people.get(a.me)!.body.x).toBe(50)});
+ it('doors cannot be used as a way to be everywhere',async()=>{const[a]=await two();for(let i=0;i<12;i++)a.go('earth',i*500,0);await w.go(300);const x=w.room.people.get(a.me)!.body.x;await w.go(3000);expect(w.room.people.get(a.me)!.body.x).toBe(5500);expect(x).toBeLessThan(5500+1)});
+});
+describe('blocking',()=>{
+ it('neither hears anything of the other from that moment on, and nobody can find a name in a shared thing',async()=>{
+  await w.player(1);const a=await w.player(2,{x:-9,z:-106}),b=await w.player(3,{x:-8,z:-106});a.wish('stone:meadow',{do:'hold'});await w.go(300);expect(b.things.get('stone:meadow')).toMatchObject({hold:[a.me]});
+  b.ask('block',{to:a.me});await w.go(300);expect(a.sees(b)||b.sees(a)).toBe(false);const from=[a.heard.length,b.heard.length];
+  a.move({x:-9.5});b.move({x:-8.5});a.ask('say',{id:uid(77),text:'hello?',scope:'world'});a.wish('stone:meadow',{do:'down'});await w.go(200);expect(JSON.stringify(b.things.get('stone:meadow'))).not.toContain(a.me);a.wish('stone:meadow',{do:'hold'});await w.go(9000);
+  expect(JSON.stringify(b.heard.slice(from[1]))).not.toContain(a.me);expect(JSON.stringify(a.heard.slice(from[0]))).not.toContain(b.me);expect(JSON.stringify(b.things.get('stone:meadow'))).toContain('someone');
+ });
+ it('holds while an older answer from Playground is still on its way',async()=>{w.net.play=150;await w.player(1);const a=await w.player(2),b=await w.player(3);await w.go(4800);b.ask('block',{to:a.me});let seen=false;await w.go(450);await w.go(8000,()=>{seen||=a.sees(b)||b.sees(a)});expect(seen).toBe(false)});
+ it('a block made somewhere else counts within seconds',async()=>{await w.player(1);const a=await w.player(2),b=await w.player(3);w.play.blocks.add(uid(2)+'>'+uid(3));await w.go(6000);expect(a.sees(b)||b.sees(a)).toBe(false)});
+ it('somebody who was blocked before never appears',async()=>{const a=await w.player(1);w.play.blocks.add(uid(2)+'>'+uid(3));const b=await w.player(2),c=await w.player(3);await w.go(6000);expect(b.sees(c)||c.sees(b)).toBe(false);expect(a.faces.size).toBe(2);expect(c.all).not.toContain(b.me)});
+});
+describe('going',()=>{
+ it('holds a seat for a minute, and gives it back with everything in place',async()=>{const[a,b]=await two();b.cut();await w.go(5000);expect([...a.faces.values()][0].state).toBe('reconnecting');b.dial();await w.go(500);expect(b.heard.some(m=>m.type==='welcome'&&m.resumed)).toBe(true);expect([...a.faces.values()][0].state).toBe('online')});
+ it('lets go of the seat after that',async()=>{const[a,b]=await two();b.cut();await w.go(SEAT_MS+1000);expect(a.faces.size).toBe(0)});
+ it('works after twenty seconds without a line, when Playground has given the seat up already',async()=>{const[a,b]=await two();b.cut();await w.go(20_000);b.dial();await w.go(800);expect(b.closed).toBe('');expect(a.sees(b)&&b.sees(a)).toBe(true)});
+ it('sign-out, removal and closing end it within seconds',async()=>{const[a,b]=await two(),c=await w.player(3);w.play.signOut(c.token);await w.go(6000);expect(c.closed).toBe('Sign in required');a.ask('remove',{to:b.me});await w.go(300);expect(b.closed).toMatch(/not available/);expect(a.faces.size).toBe(0);b.dial();await w.go(400);expect(b.closed).toMatch(/not available|Join a world/);a.ask('close',{});await w.go(300);expect(w.disk.map.size).toBe(0)});
+ it('survives Playground being away for a moment, and says so when it stays away',async()=>{const[a,b]=await two();w.down=true;await w.go(15_000);expect(a.closed).toBe('');w.down=false;await w.go(6000);expect(a.sees(b)).toBe(true);w.down=true;await w.go(40_000);expect(a.closed).toMatch(/does not answer/)});
+ it('asks for a fresh token in time and goes on',async()=>{const[a,b]=await two();const fresh=w.play.signIn(uid(2));const s=w.play.sessions.get(b.token);w.play.sessions.delete(b.token);w.play.sessions.set(fresh.token,s);const act=w.play.act.bind(w.play);w.play.act=(t:string,x:string,d:object)=>{if(!w.play.sessions.has(t))throw Error('JWT expired');return act(t,x,d)};await w.go(6000);expect(b.heard.some(m=>m.type==='token')).toBe(true);b.send({type:'refresh',token:fresh.token});b.token=fresh.token;await w.go(1000);expect(b.closed).toBe('');expect(a.sees(b)).toBe(true)});
+});
+describe('talking',()=>{
+ it('delivers a message at once, once, and only as far as it goes',async()=>{
+  const[a,b]=await two(),c=await w.player(3,{x:200});await w.go(5200);a.ask('say',{id:uid(50),text:'  hi  ',scope:'near'});await w.go(250);const got=(p:Player)=>p.heard.filter(m=>m.type==='heard'&&m.id===uid(50)).length;
+  expect([got(b),got(c)]).toEqual([1,0]);a.ask('say',{id:uid(51),text:'all',scope:'world'});await w.go(300);expect(c.all).toContain('"all"');
+ });
+ it('strangers cannot write to or call somebody privately, until that person opens up',async()=>{const[a,b]=await two(),c=await w.player(3,{x:2});const n=c.ask('call',{to:a.me}),m=c.ask('say',{id:uid(52),text:'psst',scope:'direct',to:a.me});await w.go(300);expect(c.answers.get(n)!.ok||c.answers.get(m)!.ok).toBe(false);const f=b.ask('call',{to:a.me});await w.go(300);expect(b.answers.get(f)!.ok).toBe(true);expect(a.all).toContain('"ringing"');b.ask('hangup',{call:(b.answers.get(f)!.data as {call:{id:string}}).call.id});a.send({type:'reach',reach:'everyone'});await w.go(500);const q=c.ask('call',{to:a.me});await w.go(300);expect(c.answers.get(q)!.ok).toBe(true)});
+ it('voice set-up travels straight across, only when both chose to talk',async()=>{const[a,b]=await two();let n=a.ask('signal',{to:b.me,type:'offer',data:{sdp:'x'}});await w.go(300);expect(a.answers.get(n)!.ok).toBe(false);a.ask('voice',{mode:'party',muted:false});b.ask('voice',{mode:'party',muted:false});await w.go(300);n=a.ask('signal',{to:b.me,type:'offer',data:{sdp:'x'}});await w.go(300);expect(a.answers.get(n)!.ok).toBe(true);await w.go(6000);expect(b.all.split('"offer"').length-1).toBe(1)});
+});
+describe('people who play by way of the database',()=>{
+ it('are seen here, and see those who are here',async()=>{const a=await w.player(1);const t=w.play.signIn(uid(2)).token,e=w.play.act(t,'enter',{code:w.code}) as {conn:string;id:string};let last:{peers:{x:number}[]}|null=null;let x=0;await w.go(8000,()=>{if(w.now%500===0)last=w.play.act(t,'sync',{conn:e.conn,place:'earth',x:x+=.5,y:0,z:0,yaw:0,speed:1,act:'walk',full:true,since:0,rev:0}) as never});
+  expect(a.at.get(e.id)!.x).toBeGreaterThan(5);a.move({x:5});await w.go(1500,()=>{if(w.now%500===0)last=w.play.act(t,'sync',{conn:e.conn,place:'earth',x,y:0,z:0,yaw:0,speed:0,act:'idle',full:true,since:0,rev:0}) as never});expect(last!.peers[0].x).toBe(5)});
+});
+describe('a stranger at the door with broken tools',()=>{
+ it('ten thousand broken messages change nothing for the others',async()=>{
+  const[a,b]=await two(),c=await w.player(3);const junk=()=>{const k=Math.floor(Math.random()*8);return k===0?'{':k===1?'x'.repeat(30_000):k===2?JSON.stringify({type:'wish',id:'w-1234567',thing:'stone:meadow',wish:{do:'hold',extra:1}}):k===3?new Uint8Array(Math.floor(Math.random()*40)).map(()=>Math.random()*256):k===4?JSON.stringify({type:'ask',n:1,action:'create',data:{}}):k===5?JSON.stringify({type:'place',stage:1,place:'../x',x:1,y:1,z:1,yaw:0,travel:true}):k===6?JSON.stringify({type:'hello',v:1}):'null'};
+  const stranger=()=>w.room.join({send:()=>{},close:()=>{}},'there');let s=stranger();for(let i=0;i<10_000;i++){if(i%2)c.raw(junk());else s.frame(junk());if(i%500===0){await w.go(50);s=stranger()}}
+  await w.go(1000);expect(c.closed).not.toBe('');b.move({x:3.5});await w.go(200);expect(a.at.get(b.me)!.x).toBe(3.5);
+ });
+});

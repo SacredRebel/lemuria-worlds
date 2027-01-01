@@ -1,8 +1,10 @@
-Multiplayer work is on worlds/multiplayer only. See [the checkpoint](docs/tasks/MULTIPLAYER.md) before continuing. Online play remains closed.
-
 # Handoff: notes to the Lemuria worlds lane (newest first)
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
+
+## 2027-01-01 — `worlds/multiplayer`: playing together, work in progress (Mark's Claude → Paul, Duet)
+
+- Branch only, nothing live, no PR. What works, how to try it, and what it touches outside its own folders: [docs/tasks/MULTIPLAYER.md](docs/tasks/MULTIPLAYER.md).
 
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
