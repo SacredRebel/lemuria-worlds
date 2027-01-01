@@ -9,10 +9,12 @@ sanctuary) at="/sanctuary";; sanctuary-village) at="/sanctuary/village";; living
 celestial) at="/worlds/celestial-kingdom"; export ACTS=meditate,formal_bow;; star-calendar) at="/worlds/star-calendar";;
 lyra) at="/worlds/lyra";; infinite-dream) at="/worlds/infinite-dream"; export ACTS=meditate,formal_bow;; gallery) at="/worlds?world=living-gardens";;
 masterworks) at="/worlds/masterworks?space=water-garden"; export BEHIND=1;; sacred) at="/worlds/sacred?building=octave-hearth-house"; export BEHIND=2;; residences) at="/worlds/residences/residence-01-oak-court"; export BEHIND=2;;
-village) at="/worlds/village?building=farm-stand"; export BEHIND=2;; estates) at="/worlds/estates"; export BEHIND=2;; resort) at="/worlds/resort"; export BEHIND=2;; drawn) at="/worlds/drawn"; export BEHIND=2;;
+village) at="/worlds/village?building=farm-stand"; export BEHIND=2;; estates) at="/worlds/estates?estate=aqua-sanctuary"; export BEHIND=2;; resort) at="/worlds/resort?building=arrival-house"; export BEHIND=2;; drawn) at="/worlds/drawn?building=l-arrival-visitor"; export BEHIND=2;;
 future-earth) at="/worlds/future-earth?region=europe";; black-mountain) at="/twin/"; : "${MAP:?the map}"; export MAP;;
 *) echo "no such world: $W"; exit 2;; esac
 [ "$W" = black-mountain ] || unset MAP
+# The first walk of these worlds knew no jump (one only showed the move and stayed on the ground): there is none to look for.
+case $W in sanctuary-village|gallery|masterworks|sacred|residences|village|estates|resort|drawn|future-earth) export NOJUMP=1;; esac
 run(){ timeout 1600 node scripts/movement/film.mjs "$@" 2>&1 | tee "test-results/movement/$1.log"; }
 mkdir -p test-results/movement
 case $DO in

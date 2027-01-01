@@ -35,6 +35,8 @@ await p.addInitScript((fps) => {
   const P = (o) => { const e = o.matrixWorld.elements; return [e[12], e[13], e[14]]; };
   M.body = []; M.tick = () => { if (!M.on) return; const B = window.__lemuriaBody; M.body.push(B ? [t, B.x, B.y, B.z, B.speed] : null); const row = [t]; for (const g of M.rigs) row.push([...P(g.l), ...P(g.r), ...P(g.h), ...(g.k ? P(g.k) : [0, 0, 0]), (() => { let v = true, o = g.o; while (o) { if (!o.visible) v = false; o = o.parent; } return v ? 1 : 0; })()]); M.rows.push(row); };
 }, fps);
+// These two draw a great deal for a machine without a graphics card: their lightest picture.
+if (/worlds\/(celestial|star-calendar)/.test(url)) await p.addInitScript(() => { for (const [k, v] of [['lemuria.star-calendar.v1', {set: {quality: 'low'}}], ['lemuria.celestial.v1', {v: 1, settings: {quality: 'light'}}]]) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v)); });
 const click = async (re, ms = 2500) => p.getByRole('button', {name: re}).first().click({timeout: ms}).then(() => true, () => false);
 const course = /[?&]course/.test(url), shots = []; let n = 0;
 try {
