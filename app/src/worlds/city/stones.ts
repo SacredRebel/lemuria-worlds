@@ -1,8 +1,7 @@
 // Every building of the city, formed from the same few pieces: a column in three heights, one arch, one dome, steps, a balustrade.
 // One family of shapes: round temples of warm white stone, open to all sides. Where they stand is written in plan.ts.
 import {Clay,column,tone,WARM,PALE,SHADE,GREY,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2} from './plan';
-import {worldOf} from '../../menu/worlds.mjs';
+import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2,placeOf} from './plan';
 const {sin,cos,PI,hypot,max,min,abs}=Math;
 type V=[number,number,number];
 export type Lumps={stone:Clay;paved:Clay;plain:Clay;gold:Clay;wood:Clay;cloth:Clay};
@@ -54,7 +53,7 @@ function bench(k:Clay,x:number,y:number,z:number,yaw:number,w=2.1){if(!SITS.some
 const GLASS:Record<string,string>={};
 /** One of the ten doors: a small round temple in the colour of its world. */
 export function doorTemple(d:Door,fine:boolean){
- const L=lumps(),{stone:k,paved:f,gold:g,plain:q}=L,c=tone(GLASS[d.id]??=worldOf(d.id)?.colour??'#ecd08f'),pale:Tone=[mix(1,c[0],.45),mix(1,c[1],.45),mix(1,c[2],.45)],D=DOOR;k.floor=d.y;k.damp=.55;
+ const L=lumps(),{stone:k,paved:f,gold:g,plain:q}=L,c=tone(GLASS[d.id]??=placeOf(d.id)?.colour??'#ecd08f'),pale:Tone=[mix(1,c[0],.45),mix(1,c[1],.45),mix(1,c[2],.45)],D=DOOR;k.floor=d.y;k.damp=.55;
  drum(k,d.x,d.y,d.z,D.r+.35,D.steps,D.rise,D.run,40);court(f,d.x,d.y+.004,d.z,0.02,D.r+.1,32);for(const p of columns.door(d))column(k,p.x,d.y,p.z,D.high,.215,fine?1:0);const y=d.y+D.high;crown(k,d.x,y,d.z,D.r-.25,.52,40);dome(k,d.x,y+.72,d.z,D.r-.05,1.75,0,40,pale,16,.7);tip(g,d.x,y+2.42,d.z,.85);
  // the arch inside, with its golden line
  const s=sin(d.yaw),o=cos(d.yaw),n=28,P=(w:number,h:number,b:number):V=>[d.x+o*w+s*b,d.y+h,d.z-s*w+o*b],pts:V[]=[],line:V[]=[];const R=D.arch;pts.push(P(-R,0,0));for(let i=0;i<=n;i++){const a=PI-PI*i/n;pts.push(P(R*cos(a),1.35+R*sin(a),0))}pts.push(P(R,0,0));k.tube(pts,[.2],10);

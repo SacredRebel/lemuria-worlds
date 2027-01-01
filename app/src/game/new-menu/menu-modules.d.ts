@@ -39,6 +39,7 @@ declare module '*/menu/doors.mjs' {
   export const CAMPAIGN: string;
   export const KEEPERS: Record<string, string>;
   export const GOOD_NEXT: string[];
+  export const LOCKS: string[];
   export const cleanDoors: (v: unknown) => DoorsRecord;
   export const readDoors: (store?: DoorStore) => DoorsRecord;
   export const joinDoors: (a: DoorsRecord, b: DoorsRecord) => DoorsRecord;

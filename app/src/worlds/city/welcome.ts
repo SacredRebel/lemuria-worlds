@@ -1,10 +1,9 @@
 // What Elowen does when somebody comes home. She greets everybody once on this device, whichever way they came into the city: from the start, out of a world's door, from the
 // Black Mountain map or by a link. Who steps out of a door the first time finds her waiting a few steps ahead of them.
 import {nextDoor} from '../../game/open-doors';
-import {KEEPERS} from '../../menu/doors.mjs';
-import {worldOf} from '../../menu/worlds.mjs';
+import {KEEPERS,LOCKS} from '../../menu/doors.mjs';
 import {wayTo} from './nav';
-import {ground,solidsAt,type P2} from './plan';
+import {doorOf,ground,solidsAt,type P2,placeOf} from './plan';
 import type {Soul} from './people';
 const KEY='lemuria-city-met-v1';type Store=Pick<Storage,'getItem'|'setItem'>;
 const device=():Store|null=>{try{return window.localStorage}catch{return null}};
@@ -17,7 +16,7 @@ const clear=(x:number,z:number,y:number)=>solidsAt(x,z).every(q=>{if(y+1.7<q.y0|
 /** Called once, while nobody is drawn yet: from her place at the arrival to the player, when they came out of a door instead. */
 export function awaits(g:Pick<Soul,'m'|'home'|'to'>,p:P2&{yaw:number}){
  if(g.to(p)<=SIGHT)return;
- for(const side of [.9,-.9,2,-2,0])for(const ahead of [5.5,4.2,3]){const x=p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,z=p.z+Math.cos(p.yaw)*ahead-Math.sin(p.yaw)*side,y=ground(x,z,5);if(Math.abs(y-ground(p.x,p.z,5))<1.2&&clear(x,z,y)&&wayTo({x,z},p).length){g.m.x=x;g.m.z=z;g.m.y=y;g.m.yaw=p.yaw+Math.PI;return}}
+ /* beside the way first: straight ahead the player's own body hides her */for(const side of [2,-2,.9,-.9,0])for(const ahead of [5.5,4.2,3]){const x=p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,z=p.z+Math.cos(p.yaw)*ahead-Math.sin(p.yaw)*side,y=ground(x,z,5);if(Math.abs(y-ground(p.x,p.z,5))<1.2&&clear(x,z,y)&&wayTo({x,z},p).length){g.m.x=x;g.m.z=z;g.m.y=y;g.m.yaw=p.yaw+Math.PI;return}}
 }
 /** She can greet whoever stands near her; to somebody far off she does not call across the city. */
 export const sees=(g:Pick<Soul,'to'>,p:P2)=>g.to(p)<=SIGHT;
@@ -31,10 +30,12 @@ const NEXT:Record<string,string>={
  masterworks:'Alder is still looking for three stones. The Masterworks are behind that arch.',
  sacred:'Coral has drawn a flower on the ground. It opens the Sacred Collection.',
  lyra:'You are ready for the stars, I think. Sol keeps the road to Lyra.',
+ 'star-calendar':'Tansy has three stones to turn. They lead to the Lost Star Calendar.',
+ celestial:'Orin saw stars fall in the meadow. The Celestial Kingdom is behind that door.',
  'infinite-dream':'Willa sits by the pool. The Infinite Dream is a fine place to go last.',
 };
 export type Word={id:string;text:string;goal:{icon:string;name:string;line:string}};
 /** Her word for this player; null when they have opened every door, then she lets them be. */
-export function word(open:ReadonlySet<string>):Word|null{const id=nextDoor(open);return id?{id,text:NEXT[id],goal:{icon:'worlds',name:'Elowen’s idea: '+worldOf(id)!.name,line:KEEPERS[id]+' keeps the door. Or go wherever you like'}}:null}
+export function word(open:ReadonlySet<string>):Word|null{const id=nextDoor(new Set([...open,...LOCKS.filter(i=>!doorOf(i))]));return id?{id,text:NEXT[id],goal:{icon:'worlds',name:'Elowen’s idea: '+placeOf(id)!.name,line:KEEPERS[id]+' keeps the door. Or go wherever you like'}}:null}
 /** How long the idea stays on the screen (s). */
 export const IDEA=75;

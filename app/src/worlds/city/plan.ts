@@ -1,6 +1,7 @@
 // The Sanctuary city on paper: where everything stands, how high the ground is, what stands in the way. Pure data and arithmetic, so
 // the scene, the walker, the camera, the menu's map and the tests all read the same plan. Metres; x east, z south, y up.
-import {DOORS} from '../../menu/worlds.mjs';
+import {DOORS,worldOf} from '../../menu/worlds.mjs';
+import {builtRealms} from '../../game/multiverse/worlds';
 
 export type P2={x:number;z:number};
 export const SIZE=100,TERRACE=1,PLAZA={r:20,y:TERRACE+.72,steps:4,rise:.18,run:.44},TEMPLE={r:8.1,y:TERRACE+.72+.9,steps:5,rise:.18,run:.4,columns:12,ring:6.7,high:7},CRYSTAL={y:TEMPLE.y+18.6,r:2.5,high:15};
@@ -13,11 +14,14 @@ export function dice(seed:number){return()=>{seed=seed+0x6d2b79f5|0;let t=Math.i
 const hash=(x:number,z:number)=>{const s=sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 export function noise(x:number,z:number){const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),a),mix(hash(i,j+1),hash(i+1,j+1),a),b)}
 
-// ---- the ten doors stand on a ring, in the order of the menu's list ---------------------------------------------------------------
+// ---- the ten doors stand on a ring, in the order of the menu's list; the two realms a build may hold stand between them on the west --
 /** `yaw`: the way the door looks, towards the crystal. */
 export type Door=P2&{id:string;yaw:number;y:number};
 export const DOOR={r:3,columns:8,high:3.7,steps:2,rise:.17,run:.4,arch:1.45};
-export const doors:Door[]=DOORS.map((id:string,i:number)=>{const a=(30+i*100/3)*PI/180,x=-56*sin(a),z=56*cos(a);return{id,x,z,yaw:Math.atan2(-x,-z),y:TERRACE+DOOR.steps*DOOR.rise}});
+const REALM_AT:Record<string,number>={celestial:81,'star-calendar':113.3};
+/** What stands behind a door, by its name. */
+export const placeOf=(id:string)=>worldOf(id)??builtRealms().find(w=>w.id===id)??null;
+export const doors:Door[]=[...DOORS,...builtRealms().map(w=>w.id)].map((id:string,i:number)=>{const a=(REALM_AT[id]??30+i*100/3)*PI/180,x=-56*sin(a),z=56*cos(a);return{id,x,z,yaw:Math.atan2(-x,-z),y:TERRACE+DOOR.steps*DOOR.rise}});
 export const doorOf=(id:string)=>doors.find(d=>d.id===id);
 
 // ---- the places between them. `id` is the name today's village and courtyard use, so nothing that was ever saved is lost ------------

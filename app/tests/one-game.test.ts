@@ -8,9 +8,8 @@ import {starSide} from '../src/worlds/star-calendar/StarSide';
 import {doors,ground} from '../src/worlds/city/plan';
 import {wayTo} from '../src/worlds/city/nav';
 import {awaits,met,sees,unmet,word} from '../src/worlds/city/welcome';
-import {keepers} from '../src/worlds/city/keepers';
-import {beenIn,GOOD_NEXT,isOpenDoor,KEEPERS,nextDoor,openDoors} from '../src/menu/doors.mjs';
-import {DOORS} from '../src/menu/worlds.mjs';
+import {allKeepers as keepers} from '../src/worlds/city/keepers';
+import {beenIn,GOOD_NEXT,isOpenDoor,KEEPERS,LOCKS,nextDoor,openDoors} from '../src/menu/doors.mjs';
 const text=(f:string)=>readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
 const store=(had:Record<string,string>={})=>{const m=new Map(Object.entries(had));return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v)},key:(i:number)=>[...m.keys()][i]??null,get length(){return m.size}}};
 /** A game that answers everything: only which ways out stand in the menu is asked here. */
@@ -36,12 +35,12 @@ describe('Elowen',()=>{
 describe('free, with a guide',()=>{
  it('knows the keepers of the city by their names',()=>expect(KEEPERS).toEqual(Object.fromEntries(keepers.map(k=>[k.id,k.who]))));
  it('names every world with a lock once, the nearest to begin with first, and never one that is open',()=>{
-  expect([...GOOD_NEXT,'future-earth'].sort()).toEqual([...DOORS].sort());const open=new Set<string>(),named:string[]=[];
+  expect([...GOOD_NEXT,'future-earth'].sort()).toEqual([...LOCKS].sort());const open=new Set<string>(),named:string[]=[];
   for(let w=word(open);w;w=word(open)){expect(open.has(w.id)).toBe(false);expect(w.text.length).toBeLessThan(105);named.push(w.id);open.add(w.id)}
-  expect(named).toEqual(GOOD_NEXT);expect(named.slice(0,2)).toEqual(['living-earth','black-mountain']);expect(nextDoor(open)).toBeNull()});
+  expect(named).toEqual(GOOD_NEXT.filter(id=>id!=='celestial'&&id!=='star-calendar'));expect(named.slice(0,2)).toEqual(['living-earth','black-mountain']);expect(nextDoor(new Set([...open,'celestial','star-calendar']))).toBeNull()});
  it('goes on with the rest when somebody went their own way',()=>expect(word(new Set(['living-earth','lyra','skysea']))!.id).toBe('black-mountain'));
  it('the map goes by the same record, and counts old saves, links and every player of this device',()=>{
   const s=store({'playground:sanctuary-campaign:v1:somebody':'{"journey":{"residence":true,"worlds":["x"]}}','lemuria:lyra:v1':'{}'});expect([...openDoors(undefined,s)].sort()).toEqual(['lyra','residences','seven-worlds']);expect([...openDoors('guest',s)]).toEqual(['lyra']);
   beenIn('black-mountain',s);expect(openWorlds('guest',s).has('black-mountain')).toBe(true);openWorld('skysea',s);expect(openDoors(undefined,s).has('skysea')).toBe(true);
-  for(const id of['sanctuary','future-earth','build','celestial'])expect(isOpenDoor(id,new Set())).toBe(true);expect(isOpenDoor('masterworks',openDoors(undefined,s))).toBe(false)});
+  for(const id of['sanctuary','future-earth','build'])expect(isOpenDoor(id,new Set())).toBe(true);expect(isOpenDoor('masterworks',openDoors(undefined,s))).toBe(false)});
 });

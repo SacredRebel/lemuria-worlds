@@ -79,5 +79,5 @@ export const LINES:Record<string,string[]>={
  architecture:['Look how the domes stand: a ring of pillars, and nobody is shut out.','A round house has no corner to hide in. That is the whole idea.','The crystal hangs because we wanted one thing here that cannot be explained.'],
  restoration:['Leave the water its bends and it cleans itself.','The falls bring the birds, and the birds bring the seeds.','Walk on the stones where the grass is young, please.'],
  cooperation:['Everything here is easier with four hands.','Join anybody you like. Nobody minds, truly.','In the evening we all meet at the fire. Come as you are.'],
- realms:['Ten doors, ten keepers. Ask one of them, they love to be asked.','The eagle sits in front of the door to Skysea. Be polite to her.','I went through the door to Lyra once. I still dance like that.'],
+ realms:['A keeper at every door. Ask one of them, they love to be asked.','The eagle sits in front of the door to Skysea. Be polite to her.','I went through the door to Lyra once. I still dance like that.'],
 };

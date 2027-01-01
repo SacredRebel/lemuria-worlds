@@ -16,13 +16,12 @@ import {StartStage} from '../../game/start-stage';
 import {WorldRest} from '../../game/world-rest';
 import {goLand,useDesk,useWorldSide,type Menu} from '../../game/new-menu/side';
 import {useIdentity} from '../../plugs/identity';
-import {worldOf} from '../../menu/worlds.mjs';
 import {readShared,writeShared,lookFactor} from '../../menu/shared.mjs';
 import {createCamera,createClimber,createMover,FEEL,place as put,stepCamera,stepPerson,TABLE,towards,wayToStop,type Camera,type Climber,type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
 import {autoQuality,gpuName} from '../living-earth/kit/quality';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
-import {ARRIVE,doorOf,ground,place,spotOf,type P2} from './plan';
+import {ARRIVE,doorOf,ground,place,spotOf,type P2,placeOf} from './plan';
 import {reins,type Reins} from './hands';
 import {wayTo} from './nav';
 import {buildCity,type City as Built} from './scene';
@@ -106,11 +105,11 @@ export default function City(){
  // Back from a world: out of its own door, and what was opened meanwhile is open.
  const came=useRef(asked.toString());useEffect(()=>{if(resting)return;play.life?.refresh();if(asked.toString()===came.current)return;came.current=asked.toString();const a=arrival(asked);put(play.mover,a.x,ground(a.x,a.z),a.z,a.yaw);play.climber=createClimber();play.way=[];if(play.hands)play.hands.now.yaw=a.yaw-Math.PI;play.view=createCamera(a.yaw-Math.PI);play.life?.home()},[resting,asked,play]);
  // From the menu: to the keeper of a door that is still closed.
- useEffect(()=>{if(resting||!ready)return;const go=()=>{const id=takeWish(),d=id?doorOf(id):null,k=d&&play.life?.souls.get(d.id);if(d&&k)goLand(()=>lead({x:k.home.x+Math.sin(d.yaw)*1.5,z:k.home.z+Math.cos(d.yaw)*1.5},'the keeper of '+worldOf(d.id)!.name))()};go();return watchWish(go)},[resting,ready,play]);// eslint-disable-line react-hooks/exhaustive-deps -- lead only reads what stands in `play`
+ useEffect(()=>{if(resting||!ready)return;const go=()=>{const id=takeWish(),d=id?doorOf(id):null,k=d&&play.life?.souls.get(d.id);if(d&&k)goLand(()=>lead({x:k.home.x+Math.sin(d.yaw)*1.5,z:k.home.z+Math.cos(d.yaw)*1.5},'the keeper of '+placeOf(d.id)!.name))()};go();return watchWish(go)},[resting,ready,play]);// eslint-disable-line react-hooks/exhaustive-deps -- lead only reads what stands in `play`
  // What was chosen anywhere in the game holds here, also after a menu.
  useEffect(()=>{if(resting)return;const s=readShared();feelOf(play);FEEL.still=s.calm??window.matchMedia('(prefers-reduced-motion: reduce)').matches;play.city?.still(FEEL.still);setLevel(levelOf())},[resting,play,ready]);
  useEffect(()=>{if(resting||stage)play.hands?.free()},[resting,stage,play]);
- const desk=useDesk(),{session}=useIdentity(),scope=session?.user.id??'guest',ways=useRef({go:(_:string)=>{},lead:(_:P2,_n:string)=>{}});ways.current={go:id=>{if(desk)desk.enter(id);else{const w=worldOf(id);if(w?.path)navigate(w.path)}},lead};
+ const desk=useDesk(),{session}=useIdentity(),scope=session?.user.id??'guest',ways=useRef({go:(_:string)=>{},lead:(_:P2,_n:string)=>{}});ways.current={go:id=>{if(desk)desk.enter(id);else{const w=placeOf(id);if(w?.path)navigate(w.path)}},lead};
  // From the Black Mountain map: to the keeper of the door that is still closed there.
  useEffect(()=>{const id=asked.get('keeper');if(id&&doorOf(id)&&!isOpenDoor(id,openWorlds(scope)))wishKeeper(id)},[asked,scope]);
  const side=citySide({play,navigate,ready,setLevel:q=>{writeShared({quality:q});if(q==='full')slow(false);setLevel(levelOf());const e=smoothEdges();if(e!==smooth){/* a new canvas: the painted picture stands in until it is there */setReady(false);setGone(false);setSmooth(e)}},lead});useWorldSide(side);

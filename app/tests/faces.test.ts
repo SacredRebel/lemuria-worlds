@@ -4,7 +4,7 @@ import {BodyLayer} from '../src/avatar-pack/body-layer';
 import {speak} from '../src/avatar-pack/lip-sync';
 import {MOODS, Saying, spoken, type Mood} from '../src/avatar-pack/moods';
 import {FEELS as CITY, feels as cityFeels} from '../src/worlds/city/feelings';
-import {guide, keepers} from '../src/worlds/city/keepers';
+import {guide, allKeepers as keepers} from '../src/worlds/city/keepers';
 import {FEELS, feels, GLAD, TONIGHT} from '../src/worlds/living-earth/tale/feelings';
 import {PEOPLE} from '../src/worlds/living-earth/tale/places';
 import {NODES} from '../src/worlds/living-earth/tale/talk';
