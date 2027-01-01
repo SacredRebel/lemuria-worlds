@@ -26,7 +26,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
 | | Station | Branch | Last commit |
 |---|---|---|---|
 | -> | **1. Join and make green** | `duet/game` | see below |
-| [ ] | **2. Speed before beauty**, open ends of M2, tag `duet-release-1` | `duet/game` | |
+| [x] | **2. Speed before beauty**, open ends of M2, tag `duet-release-1` | `duet/game` | |
 | [ ] | **2b. Mark's newest work** | `duet/J-mark` | |
 | [ ] | **2c. Every move in every world** | `duet/S2c-moves` | |
 | [ ] | **3. Make it look real** | `duet/S3-look` | |
@@ -74,7 +74,7 @@ Always: nothing that is there today goes away. Old saves keep working. Nothing f
   738), 17 of 32 presses answer later than a tenth of a second (20 of 32), the slowest answer 0.23 s. After opening the map or the worlds
   the world behind still needs about a second for its last picture; a graphics chip should take that away (not tried here)
 - [x] Everything ready for publishing, in both repositories: [RELEASE-1.md](RELEASE-1.md), with a copy that holds only the free movements (`duet/S2-release-free`)
-- [ ] Tag `duet-release-1` in both repositories, then ask Paul
+- [x] Tag `duet-release-1` in both repositories (16640fd, map 435608a). The copies to publish are green: c2dc006 (50 parts) and, on the map, d6c6525. Paul is asked
 
 ### 2b. Mark's newest work
 
