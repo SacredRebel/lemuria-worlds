@@ -15,7 +15,7 @@
   {"id": "gallery", "name": "Seven Worlds", "state": "live", "path": "/worlds", "source": "app/src/worlds/seven-worlds", "door": "menu", "live": true, "together": "no", "menu": "seven-worlds"},
   {"id": "masterworks", "name": "Masterworks", "state": "live", "path": "/worlds/masterworks", "source": "app/src/worlds/masterworks", "door": "menu", "live": true, "together": "no"},
   {"id": "sacred", "name": "Sacred Collection", "state": "live", "path": "/worlds/sacred", "source": "app/src/worlds/sacred", "door": "menu", "live": true, "together": "no"},
-  {"id": "residences", "name": "Founders Collection", "state": "live", "path": "/worlds/residences", "source": "app/src/worlds/residences", "door": "menu", "live": true, "together": "no"},
+  {"id": "residences", "name": "Residences", "also": ["Founders Collection"], "state": "live", "path": "/worlds/residences", "source": "app/src/worlds/residences", "door": "menu", "live": true, "together": "no"},
   {"id": "future-earth", "name": "Future Earth", "state": "live", "path": "/worlds/future-earth", "source": "app/src/worlds/future-earth", "door": "menu", "live": true, "together": "no"},
   {"id": "village", "name": "Lemuria Village", "state": "live", "path": "/worlds/village", "source": "app/src/worlds/village", "door": "page", "live": true, "together": "no"},
   {"id": "drawn", "name": "Drawn buildings", "state": "live", "path": "/worlds/drawn", "source": "app/src/worlds/drawn", "door": "page", "live": true, "together": "no"},

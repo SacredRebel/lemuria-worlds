@@ -17,6 +17,7 @@ describe('The list of every world',()=>{
  it.each(list.worlds.filter(w=>w.door!=='page').map(w=>[w.name,w] as const))('%s has its door',(_,w)=>{
   if(w.door==='realm'){expect(REALMS.find(r=>r.id===w.id)?.path).toBe(w.path);expect(ALL_GATES.find(g=>g.id===w.id)?.path).toBe(w.path)}
   else expect(WORLDS.some(m=>m.id===(w.menu??w.id))).toBe(true)});
+ it('follows the menu, which leads: the same name and the same address',()=>{for(const w of list.worlds.filter(w=>w.door==='menu')){const m=WORLDS.find(m=>m.id===(w.menu??w.id))!;expect([w.id,w.name]).toEqual([w.id,m.name]);if(m.path)expect([w.id,w.path]).toEqual([w.id,m.path])}});
  it('leaves out no world the game already offers',()=>{const known=new Set(list.worlds.flatMap(w=>[w.id,w.menu??w.id]));for(const o of[...WORLDS,...REALMS,...ALL_GATES])expect([o.id,known.has(o.id)]).toEqual([o.id,true])});
 });
 /** At the edge of a shape a value can pass 1 by a hair; the power of a negative number is no number, and the glow step spreads it as black blocks. */
