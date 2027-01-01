@@ -31,19 +31,21 @@ repositories (lemuria-worlds 8da6ed0, black-mountain-spatial 5164024), not yet l
 - **Ways back.** Lyra, the Celestial Kingdom and the Star Calendar sent everyone to Living Earth, also those who came through the
   Sanctuary, and so opened Living Earth behind Mira's back. Skysea sent them to the start screen. Now one goes back the way one came.
 - **No common way home.** Every world now has the same line under Map, Travel: "Back to the Sanctuary".
-- **Black Mountain's door closed again** as soon as another world was the last one visited. It stays open now.
+- **Black Mountain's door closed again** for whoever had come there by a link, as soon as another world was the last one visited. It
+  stays open now.
+- **Nobody greeted those who came by Black Mountain** or by a link. Elowen now greets everybody once, whichever way they came.
+- **Two words differed in the menus:** the best quality is called "Full" on both sides, and the map no longer says "Signed in as
+  Visitor" to somebody who is signed in. Read in the code, every other button leads somewhere and stands in the same place on both sides.
 - **"Go back to where you were"** set one down at the arrival of Black Mountain. Now it is where one stood.
-- **"To the spot where you left it"** from a house led into the new city instead of the first Sanctuary. It leads to the spot again.
 
 ## Where it still confuses
 
 1. **The map knows nothing of the doors.** In Lemuria Worlds a closed world says "Its keeper waits in the Sanctuary". On Black Mountain
    the same world says "Walk through" and opens, so one visit to the ranch goes round all keepers.
 2. **After the first world nobody says what comes next.** Elowen only speaks again when she is asked.
-3. **Whoever comes by Black Mountain first is never greeted** in the Sanctuary, because a door counts as open already.
-4. **Three doors open a page of cards,** not a place: Masterworks, Sacred Collection, Residences.
-5. **Four places are called Sanctuary:** the city, the courtyard, the first Sanctuary, and the first of the Seven Worlds.
-6. The start says "Lemuria Worlds" here and "Lemuria, Black Mountain" there. The seven notes on the map never light up, also for
+3. **Three doors open a page of cards,** not a place: Masterworks, Sacred Collection, Residences.
+4. **Four places are called Sanctuary:** the city, the courtyard, the first Sanctuary, and the first of the Seven Worlds.
+5. The start says "Lemuria Worlds" here and "Lemuria, Black Mountain" there. The seven notes on the map never light up, also for
    someone who has found them.
 
 ## Proposal: what opens which world
@@ -64,7 +66,7 @@ fantasy worlds for players who can already ride, fly and climb.
 With any of the three:
 
 - **The map follows the same doors:** a closed world there says that its keeper waits, and leads to that keeper.
-- **Elowen names the next door** whenever one comes home, and greets everybody once, whichever way they came.
+- **Elowen names the next door** whenever one comes home.
 - **Nothing closes:** old saves, earlier players and direct links keep what they have. "Open it for me, please" stays.
 - **Nothing is sold,** and progress stays on the device and in the existing saves.
 

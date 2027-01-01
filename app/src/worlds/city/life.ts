@@ -20,6 +20,7 @@ import {OwnTree} from './own-tree';
 import {OWN} from './plan';
 import {SITS} from './stones';
 import type {Hands} from './hands';
+import {awaits,met,sees,unmet} from './welcome';
 import {inArch,Veils,WIDE} from './veil';
 export type Host={play:Play;group:Object3D;shadow:boolean;phone:boolean;scope:string;enter:(id:string)=>void;menu:()=>Menu|undefined;still:()=>boolean;/** The way there on foot, led by the city itself. */lead:(to:P2,name:string)=>void;/** The player's own body, for a tool in the hands. */body:()=>Object3D|null};
 type Doing={tool:string;until:number;at?:P2;then?:()=>void};
@@ -29,9 +30,9 @@ export class Life{
  private task:{k:Keeper;t:Task;walked:boolean}|null=null;private said:{goal:{icon:string;name:string;line:string};to:P2|null;until?:()=>boolean}|null=null;private doing:Doing|null=null;private tool:Group|null=null;private toolB:Group|null=null;private arms:Arms|null=null;
  private t=0;private through=false;private crossed=false;private lead:{to:string;step:'greet'|'go'|'there'|'lost';t:number}|null=null;private talking:Soul|null=null;private fresh:boolean;private wake=0;offer:Offer|null=null;private front=new Vector3();readonly mounts:Mounts;readonly folk:Folk;readonly steward:Steward;private wings:Wings;private own:OwnTree;private sound=new CitySound();private carried='';private resting:{at?:P2}|null=null;
  constructor(private h:Host){
-  h.group.add(this.group);SIGHT.k=h.phone?.62:1;this.steward=new Steward(h.scope);this.open=openWorlds(h.scope);this.fresh=this.open.size===0;this.veils=new Veils(id=>this.isOpen(id));this.group.add(this.veils.group);
+  h.group.add(this.group);SIGHT.k=h.phone?.62:1;this.steward=new Steward(h.scope);this.open=openWorlds(h.scope);this.fresh=unmet();this.veils=new Veils(id=>this.isOpen(id));this.group.add(this.veils.group);
   for(const k of keepers){const d=doorOf(k.id)!,p=front(d,4.75,1.85),s=new Soul(k.look,{...p,yaw:d.yaw-.25},this.group,h.shadow);this.souls.set(k.id,s)}
-  this.guide=new Soul(GUIDE.look,{x:-2.55,z:64.6,yaw:.35},this.group,h.shadow);
+  this.guide=new Soul(GUIDE.look,{x:-2.55,z:64.6,yaw:.35},this.group,h.shadow);if(this.fresh)awaits(this.guide,h.play.mover);
   this.mounts=new Mounts(this.group,h.shadow);for(const d of doors)this.bar(d);
   this.folk=new Folk({menu:h.menu,still:h.still,talk:(a,b,c,d,e)=>this.talk(a,b,c,d,e),lead:h.lead,same:(d,yaw,from)=>{this.faceTo=yaw;this.carried=d.tool??'';this.take(this.carried);this.rest(d.act,from)},wait:until=>{const b=this.bench(9);if(b)this.sit(b);else this.rest('sit-ground-idle');this.waiting=until}},h.shadow,h.phone?7:14);this.wings=new Wings(h.phone);this.own=new OwnTree(h.shadow);this.own.show(this.steward.done,true);this.group.add(this.folk.group,this.wings.group,this.own.group);
  }
@@ -104,10 +105,10 @@ export class Life{
  private ask(){const shut=doors.filter(d=>!this.isOpen(d.id)),m=this.h.play.mover,near=shut.sort((a,b)=>Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z)).slice(0,3);
   this.talk(this.guide,GUIDE.who,'Guide',shut.length?'Shall I show you a door? Every keeper is glad to see somebody.':'All the doors know you now. It is good to have you home.',[...near.map(d=>({icon:'worlds',name:worldOf(d.id)!.name,run:()=>this.lookFor(d.id)})),{icon:'foot',name:shut.length?'I will look round first':'It is good to be here'}])}
  private walkGuide(dt:number){const p=this.h.play,m=p.mover,g=this.guide,L=this.lead;
-  if(!L){if(this.fresh&&p.since>1.6&&!this.task){this.fresh=false;this.lead={to:'living-earth',step:'greet',t:0};g.face=m;g.go({x:m.x-1.25,z:Math.max(66,m.z-3.4)});}else if(g.to(m)<3.4&&!g.way.length)g.face=m;else if(g.face&&g.to(m)>5)g.face=null;return}
+  if(!L){if(this.fresh&&p.since>1.6&&!this.task&&g.body&&sees(g,m)){this.fresh=false;this.lead={to:'living-earth',step:'greet',t:0};g.face=m;g.go(m.z>66?{x:m.x-1.25,z:Math.max(66,m.z-3.4)}:{x:m.x+Math.sin(m.yaw)*3,z:m.z+Math.cos(m.yaw)*3});}else if(g.to(m)<3.4&&!g.way.length)g.face=m;else if(g.face&&g.to(m)>5)g.face=null;return}
   L.t+=dt;
-  if(L.step==='greet'){g.face=m;const near=g.to(m)<4.6;if(near&&!this.wake){this.wake=L.t;g.halt();g.do('wave',{seconds:2});g.say(GUIDE.hello);this.h.menu()?.say(GUIDE.hello,6000)}
-   if(this.wake&&L.t>this.wake+5.6||L.t>22){g.say(GUIDE.come);this.h.menu()?.say(GUIDE.come,3500);this.lookFor('living-earth')}return}
+  if(L.step==='greet'){g.face=m;const near=g.to(m)<4.6;if(near&&!this.wake){this.wake=L.t;met();g.halt();g.do('wave',{seconds:2});g.say(GUIDE.hello);this.h.menu()?.say(GUIDE.hello,6000)}
+   if(this.wake&&L.t>this.wake+5.6||L.t>22){if(this.isOpen(L.to)){this.lead=null;g.goHome();return}g.say(GUIDE.come);this.h.menu()?.say(GUIDE.come,3500);this.lookFor('living-earth')}return}
   const d=doorOf(L.to)!,far=g.to(m);
   if(L.step==='go'){// she waits where the player falls behind, and goes on when they come
    if(far>9&&g.way.length){g.halt();g.face=m;L.t=0}else if(!g.way.length&&g.to(front(d,6.6,-1.3))>1.2&&far<6){g.face=null;g.go(front(d,6.6,-1.3),far<2.5&&m.speed>2.5)}

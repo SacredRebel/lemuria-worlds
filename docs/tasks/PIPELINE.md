@@ -182,7 +182,7 @@ After this list: the character creator (prompt 181). Not now.
 
 ### One continuous game (branch `duet/S-one-game`, both repositories)
 
-`docs/tasks/ONE-GAME.md`: the way of a new player today, five faults of it mended, and the proposal for what opens which world. No
+`docs/tasks/ONE-GAME.md`: the way of a new player today, six faults of it mended, and the proposal for what opens which world. No
 locking is built before Paul has chosen.
 
 ## Only Paul decides

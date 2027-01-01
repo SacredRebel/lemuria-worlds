@@ -1,0 +1,20 @@
+// Elowen greets everybody once on this device, whichever way they came into the city: from the start, out of a world's door, from the
+// Black Mountain map or by a link. Who steps out of a door the first time finds her waiting a few steps ahead of them.
+import {wayTo} from './nav';
+import {ground,solidsAt,type P2} from './plan';
+import type {Soul} from './people';
+const KEY='lemuria-city-met-v1';type Store=Pick<Storage,'getItem'|'setItem'>;
+const device=():Store|null=>{try{return window.localStorage}catch{return null}};
+/** False once she has greeted this player. */
+export const unmet=(store=device())=>{try{return store?.getItem(KEY)!=='1'}catch{return true}};
+export const met=(store=device())=>{try{store?.setItem(KEY,'1')}catch{/* she will say it again next time */}};
+/** How far she still sees somebody who arrives. */
+const SIGHT=16;
+const clear=(x:number,z:number,y:number)=>solidsAt(x,z).every(q=>{if(y+1.7<q.y0||y+.3>q.y1)return true;const ex=(q.bx??q.x)-q.x,ez=(q.bz??q.z)-q.z,t=Math.max(0,Math.min(1,((x-q.x)*ex+(z-q.z)*ez)/(ex*ex+ez*ez||1)));return Math.hypot(x-q.x-ex*t,z-q.z-ez*t)>q.r+.4});
+/** Called once, while nobody is drawn yet: from her place at the arrival to the player, when they came out of a door instead. */
+export function awaits(g:Pick<Soul,'m'|'home'|'to'>,p:P2&{yaw:number}){
+ if(g.to(p)<=SIGHT)return;
+ for(const side of [.9,-.9,2,-2,0])for(const ahead of [5.5,4.2,3]){const x=p.x+Math.sin(p.yaw)*ahead+Math.cos(p.yaw)*side,z=p.z+Math.cos(p.yaw)*ahead-Math.sin(p.yaw)*side,y=ground(x,z,5);if(Math.abs(y-ground(p.x,p.z,5))<1.2&&clear(x,z,y)&&wayTo({x,z},p).length){g.m.x=x;g.m.z=z;g.m.y=y;g.m.yaw=p.yaw+Math.PI;return}}
+}
+/** She can greet whoever stands near her; to somebody far off she does not call across the city. */
+export const sees=(g:Pick<Soul,'to'>,p:P2)=>g.to(p)<=SIGHT;
