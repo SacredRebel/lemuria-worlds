@@ -91,7 +91,7 @@ export class Room{
   if(!p){const i=this.seats.findIndex((x,k)=>k>0&&!x);if(this.people.size>=MOST||i<0){this.end(t,'This world is full',false);return}p=this.person(i,alias,at);this.people.set(alias,p);this.seats[i]=p}
   Object.assign(p,{token:m.token,conn:m.conn,line:t.line,talk:t,outside:false,name:this.known.get(alias)??p.name,look:m.look,dress:m.body,reach:m.reach,away:false,heard:at,lost:0,wait:null,stage:(p.stage+1)&255,cursor:0,rev:0,shy:false,call:'',syncAt:at,good:at,heardBy:s.now,known:{place:m.place,x:s.at.x,y:m.y,z:s.at.z},faces:new Map(),sent:new Int32Array(256).fill(-1),things:new Map(),thingsAt:0});
   this.put(p,m.place,{...STAND,x:m.x,y:m.y,z:m.z,yaw:turn(m.yaw)},at);p.go.full();p.up.full();t.who=p;
-  this.tell(t,{type:'welcome',v:ROOM_PROTOCOL,now:at,me:alias,stage:p.stage,resumed:held,at:{place:p.place,x:p.body.x,y:p.body.y,z:p.body.z}});
+  this.tell(t,{type:'welcome',v:ROOM_PROTOCOL,now:at,me:alias,stage:p.stage,resumed:held,at:{place:p.place,x:p.body.x,y:p.body.y,z:p.body.z}});this.save(this.things.back(alias,at));
   this.seen(p,s,began,at);this.pass(p,raw,s);this.forward(p,at);this.catchUp(p,at);
   // Somebody who was here already asks at once, so that both learn of each other now and not in five seconds.
   for(const q of this.people.values())if(q!==p&&q.talk&&!this.met.has(pair(p.alias,q.alias))){q.syncAt=Math.min(q.syncAt,at-SYNC_MS+250);break}

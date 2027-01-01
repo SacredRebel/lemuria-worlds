@@ -78,5 +78,7 @@ export const mission:Thing<Run,MissionWish>={
  },
  visible:()=>true,rest:r=>({...r,team:r.team.map(h=>({...h,away:true,on:0}))}),
  watch(r,c){const m=missionOf(c.key)!,part=m.stages[r.stage]?.parts.find(p=>p.how==='hold');if(!part)return null;const off=r.team.filter(h=>h.job===part.job&&h.on>0&&!h.away).filter(h=>{const at=c.at(h.who),p=spotFor(m,r,h.who);return!at||!p||at.place!==m.place||Math.hypot(at.x-p.x,at.z-p.z)>SPOT+1.6});return off.length?yes({...r,team:r.team.map(h=>off.includes(h)?{...h,on:0}:h)}):null},
+ /** Whoever dropped out for a moment and still stands at the work has their place back without asking. */
+ back(r,who,c){const m=missionOf(c.key)!,me=r.team.find(h=>h.who===who);return me?.away&&r.stage>=0&&r.stage<m.stages.length&&c.where.place===m.place&&Math.hypot(c.where.x-m.at.x,c.where.z-m.at.z)<=40?yes(spread(even(m,{...r,team:r.team.map(h=>h===me?{...h,away:false,on:0}:h)}))):null},
  gone(r,who,why,c){const me=r.team.find(h=>h.who===who);return!me||why==='blocked'?null:yes(spread(even(missionOf(c.key)!,{...r,team:why==='left'&&r.stage<0?r.team.filter(h=>h!==me):r.team.map(h=>h===me?{...h,away:true,on:0}:h)})))},
 };

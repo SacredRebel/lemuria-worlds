@@ -38,6 +38,8 @@ export class Things{
  gone(who:string,why:Gone,time:number,other?:string):Change[]{
   const out:Change[]=[];for(const[id,k]of[...this.all]){const q=this.kindOf(id);if(!q?.kind.gone||!mentions(k.state,who)||(other&&!mentions(k.state,other)))continue;const d=q.kind.gone(this.all.get(id)!.state,who,why,this.context(who,time,id));if(d?.ok)out.push(...this.commit(id,d,null)??[])}return out;
  }
+ /** Somebody came back: what kept a place for them gives it back. */
+ back(who:string,time:number):Change[]{const out:Change[]=[];for(const[id,k]of[...this.all]){const q=this.kindOf(id);if(!q?.kind.back||!mentions(k.state,who))continue;const d=q.kind.back(k.state,who,this.context(who,time,id));if(d?.ok)out.push(...this.commit(id,d,null)??[])}return out}
  /** What time alone has changed. */
  late(time:number):Change[]{const out:Change[]=[];for(const[id,k]of[...this.all]){const q=this.kindOf(id),t=q?.kind.due?.(k.state);if(t===null||t===undefined||t>time||!q?.kind.late)continue;const d=q.kind.late(k.state,this.context('',time,id));if(d?.ok)out.push(...this.commit(id,d,null)??[])}return out}
  /** What people's places have changed: whoever walked off has let go. */

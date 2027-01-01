@@ -19,7 +19,7 @@ export const stone:Thing<Stone,{do:'hold'|'down'}>={
  state:(v):v is Stone=>plain(v)&&onlyKeys(v,'at,hold,up')&&isWhere(v.at)&&Array.isArray(v.hold)&&v.hold.length<=LIFTERS&&v.hold.every(isAlias)&&new Set(v.hold).size===v.hold.length&&count(v.up,1e14)&&(v.up===0||v.hold.length===LIFTERS),
  wish:(v):v is {do:'hold'|'down'}=>does(v,['hold','down'] as const),
  rule(s,w,c){
-  if(w.do==='down')return s.hold.includes(c.who)?yes(setDown(s,a=>a===c.who?c.where:c.at(a),[c.who])):no('You are not holding it.');
+  if(w.do==='down')return s.hold.includes(c.who)?yes(setDown(s,a=>a===c.who?c.where:c.at(a),/* set down by one is set down for both */s.up?s.hold:[c.who])):no('You are not holding it.');
   if(s.hold.includes(c.who))return no('You already have your end.');if(s.hold.length>=LIFTERS)return no('Two people are already carrying it.');
   if(!near(c.where,s.at,3))return no(TOO_FAR);if(c.all('stone').some(([,o])=>(o as Stone).hold.includes(c.who)))return no('Your hands are full.');
   const hold=[...s.hold,c.who];return yes({at:s.at,hold,up:hold.length===LIFTERS?Math.floor(c.time):0});

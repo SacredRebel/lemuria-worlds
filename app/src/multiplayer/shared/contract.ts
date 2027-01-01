@@ -27,6 +27,8 @@ export interface Thing<S,W>{
  visible:(state:Readonly<S>,viewer:Context)=>boolean;
  /** Somebody went. Null: nothing changes. */
  gone?:(state:Readonly<S>,who:string,why:Gone,context:Context)=>Decision<S>|null;
+ /** Somebody is here again, or for the first time. Null, as nearly always: nothing changes. */
+ back?:(state:Readonly<S>,who:string,context:Context)=>Decision<S>|null;
  /** When time itself changes it, and what then happens. */
  due?:(state:Readonly<S>)=>number|null;late?:(state:Readonly<S>,context:Context)=>Decision<S>|null;
  /** Looked at twice a second while it is in use, for what people's places change: null, as nearly always, for nothing. */

@@ -31,11 +31,13 @@ export async function walkers({play,people,code,n,room=PORTS.room,place='sanctua
 }
 /** `people`: how many made-up accounts beyond the four players. */
 export async function stage({more=0,measure=true,title='An evening',ports=PORTS,store=null,fresh=false}={}){
- await build(fresh);mkdirSync(out,{recursive:true});const s=standInServer({more});await s.listen(ports.playground);const room=await startRoom({port:ports.room,measure,store}),games=[];
+ await build(fresh);mkdirSync(out,{recursive:true});const s=standInServer({more});await s.listen(ports.playground);let room=await startRoom({port:ports.room,measure,store});const games=[];
  for(const[i,p]of PLAYERS.entries()){const g=gameFor(()=>s.session(p));await new Promise((ok,no)=>{g.once('error',no);g.listen(ports.game+i,'127.0.0.1',ok)});games.push(g)}
  const host=s.play.signIn(PLAYERS[0].uid).token,w=s.play.act(host,'create',{title,kind:'invited'});s.play.act(host,'leave',{conn:w.conn});const browsers=[],errors=[];
  const{chromium}=createRequire(import.meta.url)('playwright'),path=process.env.CHROMIUM||(existsSync('/opt/pw-browsers/chromium')?'/opt/pw-browsers/chromium':undefined);
  return{play:s.play,people:s.people,world:w.world,code:w.shared.code,host,errors,room,server:s,
+  /** The room server again, after room.stop(). */
+  async again(){room=await startRoom({port:ports.room,measure,store});return room},
   stats:()=>fetch('http://127.0.0.1:'+ports.room+'/rooms/'+w.world).then(r=>r.json()),
   /** A browser of player 1 to 4. */
   async open(n,{path:at='/sanctuary',viewport={width:760,height:440},phone=false,video=false,scale=1,shared=null}={}){
