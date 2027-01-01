@@ -3,13 +3,13 @@
 
 /** Metres between two points of the fine ground, and of one step of height. */
 export const CELL=.25,STEP=.02;
-/** The practice bed in the Sanctuary's garden: whole metres, on flat ground, between the beds. */
-export const PLOT={x:-43,z:-8,w:16,d:9};
+/** The practice bed in the Sanctuary's garden: whole metres, on the open lawn south of the beds. */
+export const PLOT={x:-40,z:6,w:14,d:8};
 export const NX=PLOT.w/CELL+1,NZ=PLOT.d/CELL+1,DEEPEST=1.2,HIGHEST=.8;
 /** The most two neighbouring points may differ, in steps: no face of the ground is steeper than 39 degrees, so one always walks out. */
 const SLIDE=7;
 const LOW=-Math.round(DEEPEST/STEP),TOP=Math.round(HIGHEST/STEP),PAST=40,TREES=12;
-const STONES=[{x:-33.5,z:-1.5},{x:-36,z:-5},{x:-31,z:-4.5}];
+const STONES=[{x:-36,z:8.5},{x:-29,z:11},{x:-37,z:11.5}];
 
 export const newLand=()=>({h:new Int16Array(NX*NZ),trees:[],stones:STONES.map((s,i)=>({id:i,...s})),held:null,past:[]});
 

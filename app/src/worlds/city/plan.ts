@@ -106,7 +106,12 @@ function shaped(x:number,z:number){
 export const GRID=SIZE*2+1;
 let heights:Float32Array|null=null;
 export function heightsOf(){if(heights)return heights;const h=heights=new Float32Array(GRID*GRID);for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++)h[j*GRID+i]=shaped(i-SIZE,j-SIZE);return h}
+/** What was dug or heaped since (land/land.mjs); nothing until the garden says otherwise. */
+export const dug={at:(_x:number,_z:number)=>0};
 export function terrain(x:number,z:number){
+ return base(x,z)+dug.at(x,z);
+}
+function base(x:number,z:number){
  const u=x+SIZE,v=z+SIZE;if(u<0||v<0||u>=GRID-1||v>=GRID-1)return land(x,z);const h=heightsOf(),i=u|0,j=v|0,a=u-i,b=v-j,k=j*GRID+i;
  // Two triangles a square, cut the way the mesh is cut.
  return a+b<=1?h[k]+(h[k+1]-h[k])*a+(h[k+GRID]-h[k])*b:h[k+GRID+1]+(h[k+GRID]-h[k+GRID+1])*(1-a)+(h[k+1]-h[k+GRID+1])*(1-b);
