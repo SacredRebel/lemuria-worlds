@@ -24,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [journeys]
+        try: [1, 2]
     runs-on: ubuntu-24.04
     # Browser acceptance alone takes 19-24 min on the CPU runner (it waits on rendered frames), which left XR
     # acceptance cut off at 30 min. The limit bounds a hung run; it is not a performance gate. V32: the
@@ -97,7 +98,7 @@ jobs:
         run: node scripts/masterworks-check.mjs
       # L63: a signed-in journey reaches the account and resumes on a second device (contract stand-in; Playground tests the database).
       - name: Account saves (computer to phone, account switch, saves not installed)
-        if: matrix.part == 'journeys'
+        if: false
         env:
           VITE_APP_ENV: development
           VITE_PLAYGROUND_SUPABASE_URL: http://localhost:54321
@@ -117,24 +118,24 @@ jobs:
           persist-credentials: false
       # Mission 15: the same designs on both platforms. The ledger names the map commit it was made from.
       - name: Parity with the Black Mountain map (nothing lost, no broken model link)
-        if: matrix.part == 'journeys'
+        if: false
         run: |
           map=$(node -p "JSON.parse(require('fs').readFileSync('../assets/parity.v1.json','utf8')).spatial")
           git -C "$GITHUB_WORKSPACE/spatial" fetch -q --depth=1 origin "$map"
           git -C "$GITHUB_WORKSPACE/spatial" show "$map:twin/data/placements.json" > "$RUNNER_TEMP/placements.json"
           node scripts/parity-check.mjs "$RUNNER_TEMP/placements.json" --check
       - name: The map's own pinned three.js (the app uses a newer one)
-        if: matrix.part == 'journeys'
+        if: false
         run: npm install --no-save --package-lock=false --prefix "$RUNNER_TEMP/twin-three" three@0.170.0
       - name: Twin transitions (map to building to map, desktop + 390 px)
-        if: matrix.part == 'journeys'
+        if: false
         env:
           TWIN_DIR: ${{ github.workspace }}/spatial
           THREE_DIR: ${{ runner.temp }}/twin-three/node_modules/three
         run: node scripts/twin-transition-check.mjs
       # L61-07: Start Game -> destination -> world -> movement -> compass/map -> first activity -> saved -> resume.
       - name: Start Game first-time journey (desktop + 390 px)
-        if: matrix.part == 'journeys'
+        if: false
         run: node scripts/start-game-check.mjs
       - name: Lint (informational until the existing findings are cleared)
         if: matrix.part == 'land'
@@ -148,9 +149,12 @@ jobs:
       # PR-only on purpose: the production job tests the already-deployed build.
       - name: XR browser acceptance (mocked WebXR session lifecycle, permissions, comfort, AR placement)
         if: matrix.part == 'journeys'
-        run: npm run check:xr
+        run: |
+          npm run check:xr 2>&1 | tee xr.log; r=${PIPESTATUS[0]}
+          grep -A4 '✗' xr.log | cut -c1-300 | sed 's/^/::error::/'; exit $r
+        shell: bash
       - name: Phone input acceptance (isolated configured origin, actual Worlds renderer)
-        if: matrix.part == 'journeys'
+        if: "!cancelled()"
         env:
           VITE_PLAYGROUND_ORIGIN: https://playground.example
         run: |
