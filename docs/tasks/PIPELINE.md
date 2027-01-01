@@ -5,6 +5,11 @@ Prompts 174 (Sanctuary), 176 (animals), 177 (living worlds) and 178 (powers, lan
 
 **Where to pick up:** the line marked `->`.
 
+**Two lists of worlds, one leads.** What a player can enter, its name, its address and its door: `app/src/menu/worlds.mjs`, with Mark's two fantasy
+worlds in `app/src/game/multiverse/worlds.ts`. `assets/world-registry.v1.json` (from `arch/world-list`, on `duet/J-mark`) is the memory beside it: every
+world that was ever asked for, also the unbuilt ones, and why one is missing. It follows the first list and never decides; `tests/world-registry.test.ts`
+fails when the two disagree. A new world gets its line in both, in the same commit.
+
 ## How we work
 
 - One line of work: `duet/game`, in lemuria-worlds and in black-mountain-spatial. Each station has its own branch from it and comes back when its checks are green. The shared branch is never left broken.
