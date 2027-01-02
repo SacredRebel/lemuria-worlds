@@ -313,7 +313,7 @@ export default function Life({ground,houses,solids,sim,shadow=false,hour,rain=()
    say(a,t[Math.floor(Math.random()*t.length)]);q.who.play(Math.random()<.5?'talkWarm':'talkLively');m.who.play((['listen','listen','nod','laugh'] as const)[Math.floor(Math.random()*4)],'listen');m.aside=rand(.3,1);q.aside=6}
  });
  return<><group ref={holder}/>
-  <DistrictLife ground={ground} sim={sim} solids={solids} hour={hour} shadow={shadow} onMeet={onMeet}/>
+  <DistrictLife ground={ground} sim={sim} solids={solids} hour={hour} rain={rain} shadow={shadow} onMeet={onMeet}/>
   {stools.map((q,i)=><mesh key={i} position={[q.x,q.y+SEAT.h/2-.03,q.z]} castShadow={shadow} receiveShadow={shadow}><cylinderGeometry args={[SEAT.r,SEAT.r*1.08,SEAT.h,14]}/><meshStandardMaterial color="#7b5b3c" roughness={.95}/></mesh>)}
   {chat&&<Talk chat={chat} narrow={size.width<640} ask={t=>asking.current(chat.a,t)}/>}</>;
 }
