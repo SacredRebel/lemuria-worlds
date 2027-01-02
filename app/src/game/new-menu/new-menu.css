@@ -279,3 +279,5 @@ body:has(.live-card) .sky-hint { visibility: hidden; }
   /* smaller letters in a field make an iPhone zoom the whole page */
   :root:root:root :is(.nm-read, .nm-page, .earth-sheet, .live) :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) { font-size: 16px; }
 }
+/* a phone held sideways: the map is taller than its column, so its three buttons stand at the top, in reach */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { :root .nm-read .earth-zoom { top: 8px; bottom: auto; } }

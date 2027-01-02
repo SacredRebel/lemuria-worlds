@@ -1,5 +1,6 @@
 // The buttons of a phone: which show, where they sit, what a player keeps.
 import {describe,expect,it} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {BUTTONS,cleanButtons,layout,moveButton,readButtons,setShown,shows,writeButtons,flick,rest,rubber,spring} from '../src/menu/thumbs.mjs';
 const store=()=>{const m=new Map<string,string>();return{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>void m.set(k,v),removeItem:(k:string)=>void m.delete(k)} as unknown as Storage};
 type Spot={x:number;y:number;d:number};
@@ -19,4 +20,12 @@ describe('a page that follows the finger',()=>{
   expect(rubber(100,200)).toBeLessThan(100);expect(rubber(400,200)/400).toBeLessThan(rubber(100,200)/100);
   let s={x:0,v:0},most=0;for(let i=0;i<90;i++){s=spring(s.x,s.v,100,1/60);most=Math.max(most,s.x)}expect(most).toBeLessThanOrEqual(100);expect(s.x).toBeCloseTo(100,1);
   expect(spring(0,900,100,1/60).x).toBeGreaterThan(spring(0,0,100,1/60).x)});
+});
+
+describe('the free spot for three actions',()=>{
+ const css=readFileSync(new URL('../src/menu/menu.css',import.meta.url),'utf8'),px=(re:RegExp)=>css.match(re)!.slice(1).map(Number),[d]=px(/--actions-d: (\d+)px/),[gap]=px(/--actions-gap: (\d+)px/),[right]=px(/--actions-right: calc\((\d+)px \+ env/),[rise,room]=px(/--actions-bottom: calc\((\d+)px \* var\(--thumbs-z, 1\) \+ (\d+)px/),[beside,off]=px(/--actions-right: calc\((\d+)px \* var\(--thumbs-z, 1\) \+ (\d+)px/),[low]=px(/--actions-bottom: calc\((\d+)px \+ var/);
+ it('is at least 44 px a button and touches no thumb button and not the golden one, upright and sideways, at every size',()=>{expect(d).toBeGreaterThanOrEqual(44);
+  for(const [w,h] of [[360,740],[390,844],[430,932],[740,360],[844,390],[932,430]] as const)for(const size of [1,1.15,1.3])for(const thumbs of [['jump','run'],['jump','run','sit'],['jump','sprint','dash','crouch']]){const wide=w>h,edge=wide?{left:47,right:47,bottom:21}:{top:47,bottom:34},at=layout({w,h,thumbs,edge,kept:cleanButtons({size}),prompt:[190,50]}) as Record<string,Spot>,er=wide?47:0,eb=wide?21:34;
+   const r=w-er-(wide?beside*size+off:right),b=h-eb-(wide?low:rise*size+room),l=r-3*d-2*gap,t=b-d;expect(l).toBeGreaterThan(wide?150+47:0);
+   for(const [id,q] of Object.entries(at)){const hw=id==='use'?95:q.d/2,hh=id==='use'?25:q.d/2,free=q.x+hw<=l||q.x-hw>=r||q.y+hh<=t||q.y-hh>=b;expect(free,`${id} ${w}x${h} size ${size}`).toBe(true)}}});
 });

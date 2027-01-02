@@ -4376,7 +4376,7 @@ a.btn {
 }
 
 /* ---- upright ---- */
-@media (max-width: 760px) and (orientation: portrait), (max-width: 559px) {
+@media (max-width: 760px) and (orientation: portrait), (max-width: 559px), (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (pointer: fine) {
   #root {
     --room: calc(100dvh - 356px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     --sign-h: min(380px, calc(var(--room) * 0.9));
@@ -4506,7 +4506,7 @@ a.btn {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(var(--bar) + 28px);
+    bottom: calc(var(--bar) + 46px);
     display: flex;
     gap: 4px;
     padding: 0 12px;
@@ -4737,6 +4737,9 @@ a.btn {
       rgba(var(--c-deep, 6, 24, 22), 0.84) calc(var(--rail) + var(--col)),
       transparent calc(var(--rail) + var(--col) + 120px)
     );
+  }
+  #root[data-s='map']:not(:has(.pin)) .sh.l {
+    background: rgba(var(--c-deep, 6, 24, 22), 0.84);
   }
   #root .sh.c {
     background:
@@ -5159,5 +5162,26 @@ a.btn {
   }
   #root .talk .row .hex {
     scale: 0.8;
+  }
+}
+
+/* ---- kept free: three action buttons beside Run and Jump ----
+   Every place will name its own actions (at most three on a phone, the rest behind "More"); one shared component will put them here.
+   Nothing else may be placed in this row. It is a row of three circles, measured from the lower right corner, clear of the notch, of up
+   to four thumb buttons at any size the player chose, and of the golden button (.prompt), which stays where it is.
+   --actions-d: one circle, --actions-gap: between two, --actions-right and --actions-bottom: the corner of the row. --thumbs-z comes
+   from menu.mjs (the size chosen in Settings), --thumbs-lift from a world that lifts its buttons. tests/thumbs.test.ts watches the spot. */
+#root {
+  --actions-d: 50px;
+  --actions-gap: 8px;
+  /* upright: above the golden button */
+  --actions-right: calc(14px + env(safe-area-inset-right));
+  --actions-bottom: calc(170px * var(--thumbs-z, 1) + 70px + var(--thumbs-lift, 0px) + env(safe-area-inset-bottom));
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #root {
+    /* sideways: to the left of Jump, along the lower edge */
+    --actions-right: calc(163px * var(--thumbs-z, 1) + 12px + env(safe-area-inset-right));
+    --actions-bottom: calc(23px + var(--thumbs-lift, 0px) + env(safe-area-inset-bottom));
   }
 }
