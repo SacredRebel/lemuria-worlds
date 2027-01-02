@@ -50,9 +50,13 @@ jobs:
           set -o pipefail
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::The two Cloudflare secrets are missing in the environment \"rooms\""; exit 1; }
           case "$KEY" in sb_secret*) echo "::error::That is a secret key. Use the publishable one"; exit 1;; esac
-          npx wrangler deploy --var "ORIGINS:$ORIGINS" --var "PLAYGROUND_URL:$URL" --var "PLAYGROUND_KEY:$KEY" --var "MEASURE:" | tee out.txt
+          npx wrangler deploy --var "ORIGINS:$ORIGINS" --var "PLAYGROUND_URL:$URL" --var "PLAYGROUND_KEY:$KEY" --var "MEASURE:" > out.txt 2>&1 || {
+            # Without this, the reason stands only in the log, which needs a login. GitHub masks the two secrets by itself.
+            sed 's/\x1b\[[0-9;]*m//g' out.txt | grep -vE '^\s*$|^[─-]+$|at .*node_modules' | tail -14 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1; }
+          cat out.txt
           grep -oE 'https://lemuria-rooms\.[a-z0-9.-]+\.workers\.dev' out.txt | head -1 > url.txt
-          test -s url.txt
+          test -s url.txt || { echo "::error::Put online, but no workers.dev address came back: $(tail -3 out.txt | tr '\n' ' ')"; exit 1; }
       - name: Does it answer, and does it stay shut
         run: |
           U=$(cat url.txt); W=$U/rooms/11111111-1111-4111-8111-111111111111
