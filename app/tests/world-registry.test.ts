@@ -1,5 +1,5 @@
 // No world may silently disappear: assets/world-registry.v1.json names every one, and each must still have its address, place, source and door.
-import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {placeFor} from '../src/game/dashboard/places';
 import {ALL_GATES,REALMS} from '../src/game/multiverse/worlds';
@@ -24,3 +24,20 @@ describe('The list of every world',()=>{
 });
 /** At the edge of a shape a value can pass 1 by a hair; the power of a negative number is no number, and the glow step spreads it as black blocks. */
 it('no light beam can turn the picture black',()=>{const all=(readdirSync(new URL('app/src/worlds',root),{recursive:true}) as string[]).filter(f=>/\.tsx?$/.test(f));expect(all.filter(f=>/pow\(1\.-v[A-Z]\w*(\.[xy])?,/.test(read('app/src/worlds/'+f.replaceAll('\\','/'))))).toEqual([])});
+
+// L88-07: protect the original nine world requests and the two approved committed realm packs.
+describe('L88-07 multiverse recovery',()=>{
+ it('preserves the six recovered IDs and three unresolved wishes without inventing routes',()=>{
+  const registry=JSON.parse(read('assets/world-registry.v1.json')) as {worlds:Array<World & {also?:string[]}>;wishes:Array<{id:string}>};
+  for(const id of ['black-mountain','skysea','lyra','infinite-dream','celestial','star-calendar'])expect(registry.worlds.some(w=>w.id===id),id).toBe(true);
+  for(const id of ['golden-kingdom','atlantis','eternal-nature']){expect(registry.wishes.some(w=>w.id===id)||registry.worlds.some(w=>w.id===id),id).toBe(true)}
+  const maya=registry.worlds.find(w=>w.id==='star-calendar');expect(maya?.also).toContain('Mayan Jungle World, the Maya brief');
+  expect(REALMS.filter(w=>w.id==='star-calendar')).toHaveLength(1);expect(REALMS.find(w=>w.id==='star-calendar')?.line).toContain('Mayan Jungle');
+  expect(ALL_GATES.find(w=>w.id==='star-calendar')?.line).toContain('Mayan Jungle');
+ });
+ it.each(['celestial','star-calendar'])('%s has every committed runtime file listed in the realm manifest',id=>{
+  const manifest=JSON.parse(read('assets/realms.v1.json')) as {worlds:Record<string,{files:number;list:Record<string,{bytes:number}>}>};
+  const pack=manifest.worlds[id];expect(Object.keys(pack.list)).toHaveLength(pack.files);
+  for(const [file,meta] of Object.entries(pack.list)){const url=new URL('assets/export/worlds/'+id+'/'+file,root);expect(existsSync(url),file).toBe(true);expect(statSync(url).size,file).toBe(meta.bytes)}
+ });
+});
