@@ -89,9 +89,9 @@ const Haze=forwardRef<AirEffect,{sun:Sun;steps:number;shafts:number}>(function H
  * grass and flowers do not turn to paint. Black and white stay where they are. */
 const GRADE=`uniform float uWarm;void mainImage(const in vec4 inputColor,const in vec2 uv,out vec4 outputColor){
  vec3 c=clamp(inputColor.rgb,0.,1.);float l=dot(c,vec3(.2126,.7152,.0722)),most=max(c.r,max(c.g,c.b)),least=min(c.r,min(c.g,c.b)),rich=(most-least)/max(most,.001);
- c=mix(vec3(l),c,1.+.26*(1.-rich*.55));
+ c=mix(vec3(l),c,1.+.40*(1.-rich*.42));
  // Contrast turns round the middle grey of the picture as it is shown, with a soft foot and shoulder.
- c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.13);
+ c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.26);
  float mid=4.*l*(1.-l),shade=(1.-smoothstep(0.,.5,l))*mid,bright=smoothstep(.35,.9,l)*mid;
  c*=1.+shade*vec3(-.035,-.004,.05)+bright*mix(vec3(.008,.002,-.012),vec3(.045,.008,-.055),uWarm);
  outputColor=vec4(clamp(c,0.,1.),inputColor.a);}`;
