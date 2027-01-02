@@ -5,13 +5,13 @@ import {FAMILIES as REGISTER_FAMILIES,REGISTER,landPath,walkPath} from '../../wo
 import {estatePath} from '../../worlds/estates/estate-links';
 import {ROOT as MASTERWORKS,type Manifest as SpacesManifest} from '../../worlds/masterworks/spaces';
 
-export type Kind='residences'|'estates'|'village'|'resort'|'drawn'|'sacred'|'masterworks';
+export type Kind='residences'|'estates'|'village'|'resort'|'drawn'|'sacred'|'masterworks'|'resonance';
 export type PlaceItem={id:string;name:string;kind:Kind;line:string;size:number[];levels:number;rooms:string[];materials:string[];walk:string;land:string|null;picture?:string};
 /** The filter row: one chip per family, in the order a visitor meets them. Each old collection page is one of these. */
 export const KINDS:{id:Kind;label:string;page:string}[]=[
  {id:'residences',label:'Homes',page:'/worlds/residences'},{id:'estates',label:'Estates',page:'/worlds/estates'},
  {id:'village',label:'Village',page:'/worlds/village'},{id:'resort',label:'Resort',page:'/worlds/resort'},
- {id:'sacred',label:'Sacred & civic',page:'/worlds/sacred'},{id:'masterworks',label:'Masterworks',page:'/worlds/masterworks'},
+ {id:'sacred',label:'Sacred & civic',page:'/worlds/sacred'},{id:'resonance',label:'Temple',page:'/worlds/living-earth'},{id:'masterworks',label:'Masterworks',page:'/worlds/masterworks'},
  {id:'drawn',label:'From drawings',page:'/worlds/drawn'},
 ];
 /** One line each family keeps for the note it used to print on its own page. Shown once, behind the chip. */

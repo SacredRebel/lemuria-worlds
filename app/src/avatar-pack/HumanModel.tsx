@@ -1,3 +1,4 @@
+import {WorkProp} from './work-props';
 import {isWorldInputPaused} from '../plugs/world-input';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -38,6 +39,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
 }) {
   const { model,previewAction,stockPreset } = useHumanAvatar();
   const root = useRef<Group>(null);
+  const tool=useMemo(()=>new WorkProp(),[]);useEffect(()=>()=>tool.dispose(),[tool]);
   const initial = useRef<[number,number,number]>([position.x,0,position.z]);
   const active = useRef<AnimationAction | null>(null);
   const gait = useRef({ phase: 0, stride: 0 });
@@ -243,6 +245,7 @@ export function HumanModel({ bend, position = { x: 0, z: 0 }, animated = false, 
     const feel=sense?.current;
     prepared.layer.update(dt,{...feel,speed:live?live.speed:0,planted:Boolean(feel?.planted&&feel.ground)&&!/^(sit|stand|dance|jump|swim)/i.test(next?.getClip().name??'')});
     if(kit?.current.seat)prepared.saddle?.sit(kit.current.seat,group);
+    tool.update(prepared.object,kit?.current.workProp??null);
     // Observe the actual cloned skeleton/morph state after the mixer advances, not the selected UI button.
     const sample = observed.current, played = next?.getClip().name ?? '', clip = own ? ({walk:'Walk',jog:'Run',run:'Run'} as Record<string,string>)[played] ?? played : played;
     if (sample.clip !== clip) { sample.clip = clip; sample.pose = ''; sample.changed = false; }

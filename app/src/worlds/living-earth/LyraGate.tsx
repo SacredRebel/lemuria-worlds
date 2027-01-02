@@ -4,12 +4,14 @@ import {useFrame} from '@react-three/fiber';
 import {useLocation,useNavigate} from 'react-router-dom';
 import * as THREE from 'three';
 import {backFromLyra,LYRA_GATE,nearGate,outOfGate} from '../lyra/gate';
-import {keysOf,readSave,SAVE_KEY} from '../lyra/journey';
+import {rawSave} from '../../game/multiverse/passport';
+import {keysOf,readSave} from '../lyra/journey';
+import {LYRA_PASSPORT} from '../lyra/passport';
 import type {Ground} from './terrain';
 type P={x:number;z:number};
-const keysHere=()=>{try{return keysOf(readSave(localStorage.getItem(SAVE_KEY)))}catch{return 0}};
-export function useLyraGate(o:{at:P;walking:boolean;tabs:boolean;save:()=>void}){
- const go=useNavigate(),{state,pathname}=useLocation(),[back]=useState(()=>backFromLyra(state)),taken=useRef(false),[keys]=useState(keysHere),latest=useRef(o);latest.current=o;
+const keysHere=(scope:string)=>keysOf(readSave(rawSave(LYRA_PASSPORT,scope)));
+export function useLyraGate(o:{scope:string;at:P;walking:boolean;tabs:boolean;save:()=>void}){
+ const go=useNavigate(),{state,pathname}=useLocation(),[back]=useState(()=>backFromLyra(state)),taken=useRef(false),keys=useMemo(()=>keysHere(o.scope),[o.scope]),latest=useRef(o);latest.current=o;
  const enter=useCallback(()=>{latest.current.save();go('/worlds/lyra',{state:{through:{gate:'lyra',tabs:latest.current.tabs}}})},[go]);
  /** The place in front of the gate for someone who has just come out of it, once. */
  const takeBack=useCallback(()=>{if(!back||taken.current)return null;taken.current=true;go(pathname,{replace:true,state:null});return{...outOfGate(),tabs:back.tabs,line:'Back in Lemuria.'+(back.keys?' '+back.keys+' of the seven keys '+(back.keys===1?'is':'are')+' with you.':'')}},[back,go,pathname]);

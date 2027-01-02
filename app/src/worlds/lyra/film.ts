@@ -13,9 +13,10 @@ export const FILM:readonly Shot[]=[
  {id:'avenue',realm:'aurelia',secs:8,from:[-4,2.6,196],to:[-1,2.8,160],look:[0,10,60],lookTo:[0,20,-60],fov:44},
  {id:'council',realm:'aurelia',secs:7,from:[102,2.2,-146],to:[105,2,-148.6],look:[109,1.7,-150],fov:34,words:'Seven worlds once shared one road.'},
  {id:'crystal',realm:'arcturus',secs:9,from:[10,7,58],to:[-6,10,38],look:[0,9,0],fov:48,words:'Each took its own key home.'},
- {id:'water',realm:'sirius',secs:9,from:[-22,5,44],to:[-6,3.4,20],look:[0,0,-20],lookTo:[0,-3,-34],fov:50},
+ {id:'water',realm:'sirius',secs:4,from:[3,3.4,60],to:[1,2.6,40],look:[0,.6,0],fov:46},
+ {id:'library',realm:'sirius',secs:5,from:[-1,-8.2,-18],to:[1,-9,-24],look:[0,-7.6,-44],fov:52},
  {id:'sky',realm:'aerie',secs:10,from:[-46,24,58],to:[14,36,24],look:[2,16,-40],lookTo:[6,24,-60],fov:50,words:'Someone has to go and ask.'},
- {id:'moon',realm:'moon',secs:6,from:[2,-2,-34],to:[8,-6,-46],look:[14,-7,-60],fov:44},
+ {id:'moon',realm:'moon',secs:6,from:[0,8,-34],to:[8,.6,-46],look:[17,-3,-66],fov:46},
  {id:'sun',realm:'sun',secs:8,from:[40,16,66],to:[14,8,52],look:[0,16,0],lookTo:[0,20,0],fov:52,words:'And bring them back together.'},
  {id:'gate',realm:'aurelia',secs:5,from:[0,1.9,221],to:[0,2,224],look:[0,3.2,238],fov:46,words:'LYRA: The Celestial Origins'}];
 export const FILM_SECONDS=FILM.reduce((a,s)=>a+s.secs,0);

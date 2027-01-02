@@ -3,8 +3,11 @@ import {existsSync,readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {accountMarks,clearWorlds,pagesOf,WORLD_KEYS,worldKey,worldStore,type Passport} from '../src/game/multiverse/passport';
 import {ALL_GATES,backThrough,cameThrough,gateNear,home,into,isBuilt,outOf,progressLine} from '../src/game/multiverse/worlds';
+import {LYRA_PASSPORT} from '../src/worlds/lyra/passport';
+import {DREAM_PASSPORT} from '../src/worlds/infinite-dream/passport';
 import {CELESTIAL_PASSPORT} from '../src/worlds/celestial/passport';
 import {STAR_CALENDAR_PASSPORT} from '../src/worlds/star-calendar/passport';
+import {readSave as readLyra,freshSave as freshLyra} from '../src/worlds/lyra/journey';
 import {readSave as readCelestial,freshSave as freshCelestial} from '../src/worlds/celestial/plan';
 import {dial,doneCount,readMine,readShared,MISSIONS} from '../src/worlds/star-calendar/missions';
 import {NOTE_IDS} from '../src/worlds/star-calendar/records';
@@ -13,6 +16,7 @@ import {mergeProgress,parseSave} from '../src/shared/game-save';
 import {addToDevice,clearDevice,deviceProgress,deviceSave} from '../src/game/account-progress';
 import {holdWorld} from '../src/game/world-rest';
 import {placeFor} from '../src/game/dashboard/places';
+import {noteOldSaves} from '../src/game/multiverse/old-saves';
 import {LYRA_GATE} from '../src/worlds/lyra/gate';
 import {DOORS} from '../src/worlds/skysea/tide-doors';
 import {toLocal} from '../src/worlds/living-earth/terrain';
@@ -22,6 +26,8 @@ const memory=(from:Record<string,string>={})=>{const m=new Map(Object.entries(fr
 type Case={p:Passport;little:string;much:string;fresh:string};
 const star=(marks:string[])=>STAR_CALENDAR_PASSPORT.fold(null,marks)!;
 const CASES:Case[]=[
+ {p:LYRA_PASSPORT,little:JSON.stringify({...freshLyra(),done:3,step:1}),much:JSON.stringify({...freshLyra(),done:12}),fresh:JSON.stringify(freshLyra())},
+ {p:DREAM_PASSPORT,little:JSON.stringify({done:['U1'],ride:true}),much:JSON.stringify({done:['U1','M4','J4'],ride:true}),fresh:JSON.stringify({done:[]})},
  {p:CELESTIAL_PASSPORT,little:JSON.stringify({...freshCelestial(),gate:2,mask:3}),much:JSON.stringify({...freshCelestial(),gate:7}),fresh:JSON.stringify(freshCelestial())},
  {p:STAR_CALENDAR_PASSPORT,little:star(['Mission '+MISSIONS[1].id]),much:star(['Mission '+MISSIONS[6].id,'Note '+NOTE_IDS[2]]),fresh:JSON.stringify({shared:{v:1,facts:[],dials:{},finds:{}},mine:{}})},
 ];
@@ -40,15 +46,20 @@ describe.each(CASES.map(c=>[c.p.id,c] as const))('The passport of %s',(id,{p,lit
  it('plays on from this device when the account record is full',()=>{const full=JSON.stringify(Object.fromEntries(Array.from({length:64},(_,i)=>['place-'+i,{entered:true,rooms:[]}]))),m=memory({[placeProgressKey('a')]:full}),a=worldStore(m,'a',p)!;a.setItem(key,much);expect(m.getItem(placeProgressKey('a'))).toBe(full);expect(marks(a.getItem(key))).toEqual(marks(much))});
  it('answers with nothing where there is no storage',()=>{expect(worldStore(null,'a',p)).toBeNull();expect(id).toBe(p.id)});
 });
+it('offers what was played before the passport to the account once, and hands nothing over unasked',()=>{const m=memory({[WORLD_KEYS.lyra]:JSON.stringify({...freshLyra(),done:3}),[WORLD_KEYS['infinite-dream']]:JSON.stringify({done:['U1']}),'lemuria:guest-added:v1:a':'1'});
+ expect(noteOldSaves(m,'a')).toBe(true);expect(m.getItem('lemuria:guest-added:v1:a')).toBeNull();expect(worldStore(m,'a',LYRA_PASSPORT)!.getItem(WORLD_KEYS.lyra)).toBeNull();
+ addToDevice(m,'a',deviceProgress(m,'guest'));expect(readLyra(worldStore(m,'a',LYRA_PASSPORT)!.getItem(WORLD_KEYS.lyra)).done).toBe(3);expect(noteOldSaves(m,'b')).toBe(false)});
 describe('What each world makes of its marks',()=>{
+ it('Lyra goes on from the furthest quest, and keeps a step half done where nothing overtook it',()=>{const half=JSON.stringify({...freshLyra(),done:3,step:1});expect(readLyra(LYRA_PASSPORT.fold(half,['Quest 2']))).toMatchObject({done:3,step:1});expect(readLyra(LYRA_PASSPORT.fold(half,['Quest 9']))).toMatchObject({done:9,step:0,marks:[]})});
+ it('the Dream lets whoever befriended a unicorn ride, and keeps plants and settings',()=>{expect(JSON.parse(DREAM_PASSPORT.fold(JSON.stringify({plants:['x'],settings:{calm:true}}),['Mission U1'])!)).toMatchObject({done:['U1'],ride:true,plants:['x'],settings:{calm:true}})});
  it('the Kingdom keeps a half-open gate, and wakes the Council only after all twelve',()=>{const s=JSON.stringify({...freshCelestial(),gate:4,mask:5});expect(readCelestial(CELESTIAL_PASSPORT.fold(s,['Gate 3']))).toMatchObject({gate:4,mask:5});expect(readCelestial(CELESTIAL_PASSPORT.fold(s,['Gate 6']))).toMatchObject({gate:6,mask:0});expect(readCelestial(CELESTIAL_PASSPORT.fold(s,['Grand Council'])).done).toBe(false)});
  it('the Star Calendar shows a mechanism solved elsewhere as solved',()=>{const raw=JSON.parse(star(['Mission sun'])),q=readShared(raw.shared,NOTE_IDS),n=MISSIONS.findIndex(m=>m.id==='sun');expect(doneCount(q)).toBe(n+1);const step=MISSIONS[n].steps[0];if(step.kind!=='dial')throw Error('changed');expect(step.at.map(a=>dial(q,a))).toEqual([...step.goal]);expect(readMine(raw.mine,NOTE_IDS,[]).finds).toEqual([])});
  it('all worlds together fit in one account save',()=>{const m=memory();for(const{p}of CASES)worldStore(m,'a',p)!.setItem(WORLD_KEYS[p.id],p.fold(null,p.all)!);const raw=m.getItem(placeProgressKey('a'))!;expect(raw.length).toBeLessThan(8000);const d=deviceProgress(m,'a');expect(mergeProgress(d,d)).toEqual(d);for(const{p}of CASES)expect(accountMarks(m,'a',p)).toEqual(p.all);clearWorlds(m,'a');for(const{p}of CASES)expect(m.getItem(worldKey(p.id,'a'))).toBeNull()});
 });
 describe('The gates in Living Earth',()=>{
  it('each lead to a page of the game, and back to the same gate, not asked again at once',()=>{for(const g of ALL_GATES){expect(placeFor(g.path)?.id).toBe(g.id);expect(cameThrough(into(g.id),g.id)).toBe(true);expect(backThrough(home(g.id))).toBe(g);const o=outOf(g);expect(gateNear(o,ALL_GATES)).toBeNull();expect(Math.hypot(o.to.x-g.x,o.to.z-g.z)).toBeGreaterThan(Math.hypot(o.x-g.x,o.z-g.z))}for(const bad of[null,{},{gate:{back:'nowhere'}},{gate:'celestial'},{lyra:{back:true}}])expect(backThrough(bad)).toBeNull();expect(cameThrough({through:{gate:'lyra'}},'celestial')).toBe(false)});
- it('start Living Earth in front of the gate, and hold a world while a menu lies over it',()=>{const loc=(key:string,state:unknown=null)=>({key,state,pathname:'/x',search:'',hash:''}),a=holdWorld(null,'living-earth',loc('1'))!,b=holdWorld(a,'celestial',loc('2',into('celestial')))!;expect(b).toMatchObject({id:'celestial',here:true});expect(holdWorld(holdWorld(b,undefined,loc('3')),'celestial',loc('4'))!.visit).toBe('2');expect(holdWorld(holdWorld(a,undefined,loc('3')),'living-earth',loc('4',home('celestial')))!.visit).toBe('4')});
- it('are offered only where the world can be entered',()=>{expect(isBuilt('celestial')).toBe(false);expect(isBuilt('star-calendar')).toBe(false)});
+ it('start Living Earth in front of the gate, and hold a world while a menu lies over it',()=>{const loc=(key:string,state:unknown=null)=>({key,state,pathname:'/x',search:'',hash:''}),a=holdWorld(null,'living-earth',loc('1'))!,b=holdWorld(a,'celestial',loc('2',into('celestial')))!;expect(b).toMatchObject({id:'celestial',here:true});expect(holdWorld(holdWorld(b,undefined,loc('3')),'celestial',loc('4'))!.visit).toBe('2');expect(holdWorld(holdWorld(a,undefined,loc('3')),'living-earth',loc('4',home('infinite-dream')))!.visit).toBe('4')});
+ it('are offered only where the world can be entered',()=>{expect(isBuilt('infinite-dream')).toBe(true);expect(isBuilt('lyra')).toBe(true);expect(isBuilt('celestial')).toBe(false);expect(isBuilt('star-calendar')).toBe(false)});
  it('say how far the story has come, or what they are',async()=>{for(const g of ALL_GATES){const p=await g.passport();expect(progressLine(g,p.all)).toBe(g.unit[2]+' of '+g.unit[2]+' '+g.unit[1]+' done');expect(progressLine(g,[])).toBe(g.line)}});
  it('stand apart from each other, Lyra’s gate and the tide doors',()=>{for(const g of ALL_GATES)for(const o of[...ALL_GATES.filter(x=>x!==g),LYRA_GATE,...DOORS])expect(Math.hypot(g.x-o.x,g.z-o.z)).toBeGreaterThan(o===LYRA_GATE?10:12)});
  const land='../assets/export/worlds/living-earth/world.json';

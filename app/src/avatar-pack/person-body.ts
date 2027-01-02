@@ -50,7 +50,7 @@ export class PersonBody{
  private gaits=new Map<KitMove,Gait>();
  private constructor(public look:PersonLook,private scene:Object3D,public shadow:boolean,/** Also the moves that no world may use: for the page that shows them all. */private every=false){
   this.rig=clone(scene);this.group.add(this.rig);this.rig.updateMatrixWorld(true);unlit(this.rig);
-  this.rig.traverse(o=>{if((o as Bone).isBone){this.bones.set(o.name,o as Bone);this.rest.push([o,o.position.clone(),o.quaternion.clone()])}const l=/^(Mid|Far)/.exec(o.name)??/^(Mid|Far)/.exec(o.parent?.name??'');if(o instanceof SkinnedMesh&&l){(l[1]==='Mid'?this.mid:this.far).push(o);this.skeletons.add(o.skeleton);o.castShadow=shadow}});
+  this.rig.traverse(o=>{if((o as Bone).isBone){this.bones.set(o.name,o as Bone);this.rest.push([o,o.position.clone(),o.quaternion.clone()])}const l=/^(Mid|Far)/.exec(o.name)??/^(Mid|Far)/.exec(o.parent?.name??'');if(o instanceof SkinnedMesh&&l){(l[1]==='Mid'?this.mid:this.far).push(o);this.skeletons.add(o.skeleton);o.castShadow=o.receiveShadow=shadow}});
   this.dress=dressPerson(this.rig);this.mixer=new AnimationMixer(this.rig);this.layer=new BodyLayer(this.group);this.wear(look);this.setDetail('mid');
  }
  static async make(look:PersonLook,shadow=false,moves:KitMove[]=['idle','stroll','walk'],every=false){const g=await loadPerson(look.id,'far'),p=new PersonBody(look,g.scene,shadow,every);if(p.kit){await p.kit.ready;await Promise.all(moves.map(m=>p.need(m)));return p}await Promise.all(moves.map(m=>p.need(m)));p.mixer.update(Math.random()*3);return p}
@@ -66,6 +66,8 @@ export class PersonBody{
  /** Loads a move ahead of its use. */
  async need(m:KitMove){this.wanted.add(m);if(this.kit){await this.kit.moves.need(NOW[m]??m).catch(()=>{});return}const c=await clipFor(this.look.id,m);if(c&&!this.gone&&!this.acts.has(m)){if(KIT_PACE[m])this.gaits.set(m,readGait(c,()=>{const r=clone(this.scene);r.position.set(0,0,0);r.rotation.set(0,0,0);r.scale.setScalar(1);return r}));this.acts.set(m,this.mixer.clipAction(c))}}
  has(m:KitMove){return this.kit?this.kit.moves.has(NOW[m]??m):this.acts.has(m)}
+ /** The same for a move that is only wished for: without a connection the body goes on as it is, and the move is asked for again later. */
+ private wish(m:KitMove){return this.need(m).catch(()=>{setTimeout(()=>this.wanted.delete(m),5000)})}
  /** Seconds a move takes here. The captured sitters take their time (up to 5 s); a player would not wait for that. */
  lengthOf(m:KitMove){if(this.kit){const d=(this.kit.moves.get(NOW[m]??m)as{seconds:number}|null)?.seconds??0;return m==='sitDown'||m==='standUp'?Math.min(d,SEAT):d}const d=this.acts.get(m)?.getClip().duration??0;return m==='sitDown'||m==='standUp'?Math.min(d,2.3):d}
  setDetail(d:Detail){
@@ -83,7 +85,7 @@ export class PersonBody{
  play(m:KitMove|null,then:KitMove|null=null,fade=.3){
   if(this.kit){const k=this.kit,body=k.body;if(!m){k.stop();return}const n=NOW[m]??m;if(LIBRARY[n]?.is!=='good'&&!n.startsWith('act-')||body.act?.t.name===n&&body.act.t.loop)return;const long=(k.moves.get(n)as{seconds:number}|null)?.seconds??0;k.play(n,{then:then?NOW[then]??then:null,half:Math.min(.2,fade*.6),speed:long?long/(this.lengthOf(m)||1):1});return}
   this.after=then;if(!m){this.act?.fadeOut(fade);this.act=null;return}
-  const a=this.acts.get(m);if(!a){void this.need(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
+  const a=this.acts.get(m);if(!a){void this.wish(m).then(()=>{if(this.acts.has(m)&&!this.gone)this.play(m,then,fade)});return}
   if(this.act===a&&KIT_LOOPS.has(m))return;const loop=KIT_LOOPS.has(m);this.act?.fadeOut(fade);a.reset().setLoop(loop?LoopRepeat:LoopOnce,loop?Infinity:1);a.clampWhenFinished=true;a.setEffectiveTimeScale(a.getClip().duration/(this.lengthOf(m)||1)).setEffectiveWeight(1).fadeIn(fade).play();this.act=a;
  }
  /** Breathes a pattern of movement/breath.mjs over its held move; null stops. Nobody breathes visibly unless asked. */
@@ -109,11 +111,11 @@ export class PersonBody{
   this.layer.restore();if(this.kit){this.live(dt,o);return}
   const state=o.state??'ground',fam=state==='crouch'?'crouch':state==='ground'?'ground':null;
   if(this.act&&this.act.loop===LoopOnce&&this.act.time>=this.act.getClip().duration-.2){if(this.after)this.play(this.after);else this.play(null)}
-  const jump=fam?null:this.acts.get(state as KitMove)??null;if(!fam&&!jump)void this.need(state as KitMove);
+  const jump=fam?null:this.acts.get(state as KitMove)??null;if(!fam&&!jump&&!this.wanted.has(state as KitMove))void this.wish(state as KitMove);
   if(jump!==this.base){this.base?.fadeOut(.16);if(jump){jump.reset().setLoop(LoopOnce,1).setEffectiveWeight(1).fadeIn(.12).play();jump.clampWhenFinished=true}this.base=jump}
   const points=fam?KIT_LOCO[fam]:[],target=fam&&!this.act?locoWeights(points,o.speed<.08?0:o.speed):{},rate=1-Math.exp(-9*dt);let lead:AnimationAction|null=null,best=0;const mix:{weight:number;pace:number;seconds:number}[]=[];
   for(const[n]of[...KIT_LOCO.ground,...KIT_LOCO.crouch]){
-   if((target[n]??0)>.01&&!this.wanted.has(n))void this.need(n);const a=this.acts.get(n);if(!a)continue;const w=this.w[n]=(this.w[n]??0)+((target[n]??0)-(this.w[n]??0))*rate;
+   if((target[n]??0)>.01&&!this.wanted.has(n))void this.wish(n);const a=this.acts.get(n);if(!a)continue;const w=this.w[n]=(this.w[n]??0)+((target[n]??0)-(this.w[n]??0))*rate;
    if(w<.004&&!target[n]){if(a.isRunning())a.stop();this.w[n]=0;continue}if(!a.isRunning())a.reset().setLoop(LoopRepeat,Infinity).play();a.setEffectiveWeight(w);
    const pace=this.gaits.get(n)?.pace||paceOf(n,this.sex);mix.push({weight:w,pace:pace??0,seconds:a.getClip().duration});if(w>best){best=w;if(pace){lead=a;this.leading=n}this.showing=n}
   }

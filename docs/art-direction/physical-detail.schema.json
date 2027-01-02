@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lemuria physical detail asset specification v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "category",
+    "status",
+    "provenance",
+    "dimensions",
+    "construction",
+    "materials",
+    "edgeTreatment",
+    "contact",
+    "lighting",
+    "shadows",
+    "weightDeformation",
+    "interaction",
+    "environmentalMovement",
+    "viewing",
+    "detail",
+    "runtime",
+    "evidence"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "category": {
+      "enum": [
+        "architecture",
+        "furniture",
+        "landscape",
+        "character",
+        "instrument",
+        "water",
+        "portal",
+        "prop"
+      ]
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "implemented-unvalidated",
+        "validated"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourcePath",
+        "baseCommit",
+        "license",
+        "placement"
+      ],
+      "properties": {
+        "sourcePath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "placement": {
+          "enum": [
+            "recorded",
+            "proposed",
+            "fictional",
+            "unplaced"
+          ]
+        }
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "envelopeM",
+        "toleranceM",
+        "proportions"
+      ],
+      "properties": {
+        "envelopeM": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "toleranceM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "proportions": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "construction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "baseColorSrgb",
+          "metalness",
+          "roughness",
+          "reflection",
+          "transmission",
+          "subsurface",
+          "microstructure",
+          "imperfections",
+          "weathering",
+          "textureTileM",
+          "mapResolutionPx",
+          "implementation"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "primary",
+              "secondary"
+            ]
+          },
+          "baseColorSrgb": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "metalness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reflection": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transmission": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "subsurface": {
+            "type": "string",
+            "minLength": 1
+          },
+          "microstructure": {
+            "type": "string",
+            "minLength": 1
+          },
+          "imperfections": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weathering": {
+            "type": "string",
+            "minLength": 1
+          },
+          "textureTileM": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mapResolutionPx": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "implementation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "edgeTreatment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lighting": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shadows": {
+      "type": "string",
+      "minLength": 1
+    },
+    "weightDeformation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "interaction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environmentalMovement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "viewing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "macroM",
+        "mesoM",
+        "microM",
+        "optics"
+      ],
+      "properties": {
+        "macroM": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "mesoM": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "microM": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "optics": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "macro",
+        "meso",
+        "micro"
+      ],
+      "properties": {
+        "macro": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meso": {
+          "type": "string",
+          "minLength": 1
+        },
+        "micro": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trianglesPerAssetMax",
+        "additionalDrawsMax",
+        "profiles",
+        "lod",
+        "performanceTest"
+      ],
+      "properties": {
+        "trianglesPerAssetMax": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "additionalDrawsMax": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "profiles": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "performanceTest": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline",
+        "candidate",
+        "capture",
+        "validation",
+        "limitations"
+      ],
+      "properties": {
+        "baseline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limitations": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // Moving door leaves for any place the explorer walks (place-interactions.ts `stepDoors` / `doorAngle`).
-// The generators emit doorways, not leaves ("a dynamic leaf is a later runtime part"), so this draws one plain
-// timber leaf per door that moves (front doors and inner doors; open thresholds onto courts and terraces have
+// The generators emit doorways, not leaves ("a dynamic leaf is a later runtime part"), so this draws one framed
+// and panelled leaf with lever and hinges (render/meso.ts) per door that moves (front doors and inner doors; open thresholds onto courts and terraces have
 // none), hinged at one jamb and swinging away from the traveller. Leaves never collide: they open before the
 // traveller reaches them (2.2 m) and close behind (3.0 m). Under reduced motion they snap instead of swinging.
 // When an approved package carries its own leaf geometry, pass `skip` with those door names.
@@ -8,6 +8,7 @@ import {useEffect, useMemo, useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import type {Group} from 'three';
 import type {ResidenceInteraction} from '../worlds/residences/residence-walk';
+import {doorLeaf} from '../worlds/living-earth/render/meso';
 import {closedDoor, doorAngle, doorMoves, nearestPasser, stepDoors, type DoorState, type Passer} from './place-interactions';
 
 declare global { interface Window { __lemuriaDoors?: Record<string, number> } }
@@ -42,11 +43,11 @@ export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<Resid
   });
   return <>{doors.map((d, i) => {
     const w = d.width - 0.06, h = Math.min(d.height, 2.3) - 0.04, tx = -d.normal[1], tz = d.normal[0];
-    const y = d.position[1] ?? ix.levels[d.level]?.y ?? 0;
+    const y = d.position[1] ?? ix.levels[d.level]?.y ?? 0, leaf = doorLeaf(w, h);
     return <group key={d.name} name={'door-leaf:' + d.name} position={[d.position[0] - tx * d.width / 2 + tx * 0.03, y, d.position[2] - tz * d.width / 2 + tz * 0.03]}
       rotation={[0, Math.atan2(-d.normal[0], -d.normal[1]), 0]} ref={(g) => { leaves.current[i] = g; }}>
-      <mesh position={[w / 2, h / 2 + 0.02, 0]} castShadow receiveShadow><boxGeometry args={[w, h, 0.05]}/><meshStandardMaterial color="#7a5636" roughness={0.78}/></mesh>
-      <mesh position={[w - 0.12, 1.0, 0.045]}><boxGeometry args={[0.03, 0.18, 0.03]}/><meshStandardMaterial color="#c9a65e" roughness={0.4} metalness={0.6}/></mesh>
+      <mesh position={[0, 0.02, 0]} geometry={leaf.wood} dispose={null} castShadow receiveShadow><meshStandardMaterial vertexColors color="#7a5636" roughness={0.78}/></mesh>
+      <mesh position={[0, 0.02, 0]} geometry={leaf.iron} dispose={null}><meshStandardMaterial name="bronze" color="#c9a65e" roughness={0.4} metalness={0.85}/></mesh>
     </group>;
   })}</>;
 }

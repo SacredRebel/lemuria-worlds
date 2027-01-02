@@ -5,7 +5,7 @@
 import {decodePlaceProgress,encodePlaceProgress,placeProgressKey,placeRecord,recordVisit} from '../place-interactions';
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 /** The key each world has always written to. */
-export const WORLD_KEYS={celestial:'lemuria.celestial.v1','star-calendar':'lemuria.star-calendar.v1'} as const;
+export const WORLD_KEYS={lyra:'lemuria:lyra:v1','infinite-dream':'lemuria-infinite-dream-v1',celestial:'lemuria.celestial.v1','star-calendar':'lemuria.star-calendar.v1'} as const;
 export type WorldId=keyof typeof WORLD_KEYS;
 /** How a world speaks to its passport. `marks` lists what is finished in a save; `fold` returns that save with the marks added. */
 export type Passport={id:WorldId;/** Every mark there can be, in a fixed order: it decides which record holds it. */all:readonly string[];marks:(raw:string|null)=>string[];fold:(raw:string|null,marks:readonly string[])=>string|null};
@@ -21,7 +21,7 @@ export function clearWorlds(store:Store,scope:string){for(const id of Object.key
 export function accountMarks(store:Pick<Storage,'getItem'>,scope:string,p:Passport):string[]{
  const places=decodePlaceProgress(store.getItem(placeProgressKey(scope)));return pagesOf(p).flatMap(q=>{const got=placeRecord(places,q.place)?.rooms??[];return q.marks.filter(m=>got.includes(m))});
 }
-function carry(store:Store,scope:string,p:Passport,marks:readonly string[]){
+export function carry(store:Store,scope:string,p:Passport,marks:readonly string[]){
  const key=placeProgressKey(scope),before=decodePlaceProgress(store.getItem(key));let after=before;
  for(const q of pagesOf(p)){const rooms=q.marks.map(name=>({name,use:'garden'}));for(const room of q.marks)if(marks.includes(room))after=recordVisit(after,q.place,{room,inside:true},rooms).progress}
  if(after===before)return;const raw=encodePlaceProgress(after);if(raw.length<=16384)store.setItem(key,raw);

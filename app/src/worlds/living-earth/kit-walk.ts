@@ -6,7 +6,7 @@ import {createMover,place as put,stepMover,TABLE,type Ground as Floor,type Mover
 import {treadAt} from '../../game/kit-walk';
 import {heightAt,inRect,stairLevel} from '../residences/residence-walk';
 import {glide} from '../sanctuary/sanctuary';
-import {CLIMB,gaitOf,pushOut,SLIDE,type Body,type Land,type Move} from './movement';
+import {CLIMB,gaitOf,pushOut,RADIUS,SLIDE,type Body,type Land,type Move} from './movement';
 import {toLocal,toWorld} from './terrain';
 import {enter,placeWalker,shut,shutAt,type House,type Walker} from './world-walk';
 
@@ -32,7 +32,8 @@ function outdoors(land:Land,bed:Bed,m:Mover):Place{
   move:(from,by)=>{
    const x=from.x+by.x,z=from.z+by.z,p=pushOut(x,z,land.solids(x,z));let nx=p.x,nz=p.z;
    // Ground that has not arrived, a house that has not, or the edge of the map, is a wall.
-   if(!free(nx,nz)){if(free(nx,from.z))nz=from.z;else if(free(from.x,nz))nx=from.x;else{nx=from.x;nz=from.z}}
+   // Dropping one axis may undo the push out of a trunk: only where that still stands clear of it.
+   if(!free(nx,nz)){const clear=(a:number,c:number)=>free(a,c)&&land.solids(a,c).every(q=>Math.hypot(a-q.x,c-q.z)>=q.r+RADIUS-1e-7);if(clear(nx,from.z))nz=from.z;else if(clear(from.x,nz))nx=from.x;else{nx=from.x;nz=from.z}}
    const run=Math.hypot(nx-from.x,nz-from.z);
    if(m.mode==='ground'&&run>1e-6){const up=bed.height(nx,nz)-from.y;if(up/run>CLIMB&&up>.02){ // too steep to walk up: only the part that does not climb
     const g=land.slope(from.x,from.z),s=Math.hypot(g.x,g.z)||1,cx=-g.z/s,cz=g.x/s,along=(nx-from.x)*cx+(nz-from.z)*cz;nx=from.x+cx*along;nz=from.z+cz*along;

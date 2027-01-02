@@ -4,6 +4,10 @@
 import {useContext, useEffect, useRef, useState} from 'react';
 import {WorldRest} from '../../game/world-rest';
 import {useWorldSide, type Side} from '../../game/new-menu/side';
+import {useNavigate} from 'react-router-dom';
+import {home, HOME} from '../../game/multiverse/worlds';
+import {useVisit, type Visit} from '../../game/multiverse/useVisit';
+import {DREAM_PASSPORT} from './passport';
 import type {Dream} from './dream';
 import type {Page} from './ui';
 import styles from './infinite-dream.css?inline';
@@ -16,6 +20,11 @@ let font: Promise<unknown> | null = null;
 /** A font named inside a shadow root is not loaded by the browser: it belongs to the page. */
 const loadLetters = () => font ??= typeof FontFace === 'undefined' ? Promise.resolve() : (() => { const f = new FontFace('Marcellus', `url(${letters})`, {display: 'swap'}); document.fonts.add(f); return f.load().catch(() => {}); })();
 export default function InfiniteDream() {
+  const visit = useVisit(DREAM_PASSPORT);
+  return visit ? <DreamVisit key={visit.key} visit={visit}/> : <p role="status" className="p-6">Opening your account…</p>;
+}
+function DreamVisit({visit}: {visit: Visit}) {
+  const {store, account} = visit, go = useNavigate();
   const host = useRef<HTMLDivElement>(null), dream = useRef<Dream | null>(null), [failed, setFailed] = useState(false), [ready, setReady] = useState(false), resting = useContext(WorldRest), asleep = useRef(resting); asleep.current = resting;
   const desk = useWorldSide({name: 'The Infinite Dream', wear: WEAR, drawn: () => ready, hud: () => ({sheet: true}), busy: () => !!dream.current?.ui.panel.open,
     own: (part, tab) => { const page = pageFor(part, tab), d = dream.current; if (!page || !d) return false; desk?.menu.current?.show('hud'); d.ui.open(d.started || page !== 'map' ? page : 'settings'); return true; },
@@ -23,9 +32,9 @@ export default function InfiniteDream() {
   const ways = useRef(desk); ways.current = desk;
   useEffect(() => {
     let live = true; const main = host.current!, root = main.shadowRoot ?? main.attachShadow({mode: 'open'}), style = document.createElement('style'), box = document.createElement('div'); style.textContent = ':host{all:initial}' + styles; box.className = 'dream-host'; box.dataset.page = 'infinite-dream'; root.replaceChildren(style, box); void loadLetters();
-    void import('./dream').then(({Dream}) => { if (!live) return; const d = dream.current = new Dream(box, {menu: {worlds: () => ways.current?.worlds() ?? [], enter: (id) => ways.current?.enter(id)}}); (main as HTMLElement & {dream?: Dream}).dream = d; if (asleep.current) d.rest(true); return d.boot().then(() => { if (live) setReady(true); }); }).catch((e) => { console.error(e); if (live) setFailed(true); });
+    void import('./dream').then(({Dream}) => { if (!live) return; const d = dream.current = new Dream(box, {storage: store, account, onExit: () => { d.keep(); go(HOME, {state: home('infinite-dream')}); }, menu: {worlds: () => ways.current?.worlds() ?? [], enter: (id) => ways.current?.enter(id)}}); (main as HTMLElement & {dream?: Dream}).dream = d; if (asleep.current) d.rest(true); return d.boot().then(() => { if (live) setReady(true); }); }).catch((e) => { console.error(e); if (live) setFailed(true); });
     return () => { live = false; setReady(false); dream.current?.dispose(); dream.current = null; root.replaceChildren(); };
-  }, []);
+  }, [store, account, go]);
   useEffect(() => dream.current?.rest(resting), [resting]);
   return <><main className="whole-screen" style={{position: 'fixed', inset: 0, zIndex: 40, display: 'block', background: '#0b0d22'}} ref={host} data-page="infinite-dream"/>{failed && <p role="alert" style={{position: 'fixed', inset: 0, zIndex: 41, padding: 24, color: '#fdf6ea', background: '#0b0d22'}}>This world could not open. It needs WebGL 2, which this browser or device does not offer.</p>}</>;
 }

@@ -77,3 +77,6 @@ Mark's GPT agent does the **one-time move** from `playground-app` (ORGANIZE-PROM
 - `HANDOFF.md`: notes between lanes, newest first.
 
 Keep no other status reports and no evidence dumps.
+
+## L85 environment work
+Follow [visual production](docs/standards/LEMURIA_VISUAL_PRODUCTION_STANDARD.md), [scattering](docs/standards/PROCEDURAL_SCATTERING_STANDARD.md) and [materials](docs/standards/PBR_MATERIAL_STANDARD.md). Apply the local lemuria-environment skill. Keep simulations separate from verified contributions. Record untested gates as open. Paul owns deployment.
