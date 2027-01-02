@@ -3,7 +3,7 @@
 // keeps its own palette; the library brings what a flat colour cannot: grain, relief, roughness and small shade.
 import {useEffect,useState} from 'react';
 import {useThree} from '@react-three/fiber';
-import {BufferAttribute,CompressedArrayTexture,Matrix4,MeshLambertMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,Vector3,Vector4,type BufferGeometry,type IUniform,type Material,type Mesh,type Texture,type WebGLRenderer} from 'three';
+import {BufferAttribute,CompressedArrayTexture,Matrix3,Matrix4,MeshLambertMaterial,MeshStandardMaterial,RepeatWrapping,ShaderChunk,Vector3,Vector4,type BufferGeometry,type IUniform,type Material,type Mesh,type Texture,type WebGLRenderer} from 'three';
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js';
 import type {Sun} from './Daylight';
 import {DEPTH_GLSL,deepOf,SINK_FLAT} from './depth';
@@ -128,7 +128,7 @@ export const dryRoughness:Readonly<Record<string,number>>={
  moss:.95,textile:.84,crystal:.12,lemurian_crystal:.18,
 };
 export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms|null,sun:Sun,/** What parts without a name are made of. */plain?:keyof typeof MADE):()=>void{
- const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
+ const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4(),/* From the world's axes to the building's: the stored light and the weather are told in those, whichever way a part or the house itself is turned. */home=new Matrix3().setFromMatrix4(root);
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial))return;
   if(m.material.name==='glass'){const pane=m.material;let g=made.get(pane);if(!g){g=glassLook(pane.clone());const own=g;made.set(pane,own);free.push(()=>own.dispose())}m.material=g;free.push(()=>{m.material=pane});return}
   /* Water in a room is lit by the room: under the open sky's light a bath shone blue. */if(m.material.transparent&&!(rooms&&m.material.name==='water'))return;
@@ -141,10 +141,10 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
   if(!to){const c=src.clone();
    if(use&&!src.roughnessMap&&Object.prototype.hasOwnProperty.call(dryRoughness,name))c.roughness=dryRoughness[name];
    if(whole!==null)c.metalness=whole;to=c;made.set(src,c);free.push(()=>c.dispose());
-   const uniforms:Record<string,IUniform>={...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief},/* layer, metres, colour, dim */uMade:{value:new Vector4(LAYERS.indexOf(use[0]),METRES[use[0]]*use[1],use[2],use[3]??1)},uDepth:{value:use[4]??1},uDeep:{value:deepOf(name)},...responseUniforms(responseOf(name),MICRO[name]?.f0)}:{}),...(wear?{uWear:{value:wear}}:{}),...(fine?{uMicro:{value:microOf(name)[0]},uBuild:{value:microOf(name)[1]}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
+   const uniforms:Record<string,IUniform>={uHome:{value:home},...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief},/* layer, metres, colour, dim */uMade:{value:new Vector4(LAYERS.indexOf(use[0]),METRES[use[0]]*use[1],use[2],use[3]??1)},uDepth:{value:use[4]??1},uDeep:{value:deepOf(name)},...responseUniforms(responseOf(name),MICRO[name]?.f0)}:{}),...(wear?{uWear:{value:wear}}:{}),...(fine?{uMicro:{value:microOf(name)[0]},uBuild:{value:microOf(name)[1]}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
    c.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms);
-    s.vertexShader=(wear?WEAR_VERTEX:'')+'attribute vec2 flatUv;attribute vec3 spot;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=normal;'+(wear?'vRim=rim;':''));
-    let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+DEPTH_GLSL+'Surf bs;uniform vec4 uMade;uniform float uDepth;\n'+RESPONSE_GLSL:'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce,roomLamp;\n':'')+(wear?WEAR_GLSL:'')+(fine?MICRO_GLSL:'')+s.fragmentShader;
+    s.vertexShader=(wear?WEAR_VERTEX:'')+'attribute vec2 flatUv;attribute vec3 spot;uniform mat3 uHome;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=uHome*(mat3(modelMatrix)*normal);'+(wear?'vRim=rim;':''));
+    let f='uniform mat3 uHome;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+DEPTH_GLSL+'Surf bs;uniform vec4 uMade;uniform float uDepth;\n'+RESPONSE_GLSL:'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce,roomLamp;\n':'')+(wear?WEAR_GLSL:'')+(fine?MICRO_GLSL:'')+s.fragmentShader;
     // Joints and grain are followed as far as they are wider than a pixel; past that a wall is read once, not twice.
     if(use){const reach=(lib?.size??0)>512?170:60;
      // Values, not constants: every material of every building shares one shader, so none is compiled while walking.
@@ -161,10 +161,11 @@ ${bendBy('mf','vFlat')}${wear?BEVEL:''}`)
     /* What it mirrors and how its fibres shine is said once: by response.ts for what the library covers, by micro.ts for the rest. */if(fine&&!use)f=f.replace('#include <lights_physical_fragment>',MIRROR_GLSL);
     if(rooms)f=f.replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
  {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);/* No corner of a room with a window is black: light that has bounced more often than was stored. */{vec4 rb=texture(uRoomBounce,rp);roomBounce=max(rb.rgb,vec3(.022,.02,.017));/* Paper shades at 2700 K, stored as a square root. */roomLamp=rb.a*rb.a*${LAMPLIGHT};}
- vec3 lean=(roomSky.yzw*2.-1.);float seen=clamp((roomSky.x+dot(lean,rn))/(.55+.5*rn.y),0.,1.);vec3 inside=irradiance*seen+roomBounce*uBounce+roomLamp;irradiance=mix(irradiance,inside,in3);
+ /* The stored light says how much there is at a place. Which way a surface faces there, weave and folds included, is what gives soft things their shape: most light comes from the side of the openings, and lamps stand or hang over what they light. */
+ vec3 lean=(roomSky.yzw*2.-1.),wn=normalize(uHome*inverseTransformDirection(geometryNormal,viewMatrix)),from=lean/max(roomSky.x,.06);from/=max(1.,length(from));float seen=clamp((roomSky.x+dot(lean,wn))/(.55+.5*rn.y),0.,1.);roomBounce*=1.+dot(wn,from*.5+vec3(0.,.1,0.));roomLamp*=1.+dot(wn,from*.15+vec3(0.,.35,0.));vec3 inside=irradiance*seen+roomBounce*uBounce+roomLamp;irradiance=mix(irradiance,inside,in3);
  vec3 wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float open=clamp(roomSky.x*1.7,0.,1.);radiance=mix(radiance,radiance*open*open+(roomBounce*uBounce+roomLamp)*.3183,in3);}`);
     f=(lib?.size??0)>512?spelled(f):matte(f);s.fragmentShader=use?respondLights(f):f};
-   c.customProgramCacheKey=()=>'earth-building-'+(use?wear?'worn':'made':fine?'own':'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
+   c.customProgramCacheKey=()=>'earth-building-2-'+(use?wear?'worn':'made':fine?'own':'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
   m.material=to;free.push(()=>{m.material=src});
  });
  return()=>free.reverse().forEach(f=>f());

@@ -18,6 +18,8 @@ import {bake,lampsOf} from '../scripts/assets/build-room-light.mjs';
 import spec from '../../assets/physical-detail.v1.json';
 import {readRooms} from '../src/worlds/living-earth/render/rooms';
 import {placeHouse,seatNear,type Walker} from '../src/worlds/living-earth/world-walk';
+import {finishBuilding} from '../src/worlds/living-earth/render/library';
+import {BoxGeometry,Group,Matrix3,Mesh as Mesh3,MeshStandardMaterial,Vector3} from 'three';
 import {toWorld} from '../src/worlds/living-earth/terrain';
 import type {ResidenceInteraction} from '../src/worlds/residences/residence-walk';
 
@@ -32,7 +34,7 @@ describe('furniture of the resort (L88-02)',()=>{
  it('presses a dent into the cushion and sits people at its bottom',()=>{const c=make('cushion',3).m.parts.clay_cloth;let top=0,mid=9;for(let i=0;i<c.p.length;i+=3){top=Math.max(top,c.p[i+1]);if(Math.hypot(c.p[i],c.p[i+2])<.001&&c.p[i+1]>.05)mid=Math.min(mid,c.p[i+1])}expect(top-mid).toBeGreaterThan(.03);expect(top-mid).toBeLessThan(.045);expect(SEATS.cushion()[0][1]).toBeCloseTo(mid,2)});
  it('holds to the triangles the physical detail standard allows',()=>{const o=spec.objects as Record<string,{budget:{triangles:number}}>,of=(k:string)=>Object.values(make(k,3).m.parts).reduce((t,q)=>t+q.p.length/9,0);for(const[piece,entry]of[['cushion','meditation-cushion'],['sofa','sofa'],['counter','kitchen-run'],['shower','shower']])expect(of(piece),piece).toBeLessThanOrEqual(o[entry].budget.triangles)});
  it('turns seats with their piece',()=>{const[x,,z,dx,dz]=seatsOf({kind:'sofa',x:5,y:.3,z:2,w:.9,d:.9,a:Math.PI/2})[0];expect(x).toBeCloseTo(4.95,2);expect(z).toBeCloseTo(2,2);expect(dx).toBeCloseTo(-1,5);expect(dz).toBeCloseTo(0,5)});
- it('keeps every building inside the old limits, the same each time, with seats indoors',()=>{for(const c of COLLECTION as{id:string}[]){const a=compile(c,0),b=compile(c,0);expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes)),c.id).toBe(true);expect(a.triangles).toBeLessThanOrEqual(BUDGET.lod0.triangles)}},60000);
+ it.each(COLLECTION as{id:string}[])('keeps $id inside the old limits, the same each time',c=>{{const a=compile(c,0),b=compile(c,0);expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes)),c.id).toBe(true);expect(a.triangles).toBeLessThanOrEqual(BUDGET.lod0.triangles)}},60000);
 });
 describe('sitting down (L88-02)',()=>{
  const ix={markers:{entry:[0,0,9],exit:[0,0,9],insideSpawn:[0,0,0]},doors:[],colliders:[{min:[-5,0,-5],max:[5,3,-4.5],kind:'wall'}],obstacles:[],levels:[{index:0,y:0,name:'ground'}],stairs:[],rooms:[],raised:[{x0:-5,x1:5,z0:-5,z1:5,y:.3}],site:{x0:-9,x1:9,z0:-9,z1:9},seats:[[1,.76,2,0,1],[1.2,.41,1.9,0,1]]} as unknown as ResidenceInteraction;
@@ -56,4 +58,9 @@ describe('light of the lamps (L88-02)',()=>{
  const E=new Float32Array(quad(-2.4,-.2,-2,.2,2)),read=(f:Buffer)=>readRooms(f.buffer.slice(f.byteOffset,f.byteOffset+f.length) as ArrayBuffer)!;
  it('gathers the lit faces into lamps, a quarter of their skin each',()=>{const l=lampsOf(E);expect(l.reduce((t:number,q:number[])=>t+q[3],0)).toBeCloseTo(.04,3)});
  it('is strongest beside the lamp, falls off, and is absent without one',()=>{const lit=read(bake({...box(),E},48).file),dark=read(bake(box(),48).file),img=(r:typeof lit)=>(r.bounce as unknown as{image:{width:number;height:number;depth:number;data:Uint8Array}}).image,at=(r:typeof lit,x:number)=>{const{width:w,height:h,depth:d,data}=img(r),i=Math.floor((x-r.min.x)/r.size.x*w)+w*(Math.floor((1.5-r.min.y)/r.size.y*h)+h*Math.floor(d/2));return data[i*4+3]};expect(at(lit,-2)).toBeGreaterThan(at(lit,2)*1.5);expect(at(lit,2)).toBeGreaterThan(0);expect(at(dark,-2)).toBe(0)});
+});
+describe('which way a part faces, in a house that is turned (L88-02)',()=>{
+ it('is told in the axes of the house, where its light is stored',()=>{const house=new Group(),leaf=new Mesh3(new BoxGeometry(1,2,.05),new MeshStandardMaterial({name:'timber'}));house.rotation.y=.9;leaf.rotation.y=-2.1;house.add(leaf);const light={sky:null,bounce:null,min:new Vector3(),size:new Vector3(1,1,1)} as unknown as Parameters<typeof finishBuilding>[2],undo=finishBuilding(house,null,light,{bounce:{value:null}} as unknown as Parameters<typeof finishBuilding>[3]);
+  const shader={uniforms:{} as Record<string,{value:unknown}>,vertexShader:'#include <begin_vertex>',fragmentShader:'#include <lights_fragment_maps>'},m=leaf.material as MeshStandardMaterial;m.onBeforeCompile(shader as never,null as never);expect(shader.vertexShader).toContain('vSpotN=uHome*(mat3(modelMatrix)*normal)');
+  const n=new Vector3(0,0,1).applyMatrix3(new Matrix3().setFromMatrix4(leaf.matrixWorld)).applyMatrix3(shader.uniforms.uHome.value as Matrix3),want=new Vector3(0,0,1).applyAxisAngle(new Vector3(0,1,0),-2.1);expect(n.distanceTo(want)).toBeLessThan(1e-6);undo();expect(leaf.material).not.toBe(m)});
 });

@@ -27,8 +27,9 @@ const place = (m, f, lamps) => { fit(m, f, plan[placed.length] ?? 0); placed.pus
 const RANK = ['cushion', 'bed', 'sofa', 'armchair', 'treatment-table', 'rest-lounger', 'counter', 'shower', 'tub', 'treatment-bath', 'lavatory', 'island', 'table6', 'roundtable', 'lowtable', 'range', 'wardrobe', 'desk', 'mat', 'nightstand', 'bench', 'seat', 'rug', 'wc', 'lantern', 'sconce', 'pot', 'pendant', 'column'];
 function grades(free) {
   const cost = placed.map((f) => [0, 1, 2, 3].map((g) => { const m = new Mesh(); fit(m, f, g); return faces(m); })), at = placed.map(() => 0), order = placed.map((f, i) => [RANK.indexOf(f.kind), i]).filter(([k]) => k >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  // Cushions on the floor are seen from above and from close by: they get their cords and gathers before anything else is finished further.
-  for (const [g, only] of [[1, 'cushion'], [2, 'cushion'], [1], [2], [3]]) for (const [, i] of order) { if (only && placed[i].kind !== only) continue; const more = cost[i][g] - cost[i][at[i]]; if (at[i] === g - 1 && more <= free) { at[i] = g; free -= more; } }
+  // First what a room is known by: its cushions on the floor and its kitchen and washing places. Then the cushions, seen from above and from close by, get their cords and gathers, and the rest follows.
+  const fixed = ['counter', 'shower', 'tub', 'treatment-bath', 'lavatory'];
+  for (const [g, only] of [[1, ['cushion']], [1, fixed], [2, ['cushion']], [1], [2], [3]]) for (const [, i] of order) { if (only && !only.includes(placed[i].kind)) continue; const more = cost[i][g] - cost[i][at[i]]; if (at[i] === g - 1 && more <= free) { at[i] = g; free -= more; } }
   return at;
 }
 const faces = (m) => Object.values(m.parts).reduce((t, q) => t + q.p.length / 9, 0);

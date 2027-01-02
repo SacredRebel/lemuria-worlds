@@ -4,6 +4,60 @@
 
 **Waiting for Paul:** `worlds/L64-genesis`, the Living Earth Genesis release candidate. What it holds, what to decide and how to undo it: HANDOFF.md, 22 December 2026.
 
+## Visual fidelity L88-02 (2 January 2027), branch `worlds/L88-02-visual-fidelity`, not merged, not deployed
+On top of `worlds/L85-01-two-player-gates` (7a50485). What Paul must decide: [HANDOFF.md](../HANDOFF.md). Run by the session that built it: **not independent acceptance**.
+
+| Place | Before | Now |
+|---|---|---|
+| Wellness resort, 13 buildings | furniture of plain boxes and 14-sided discs; rooms dark | 29 kinds of furniture from named parts: corded cushions pressed 18 to 38 mm, draped bedding, framed cabinet leaves with hinges, tiled showers with valve, hose and glass screen; lamps light the rooms |
+| Signature Estate | walls blotchy and nearly black indoors | even lime plaster, lamp light against daylight; the model itself is unchanged |
+| Central village: farm stand, visitor centre, shop row | plain walls, panes without frames, box furniture | corner blocks, plinth stones, framed windows with sill and lintel, rafter ends, copper gutters and downpipes, joined furniture |
+| Temple of Resonance | twelve cushions nearly flat on top | pressed 34 mm with folds; nothing else changed |
+| Sky Sea | flat colour | relief, patina and sand ripples by formula; same triangles and draws |
+| Lyra | flat named colours | hammered bronze and gold, veined lapis and turquoise, grained wood, woven cloth by formula |
+| Sitting down indoors | the body sat on nothing where it stood | it takes the nearest free chair, sofa or bench place within 1.3 m |
+
+**Cost of the near models** (limit for a resort building: 62,000 triangles; for a village building: 14,000). Far models: the same bytes.
+
+| Model | Triangles | Draws | MB | SHA-256 begins |
+|---|---|---|---|---|
+| l63-wr-01-thermal-bath-house | 4,133 → 13,013 | 20 → 22 | 0.28 → 0.58 | `650cbca7bb4f` |
+| l63-wr-02-movement-hall | 3,492 → 9,660 | 18 → 18 | 0.27 → 0.48 | `eeb719743fa4` |
+| l63-wr-05-guest-lodge-of-three-courts | 14,700 → 60,740 | 25 → 25 | 1.23 → 2.58 | `8a5024dc7198` |
+| l63-wr-06-sauna-and-plunge-pavilion | 3,530 → 6,434 | 16 → 17 | 0.28 → 0.34 | `d4bbde7c0fa1` |
+| resort-arrival-house | 25,653 → 60,745 | 29 → 29 | 1.92 → 3.08 | `954c8f484c5c` |
+| resort-garden-suites | 22,564 → 60,684 | 26 → 26 | 1.66 → 3.25 | `7b885f5ad628` |
+| resort-international-healing-center | 43,038 → 60,758 | 30 → 30 | 3.24 → 3.88 | `81e79e60d940` |
+| resort-meadow-yoga-pavilion | 5,526 → 18,370 | 19 → 19 | 0.41 → 0.98 | `1b033e77f4c7` |
+| resort-orchard-table | 29,630 → 60,736 | 27 → 28 | 2.18 → 3.41 | `322580b11990` |
+| resort-retreat-lodge | 60,744 → 60,744 | 23 → 23 | 4.28 → 4.28 | `c239a585da6d` |
+| resort-retreat-villa | 8,597 → 36,425 | 28 → 28 | 0.68 → 1.61 | `083aa0e4d79e` |
+| resort-still-water-pavilion | 2,284 → 17,796 | 12 → 13 | 0.18 → 0.62 | `29029df7eb47` |
+| resort-water-court | 17,570 → 60,750 | 27 → 27 | 1.33 → 2.88 | `b0224840985f` |
+| village-01-farm-stand | 2,556 → 6,252 | 9 → 10 | 0.38 → 0.64 | `d863cd2c545c` |
+| village-02-visitor-centre | 4,032 → 12,152 | 11 → 13 | 0.60 → 1.25 | `7d14e07f1284` |
+| village-03-shop-row | 5,196 → 13,860 | 12 → 13 | 0.77 → 1.26 | `f7dd4e34ef5b` |
+| grand-temple | 200,354 → 202,082 | 24 → 24 | 4.92 → 4.95 | `713e6ff0d786` |
+
+Stored light of all buildings: 6.04 to 6.75 MB. Runtime textures: the same bytes, so the same picture memory. Furniture uses no pictures of its own.
+
+**Frames**, High, 1280×720, drawn by a processor without a graphics card, alone on the machine, base and new taking turns. They compare the two builds and say nothing about a real frame rate.
+
+| View | Triangles drawn | Draws | Median of each run, base | Median of each run, new |
+|---|---|---|---|---|
+| Resort kitchen | 1,571,197 → about 1,649,700 | 514 → 514 | 1,853, 1,845, 1,855 ms | 1,976, 1,848 ms |
+| Village shop door | about 2,146,000 → 2,259,000 | about 795 → 815 | 1,889, 1,501, 1,480 ms | 1,793, 1,636 ms |
+
+The kitchen costs the same within the spread; the village door is probably about a tenth slower, with too much spread to be sure. A 3840×2160 Cinematic still of the kitchen took 244 s; where its tiles meet, a faint step in brightness shows.
+
+**4K sources.** Five building scans are pinned at 4096 pixels. Until now the 4096 size was 2048 pixels enlarged; the real ones hold 1.6 to 2.5 times as much change from pixel to pixel. They feed source masters only. The game still loads 512 (High) and 1024 (Ultra), Cinematic 2048.
+
+**Light through the day.** The sun, sky and haze follow the clock without steps, so dawn (6.1 h), midday (12.5), golden hour (17.6) and night (21.5) are hours, not separate profiles. Shots: `render-check.mjs --shots plaza-dawn,plaza-midday,plaza-golden,plaza-night`.
+
+**Not done:** Blender was not used (all sources here are generators in code); temporal anti-aliasing (the renderer uses SMAA); carved capitals beyond the temple's own; new instruments; 8K sources; a pose with folded legs, so nobody is put on a floor cushion; cloth that answers to a sitter; the retreat lodge has no triangles to spare and keeps its plain furniture. **Not seen or measured:** a graphics card, a phone, a headset, real frame rates, loading over a network. **Weak spots:** the red of the clay-dyed cloth is strong under lamps; the village plaza itself is unchanged.
+
+**Checks** on the final code. Pass: unit tests (1,518 and 1 skipped; two founding-estate tests went past their 5 s limit with both halves running at once, pass alone, and take as long on the base), `typecheck`, `lint` (0 errors), `build`, `check:walker`, `living-earth-check village` and `phone`, `gates-check lyra`, `check:skysea`. **Fails:** `physical-detail-check --browser` never arrives at its seat within 30 s; the base fails the same way. Not run: the other parts of `living-earth-check` and the other browser checks. Against the base, only 17 near models and 98 light files differ of 548 assets.
+
 ## Physical detail L84-01 (27 December 2026), branch `worlds/L84-01-physical`, not merged, not deployed
 On top of `worlds/L80-02-prototype` (33d0069). What Paul must decide: [HANDOFF.md](../HANDOFF.md). Run by the session that built it: **not independent acceptance**.
 

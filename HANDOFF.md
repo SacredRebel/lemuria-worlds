@@ -2,6 +2,21 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2027-01-02 — `worlds/L88-02-visual-fidelity`: furniture, joinery, lamplight and seats (L88-02 → Paul, Mark)
+
+- **What it is**: work on the existing generators and renderer, on top of `worlds/L85-01-two-player-gates` (7a50485). No pull request (the lane has one open), no deployment. Costs, checks and what is missing: `docs/STATUS.md`.
+- **No owner-approved candidate exists yet** (issue 33 says so), so this goes on the newest line of work instead. It is not merged with `main` (e3fc3c2), for the reason in the next entry, and does not hold the four commits of L87.
+- **Unchanged on purpose**: collision, doors, rooms, stairs, footprints, far models, names. The White Buffalo Temple and the Indigenous Wisdom Center were not touched.
+- **Room light is a new file format** (`LMR2`: a seventh byte for lamps). The reader takes the old one too, so old files go on working. All buildings have to be baked once; `npm run assets` does it.
+- **`doorway-rays.mjs` was wrong for models with shared points**: it read them as loose triangles. It now reads the index, and a test shows it still finds a blocked door.
+- **Interaction data has a new optional list** `seats: [x, height, z, dx, dz]` in the resort. Nothing else reads it yet.
+- **Light now has a side indoors**: surfaces turned to the windows are lighter than those turned away, folds and weave included. Surface directions are now read in the building's own axes, so moving doors and turned houses take the light of their own place. Inner and front doors look lighter than before for that reason.
+- **Overlap with `worlds/L88-04-adaptive-graphics`**, which reported that it changes these files too: `render/Finish.tsx` (here one line), `film-hook.ts` (here `inside()` and `sit()`), `LivingEarth.tsx` (here the seat when sitting down). A trial merge with its a3f8783 conflicts in two places: the exposure line in `Finish.tsx` (take theirs, it does the same and more) and the list of shots in `render-check.mjs` (keep both). Both branches brighten rooms, so look at a room again after merging; the lamps may then be too strong.
+- **Paul, please decide**:
+  1. Whether this joins PR #40's line or waits for the choice about `main`.
+  2. Whether the lamps are as warm as you want them (`LAMPLIGHT` in `library.ts`).
+  3. Whether to license or record a pose with folded legs; the cushions are ready for it.
+
 ## 2027-01-01 — `worlds/L85-01-two-player-gates`: now PR #40 plus four fixes (L85-01 → Paul, Mark)
 
 - **One line of work again.** This branch was moved forward onto PR #40 (8f461ca), which already holds this branch and `worlds/L84-01-physical`. PR #40 can take the commit on top as it is.
