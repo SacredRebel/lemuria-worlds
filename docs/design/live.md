@@ -51,7 +51,7 @@ How shared worlds work, what protects people, and how to switch them on, run a s
 2. Mark enters **Black Mountain walk** as the world's name and starts it. Mark reads Paul the code, or invites Paul from the friends list.
 3. Paul enters the code, or presses **Join**. Paul arrives a few steps from Mark.
 4. Walk towards each other. Send a message each: **Chat**, or `Y`.
-5. Mark opens **People** and presses **Call** beside Paul. Paul presses **Answer**. Both allow the microphone.
+5. Only friends can call, write privately or talk nearby, unless somebody lets everyone reach them. So both open **People**, choose the other and press **Add friend**. Then Mark presses **Call** beside Paul. Paul presses **Answer**. Both allow the microphone.
 6. Talk while walking. Try mute (`N`) and push-to-talk (`B`).
 7. **Do together → Meet in Octave Hearth House.** Both press **Go there**, walk in, and sit down.
 8. Go back outside and plant the shared garden, or finish another activity.

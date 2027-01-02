@@ -31,7 +31,7 @@ export class Room{
  readonly people=new Map<string,Person>();readonly things:Things;stats=fresh();
  private talks=new Set<Talk>();private seats:(Person|null)[]=Array(256).fill(null);private known=new Map<string,string>();
  /** Pairs that Playground has shown to each other, and pairs that have blocked since. */
- private met=new Set<string>();private friends=new Set<string>();private apart=new Map<string,number>();
+ private met=new Set<string>();private friends=new Set<string>();/** When the question was asked whose answer about two people counts: a slower, older answer does not undo it. */private friendsAt=new Map<string,number>();private apart=new Map<string,number>();
  private dirty=new Set<string>();private beats=0;private ready:Promise<void>|null=null;private doors=new Map<string,Bucket>();private shut=false;private watched=0;
  /** The ids of the lines that were passed on, for each sender: a line goes out once, whatever is sent under its id later. */private said=new Map<string,Map<string,number>>();
  constructor(readonly world:string,private o:{store:Store;passport:Passport;now:()=>number;chance?:()=>number;kinds?:readonly AnyThing[];clock?:()=>number;rest?:(ms:number)=>Promise<void>}){
@@ -129,7 +129,7 @@ export class Room{
    // Somebody who plays by way of the database: shown where Playground last saw them.
    if(!o.talk&&(o.outside?q.at>o.t:q.state==='online'&&q.at>o.heardBy+150)){if(!o.outside){o.outside=true;o.lost=0;o.face++}o.t=q.at;o.heard=now;if(o.look!==q.look){o.look=q.look;o.face++}const place=q.run?q.place+':'+q.run:q.place;this.put(o,place,{...STAND,x:q.x,y:q.y,z:q.z,yaw:turn(q.yaw),turns:Math.round(q.yaw/Math.PI/2),speed:q.speed,act:q.act},q.at);if(o.away!==(q.state==='away')){o.away=!o.away;o.face++}}
    else if(o.outside)o.heard=Math.max(o.heard,q.state==='reconnecting'?o.heard:now);
-   this.met.add(key);if(q.friend)this.friends.add(key);else this.friends.delete(key);
+   this.met.add(key);if(began>=(this.friendsAt.get(key)??0)){this.friendsAt.set(key,began);if(q.friend)this.friends.add(key);else this.friends.delete(key)}
   }
   for(const o of this.people.values())if(o!==p&&!list.has(o.alias)&&(o.outside||(o.talk&&o.good<began&&o.good>0))){const key=pair(p.alias,o.alias);if(this.met.delete(key))this.part(p.alias,o.alias,now)}
  }
@@ -235,7 +235,7 @@ export class Room{
   for(const p of this.people.values())if(p.talk&&!p.syncing&&!p.shy&&now-p.syncAt>=(mixed?SYNC_MIXED:SYNC_MS)&&asking<24){asking++;void this.sync(p)}else if(p.talk&&p.shy&&now-p.good>UNSURE_MS){const t=p.talk;t.who=null;this.end(t,'Sign in again',true);this.lose(p)}
   const list=[...this.dirty];this.dirty.clear();
   for(const p of this.people.values())if(p.talk){const forget:string[]=[];for(const id of list)this.show(p,id,now,forget);if(forget.length)this.tell(p.talk,{type:'forget',ids:forget});if(now-p.thingsAt>2000)this.catchUp(p,now);this.forward(p,now)}
-  if(this.beats%600===0){for(const[k,at]of this.apart)if(now-at>60_000)this.apart.delete(k);this.doors.clear();for(const[a,m]of this.said){for(const[id,at]of m)if(at&&now-at>SAID_MS)m.delete(id);if(!m.size)this.said.delete(a)}}
+  if(this.beats%600===0){for(const m of[this.apart,this.friendsAt])for(const[k,at]of m)if(now-at>60_000)m.delete(k);this.doors.clear();for(const[a,m]of this.said){for(const[id,at]of m)if(at&&now-at>SAID_MS)m.delete(id);if(!m.size)this.said.delete(a)}}
   const ms=clock()-from;this.stats.beats++;this.stats.beatMs+=ms;this.stats.worstMs=Math.max(this.stats.worstMs,ms);this.stats.people=this.people.size;this.stats.lines=this.talks.size;this.stats.things=this.things.all.size;
  }
  private state(p:Person,now:number){return p.outside?p.away?'away':now-p.heard>6000?'reconnecting':'online':!p.talk?'reconnecting':p.away?'away':'online'}
@@ -243,8 +243,8 @@ export class Room{
  private forward(v:Person,now:number){
   const t=v.talk!;if((t.line.waiting?.()??0)>120_000){this.stats.dropped++;return}
   const list:Face[]=[],gone:number[]=[],here=new Set<number>(),near:{p:Person;d:number}[]=[];
-  for(const p of this.people.values()){if(p===v||!p.name||!this.meets(v.alias,p.alias))continue;here.add(p.i);const d=p.spot===v.spot?Math.hypot(p.body.x-v.body.x,p.body.z-v.body.z):Infinity,state=this.state(p,now),voice=p.voice==='near'&&!this.openTo(v.alias,p.alias)?'off':p.voice,mark=p.face+'/'+state+voice+(this.friends.has(pair(v.alias,p.alias))?'f':'')+(d>FAR?'/'+p.coarse:'');
-   if(v.faces.get(p.i)!==p.alias+mark){v.faces.set(p.i,p.alias+mark);const b=p.body;list.push({i:p.i,id:p.alias,name:p.name,host:p.host,friend:mark.includes('f'),place:p.place,look:p.look,body:p.dress,voice,muted:p.muted,state,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),at:p.t})}
+  for(const p of this.people.values()){if(p===v||!p.name||!this.meets(v.alias,p.alias))continue;here.add(p.i);const d=p.spot===v.spot?Math.hypot(p.body.x-v.body.x,p.body.z-v.body.z):Infinity,state=this.state(p,now),voice=p.voice==='near'&&!this.openTo(v.alias,p.alias)?'off':p.voice,friend=this.friends.has(pair(v.alias,p.alias)),mark=p.face+'/'+state+voice+(friend?'/friend':'')+(d>FAR?'/'+p.coarse:'');
+   if(v.faces.get(p.i)!==p.alias+mark){v.faces.set(p.i,p.alias+mark);const b=p.body;list.push({i:p.i,id:p.alias,name:p.name,host:p.host,friend,place:p.place,look:p.look,body:p.dress,voice,muted:p.muted,state,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),at:p.t})}
    if(d<Infinity&&v.sent[p.i]!==p.n)near.push({p,d})}
   for(const i of[...v.faces.keys()])if(!here.has(i)){v.faces.delete(i);v.sent[i]=-1;gone.push(i)}
   if(list.length||gone.length)this.tell(t,{type:'faces',all:false,list,gone});
