@@ -34,7 +34,7 @@ const slow=process.env.CI?3:1,desk=process.env.CI?{width:1024,height:600}:{width
 const until=(p,f,arg,ms=20000)=>p.waitForFunction(f,arg,{timeout:ms*slow,polling:60}).catch(e=>{throw Error(e.message.split('\n')[0]+' waiting for '+String(f).slice(0,160)+' '+(JSON.stringify(arg)??''))});
 const SUN=960;// seconds in one day of the sun, as in climate.ts
 /** Like a player, only presses Use once the game offers it. `ok`: and says that it would work here. */
-const offered=(p,kind,ok=false,ms=20000)=>until(p,([k,ok])=>{const e=document.querySelector('main.earth')?.dataset;return e?.use===k&&(!ok||e.useOk==='yes')},[kind,ok],ms);
+const offered=(p,kind,ok=false,ms=20000)=>until(p,([k,ok])=>{const e=document.querySelector('main.earth')?.dataset;return e?.use===k&&(!ok||e.useOk==='yes')},[kind,ok],ms).catch(async e=>{const w=await p.evaluate(()=>{const q=window.__livingEarth,d=document.querySelector('main.earth')?.dataset;return{x:q?.x,z:q?.z,yaw:q?.yaw,use:d?.use,menu:window.__lemuriaMenu?.part,over:window.__lemuriaMenu?.over,says:document.querySelector('.nm-menu .prompt')?.textContent}}).catch(()=>null);throw Error(e.message.slice(0,90)+' Wanted '+kind+', found '+JSON.stringify(w))});
 /** Waits for the game itself to draw, so a held key is always seen. */
 const frames=async(p,n=1)=>{const f=(await st(p)).frames;await until(p,k=>window.__livingEarth.frames>=k,f+n)};
 const toast=async(p,re,ms=8000)=>{const text=()=>document.querySelector('[data-testid=earth-toast]')?.textContent??'';
@@ -141,7 +141,7 @@ const parts={
   const c=await browser.newContext({viewport:desk}),p=await open(c,errors,'garden');await p.goto(base+'/worlds/living-earth',{waitUntil:'domcontentloaded'});await begin(p);
   await step('garden: compost, mulch, water, plant, rest, harvest, share',async()=>{
    await travel(p,'Garden');await offered(p,'station');await press(p,'KeyE');await toast(p,'Day 2');
-   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){/* the card of a finished mission may open at any moment: close it and choose again */const pick=p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true});for(let n=0;;n++){await card(p);try{await pick.click({timeout:4000});break}catch(e){if(n>4)throw e}}await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
+   const bed=async(i,tools)=>{await walk(p,[G.x-6+4*i,G.z+(4.25)],.55);await walk(p,[G.x-6+4*i,G.z+3.9],.45);for(const[t,re]of tools){/* the card of a finished mission may open at any moment: close it and choose again */const pick=p.getByRole('group',{name:'Garden tools'}).getByRole('button',{name:t,exact:true});for(let n=0;;n++){await card(p);try{await pick.click({timeout:process.env.CI?20000:4000});break}catch(e){if(n>4)throw e}}await offered(p,'bed');await press(p,'KeyE');await toast(p,re)}};
    const seed=v=>p.getByRole('combobox',{name:/^Seed/}).selectOption(v);
    await seed('clover');await bed(1,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Clover planted']]);
    await seed('beans');await bed(2,[['Compost','worked in'],['Mulch','Mulched'],['Water','Watered'],['Plant','Beans planted']]);

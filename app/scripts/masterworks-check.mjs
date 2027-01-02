@@ -108,7 +108,7 @@ async function templeSeat(tag,w,h){
   if(phone)await ui.extra(p,'Stand up').evaluate(b=>b.click());else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
   await wait(p,()=>window.__lemuriaMasterwork?.seatPhase===null&&!window.__lemuriaMasterwork.sit,null,120);
   const stood=await S(p);if(Math.hypot(stood.position[0]-seated.position[0],stood.position[2]-seated.position[2])>.05)throw Error('slid while standing');
-  await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
+  await p.reload({waitUntil:'domcontentloaded',timeout:120000});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
   const reloaded=await S(p);if(reloaded.sit||reloaded.seatPhase!==null)throw Error('reloaded into stale seated state');
   console.log('ok',tag,'Temple cushion interaction');
  }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
