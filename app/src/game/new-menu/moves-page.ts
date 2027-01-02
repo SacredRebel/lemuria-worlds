@@ -31,7 +31,8 @@ export function movesPage(side:Side|null,own:readonly {id:string;icon:string;nam
  const go=(id:string)=>{const a=actOf(id);o.out();if(!a){side?.move?.(id);return}const no=acts?.not?.();if(no){o.say(no,4200);return}side?.acts?.start?.(a.id);startAct(a.id);stepBack(side);const care=careOf(a);if(care)o.say(care,5200)};
  return{kind:'list',loose:true,chosen:o.chosen,rows,...(chips.length>1?{chip:kept.chip,chips,chipSet:(c:string)=>{kept.chip=c}}:{}),hint:[acts?.why,own.length||open?side?'Choose one to see it. On the land you stop by walking on.':'Choose one to see it.':''].filter(Boolean).join(' '),
   choose:(id:string)=>o.look(id,actOf(id)?.id??null),
-  detail:(id:string)=>{const a=id?actOf(id):null;return a&&side?{type:'info',icon:LISTS.find(l=>l.groups.includes(a.group))?.icon??'sit',name:a.name,text:careOf(a)??'You do it where you stand. Any step ends it.',acts:[{icon:'foot',gold:true,name:'Do it here',run:()=>go(id)}]}:null},
+  // on a phone this card holds the only button, so a greeting has one as well
+  detail:(id:string)=>{const a=id?actOf(id):null,r=rows.find(r=>r.id===id);return side&&(a||r&&side.move)?{type:'info',icon:a?LISTS.find(l=>l.groups.includes(a.group))?.icon??'sit':r!.icon??'sit',name:a?.name??r!.name,text:(a&&careOf(a))??'You do it where you stand. Any step ends it.',acts:[{icon:'foot',gold:true,name:'Do it here',run:()=>go(id)}]}:null},
   main:(id:string)=>id&&side&&(actOf(id)||side.move)?{name:'Do it on the land',run:()=>go(id)}:null};
 }
 export {doing,stopAct};

@@ -9,8 +9,10 @@ const way = async (id) => { await go(); await show('character', 'way'); const b 
 const act = async (id) => { await go(); await show('character', 'moves'); const b = p.locator(`[data-pick="do-${id}"]`).first(); if (!await b.waitFor({timeout: 120000}).then(() => true, () => false)) { await hud(); await hold(); need(false, id + ' is not in the menu'); return false; } await b.click({timeout: 120000}); await W(400); await p.getByRole('button', {name: /Do it (here|on the land)/}).first().click({timeout: 120000}); for (let k = 0; k < 60 && (await body())?.doing !== id; k++) await W(200); const on = (await body())?.doing === id; need(on, id + ' does not begin'); await W(1500); await hold(); return on; };
 const KEY = {w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0]}; let dir = 'w';
 const press = async (how, on) => { if (!phone) { if (how === 'sprint') await key('Shift', on); await key(dir, on); return; } if (on) { const r = how === 'walk' ? 30 : 74; await push(KEY[dir][0] * r, KEY[dir][1] * r, how); } else await let_(how + ' ends'); };
-const lit = async (on) => { const b = p.locator('[data-thumb=run],[data-thumb=sprint],[data-h=fast],.lsc-keys .run').first(); if (await b.count()) await b.dispatchEvent('pointerdown'), await b.dispatchEvent('pointerup'); };
-const jump = async () => { if (!phone) { await key(' ', true); await F(.1); await key(' ', false); } else { const b = p.locator('[data-thumb=jump],[data-h=jump],.lsc-keys button:text-is("Jump")').first(); await b.dispatchEvent('pointerdown'); await F(.1); await b.dispatchEvent('pointerup'); } };
+const lit = async (on) => { const b = p.locator('[data-thumb=run],[data-thumb=sprint],[data-h=fast],.lsc-keys .run').first(); if (await b.count()) await b.dispatchEvent('pointerdown'), await b.dispatchEvent('pointerup'); const d = p.locator('.d-hand button:text-is("Run")').first(); if (await d.count()) await d.dispatchEvent('click'); /* the Dream has buttons of its own */ };
+const jump = async () => { if (!phone) { await key(' ', true); await F(.1); await key(' ', false); } else { const b = p.locator('[data-thumb=jump],[data-h=jump],.lsc-keys button:text-is("Jump"),.d-hand button:text-is("Jump")').first(); await b.dispatchEvent('pointerdown'); await F(.1); await b.dispatchEvent('pointerup'); } };
+/** A short tap: Living Earth takes a key held for a third of a second as crouching only while it is held, and a tenth of a second of film lasts longer than that here. */
+const duck = async () => { await key('z', true); await key('z', false); await F(.1); };
 const far = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : 0;
 /** The same thing towards one side after the other until it goes well: in a room, or before a wall, one side is always shut. f answers true, or what was wrong. */
 const BACK = {w: 's', s: 'w', a: 'd', d: 'a'}, sides = async (f) => { let first; for (const k of [dir, BACK[dir], ...(/[ws]/.test(dir) ? ['a', 'd'] : ['w', 's'])]) { dir = k; const r = await f(); if (r === true) return true; first ??= r; } return need(false, first); };
@@ -19,7 +21,11 @@ const soles = (from) => p.evaluate((from) => { const R = __mv.rows, B = __mv.bod
 const rows = () => p.evaluate(() => __mv.body.length);
 
 if (!await p.evaluate(() => !!(window.__lemuriaMenu ??= window.__twin?.menu?.menu))) { need(false, 'no menu'); return; }
-await go(); await hud(); await W(1500); await hold();
+await go(); await hud(); await W(1500);
+// Lyra opens with a short film, and the first touch only ends it: without this the first steps would go into it
+const film = () => p.evaluate(() => [...document.querySelectorAll('.lyra')].some((e) => e.lyra && e.lyra.S.mode !== 'foot'));
+for (let k = 0; k < 20 && await film(); k++) { await p.locator('.lyra canvas').first().dispatchEvent('pointerdown', {clientX: 200, clientY: 200, bubbles: true}); await W(1000); }
+need(!await film(), 'the opening film does not end'); await hold();
 if (phone) { const at = await p.evaluate(() => { const r = document.querySelector('.lsc-stick')?.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; }); if (at) [stick.x, stick.y] = at; } // a world with a stick of its own, in its own place
 if (env.BEHIND) { await go(); await p.evaluate((n) => window.__lemuriaMenu.look(n), +env.BEHIND); await W(4000); await p.evaluate(() => __mv.scan()); await hold(); }
 
@@ -40,7 +46,7 @@ for (const id of (env.WAYS || 'normal,sad,made').split(',')) {
   await sides(async () => { from = await rows(); const a = await body(); await press('walk', true); await F(1.4); const b = await body(); await press('walk', false); await F(.7); return far(a, b) < .5 ? id + ': walking goes nowhere' : b.speed > .3 && b.speed < (id === 'made' ? 5 : 3.5) || id + ': walks at ' + b.speed.toFixed(1); }); const still = await body(); need(still.speed < .1, id + ': does not stop'); const S = await soles(from); say('SOLES', id, JSON.stringify(S)); if (S) { need(S.sink < .09, id + ': sinks in by ' + S.sink); need(S.over < 20, id + ': floats for ' + S.over + ' frames'); if (id !== 'made') need(S.slide < .45, id + ': the standing foot slides ' + S.slide + ' m/s'); }
   await sides(async () => { const a = await body(); await press('sprint', true); await F(.9); const c = await body(); await press('sprint', false); await F(1); return c.speed > (phone ? 2 : 2.4) || far(a, c) > 1.6 || id + ': does not run, ' + c.speed.toFixed(1); });
   if (id !== 'made' || !env.NOJUMP) { const g = await body(); let top = -9; await jump(); for (let k = 0; k < 8; k++) { await F(.1); top = Math.max(top, (await body()).y); } await F(.8); const l = await body(); need(top > g.y + .12, id + ': does not jump, ' + (top - g.y).toFixed(2)); need(Math.abs(l.y - g.y) < .6, id + ': does not land'); }
-  if (id !== 'made' && !phone) { const g = await body(); await key('z', true); await F(.1); await key('z', false); await F(.4); await key(dir, true); await F(1); const q = await body(); await key(dir, false); need(q.speed < 1.35, id + ': does not crouch, ' + q.speed.toFixed(1)); await key('z', true); await F(.1); await key('z', false); await F(.5); void g; }
+  if (id !== 'made' && !phone) { const g = await body(); await duck(); await F(.4); await key(dir, true); await F(1); const q = await body(); await key(dir, false); need(q.speed < 1.35, id + ': does not crouch, ' + q.speed.toFixed(1)); await duck(); await F(.5); void g; }
   seen[id] = true;
 }
 for (const id of (env.ACTS || 'meditate,cartwheel').split(',')) { if (!await act(id)) continue; await F(id === 'meditate' ? 1.5 : .8); await press('walk', true); await F(.5); need((await body())?.doing === '', id + ' does not end with the first step'); await press('walk', false); await F(.8); }

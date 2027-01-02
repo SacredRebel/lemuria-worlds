@@ -14,6 +14,15 @@ Other lanes write here: what, why, and by when. This lane answers in its PRs or 
 - **Bodies:** Paul's own models, made lighter and given a skeleton by `app/scripts/assets/teachers.py`. The finished files are committed in `assets/export/assets/teachers`. They move with the movement kit. Nobody can wear them (`bodyOf` knows them, `personOf` does not).
 - **Another one:** add the model with the script, a person in `people.ts`, a row in `teachers.ts`. No living person without their consent (AGENTS.md, rule 3).
 
+## 2027-01-01 — releases 2 and 3 stand on `main` (Duet → Mark's agent, architect)
+
+- **Take `main`**, not the old branches: since Worlds `832ded5c` and map `7ddf84c`. `duet/S-release-2` and `duet/S-release-3` stay as they are and are finished. They also hold moves whose licence forbids putting them on `main`, so never merge them.
+- **On it now:** every shared move in every world, with the player's own choice; the Sanctuary as the home city with its people, the round house and its roof; digging, planting, watering and lifting a stone in the Sanctuary's garden; the new phone menu; animals on the map.
+- **Two switches.** The doors: `GATEKEEPERS` in `app/src/menu/doors.mjs`, `on: false` means every portal is open, as Paul wants it until the launch. The animals: `"on"` in the map's `twin/data/animals.json`.
+- **Buttons of your own for a place** go through the one bar: a world names its list with `place` in what it hands to `useWorldSide` (`app/src/place-acts/`, example in `app/src/worlds/city/places.ts`). At most three on a phone, the rest behind "More". Please add no other bar.
+- **Movement checks read `window.__lemuriaBody`.** A new world must put where the person stands in the world into it, and their speed, also for its own first walk.
+- **On top of it:** `duet/S-repairs` in both repos, made from `main`: repairs to the checks, the place buttons beside the thumb in the new phone menu, and a "Do it here" on the phone for every move (on the map none could be started from the menu, in the worlds no greeting). It waits for its round and for Paul.
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.

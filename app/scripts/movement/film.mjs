@@ -19,10 +19,12 @@ if (where.startsWith('/')) {
   await new Promise((k) => server.listen(0, k)); url = 'http://localhost:' + server.address().port + where; if (env.MAP) url += (url.includes('?') ? '&' : '?') + 'moves=http://localhost:' + server.address().port;
 }
 if (env.OLD) url += (url.includes('?') ? '&' : '?') + 'walker=old';
-const b = await chromium.launch({executablePath: env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), c = await b.newContext({viewport: {width: w, height: h}, ...(thumb ? {hasTouch: true, isMobile: true} : {})}), p = await c.newPage(), W = (ms) => p.waitForTimeout(ms), errs = new Set(), missing = new Set();
+const b = await chromium.launch({executablePath: env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), c = await b.newContext({viewport: {width: w, height: h}, /* these cost a computer without a graphics card up to 6 s a picture, and the first opening of the menu waits for every one of them: half as fine, the same world */ ...(/star-calendar|infinite-dream|worlds\/lyra|\/twin\//.test(url) ? {deviceScaleFactor: .5} : {}), ...(thumb ? {hasTouch: true, isMobile: true} : {})}), p = (c.setDefaultTimeout(120000), await c.newPage()), W = (ms) => p.waitForTimeout(ms), errs = new Set(), missing = new Set();
 p.on('pageerror', (e) => errs.add(e.message.slice(0, 200))); p.on('console', (m) => { if (m.type() === 'warning' && /move|movement/i.test(m.text())) errs.add('warn ' + m.text().slice(0, 160)); }); p.on('response', (r) => { if (r.status() >= 400 && /moves\//.test(r.url())) missing.add(r.url().split('/').slice(-1)[0]); });
 const limit = setTimeout(async () => { say('TIME OVER'); await p.screenshot({path: `${out}/${name}-over.jpg`, type: 'jpeg', quality: 60, timeout: 8000}).catch(() => {}); await b.close(); process.exit(1); }, +(env.LIMIT || 1500) * 1000);
 await c.route(/^https:\/\/fonts\./, (r) => r.fulfill({status: 200, contentType: 'text/css', body: ''}));
+// OFFLINE=1: a computer that may not reach the network takes the map's three.js and the worlds' bodies from its own disk.
+if (env.OFFLINE) { await (await import('../one-server.mjs')).routes(c); await c.route('https://lemuria-worlds.vercel.app/assets/**', (r) => { const f = join(env.DIST || fileURLToPath(new URL('../../dist', import.meta.url)), new URL(r.request().url()).pathname); return existsSync(f) ? r.fulfill({status: 200, headers: {'access-control-allow-origin': '*'}, contentType: 'application/octet-stream', body: readFileSync(f)}) : r.fulfill({status: 404}); }); }
 await p.addInitScript((fps) => {
   if (!localStorage.getItem('lemuria-look-v1') && /course|moves/.test(location.search)) localStorage.setItem('lemuria-look-v1', 'wren');
   // The clock: free until __mv.hold, then only as many frames as asked for.
@@ -36,7 +38,7 @@ await p.addInitScript((fps) => {
   M.body = []; M.tick = () => { if (!M.on) return; const B = window.__lemuriaBody; M.body.push(B ? [t, B.x, B.y, B.z, B.speed] : null); const row = [t]; for (const g of M.rigs) row.push([...P(g.l), ...P(g.r), ...P(g.h), ...(g.k ? P(g.k) : [0, 0, 0]), (() => { let v = true, o = g.o; while (o) { if (!o.visible) v = false; o = o.parent; } return v ? 1 : 0; })()]); M.rows.push(row); };
 }, fps);
 // These two draw a great deal for a machine without a graphics card: their lightest picture.
-if (/worlds\/(celestial|star-calendar)/.test(url)) await p.addInitScript(() => { for (const [k, v] of [['lemuria.star-calendar.v1', {set: {quality: 'low'}}], ['lemuria.celestial.v1', {v: 1, settings: {quality: 'light'}}]]) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v)); });
+if (/worlds\/(celestial|star-calendar|infinite-dream)/.test(url)) await p.addInitScript(() => { for (const [k, v] of [['lemuria.star-calendar.v1', {set: {quality: 'low'}}], ['lemuria-infinite-dream-v1', {settings: {quality: 'low'}}], ['lemuria.celestial.v1', {v: 1, settings: {quality: 'light'}}]]) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v)); });
 const click = async (re, ms = 2500) => p.getByRole('button', {name: re}).first().click({timeout: ms}).then(() => true, () => false);
 const course = /[?&]course/.test(url), shots = []; let n = 0;
 try {

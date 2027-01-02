@@ -53,7 +53,9 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   const press = async (selector) => {
     await page.waitForTimeout(1100); // the signs turn to their new places; on a slow machine that takes longer, and a tap must meet one that stands
     await page.waitForFunction(() => !window.__lemuriaMenu.root.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, {timeout: 60000, polling: 100});
-    const at = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); if (!r) return null; const x = [Math.max(r.left, 0), Math.min(r.right, innerWidth)], y = [Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]; return x[1] - x[0] > 1 && y[1] - y[0] > 1 ? {x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2} : null; }, selector);
+    // The cards of the start slide by scrolling, which is no animation to ask for: wait until the one that is meant stands still.
+    for (let k = 0, was = ''; k < 60; k++) { const now = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); return r ? [r.left, r.top].map(Math.round).join() : ''; }, selector); if (now === was) break; was = now; await page.waitForTimeout(400); }
+    const at = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); if (!r) return null; const x = [Math.max(r.left, 0), Math.min(r.right, innerWidth)], y = [Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]; if (x[1] - x[0] <= 1 || y[1] - y[0] <= 1) return null; /* the cards of the start lie over each other: a finger goes to the part of it that one sees */ const Y = (y[0] + y[1]) / 2, mine = (X) => root.getRootNode().elementFromPoint(X, Y)?.closest(q); for (const k of [.5, .6, .7, .8, .9, .95, .4, .3, .2, .1, .05]) { const X = x[0] + (x[1] - x[0]) * k; if (mine(X)) return {x: X, y: Y}; } return null; }, selector);
     assert.ok(at, 'nothing to press on the screen: ' + selector);
     if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
   };
@@ -126,7 +128,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       if (touch) await ui.show(page, 'hud'); else await page.keyboard.press('Escape');
       await land(page);
       // Resting shows the circle, where the first sign goes on.
-      if (touch) await press('#hud .open[data-go="circle"]'); else await page.keyboard.press('KeyR');
+      if (touch) { await press('#hud [data-spread]'); await press('#hud .open[data-go="circle"]'); } else await page.keyboard.press('KeyR'); // on a phone Rest stands behind the three dots
       await opens('circle'); const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue'); assert.match(first.text, /Walk on in .*Sanctuary/);
       if (touch) await ui.pick(page, 'go'); else for (let i = 0; i < 6 && await chosen(page) !== 'go'; i++) await page.keyboard.press('ArrowLeft');
       if (touch) await press('main [data-pick="go"]'); else await page.keyboard.press('Enter');

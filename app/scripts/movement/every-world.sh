@@ -12,10 +12,12 @@ masterworks) at="/worlds/masterworks?space=water-garden"; export BEHIND=1;; sacr
 village) at="/worlds/village?building=farm-stand"; export BEHIND=2;; estates) at="/worlds/estates?estate=aqua-sanctuary"; export BEHIND=2;; resort) at="/worlds/resort?building=arrival-house"; export BEHIND=2;; drawn) at="/worlds/drawn?building=l-arrival-visitor"; export BEHIND=2;;
 future-earth) at="/worlds/future-earth?region=europe";; black-mountain) at="/twin/?walk=1"; : "${MAP:?the map}"; export MAP;;
 *) echo "no such world: $W"; exit 2;; esac
+# The map and Lyra draw slowest of all without a graphics card: they get longer.
+case $W in black-mountain|lyra) export LIMIT=4000;; esac
 [ "$W" = black-mountain ] || unset MAP
 # The first walk of these worlds knew no jump (one only showed the move and stayed on the ground): there is none to look for.
 case $W in sanctuary-village|gallery|masterworks|sacred|residences|village|estates|resort|drawn|future-earth) export NOJUMP=1;; esac
-run(){ timeout 2400 node scripts/movement/film.mjs "$@" 2>&1 | tee "test-results/movement/$1.log"; }
+run(){ timeout $((LIMIT + 100)) node scripts/movement/film.mjs "$@" 2>&1 | tee "test-results/movement/$1.log"; }
 mkdir -p test-results/movement
 case $DO in
 check) SIZE=800x500 CELL=200 COLS=12 run "$W-pc" "$at"; THUMB=1 SIZE= CELL=130 COLS=16 WAYS=normal,made ACTS=meditate run "$W-phone" "$at"

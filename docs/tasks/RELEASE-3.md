@@ -1,20 +1,18 @@
 # duet-release-3: animals, powers, then the monastery
 
-Branch `duet/S-release-3`, from release 2 (`duet/S-release-2` a0fecf46, map aa7f91b). Nothing here is published, and release 2 stays as it is.
+Branch `duet/S-release-3` in both repositories, from release 2 (`duet/S-release-2` a0fecf46, map aa7f91b). Nothing here is published, and release 2 stays as it is.
 It holds both sets of moves, so only a free copy of it may ever reach main (as release 2).
 
 | Part | From | State |
 |---|---|---|
 | Powers, first half | `arch/powers` e29f84f | Joined. `/sanctuary?place=soil`: dig, heap, plant, water, lift and set down a stone, undo, give back. Tried on PC and at phone size |
-| Animals, first half | `arch/animals` 518c6bc | Joined, but **no animal can be seen**: it is the kit alone (kinds, day, herd, trust, bodies), and neither game loads it |
+| Animals | `arch/animals-2` 00dc691 (Worlds), 579f707 (map) | Joined in both. 69 on a computer, 44 on a phone, on the Black Mountain map only. Switch: `on` in `twin/data/animals.json` of the map, now on; `?animals=off` for one look. Not live before the architect has mended the colours of fox and deer |
 | The mountain monastery | `arch/monastery` 0a8bacd | Later. Not in the menu before Paul has seen it |
 
-## Still to build before one sees an animal
-
-Built on `arch/animals-2` in both repos, not joined yet: see `docs/tasks/done/animals.md`.
-1. The kit's files copied to the map, with a fingerprint and the test that compares the copies.
-2. `twin/world/creatures.mjs` in the map, the list `twin/data/animals.json`, and the 17 bodies, which lie on `duet/M4-animals` (`twin/assets/animals/`).
-3. A look at their feet, paces and frame time: nobody has seen one of them move in the game. `docs/tasks/done/animals.md` has the details.
+## Animals, looked at on 1 January
+In the browser, computer and phone size: hens with their house, cows, sheep, pigs, horses, donkeys, ducks, deer. Feet measured against the ground: at most 2 cm off, ducks on the water. None stood in a wall. The fingerprint tests that were red on Windows are green here (map: 304 pass).
+Not checked: a real phone, two players together, a run beside a fleeing deer, fox and bear from near by.
+Colours: donkeys look mauve and the horses very orange, besides the pink deer.
 
 ## Small things seen
 - The carried stone is hidden by the body when seen from straight behind.
@@ -32,5 +30,7 @@ One sees digging and watering only where one does them, other things somewhere e
 | Upright phone, 780 px high or more | One column at the right edge (8 px in), from 288 px down, at most 228 px high: under Map, Bag, View and Rest, over the gold button. "More" opens to its left |
 | Upright phone, lower | The same corner, two beside two |
 | Sideways phone and computer | One row in the middle of the lower edge (18 px up), between the thumbs; "More" goes on to the right |
+
+With a menu that keeps a spot free (`--actions-d`, `--actions-gap`, `--actions-right`, `--actions-bottom` in `menu.css`, as `arch/phone-menu` does) the bar goes there by itself on a phone: one row of circles, what fits best next to the thumb, "More" at the left end, its rest in a second row above. That makes four circles, three actions and "More", where the spot names three. Tried with these four values, upright and sideways.
 
 A player who has moved the thumb buttons into these places covers them: the bar does not look where those stand.
