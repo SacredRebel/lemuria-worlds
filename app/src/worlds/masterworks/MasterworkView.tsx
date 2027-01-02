@@ -6,6 +6,7 @@ import {comeRound, runs} from '../../game/walk-thumb';
 import {handsOf, meshPlace, oldWalker} from '../../game/kit-walk';
 import {createMover, place as putMover, stepMover, TABLE, type Mover} from '../../movement/index.mjs';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
+import {masterworkFrameSeconds} from './guide-clock';
 import {useScreenPixels} from '../../shared/spatial/screen-pixels';
 import {sizedPictures} from '../../game/pictures';
 import {WorldRest} from '../../game/world-rest';
@@ -150,7 +151,7 @@ function Traveller({slug, walker, info, grid, building, xr, comfort, sound, show
       if (spot.current) spot.current.visible = false; if (ray.current) ray.current.visible = false; dim.current = 0;
       // A slow picture is walked in short steps: the same pace on every device, and never a step wide enough to pass a wall.
       // A guided walk follows a path already found clear, so it keeps its pace on a slow computer too: up to two seconds a picture.
-      let left = w.guide ? Math.min(dt0, 2) : dt; do { const dt = Math.min(left, .05); left -= dt;
+      const manual = ['f', 'b', 'r', 'l'].some((k) => K.has(k)) || w.pad.some((v) => v !== 0); let left = masterworkFrameSeconds(dt0, {xr: !!xr, guided: !!w.guide && !w.seat && !manual, visible: !document.hidden}); do { const dt = Math.min(left, .05); left -= dt;
       const fx = (K.has('f') ? 1 : 0) - (K.has('b') ? 1 : 0) + w.pad[1], sx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0) + w.pad[0]; w.yaw += ((K.has('tl') ? 1 : 0) - (K.has('tr') ? 1 : 0)) * 1.5 * dt - comeRound(w.pad[0], dt);
       const seatWas=!!w.seat; if(seatWas)stepSeat(w,grid,dt,Math.hypot(fx,sx)>.05);
       if (!seatWas && (fx || sx)) { w.tour = null; w.guide = null; w.sit = false; }
