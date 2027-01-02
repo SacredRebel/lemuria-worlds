@@ -11,7 +11,7 @@ it('plays walk and run at speed / pace, and stands in the clip of what it does',
   expect(clipFor('calf', 'walk', .44, extras).rate).toBeCloseTo(1);
   expect(clipFor('sheep', 'graze', 0).clip).toBe('Eating');
   expect(clipFor('bear', 'graze', 0).clip).toBe('Scratch');
-  expect(clipFor('fox', 'walk', .7).rate).toBeCloseTo(1);
+  expect(clipFor('fox', 'walk', .6).rate).toBeCloseTo(1);
   for (const kind in KINDS) expect(clipFor(kind, 'walk', KINDS[kind].walk, KINDS[kind].pace ? {} : {pace: .5, run: 3}).rate, kind).toBeGreaterThan(0);
 });
 

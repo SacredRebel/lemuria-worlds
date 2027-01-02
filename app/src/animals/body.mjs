@@ -27,14 +27,14 @@ export function clipFor(kind, doing, speed, extras = {}) {
   if (speed > .05) {
     const pace = (extras.pace ?? s.pace) * scale, run = (extras.run || s.stride) * scale;
     const running = run > 0 && speed > Math.sqrt(pace * run);
-    return {clip: running ? CLIPS.run : CLIPS.walk, rate: speed / (running ? run : pace)};
+    return {clip: running ? names.run : names.walk, rate: speed / (running ? run : pace)};
   }
   return {clip: names[doing] ?? names.idle, rate: 1};
 }
 
 function shadowMesh(count) {
   const n = 32, data = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) data[i * 4 + 3] = 110 * Math.max(0, 1 - Math.hypot((i % n) / (n - 1) - .5, Math.floor(i / n) / (n - 1) - .5) * 2);
+  for (let i = 0; i < n * n; i++) data[i * 4 + 3] = 185 * Math.max(0, 1 - Math.hypot((i % n) / (n - 1) - .5, Math.floor(i / n) / (n - 1) - .5) * 2);
   const map = new THREE.DataTexture(data, n, n); map.needsUpdate = true; map.magFilter = THREE.LinearFilter;
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2}), Math.max(1, count));
   mesh.count = 0; mesh.frustumCulled = false; mesh.name = 'animal shadows';
@@ -42,10 +42,10 @@ function shadowMesh(count) {
 }
 
 /**
- * {scene, base: '…/assets/animals/', height(x, y), count, small?, place?, loader?} -> {update(animals, player, dt), dispose()}.
+ * {scene, base: '…/assets/animals/', height(x, y), count, small?, place?, loader?, water?(x, y)} -> {update(animals, player, dt), dispose()}.
  * Nothing is fetched until the first update; then one file at a time, the nearest animal's first.
  */
-export function createBodies({scene, base, height, count, small = false, place = (o, x, y, h) => o.position.set(x, h, -y), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)}) {
+export function createBodies({scene, base, height, count, small = false, water = () => false, place = (o, x, y, h) => o.position.set(x, h, -y), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)}) {
   const files = new Map(), bodies = new Map(), shadows = shadowMesh(count), dummy = new THREE.Object3D();
   let busy = false, gone = false;
   scene.add(shadows);
@@ -56,7 +56,7 @@ export function createBodies({scene, base, height, count, small = false, place =
     model.traverse((o) => {
       if (o.isBone && o.name === 'Head' && s.head) o.scale.setScalar(s.head);
       if (o.isSkinnedMesh) o.frustumCulled = false; // the box of the still pose is not where a lying one is
-      if (o.isMesh && s.tint) { o.material = o.material.clone(); o.material.color.set(s.tint); own.push(o.material); }
+      if (o.isMesh && s.tint) { const from = o.material; o.material = Object.assign(from.clone(), {onBeforeCompile: from.onBeforeCompile, customProgramCacheKey: from.customProgramCacheKey}); /* a clone forgets what the world's light added */ o.material.color.set(s.tint); own.push(o.material); }
     });
     root.add(model); root.rotation.order = 'YXZ'; scene.add(root);
     const mixer = new THREE.AnimationMixer(model);
@@ -72,7 +72,7 @@ export function createBodies({scene, base, height, count, small = false, place =
     if (s.small) return b.root.rotation.set(0, a.heading + Math.PI, 0);
     const pitch = Math.atan2(h(fx * half, fy * half) - h(-fx * half, -fy * half), 2 * half);
     const roll = Math.atan2(h(-fy * half, fx * half) - h(fy * half, -fx * half), 2 * half); // left minus right
-    b.root.rotation.set(-pitch, a.heading + Math.PI, -roll);
+    b.root.rotation.set(-pitch, a.heading + Math.PI, roll);
   }
 
   return {
@@ -91,13 +91,13 @@ export function createBodies({scene, base, height, count, small = false, place =
         b.root.visible = true;
         const h = height(a.x, a.y);
         place(b.root, a.x, a.y, h); lean(b, a);
-        const {clip, rate} = clipFor(a.kind, a.doing, a.speed, b.extras), next = b.actions.get(clip) ?? b.actions.get(CLIPS.idle);
+        const swims = s.swims && water(a.x, a.y), {clip, rate} = swims ? {clip: CLIPS.lie, rate: 1} /* legs folded, belly in the water */ : clipFor(a.kind, a.doing, a.speed, b.extras), next = b.actions.get(clip) ?? b.actions.get(CLIPS.idle);
         if (next && next !== b.action) { next.reset().play(); if (b.action) next.crossFadeFrom(b.action, .3, false); else b.mixer.update(Math.random() * next.getClip().duration); b.action = next; }
         if (b.action) b.action.timeScale = rate;
         b.wait += dt;
         if (level === 0 || (level === 1 && b.wait >= .1)) { b.mixer.update(b.wait); b.wait = 0; } else if (level === 2) b.wait = 0;
-        if (n < shadows.instanceMatrix.count) {
-          place(dummy, a.x, a.y, h + .02); dummy.rotation.copy(b.root.rotation); dummy.scale.set(a.radius * .8, 1, a.radius * 1.1); dummy.updateMatrix(); shadows.setMatrixAt(n++, dummy.matrix);
+        if (!swims && n < shadows.instanceMatrix.count) {
+          place(dummy, a.x, a.y, h + .02); dummy.rotation.copy(b.root.rotation); dummy.scale.set(a.radius * 1.1, 1, a.radius * 1.9); dummy.updateMatrix(); shadows.setMatrixAt(n++, dummy.matrix);
         }
       }
       shadows.count = n; shadows.instanceMatrix.needsUpdate = true;

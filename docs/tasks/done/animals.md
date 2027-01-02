@@ -1,4 +1,12 @@
-# Animals, first half: the kit without a picture (M4 step 1, and of step 2 what needs no models)
+# Animals, second half: on the map (branch `arch/animals-2` in both repos)
+
+- The map has the kit (`twin/animals/`, copied by `node scripts/animals/fingerprint.mjs <map folder>`, both repos test the fingerprint), `twin/world/creatures.mjs` and the list `twin/data/animals.json`: 69 animals on a computer, 44 on a phone. They show in the Vision, on foot only.
+- One switch: `"on"` in the list. `?animals=off` or `on` decides for one look. A missing list, body or kit file, or a fault in a step, leaves the map without animals, not without a map.
+- Kit repairs after looking at every kind: fox and bear measured (they walk on their Trot, whose feet are even) and made the right size; the lean across a slope was the wrong way round; walks go where the animal looks; the dog no longer sits with its paws in the air; cow, deer, horse and donkey rest standing, because lying down cut their hind legs through the body; ducks lie in the water; shadows a little stronger.
+- Every position of 10 played minutes at four hours was asked: none off the land, in a building, tree or water (ducks and geese may), no jump.
+- Open: real shadows (they have soft discs), sounds, riding, two players seeing the same animals, a long wall still holds an animal until nobody looks. No real phone was used.
+
+## Animals, first half: the kit without a picture (M4 step 1, and of step 2 what needs no models)
 
 ## What works (tests only; nothing is loaded by either game yet)
 - `app/src/animals/kinds.mjs`, `day.mjs`, `herd.mjs`, `trust.mjs`: plain modules, no three.js, no browser, no import from outside the folder. Chance comes from an animal's name, time and hour are handed in: same list, same time and same steps give the same animals.

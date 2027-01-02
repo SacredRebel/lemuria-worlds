@@ -10,6 +10,8 @@ It holds both sets of moves, so only a free copy of it may ever reach main (as r
 | The mountain monastery | `arch/monastery` 0a8bacd | Later. Not in the menu before Paul has seen it |
 
 ## Still to build before one sees an animal
+
+Built on `arch/animals-2` in both repos, not joined yet: see `docs/tasks/done/animals.md`.
 1. The kit's files copied to the map, with a fingerprint and the test that compares the copies.
 2. `twin/world/creatures.mjs` in the map, the list `twin/data/animals.json`, and the 17 bodies, which lie on `duet/M4-animals` (`twin/assets/animals/`).
 3. A look at their feet, paces and frame time: nobody has seen one of them move in the game. `docs/tasks/done/animals.md` has the details.

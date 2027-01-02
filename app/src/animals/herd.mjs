@@ -8,6 +8,8 @@
 //   trust?(id)        0 shy, 1 curious, 2 friend
 //   follow?           {id: {x, y}} animals that walk with somebody
 //   seen?(x, y)       false: nobody is looking, so it may already be where its day wants it
+//   lost?(animal)     true: something was built where it stands; it is set down anew
+//   awake?(animal)    false: too far from everybody to be worked out; it waits as it is
 // }
 import {KINDS} from './kinds.mjs';
 import {chance, planOf} from './day.mjs';
@@ -51,32 +53,39 @@ function settle(a, wish, plan, world, others) {
   }
   return null;
 }
-// where it likes to stand now: a new spot every half minute or so; asleep or lying it keeps one
+// where it likes to stand now: a new spot every half minute or so, near the others of its group, who move on together every few
+// minutes; asleep or lying it keeps one
 function spotOf(a, plan, time) {
   const still = plan.doing === 'sleep' || plan.doing === 'lie', slot = still ? plan.part : Math.floor(time / (20 + chance(a.id, 'beat') * 25) + chance(a.id, 'phase'));
-  const turn = chance(a.id, slot, 'turn') * 2 * Math.PI, far = Math.sqrt(chance(a.id, slot, 'far')) * Math.max(0, plan.r - a.radius);
-  return [plan.at[0] + Math.cos(turn) * far, plan.at[1] + Math.sin(turn) * far];
+  const room = Math.max(0, plan.r - a.radius), near = Math.min(room, 3 + [].concat(a.entry.n ?? 1)[0] * a.radius * 1.5), group = still ? plan.part : Math.floor(time / 180);
+  const at = (r, ...of) => { const turn = chance(...of, 'turn') * 2 * Math.PI, far = Math.sqrt(chance(...of, 'far')) * r; return [Math.cos(turn) * far, Math.sin(turn) * far]; };
+  const [gx, gy] = at(room - near, a.entry.id, group), [x, y] = at(near, a.id, slot);
+  return [plan.at[0] + gx + x, plan.at[1] + gy + y];
 }
 const TURNS = [0, .6, -.6, 1.2, -1.2, 1.75, -1.75];
-// one short step towards (dx, dy), turning aside from whatever is in the way.
+// one short step towards (dx, dy), turning aside from whatever is in the way. It goes where it looks: it turns first and slows down for it.
 // shortcut: no path finding, so a long wall can hold an animal until nobody looks; give world a way point when a place needs it.
 function walk(a, dx, dy, speed, dt, world, others, bound) {
   const want = headingTo(dx, dy), side = chance(a.id, 'side') < .5 ? -1 : 1;
+  const s = KINDS[a.kind], quick = speed > s.walk * 2 ? 2 : 1, most = s.turn * quick * dt;
+  const turned = (h) => { const turn = Math.atan2(Math.sin(h - a.heading), Math.cos(h - a.heading)); return [a.heading + Math.max(-most, Math.min(most, turn)), Math.abs(turn)]; };
+  let pivot = null;
   for (const t of TURNS) {
-    const h = want + t * side, [fx, fy] = forward(h), got = tryMove(a, a.x + fx * speed * dt, a.y + fy * speed * dt, world, others, bound);
-    if (!got.ok) continue;
-    const turn = Math.atan2(Math.sin(h - a.heading), Math.cos(h - a.heading));
-    return {...got.state, heading: a.heading + Math.max(-5 * dt, Math.min(5 * dt, turn)), speed};
+    const [h, off] = turned(want + t * side), v = Math.min(speed * Math.max(.15, Math.cos(Math.min(off, Math.PI / 2))), a.speed + 2 * quick * dt), ahead = forward(want + t * side), [fx, fy] = forward(h);
+    if (!tryMove(a, a.x + ahead[0] * Math.max(.05, v * dt), a.y + ahead[1] * Math.max(.05, v * dt), world, others, bound).ok) continue;
+    const got = tryMove(a, a.x + fx * v * dt, a.y + fy * v * dt, world, others, bound);
+    if (got.ok) return {...got.state, heading: h, speed: v};
+    pivot ??= h; // free that way, but not yet where it looks: it turns on the spot
   }
-  return {...a, speed: 0};
+  return {...a, heading: pivot ?? a.heading, speed: 0};
 }
 
 function one(a, dt, world, others, places) {
   const s = KINDS[a.kind], trust = world.trust?.(a.id) ?? 0, lead = world.follow?.[a.id];
   const plan = planOf(a.entry, s.life, world.hour, a.id, places);
-  if (plan.doing === 'hidden' && !lead) return {...a, hidden: true, doing: 'hidden', speed: 0};
+  if (plan.doing === 'hidden' && !lead && (a.hidden || !world.seen?.(a.x, a.y))) return {...a, hidden: true, doing: 'hidden', speed: 0};
   const spot = spotOf(a, plan, world.time);
-  if (a.hidden || (!lead && world.seen && !world.seen(a.x, a.y) && dist(a.x, a.y, plan.at[0], plan.at[1]) > plan.r + 2 && !world.seen(spot[0], spot[1]))) {
+  if (a.hidden || world.lost?.(a) || (!lead && world.seen && !world.seen(a.x, a.y) && dist(a.x, a.y, plan.at[0], plan.at[1]) > plan.r + 2 && !world.seen(spot[0], spot[1]))) {
     const got = settle(a, spot, plan, world, others);
     return got ? {...got, doing: plan.doing, speed: 0, fright: 0} : {...a, hidden: true, speed: 0};
   }
@@ -100,10 +109,12 @@ function one(a, dt, world, others, places) {
   const [tx, ty] = lead ? [lead.x, lead.y] : spot, gap = dist(a.x, a.y, tx, ty);
   // a lying or sleeping one does not get up to shuffle about
   const there = lead ? gap < a.radius + 1.2 : gap < .3 || ((a.doing === 'sleep' || a.doing === 'lie') && plan.doing === a.doing && dist(a.x, a.y, plan.at[0], plan.at[1]) <= plan.r);
-  if (there) return {...next, speed: 0, doing: lead ? 'idle' : plan.doing};
-  const speed = Math.min(lead && gap > 6 ? s.run : s.walk, gap / dt);
+  // who grazes looks up now and then
+  const rest = plan.doing === 'graze' && chance(a.id, 'up', Math.floor(world.time / 7)) < .3 ? 'idle2' : plan.doing;
+  if (there) return {...next, speed: 0, doing: lead ? 'idle' : rest};
+  const speed = Math.min(lead && gap > 6 ? s.run : s.walk, gap * 1.5);
   const got = walk(next, tx - a.x, ty - a.y, speed, dt, world, others, lead ? null : plan);
-  return {...got, doing: got.speed ? (speed > s.walk ? 'run' : 'walk') : plan.doing === 'walk' ? 'idle' : plan.doing};
+  return {...got, doing: got.speed ? (speed > s.walk ? 'run' : 'walk') : rest};
 }
 
 /** The herd `dt` seconds later. world.hour and world.time say when; nothing else changes by itself. */
@@ -111,6 +122,6 @@ export function stepHerd(herd, dt, world) {
   const step = Math.max(1e-4, Math.min(dt, .25)); // a long pause is not a long jump
   const animals = herd.animals.slice(), people = (world.threats ?? []).map((t, i) => ({id: 'threat ' + i, x: t.x, y: t.y, radius: t.radius ?? .35}));
   const all = animals.concat(people);
-  for (let i = 0; i < animals.length; i++) all[i] = animals[i] = one(animals[i], step, world, all, herd.places);
+  for (let i = 0; i < animals.length; i++) if (world.awake?.(animals[i]) !== false) all[i] = animals[i] = one(animals[i], step, world, all, herd.places);
   return {animals, places: herd.places};
 }

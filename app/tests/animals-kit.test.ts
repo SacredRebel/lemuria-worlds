@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {KINDS, CLIPS, actsFor} from '../src/animals/kinds.mjs';
@@ -42,7 +43,7 @@ it('every kind has a body that the builder makes, and no act hurts', () => {
   const builder = readFileSync(new URL('../scripts/assets/animal-bodies.mjs', import.meta.url), 'utf8');
   for (const [name, s] of Object.entries<any>(KINDS)) {
     expect(builder, name).toMatch(new RegExp(`['\\s]${s.body}'?: \\{`));
-    for (const clip of Object.values(s.clips ?? {})) expect([...Object.values(CLIPS), 'Sit', 'Scratch']).toContain(clip);
+    for (const clip of Object.values(s.clips ?? {})) expect([...Object.values(CLIPS), 'Sit', 'Scratch', 'Trot']).toContain(clip);
     for (const a of actsFor(name, 2)) expect(['stroke', 'feed', 'brush', 'call']).toContain(a);
   }
   expect(actsFor('bear', 2)).toEqual([]);
@@ -52,6 +53,11 @@ it('every kind has a body that the builder makes, and no act hurts', () => {
 });
 
 describe('the day', () => {
+  it('is the same files in both games', () => {
+    const f = JSON.parse(readFileSync(new URL('fingerprint.json', dir), 'utf8')) as {files: string[]; sha256: string};
+    expect(f.files).toEqual(readdirSync(dir).filter((n) => n.endsWith('.mjs')).sort());
+    expect(createHash('sha256').update(f.files.map((n) => readFileSync(new URL(n, dir), 'utf8')).join('\n')).digest('hex'), 'run node scripts/animals/fingerprint.mjs').toBe(f.sha256);
+  });
   it('has the six parts, with the hours of the light picker', () => {
     expect([6, 8, 12.5, 16.2, 18.1, 22].map(partOf)).toEqual(PARTS);
     expect(partOf(2)).toBe('night'); expect(partOf(30)).toBe('first-light');
@@ -100,7 +106,7 @@ describe('the herd', () => {
     let herd = run(createHerd(one), 5, world);
     const at = herd.animals[0], player = {x: at.x + 20, y: at.y, speed: 4};
     world.threats = [player];
-    herd = run(herd, 3, world);
+    herd = run(herd, 4, world);
     expect(d(herd.animals[0], player.x, player.y)).toBeGreaterThan(30);
     expect(herd.animals[0].doing).toBe('run');
     world.threats = [];
@@ -127,7 +133,7 @@ describe('the herd', () => {
     world.follow = {};
     const dog = {x: 0, y: 0, speed: 1, drive: true};
     world.threats = [dog];
-    herd = run(herd, 15, world, (h) => { dog.x = h.animals[0].x + 3; dog.y = h.animals[0].y; });
+    herd = run(herd, 20, world, (h) => { dog.x = h.animals[0].x + 3; dog.y = h.animals[0].y; });
     expect(d(herd.animals[0], 0, 20)).toBeLessThan(8);
   });
   it('shows none where there is no room, and takes an empty or missing list', () => {
