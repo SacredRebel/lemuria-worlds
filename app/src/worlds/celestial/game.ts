@@ -24,6 +24,7 @@ import {stooping} from '@/game/stoop';
 import {runs} from '@/game/walk-thumb';
 import {makeUi} from './ui';
 import type {Company,Mate,MateAct,Note} from './company';
+import {PixelShare} from '../../shared/spatial/pixel-share';import {warmUp} from '../../shared/spatial/warm-up';import {Pace} from '../../shared/spatial/pace';
 export type Options={/** Where a model file is. */shelf:Shelf;/** The caller moves time with step(). */manual?:boolean;/** The gates travel with an account, so the world cannot start over by itself. */account?:boolean;storage?:Pick<Storage,'getItem'|'setItem'>|null;/** Makes a company of browser windows. */tabs?:()=>Company;onLeave?:()=>void;/** The one game menu lies over this world: the controller's Start opens that one, not this world's own sheet. */shared?:boolean};
 const LEVELS=[{px:1.75,shadow:2048,sea:.5,bloom:true,near:150,trees:80,grass:1},{px:1.35,shadow:1536,sea:.42,bloom:true,near:110,trees:55,grass:.75},{px:1.1,shadow:1024,sea:.34,bloom:false,near:80,trees:36,grass:.4},{px:.85,shadow:0,sea:.24,bloom:false,near:52,trees:22,grass:0}];
 const RISE=7,DROP=190;
@@ -45,8 +46,10 @@ export async function startCelestial(root:HTMLElement,options:Options){
   set:(k,v)=>{(save.settings as Record<string,unknown>)[k]=v;if(k==='sound')sound?.volume(+v);if(k==='flight')body.canFly=S.open>=4||Boolean(v);if(k==='quality')quality();keep()},again:()=>{if(options.account)return;Object.assign(save,{...freshSave(),settings:save.settings});S.open=0;S.won=S.guest=false;S.run=new Run(GATES[0]);S.rise=null;S.echo=null;settle();world?.settle();body.canFly=save.settings.flight;body.put(SPAWN,Math.PI);S.yaw=Math.PI*.8;ui.close();keep()},
   close:()=>{ui.close();canvas.focus({preventScroll:true})},leave:options.onLeave,shared:options.shared,tabs:options.tabs?()=>{setCompany(company?null:options.tabs!());menu()}:undefined,join:id=>join(id)});
  // ---- size and detail
- const size=()=>{const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight),l=LEVELS[S.level],px=manual?+(root.dataset.px??1):Math.min(devicePixelRatio||1,l.px);renderer.setPixelRatio(px);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(px);composer.setSize(w,h)}};
- const quality=()=>{const q=save.settings.quality;if(q==='light')S.level=3;else if(q==='full')S.level=0;const l=LEVELS[S.level];sun.castShadow=l.shadow>0;if(l.shadow&&sun.shadow.mapSize.x!==l.shadow){sun.shadow.mapSize.set(l.shadow,l.shadow);sun.shadow.map?.dispose();sun.shadow.map=null as never}
+ const share=new PixelShare(root.clientWidth,root.clientHeight,Math.min(devicePixelRatio||1,LEVELS[S.level].px));
+ const size=()=>{const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight),l=LEVELS[S.level],px=manual?+(root.dataset.px??1):Math.min(devicePixelRatio||1,l.px)*(save.settings.quality==='auto'?share.k:1);renderer.setPixelRatio(px);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(px);composer.setSize(w,h)}};
+ /** `walking`: the game steps down by itself. Shadows and glow then stay on or off as they are: switching either builds every material anew, a stop of seconds. */
+ let shade=0;const quality=(walking=false)=>{const q=save.settings.quality;if(q==='light')S.level=3;else if(q==='full')S.level=0;const l=walking?{...LEVELS[S.level],bloom:Boolean(composer),shadow:shade&&Math.max(1024,LEVELS[S.level].shadow)}:LEVELS[S.level];shade=l.shadow;sun.castShadow=l.shadow>0;if(l.shadow&&sun.shadow.mapSize.x!==l.shadow){sun.shadow.mapSize.set(l.shadow,l.shadow);sun.shadow.map?.dispose();sun.shadow.map=null as never}
   if(l.bloom&&!composer){const rt=new THREE.WebGLRenderTarget(16,16,{type:THREE.HalfFloatType,samples:4});composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.26,.55,1.2);composer.addPass(bloom);composer.addPass(new OutputPass())}else if(!l.bloom&&composer){composer.dispose();composer=null;bloom=null}size()};
  const ro=new ResizeObserver(size);ro.observe(root);offs.push(()=>ro.disconnect());
  // ---- hands
@@ -156,11 +159,11 @@ export async function startCelestial(root:HTMLElement,options:Options){
  let shadowAt=0;
  const draw=()=>{if(!world||!sky)return;renderer.info.reset();const l=LEVELS[S.level];camera.updateMatrixWorld();const scope=S.mode==='scope';world.root.visible=!scope;if(stage)stage.root.visible=!scope;if(me)me.o.visible=me.o.visible&&!scope;
   world.update(S.mode==='title'?camera.position:tmp.set(body.x,body.y,body.z),land,l.near,l.trees,l.grass);sky.update(camera,S.t,scope?1.9:1);
-  if(l.shadow){const c=S.mode==='title'?ISLES[0]:body,g=62/l.shadow*2*4;sun.target.position.set(Math.round(c.x/g)*g,Math.round(c.y/g)*g,Math.round(c.z/g)*g);sun.position.copy(sun.target.position).addScaledVector(SUN,210);if(manual||++shadowAt%(S.level>1?2:1)===0)renderer.shadowMap.needsUpdate=true}
+  if(shade){const c=S.mode==='title'?ISLES[0]:body,g=62/shade*2*4;sun.target.position.set(Math.round(c.x/g)*g,Math.round(c.y/g)*g,Math.round(c.z/g)*g);sun.position.copy(sun.target.position).addScaledVector(SUN,210);if(manual||++shadowAt%(S.level>1?2:1)===0)renderer.shadowMap.needsUpdate=true}
   sky.sea(renderer,camera,l.sea);if(composer)composer.render();else renderer.render(scene,camera);words()};
  let raf=0,last=0,slow=0,count=0,settleT=0;
- const frame=(now:number)=>{raf=requestAnimationFrame(frame);const ms=last?now-last:16;last=now;if(document.hidden||resting)return;padHere();/* a slow picture is taken in short steps, so everyone walks at the same pace */const dt=Math.min(.25,ms/1000),parts=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<parts;i++)step(dt/parts);draw();
-  if(save.settings.quality==='auto'&&S.mode!=='title'&&ms<400){slow+=ms;count++;settleT+=ms;if(count>=70){const a=slow/count;slow=count=0;if(a>25&&S.level<3&&settleT>2500){S.level++;settleT=0;quality()}}}};
+ const pace=new Pace(renderer.getContext()),frame=(now:number)=>{raf=requestAnimationFrame(frame);if(!pace.ready())return;const ms=last?now-last:16;last=now;if(document.hidden||resting)return;padHere();/* a slow picture is taken in short steps, so everyone walks at the same pace */const dt=Math.min(.25,ms/1000),parts=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<parts;i++)step(dt/parts);draw();pace.drawn();
+  if(save.settings.quality==='auto'&&S.mode!=='title'&&ms<400){if(share.tick(ms))size();slow+=ms;count++;settleT+=ms;if(count>=70){const a=slow/count;slow=count=0;if(a>25&&share.low&&S.level<3&&settleT>2500){S.level++;settleT=0;quality(true)}}}};
  let resting=false;
  const api={S,body,save,land,world:()=>world,step:(dt:number)=>{step(dt)},draw,use:press,input,ui,renderer,camera,scene,get run(){return S.run},get mates(){return mates},setCompany,get company(){return company},
   rest(v:boolean){resting=v;if(v)down.clear();else last=0},setLevel(n:number){S.level=n;quality()},startJourney:begin,travel,starAt:(i:number)=>starDir(TRIANGLE[i]),
@@ -168,7 +171,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
  // ---- load
  try{quality();if(matchMedia('(pointer:coarse)').matches&&save.settings.quality==='auto'){S.level=2;quality()}
   world=await loadWorld(scene,options.shelf,p=>ui.progress(p));if(S.stopped)return api;sky=makeSky(renderer,world.models.moon,S.level<2);scene.add(sky.group);exposed(sky.group);scene.background=sky.background as THREE.CubeTexture;scene.environment=sky.env;(scene as THREE.Scene&{environmentIntensity:number}).environmentIntensity=1;
-  stage=makeStage(scene,world.models);exposed(stage.root);me=traveller(world.models.hero);scene.add(me.o);world.hideSpans();world.settle();snap();ui.ready(S.open>0||S.run.mask>0||S.won)}catch(e){ui.failed(String((e as Error)?.message??e));throw e}
+  stage=makeStage(scene,world.models);exposed(stage.root);me=traveller(world.models.hero);scene.add(me.o);world.hideSpans();world.settle();snap();if(!manual){renderer.shadowMap.needsUpdate=true;warmUp(scene,()=>{if(composer)composer.render();else renderer.render(scene,camera)})}ui.ready(S.open>0||S.run.mask>0||S.won)}catch(e){ui.failed(String((e as Error)?.message??e));throw e}
  if(!manual)raf=requestAnimationFrame(frame);
  return api;
 }

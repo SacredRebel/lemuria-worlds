@@ -6,7 +6,7 @@
 @keyframes place-in{from{opacity:0}}
 .place-row,.place-more{display:flex;gap:6px}
 .place-row{grid-area:row}.place-more{grid-area:more}
-.place-bar button{position:relative;width:var(--w);height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border-radius:var(--w-round,4px);border:1px solid rgba(var(--c-gold,236,208,143),.34);background:rgba(var(--c-glass,8,29,27),.84);color:rgb(var(--c-ink,248,242,226));font:700 11px/1 var(--w-sans,Manrope,'Manrope Variable','Segoe UI',system-ui,sans-serif);touch-action:manipulation;cursor:pointer;pointer-events:auto}
+.place-bar button{position:relative;width:var(--w);height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border-radius:16px;border:1px solid rgba(var(--c-gold,236,208,143),.34);background:rgba(var(--c-glass,8,29,27),.84);color:rgb(var(--c-ink,248,242,226));font:700 11px/1 var(--w-sans,Manrope,'Manrope Variable','Segoe UI',system-ui,sans-serif);touch-action:manipulation;cursor:pointer;pointer-events:auto}
 .place-bar button:active{transform:scale(.96)}
 .place-bar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .place-bar button[aria-pressed='true']{border-color:var(--gold);background:rgba(60,92,64,.92)}
@@ -17,7 +17,7 @@
 .place-bar kbd{position:absolute;right:4px;top:3px;font:600 10px/1 inherit;font-family:inherit;opacity:.65}
 .place-glow{grid-area:glow;width:100%;height:4px;border-radius:2px;background:rgba(8,29,27,.6);overflow:hidden}
 .place-glow i{display:block;height:100%;background:var(--gold);transition:width .25s}
-.place-line{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;margin:0;max-width:min(420px,70vw);padding:7px 14px;border-radius:var(--w-round,4px);border:1px solid rgba(var(--c-gold,236,208,143),.34);background:rgba(var(--c-glass,8,29,27),.84);color:rgb(var(--c-ink,248,242,226));font:600 14px/1.35 var(--w-sans,Manrope,'Manrope Variable','Segoe UI',system-ui,sans-serif);text-align:center}
+.place-line{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;margin:0;max-width:min(420px,70vw);padding:7px 14px;border-radius:16px;border:1px solid rgba(var(--c-gold,236,208,143),.34);background:rgba(var(--c-glass,8,29,27),.84);color:rgb(var(--c-ink,248,242,226));font:600 14px/1.35 var(--w-sans,Manrope,'Manrope Variable','Segoe UI',system-ui,sans-serif);text-align:center}
 /* With a mouse the one gold line of the menu (E) stands right above the row: the first word goes over it. */
 @media(min-aspect-ratio:1/1) and (pointer:fine){.place-line{bottom:calc(100% + 62px)}}
 @media(max-aspect-ratio:1/1){

@@ -1,5 +1,6 @@
 // The ground of the Lyran worlds. Pure: no three.js, no page. The capital is walked on a grid made from its real models
 // (assets/source/lyra/citygrid.py); the six smaller worlds are shaped by arithmetic here, so what is drawn is what is walked.
+import {MEND} from './mend';
 export type XZ={x:number;z:number};export type XYZ=XZ&{y:number};
 export const REALMS=['aurelia','arcturus','pleiades','aerie','sirius','moon','sun'] as const;export type RealmId=typeof REALMS[number];
 export const isRealm=(v:unknown):v is RealmId=>REALMS.includes(v as RealmId);
@@ -16,6 +17,8 @@ export class Walk implements Ground{
   const n=i.nx*i.nz,e=i.extra;if(raw.byteLength!==n*2+e*6)throw Error('The walk grid does not match its plan');this.base=new Uint16Array(raw,0,n);
   const at=new Uint32Array(raw.slice(n*2,n*2+e*4)),v=new Uint16Array(raw.slice(n*2+e*4));for(let k=0;k<e;k++){const l=this.more.get(at[k]);if(l)l.push(v[k]);else this.more.set(at[k],[v[k]])}
  }
+ /** Puts whole cells in place of the old ones: the cell of every floor, and the floors. */
+ mend(at:Uint32Array,v:Uint16Array){at.forEach((c,k)=>{if(at[k-1]!==c){this.base[c]=v[k];this.more.delete(c)}else{const l=this.more.get(c);if(l)l.push(v[k]);else this.more.set(c,[v[k]])}})}
  private cell(x:number,z:number){const c=Math.floor((x-this.i.x0)/this.i.cell),r=Math.floor((z-this.i.z0)/this.i.cell);return c<0||r<0||c>=this.i.nx||r>=this.i.nz?-1:r*this.i.nx+c}
  private y(v:number){return(v>>2)/64+this.i.low}
  /** Every floor of a cell, for tests and for the camera. */
@@ -34,7 +37,11 @@ export class Walk implements Ground{
  /** The nearest place to stand around a wished-for spot. */
  stand(p:XYZ,reach=4):XYZ|null{let best:XYZ|null=null,d=1e9;const c=this.i.cell;for(let j=-reach;j<=reach;j+=c)for(let i=-reach;i<=reach;i+=c){const x=(Math.floor((p.x+i-this.i.x0)/c)+.5)*c+this.i.x0,z=(Math.floor((p.z+j-this.i.z0)/c)+.5)*c+this.i.z0;for(const y of this.floors(x,z)){const q=Math.hypot(x-p.x,z-p.z)+Math.abs(y-p.y)*1.5;if(Math.abs(y-p.y)<2.2&&q<d){d=q;best={x,y,z}}}}return best}
 }
-export async function loadWalk(info:WalkInfo,packed:ArrayBuffer){const s=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'));return new Walk(info,await new Response(s).arrayBuffer())}
+const inflate=(b:BlobPart)=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+export async function loadWalk(info:WalkInfo,packed:ArrayBuffer){
+ const w=new Walk(info,await inflate(packed));if(packed.byteLength!==MEND.bytes)return w;
+ const b=await inflate(Uint8Array.from(atob(MEND.data),c=>c.charCodeAt(0)));w.mend(new Uint32Array(b,0,MEND.pairs),new Uint16Array(b,MEND.pairs*4));return w;
+}
 
 // ---- The six smaller worlds --------------------------------------------------------------------------------------------------------
 const hash=(i:number,j:number,s:number)=>{const h=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return h-Math.floor(h)};

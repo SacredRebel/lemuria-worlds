@@ -16,6 +16,7 @@ import {Hud,el,type Settings} from './hud';
 import {HOLD,MISSIONS,TOGETHER,current,currentStep,dayOf,dial,fresh,freshMine,has,isOpen,merge,missionDone,readMine,readShared,stepKey,touch as doStep,type Did,type Mine,type Shared} from './missions';
 import {PEOPLE,PEOPLE_IDS,linesFor,type Person} from './people';
 import {PROFILES,guess,QUALITIES,type Quality} from './quality';
+import {PixelShare} from '../../shared/spatial/pixel-share';import {warmUp} from '../../shared/spatial/warm-up';import {Pace} from '../../shared/spatial/pace';
 import {ABOUT,NOTES,NOTE_IDS} from './records';
 import {Sound} from './sound';
 import {SPOTS,at,loadWorld,type Hour} from './world';
@@ -38,7 +39,7 @@ export async function startStarCalendar(host:HTMLElement,o:Options={}){
  const hud=new Hud(host,{open:v=>{sheet=v;if(v)document.exitPointerLock?.();else view.focus()},set:p=>{const loud=p.quality&&p.quality!==set.quality;Object.assign(set,p);if(p.name!==undefined)set.name=p.name.trim().slice(0,24)||'Traveller';snd.set(set.sound);save();if(loud||p.body)anew()},go:z=>void travel(z),leave:()=>o.onLeave?.('back'),reset:o.account?undefined:()=>{store?.removeItem(SAVE);q=fresh();mine=freshMine();noSave=true;anew()}});let noSave=false;
  if(touch)hud.root.classList.add('touch');
  hud.title.append(el('h1','','The Lost Star Calendar'),el('p','','Two keepers’ worth of doors, one city in the jungle, and a calendar taken apart so that nobody could keep it alone. Put it back together with a friend, or on your own.'),el('p','lsc-src',ABOUT));const load=el('div','lsc-load'),fill=el('i');load.append(fill);hud.title.append(load);
- const P=PROFILES[set.quality],gl=new T.WebGLRenderer({canvas:view,antialias:!P.bloom,powerPreference:'high-performance',preserveDrawingBuffer:!!o.manual});gl.setPixelRatio(o.manual?1:Math.min(P.pixels,window.devicePixelRatio||1));gl.toneMapping=T.ACESFilmicToneMapping;gl.shadowMap.enabled=P.shadow>0;gl.shadowMap.type=T.PCFSoftShadowMap;gl.info.autoReset=false;
+ const P=PROFILES[set.quality],gl=new T.WebGLRenderer({canvas:view,antialias:!P.bloom,powerPreference:'high-performance',preserveDrawingBuffer:!!o.manual});const full=Math.min(P.pixels,window.devicePixelRatio||1),share=new PixelShare(host.clientWidth||innerWidth,host.clientHeight||innerHeight,full);gl.setPixelRatio(o.manual?1:full*share.k);gl.toneMapping=T.ACESFilmicToneMapping;gl.shadowMap.enabled=P.shadow>0;gl.shadowMap.type=T.PCFSoftShadowMap;gl.info.autoReset=false;
  const cam=new T.PerspectiveCamera(58,1,.08,1400),base=o.base??'/worlds/star-calendar/';
  const [W,solid]=await Promise.all([loadWorld(base,set.quality,gl,f=>{fill.style.width=Math.round(f*92)+'%'}),loadSolid(base.replace(/\/?$/,'/')+'collision.glb')]);if(stopped)throw Error('left');
  let comp:EffectComposer|null=null,bloom:UnrealBloomPass|null=null;if(P.bloom){comp=new EffectComposer(gl,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}));comp.addPass(new RenderPass(W.scene,cam));bloom=new UnrealBloomPass(new T.Vector2(4,4),.20,.55,1);comp.addPass(bloom);comp.addPass(new OutputPass())}
@@ -172,7 +173,7 @@ export async function startStarCalendar(host:HTMLElement,o:Options={}){
   if(S.frames%6===0){const w=Math.max(0,1-Math.hypot(body.at.x+178,body.at.z+146)/75),riv=waterAt(body.at.x,body.at.z)!==null?.35:0;snd.mood({water:Math.max(w*w,riv),under:W.air.under.value,fire:.5,night:W.hour()==='night'?1:0},dt*6)}
   gl.info.reset();if(comp){if(bloom)bloom.strength=W.air.under.value>.5?.32:.20;comp.render(dt)}else gl.render(W.scene,cam);
  }
- const loop=(t:number)=>{if(stopped)return;const dt=(t-last)/1000;last=t;if(!resting)tick(dt);raf=requestAnimationFrame(loop)};let raf=0,resting=false;mechanisms(0,true);if(!o.manual)raf=requestAnimationFrame(t=>{last=t;loop(t)});
+ const pace=new Pace(gl.getContext()),loop=(t:number)=>{if(stopped)return;if(!pace.ready()){raf=requestAnimationFrame(loop);return}const dt=(t-last)/1000;last=t;if(!resting){tick(dt);pace.drawn();if(S.mode==='play'&&share.tick(dt*1000)){gl.setPixelRatio(full*share.k);comp?.setPixelRatio(full*share.k)}}raf=requestAnimationFrame(loop)};let raf=0,resting=false;mechanisms(0,true);if(!o.manual){warmUp(W.scene,()=>tick(0));raf=requestAnimationFrame(t=>{last=t;loop(t)})}
  // the word of a breath, where there is no other place for it: the world's own line
  let word='';const mute=watchAct(()=>{const w=actWord()||(doing()?.act.name??'');if(w&&w!==word)hud.note(w,actWord()?'':'Any step ends it',actWord()?5:3);word=w});
  window.addEventListener('pagehide',()=>{save();company?.close()},sig);

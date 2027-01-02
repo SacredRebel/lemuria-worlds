@@ -21,5 +21,6 @@ describe('the new game menu',()=>{
   const swapped=keysFrom({...old,wave:'KeyZ',walk:'KeyH'});expect([swapped.wave,swapped.walk]).toEqual(['KeyZ','KeyH']);expect(new Set(Object.values(swapped)).size).toBe(ACTIONS.length);
   // Chosen in the new table, Z may mean walking slowly again.
   const back=rebind(now,'walk','KeyZ')!;expect(keysFrom(back)).toEqual(back)});
+ it('turns the row of cards only while the button is held: a let-go outside the page must not leave it turning',()=>{const m=readFileSync(join(__dirname,'../src/menu/menu.mjs'),'utf8');expect(m).toMatch(/pointermove', e => \{ if \(swipe && !\(e\.buttons & 1\)\) swipe = null;/)});
  it('has every picture it names',()=>{const files=Object.keys(JSON.parse(readFileSync(join(__dirname,'../scripts/assets/menu.json'),'utf8')).files);for(const n of ['start.webp','start-small.webp','journey.webp','sign-walk.webp','sign-map.webp','sanctuary.webp','wide-skysea.webp','mist-future-earth.webp','person-aarav.webp','face-lemurian-linen-feminine.webp'])expect(files).toContain(n)});
 });

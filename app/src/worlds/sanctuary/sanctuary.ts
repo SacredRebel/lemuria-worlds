@@ -38,7 +38,9 @@ export function glide(m:SanctuaryManifest,p:Point,dx:number,dz:number):Point{
  if(!Number.isFinite(dx)||!Number.isFinite(dz))return p;const b=m.bounds,r=PLAYER_RADIUS,e=1e-6,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18));let q=p;
  for(let i=0;i<n;i++){let x=q.x+dx/n,z=q.z+dz/n,free=false;
   for(let k=0;k<8&&!free;k++){free=true;x=Math.min(b.maxX-r,Math.max(b.minX+r,x));z=Math.min(b.maxZ-r,Math.max(b.minZ+r,z));
-   for(const c of nearColliders(m.colliders,{x,z})){if(!stops(c,{x,z},r,m.round))continue;free=false;const ox=x-c.x,oz=z-c.z;
+   // flat sides first, corners last: where two walls meet, the corner of one must not take back the way along the other
+   const edge=(c:Collider)=>Number(c.kind!=='circle'&&Math.abs(x-c.x)>c.w/2&&Math.abs(z-c.z)>c.d/2);
+   for(const c of [...nearColliders(m.colliders,{x,z})].sort((a,b)=>edge(a)-edge(b))){if(!stops(c,{x,z},r,m.round))continue;free=false;const ox=x-c.x,oz=z-c.z;
     if(c.kind==='circle'){const d=Math.hypot(ox,oz)||1e-9,f=(c.r+r+e)/d;x=c.x+ox*f;z=c.z+oz*f;continue}
     const w=c.w/2,h=c.d/2,nx=Math.abs(ox)-w,nz=Math.abs(oz)-h;// how far outside each side, negative inside
     if(m.round&&nx>0&&nz>0){const d=Math.hypot(nx,nz),f=(r+e)/d;x=c.x+Math.sign(ox)*(w+nx*f);z=c.z+Math.sign(oz)*(h+nz*f)}

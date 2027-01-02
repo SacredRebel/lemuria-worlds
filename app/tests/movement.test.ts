@@ -20,6 +20,9 @@ describe('the movement kit',()=>{
  it('walks, runs and sprints at the speeds of the table, and moves within a tenth of a second',()=>{
   for(const [push,speed] of [[{x:0,z:1},TABLE.walk],[{x:0,z:1,run:true},TABLE.run],[{x:0,z:1,sprint:true},TABLE.sprint]] as const){const m=createMover(0,0,0,0),t=go(m,push,3);expect(t.at(-1)).toBeCloseTo(speed,1);
    const q=createMover(0,0,0,0);go(q,push,.1);expect(q.z).toBeGreaterThan(0)}});
+ it('does what the keys say at once: off, round, back and into a sprint within a fifth of a second',()=>{const until=(m:ReturnType<typeof createMover>,p:{x:number;z:number;sprint?:boolean},ok:()=>boolean)=>{let t=0;while(t<2&&!ok()){stepMover(m,p,open,1/60);t+=1/60}return t};
+  for(const sprint of [false,true]){const v=(sprint?TABLE.sprint:TABLE.walk)*.9,m=createMover(0,0,0,0);expect(until(m,{x:0,z:-1,sprint},()=>-m.vz>=v)).toBeLessThan(.2);expect(until(m,{x:1,z:0,sprint},()=>m.vx>=v)).toBeLessThan(.2);expect(until(m,{x:-1,z:0,sprint},()=>-m.vx>=v)).toBeLessThan(.25)}
+  const m=createMover(0,0,0,0);go(m,{x:0,z:1},1);expect(until(m,{x:0,z:1,sprint:true},()=>m.vz>=TABLE.sprint*.9)).toBeLessThan(.15)});
  it('stops within 0.3 m of a walk and 1 m of a run',()=>{for(const [run,most] of [[false,.3],[true,1]] as const){const m=createMover(0,0,0,0);go(m,{x:0,z:1,run},2);const from=m.z;go(m,{x:0,z:0},2);expect(m.speed).toBeLessThan(.01);expect(m.z-from).toBeLessThanOrEqual(most);expect(m.z-from).toBeGreaterThan(.05)}});
  it('comes as far at 20 frames a second as at 120',()=>{const at=[1/20,1/60,1/120].map(s=>{const m=createMover(0,0,0,0);go(m,{x:0,z:1,run:true},2,open,s);return m.z});expect(Math.max(...at)-Math.min(...at)).toBeLessThan(.12)});
  it('jumps as high as the table says, also a moment too early or too late',()=>{

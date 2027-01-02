@@ -6,6 +6,7 @@ import numpy as np
 from kit import *
 
 CELL = .5; STEP = .52; HEAD = 1.95
+LIP = .35  # a rim or kerb this low is stepped on, however round or steep its edge is
 
 
 def triangles(p, x=0, y=0, z=0, yaw=0, s=1.0):
@@ -18,13 +19,15 @@ def scan(tree, x0, z0, nx, nz, top, bottom, rows):
     for j in rows:
         z = z0 + (j + .5) * CELL + .013
         for i in range(nx):
-            x = x0 + (i + .5) * CELL + .017; y = top; roof = 1e9; n = 0
+            x = x0 + (i + .5) * CELL + .017; y = top; roof = 1e9; n = 0; lid = clear = 1e9; stood = False
             while n < 24:
                 loc, nor, _, d = ray(Vector((x, y, z)), down)
                 if loc is None or loc.y < bottom: break
-                if nor.y > .55 and roof - loc.y >= HEAD: out.append((j, i, loc.y))
+                if lid - loc.y > LIP: lid, clear, stood = loc.y, roof - loc.y, False  # open air above: a new top
+                if nor.y > .55 and roof - loc.y >= HEAD: out.append((j, i, loc.y)); stood = True
+                elif nor.y > .55 and not stood and clear >= HEAD: out.append((j, i, lid)); stood = True  # the floor under a low rim: stand on the rim
                 if nor.y < -.02 or nor.y > .02: roof = loc.y
-                y = loc.y - .012; n += 1
+                y = loc.y - (.012 if stood or nor.y > 0 else .0005); n += 1  # the underside of a rim can all but touch the ground
     return out
 
 

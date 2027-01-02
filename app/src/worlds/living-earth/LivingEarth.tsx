@@ -1,6 +1,7 @@
 // Living Earth: one continuous, playable landscape on the recorded ground of the Black Mountain proposal, with the
 // village's walk-in buildings, a regenerative garden, a personal sanctuary, a small simulated community and the Genesis missions. The design is in
 // docs/design/LIVING-EARTH.md. Everything is practice on this device: no XP, tokens, land access or verified impact.
+import {startScale} from '../../shared/spatial/screen-pixels';
 import {fill,Ico} from '../../game/new-menu/look';
 import {BEST,HAND,HandBar} from './HandBar';
 import {SteadyClock} from '../../shared/spatial/SteadyClock';
@@ -166,7 +167,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const [xr,setXR]=useState<WorldXRMode|null>(null),[xrPending,setXRPending]=useState(false),[renderer,setRenderer]=useState<WebGLRenderer|null>(null),{comfort:xrComfort,setComfort:setXRComfort}=useComfortSettings(),immersive=xr!==null||xrPending;
  const drawn=immersive?'low':q;setQuality(drawn);const id:ProfileId=immersive?'xr':filmed&&new URLSearchParams(window.location.search).get('profile')==='cinematic'?'cinematic':comfort.detail==='ultra'?'ultra':q==='low'?'mobile':'desktop',profile=drawnProfile(id),detail=drawn==='low'?LIGHT:id==='desktop'?RICH:ULTRA;
  // Fewer pixels when the machine falls behind (Adaptive). A new profile starts at full size again.
- const[size,setSize]=useState({id,scale:1}),scale=size.id===id?size.scale:1,dpr=filmed?1:Math.min(window.devicePixelRatio||1,profile.dpr)*scale;
+ const sharp=Math.min(window.devicePixelRatio||1,profile.dpr),[size,setSize]=useState({id:'',scale:1}),scale=size.id===id?size.scale:startScale(sharp,profile.floor),dpr=filmed?1:sharp*scale;
 
  // A new game opens facing the first building of the first mission.
  const home=useMemo(()=>{const at={x:14,z:-21},to=whereIs(MISSIONS[0].steps[0].where,world,at,[],channels)??at;return{...at,yaw:Math.atan2(at.x-to.x,at.z-to.z)}},[world,channels]);
