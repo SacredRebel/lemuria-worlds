@@ -46,6 +46,7 @@ import {Community as CommunitySheet} from './Community';
 import {browserTransport,farmOn,PARTS,Session,type Peer,type SharedBed,type SharedPatch} from './coop';
 import {bedSpots,DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
 import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
+import {tipTeller} from './patience';
 import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {ON_FOOT,standBy} from './arrive';
@@ -483,7 +484,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{const m=desk?.menu.current;if(m&&goalNow)slideIn(m,'.goal','translateX(-16px)','none',reduced,100)},[goalNow,desk,reduced]);
  // The Higher Self's tips and a quest's hint are said once each, on the menu's own line; Settings, Comfort switches them off.
  const spoken=comfort.guide&&!toast&&!next&&!resting&&playing&&report.arrived&&!cinema&&!bare&&!sheet?(lead&&tale.hint())||(mounted&&line.topic==='start'?'':line.text)+(lesson&&!mounted&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''):'',heardTip=useRef('');
- useEffect(()=>{const m=desk?.menu.current;if(!m||!spoken||spoken===heardTip.current)return;const t=window.setInterval(()=>{if(m.part!=='hud')return;window.clearInterval(t);heardTip.current=spoken;m.say(spoken,7000)},900);return()=>window.clearInterval(t)},[spoken,desk]);
+ useEffect(()=>{const m=desk?.menu.current;const stays=lesson?.id==='move'&&!mounted&&spoken.startsWith(lesson.text);if(!m||!spoken||(!stays&&spoken===heardTip.current))return;const now=tipTeller(stays,spoken===heardTip.current);const t=window.setInterval(()=>{if(!now(m.part==='hud',Boolean(m.root.querySelector('.say:not([hidden])'))))return;if(!stays)window.clearInterval(t);heardTip.current=spoken;m.say(spoken,7000)},900);return()=>window.clearInterval(t)},[spoken,desk,lesson,mounted]);
  // A first step that is done, or that a rider cannot do, does not stand there any longer.
  const teaching=mounted?'':lesson?.id??'',taught=useRef(teaching);
  useEffect(()=>{if(taught.current&&taught.current!==teaching&&heardTip.current.startsWith(FIRST_STEPS.find(s=>s.id===taught.current)?.text??'\n'))desk?.menu.current?.say('',0);taught.current=teaching},[teaching,desk]);
