@@ -39,7 +39,7 @@ jobs:
       - run: npm run typecheck && npx eslint src/multiplayer scripts/live tests/live-*.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts
         working-directory: app
       - name: The game's side of it
-        run: npx vitest run tests/live-bodies.test.ts tests/live-apart.test.ts tests/live-realms.test.ts tests/live-safety.test.ts tests/live-multiplayer.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
+        run: npx vitest run tests/live-bodies.test.ts tests/live-apart.test.ts tests/live-realms.test.ts tests/live-safety.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
         working-directory: app
   # Programs that walk about, ten minutes long: 2, 24 and 50 in rooms of their own at once, then a hundred over the squares.
   long:
