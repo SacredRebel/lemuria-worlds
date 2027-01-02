@@ -13,7 +13,7 @@ import {ctrlTap,landTrauma,shake,stepRate} from '../src/worlds/living-earth/kit/
 import {BEDS,DAY_SECONDS,freshGarden,gather,nextDay,refill,ripe,share,SPECIES,suggestTool,tick,work,type Garden} from '../src/worlds/living-earth/garden';
 import {canPlace,cellOf,centre,cleanName,freshPlot,itemAt,PIECES,place,remove} from '../src/worlds/living-earth/plot';
 import {current,doneCount,MISSIONS,missionDone,nextStep,QUESTION,record,type Doing,type Progress} from '../src/worlds/living-earth/missions';
-import {GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,FIRST_STEPS} from '../src/worlds/living-earth/guide';
+import {GUIDE_LABEL,GUIDE_NOTE,guideDelivery,guideLine,ideas,FIRST_STEPS} from '../src/worlds/living-earth/guide';
 import {decodeEarth,encodeEarth,exportEarth,freshEarth,importEarth,readEarth,saveKey,writeEarth} from '../src/worlds/living-earth/save';
 import {COOP,freshBeds,merge,parse,Session,tend,type Transport} from '../src/worlds/living-earth/coop';
 import {ACTIONS,actionFor,allowedKey,defaultKeys,keysFrom,PAD,readPad,rebind} from '../src/worlds/living-earth/input';
@@ -206,6 +206,17 @@ describe('Living Earth missions',()=>{
 
 describe('Living Earth guide',()=>{
  const base={learned:FIRST_STEPS.map(s=>s.id),inside:null,near:null,progress:{},followed:null,steep:false,dryBeds:0,ripeBeds:0,pieces:0,view:'third',touch:false} as const;
+ it('replays an interrupted first lesson after the prologue and Genesis selection',()=>{
+  const text=FIRST_STEPS[0].text,deliver=guideDelivery(text);
+  expect(deliver(false,null,0)).toBe('wait');
+  expect(deliver(true,null,900)).toBe('say');
+  expect(deliver(true,text,1800)).toBe('wait');
+  expect(deliver(false,null,2100)).toBe('wait');
+  expect(deliver(true,'New quest: Three open doors.',8000)).toBe('wait');
+  expect(deliver(true,null,14000)).toBe('say');
+  expect(deliver(true,text,15000)).toBe('wait');
+  expect(deliver(true,text,18000)).toBe('heard');
+ });
  it('says it is AI-written, not a live AI',()=>{expect(GUIDE_LABEL).toMatch(/AI-written/);expect(GUIDE_NOTE).toMatch(/not a live AI/);expect(GUIDE_NOTE).toMatch(/nothing you do is sent/)});
  it('fits the moment',()=>{
   expect(guideLine({...base,learned:[]}).topic).toBe('start');expect(guideLine({...base,inside:'the Farm stand'}).text).toMatch(/Farm stand/);expect(guideLine({...base,near:'garden',dryBeds:2}).text).toMatch(/dry/);expect(guideLine({...base,near:'garden',dryBeds:2,ripeBeds:1}).text).toMatch(/ready/);

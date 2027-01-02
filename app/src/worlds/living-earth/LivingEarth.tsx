@@ -45,7 +45,7 @@ import {hourOf,SUN_SECONDS} from './climate';
 import {Community as CommunitySheet} from './Community';
 import {browserTransport,farmOn,PARTS,Session,type Peer,type SharedBed,type SharedPatch} from './coop';
 import {bedSpots,DAY_SECONDS,gather,nextDay,refill,ripe,share,soilLine,SPECIES,isSpecies,species,tick,TOOLS,work,type SpeciesId,type Tool} from './garden';
-import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideLine,ideas,nextLesson,type Topic} from './guide';
+import {FIRST_STEPS,GUIDE_LABEL,GUIDE_NOTE,guideDelivery,guideLine,ideas,nextLesson,type Topic} from './guide';
 import {nextToast,type Toast} from './toast';
 import {ACTIONS,actionFor,HELD,keyName,keysFrom,PAD_HELP,rebind,type Action} from './input';
 import {ON_FOOT,standBy} from './arrive';
@@ -478,10 +478,21 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  useEffect(()=>{const m=desk?.menu.current;if(m&&goalNow)slideIn(m,'.goal','translateX(-16px)','none',reduced,100)},[goalNow,desk,reduced]);
  // The Higher Self's tips and a quest's hint are said once each, on the menu's own line; Settings, Comfort switches them off.
  const spoken=comfort.guide&&!toast&&!next&&!resting&&playing&&report.arrived&&!cinema&&!bare&&!sheet?(lead&&tale.hint())||(mounted&&line.topic==='start'?'':line.text)+(lesson&&!mounted&&lesson.id!=='interact'?' ('+(touch?lesson.touch:keyLine(lesson.id,keys))+')':''):'',heardTip=useRef('');
- useEffect(()=>{const m=desk?.menu.current;if(!m||!spoken||spoken===heardTip.current)return;const t=window.setInterval(()=>{if(m.part!=='hud')return;window.clearInterval(t);heardTip.current=spoken;m.say(spoken,7000)},900);return()=>window.clearInterval(t)},[spoken,desk]);
+ useEffect(()=>{
+  const m=desk?.menu.current;
+  if(!m||!spoken||spoken===heardTip.current)return;
+  const delivery=guideDelivery(spoken);
+  const t=window.setInterval(()=>{
+   const visible=m.root.querySelector('.say:not([hidden])')?.textContent??null;
+   const action=delivery(m.part==='hud'&&!document.hidden,visible,performance.now());
+   if(action==='say')m.say(spoken,7000);
+   if(action==='heard'){heardTip.current=spoken;window.clearInterval(t)}
+  },900);
+  return()=>window.clearInterval(t);
+ },[spoken,desk,questNow]);
  // A first step that is done, or that a rider cannot do, does not stand there any longer.
  const teaching=mounted?'':lesson?.id??'',taught=useRef(teaching);
- useEffect(()=>{if(taught.current&&taught.current!==teaching&&heardTip.current.startsWith(FIRST_STEPS.find(s=>s.id===taught.current)?.text??'\n'))desk?.menu.current?.say('',0);taught.current=teaching},[teaching,desk]);
+ useEffect(()=>{if(taught.current&&taught.current!==teaching&&desk?.menu.current?.root.querySelector('.say:not([hidden])')?.textContent?.startsWith(FIRST_STEPS.find(s=>s.id===taught.current)?.text??'\n'))desk?.menu.current?.say('',0);taught.current=teaching},[teaching,desk]);
  // A finished quest lights its note; a place or a room says its name once.
  useEffect(()=>{const m=desk?.menu.current;/* Somebody may still be talking, or a page may be open: the quest's end waits until the player stands on the land. */if(!m||!next||sheet||tale.sheet||resting)return;const n=linesDone(earth.tale,'story');void m.won({name:next.done,text:[next.learned,next.note,next.title?'Next: '+next.title+'.':'The land is yours to wander.'].filter(Boolean).join(' '),notes:Math.min(7,n),now:next.story?Math.max(0,Math.min(6,n-1)):undefined,icon:'journey',button:'Walk on',then:()=>setNext(null)})},[next,desk,sheet,Boolean(tale.sheet),resting]);// eslint-disable-line react-hooks/exhaustive-deps -- once for each finished quest
  const roomNow=playing&&report.house&&report.room?report.room:'',placeNow=playing&&report.arrived&&!report.house?shownPlaces(earth.tale).find(d=>Math.hypot(d.to.x-where.x,d.to.z-where.z)<34)?.name??'':'',named=useRef('');

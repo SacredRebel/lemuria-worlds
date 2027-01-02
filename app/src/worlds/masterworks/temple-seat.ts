@@ -30,8 +30,13 @@ export function leaveSeat(b:Body){
 }
 /** Existing walker calls once per frame. No teleport or input-driven sliding while lowered. */
 export function stepSeat(b:Body,grid:Grid,dt:number,move:boolean){
- const s=b.seat;if(!s||!Number.isFinite(dt)||dt<=0)return;
- dt=Math.min(.05,dt);
+ if(!b.seat||!Number.isFinite(dt)||dt<=0)return;
+ // Consume the visible frame budget in collision-safe increments, even at 2 fps.
+ const elapsed=Math.min(.5,dt),steps=Math.ceil(elapsed/.05);
+ for(let i=0;i<steps&&b.seat;i++)seatStep(b,grid,elapsed/steps,move);
+}
+function seatStep(b:Body,grid:Grid,dt:number,move:boolean){
+ const s=b.seat;if(!s)return;
  if(move&&s.phase!=='rise'){leaveSeat(b);if(!b.seat)return;}
  const q=b.seat;if(!q)return;
  q.elapsed+=dt;

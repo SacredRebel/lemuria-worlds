@@ -119,7 +119,11 @@ try{
  await step('both solve the sun and moon chamber mission together',async()=>{
   await lyraPut(p,{x:-27,y:.45,z:-160});
   await until(m,()=>{const q=window.ly.company.mates()[0];return q&&Math.hypot(q.x+27,q.z+160)<3},null,30000);
-  await m.waitForTimeout(5000);await Promise.all([lyraUse(m,'sun stone'),lyraUse(p,'moon stone')]);
+  // The first activation lasts seven simulation seconds, not seven wall seconds.
+  // Both players must be ready before either presses E.
+  await Promise.all([[m,'sun stone'],[p,'moon stone']].map(([q,label])=>
+   until(q,l=>window.ly.offer()?.label.includes(l),label,90000)));
+  await Promise.all([lyraUse(m,'sun stone'),lyraUse(p,'moon stone')]);
   await both(q=>until(q,()=>window.ly.save.side?.['two-lights']?.done,null,30000));await shot(m,'awakening-two-lights');
  });
  await step('both return to Black Mountain via the native Lyra exit',async()=>{

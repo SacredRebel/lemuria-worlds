@@ -22,7 +22,7 @@ export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<Resid
   const skipKey = skip.join('\n');
   const doors = useMemo(() => ix.doors.filter((d) => doorMoves(d) && !skipKey.split('\n').includes(d.name)), [ix, skipKey]);
   const states = useRef<Record<string, DoorState>>({}), sides = useRef<Record<string, number>>({}), leaves = useRef<(Group | null)[]>([]);
-  const instant = useRef(reducedMotion()), frames = useRef(0);
+  const instant = useRef(reducedMotion());
   useEffect(() => {
     states.current = Object.fromEntries(doors.map((d) => [d.name, closedDoor()]));
     let mq: MediaQueryList | null = null;
@@ -31,15 +31,17 @@ export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<Resid
     return () => { mq?.removeEventListener('change', change); delete window.__lemuriaDoors; };
   }, [doors]);
   useFrame((_, dt) => {
-    const t = traveller(), more = others?.() ?? NOBODY, next = stepDoors(doors, states.current, t, t.level, Math.min(dt, 0.25), instant.current, more);
+    const t = traveller(), more = others?.() ?? NOBODY, next = stepDoors(doors, states.current, t, t.level, dt, instant.current, more);
+    // A complete swing can fit between two slow frames. Publish the same state as the leaf.
+    const shown = window.__lemuriaDoors ??= {};
     doors.forEach((d, i) => {
       const s = next[d.name], g = leaves.current[i];
+      shown[d.name] = Math.round(s.open * 100) / 100;
       // Swing away from the side whoever opened it approaches from; keep that side until the leaf is shut again.
       if (s.open > 0 && states.current[d.name]?.open === 0) { const q = more.length ? nearestPasser(d, [t, ...more]) ?? t : t; sides.current[d.name] = Math.sign((q.x - d.position[0]) * d.normal[0] + (q.z - d.position[2]) * d.normal[1]) || 1; }
       if (g) g.rotation.y = Math.atan2(-d.normal[0], -d.normal[1]) - (sides.current[d.name] ?? 1) * doorAngle(s);
     });
     states.current = next;
-    if (++frames.current % 6 === 0) window.__lemuriaDoors = Object.fromEntries(doors.map((d) => [d.name, +next[d.name].open.toFixed(2)]));
   });
   return <>{doors.map((d, i) => {
     const w = d.width - 0.06, h = Math.min(d.height, 2.3) - 0.04, tx = -d.normal[1], tz = d.normal[0];

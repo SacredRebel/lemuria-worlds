@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/**', 'community/**', '.github/workflows/live.yml']
   push:
-    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-XR-living-vr', 'worlds/L70-07-live', 'worlds/L80-02-prototype', 'worlds/L80-coherent-prototype-review', 'worlds/L85-01-two-player-gates', 'worlds/L87-campaign-validation']
+    branches: ['worlds/L64-B-live', 'worlds/L65-candidate', 'worlds/L65-CC-integration', 'worlds/L65-XR-living-vr', 'worlds/L70-07-live', 'worlds/L80-02-prototype', 'worlds/L80-coherent-prototype-review', 'worlds/L85-01-two-player-gates', 'worlds/L87-campaign-validation', 'worlds/L88-08-reliability']
   workflow_dispatch:
 permissions:
   contents: read

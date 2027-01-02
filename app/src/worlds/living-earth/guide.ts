@@ -45,3 +45,19 @@ export function ideas(topic:Topic,p:Progress):string[]{
  if(topic==='start')return['Follow the gold marker on the compass to your next step.','Open the menu, Journey, to choose a different mission.','Change the view to first person when you go indoors.'];
  return[...pick(['Architecture','Community']),'Pick a place on the map and walk there without the marker.'].slice(0,3);
 }
+
+/** The HUD can queue a tip behind an arrival, or replace it with a quest announcement.
+ * Count only uninterrupted time on the visible line, never time spent in a menu. */
+export function guideDelivery(text:string){
+ let since:number|null=null;
+ return (hud:boolean,visible:string|null,now:number)=>{
+  if(!hud){since=null;return 'wait'}
+  if(visible===text){
+   since??=now;
+   return now-since>=3000?'heard':'wait';
+  }
+  since=null;
+  // The menu deduplicates queued lines. Retry if a transition discarded the queue.
+  return visible?'wait':'say';
+ };
+}

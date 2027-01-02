@@ -94,7 +94,7 @@ export async function startLyra(root:HTMLElement,options:LyraOptions){
  const dialSets=new Map<string,number[]>();
  // ---- Moving between worlds --------------------------------------------------------------------------------------------------------
  let realmJob=0,moving=false;
- const put=(p:XYZ,yaw?:number)=>{const f=onFloor(p);Object.assign(me,{x:f.x,y:f.y,z:f.z,hop:0,vy:0,speed:0,fly:false,sit:false,act:null});me.safe={...f};if(yaw!==undefined){me.yaw=yaw;S.yaw=yaw+Math.PI}company?.leapt()};
+ const put=(p:XYZ,yaw?:number)=>{mine=null;const f=onFloor(p);Object.assign(me,{x:f.x,y:f.y,z:f.z,hop:0,vy:0,speed:0,fly:false,sit:false,act:null});me.safe={...f};if(yaw!==undefined){me.yaw=yaw;S.yaw=yaw+Math.PI}company?.leapt()};
  const enter=async(r:RealmId,at?:XYZ&{yaw?:number})=>{const job=++realmJob;if(r!==place?.id)wish=null;for(const l of locals){scene.remove(l.being.root);l.being.dispose()}locals=[];if(place){scene.remove(place.root);place.dispose()}
   save.realm=r;const mood=MOODS[r];place=r==='aurelia'?buildCapital(plan,ground0,lib,land,skins,shared,level.dense):buildRealm(r,lib,skins,shared,level.dense);scene.add(place.root);shared.indoor.value=r==='aurelia'?1:0;
   sky.set(mood);scene.environment=envFor(r);(scene as THREE.Scene&{environmentIntensity:number}).environmentIntensity=.62*mood.ambient;sun.color.setRGB(...mood.sunColour);sun.intensity=mood.sunPower;fog.color.setRGB(...mood.low).multiplyScalar(r==='moon'?.3:.62);fog.density=mood.fog;for(const w of place.water){w.uniforms.uSky.value.setRGB(...mood.low).multiplyScalar(.7);w.uniforms.uSun.value.set(...mood.sun).normalize();w.uniforms.uSunC.value.setRGB(...mood.sunColour)}

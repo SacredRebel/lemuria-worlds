@@ -40,13 +40,20 @@ async function visit(slug, tag, w, h) {
     await tools(p); const name = await p.getByRole('group', {name: 'Places inside'}).getByRole('button').first().innerText(); await go(p, 'places', 'room-' + name); await wait(p, (n) => window.__lemuriaMasterwork.room === n, name, 120).catch(() => check(false, 'did not arrive in ' + name)); await p.waitForTimeout(700); await p.screenshot({timeout: 90000, path: join(out, `${tag}-masterwork-${slug}-inside.png`)});
     await go(p, 'travel', 'tour'); await wait(p, () => window.__lemuriaMasterwork.tour > .004, null, 120).catch(() => check(false, 'the tour did not move'));
     // While the tour runs, the button to stop it stands on the screen.
-    const stop = ui.extra(p, 'Stop the tour'); await stop.waitFor({timeout: 30000}); /* a real press: the menu may put an equal button in its place just now, and a click sent to the old one is lost */ await stop.click({timeout: 60000}); await wait(p, () => window.__lemuriaMasterwork.tour === null, null, 120).catch(() => check(false, 'the tour did not stop'));
+    const stop = ui.extra(p, 'Stop the tour'); await stop.waitFor({timeout: 30000});
+    if (slug === 'temple-of-resonance') {
+      check(await stop.evaluate(button => {
+        window.__lemuriaMenu.hud();
+        return button.isConnected && !button.disabled;
+      }), 'HUD refresh detached the tour control');
+    }
+    await stop.click({timeout: 60000}); await wait(p, () => window.__lemuriaMasterwork.tour === null, null, 120).catch(() => check(false, 'the tour did not stop'));
     await tools(p); await p.getByLabel('Hour, solar time').fill('17'); await ui.walk(p); await wait(p, () => window.__lemuriaMasterwork.sun === 17, null, 120).catch(() => check(false, 'the sun did not move'));
     if (!phone && [all[0], 'amphitheatre'].includes(slug)) { await tools(p); await p.getByRole('button', {name: 'VR preview'}).click(); await p.getByRole('button', {name: 'Allow and start'}).click(); await wait(p, () => window.__lemuriaMasterwork.vr, null, 120).catch(() => check(false, 'VR did not start'));
       const y = (await S(p)).position; check(y.every(Number.isFinite), 'VR position'); await p.getByRole('button', {name: 'Exit immersive mode'}).click(); await p.locator('[data-xr-state="idle"]').waitFor({timeout: 30000}); await ui.walk(p); await wait(p, () => !window.__lemuriaMasterwork.vr, null, 120).catch(() => check(false, 'VR did not end')); }
     if (phone) await p.screenshot({path: join(out, `${tag}-masterwork-${slug}-page.png`)});
     console.log('ok', at, a.calls, 'draws', a.triangles, 'triangles');
-  } catch (e) { errors.push(at + ': ' + String(e.message).split('\n')[0]); }
+  } catch (e) { errors.push(at + ': ' + String(e.stack??e)); }
   await c.close();
 }
 for (const s of slugs) await visit(s, 'desktop', 1024, 640);
@@ -77,7 +84,7 @@ async function activities(tag, w, h, slug) {
     const stood = (await S(p)).position; await open(); await p.waitForTimeout(600); const back = (await S(p)).position; check(Math.hypot(back[0] - stood[0], back[2] - stood[2]) < .3, 'a reload lost the place'); check(await found() === now, 'a reload lost what was found'); check(await T('note').inputValue() === 'A synthetic note.', 'a reload lost the note'); await tools(p); check(await T('quiet').getAttribute('aria-pressed') === 'true', 'a reload lost quiet mode');
     check(await p.evaluate(() => !(localStorage.getItem('playground:place-progress:v1:guest') ?? '').includes('synthetic')), 'the note reached the game save');
     console.log('ok', at);
-  } catch (e) { errors.push(at + ': ' + String(e.message).split('\n')[0]); }
+  } catch (e) { errors.push(at + ': ' + String(e.stack??e)); }
   await c.close();
 }
 if (all.includes('meditation-pavilions') && (!process.argv[2] || slugs.includes('meditation-pavilions'))) await Promise.all([activities('desktop', 1280, 800, 'meditation-pavilions'), activities('390', 390, 844, 'meditation-pavilions')]);
@@ -106,12 +113,18 @@ async function templeSeat(tag,w,h){
   if(phone)await ui.extra(p,'Stand up').evaluate(b=>b.click());else{await p.getByTestId('masterwork-stage').focus();await p.keyboard.press('KeyE');}
   await wait(p,()=>window.__lemuriaMasterwork?.seatPhase===null&&!window.__lemuriaMasterwork.sit,null,120);
   const stood=await S(p);if(Math.hypot(stood.position[0]-seated.position[0],stood.position[2]-seated.position[2])>.05)throw Error('slid while standing');
-  await p.reload({waitUntil:'domcontentloaded'});await wait(p,()=>window.__lemuriaMasterwork?.ready,null,120);
+  await p.reload({waitUntil:'domcontentloaded',timeout:120000});
+  await wait(p,()=>window.__lemuriaMasterwork?.ready&&window.__lemuriaMasterwork.slug==='temple-of-resonance',null,120);
   const reloaded=await S(p);if(reloaded.sit||reloaded.seatPhase!==null)throw Error('reloaded into stale seated state');
+  if(Math.hypot(reloaded.position[0]-stood.position[0],reloaded.position[2]-stood.position[2])>.05)throw Error('reload lost the standing position');
   console.log('ok',tag,'Temple cushion interaction');
- }catch(e){errors.push(tag+' Temple cushion: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
+ }catch(e){errors.push(tag+' Temple cushion: '+String(e.stack??e));}finally{await ctx.close();}
 }
-if(slugs.includes('temple-of-resonance'))await Promise.all([templeSeat('desktop',1024,640),templeSeat('390',390,844)]);
+if(slugs.includes('temple-of-resonance')){
+ // Each reload compiles the campus again. Avoid overlapping two software GPU reloads.
+ await templeSeat('desktop',1024,640);
+ await templeSeat('390',390,844);
+}
 // L81-03: instrument feedback must remain usable with sound disabled. Isolated guest fixture only;
 // this is not the authenticated native approach or cooperative acceptance.
 async function mutedTempleInstrument(tag,w,h){
@@ -133,7 +146,7 @@ async function mutedTempleInstrument(tag,w,h){
   if((await S(p)).sound!=='off')throw Error('muted interaction started audio');
   await p.screenshot({timeout:90000,path:join(out,tag+'-temple-muted-instrument.png')});await clear(p,['temple-instrument-cue','resonance-seal']);
   console.log('ok',tag,'Temple muted instrument interaction');
- }catch(e){errors.push(tag+' Temple instrument: '+String(e.message).split('\n')[0]);}finally{await ctx.close();}
+ }catch(e){errors.push(tag+' Temple instrument: '+String(e.stack??e));}finally{await ctx.close();}
 }
 if(slugs.includes('temple-of-resonance'))await Promise.all([mutedTempleInstrument('desktop',1024,640),mutedTempleInstrument('390',390,844)]);
 await browser.close(); server.close(); for (const e of errors) console.log('ERROR ' + e); console.log(errors.length ? 'FAILED' : 'PASSED'); process.exit(errors.length ? 1 : 0);
