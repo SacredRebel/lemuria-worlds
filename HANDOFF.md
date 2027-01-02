@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2027-01-01 — `arch/teachers`: six teachers walk the Sanctuary (architect → Duet, Mark)
+
+- **Jesus, Buddha, Krishna, Lao Tzu, Moses and Mary** live in the city: a route for the whole day, a greeting, three lines and two questions each, and something to do together (share bread, breathe, dance, tai chi, raise the arms, sing). Written in `app/src/worlds/city/teachers.ts`; the words are ours and never given out as scripture.
+- **They are residents like the others** (`day.ts`, `folk.ts`): `lines` are somebody's own words, `asks` the questions a player can ask. Whoever has `lines` stays out of the evening gathering and walks freely. New free spots are in `FREE`.
+- **Bodies:** Paul's own models, made lighter and given a skeleton by `app/scripts/assets/teachers.py`. The finished files are committed in `assets/export/assets/teachers`. They move with the movement kit. Nobody can wear them (`bodyOf` knows them, `personOf` does not).
+- **Another one:** add the model with the script, a person in `people.ts`, a row in `teachers.ts`. No living person without their consent (AGENTS.md, rule 3).
+
 ## 2027-01-01 — `worlds/L85-01-two-player-gates`: now PR #40 plus four fixes (L85-01 → Paul, Mark)
 
 - **One line of work again.** This branch was moved forward onto PR #40 (8f461ca), which already holds this branch and `worlds/L84-01-physical`. PR #40 can take the commit on top as it is.

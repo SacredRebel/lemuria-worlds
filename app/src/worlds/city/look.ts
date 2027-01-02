@@ -53,6 +53,8 @@ export function picture(name:string,colour=true,repeat=true){const k=name;let t=
 /** Resolves when every picture asked for so far is here. */
 export const pictures=()=>Promise.all([...kept.values()].map(t=>new Promise<void>(r=>{const im=()=>t.image as HTMLImageElement|undefined,on=()=>{const i=im();if(i&&i.complete!==false)r();else setTimeout(on,30)};on()})));
 
+/** While two people talk, leaves nearer than this many metres make room in the middle of the picture; 0 is never. */
+export const clearing={value:0};
 const WIND=`float w_ = uTime; vec3 wp_ = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float s_ = sin( w_ * 1.1 + wp_.x * .35 + wp_.z * .27 ) + .5 * sin( w_ * 2.7 + wp_.x * 1.3 - wp_.z * .9 );
  transformed.xz += vec2( .8, .45 ) * s_ * sway * uGust; transformed.y += sin( w_ * 3.1 + wp_.x * 2.1 + wp_.y ) * sway * .28 * uGust;`;
 export function materials(level:Level){
@@ -67,7 +69,8 @@ export function materials(level:Level){
  const wind=(s:Shader,cloth=false)=>{s.uniforms.uTime=time;s.uniforms.uGust=gust;s.vertexShader='attribute float sway;uniform float uTime;uniform float uGust;\n'+s.vertexShader.replace('#include <project_vertex>',WIND+'\n#include <project_vertex>');if(!cloth)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;')};
  // Light that comes through a leaf or a cloth from behind.
  const glow=(s:Shader,k:number)=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\n reflectedLight.directDiffuse += sunSeen * diffuseColor.rgb * RECIPROCAL_PI * ${k.toFixed(2)} * ( .55 + 1.7 * pow( max( dot( - normalize( vViewPosition ), directionalLights[ 0 ].direction ), 0.0 ), 2.0 ) ) * vec3( 1.1, 1.05, .6 );\n#endif`)};
- const leaves=dress(new MeshLambertMaterial({map:picture(level==='low'?'leaves-small':'leaves',true,false),vertexColors:true,side:DoubleSide,alphaTest:.42}),'leaves',s=>{wind(s);glow(s,1)});
+ const leaves=dress(new MeshLambertMaterial({map:picture(level==='low'?'leaves-small':'leaves',true,false),vertexColors:true,side:DoubleSide,alphaTest:.42}),'leaves',s=>{wind(s);glow(s,1);s.uniforms.uClear=clearing;s.fragmentShader='uniform float uClear;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+ if ( vViewPosition.z < uClear && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > smoothstep( .42, .8, length( vViewPosition.xy ) / vViewPosition.z ) ) discard;`)});
  return{stone,paved,wood,plain,cloth,gold,leaves};
 }
 export type Materials=ReturnType<typeof materials>;

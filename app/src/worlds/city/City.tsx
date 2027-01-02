@@ -28,7 +28,7 @@ import {reins,type Reins} from './hands';
 import {wayTo} from './nav';
 import {buildCity,type City as Built} from './scene';
 import {Life} from './life';
-import {warm,warmer,type Level} from './look';
+import {clearing,warm,warmer,type Level} from './look';
 import {citySide,feelOf} from './CitySide';
 import './city.css';
 
@@ -79,6 +79,7 @@ function Walk({play,stage,resting,body}:{play:Play;stage:boolean;resting:boolean
   const k=stage?0:FEEL.still?ease(play.since/.6):ease(play.since/2.4);let fov=v.fov;tmp.eye.fromArray(v.eye);tmp.aim.fromArray(v.aim).sub(tmp.eye).normalize();
   if(k<1){const s=frameFor(size.width/size.height);tmp.a.fromArray(s.eye);tmp.b.fromArray(s.aim).sub(tmp.a).normalize();tmp.eye.lerpVectors(tmp.a,tmp.eye,k);tmp.aim.lerpVectors(tmp.b,tmp.aim,k).normalize();fov=s.fov+(v.fov-s.fov)*k}
   camera.position.copy(tmp.eye);camera.lookAt(tmp.eye.add(tmp.aim));const roll=(v as Camera&{roll?:number}).roll;if(roll&&k===1)camera.rotateZ(roll);if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+  {const near=who??life?.folk.joined?.s.m,to=near?Math.max(0,Math.hypot(near.x-camera.position.x,near.z-camera.position.z)-.45):0;clearing.value=Math.abs(to-clearing.value)<.05?to:clearing.value+(to-clearing.value)*(1-Math.exp(-5*dt))}
   if(group.current)group.current.visible=f<.72;play.city?.tick(dt,camera.position);life?.tick(dt,camera);if(life&&!stage)play.city?.evening(life.folk.dusk);play.body=group.current;
   if(play.city?.feet&&life){const all=life.standing(camera.position);if(f<.72&&!life.mounts.on)all.unshift({x:m.x,y:m.y,z:m.z,d:0});play.city.feet(all)}
  };

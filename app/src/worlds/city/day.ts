@@ -13,6 +13,7 @@ const at=(x:number,z:number,yaw:number):Spot=>({x,z,yaw}),{sin,cos,PI}=Math,ring
 const bed=(i:number,side=0):Spot=>{const b=beds[i],s=seedOf(b);return at(s.stand.x+side,s.stand.z,s.side>0?PI:0)};
 /** Behind a stall's table, looking over it to the path. */
 const stall=(i:number):Spot=>{const[x,z,yaw]=STALLS[i];return at(x-sin(yaw)*.95,z-cos(yaw)*.95,yaw)},buyer=(i:number,side=0):Spot=>{const[x,z,yaw]=STALLS[i];return at(x+sin(yaw)*1.05+cos(yaw)*side,z+cos(yaw)*1.05-sin(yaw)*side,yaw+PI)};
+const FREE:Spot[]=[[-2.1,23.4,0.6],[24.5,38,-1.2],[10.5,18.3,2.2],[-4.9,42.8,1.5],[44,2,1.2],[-27.3,8.6,-1.7],[-11.1,28.4,-1.9],[-10.6,-10.8,0.8],[-31,-22,1],[29.1,-26.8,-0.6],[9.6,-15.4,-0.5],[53.7,34.2,-1.2],[18,48,2.6],[-12.8,12,0.9],[46.4,39.5,-0.6],[10.1,15.2,-2.5],[26.8,-6.7,1.7],[-25.6,21.4,1.9],[-19.2,-8,1.2],[3.4,-26,2.8],[17.2,-9.6,-1.1],[-41.5,10.6,1.4],[1.6,29.2,-2.8],[-3.2,-39.5,0.3],[17.4,25.1,2.5],[-2.1,58.4,0.3],[-46.2,-15.5,3.1],[37.7,41.8,-2],[16.8,8.8,-2],[-23.4,-12.4,2.7],[35.5,-12.8,2.8],[13.6,-22.1,2.5],[-38,-13.6,1.5],[55.6,10.6,-1.5],[1.8,-62.4,0.1],[63.4,17.2,-1.4],[41.8,48.2,0.9]].map(([x,z,yaw])=>at(x,z,yaw));
 export const PLACES:Record<string,Spot[]>={
  // rows on the plaza, all looking east, to the morning
  dawn:[at(-12.4,5.2,PI/2),at(-14.6,3.7,PI/2),at(-14.6,6.7,PI/2),at(-16.6,5.2,PI/2),at(-14.4,9.6,PI/2),at(-12.2,8.4,PI/2),at(-16.6,2.0,PI/2)],
@@ -27,12 +28,14 @@ export const PLACES:Record<string,Spot[]>={
  homes:HOMES.map(h=>at(h.x+sin(h.yaw)*4.7,h.z+cos(h.yaw)*4.7,h.yaw+PI)),
  pool:[at(3.2,68.6,PI/2)],
  look:[at(1.9,-69.2,PI),at(-1.8,-69.4,PI)],
+ // where the teachers go when they go where they like (teachers.ts)
+ free:FREE,
  stroll:[at(8,13.2,2.4),at(14.6,-2,PI),at(-3.4,16.6,.4),at(-7.4,-13.6,PI),at(2.8,46.2,PI),at(-2.4,31,0),at(11.8,-11,2.6),at(16.2,6.4,-1)],
 };
 void GARDEN;void MARKET;void PLAZA;
 /** From when, where (a place and which of its spots), and what. The last one goes on until the first of the next morning. */
 export type Turn=[number,keyof typeof PLACES,number,Doing];
-export type Resident={id:string;who:string;role:string;/** A trade that citizen-intelligence.mjs knows. */trade:string;look:PersonLook&{cut?:Cut};hello:string;day:Turn[];/** Stays in one place all day, at that height, and begins so far into the move (s). */stays?:{at:Spot&{y:number};do:Doing&{from:number}}};
+export type Resident={id:string;who:string;role:string;/** A trade that citizen-intelligence.mjs knows. */trade:string;look:PersonLook&{cut?:Cut};hello:string;/** Their own words, instead of those of a trade. */lines?:readonly string[];/** What one can ask them, and the answer. */asks?:readonly{name:string;text:string}[];day:Turn[];/** Stays in one place all day, at that height, and begins so far into the move (s). */stays?:{at:Spot&{y:number};do:Doing&{from:number}}};
 const look=(id:string,height:number,way:string,cut:Cut,more:Partial<PersonLook>={}):PersonLook&{cut?:Cut}=>({id,height,build:0,skin:null,hair:null,top:cut.cloth,bottom:'#c9b48a',way,...more,cut});
 /** The morning form. Every one of these ends where it began, so nobody slides on the way from one to the next (parting the wild horse's mane walks on, and is left to the practice page). */
 const FORM=[['act-tai-opening',10.9],['act-tai-white-crane',10.6],['act-tai-brush-knee',12.7],['act-tai-cloud-hands',12.8],['act-tai-single-whip',13.7],['act-tai-golden-rooster',19.3],['act-tai-closing',11.4]]as const,
