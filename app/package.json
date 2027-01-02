@@ -23,6 +23,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "vitest run --config vitest.config.ts",
+    "new-world": "node scripts/new-world.mjs",
+    "check:movement": "vitest run --config vitest.config.ts tests/world-kit.test.ts tests/world-registry.test.ts tests/one-way-of-moving.test.ts tests/movement-worlds.test.ts",
     "assets": "node scripts/assets/build-all.mjs",
     "assets:worlds": "node scripts/assets/build-all.mjs --worlds",
     "assets:audit": "node scripts/assets/audit-assets.mjs",

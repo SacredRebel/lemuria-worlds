@@ -14,9 +14,9 @@ const calm=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Stand({turn,low,beside,children}:{turn:MutableRefObject<number>;low:boolean;beside:boolean;children:React.ReactNode}){
  const g=useRef<Group>(null),at=useRef(turn.current);
  useFrame(({camera,size},dt)=>{at.current+=(turn.current-at.current)*Math.min(1,dt*7);if(g.current)g.current.rotation.y=at.current;
-  const phone=size.width<=760,far=phone?low?4.9:4.4:beside?4.9:3.75;camera.position.set(0,1.12,far);camera.lookAt(0,phone?.62:.92,0);
+  const side=size.height<=500&&size.width>size.height,phone=size.width<=760&&!side,far=phone?low?4.9:4.4:beside?4.9:3.75;camera.position.set(0,1.12,far);camera.lookAt(0,phone?.62:.92,0);
   // The picture is wider than the person's place in it: shift the view instead of the person, so nothing bends at the edge.
-  const cam=camera as import('three').PerspectiveCamera,x=phone?0:beside?size.width*.27:-size.width*(low?.17:.21);cam.setViewOffset(size.width,size.height,x,!phone&&beside?-size.height*.08:0,size.width,size.height)});
+  const cam=camera as import('three').PerspectiveCamera,x=phone?0:beside?size.width*(side?.16:.27):-size.width*(side?low?.24:.36:low?.17:.21);cam.setViewOffset(size.width,size.height,x,!phone&&beside?-size.height*.08:0,size.width,size.height)});
  return <group ref={g}>{children}</group>;
 }
 type Circle=(x:number,y:number,r:number,width?:number)=>void;
@@ -44,12 +44,12 @@ function Geometry({flower,still}:{flower:boolean;still:boolean}){
 /** Nothing in this picture can be pressed. Listening for it would also fail when the menu is closed before the picture is ready. */
 const untouched=()=>({enabled:false,priority:0});
 /** `beside`: at rest the person stands at the left, under the name of the game, and the signs keep the right. */
-export default function Hero({shown=true,turn,clip,low,beside=false,flower=true}:{/** Made, but not looked at: it neither draws nor covers anything. */shown?:boolean;beside?:boolean;turn:MutableRefObject<number>;clip:PilotClip;low:boolean;flower?:boolean}){
+export default function Hero({shown=true,turn,clip,act=null,low,beside=false,flower=true}:{/** Made, but not looked at: it neither draws nor covers anything. */shown?:boolean;beside?:boolean;turn:MutableRefObject<number>;clip:PilotClip;/** An activity to look at (avatar-pack/acts.ts). */act?:string|null;low:boolean;flower?:boolean}){
  const {value}=useHigherSelf(),[still]=useState(calm);
  return <div className="nm-hero" aria-hidden="true" data-shown={shown||undefined}><WorldCanvasBoundary>
   <Canvas frameloop={shown?'always':'never'} dpr={[1,1.5]} events={untouched} gl={{powerPreference:'low-power',alpha:true}} camera={{fov:36,position:[0,1.12,3.75]}}>
    <hemisphereLight args={['#fff1d2','#3c5a4c',1.7]}/><directionalLight position={[2.6,4,3.2]} intensity={2.6} color="#ffe2b0"/><directionalLight position={[-3,2.4,-2.5]} intensity={1.5} color="#8fd8cc"/>
-   <Suspense fallback={null}><Stand turn={turn} low={low} beside={beside}><Character appearance={value} position={{x:0,z:0}} animated={!still&&shown} worldAction={clip}/></Stand></Suspense>
+   <Suspense fallback={null}><Stand turn={turn} low={low} beside={beside}><Character appearance={value} position={{x:0,z:0}} animated={!still&&shown} worldAction={clip} preview={act}/></Stand></Suspense>
    <Geometry flower={flower} still={still}/>
    <mesh rotation={[-Math.PI/2,0,0]} position={[0,.004,0]}><circleGeometry args={[.62,40]}/><meshBasicMaterial color="#04110f" transparent opacity={.42}/></mesh>
   </Canvas></WorldCanvasBoundary></div>;

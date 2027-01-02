@@ -39,6 +39,7 @@ const LemuriaVillage = lazy(() => import('./worlds/village/LemuriaVillage'));
 const Library = lazy(() => import('./worlds/library/Library.tsx'));
 const DrawnBuildings = lazy(() => import('./worlds/drawn/DrawnBuildings'));
 const Resort = lazy(() => import('./worlds/resort/Resort'));
+const TryWorld = lazy(() => import('./world-kit/TryWorld'));
 const FoundingEstates = lazy(() => import('./worlds/estates/FoundingEstates'));
 
 function Gallery() {
@@ -100,6 +101,8 @@ export function AppRoutes() {
     <Route path="/worlds/infinite-dream" element={<InfiniteDream/>}/>
     <Route path="/worlds/masterworks" element={<Masterworks/>}/>
     <Route path="/worlds/tabletop" element={<Tabletop/>}/>
+    {/* Worlds that are still being made (docs/NEW-WORLD.md): an address, and no menu. */}
+    <Route path="/worlds/try/:world" element={<TryWorld/>}/>
     <Route path="/worlds/residences/:residence" element={<ResidencePathLink/>}/>
     <Route path="/activities" element={<ActivityStudio/>}/>
     <Route path="/regenerate" element={<RegenerativeBridge/>}/>

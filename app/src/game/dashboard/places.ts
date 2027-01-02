@@ -32,6 +32,7 @@ const extra:Place[]=[
  {id:'masterworks',path:'/worlds/masterworks',label:'Masterworks',Icon:Mountain,size:'full',ownWorld:true},
  {id:'tabletop',path:'/worlds/tabletop',label:'Land on a table',Icon:Map2,size:'full',ownWorld:true},
  {id:'library',path:'/worlds/library',label:'Library',Icon:Library,size:'wide',ownWorld:true},
+ {id:'try-world',path:'/worlds/try',label:'A world in the making',Icon:Sprout,size:'full',ownWorld:true},
  {id:'avatar',path:'/avatar',label:'Your character',Icon:Sparkles,size:'wide',ownWorld:true},
  {id:'account',path:'/account',label:'Account',Icon:LogIn,size:'wide'},
  {id:'buildings',path:'/portal/buildings',label:'Places',Icon:Building2,size:'wide'},
@@ -59,6 +60,7 @@ export function placeFor(pathname:string):Place|null{
  if(path==='/'||path==='/portal')return null;
  if(path==='/world-builder')return place('builder');
  if(path.startsWith('/worlds/residences/'))return place('residences');
+ if(path.startsWith('/worlds/try/'))return place('try-world');
  const found=PLACES.find(p=>p.path===path);
  if(found)return found;
  return path.startsWith('/portal/')?null:ON_PLAYGROUND;

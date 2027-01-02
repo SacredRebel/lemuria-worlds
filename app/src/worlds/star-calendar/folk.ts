@@ -9,6 +9,8 @@ export class Folk{
  private got=new Map<string,Promise<{scene:T.Object3D;clips:T.AnimationClip[]}>>();
  constructor(private base:string,private air:Air){}
  private load(body:string){let p=this.got.get(body);if(!p){p=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${this.base.replace(/\/?$/,'/')}people/${body}.glb`).then(g=>{g.scene.traverse(o=>{const m=o as T.Mesh;if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;const q=m.material as T.MeshStandardMaterial;q.metalness=0;q.roughness=Math.max(.62,q.roughness);if(/opacity/.test(q.name)){q.transparent=false;q.alphaTest=.45;q.side=T.DoubleSide}airy(q,this.air,undefined,'folk')});return{scene:g.scene,clips:g.animations}});this.got.set(body,p)}return p}
+ /** The bare figure, in the pose it was built in. */
+ async figure(body:string){return clone((await this.load(body)).scene)}
  async make(body:string){const g=await this.load(body);return new Someone(clone(g.scene),g.clips)}
 }
 export class Someone{

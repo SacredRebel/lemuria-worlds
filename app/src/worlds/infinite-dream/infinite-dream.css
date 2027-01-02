@@ -34,3 +34,5 @@
 .dream-ui .d-menu{position:absolute;right:clamp(14px,2.2vw,30px);bottom:clamp(14px,3vh,30px)}
 @media(pointer:coarse),(max-width:720px){.d-hand{display:block}.dream-host .dream-ui .d-low{bottom:var(--hand,122px)}}
 @media(max-width:720px){.dream-ui .d-menu{top:clamp(12px,2.2vh,26px);bottom:auto;right:clamp(14px,2.2vw,30px);font-size:13px;padding:0 12px}.dream-host[data-page] .d-bar{top:calc(clamp(12px,2.2vh,26px) + 50px)}.dream-host[data-page] .d-bar button:not(.d-home){display:none}}
+/* A phone held sideways: his Menu stands at the top as it does upright, out from under Run, and his other pages open through it. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){.dream-ui .d-menu{top:clamp(12px,2.2vh,26px);bottom:auto}.dream-host[data-page] .d-bar{right:calc(clamp(14px,2.2vw,30px) + 88px)}.dream-host[data-page] .d-bar button:not(.d-home){display:none}}

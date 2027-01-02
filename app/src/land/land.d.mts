@@ -1,0 +1,17 @@
+export type Tree={id:number;x:number;z:number;planted:number;watered:number[];seed:number};
+export type Stone={id:number;x:number;z:number};
+export type Land={h:Int16Array;trees:Tree[];stones:Stone[];held:number|null;past:unknown[]};
+export type Blocked=(x:number,z:number)=>string|null;
+export type Wish={do:'dig'|'heap'|'plant'|'water'|'lift'|'drop'|'undo'|'back';at:{x:number;z:number};from?:{x:number;z:number};day?:number;chance?:number;blocked?:Blocked};
+export const CELL:number,STEP:number,NX:number,NZ:number,DEEPEST:number,HIGHEST:number;
+export const PLOT:{x:number;z:number;w:number;d:number};
+export function newLand():Land;
+export function heightAt(state:Land,x:number,z:number):number;
+export function treeSize(t:Tree):number;
+export function thirsty(t:Tree,day:number):boolean;
+export function treeAt(state:Land,x:number,z:number,r?:number):Tree|undefined;
+export function stoneAt(state:Land,x:number,z:number,r?:number):Stone|undefined;
+export function why(x:number,z:number,blocked?:Blocked):string|null;
+export function apply(state:Land,wish:Wish):{state:Land;said?:string;no?:undefined}|{no:string;state?:undefined;said?:undefined};
+export function save(state:Land):string;
+export function load(text:string|null):Land;

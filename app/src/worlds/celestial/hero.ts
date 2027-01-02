@@ -6,7 +6,7 @@ import type {MateAct} from './company';
 import {turnTo} from './plan';
 export type Pose={x:number;y:number;z:number;yaw:number;speed:number;act:MateAct;bank?:number;vy?:number;/** Holding something. */carry?:boolean};
 export type Look={robe?:string;cape?:string;wings?:boolean;size?:number;ghost?:boolean};
-export type Figure={o:THREE.Group;pose:(p:Pose,dt:number)=>void;hand:THREE.Object3D;step:number;dispose:()=>void};
+export type Figure={o:THREE.Group;pose:(p:Pose,dt:number)=>void;hand:THREE.Object3D;step:number;/** Its parts by name, and the group that leans with them. */P:Record<string,THREE.Object3D>;lean:THREE.Group;dispose:()=>void};
 const ROBES=['#f3ecff','#ffe3cf','#d9efff','#e0f6e4','#ffd9e4','#f6efc4','#dcdcff','#ffe9f7'];
 export const robeOf=(id:string)=>ROBES[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0&7];
 export function figure(parts:Map<string,THREE.Object3D>,look:Look={}):Figure{
@@ -14,7 +14,7 @@ export function figure(parts:Map<string,THREE.Object3D>,look:Look={}):Figure{
  for(const[n,src]of parts){if(n.startsWith('wing')&&look.wings===false)continue;const c=src.clone(true);c.position.y-=.98;c.traverse(q=>{const m=q as THREE.Mesh;if(!m.isMesh)return;const k=(m.material as THREE.Material).name;if(look.ghost){m.material=ghost();m.castShadow=false}else if(k==='robe'&&look.robe)m.material=dressed('robe',look.robe);else if((k==='cape'||k==='hood')&&look.cape)m.material=dressed(k,look.cape);m.frustumCulled=false});lean.add(c);P[n]=c}
  o.scale.setScalar(look.size??1);const hand=new THREE.Group();hand.position.set(0,.18,.62);lean.add(hand);
  let ph=0,open=0,t=Math.random()*9,lastYaw=0;const base:Record<string,THREE.Vector3>={};for(const k in P)base[k]=P[k].position.clone();
- const f:Figure={o,hand,step:0,dispose(){o.removeFromParent()},pose(p,dt){
+ const f:Figure={o,hand,step:0,P,lean,dispose(){o.removeFromParent()},pose(p,dt){
   t+=dt;o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw;const flying=p.act==='glide'||p.act==='fly',air=p.act==='air',s=Math.min(1,p.speed/8.4);if(!flying&&!air)ph+=dt*(3.2+p.speed*1.02);f.step=ph/Math.PI;void lastYaw;lastYaw=p.yaw;
   const sw=Math.sin(ph)*(flying||air?0:Math.min(1,p.speed/3.5))*(.34+.42*s),bob=flying||air?0:Math.abs(Math.cos(ph))*.055*s,k=1-Math.exp(-dt*7),glide=p.act==='glide'?1:p.act==='fly'?Math.min(1,.25+p.speed/16):0;
   open+=((flying?1:0)-open)*k;lean.position.y=.98+bob+(flying?.06*Math.sin(t*2.1):0);

@@ -7,7 +7,7 @@ import type {Cut} from '../../avatar-pack/robe';
 export type Spot=P2&{yaw:number};
 /** What is done there: a move of the library, the thing in the hands, and the words on the button. together: whoever joins looks the same way.
  * form: one movement after the other, each with its seconds; the clock leads it, so that everybody is in the same movement at the same moment. */
-export type Doing={act:string;form?:readonly(readonly[string,number])[];tool?:string;join?:string;icon?:string;together?:boolean};
+export type Doing={act:string;form?:readonly(readonly[string,number])[];tool?:string;join?:string;icon?:string;together?:boolean;/** A pattern of movement/breath.mjs, breathed over it. */breath?:string};
 const at=(x:number,z:number,yaw:number):Spot=>({x,z,yaw}),{sin,cos,PI}=Math,ring=(c:P2,r:number,a:number,out=false):Spot=>at(c.x+r*sin(a),c.z+r*cos(a),a+(out?0:PI));
 /** The stand of a bed, looking at it. */
 const bed=(i:number,side=0):Spot=>{const b=beds[i],s=seedOf(b);return at(s.stand.x+side,s.stand.z,s.side>0?PI:0)};
@@ -32,7 +32,7 @@ export const PLACES:Record<string,Spot[]>={
 void GARDEN;void MARKET;void PLAZA;
 /** From when, where (a place and which of its spots), and what. The last one goes on until the first of the next morning. */
 export type Turn=[number,keyof typeof PLACES,number,Doing];
-export type Resident={id:string;who:string;role:string;/** A trade that citizen-intelligence.mjs knows. */trade:string;look:PersonLook&{cut?:Cut};hello:string;day:Turn[]};
+export type Resident={id:string;who:string;role:string;/** A trade that citizen-intelligence.mjs knows. */trade:string;look:PersonLook&{cut?:Cut};hello:string;day:Turn[];/** Stays in one place all day, at that height, and begins so far into the move (s). */stays?:{at:Spot&{y:number};do:Doing&{from:number}}};
 const look=(id:string,height:number,way:string,cut:Cut,more:Partial<PersonLook>={}):PersonLook&{cut?:Cut}=>({id,height,build:0,skin:null,hair:null,top:cut.cloth,bottom:'#c9b48a',way,...more,cut});
 /** The morning form. Every one of these ends where it began, so nobody slides on the way from one to the next (parting the wild horse's mane walks on, and is left to the practice page). */
 const FORM=[['act-tai-opening',10.9],['act-tai-white-crane',10.6],['act-tai-brush-knee',12.7],['act-tai-cloud-hands',12.8],['act-tai-single-whip',13.7],['act-tai-golden-rooster',19.3],['act-tai-closing',11.4]]as const,
@@ -79,5 +79,5 @@ export const LINES:Record<string,string[]>={
  architecture:['Look how the domes stand: a ring of pillars, and nobody is shut out.','A round house has no corner to hide in. That is the whole idea.','The crystal hangs because we wanted one thing here that cannot be explained.'],
  restoration:['Leave the water its bends and it cleans itself.','The falls bring the birds, and the birds bring the seeds.','Walk on the stones where the grass is young, please.'],
  cooperation:['Everything here is easier with four hands.','Join anybody you like. Nobody minds, truly.','In the evening we all meet at the fire. Come as you are.'],
- realms:['Ten doors, ten keepers. Ask one of them, they love to be asked.','The eagle sits in front of the door to Skysea. Be polite to her.','I went through the door to Lyra once. I still dance like that.'],
+ realms:['A keeper at every door. Ask one of them, they love to be asked.','The eagle sits in front of the door to Skysea. Be polite to her.','I went through the door to Lyra once. I still dance like that.'],
 };

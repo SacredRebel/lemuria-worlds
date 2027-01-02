@@ -22,6 +22,13 @@ export const spoken=(text:string)=>text.replace(/\([^)]*\)/g,' ').trim();
 export type Telling={/** Words are coming. */on:boolean;mouth:Mouth|null;feeling:Feeling|null;warmth:number};
 /** Seconds that a feeling outlasts its words, and the least it stays. */
 const AFTER=.5,LEAST=2.2;
+/** Somebody being spoken to: after a moment, and then seldom, a small nod, the brows up, or both. Both are 0..1. */
+const dip=(x:number)=>x<1?Math.sin(Math.PI*x):0;
+export class Listening{
+ private t=0;
+ tick(dt:number,on:boolean){this.t=on?this.t+dt:0;const s=this.t-1.4;if(s<0)return{nod:0,brow:0};const n=Math.floor(s/4.6)%3,at=s%4.6;return{nod:n===2?0:dip(at/.8),brow:n===0?0:dip(at/1.2)}}
+}
+
 /** One line as it is said: the mouth moves as long as the words last, the feeling a moment longer. */
 export class Saying{
  private said:Said=[];private long=0;private t=Infinity;private mood:Mood|null=null;

@@ -1,10 +1,10 @@
-import {Bone, BufferGeometry, Group, Mesh, MeshBasicMaterial} from 'three';
+import {Bone, BufferGeometry, Group, Mesh, MeshBasicMaterial, Object3D, Quaternion, Vector3} from 'three';
 import {describe, expect, it} from 'vitest';
 import {BodyLayer} from '../src/avatar-pack/body-layer';
 import {speak} from '../src/avatar-pack/lip-sync';
-import {MOODS, Saying, spoken, type Mood} from '../src/avatar-pack/moods';
+import {Listening, MOODS, Saying, spoken, type Mood} from '../src/avatar-pack/moods';
 import {FEELS as CITY, feels as cityFeels} from '../src/worlds/city/feelings';
-import {guide, keepers} from '../src/worlds/city/keepers';
+import {guide, allKeepers as keepers} from '../src/worlds/city/keepers';
 import {FEELS, feels, GLAD, TONIGHT} from '../src/worlds/living-earth/tale/feelings';
 import {PEOPLE} from '../src/worlds/living-earth/tale/places';
 import {NODES} from '../src/worlds/living-earth/tale/talk';
@@ -56,4 +56,19 @@ describe('who feels what', () => {
     expect(cityFeels(guide.hello)).toBe('happy'); expect(cityFeels('Something else.')).toBeNull();
   });
   it('one voice at a time, and an old line does not end a newer one', () => { const end = utter('oriel', 'Oh.', 'sad'); expect(voice()).toMatchObject({who: 'oriel', mood: 'sad'}); const next = utter('wren', 'Sit, sit.'); end(); expect(voice()?.who).toBe('wren'); next(); expect(voice()).toBeNull(); });
+});
+
+describe('listening', () => {
+  it('waits a moment, then nods or raises the brows now and then, and rests the moment nobody speaks', () => {
+    const l = new Listening(), run = (seconds: number) => { let nod = 0, brow = 0, moving = 0; for (let i = 0; i < seconds * 60; i++) { const h = l.tick(1 / 60, true); nod = Math.max(nod, h.nod); brow = Math.max(brow, h.brow); if (h.nod || h.brow) moving++; } return { nod, brow, share: moving / (seconds * 60) }; };
+    expect(run(1.3)).toEqual({ nod: 0, brow: 0, share: 0 });
+    const all = run(30); expect(all.nod).toBeGreaterThan(0.9); expect(all.brow).toBeGreaterThan(0.9); expect(all.share).toBeLessThan(0.3);
+    expect(l.tick(1 / 60, false)).toEqual({ nod: 0, brow: 0 });
+  });
+  it('bows the head on the body, also while the movement kit has it, and not while walking or speaking', () => {
+    const bow = (more: object) => { const root = new Group(), neck = new Object3D(), head = new Object3D(); neck.name = 'Neck'; head.name = 'Head'; neck.position.y = 1.5; head.position.y = 0.1; neck.add(head); root.add(neck);
+      const layer = new BodyLayer(root); let low = 0; for (let i = 0; i < 200; i++) { layer.restore(); layer.update(1 / 60, { planted: true, speed: 0, face: true, listening: true, ...more }); low = Math.min(low, new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new Quaternion())).y); } return low; };
+    expect(bow({})).toBeLessThan(-0.1);
+    expect(bow({ speed: 1.2 })).toBe(0); expect(bow({ mouth: { aa: 0.5 } })).toBe(0); expect(bow({ listening: false })).toBe(0);
+  });
 });

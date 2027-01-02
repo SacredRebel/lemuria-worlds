@@ -1,5 +1,5 @@
 // The React door to Skysea. The game itself is plain three.js in game.ts, shared with the single-file build.
-// Players come here from the dashboard, through a tide door in Living Earth (?call=…), or to a friend who is already here.
+// Players come here from the Sanctuary or the menu and go back to its door in the Sanctuary, through a tide door in Living Earth (?call=…), or to a friend who is already here.
 import {useContext,useEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {useLive,useLiveState} from '../../multiplayer/live/LiveProvider';
@@ -12,6 +12,7 @@ import {liveCompany} from './live-company';
 import {WalkStick} from '../../game/WalkStick';
 import {runs} from '../../game/walk-thumb';
 import {WorldRest} from '../../game/world-rest';
+import {useStoop} from '../../game/stoop';
 import {gleam,useWorldSide} from '../../game/new-menu/side';
 import {skySide} from './SkySide';
 import './skysea.css';
@@ -24,7 +25,7 @@ export default function Skysea(){
   const el=host.current;if(!el)return;let g:Game|null=null,gone=false;const{through,call,why}=start.current!;
   startSkysea(el,{ownStick:false,call:call?.id,tabs:typeof BroadcastChannel==='undefined'?undefined:()=>tabsCompany(),alone:why||'Open Journey, Neighbours to meet others in a shared world.',
    stepped:()=>{const m=(window as unknown as {__lemuriaMenu?:Parameters<typeof gleam>[0]}).__lemuriaMenu;if(m)gleam(m,matchMedia('(prefers-reduced-motion:reduce)').matches)},
-   onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go(answered?'/worlds/living-earth':'/',answered?{state:{tide:{door:answered,answered,tabs:false}}}:undefined)})
+   onLeave:answered=>through?go('/worlds/living-earth',{state:{tide:{door:through.door,answered,tabs:g?.company?.kind==='tabs'}}}):go('/sanctuary?door=skysea')})
    .then(q=>{if(gone){q.stop();return}g=q;(el as HTMLDivElement&{skysea?:Game}).skysea=q;if(through?.tabs)q.setCompany(tabsCompany());setGame(q)}).catch(e=>{if(!gone)setFailed(String(e?.message??e))});
   return()=>{gone=true;setGame(null);g?.stop();el.replaceChildren()};
  },[go]);
@@ -32,7 +33,7 @@ export default function Skysea(){
  useEffect(()=>{if(!game||!live||!inside)return;game.setCompany(liveCompany(live,{yaw:()=>game.S.yaw,pull:at=>game.arrive(at.x,at.z)}));return()=>game.setCompany(null)},[game,live,inside]);
  useEffect(()=>{if(!game||!live||!arrival)return;const a=live.takeArrival(SKYSEA);if(!a)return;const way=Math.random()*Math.PI*2;game.arrive(a.x+Math.sin(way)*2.4,a.z+Math.cos(way)*2.4)},[game,live,arrival]);
  // The one game menu: no title of its own, the calls and finds are rows of the Journey.
- useWorldSide(skySide(game,live?()=>live.show():null,!!start.current.through));useEffect(()=>{if(game&&game.S.mode==='title')game.act('start')},[game]);
+ useStoop();useWorldSide(skySide(game,live?()=>live.show():null,!!start.current.through));useEffect(()=>{if(game&&game.S.mode==='title')game.act('start')},[game]);
  const resting=useContext(WorldRest);useEffect(()=>game?.rest(resting),[game,resting]);
  return <>{failed&&<p role="alert" className="p-6">Skysea could not start: {failed}.</p>}<div ref={host} hidden={!!failed} style={{position:'absolute',inset:0}}/>{game&&<WalkStick disabled={resting} onMove={v=>game.walk(v.x,v.z,runs(v))}/>}</>;
 }

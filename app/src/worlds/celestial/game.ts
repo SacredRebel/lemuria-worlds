@@ -8,17 +8,23 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {Body,still,type Motion,type Wish} from './body';
 import {GATES,Run,readRun,TRIANGLE,type Actor,type Event,type View} from './gates';
-import {clamp,COUNCIL,ease,freshSave,ISLES,local,marks,nearest,newLand,readSave,SAVE,solid,SPAWN,turnTo,type V3} from './plan';
+import {clamp,COUNCIL,ease,freshSave,ground,ISLES,local,marks,nearest,newLand,readSave,SAVE,solid,SPAWN,turnTo,type V3} from './plan';
 import {loadWorld,type Shelf,type World} from './world3d';
 import {makeSky,starDir,type Sky} from './sky';
 import {exposed,SUN,U} from './materials';
 import {makeStage,type Stage} from './stage';
 import {figure,robeOf,type Figure} from './hero';
+import {traveller,type Traveller} from './traveller';
 import {makeSound,type Sound} from './sound';
+import {actWord,doing,watchAct} from '@/avatar-pack/doing';
+import {asMade} from '@/avatar-pack/old-walker';
+import {probe} from '@/avatar-pack/probe';
+import {mannerNow,paceTable,RobeActor} from '@/avatar-pack/robe-acts';
+import {stooping} from '@/game/stoop';
 import {runs} from '@/game/walk-thumb';
 import {makeUi} from './ui';
 import type {Company,Mate,MateAct,Note} from './company';
-export type Options={/** Where a model file is. */shelf:Shelf;/** The caller moves time with step(). */manual?:boolean;/** The gates travel with an account, so the world cannot start over by itself. */account?:boolean;storage?:Pick<Storage,'getItem'|'setItem'>|null;/** Makes a company of browser windows. */tabs?:()=>Company;onLeave?:()=>void};
+export type Options={/** Where a model file is. */shelf:Shelf;/** The caller moves time with step(). */manual?:boolean;/** The gates travel with an account, so the world cannot start over by itself. */account?:boolean;storage?:Pick<Storage,'getItem'|'setItem'>|null;/** Makes a company of browser windows. */tabs?:()=>Company;onLeave?:()=>void;/** The one game menu lies over this world: the controller's Start opens that one, not this world's own sheet. */shared?:boolean};
 const LEVELS=[{px:1.75,shadow:2048,sea:.5,bloom:true,near:150,trees:80,grass:1},{px:1.35,shadow:1536,sea:.42,bloom:true,near:110,trees:55,grass:.75},{px:1.1,shadow:1024,sea:.34,bloom:false,near:80,trees:36,grass:.4},{px:.85,shadow:0,sea:.24,bloom:false,near:52,trees:22,grass:0}];
 const RISE=7,DROP=190;
 export type Celestial=Awaited<ReturnType<typeof startCelestial>>;
@@ -34,19 +40,21 @@ export async function startCelestial(root:HTMLElement,options:Options){
  const settle=()=>{for(let i=1;i<12;i++){const up=i<=S.open;land.sunk[i]=up?0:DROP;land.open[i-1]=up}land.open[11]=false;land.spans=S.open>=12?(S.won||S.run.index>0?4:S.run.count.done):0};settle();
  if(S.open>0||S.won){const i=Math.min(11,S.won?COUNCIL:S.open),g=S.won?local(COUNCIL,0,0,-52):{...marks(i,'gate')[0]};body.put({x:g.x,y:g.y+.1,z:g.z},ISLES[i].yaw);S.yaw=ISLES[i].yaw+.4}
  const manual=Boolean(options.manual),offs:(()=>void)[]=[],listen=<K extends string>(t:EventTarget,k:K,f:(e:never)=>void,o?:AddEventListenerOptions)=>{t.addEventListener(k,f as EventListener,o);offs.push(()=>t.removeEventListener(k,f as EventListener,o))};
- let world:World|null=null,sky:Sky|null=null,stage:Stage|null=null,me:Figure|null=null,sound:Sound|null=null,company:Company|null=null,composer:EffectComposer|null=null,bloom:UnrealBloomPass|null=null,mates:Mate[]=[];const others=new Map<string,{f:Figure;x:number;y:number;z:number;yaw:number;k:number}>();
- const ui=makeUi(root,{start:()=>begin(),use:()=>press(),jump:()=>{input.jump=true},fly:()=>{input.fly=true},rise:v=>{input.rise=v},menu:()=>menu(),map:()=>map(),tone:n=>playNote(n),answer:n=>answer(n),next:()=>press(),travel:i=>travel(i),
+ let world:World|null=null,sky:Sky|null=null,stage:Stage|null=null,me:Traveller|null=null,sound:Sound|null=null,company:Company|null=null,composer:EffectComposer|null=null,bloom:UnrealBloomPass|null=null,mates:Mate[]=[];const others=new Map<string,{f:Figure;x:number;y:number;z:number;yaw:number;k:number}>();
+ const ui=makeUi(root,{start:()=>begin(),use:()=>press(),jump:()=>{input.jump=true},fly:()=>{input.fly=true},fast:()=>input.fast=!input.fast,rise:v=>{input.rise=v},menu:()=>menu(),map:()=>map(),tone:n=>playNote(n),answer:n=>answer(n),next:()=>press(),travel:i=>travel(i),
   set:(k,v)=>{(save.settings as Record<string,unknown>)[k]=v;if(k==='sound')sound?.volume(+v);if(k==='flight')body.canFly=S.open>=4||Boolean(v);if(k==='quality')quality();keep()},again:()=>{if(options.account)return;Object.assign(save,{...freshSave(),settings:save.settings});S.open=0;S.won=S.guest=false;S.run=new Run(GATES[0]);S.rise=null;S.echo=null;settle();world?.settle();body.canFly=save.settings.flight;body.put(SPAWN,Math.PI);S.yaw=Math.PI*.8;ui.close();keep()},
-  close:()=>{ui.close();canvas.focus({preventScroll:true})},leave:options.onLeave,tabs:options.tabs?()=>{setCompany(company?null:options.tabs!());menu()}:undefined,join:id=>join(id)});
+  close:()=>{ui.close();canvas.focus({preventScroll:true})},leave:options.onLeave,shared:options.shared,tabs:options.tabs?()=>{setCompany(company?null:options.tabs!());menu()}:undefined,join:id=>join(id)});
  // ---- size and detail
  const size=()=>{const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight),l=LEVELS[S.level],px=manual?+(root.dataset.px??1):Math.min(devicePixelRatio||1,l.px);renderer.setPixelRatio(px);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(px);composer.setSize(w,h)}};
  const quality=()=>{const q=save.settings.quality;if(q==='light')S.level=3;else if(q==='full')S.level=0;const l=LEVELS[S.level];sun.castShadow=l.shadow>0;if(l.shadow&&sun.shadow.mapSize.x!==l.shadow){sun.shadow.mapSize.set(l.shadow,l.shadow);sun.shadow.map?.dispose();sun.shadow.map=null as never}
   if(l.bloom&&!composer){const rt=new THREE.WebGLRenderTarget(16,16,{type:THREE.HalfFloatType,samples:4});composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.26,.55,1.2);composer.addPass(bloom);composer.addPass(new OutputPass())}else if(!l.bloom&&composer){composer.dispose();composer=null;bloom=null}size()};
  const ro=new ResizeObserver(size);ro.observe(root);offs.push(()=>ro.disconnect());
  // ---- hands
- const down=new Set<string>(),input={jump:false,fly:false,rise:0 as -1|0|1,sx:0,sz:0};let wasPad=0;
+ const robed=new RobeActor();let low=0;const foot=(x:number,z:number)=>{const g=ground(land,x,body.y,z);return g&&Math.abs(g.y-body.y)<.6?g.y:body.y};
+ {let word='';offs.push(watchAct(()=>{const w=actWord()||(doing()?.act.name??'');if(w&&w!==word)ui.tip(actWord()?w:w+'. Any step ends it',actWord()?6:4);word=w}))}
+ const down=new Set<string>(),input={jump:false,fly:false,fast:false,rise:0 as -1|0|1,sx:0,sz:0};let wasPad=0;
  const typing=(e:KeyboardEvent)=>(e.target as HTMLElement)?.closest?.('input,select,textarea,dialog');
- listen(window,'keydown',(e:KeyboardEvent)=>{if(S.stopped||typing(e)&&e.code!=='Escape')return;if(S.mode==='title'){return}const k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&!(k==='Space'&&(e.target as HTMLElement).tagName==='BUTTON'))e.preventDefault();if(e.repeat){return}down.add(k);
+ listen(window,'keydown',(e:KeyboardEvent)=>{if(S.stopped||typing(e)&&e.code!=='Escape')return;if(S.mode==='title'){if(e.code==='Enter'&&!e.repeat&&(e.target as HTMLElement).tagName!=='BUTTON')begin();return}const k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&!(k==='Space'&&(e.target as HTMLElement).tagName==='BUTTON'))e.preventDefault();if(e.repeat){return}down.add(k);
   if(k==='Space')input.jump=true;else if(k==='KeyF')input.fly=true;else if(k==='KeyE'||k==='Enter'&&(e.target as HTMLElement).tagName!=='BUTTON')press();else if(k==='KeyM')map();else if(k==='Escape'){if(ui.isOpen())ui.close();else if(S.mode==='scope')leaveScope();else menu()}else if(k==='KeyH')greet('heart');else if(k==='KeyG')greet('wave');else if(/^Digit[1-8]$/.test(k)){const n=+k.slice(5)-1;if(S.ask)answer(n);else if(inCourt())playNote(n)}});
  listen(window,'keyup',(e:KeyboardEvent)=>{down.delete(e.code)});listen(window,'blur',()=>{down.clear();input.sx=input.sz=0;input.rise=0});
  const look=(dx:number,dy:number,k:number)=>{const s=save.settings.look*k*(S.mode==='scope'?.45:1);S.yaw-=dx*s;S.pitch=clamp(S.pitch-dy*s*(save.settings.invert?-1:1),-1.25,1.25);S.held=S.t};
@@ -56,9 +64,11 @@ export async function startCelestial(root:HTMLElement,options:Options){
  listen(canvas,'pointermove',(e:PointerEvent)=>{if(document.pointerLockElement===canvas){look(e.movementX,e.movementY,.0022);return}const t=touches.get(e.pointerId);if(!t)return;if(t.stick){const dx=e.clientX-t.x,dy=e.clientY-t.y,l=Math.hypot(dx,dy),m=Math.min(l,50)/(l||1),b=canvas.getBoundingClientRect();input.sx=dx*m/50;input.sz=dy*m/50;ui.stick(t.x-b.left,t.y-b.top,dx*m,dy*m)}else look(e.clientX-t.px,e.clientY-t.py,.0052);t.px=e.clientX;t.py=e.clientY});
  const lift=(e:PointerEvent)=>{const t=touches.get(e.pointerId);touches.delete(e.pointerId);if(t?.stick){input.sx=input.sz=0;ui.stick(null)}};listen(canvas,'pointerup',lift);listen(canvas,'pointercancel',lift);
  listen(document,'visibilitychange',()=>{if(document.hidden){down.clear();void (sound?.ctx as AudioContext|undefined)?.suspend?.()}else void (sound?.ctx as AudioContext|undefined)?.resume?.()});
- const wish=():Wish=>{const w=still();w.full=runs({x:input.sx,z:input.sz});let x=input.sx,z=input.sz,run=false,up=input.rise>0,dn=input.rise<0;const k=(a:string,b:string)=>down.has(a)||down.has(b);if(k('KeyW','ArrowUp'))z-=1;if(k('KeyS','ArrowDown'))z+=1;if(k('KeyA','ArrowLeft'))x-=1;if(k('KeyD','ArrowRight'))x+=1;run||=k('ShiftLeft','ShiftRight');up||=down.has('Space');dn||=k('KeyC','ControlLeft');
-  const p=manual?null:navigator.getGamepads?.().find(Boolean);if(p){const dz=(v:number)=>Math.abs(v)<.16?0:v;x+=dz(p.axes[0]);z+=dz(p.axes[1]);if(dz(p.axes[2])||dz(p.axes[3]))look(dz(p.axes[2])*16,dz(p.axes[3])*12,.0028);const b=p.buttons.reduce((n,q,i)=>n|(q.pressed?1<<i:0),0),hit=b&~wasPad;wasPad=b;if(hit&1)input.jump=true;if(hit&4)press();if(hit&8)input.fly=true;if(hit&512)menu();if(hit&256)map();run||=Boolean(b&(2|128));up||=Boolean(b&1);dn||=Boolean(b&64)}
-  const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const f=Math.sin(S.yaw),g=Math.cos(S.yaw);w.x=-z*f-x*g;w.z=-z*g+x*f;w.run=run;w.jump=input.jump;w.fly=input.fly;w.up=up;w.down=dn;input.jump=input.fly=false;return w};
+ /** The controller where nobody walks: A begins the journey and presses what is marked, B closes a sheet, the cross goes from one thing to the next. */
+ const padHere=()=>{const title=S.mode==='title';if(manual||!title&&!ui.isOpen())return;const p=navigator.getGamepads?.().find(Boolean);if(!p)return;const b=p.buttons.reduce((n,q,i)=>n|(q.pressed?1<<i:0),0),hit=b&~wasPad;wasPad=b;if(title){if(hit&1)begin();return}if(hit&2||!options.shared&&hit&(256|512)){ui.close();canvas.focus({preventScroll:true})}else if(hit&1)ui.choose();else if(hit&(1<<12|1<<14))ui.mark(-1);else if(hit&(1<<13|1<<15))ui.mark(1)};
+ const wish=():Wish=>{const w=still();w.full=runs({x:input.sx,z:input.sz});let x=input.sx,z=input.sz,run=input.fast,up=input.rise>0,dn=input.rise<0;const k=(a:string,b:string)=>down.has(a)||down.has(b);if(k('KeyW','ArrowUp'))z-=1;if(k('KeyS','ArrowDown'))z+=1;if(k('KeyA','ArrowLeft'))x-=1;if(k('KeyD','ArrowRight'))x+=1;run||=k('ShiftLeft','ShiftRight');up||=down.has('Space');dn||=k('KeyC','ControlLeft');
+  const p=manual?null:navigator.getGamepads?.().find(Boolean);if(p){const dz=(v:number)=>Math.abs(v)<.16?0:v;x+=dz(p.axes[0]);z+=dz(p.axes[1]);if(dz(p.axes[2])||dz(p.axes[3]))look(dz(p.axes[2])*16,dz(p.axes[3])*12,.0028);const b=p.buttons.reduce((n,q,i)=>n|(q.pressed?1<<i:0),0),hit=b&~wasPad;wasPad=b;if(hit&1)input.jump=true;if(hit&4)press();if(hit&8)input.fly=true;if(hit&512&&!options.shared)menu();if(hit&(options.shared?1<<12:256))map();run||=Boolean(b&(2|128));up||=Boolean(b&1);dn||=Boolean(b&64)}
+  const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const f=Math.sin(S.yaw),g=Math.cos(S.yaw);w.x=-z*f-x*g;w.z=-z*g+x*f;w.run=run;w.jump=input.jump;w.fly=input.fly;w.up=up;w.down=dn;w.made=asMade();w.crouch=stooping();input.jump=input.fly=false;return w};
  // ---- what the hands do
  const view=():View=>({me:{id:'me',x:body.x,y:body.y,z:body.z,speed:body.speed},others:mates,echo:S.echo,clock:clock()}),clock=()=>manual?S.t:Date.now()/1000%86400;
  const inCourt=()=>{if(S.open<11)return false;const c=local(11,0,.2,8);return Math.hypot(body.x-c.x,body.z-c.z)<9.5&&Math.abs(body.y-c.y)<3};
@@ -102,7 +112,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
   // others
   if(company){mates=company.mates();for(const m of mates){on(S.won?[]:S.run.hear(m.id,m.run));const o=noted.get(m.id);if(m.note&&(!o||m.note.k>o)){noted.set(m.id,m.note.k);if(o!==undefined||m.note.k===1){const d=Math.hypot(m.x-body.x,m.y-body.y,m.z-body.z);heard(m.note.n,clamp(1.2-d/90,.05,1));if(m.note.n<8)on(S.run.note(m.note.n))}}}ui.company(mates.length)}
   let ev:Motion[]=[];
-  if(!paused&&S.mode==='play'){const w=S.line>=0||S.ask?{...still(),...(input.jump=input.fly=false,{})}:wish();ev=body.step(dt,w,land,company?.pace??99);if(!S.won)on(S.run.tick(dt,view()));if(S.line>=0){const s=S.run.step;if(s?.kind==='talk'){body.yaw+=turnTo(body.yaw,Math.atan2(s.at.x-body.x,s.at.z-body.z))*Math.min(1,dt*6)}}
+  if(!paused&&S.mode==='play'){const w=S.line>=0||S.ask?{...still(),made:asMade(),...(input.jump=input.fly=false,{})}:wish();body.walker.table=paceTable(mannerNow(true));ev=body.step(dt,w,land,company?.pace??99);if(!S.won)on(S.run.tick(dt,view()));if(S.line>=0){const s=S.run.step;if(s?.kind==='talk'){body.yaw+=turnTo(body.yaw,Math.atan2(s.at.x-body.x,s.at.z-body.z))*Math.min(1,dt*6)}}
    for(const e of ev){if(e==='fallen')fade(()=>{body.rescue();S.yaw=body.yaw;company?.leapt()});else if(e==='open')sound?.wings(true);else if(e==='fold'||e==='fly')sound?.wings(e==='fly');else if(e==='jump')sound?.jump();else if(e==='land'){sound?.land(clamp(body.drop/6,.15,1))}}
    if(S.run.mission.n===13&&!S.won)land.spans=S.run.index>0?4:S.run.count.done}
   if(S.mode==='scope')scopeTick(dt);
@@ -111,7 +121,8 @@ export async function startCelestial(root:HTMLElement,options:Options){
   if(S.finish&&S.t>S.finish){S.finish=0;document.exitPointerLock?.();ui.end()}
   company?.move({x:body.x,y:body.y,z:body.z,yaw:body.yaw,speed:Math.min(40,body.speed),act:act(),run:S.won?null:S.run.tag,note:S.note});
   // figures
-  if(me){me.pose({x:body.x,y:body.y,z:body.z,yaw:body.yaw,speed:body.speed,act:act(),bank:body.bank,vy:body.vy,carry:S.run.carry>=0},dt);const k=Math.floor(me.step);if(body.mode==='ground'&&body.speed>.8&&k!==stepWas&&body.under)sound?.step(body.under.kind,clamp(body.speed/8,.35,1));stepWas=k}
+  if(me){const made=asMade();robed.step(body.walker,dt,S.mode==='play'&&body.mode==='ground'&&S.line<0&&!S.ask&&S.run.carry<0);low+=((stooping()&&body.mode==='ground'?1:0)-low)*(1-Math.exp(-dt*10));
+   me.go({x:body.x,y:body.y,z:body.z,yaw:body.yaw,speed:body.speed,act:act(),bank:body.bank,vy:body.vy,carry:S.run.carry>=0},dt,made?null:{sit:robed.sit,breath:robed.breath,bow:robed.bow,crouch:low,manner:mannerNow(true),ground:foot});probe({x:body.x,y:body.y,z:body.z,yaw:body.yaw,speed:body.speed},doing()?.act.id??act());const k=Math.floor(me.step);if(body.mode==='ground'&&body.speed>.8&&k!==stepWas&&body.under)sound?.step(body.under.kind,clamp(body.speed/8,.35,1));stepWas=k}
   const gone=new Set(others.keys());for(const m of mates){gone.delete(m.id);let o=others.get(m.id);if(!o&&world){o={f:figure(world.models.hero,{robe:robeOf(m.id),cape:'#7a4aa0'}),x:m.x,y:m.y,z:m.z,yaw:m.yaw,k:0};others.set(m.id,o);scene.add(o.f.o)}if(!o)continue;const jump=Math.hypot(m.x-o.x,m.y-o.y,m.z-o.z)>18,q=jump?1:1-Math.exp(-dt*9);const vy=(m.y-o.y)*6;o.x+=(m.x-o.x)*q;o.y+=(m.y-o.y)*q;o.z+=(m.z-o.z)*q;o.yaw+=turnTo(o.yaw,m.yaw)*q;o.f.pose({x:o.x,y:o.y,z:o.z,yaw:o.yaw,speed:m.speed,act:m.act,vy},dt)}
   for(const id of gone){others.get(id)!.f.dispose();others.delete(id)}
   if(world&&stage&&me){const s=S.run.step,fin=!S.won&&S.run.mission.n===13&&s?.id==='light'&&s.kind==='still'?clamp(S.run.held/s.secs,0,1):0;stage.update({run:S.run,open:S.won?12:S.open,t:S.t,dt,clock:clock(),me:body,speed:body.speed,echo:S.echo,land,cam:camera,hand:me.hand,hint:S.mode==='play'&&!S.won&&!S.rise,finale:fin,won:S.won},renderer.domElement.clientHeight*renderer.getPixelRatio())}
@@ -124,7 +135,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
  const camTick=(dt:number)=>{
   if(S.mode==='title'){const a=S.t*.012;camera.fov=52;cam.set(-58+Math.sin(a)*8,26+Math.sin(a*1.7)*2,292);camera.position.copy(cam);tmp.set(12,42,60);camera.lookAt(tmp);camera.updateProjectionMatrix();return}
   if(S.mode==='scope'){camera.position.set(body.x,body.y+1.6,body.z);dirV.set(Math.sin(S.yaw)*Math.cos(S.pitch),Math.sin(S.pitch),Math.cos(S.yaw)*Math.cos(S.pitch));camera.up.set(0,1,0);camera.lookAt(tmp.copy(camera.position).add(dirV));if(camera.fov!==30){camera.fov=30;camera.updateProjectionMatrix()}return}
-  const fly=body.mode==='glide'||body.mode==='fly',k=1-Math.exp(-dt*(fly?7:11));aim.x+=(body.x-aim.x)*k;aim.z+=(body.z-aim.z)*k;aim.y+=(body.y+1.55-aim.y)*(1-Math.exp(-dt*(body.mode==='ground'?9:12)));if(aim.distanceTo(tmp.set(body.x,body.y+1.5,body.z))>6)aim.copy(tmp);
+  const fly=body.mode==='glide'||body.mode==='fly',k=1-Math.exp(-dt*(fly?7:11));aim.x+=(body.x-aim.x)*k;aim.z+=(body.z-aim.z)*k;aim.y+=(body.y+1.55-low*.4-robed.sit*.55-aim.y)*(1-Math.exp(-dt*(body.mode==='ground'?9:12)));if(aim.distanceTo(tmp.set(body.x,body.y+1.5,body.z))>6)aim.copy(tmp);
   const want=S.dist*(fly?1.35:1)*(S.line>=0?.62:1),c=Math.cos(S.pitch),fx=Math.sin(S.yaw)*c,fy=Math.sin(S.pitch),fz=Math.cos(S.yaw)*c,sx=-Math.cos(S.yaw)*.42,sz=Math.sin(S.yaw)*.42;
   let free=want;for(let d=.5;d<=want;d+=.34){if(solid(land,aim.x-fx*d+sx,aim.y-fy*d+.25,aim.z-fz*d+sz)){free=Math.max(.7,d-.45);break}}armLength=free<armLength?free+(armLength-free)*Math.exp(-dt*26):armLength+(free-armLength)*(1-Math.exp(-dt*3));
   camera.position.set(aim.x-fx*armLength+sx,aim.y-fy*armLength+.25,aim.z-fz*armLength+sz);camera.lookAt(aim.x+fx*6+sx,aim.y+fy*6+.25,aim.z+fz*6+sz);
@@ -148,7 +159,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
   if(l.shadow){const c=S.mode==='title'?ISLES[0]:body,g=62/l.shadow*2*4;sun.target.position.set(Math.round(c.x/g)*g,Math.round(c.y/g)*g,Math.round(c.z/g)*g);sun.position.copy(sun.target.position).addScaledVector(SUN,210);if(manual||++shadowAt%(S.level>1?2:1)===0)renderer.shadowMap.needsUpdate=true}
   sky.sea(renderer,camera,l.sea);if(composer)composer.render();else renderer.render(scene,camera);words()};
  let raf=0,last=0,slow=0,count=0,settleT=0;
- const frame=(now:number)=>{raf=requestAnimationFrame(frame);const ms=last?now-last:16;last=now;if(document.hidden||resting)return;/* a slow picture is taken in short steps, so everyone walks at the same pace */const dt=Math.min(.25,ms/1000),parts=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<parts;i++)step(dt/parts);draw();
+ const frame=(now:number)=>{raf=requestAnimationFrame(frame);const ms=last?now-last:16;last=now;if(document.hidden||resting)return;padHere();/* a slow picture is taken in short steps, so everyone walks at the same pace */const dt=Math.min(.25,ms/1000),parts=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<parts;i++)step(dt/parts);draw();
   if(save.settings.quality==='auto'&&S.mode!=='title'&&ms<400){slow+=ms;count++;settleT+=ms;if(count>=70){const a=slow/count;slow=count=0;if(a>25&&S.level<3&&settleT>2500){S.level++;settleT=0;quality()}}}};
  let resting=false;
  const api={S,body,save,land,world:()=>world,step:(dt:number)=>{step(dt)},draw,use:press,input,ui,renderer,camera,scene,get run(){return S.run},get mates(){return mates},setCompany,get company(){return company},
@@ -157,7 +168,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
  // ---- load
  try{quality();if(matchMedia('(pointer:coarse)').matches&&save.settings.quality==='auto'){S.level=2;quality()}
   world=await loadWorld(scene,options.shelf,p=>ui.progress(p));if(S.stopped)return api;sky=makeSky(renderer,world.models.moon,S.level<2);scene.add(sky.group);exposed(sky.group);scene.background=sky.background as THREE.CubeTexture;scene.environment=sky.env;(scene as THREE.Scene&{environmentIntensity:number}).environmentIntensity=1;
-  stage=makeStage(scene,world.models);exposed(stage.root);me=figure(world.models.hero,{});scene.add(me.o);world.hideSpans();world.settle();snap();ui.ready(S.open>0||S.run.mask>0||S.won)}catch(e){ui.failed(String((e as Error)?.message??e));throw e}
+  stage=makeStage(scene,world.models);exposed(stage.root);me=traveller(world.models.hero);scene.add(me.o);world.hideSpans();world.settle();snap();ui.ready(S.open>0||S.run.mask>0||S.won)}catch(e){ui.failed(String((e as Error)?.message??e));throw e}
  if(!manual)raf=requestAnimationFrame(frame);
  return api;
 }
