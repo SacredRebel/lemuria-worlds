@@ -26,8 +26,10 @@ function useClear(page:React.RefObject<HTMLElement>){
    if(panel.classList.contains('info')){const row=[...(panel.getRootNode() as ShadowRoot).querySelectorAll<HTMLElement>('.sub')].find(r=>r.offsetWidth>0)?.getBoundingClientRect(),p=panel.getBoundingClientRect(),under=row&&p.top<row.bottom&&p.bottom>row.top+200?row.bottom+8-p.top:0;if(under){panel.style.top=parseFloat(getComputedStyle(panel).top)+under+'px';panel.style.height=p.height-under+'px'}}
    // Some phones lay the keyboard over the page without telling it: then the page ends above the keyboard.
    const v=window.visualViewport,ends=v&&window.innerHeight-v.height>120?v.offsetTop+v.height:Infinity;if(panel.getBoundingClientRect().bottom>ends){panel.style.bottom=window.innerHeight-ends+'px';panel.style.maxHeight=ends-8+'px';if(panel.classList.contains('info')){panel.style.top='8px';panel.style.height='auto'}const a=document.activeElement;if(a instanceof HTMLElement&&page.current?.contains(a))a.scrollIntoView({block:'nearest'})}};
-  const v=window.visualViewport;fit();/* it may still be unfolding, longer on a slow computer */const ts=[400,1200,2500].map(ms=>window.setTimeout(fit,ms));window.addEventListener('resize',fit);v?.addEventListener('resize',fit);
-  return()=>{ts.forEach(t=>window.clearTimeout(t));window.removeEventListener('resize',fit);v?.removeEventListener('resize',fit);free()};
+  const v=window.visualViewport;fit();/* It may still be unfolding, longer on a slow computer: for a few seconds it is looked at again, and laid out again only where it covers something. */
+  const over=()=>{const p=find();if(!p||!last||!p.contains(page.current))return true;const row=[...(p.getRootNode() as ShadowRoot).querySelectorAll<HTMLElement>('.sub')].find(r=>r.offsetWidth>0)?.getBoundingClientRect(),b=p.getBoundingClientRect();return Boolean(row&&b.top<row.bottom&&b.bottom>row.top+200)};
+  let n=0;const look=window.setInterval(()=>{if(over())fit();if(++n>24)window.clearInterval(look)},200);window.addEventListener('resize',fit);v?.addEventListener('resize',fit);
+  return()=>{window.clearInterval(look);window.removeEventListener('resize',fit);v?.removeEventListener('resize',fit);free()};
  },[page]);
 }
 const Busy=({live,what,children,on,...p}:{live:Live;what:string;children:ReactNode;on:()=>Promise<unknown>;className?:string;disabled?:boolean;'aria-label'?:string})=><button type="button" {...p} disabled={p.disabled||live.busy===what} onClick={()=>void live.run(what,on)}>{children}</button>;
