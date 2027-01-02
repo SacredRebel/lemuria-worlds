@@ -36,7 +36,7 @@ const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezone
 const clock=()=>performance.now()/1000;
 
 export class Garden{
- private land:Land;private self=newSelf();private key:string;private all=new Group();private trees=new Group();private rocks:Mesh[]=[];private mark:Mesh;private ball:Mesh;private crumbs:{m:Mesh;v:number[];t:number}[]=[];private trunks:(()=>void)[]=[];private drawn:unknown=null;private next:Do|null=null;private body:Group|null=null;private arms:Arms|null=null;private L=new Vector3();private R=new Vector3();
+ private land:Land;private self=newSelf();private key:string;private all=new Group();private trees=new Group();private rocks:Mesh[]=[];private mark:Mesh;private ball:Mesh;private crumbs:{m:Mesh;v:number[];t:number}[]=[];private trunks:(()=>void)[]=[];private drawn:unknown=null;private next:Do|null=null;private body:Play["body"]|null=null;private arms:Arms|null=null;private L=new Vector3();private R=new Vector3();
  private made:(BufferGeometry|Material)[]=[];private pour:{t:number;to:P2&{y:number}}|null=null;private t=0;
  private g:Record<'rock'|'bit',BufferGeometry>;private m:Record<'earth',Material>;
  constructor(private h:Host){
