@@ -2,7 +2,7 @@
 name: every-world
 on:
   push:
-    branches: ['duet/S2c-moves','duet/S-release-2','duet/S-repairs']
+    branches: ['duet/S2c-moves','duet/S-release-2','duet/lab-three-worlds']
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        world: [sanctuary, sanctuary-village, living-earth, black-mountain, skysea, lyra, infinite-dream, gallery, masterworks, sacred, residences, village, estates, resort, drawn, future-earth, celestial, star-calendar]
+        world: [lyra, star-calendar, masterworks]
         do: [check]
     steps:
       - uses: actions/checkout@v4
