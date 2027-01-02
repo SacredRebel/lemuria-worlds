@@ -66,12 +66,15 @@ export function earthSide(p:EarthParts):Side{
  };
 }
 /** The round map: the land in its own colours, north up, about 420 m across. */
-export function drawMini(c:HTMLCanvasElement,ground:{height:(x:number,z:number)=>number;far:(x:number,z:number)=>number;world:{channels:readonly(readonly number[])[];buildings:readonly{x:number;z:number}[]}},at:At,yaw:number,goal:At|null){
- const x=c.getContext('2d');if(!x)return;const n=58,span=420,step=span/n,img=x.createImageData(n,n);
- for(let r=0;r<n;r++)for(let q=0;q<n;q++){const X=at.x-span/2+q*step,Z=at.z-span/2+r*step,v=ground.far(X,Z),light=Math.max(.3,Math.min(1.35,.82+(v-ground.far(X-14,Z-14))*.06)),i=(r*n+q)*4;img.data[i]=104*light;img.data[i+1]=122*light;img.data[i+2]=80*light;img.data[i+3]=255}
- const small=document.createElement('canvas');small.width=small.height=n;small.getContext('2d')!.putImageData(img,0,0);const s=c.width/span,P=(a:number,b:number):[number,number]=>[c.width/2+(a-at.x)*s,c.height/2+(b-at.z)*s];
- x.imageSmoothingEnabled=true;x.drawImage(small,0,0,c.width,c.height);x.strokeStyle='#9fd0e0aa';x.lineWidth=3;for(const l of ground.world.channels){x.beginPath();for(let i=0;i<l.length;i+=2)x.lineTo(...P(l[i],l[i+1]));x.stroke()}
+/** The ground of the small map, painted once and moved along until one has walked 40 m. */
+let painted:{ground:unknown;x:number;z:number;small:HTMLCanvasElement}|null=null;
+export function drawMini(c:HTMLCanvasElement,ground:{height:(x:number,z:number)=>number;far:(x:number,z:number)=>number;world:{channels:readonly(readonly number[])[];buildings:readonly{x:number;z:number}[]}},at:At,goal:At|null){
+ const x=c.getContext('2d');if(!x)return;const n=70,span=420,wide=span+84,step=wide/n;
+ if(!painted||painted.ground!==ground||Math.hypot(at.x-painted.x,at.z-painted.z)>40){const img=x.createImageData(n,n);
+ for(let r=0;r<n;r++)for(let q=0;q<n;q++){const X=at.x-wide/2+q*step,Z=at.z-wide/2+r*step,v=ground.far(X,Z),light=Math.max(.3,Math.min(1.35,.82+(v-ground.far(X-14,Z-14))*.06)),i=(r*n+q)*4;img.data[i]=104*light;img.data[i+1]=122*light;img.data[i+2]=80*light;img.data[i+3]=255}
+ const small=document.createElement('canvas');small.width=small.height=n;small.getContext('2d')!.putImageData(img,0,0);painted={ground,x:at.x,z:at.z,small}}
+ const s=c.width/span,P=(a:number,b:number):[number,number]=>[c.width/2+(a-at.x)*s,c.height/2+(b-at.z)*s];
+ x.imageSmoothingEnabled=true;x.drawImage(painted.small,...P(painted.x-wide/2,painted.z-wide/2),wide*s,wide*s);x.strokeStyle='#9fd0e0aa';x.lineWidth=3;for(const l of ground.world.channels){x.beginPath();for(let i=0;i<l.length;i+=2)x.lineTo(...P(l[i],l[i+1]));x.stroke()}
  x.fillStyle='rgba(248,242,226,.8)';for(const b of ground.world.buildings)if(Math.abs(b.x-at.x)<230&&Math.abs(b.z-at.z)<230){const [a,d]=P(b.x,b.z);x.fillRect(a-3,d-3,6,6)}
  if(goal){let [a,d]=P(goal.x,goal.z);const k=Math.hypot(a-c.width/2,d-c.height/2),R=c.width/2-14;if(k>R){a=c.width/2+(a-c.width/2)/k*R;d=c.height/2+(d-c.height/2)/k*R}x.fillStyle='#ffd34a';x.beginPath();x.arc(a,d,7,0,7);x.fill()}
- x.save();x.translate(c.width/2,c.height/2);x.rotate(-yaw);x.fillStyle='#fff';x.strokeStyle='rgba(6,24,22,.8)';x.lineWidth=2.5;x.beginPath();x.moveTo(0,-13);x.lineTo(9,10);x.lineTo(0,5);x.lineTo(-9,10);x.closePath();x.stroke();x.fill();x.restore();
 }

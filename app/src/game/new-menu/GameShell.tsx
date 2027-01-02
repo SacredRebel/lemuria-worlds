@@ -237,7 +237,7 @@ export default function GameShell(){
    let held=false;const step=(t:number)=>{frame=requestAnimationFrame(step);m.tick(t);
     // A world without its own controller hand: RB presses the hand button, as its label says.
     if(m.part==='hud'&&!side.current?.pad&&!document.hidden){const on=[...(navigator.getGamepads?.()??[])].some(p=>p?.connected&&p.buttons[5]?.pressed);if(on&&!held&&!m.over)(m.root.querySelector('.prompt:not([hidden])') as HTMLElement|null)?.click();held=on}
-    if(drawing&&m.part==='hud'&&t-drawn>330){drawn=t;side.current?.mini?.(drawing)}};frame=requestAnimationFrame(step)},
+    if(drawing&&m.part==='hud'&&t-drawn>100){drawn=t;side.current?.mini?.(drawing)}};frame=requestAnimationFrame(step)},
    // Without its style sheet the menu would be unreadable: say so, with a way to try again.
    ()=>{if(!gone)setBroken(true)});
   return()=>{gone=true;unhook();cancelAnimationFrame(frame);made?.stop();menu.current=null;div.remove();back.box.remove()}},[]);
