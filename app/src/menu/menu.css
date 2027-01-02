@@ -4239,8 +4239,7 @@ a.btn {
 /* ==== the phone, upright and sideways: everything below is for fingers only and lies over what stands above ====
    Upright is any narrow screen; sideways is a phone held in two hands, with a layout of its own. A page follows the finger (menu.mjs,
    "the hand"); what moves there moves by transform and opacity alone. */
-.dots,
-.ways-in {
+.dots {
   display: none;
 }
 @media (pointer: coarse) {
@@ -4378,8 +4377,8 @@ a.btn {
 /* ---- upright ---- */
 @media (max-width: 760px) and (orientation: portrait), (max-width: 559px), (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (pointer: fine) {
   #root {
-    --room: calc(100dvh - 356px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    --sign-h: min(380px, calc(var(--room) * 0.9));
+    --room: calc(100dvh - 276px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --sign-h: min(440px, calc(var(--room) * 0.9));
     --sign-y: calc(104px + env(safe-area-inset-top) + var(--room) * 0.5);
     --half: calc(40dvh - var(--head));
   }
@@ -4502,21 +4501,6 @@ a.btn {
     padding: 2px 16px 7px;
     background: none;
   }
-  .ways-in {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--bar) + 46px);
-    display: flex;
-    gap: 4px;
-    padding: 0 12px;
-    overflow: auto hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-    scroll-padding: 12px;
-    touch-action: pan-x;
-  }
 }
 .dots i {
   width: 7px;
@@ -4531,44 +4515,6 @@ a.btn {
 .dots i.on {
   background: var(--gold);
   opacity: 1;
-}
-.ways-in button {
-  flex: none;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 5px;
-  width: 86px;
-  min-height: 92px;
-  padding: 4px 0 0;
-  text-align: center;
-  scroll-snap-align: start;
-}
-.ways-in span {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  overflow: hidden;
-  border: 1.5px solid var(--gold);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 34%, var(--c), #1b2340 62%, rgb(var(--c-deep, 8, 28, 26)));
-}
-.ways-in img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.ways-in svg {
-  --sw: 1.6;
-  width: 46px;
-  height: 46px;
-  stroke: #fff;
-}
-.ways-in b {
-  font: 600 13px/1.12 var(--sans);
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 4px rgb(var(--c-deep, 6, 24, 22));
 }
 
 /* ---- sideways: the parts in a rail under the left thumb, the list beside it, the thing itself at the right, its button under the right thumb ---- */
@@ -5113,31 +5059,12 @@ a.btn {
     min-height: 0;
     font-size: 15px;
   }
-  #root .sign .post,
-  #root[data-s='circle'] .dots {
+  #root .sign .post {
     display: none;
   }
-  .ways-in {
-    position: absolute;
-    left: 0;
-    right: calc(var(--edge) + 150px);
-    bottom: 24px;
-    display: flex;
-    gap: 2px;
-    padding: 0 30px 0 10px;
-    overflow: auto hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    touch-action: pan-x;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-  }
-  .ways-in button {
-    width: 90px;
-    min-height: 84px;
-  }
-  .ways-in span {
-    width: 48px;
-    height: 48px;
+  #root[data-s='circle'] .dots {
+    left: 68%;
+    bottom: 22px;
   }
   /* somebody talks: the words left, the answers right, both over the land */
   #root .talk {
