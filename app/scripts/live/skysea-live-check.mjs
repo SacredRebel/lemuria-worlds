@@ -119,8 +119,9 @@ try{
  await step('both solve the sun and moon chamber mission together',async()=>{
   await lyraPut(p,{x:-27,y:.45,z:-160});
   await until(m,()=>{const q=window.ly.company.mates()[0];return q&&Math.hypot(q.x+27,q.z+160)<3},null,30000);
-  await m.waitForTimeout(5000);await Promise.all([lyraUse(m,'sun stone'),lyraUse(p,'moon stone')]);
-  await both(q=>until(q,()=>window.ly.save.side?.['two-lights']?.done,null,30000));await shot(m,'awakening-two-lights');
+  await m.waitForTimeout(5000);/* nobody was pulled back out of their chamber */for(const[q,x]of[[m,27],[p,-27]])assert.ok(await q.evaluate(x=>Math.hypot(window.ly.me.x-x,window.ly.me.z+160)<3,x),'pulled out of the chamber');
+  await Promise.all([lyraUse(m,'sun stone'),lyraUse(p,'moon stone')]);
+  await both(q=>until(q,()=>window.ly.save.side?.['two-lights']?.done,null,30000*patient));await shot(m,'awakening-two-lights');
  });
  await step('both return to Black Mountain via the native Lyra exit',async()=>{
   for(const q of [m,p]){await lyraPut(q,{x:0,y:.35,z:234});await lyraUse(q,'Lemuria');await q.waitForURL('**/worlds/living-earth');await land(q)}
@@ -142,9 +143,9 @@ try{
  });
  await step('both reload and reconnect, preserving their separate progress',async()=>{
   await both(q=>q.reload({waitUntil:'domcontentloaded'}));
-  await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000));await both(land);
+  await both(q=>until(q,w=>window.__live?.snap.world===w,world,60000*(process.env.CI?3:1)));await both(land);
   await both(q=>until(q,()=>window.__live.snap.shared.done.includes('garden')&&window.__live.snap.shared.keepsakes.includes('garden')));
-  await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000));
+  await both(q=>until(q,()=>window.__live.snap.peers.some(p=>p.place==='earth'),null,60000*(process.env.CI?3:1)));
   for(const x of [A,B]){assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:skysea:v1:'+uid)??'{}').calls?.includes('bell'),x.who.session.user.id),'local completed call missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('lemuria:lyra:v1:'+uid)??'{}').side?.['two-lights']?.done,x.who.session.user.id),'local Lyra completion missing');assert.ok(await x.page.evaluate(uid=>JSON.parse(localStorage.getItem('playground:place-progress:v1:'+uid)??'{}')['resonance-practice']?.rooms?.includes('Resonance seal'),x.who.session.user.id),'local Temple completion missing')}
  });
  // Not a reload: both browsers are closed, and new, empty ones know nothing but the sign-in.

@@ -45,8 +45,9 @@ export const LIVE_PACE=9.5;
 const ACT:Partial<Record<Act,MateAct>>={crouch:'idle'};
 /** Inside a shared world of Lemuria Live: the same people, chat, voice and calls, only somewhere else. */
 export function liveCompany(live:Live,view:{yaw:()=>number;pull:(at:{x:number;z:number})=>void}):Company{
- let pose:Pose|null=null;const leave=live.enterScene({pose:()=>pose??{place:LYRA,x:0,y:0,z:226,yaw:0,speed:0,act:'idle'},yaw:()=>view.yaw()+Math.PI,pull:view.pull});
+ let pose:Pose|null=null;/** A jump is told together with the place it leads to. Told before, on a slow picture, the server would take it for the old place and pull the player back from the new one. */let jumped=false;
+ const leave=live.enterScene({pose:()=>pose??{place:LYRA,x:0,y:0,z:226,yaw:0,speed:0,act:'idle'},yaw:()=>view.yaw()+Math.PI,pull:view.pull});
  return{kind:'live',pace:LIVE_PACE,
   mates(){const now=Date.now();return live.snap.peers.filter(p=>p.place===LYRA).flatMap(p=>{const tag=tagFrom(p.run,turnsOf(p.yaw));if(!tag)return[];const t=live.client.tracks.get(p.id)?.at(now);return[{id:p.id,name:p.name,x:t?.x??p.x,y:t?.y??p.y,z:t?.z??p.z,yaw:t?.yaw??p.yaw,speed:t?.speed??p.speed,act:ACT[p.act]??p.act as MateAct,tag}]})},
-  move(p){const run=p.tag.realm,turns=tagTurns(p.tag),same=pose?.run===run&&pose.turns===turns;pose={place:LYRA,x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:p.speed,act:p.act,run,turns};if(!same)live.client.nudge()},gesture:a=>live.gesture(a),leapt:()=>live.leapt(),close:leave};
+  move(p){const run=p.tag.realm,turns=tagTurns(p.tag),same=pose?.run===run&&pose.turns===turns;pose={place:LYRA,x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:p.speed,act:p.act,run,turns};if(jumped){jumped=false;live.leapt()}else if(!same)live.client.nudge()},gesture:a=>live.gesture(a),leapt(){jumped=true},close:leave};
 }
