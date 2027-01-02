@@ -7,13 +7,15 @@ import {placeRoute} from './places';import {mild} from './words';import {every} 
 import {HEAR,mixFor,partners} from './voice-rules';
 import {Voice,type TalkMode} from './voice';import {ARRIVED_MS,aside,patience} from './apart';
 import {isGesture,readBody,type Body} from './people-link';import {moveNumber} from '../shared/moves';import {REACH,type Reach} from '../shared/wire';import type {Together} from '../shared/together';
-export type Choices={talk:TalkMode;echo:boolean;noise:boolean;gain:boolean;radius:number;stereo:boolean;device:string;output:string;large:boolean;names:boolean;sounds:boolean;/** Who may call, write privately or ask for something (wire.ts). */reach:Reach;/** Plain words instead of rude ones, in what others write. */mild:boolean};
-export const CHOICES:Choices={talk:'open',echo:true,noise:true,gain:true,radius:HEAR,stereo:true,device:'',output:'',large:false,names:true,sounds:true,reach:'friends',mild:true};
+export type Choices={talk:TalkMode;echo:boolean;noise:boolean;gain:boolean;radius:number;stereo:boolean;device:string;output:string;large:boolean;names:boolean;sounds:boolean;/** Who may call, write privately or ask for something (wire.ts). */reach:Reach;/** Plain words instead of rude ones, in what others write. */mild:boolean;/** Has been told once that a direct call can show an internet address. */told:boolean};
+export const CHOICES:Choices={talk:'open',echo:true,noise:true,gain:true,radius:HEAR,stereo:true,device:'',output:'',large:false,names:true,sounds:true,reach:'friends',mild:true,told:false};
 /** The voice a call interrupted, to return to afterwards. */
 type Before={mode:VoiceMode;listening:boolean};
 const offline=(e:unknown)=>/fetch|network|load failed|timed? ?out|abort/i.test(e instanceof Error?e.message:'');
+/** So long the line may be silent before it is mentioned. */
+const ADRIFT_MS=8000;
 const KEY='lemuria:live-choices:v1',RESUME='lemuria-account-live',RESUME_MS=15*60_000;
-export function readChoices(raw:string|null):Choices{try{const v=JSON.parse(raw??'{}');const b=(k:keyof Choices)=>typeof v[k]==='boolean'?v[k]:CHOICES[k];return{...CHOICES,talk:['open','push','auto'].includes(v.talk)?v.talk:'open',echo:b('echo'),noise:b('noise'),gain:b('gain'),stereo:b('stereo'),large:b('large'),names:b('names'),sounds:b('sounds'),mild:b('mild'),reach:REACH.includes(v.reach)?v.reach:'friends',radius:Number.isFinite(v.radius)?Math.max(6,Math.min(24,v.radius)):HEAR,device:typeof v.device==='string'?v.device.slice(0,200):'',output:typeof v.output==='string'?v.output.slice(0,200):''}as Choices}catch{return CHOICES}}
+export function readChoices(raw:string|null):Choices{try{const v=JSON.parse(raw??'{}');const b=(k:keyof Choices)=>typeof v[k]==='boolean'?v[k]:CHOICES[k];return{...CHOICES,talk:['open','push','auto'].includes(v.talk)?v.talk:'open',echo:b('echo'),noise:b('noise'),gain:b('gain'),stereo:b('stereo'),large:b('large'),names:b('names'),sounds:b('sounds'),mild:b('mild'),told:b('told'),reach:REACH.includes(v.reach)?v.reach:'friends',radius:Number.isFinite(v.radius)?Math.max(6,Math.min(24,v.radius)):HEAR,device:typeof v.device==='string'?v.device.slice(0,200):'',output:typeof v.output==='string'?v.output.slice(0,200):''}as Choices}catch{return CHOICES}}
 export type Arrival={place:string;/** Which part of it, where a world has several. */run?:string;x:number;y?:number;z:number;label:string;/** The person they are going to. */who?:string;/** This very spot, not one beside it: nobody else stands there. */exact?:boolean};
 export type Note={id:number;text:string};
 /** What an open world tells us about itself. */
@@ -95,9 +97,10 @@ export class Live{
  async toSquare(){for(let i=0;;i++){const world=await this.square!();try{await this.join({world},null);break}catch(e){if(i||!(e instanceof Error&&/full/.test(e.message)))throw e}}if(this.inside)this.travel({place:'sanctuary',x:0,z:62,label:'the Sanctuary square'})}
  async start(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false):Promise<void>{
   await this.hush();try{await this.client.create(o,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.start(o,true);return}throw e}
-  this.changed();void this.refresh();this.intoWorld();
+  this.fresh=true;this.changed();void this.refresh();this.intoWorld();
  }
- async leave(){this.quiet();this.forget();await this.client.leave();void this.refresh()}
+ /** The code of a world this player just started, to give to a friend: until somebody comes, or it is put away. */get codeToGive():string|null{return this.fresh&&this.inside&&!this.snap.peers.length?this.snap.shared?.code??null:null}fresh=false;
+ async leave(){this.fresh=false;this.quiet();this.forget();await this.client.leave();void this.refresh()}
  /** Written only as the page goes away. While it is open nothing is stored, so a duplicated tab has nothing to resume. */
  private keep(){try{if(this.inside&&this.snap.world)sessionStorage.setItem(RESUME,JSON.stringify({world:this.snap.world,conn:this.client.conn,at:Date.now(),stood:this.stood()}))}catch{/* no resume after a reload */}}
  /** Where somebody stood when the page went away, in the places that can set them down on that very spot again. */
@@ -139,13 +142,13 @@ export class Live{
  private tellVoice(){this.owed=false;if(!this.inside)return;void this.client.voice(this.mode,this.mode!=='off'&&(this.voice.muted||!this.voice.hasMic)).then(()=>this.client.nudge(),e=>{if(offline(e))this.owed=true})}
  async call(p:Peer){
   if(this.snap.call&&this.snap.call.state!=='ended')throw Error('End your call first');
-  try{if(!await this.ready(p.id,false)||!this.inside)throw Error('The call did not start');await this.client.call(p.id)}catch(e){if(this.before)this.restore();throw e}
+  try{if(!await this.ready(p.id,false)||!this.inside)throw Error('The call did not start');if(!this.choices.told)this.choose({told:true});await this.client.call(p.id)}catch(e){if(this.before)this.restore();throw e}
  }
  async answer(yes:boolean,listenOnly=false){
   const c=this.snap.call;if(!c||c.state!=='ringing'||c.outgoing)return;if(!yes){await this.client.answer(c.id,false);return}
   // The browser may ask about the microphone for a long time. If the call has gone by then, the microphone closes again.
   const over=()=>{const n=this.snap.call;return!n||n.id!==c.id||n.state==='ended'};
-  try{if(!await this.ready(c.with,listenOnly))return;if(over()){this.restore();return}await this.client.answer(c.id,true)}catch(e){if(this.before)this.restore();throw e}
+  try{if(!await this.ready(c.with,listenOnly))return;if(over()){this.restore();return}if(!this.choices.told)this.choose({told:true});await this.client.answer(c.id,true)}catch(e){if(this.before)this.restore();throw e}
   if(over()&&this.before)this.restore();
  }
  async hangup(){const c=this.snap.call;if(c&&c.state!=='ended')await this.client.hangup(c.id)}
@@ -158,10 +161,14 @@ export class Live{
  read_(m:{text:string;mine:boolean}){return m.mine||!this.choices.mild?m.text:mild(m.text)}
  private chime(){if(!this.choices.sounds)return;try{const c=new AudioContext(),t=c.currentTime;for(const[i,f]of[523,659].entries()){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.16);g.gain.linearRampToValueAtTime(.06,t+i*.16+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.16+.5);o.connect(g).connect(c.destination);o.start(t+i*.16);o.stop(t+i*.16+.55)}window.setTimeout(()=>void c.close(),1200)}catch{/* silent is fine */}}
  // ---- Following the server ----
+ private adrift=0;private adriftSaid=false;
  private took(){
   const s=this.snap,c=s.call,was=this.callWas;this.callWas=c;
   if(s.phase==='off'){if(this.mode!=='off'||this.voice.hasMic||this.voice.links.size)this.quiet();if(s.ended){this.say(s.ended);this.forget()}this.known.clear();this.seenChat=0;this.waypointWas='';this.doneWas=null}
   if(s.phase==='live'&&this.owed)this.tellVoice();
+  // A long silence of the line: one calm sentence, and one when it is over.
+  if(s.phase==='reconnecting'){this.adrift||=Date.now();if(!this.adriftSaid&&Date.now()-this.adrift>ADRIFT_MS){this.adriftSaid=true;this.say('There is no connection right now. Play on: you return to your friends by itself as soon as it is back.')}}
+  else{if(this.adriftSaid&&s.phase==='live')this.say('The connection is back. You are where you were.');this.adrift=0;this.adriftSaid=false}
   if(c?.state==='active'&&this.mode!=='call'){this.mode='call';this.tellVoice()}
   if(c?.state==='ringing'&&(was?.id!==c.id)&&!c.outgoing)this.chime();
   if(c?.state==='ended'&&was&&was.id===c.id&&was.state!=='ended')this.finished(c,was);

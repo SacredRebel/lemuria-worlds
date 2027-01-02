@@ -29,7 +29,7 @@ export class LiveClient{
  conn:string|null=null;
  /** Where this traveller is now. The open world replaces it; without one, the traveller is in the menus. */
  source:()=>Pose=()=>MENU;onSignal:(s:Signal)=>void=()=>{};onEntered:(again:boolean)=>void=()=>{};onPulled:(at:Synced['at'])=>void=()=>{};
- private listeners=new Set<()=>void>();private cursor=0;private timer:unknown=null;private busy=false;private again=false;private failures=0;private life=0;private fullAt=0;private leaps=0;/** Whoever goes faster than Playground follows on foot says so, as often as it allows. */private travelled=0;private leapt_=0;private turn=0;private beganAt=0;private calls=0;private dead:string|null=null;private signalled=0;private draft={key:'',id:''};private lastPlace='';private offset:number|null=null;private act:{act:Act;until:number}|null=null;
+ private listeners=new Set<()=>void>();private cursor=0;private timer:unknown=null;private busy=false;private again=false;private failures=0;/** Tries to take the seat again, apart from the minutes without any line. */private rejoins=0;private life=0;private fullAt=0;private leaps=0;/** Whoever goes faster than Playground follows on foot says so, as often as it allows. */private travelled=0;private leapt_=0;private turn=0;private beganAt=0;private calls=0;private dead:string|null=null;private signalled=0;private draft={key:'',id:''};private lastPlace='';private offset:number|null=null;private act:{act:Act;until:number}|null=null;
  /** The room server, when one is set (room-line.ts). Everything works without it. */
  door:RoomDoor|null=null;line:RoomLine|null=null;dress:Json|null=null;reach:Reach='friends';onPoint:(from:string,at:{x:number;y:number;z:number})=>void=()=>{};onWay:(way:'room'|'base')=>void=()=>{};
  /** How everybody near moves, as the room last said: read while drawing, without waking the menu. */
@@ -109,13 +109,13 @@ export class LiveClient{
   try{
    const r=(n:number,k:number)=>Math.round(n*k)/k,s=readSync(await this.ask('sync',{place:plainPlace(wirePlace(p)),x:r(p.x,100),y:r(p.y,100),z:r(p.z,100),yaw:wireYaw(p.yaw,p.turns),speed:r(Math.min(20,p.speed),10),act:p.act,look:this.look,away:this.hidden(),travel,since:this.cursor,full,rev:this.snap.shared?.rev??0}));
    if(stale())return;if(!s)throw Error('Unexpected answer');
-   this.leapt_=leap;this.lastPlace=p.place;if(full)this.fullAt=began;this.failures=0;this.took(s,this.clock()-began,p,travel,calls===this.calls);
+   this.leapt_=leap;this.lastPlace=p.place;if(full)this.fullAt=began;this.failures=0;this.rejoins=0;this.took(s,this.clock()-began,p,travel,calls===this.calls);
   }catch(e){
    if(stale())return;const m=e instanceof Error?e.message:'',v=verdict(m);
    if(v==='wait'){this.busy=false;this.run(200);return}
    if(v==='end'){this.over(ending(m));return}
    this.failures++;if(this.snap.phase!=='reconnecting')this.put({phase:'reconnecting'});
-   if(v==='rejoin'&&this.snap.world&&this.failures<6)try{const r=readEntered(await this.ask('enter',{world:this.snap.world,rejoin:true}));if(stale())return;if(r){this.busy=false;this.began(r,true);return}}catch(x){if(!stale()&&verdict(x instanceof Error?x.message:'')==='end'){this.over('This world was closed, or you are playing on another device.');return}}
+   if(v==='rejoin'&&this.snap.world&&this.rejoins++<6)try{const r=readEntered(await this.ask('enter',{world:this.snap.world,rejoin:true}));if(stale())return;if(r){this.busy=false;this.began(r,true);return}}catch(x){if(!stale()&&verdict(x instanceof Error?x.message:'')==='end'){this.over('This world was closed, or you are playing on another device.');return}}
   }finally{if(turn===this.turn)this.busy=false}
   if(!stale())this.run(this.failures?Math.min(4000,400*2**Math.min(4,this.failures)):this.again?90:rest(pace({hidden:this.hidden(),setup:this.setup||this.snap.call?.state==='ringing',me:p,peers:this.snap.peers}),this.clock()-began));
  }

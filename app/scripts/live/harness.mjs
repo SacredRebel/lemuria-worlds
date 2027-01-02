@@ -43,7 +43,7 @@ export const panel=q=>q.getByTestId('live-panel');
 export const openPanel=async(q,tab)=>{if(!await panel(q).isVisible()){await q.evaluate(()=>window.__lemuriaMenu.show('journey','people','live'));await panel(q).waitFor()}if(tab)await panel(q).getByRole('tab',{name:new RegExp('^'+tab)}).click()};
 export const shut=async q=>{await q.evaluate(()=>window.__lemuriaMenu.show('hud'));await playing(q)};
 /** Starts a shared world from the page. The land comes back by itself once it stands. */
-export const startWorld=async(q,name)=>{await q.getByLabel('Name',{exact:true}).fill(name);await q.getByRole('button',{name:'Start this world'}).click();await until(q,()=>window.__live.snap.shared?.code);await playing(q);return q.evaluate(()=>window.__live.snap.shared.code)};
+export const startWorld=async(q,name)=>{await q.getByText('Start a world your own way').click();await q.getByLabel('Name',{exact:true}).fill(name);await q.getByRole('button',{name:'Start this world'}).click();await until(q,()=>window.__live.snap.shared?.code);await playing(q);return q.evaluate(()=>window.__live.snap.shared.code)};
 export const st=async p=>(await p.waitForFunction(()=>window.__livingEarth)).jsonValue();
 /** Loudest frequency arriving from one person, straight off the wire, and how loudly it is played. */
 export const hearing=(p,name)=>p.evaluate(n=>{const l=window.__live,q=l.snap.peers.find(x=>x.name===n),k=q&&l.voice.links.get(q.id);if(!k?.meter)return null;const a=k.meter,b=new Float32Array(a.frequencyBinCount),t=new Float32Array(a.fftSize);a.getFloatFrequencyData(b);a.getFloatTimeDomainData(t);let i=0;b.forEach((v,j)=>{if(v>b[i])i=j});return{hz:i*a.context.sampleRate/a.fftSize,level:Math.sqrt(t.reduce((s,v)=>s+v*v,0)/t.length),played:l.voice.loudnessOf(q.id)}},name);

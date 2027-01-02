@@ -44,8 +44,9 @@ html.menu-open .live:not(.live-page){z-index:59}
 /* Wrap live controls on narrow screens while preserving the camera column. */
 @media (max-width:760px) and (min-height:501px){.live:not(.live-page){max-width:calc(100vw - 82px - env(safe-area-inset-right) - env(safe-area-inset-left))}.live-bar{max-width:100%;box-sizing:border-box;flex-wrap:wrap;justify-content:flex-end}}
 
-/* While a page of the menu is open on a phone, news stands under it, above the menu's own row, and hides nothing that is being read. */
-@media (max-width:760px) and (min-height:501px){html.menu-open .live:not(.live-page){top:auto;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:none;justify-items:center}html.menu-open .live-notes{justify-items:center}html.menu-open .live-notes p{background:#09221e;border-color:var(--gold)}}
+/* While a page of the menu is open on a phone, news stands above it, at the top of the screen, and hides nothing that is being read or written. */
+@media (max-width:760px) and (min-height:501px){html.menu-open .live:not(.live-page){top:calc(10px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;max-width:none;justify-items:center}html.menu-open .live-notes{justify-items:center}html.menu-open .live-notes p{background:#09221e;border-color:var(--gold)}}
 
 /* Under a thumb the live buttons are round and as large as the menu's own beside them. */
 @media (max-width:760px),(pointer:coarse){.live-bar{padding:0;gap:8px;border:0;background:none}:root:root:root:root .live .live-bar button{min-width:46px;min-height:46px;padding:0;border-radius:23px;background:rgba(8,29,27,.84)}:root:root:root:root .live .live-bar :is(.live-who,.live-listen,.live-push){padding:0 15px}:root:root:root:root .live .live-bar .live-mic[data-muted],:root:root:root:root .live .live-bar .live-end{background:#a3402f}:root:root:root:root .live .live-bar .live-push[data-on]{background:#7fe0a4}}
+@media (max-width:760px){.live-who[data-phase=reconnecting] svg{display:none}}

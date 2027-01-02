@@ -75,7 +75,7 @@ export class Voice{
   }catch{if(l&&this.links.get(id)===l)this.redo(id)}
  }
  private async candidates(l:Link){for(const c of l.waiting.splice(0))await l.pc.addIceCandidate(c).catch(()=>{/* one bad route is not a failed call */})}
- private redo(id:string){const tries=(this.links.get(id)?.tries??0)+1;this.drop(id);if(!this.want.has(id))return;this.sick.set(id,{tries,at:performance.now()+(tries>=GIVE_UP?20000:500*tries)});if(tries>=GIVE_UP)this.problem='Voice could not connect. One of these networks may need a voice relay, which is not set up yet. Text chat still works.';this.o.changed()}
+ private redo(id:string){const tries=(this.links.get(id)?.tries??0)+1;this.drop(id);if(!this.want.has(id))return;this.sick.set(id,{tries,at:performance.now()+(tries>=GIVE_UP?20000:500*tries)});if(tries>=GIVE_UP){this.problem='Voice could not connect. One of these networks may need a voice relay, which is not set up yet. Text chat still works.';if(tries===GIVE_UP)this.o.lost('Voice cannot connect on this network. Your text messages still arrive.')}this.o.changed()}
  private drop(id:string){const l=this.links.get(id);if(!l)return;this.links.delete(id);if(l.flush!==null)window.clearTimeout(l.flush);l.pc.onicecandidate=l.pc.ontrack=l.pc.ondatachannel=l.pc.onconnectionstatechange=null;l.chan?.close();l.pc.close();if(l.el){l.el.srcObject=null}for(const n of[l.src,l.tone,l.gain,l.pan,l.meter])n?.disconnect();this.speaking.delete(id);this.o.changed()}
  private play(l:Link,track:MediaStreamTrack){
   const c=this.audio(),s=new MediaStream([track]);// Chrome only feeds a remote stream into the mixer while a media element also holds it; that element stays silent.

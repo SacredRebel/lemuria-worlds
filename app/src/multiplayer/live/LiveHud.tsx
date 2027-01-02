@@ -2,7 +2,7 @@
 // about playing together is a page of Journey, Neighbours (LivePages.tsx).
 import {lazy,Suspense,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Hand,MessageCircle,Mic,MicOff,PhoneOff,Users} from 'lucide-react';
-import type {Live} from './live';import {useLiveState} from './LiveProvider';import {EARTH,stepHere} from './places';import './live.css';
+import type {Live} from './live';import {useLiveState} from './LiveProvider';import {EARTH,stepHere} from './places';import {showCode} from './protocol';import './live.css';
 const TogetherHud=lazy(()=>import('../shared/TogetherHud'));
 const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&Boolean(t.closest('input,textarea,select,[contenteditable=true]'));
 export function LiveHud({live}:{live:Live}){
@@ -23,16 +23,17 @@ export function LiveHud({live}:{live:Live}){
  const me=live.inside?live.me():null,meet=me&&me.place!==EARTH&&me.place!=='menu'&&s.shared&&s.peers.some(p=>p.place===me.place)?stepHere(s.shared,me):null;
  return<div className="live" data-large={live.choices.large||undefined} data-inside={live.inside||undefined} data-testid="live">
   <div className="live-notes" role="status" aria-live="polite">{s.phase==='off'&&s.ended&&<p data-testid="live-ended">{s.ended}</p>}{live.notes.filter(n=>n.text!==s.ended).map(n=><p key={n.id}>{n.text}</p>)}</div>
-  {ring&&<div className="live-card" role="group" aria-label={c.outgoing?'Calling '+c.name:c.name+' is calling'} data-testid="live-ring"><p><b>{c.name}</b><br/>{c.outgoing?'Ringing…':'wants to talk with you'}</p>
+  {ring&&<div className="live-card" role="group" aria-label={c.outgoing?'Calling '+c.name:c.name+' is calling'} data-testid="live-ring"><p><b>{c.name}</b><br/>{c.outgoing?'Ringing…':'wants to talk with you'}</p>{!c.outgoing&&<AddressNote live={live}/>}
    {c.outgoing?<button type="button" onClick={()=>void live.run('call',()=>live.hangup())}>Cancel</button>:<><button type="button" className="live-yes" disabled={live.busy==='call'} onClick={()=>void live.run('call',()=>live.answer(true))}><Mic size={16}/>Answer</button><button type="button" onClick={()=>void live.run('call',()=>live.answer(false))}>Not now</button><button type="button" className="live-text" onClick={()=>void live.run('call',()=>live.answer(true,true))}>Listen without a microphone</button></>}</div>}
   {!ring&&invite&&<div className="live-card" role="group" aria-label={'Invitation from '+invite.from} data-testid="live-invite"><p><b>{invite.from}</b> invites you to<br/>{invite.title}</p><button type="button" className="live-yes" onClick={()=>void live.run('join',()=>live.join({invite:invite.id},invite.from))}>Join {invite.from}</button><button type="button" onClick={()=>void live.run('join',async()=>{live.home=await live.client.decline(invite.id)})}>Not now</button></div>}
+  {live.codeToGive&&!live.open&&<div className="live-card" role="group" aria-label="The code for your friend" data-testid="live-give"><p>Give this code to a friend:<br/><output className="live-code">{showCode(live.codeToGive)}</output></p><button type="button" className="live-yes" onClick={()=>void giveCode(live,showCode(live.codeToGive!))}>Send the code</button><button type="button" onClick={()=>{live.fresh=false;live.changed()}}>Later</button></div>}
   {live.inside&&!live.open&&recent.length>0&&<ul className="live-recent" aria-hidden="true">{recent.map(m=><li key={m.n} data-scope={m.scope}><b>{m.mine?'You':m.name}</b> {live.read_(m)}</li>)}</ul>}
   {live.inside&&live.typing&&!live.open&&<form className="live-quick" onSubmit={send}><input ref={box} aria-label="Message to everyone here" placeholder="Say something, then Enter" maxLength={280} value={line} onChange={e=>setLine(e.target.value)} onBlur={()=>{if(!line.trim()){live.typing=false;live.changed()}}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setLine('');live.typing=false;live.changed()}}}/><button type="submit">Send</button></form>}
   {meet&&!live.open&&<button type="button" className="live-yes" disabled={live.busy==='step'} onClick={()=>void live.run('step',()=>live.client.step(meet.activity.id,meet.step.step))}>{meet.step.label}</button>}
   {free&&!live.inside&&s.phase==='off'&&!live.open&&<div className="live-bar live-bar-start" role="group" aria-label="Play together"><button type="button" className="live-who" data-testid="live-start" title="Play together" aria-label={'Play together'+(friends?', '+friends+(friends===1?' friend is':' friends are')+' here now':'')} onClick={e=>{e.currentTarget.blur();live.show('people')}}><Users size={18} aria-hidden="true"/><span>Play together</span>{friends>0&&<em>{friends}</em>}</button></div>}
   {/* Its buttons are all pages of Neighbours, so while that is open the bar would only lie over the page's own tabs. */}
   {(live.inside||s.phase==='entering')&&!live.open&&<div className="live-bar" role="group" aria-label="Play together">
-   <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" onClick={e=>{e.currentTarget.blur();live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/>{state}</button>
+   <button type="button" className="live-who" data-phase={s.phase} data-testid="live-open" onClick={e=>{e.currentTarget.blur();live.show(live.inside?live.tab:'people')}}><Users size={18} aria-hidden="true"/><span>{state}</span></button>
    {live.inside&&<><button type="button" aria-label={'Chat'+(live.unread?', '+live.unread+' new':'')+' (Y)'} title="Chat (Y)" onClick={()=>live.show('chat')}><MessageCircle size={18}/>{live.unread>0&&<em>{live.unread}</em>}</button>
     {live.mode==='off'?<button type="button" aria-label="Voice is off. Open voice" title="Voice" onClick={()=>live.show('voice')}><MicOff size={18}/></button>
      :live.listening||!v.hasMic?<button type="button" className="live-listen" onClick={()=>live.show('voice')}>Listening</button>
@@ -44,6 +45,15 @@ export function LiveHud({live}:{live:Live}){
   {live.inside&&(live.mode!=='off'||c?.state==='active')&&!live.open&&<p className="live-voice" data-testid="live-voice">{voiceLine(live)}</p>}
   {live.inside&&live.together?.store&&<Suspense fallback={null}><TogetherHud live={live} together={live.together}/></Suspense>}
  </div>;
+}
+/** Said where a first call begins, not only among the settings: the two devices speak to each other directly. */
+export const ADDRESS='A call goes straight between your two devices, so it can show your internet address to the other person.';
+export const AddressNote=({live}:{live:Live})=>live.choices.told?null:<p className="live-dim" data-testid="live-address">{ADDRESS}</p>;
+/** What to send to a friend: the code, copied or handed to the phone's own sharing. */
+export async function giveCode(live:Live,code:string){
+ const text='Come and play with me in Lemuria. The code is '+code+'.';
+ if(matchMedia('(pointer:coarse)').matches&&typeof navigator.share==='function')try{await navigator.share({text});return}catch(e){if(e instanceof Error&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(code);live.say('The code is copied. Send it to your friend.')}catch{live.say('Tell your friend this code: '+code)}
 }
 let menu:ShadowRoot|null=null;
 /** The way in is offered to somebody who stands in a world and is not being told something, such as the prologue. When friends are here already it is always offered. */

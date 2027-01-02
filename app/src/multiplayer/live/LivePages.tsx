@@ -2,7 +2,7 @@
 import {goLand} from '../../game/new-menu/side';
 import {lazy,Suspense,useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Armchair,Hand,HeartHandshake,Mic,MicOff,Music,Phone} from 'lucide-react';
-import type {Live,Tab} from './live';import {useLiveState} from './LiveProvider';import {voiceLine} from './LiveHud';
+import type {Live,Tab} from './live';import {useLiveState} from './LiveProvider';import {AddressNote,giveCode,voiceLine} from './LiveHud';
 import {ACTIVITIES,EARTH,MEETING,placeName,placeRoute,progress,stepDone,TOUR,TRUTH,whereabouts} from './places';
 import {cleanCode,showCode,type Friend,type Peer,type Scope} from './protocol';import {Voice} from './voice';
 const page=(k:'GroupPage'|'PocketPage'|'MeadowPage'|'Two')=>lazy(()=>import('../shared/TogetherHud').then(m=>({default:m[k] as React.ComponentType<Record<string,unknown>>}))),GroupPage=page('GroupPage'),PocketPage=page('PocketPage'),MeadowPage=page('MeadowPage'),Two=page('Two');
@@ -19,10 +19,15 @@ export function LivePages({live}:{live:Live}){
 /** On a low window the menu's reading panel would lie over the row of names above it: it begins under that row instead. */
 function useClear(page:React.RefObject<HTMLElement>){
  useEffect(()=>{
-  let e:Node|null=page.current;while(e&&!(e instanceof HTMLElement&&e.classList.contains('info')))e=(e instanceof Element&&e.assignedSlot)||e.parentNode||(e instanceof ShadowRoot?e.host:null);if(!(e instanceof HTMLElement))return;const panel=e;
-  const fit=()=>{panel.style.top=panel.style.height='';if(!/fixed|absolute/.test(getComputedStyle(panel).position))return;const row=[...(panel.getRootNode() as ShadowRoot).querySelectorAll<HTMLElement>('.sub')].find(r=>r.offsetWidth>0)?.getBoundingClientRect(),p=panel.getBoundingClientRect();
-   if(!row||p.top>=row.bottom||p.bottom<=row.top+200)return;const by=row.bottom+8-p.top;panel.style.top=parseFloat(getComputedStyle(panel).top)+by+'px';panel.style.height=p.height-by+'px'};
-  fit();const t=window.setTimeout(fit,400);window.addEventListener('resize',fit);return()=>{window.clearTimeout(t);window.removeEventListener('resize',fit);panel.style.top=panel.style.height=''};
+  // The menu may lay this page into another panel while it opens, so the panel is looked for each time.
+  const find=()=>{let e:Node|null=page.current;while(e&&!(e instanceof HTMLElement&&e.classList.contains('info')))e=(e instanceof Element&&e.assignedSlot)||e.parentNode||(e instanceof ShadowRoot?e.host:null);return e instanceof HTMLElement?e:null};
+  let last:HTMLElement|null=null;const free=()=>{if(last)for(const k of['top','bottom','height','max-height','transition'])last.style.removeProperty(k)};
+  const fit=()=>{free();let panel=find();/* on a phone the panel lies in a sheet at the lower edge */while(panel&&!/fixed|absolute/.test(getComputedStyle(panel).position))panel=panel.parentElement;last=panel;if(!panel)return;/* measured where it really belongs, not on its way there */panel.style.transition='none';
+   if(panel.classList.contains('info')){const row=[...(panel.getRootNode() as ShadowRoot).querySelectorAll<HTMLElement>('.sub')].find(r=>r.offsetWidth>0)?.getBoundingClientRect(),p=panel.getBoundingClientRect(),under=row&&p.top<row.bottom&&p.bottom>row.top+200?row.bottom+8-p.top:0;if(under){panel.style.top=parseFloat(getComputedStyle(panel).top)+under+'px';panel.style.height=p.height-under+'px'}}
+   // Some phones lay the keyboard over the page without telling it: then the page ends above the keyboard.
+   const v=window.visualViewport,ends=v&&window.innerHeight-v.height>120?v.offsetTop+v.height:Infinity;if(panel.getBoundingClientRect().bottom>ends){panel.style.bottom=window.innerHeight-ends+'px';panel.style.maxHeight=ends-8+'px';if(panel.classList.contains('info')){panel.style.top='8px';panel.style.height='auto'}const a=document.activeElement;if(a instanceof HTMLElement&&page.current?.contains(a))a.scrollIntoView({block:'nearest'})}};
+  const v=window.visualViewport;fit();/* it may still be unfolding, longer on a slow computer */const ts=[400,1200,2500].map(ms=>window.setTimeout(fit,ms));window.addEventListener('resize',fit);v?.addEventListener('resize',fit);
+  return()=>{ts.forEach(t=>window.clearTimeout(t));window.removeEventListener('resize',fit);v?.removeEventListener('resize',fit);free()};
  },[page]);
 }
 const Busy=({live,what,children,on,...p}:{live:Live;what:string;children:ReactNode;on:()=>Promise<unknown>;className?:string;disabled?:boolean;'aria-label'?:string})=><button type="button" {...p} disabled={p.disabled||live.busy===what} onClick={()=>void live.run(what,on)}>{children}</button>;
@@ -41,16 +46,17 @@ function Friends({live}:{live:Live}){
 }
 function Lobby({live}:{live:Live}){
  const [code,setCode]=useState(''),[title,setTitle]=useState(''),[kind,setKind]=useState<'invited'|'friends'>('invited'),[tour,setTour]=useState(false),h=live.home,own=(h?.worlds??[]).filter(w=>!(live.square&&w.kind==='public')),good=cleanCode(code);
- return<><p>Meet in the same world: walk together, talk, and look around the buildings.</p><Name live={live}/>
-  <h3>Friends</h3><Friends live={live}/>
-  <h3>Join with a code</h3><form className="live-row" onSubmit={e=>{e.preventDefault();if(good)void live.run('code',()=>live.join({code:good},null))}}><label>World code<input value={code} maxLength={14} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-FGH23" onChange={e=>setCode(e.target.value)}/></label><button type="submit" className="live-yes" disabled={!good||live.busy==='code'}>Join</button></form>
+ return<><p>Meet in the same world: walk together, talk, and look around the buildings.</p>
+  <Busy live={live} what="create" className="live-yes live-wide" on={()=>live.start({title:'Our sanctuary',kind:'invited',guided:false})}>Start a world and get a code</Busy>
+  <h3>Your friend gave you a code?</h3><form className="live-row" onSubmit={e=>{e.preventDefault();if(good)void live.run('code',()=>live.join({code:good},null))}}><label>World code<input value={code} maxLength={14} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-FGH23" onChange={e=>setCode(e.target.value)}/></label><button type="submit" className="live-yes" disabled={!good||live.busy==='code'}>Join</button></form>
   {live.square&&<><h3>The Sanctuary square</h3><p>Everyone signed in may come here. You land beside friends when they are there.</p><Busy live={live} what="square" on={()=>live.toSquare()} className="live-yes">Go to the square</Busy></>}
   {Boolean(own.length)&&<><h3>Your worlds</h3><ul className="live-list">{own.map(w=><li key={w.id}><span><b>{w.title}</b><small>{w.guided?'Guided tour · ':''}{w.kind==='friends'?'Friends':w.kind==='public'?'Open to everyone signed in':'By code or invitation'}{w.host?' · you are the host':''} · {w.here?w.here+' here now':'nobody here now'}</small></span><Busy live={live} what={'enter'+w.id} on={()=>live.join({world:w.id},null)} aria-label={'Enter '+w.title}>Enter</Busy></li>)}</ul></>}
-  <h3>Start a new world</h3><form onSubmit={(e:FormEvent)=>{e.preventDefault();void live.run('create',()=>live.start({title:title.trim()||'Our sanctuary',kind,guided:tour}))}}>
+  <h3>Friends</h3><Friends live={live}/><Name live={live}/>
+  <details><summary><b>Start a world your own way</b></summary><form onSubmit={(e:FormEvent)=>{e.preventDefault();void live.run('create',()=>live.start({title:title.trim()||'Our sanctuary',kind,guided:tour}))}}>
    <div className="live-row"><label>Name<input value={title} maxLength={40} placeholder="Our sanctuary" onChange={e=>setTitle(e.target.value)}/></label></div>
    <fieldset><legend>Who can come in?</legend><label className="live-check"><input type="radio" name="live-kind" checked={kind==='invited'} onChange={()=>setKind('invited')}/>People with the code, or an invitation</label><label className="live-check"><input type="radio" name="live-kind" checked={kind==='friends'} onChange={()=>setKind('friends')}/>My friends, without a code</label></fieldset>
    <label className="live-check"><input type="checkbox" checked={tour} onChange={e=>setTour(e.target.checked)}/>Guided tour: only I set the route and invite people</label>
-   <button type="submit" className="live-yes live-wide" disabled={live.busy==='create'}>Start this world</button></form>
+   <button type="submit" className="live-yes live-wide" disabled={live.busy==='create'}>Start this world</button></form></details>
   <Privacy live={live}/></>;
 }
 function Privacy({live}:{live:Live}){const m=live.home?.me;if(!m)return null;const one=(k:'showOnline'|'allowJoin'|'allowInvites',l:string)=><label className="live-check"><input type="checkbox" checked={m[k]} onChange={e=>{const on=e.target.checked;void live.run('prefs',async()=>{await live.savePrefs({[k]:on})})}}/>{l}</label>;
@@ -71,7 +77,7 @@ function People({live}:{live:Live}){
 function Person({live,p}:{live:Live;p:Peer}){
  const [why,setWhy]=useState(''),[ask,setAsk]=useState<'block'|'report'|'remove'|null>(null),inCall=live.snap.call&&live.snap.call.state!=='ended';
  return<div className="live-person-more"><div className="live-row">
-   {placeRoute(p.place)&&<button type="button" onClick={goLand(()=>live.travelTo(p))}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy><button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
+   {placeRoute(p.place)&&<button type="button" onClick={goLand(()=>live.travelTo(p))}>Go to {p.name}</button>}<Busy live={live} what="call" className="live-yes" disabled={Boolean(inCall)} on={()=>live.call(p)}><Phone size={16}/>Call</Busy>{!inCall&&<AddressNote live={live}/>}<button type="button" onClick={()=>{live.show('chat');window.dispatchEvent(new CustomEvent('live-direct',{detail:p.id}))}}>Message</button>
    {!p.friend&&<Busy live={live} what="friend" on={async()=>{await live.client.befriend(p.id);live.say('You are friends once you have both added each other.');await live.refresh()}}>Add friend</Busy>}</div>
   {live.together?.store&&p.place===live.me().place&&<Suspense fallback={null}><Two t={live.together} id={p.id} done={()=>live.present(false)}/></Suspense>}
   {live.voice.links.has(p.id)&&<label>{p.name}’s volume<input type="range" min={0} max={1.5} step={.05} value={live.volumes.get(p.id)??1} onChange={e=>live.volume(p.id,Number(e.target.value))}/></label>}
@@ -126,7 +132,7 @@ function Do({live}:{live:Live}){
 }
 function HostNote({live}:{live:Live}){const now=live.snap.shared?.note??'',[t,setT]=useState(now);return<form className="live-row" onSubmit={e=>{e.preventDefault();void live.run('guide',()=>live.client.guide({note:t}))}}><label>Note everyone can read<input value={t} maxLength={280} placeholder="Welcome! We start in the village." onChange={e=>setT(e.target.value)}/></label><button type="submit" disabled={t===now}>Show</button></form>}
 function World({live}:{live:Live}){
- const s=live.snap,w=s.shared!,[sure,setSure]=useState(false),copy=()=>navigator.clipboard.writeText(showCode(w.code!)).then(()=>live.say('Code copied.'),()=>live.say('Copy it by hand: '+showCode(w.code!)));
+ const s=live.snap,w=s.shared!,[sure,setSure]=useState(false),copy=()=>giveCode(live,showCode(w.code!));
  return<><p>{w.guided?'Guided tour. ':''}{w.kind==='friends'?'The host’s friends can come in.':w.kind==='public'?'Open to everyone signed in.':'People with the code or an invitation can come in.'}</p>
   {w.code&&<div className="live-row"><output className="live-code" data-testid="live-code">{showCode(w.code)}</output><button type="button" onClick={()=>void copy()}>Copy code</button></div>}
   <p className="live-dim">Connection: {s.phase==='reconnecting'?'lost, trying again':s.roundTrip===null?'starting':s.roundTrip<250?'good':s.roundTrip<700?'fair':'slow'}{s.roundTrip!==null&&s.phase==='live'?' ('+Math.round(s.roundTrip)+' ms)':''}. What you build and grow here stays in this world. Your own garden, sanctuary and saved place are not changed. Missions you finish count for you as usual.</p>

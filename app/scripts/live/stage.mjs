@@ -34,15 +34,15 @@ export async function stage({more=0,measure=true,title='An evening',ports=PORTS,
  await build(fresh);mkdirSync(out,{recursive:true});const s=standInServer({more});await s.listen(ports.playground);let room=await startRoom({port:ports.room,measure,store});const games=[];
  for(const[i,p]of PLAYERS.entries()){const g=gameFor(()=>s.session(p));await new Promise((ok,no)=>{g.once('error',no);g.listen(ports.game+i,'127.0.0.1',ok)});games.push(g)}
  const host=s.play.signIn(PLAYERS[0].uid).token,w=s.play.act(host,'create',{title,kind:'invited'});s.play.act(host,'leave',{conn:w.conn});const browsers=[],errors=[];
- const{chromium}=createRequire(import.meta.url)('playwright'),path=process.env.CHROMIUM||(existsSync('/opt/pw-browsers/chromium')?'/opt/pw-browsers/chromium':undefined);
+ const engines=createRequire(import.meta.url)('playwright'),path=process.env.CHROMIUM||(existsSync('/opt/pw-browsers/chromium')?'/opt/pw-browsers/chromium':undefined);
  return{play:s.play,people:s.people,world:w.world,code:w.shared.code,host,errors,room,server:s,
   /** The room server again, after room.stop(). */
   async again(){room=await startRoom({port:ports.room,measure,store});return room},
   stats:()=>fetch('http://127.0.0.1:'+ports.room+'/rooms/'+w.world).then(r=>r.json()),
   /** A browser of player 1 to 4. */
-  async open(n,{path:at='/sanctuary',viewport={width:760,height:440},phone=false,video=false,scale=1,shared=null}={}){
-   const b=await chromium.launch({executablePath:path,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});browsers.push(b);
-   const c=await b.newContext({viewport,hasTouch:phone,isMobile:phone,deviceScaleFactor:scale,permissions:['microphone'],...(video?{recordVideo:{dir:out,size:viewport}}:{})}),p=await c.newPage();if(shared)await p.addInitScript(v=>{if(!sessionStorage.getItem('set')){localStorage.setItem('lemuria-shared-v1',v);sessionStorage.setItem('set','1')}},JSON.stringify(shared));p.setDefaultTimeout(60000);
+  async open(n,{path:at='/sanctuary',viewport={width:760,height:440},phone=false,video=false,scale=1,shared=null,/** 'webkit' is the engine of Safari. It has no pretended microphone. */engine='chromium'}={}){
+   const b=await(engine==='webkit'?engines.webkit.launch():engines.chromium.launch({executablePath:path,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']}));browsers.push(b);
+   const c=await b.newContext({viewport,hasTouch:phone,isMobile:phone,deviceScaleFactor:scale,...(engine==='webkit'?{}:{permissions:['microphone']}),...(video?{recordVideo:{dir:out,size:viewport}}:{})}),p=await c.newPage();if(shared)await p.addInitScript(v=>{if(!sessionStorage.getItem('set')){localStorage.setItem('lemuria-shared-v1',v);sessionStorage.setItem('set','1')}},JSON.stringify(shared));p.setDefaultTimeout(60000);
    p.on('pageerror',e=>errors.push('player '+n+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|WebGL|GPU stall|Failed to load resource/i.test(m.text()))errors.push('player '+n+' console: '+m.text().slice(0,300))});
    await p.goto('http://localhost:'+(ports.game+n-1)+at);return p},
   async close(){for(const b of browsers)await b.close().catch(()=>{});for(const g of games){g.closeAllConnections?.();g.close()}await room.stop();await s.close()}};
