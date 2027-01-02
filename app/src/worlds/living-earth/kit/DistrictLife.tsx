@@ -41,7 +41,7 @@ function Citizen({r,ground,sim,solids,hour,rain,shadow,onMeet}:{r:Resident;groun
  },[r.seed,shadow]);
  useFrame(({camera},raw)=>{
   const w=body.current;if(!w)return;const dt=Math.min(Math.max(raw,0),.1),s=intention(r,hour.current()),p=sim.current.walker.body;
-  const prior=distance.current??s.distance,chat=performance.now()<talking.current&&Math.hypot(last.current.x-p.x,last.current.z-p.z)<3.2,step=chat?0:Math.max(-WALK_SPEED*dt,Math.min(WALK_SPEED*dt,s.distance-prior)),next=prior+step,q=onRoute(r.route,next);if(!chat&&line)setLine('');
+  const prior=distance.current??s.distance,chat=last.current.ready&&performance.now()<talking.current&&Math.hypot(last.current.x-p.x,last.current.z-p.z)<3.2,step=chat?0:Math.max(-WALK_SPEED*dt,Math.min(WALK_SPEED*dt,s.distance-prior)),next=prior+step,q=onRoute(r.route,next);if(!chat){talking.current=0;speech.current=null;if(line)setLine('')}
   // Existing terrain readiness and collision, including bridge decks. No straight-line catch-up across corners.
   const clear=(v:{x:number;z:number})=>ground.ready(v.x,v.z)&&ground.ways.edge(v.x,v.z)<.05&&!solids.current(v.x,v.z).some(k=>Math.hypot(k.x-v.x,k.z-v.z)<k.r+.32)&&Math.hypot(p.x-v.x,p.z-v.z)>.75;
   if(!s.awake){w.setDetail('none');prop.current?.update(w.group,null);w.play(null);motion.current=null;distance.current=null;last.current.ready=false;talking.current=0;speech.current=null;if(line)setLine('');if(label)setLabel('');return}
