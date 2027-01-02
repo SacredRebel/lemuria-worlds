@@ -27,6 +27,8 @@ await c.route(/^https:\/\/fonts\./, (r) => r.fulfill({status: 200, contentType: 
 if (env.OFFLINE) { await (await import('../one-server.mjs')).routes(c); await c.route('https://lemuria-worlds.vercel.app/assets/**', (r) => { const f = join(env.DIST || fileURLToPath(new URL('../../dist', import.meta.url)), new URL(r.request().url()).pathname); return existsSync(f) ? r.fulfill({status: 200, headers: {'access-control-allow-origin': '*'}, contentType: 'application/octet-stream', body: readFileSync(f)}) : r.fulfill({status: 404}); }); }
 await p.addInitScript((fps) => {
   if (!localStorage.getItem('lemuria-look-v1') && /course|moves/.test(location.search)) localStorage.setItem('lemuria-look-v1', 'wren');
+  // A world leaves a picture out while two still wait for the graphics chip (shared/spatial/pace.ts). Without a chip they always wait, and the film's own clock would run ahead of the world: here every picture counts as drawn.
+  const G = window.WebGL2RenderingContext?.prototype; if (G) { const ask = G.getSyncParameter; G.getSyncParameter = function (s, n) { return n === this.SYNC_STATUS ? this.SIGNALED : ask.call(this, s, n); }; }
   // The clock: free until __mv.hold, then only as many frames as asked for.
   const raf = window.requestAnimationFrame.bind(window), real = performance.now.bind(performance); let t = real(), list = [], left = -1, wake = null, id = 0; const gone = new Set(); performance.now = () => t;
   window.requestAnimationFrame = (f) => { list.push([++id, f]); return id; }; window.cancelAnimationFrame = (i) => gone.add(i);

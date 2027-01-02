@@ -3,7 +3,7 @@
 #   film:  the shared movement and the world's own first walk side by side, PC and phone
 #   cost:  a frame before (DIST_BEFORE, the game as it was) and after
 # It needs dist (npm run build), playwright and, for the map, MAP=<black-mountain-spatial>.
-W=$1; DO=$2; export WORLD=$W DO SCRIPT=scripts/movement/every-world.scene.js EVERY=12 CROP= LIMIT=2300; bad=0
+W=$1; DO=$2; export WORLD=$W DO SCRIPT=scripts/movement/every-world.scene.js EVERY=12 CROP= LIMIT=4000; bad=0
 case $W in
 sanctuary) at="/sanctuary";; sanctuary-village) at="/sanctuary/village";; living-earth) at="/worlds/living-earth";; skysea) at="/worlds/skysea"; export ACTS=meditate,formal_bow;;
 celestial) at="/worlds/celestial-kingdom"; export PUT="__game.body.put({x:-29,y:0,z:223},2.88);__game.S.yaw=2.88"; export ACTS=meditate,formal_bow;; star-calendar) at="/worlds/star-calendar";;
@@ -12,8 +12,6 @@ masterworks) at="/worlds/masterworks?space=water-garden"; export BEHIND=1;; sacr
 village) at="/worlds/village?building=farm-stand"; export BEHIND=2;; estates) at="/worlds/estates?estate=aqua-sanctuary"; export BEHIND=2;; resort) at="/worlds/resort?building=arrival-house"; export BEHIND=2;; drawn) at="/worlds/drawn?building=l-arrival-visitor"; export BEHIND=2;;
 future-earth) at="/worlds/future-earth?region=europe";; black-mountain) at="/twin/?walk=1"; : "${MAP:?the map}"; export MAP;;
 *) echo "no such world: $W"; exit 2;; esac
-# The map and Lyra draw slowest of all without a graphics card: they get longer.
-case $W in black-mountain|lyra) export LIMIT=4000;; esac
 [ "$W" = black-mountain ] || unset MAP
 # The first walk of these worlds knew no jump (one only showed the move and stayed on the ground): there is none to look for.
 case $W in sanctuary-village|gallery|masterworks|sacred|residences|village|estates|resort|drawn|future-earth) export NOJUMP=1;; esac
