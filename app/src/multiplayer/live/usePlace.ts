@@ -23,6 +23,8 @@ export function poseOf(place:string,m:Mover,now:number,o:{drive?:KitDrive['curre
 }
 /** A rider on the open land: the others see the horse where it stands and the rider on it. */
 export const liveRide=(r:{x:number;z:number;yaw:number;v:number;leaving:boolean}|null|undefined,ground:{height:(x:number,z:number)=>number}):Partial<Pose>=>r&&!r.leaving?{x:r.x,y:ground.height(r.x,r.z),z:r.z,yaw:r.yaw,speed:Math.min(20,Math.abs(r.v)),act:'sit',ride:'horse'}:{};
+/** Out of depth on the open land: the others see somebody swim, not walk under the surface. */
+export const liveSwim=(dry:boolean,depth:number,float:number):Partial<Pose>=>!dry&&depth>float?{ride:'swim'}:{};
 /** The same on the open land, whose walker is its own. */
 type EarthSim={kitAct?:{act:KitMove|null;actId:number;how?:{upper?:boolean;hold?:boolean}};ride?:unknown;walker:{body:{x:number;y:number;z:number;yaw:number;vx:number;vz:number};inside:unknown;mover?:Mover}};
 export const livePerform=(sim:{current:EarthSim},ground:{height:(x:number,z:number)=>number})=>(move:string|null,how:Perform)=>{

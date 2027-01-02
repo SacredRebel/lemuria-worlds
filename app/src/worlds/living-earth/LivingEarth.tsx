@@ -19,7 +19,8 @@ import type {Live} from '../../multiplayer/live/live';
 import {ACTIVITIES,EARTH,progress as liveProgress,stepDone as liveStepDone,stepHere} from '../../multiplayer/live/places';
 import type {Act} from '../../multiplayer/live/protocol';
 import {RemotePlayers} from '../../multiplayer/live/RemotePlayers';
-import {livePerform,liveRide} from '../../multiplayer/live/usePlace';
+import {livePerform,liveRide,liveSwim} from '../../multiplayer/live/usePlace';
+import {meadowSolids,nearMeadow} from '../../multiplayer/shared/solid';
 import {useIdentity} from '../../plugs/identity';
 import {backend} from '../../shared/client';
 import {WorldXR,type WorldXRMode} from '../../shared/spatial/WorldXR';
@@ -107,7 +108,7 @@ import {sharedSky} from './nature/shared-sky';
 import {isTree,SPECIES_OF} from './nature/species';
 import {litterAt} from './nature/floor';
 const FieldLab=lazy(()=>import('./nature/FieldLab').then(m=>({default:m.FieldLab})));
-import {depthAt,toShore} from './water';
+import {depthAt,FLOAT,toShore} from './water';
 import {FISH,type FishId} from './fish';
 import {LIGHT_LIFE,RICH_LIFE,WILDLIFE,type Animal,type AnimalId} from './wildlife';
 import {climateAt,type Climate} from './climate';
@@ -192,7 +193,8 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const solids=useRef<(x:number,z:number)=>Solid[]>(()=>[]),placeSolids=useRef<Solid[]>([]),onPlaceSolids=useCallback((s:Solid[])=>{placeSolids.current=s},[]);
  solids.current=(x,z)=>{const out:Solid[]=[];for(const p of plants.current.get(ground.key(x,z))??[])if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3){const s=plantSolid(p);if(s)out.push(s)}
   const g=world.grounds.garden;if(Math.hypot(x-g.x,z-g.z)<16)out.push({x:g.x-10,z:g.z,r:.9},{x:g.x+10,z:g.z-3,r:1},{x:g.x+10,z:g.z+4,r:.8});
-  for(const p of pieces)if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3)out.push(p);for(const s of civicSolids)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of taleSolid)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of placeSolids.current)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const h of houseList.current)if(Math.hypot(h.at.x-x,h.at.z-z)<30)out.push(...h.solids);return out};
+  for(const p of pieces)if(Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3)out.push(p);for(const s of civicSolids)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of taleSolid)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const s of placeSolids.current)if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);for(const h of houseList.current)if(Math.hypot(h.at.x-x,h.at.z-z)<30)out.push(...h.solids);
+  if(live?.inside&&nearMeadow(x,z))for(const s of meadowSolids(live.together?.store??null,live.together?.alias??'',live.client.roomNow()))if(Math.abs(s.x-x)<3&&Math.abs(s.z-z)<3)out.push(s);return out};
 
  // ---- Saving ----
  // One tab at a time owns the save. A second tab can play, but never writes over the first.
@@ -394,7 +396,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
  const joined=Boolean(live?.inside||live?.arrival);useEffect(()=>{if(joined&&taleNow.current.sheet?.kind==='intro')taleNow.current.close()},[joined]);
 
  // ---- Live: where this player is, for everyone else ----
- useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait],...liveRide(sim.current.ride,ground)}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you'),stand:at=>livePerform(sim,ground)(null,at),perform:livePerform(sim,ground)})},[live,playing,resting]);
+ useEffect(()=>{if(!live||!playing||resting)return;return live.enterScene({pose:()=>{const b=sim.current.walker.body;return{place:EARTH,x:b.x,y:b.y,z:b.z,yaw:b.yaw,speed:Math.min(20,Math.hypot(b.vx,b.vz)),act:LIVE_ACT[b.gait],...liveSwim(Boolean(sim.current.walker.inside)||!b.grounded,depthAt(ground,b.x,b.z),FLOAT),...liveRide(sim.current.ride,ground)}},yaw:()=>sim.current.yaw,room:q=>roomNameAt(q,houseList.current),pull:at=>travelNow.current(at.x,at.z,'where the others see you'),stand:at=>livePerform(sim,ground)(null,at),perform:livePerform(sim,ground)})},[live,playing,resting]);
  const travelNow=useRef(travel),toGoal=useRef(false);travelNow.current=travel;
  const beginNow=useRef(begin);beginNow.current=begin;
  useEffect(()=>{if(!live?.arrival||live.arrival.place!==EARTH)return;if(!playing){if(onAccount&&!account.known&&!opened.earth)return;beginNow.current(false);return}const a=live.takeArrival(EARTH);if(!a)return;const away=Math.random()*Math.PI*2,off=a.exact?0:2.2;travelNow.current(a.x+Math.sin(away)*off,a.z+Math.cos(away)*off,a.label,a)},[live,live?.arrival,playing,onAccount,account.known,opened.earth]);

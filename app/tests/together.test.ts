@@ -2,7 +2,11 @@
 import {describe,expect,it} from 'vitest';
 import {hint,offers,type Me} from '../src/multiplayer/shared/together';
 import {SEATS,STONES} from '../src/multiplayer/shared/spots';
-import {BARN,missionOf,type Run} from '../src/multiplayer/shared/kinds/mission';
+import {meadowSolids} from '../src/multiplayer/shared/solid';
+import {liveSwim} from '../src/multiplayer/live/usePlace';
+import {pushOut} from '../src/worlds/living-earth/movement';
+import {DOORS,LAMPS,MEADOW,MEADOW_GATE} from '../src/multiplayer/shared/spots';
+import {BARN,lineSpots,missionOf,MISSIONS,type Run} from '../src/multiplayer/shared/kinds/mission';
 import {placeName,placeRoute} from '../src/multiplayer/live/places';
 import {isRude,mild} from '../src/multiplayer/live/words';
 const ana='a0000000-0000-4000-8000-000000000001',ben='a0000000-0000-4000-8000-000000000002';
@@ -24,3 +28,11 @@ describe('places and words',()=>{
  it('the Seven Worlds can be shared, Future Earth is left out',()=>{expect(placeRoute('world:living-gardens')).toBe('/worlds?world=living-gardens');expect(placeName('world:living-gardens')).toBe('Living Gardens');expect(placeRoute('world:future-earth')).toBeNull();expect(placeRoute('world:../x')).toBeNull()});
  it('covers rude words and leaves good ones alone',()=>{expect(mild('you idiot, what the fuck')).toBe('you idiot, what the ••••');expect(isRude('Sh1t')).toBe(true);for(const w of['cockatoo','Dickens','Scunthorpe','class','shell','grape','night','assemble','hello','raccoon','therapist'])expect(isRude(w),w).toBe(false)});
 });
+describe('solid things in the meadow',()=>{
+ const all=(o:Record<string,unknown>,me=ana)=>meadowSolids(store(o) as never,me,1e6),stuck=(q:{x:number;z:number},o:Record<string,unknown>,me=ana)=>{const p=pushOut(q.x,q.z,all(o,me));return Math.hypot(p.x-q.x,p.z-q.z)};
+ const done={'mission:barn':{stage:missionOf('barn')!.stages.length},'door:garden':{open:false}},gate=DOORS.garden;
+ it('nobody walks through a stone, a bench, a lamp, a shut gate or a post of the barn',()=>{const stone={'stone:meadow':{at:STONES.meadow,hold:[],up:false}};for(const[q,o]of[[STONES.meadow,stone],[LAMPS.gate,{}],[SEATS['bench-1'],{}],[SEATS['log-2'],{}],[gate,done],[{x:BARN.x+4,z:BARN.z+2.2},done]] as const)expect(stuck(q,o),JSON.stringify(q)).toBeGreaterThan(.1)});
+ it('an open gate lets people through, a seat holds its own guest, a carried stone is in nobody’s way',()=>{for(let z=-2;z<=2;z+=.25)expect(stuck({x:gate.x,z:gate.z+z},{'door:garden':{open:true}})).toBe(0);expect(stuck(SEATS['bench-1'],{'seat:bench-1':{who:ana,at:1}})).toBe(0);expect(stuck(SEATS['bench-1'],{'seat:bench-1':{who:ben,at:1}})).toBeGreaterThan(.2);expect(stuck(STONES.meadow,{'stone:meadow':{at:STONES.meadow,hold:[ana,ben],up:true}})).toBe(0)});
+ it('every place where somebody has to stand is free, before, during and after',()=>{expect(stuck(MEADOW_GATE,done)).toBe(0);for(const m of MISSIONS)for(const[i,stage]of m.stages.entries())for(const p of stage.parts)for(const q of p.how==='pass'?[2,5,8].flatMap(n=>lineSpots(m,n)):p.spots)expect(stuck(q,{[`mission:${m.id}`]:{stage:i}}),m.id+' '+i+' '+JSON.stringify(q)).toBe(0);expect(MEADOW.r).toBeGreaterThan(0)});
+});
+it('out of depth on the open land is seen as swimming; wading, jumping and a house over the water are not',()=>{expect(liveSwim(false,1.6,1.24)).toEqual({ride:'swim'});expect(liveSwim(false,.8,1.24)).toEqual({});expect(liveSwim(true,3,1.24)).toEqual({})});
