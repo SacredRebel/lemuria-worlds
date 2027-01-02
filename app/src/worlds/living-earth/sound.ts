@@ -12,7 +12,7 @@ export type Levels={wind:number;leaves:number;rain:number;water:number;crickets:
 export type Area='open'|'village'|'residences'|'sacred';
 /** The folder of the nearest building within 40 m of its walls; open land otherwise. Pure. */
 export function areaAt(buildings:readonly{folder:string;x:number;z:number;w:number;d:number}[],x:number,z:number):Area{
- let best:Area='open',near=40;for(const b of buildings){const gap=Math.hypot(b.x-x,b.z-z)-Math.max(b.w,b.d)/2;if(gap<near&&b.folder!=='drawn'&&b.folder!=='resort'){near=gap;best=b.folder as Area}}return best;
+ let best:Area='open',near=40;for(const b of buildings){const gap=Math.hypot(b.x-x,b.z-z)-Math.max(b.w,b.d)/2;if(gap<near&&b.folder!=='drawn'&&b.folder!=='resort'&&b.folder!=='estates'){near=gap;best=b.folder==='resonance'?'sacred':b.folder as Area}}return best;
 }
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 /** How loud each layer should be, before volume. Pure, so it can be tested without speakers. */
@@ -23,7 +23,7 @@ export function levels(h:Hearing):Levels{
   // Drainage lines are heard only while it rains: the map records no stream in them. The pond laps at its shore, more in wind.
   water:Math.max(clamp(h.rain*1.4)*clamp(1-h.channel/34),clamp(1-(h.shore??99)/26)**2*(.16+.3*clamp(h.wind))*(h.indoors?.4:1)),crickets:warm*(1-day)*dry*.55,birds:clamp(day*.55+dawn*.7)*dry*(.25+.75*h.life)*(h.season==='spring'?1:h.season==='winter'?.55:.75),muffle:h.indoors?700:19000,
   // the market is busier by day, the hearth's drone is always there but stays low
-  murmur:h.area==='village'?(.25+.75*day)*(.4+.6*clamp(h.life))*(1-clamp(h.rain)*.6):0,drone:h.area==='sacred'?.6:0};
+  murmur:h.area==='village'?(.035+.965*day)*(.4+.6*clamp(h.life))*(1-clamp(h.rain)*.6):0,drone:h.area==='sacred'?.6:0};
 }
 /** Metres between footfalls. */
 export const stride=(g:Gait)=>g==='crouch'?.55:g==='walk'?.72:g==='jog'?1.15:g==='sprint'?1.7:Infinity;

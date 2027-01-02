@@ -9,7 +9,7 @@ const deep=/[?&](building|residence|estate|space)=|^\/worlds\/residences\/[^/?]+
 describe('Places, the one collection',()=>{
  it('holds every building of the register once, with a way in',()=>{
   expect(REGISTERED.map(i=>i.id).sort()).toEqual(REGISTER.models.map(m=>m.id).sort());
-  for(const i of REGISTERED){expect(i.line.length,i.id).toBeGreaterThan(3);expect(i.walk,i.id).toMatch(deep)}
+  for(const i of REGISTERED){expect(i.line.length,i.id).toBeGreaterThan(3);expect(i.walk,i.id).toMatch(i.kind==='resonance'?/^\/worlds\/living-earth\?place=s-l72-[a-z-]+$/:deep)}
  });
  it('has a filter for each of the old collection pages, and each page is still routed',()=>{
   const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');

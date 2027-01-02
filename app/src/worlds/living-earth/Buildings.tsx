@@ -9,11 +9,11 @@ import {PlaceDoors} from '../../game/PlaceDoors';
 import {floorAt} from '../../game/place-interactions';
 import {AskAgain} from '../../shared/spatial/AskAgain';
 import {readInteraction} from '../residences/residence-walk';
-import {modelUrl,toLocal,type Placed} from './terrain';
+import {modelUrl,SUNK,toLocal,type Placed} from './terrain';
 import {finishBuilding,useLibrary} from './render/library';
 import {useRooms} from './render/rooms';
 import type {Sun} from './render/Daylight';
-import {replant,settle} from './nature/replant';
+import {regrow,replant,settle} from './nature/replant';
 import {bakeLight,contactTexture} from './bake';
 import {placeHouse,shut,type House,type Walker} from './world-walk';
 
@@ -58,9 +58,10 @@ export function useFinish(o:Group,url:string,f:Finish|null,near:boolean,/** Its 
  useEffect(()=>{if(!f)return;const undo=finishBuilding(o,lib,rooms,f.sun);if(!near)o.traverse(m=>{if(m instanceof Mesh)m.castShadow=m.receiveShadow=(m.material as Material).name!=='glass'});return undo},[o,lib,rooms,f,near]);
  useEffect(()=>f&&doors?.current?finishBuilding(doors.current,lib,rooms,f.sun,'timber_light'):undefined,[doors,lib,rooms,f]);
 }
+const grown=(o:Group,at:Placed)=>{const to=new Matrix4().makeRotationY(at.yaw).setPosition(at.x,at.pad,at.z),seed=Math.round(at.x*3+at.z);return[...regrow(o,to,seed),...replant(o,to,seed,true)]};
 /** A building's own copy of a loaded model, as it stands on the land. */
 function useStanding(from:Group,light:'none'|'near'|'far',/** Given for the near model: vines on its pergolas are grown on the land. */at?:Placed){
- const made=useMemo(()=>{const o=from.clone(true);if(light!=='none')bakeLight(o,light==='far');const drop=unplanted(o);return{o,drop,vines:at?replant(o,new Matrix4().makeRotationY(at.yaw).setPosition(at.x,at.pad,at.z),Math.round(at.x*3+at.z),true):[]}},[from,light,at]);
+ const made=useMemo(()=>{const o=from.clone(true);o.getObjectByName('collider')?.removeFromParent();/* what the walker meets, never seen */if(light!=='none')bakeLight(o,light==='far');const drop=unplanted(o);return{o,drop,vines:at?grown(o,at):[]}},[from,light,at]);
  useEffect(()=>{if(!at||!made.vines.length)return;settle('vines-'+at.id,{plants:made.vines,lawn:null,x:at.x,z:at.z});return()=>settle('vines-'+at.id,null)},[made,at]);
  useEffect(()=>made.drop,[made]);return made.o;
 }
@@ -87,7 +88,7 @@ function Building({at,near,...p}:Shared&{at:Placed;near:boolean}){
  if(failed)return null;
  return<group position={[at.x,at.pad,at.z]} rotation={[0,at.yaw,0]}>
   <Quiet onFail={()=>undefined}><Suspense fallback={waiting}><Far at={at} full={full} where={p.where} low={!p.shadow} finish={p.finish??null}/></Suspense></Quiet>
-  {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
+  {!p.shadow&&<mesh rotation-x={-Math.PI/2} position-y={.04-(SUNK[at.model]??0)} renderOrder={-1}><planeGeometry args={[at.w+2.4,at.d+2.4]}/><meshBasicMaterial map={contactTexture()} color="#000" transparent depthWrite={false}/></mesh>}
   {near&&<Quiet onFail={()=>{setFailed(true);useGLTF.clear(modelUrl(at));p.onFail()}}><Suspense fallback={waiting}><Near at={at} full={full} where={p.where} walker={p.walker} others={p.others} onReady={p.onReady} onGone={p.onGone} shadow={p.shadow} finish={p.finish??null}/></Suspense></Quiet>}
  </group>;
 }

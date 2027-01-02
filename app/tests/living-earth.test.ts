@@ -180,6 +180,7 @@ describe('Living Earth sanctuary',()=>{
 
 /** Every action the missions can ask for, as the game reports them. */
 const all:Doing[]=[
+ ...(['survey','compost','mulch','water','plant','observe'] as const).map(stage=>({kind:'seed-tomorrow',stage,bed:0}) as Doing),
  ...['village-01-farm-stand','village-02-visitor-centre','village-03-shop-row'].map(model=>({kind:'enter',place:'b',model}) as Doing),{kind:'upstairs',place:'b115'},
  ...['Village shop','Café and bakery','Makers gallery','Upper studios'].map(room=>({kind:'room',place:'b115',room}) as Doing),
  ...(['compost','mulch','water','harvest'] as const).flatMap(act=>[0,1,2].map(bed=>({kind:'garden',act,bed,species:null}) as Doing)),...(['clover','beans','sage'] as const).map((species,bed)=>({kind:'garden',act:'plant',bed,species}) as Doing),
@@ -188,13 +189,13 @@ const all:Doing[]=[
  {kind:'enter',place:'b001',model:'residence-01',folder:'residences'},...['Hall','Kitchen','Great room','Bedroom'].map(room=>({kind:'room',place:'b001',room,folder:'residences'}) as Doing),{kind:'enter',place:'s-l63-sg-01',model:'octave',folder:'sacred'},...['Hearth','North room','Bath'].map(room=>({kind:'room',place:'s-l63-sg-01',room,folder:'sacred'}) as Doing),
  ...WORKS.flatMap(w=>[1,2,3].map(stage=>({kind:'work',id:w.id,stage}) as Doing)),{kind:'choice',about:'water'},{kind:'choice',about:'light'},...['a','b','c'].map(species=>({kind:'seen',species}) as Doing),{kind:'hour',part:'dusk'},{kind:'hour',part:'night'},{kind:'film'},{kind:'raise'},{kind:'balance'}];
 describe('Living Earth missions',()=>{
- it('has 25 missions in four chapters across the five themes, with no money or reward words',()=>{
-  expect(MISSIONS).toHaveLength(25);expect(new Set(MISSIONS.map(m=>m.chapter)).size).toBe(4);for(const m of MISSIONS){expect(m.steps.length).toBeGreaterThan(0);expect(m.why&&m.learned).toBeTruthy()}expect(new Set(MISSIONS.map(m=>m.theme)).size).toBe(5);expect(new Set(MISSIONS.map(m=>m.id)).size).toBe(25);
+ it('has 26 missions in four chapters across the five themes, with no money or reward words',()=>{
+  expect(MISSIONS).toHaveLength(26);expect(new Set(MISSIONS.map(m=>m.chapter)).size).toBe(4);for(const m of MISSIONS){expect(m.steps.length).toBeGreaterThan(0);expect(m.why&&m.learned).toBeTruthy()}expect(new Set(MISSIONS.map(m=>m.theme)).size).toBe(5);expect(new Set(MISSIONS.map(m=>m.id)).size).toBe(26);
   expect(JSON.stringify(MISSIONS)).not.toMatch(/token|wallet|reward|\bxp\b|\bcoins?\b|\bearn|\$/i);expect(QUESTION.options.filter(o=>o.right)).toHaveLength(1);
  });
  it('can all be finished by playing, and only by playing',()=>{
   let p:Progress={};const finished:string[]=[];for(const d of all){const r=record(p,d);p=r.progress;finished.push(...r.finished.map(m=>m.id))}
-  expect(doneCount(p)).toBe(25);expect(finished.sort()).toEqual(MISSIONS.map(m=>m.id).sort());expect(current(p,null)).toBeNull();
+  expect(doneCount(p)).toBe(26);expect(finished.sort()).toEqual(MISSIONS.map(m=>m.id).sort());expect(current(p,null)).toBeNull();
  });
  it('needs three different beds, not one bed three times',()=>{
   const m=MISSIONS.find(q=>q.id==='living-soil')!;let p:Progress={};for(let i=0;i<9;i++)p=record(p,{kind:'garden',act:'compost',bed:1,species:null}).progress;expect(nextStep(p,m)?.id).toBe('compost');expect(missionDone(p,m)).toBe(false);

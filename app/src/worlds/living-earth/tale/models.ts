@@ -5,6 +5,7 @@ import type {Solid} from '../movement';
 import {item,PAD,PEOPLE,SITES,TAKES,type Item,type SiteKind} from './places';
 import {FACES,openSides,SIZE,TRIMS,type Pavilion} from './pavilion';
 import type {Tale} from './tale';
+
 export type H=(x:number,z:number)=>number;
 const STONE='#a59c88',STONE2='#8f8875',MUD='#6b5a45',SOIL='#5d4630',BARE='#a88f68',LEAF='#6f9a4c',LEAF2='#54803f',WOOD='#8a6744',DARK='#4b3a2c',WATER='#4f9aa2',CLAY='#c4704a',BRUSH='#8d7f58';
 const BLOOM=['#e9a03b','#9a87c9','#f0e3a8','#d9738a'];

@@ -17,10 +17,11 @@ ${MARK}
   #ifndef SUN_PLAIN
   if ( soft > 0. ) {
    // The sun is half a degree wide: the farther the thing that casts a shadow, the softer its edge.
-   float sum = 0., n = 0.; for ( int i = 0; i < 6; i ++ ) { float d = unpackRGBAToDepth( texture2D( map, c.xy + sunDisc( i, 6., turn ) * .22 * s.shadowRadius ) ); if ( d < z ) { sum += d; n += 1.; } }
+   // The point straight above is asked as well: six scattered ones can all miss a thin thing, and the pixel would shine white in the shade.
+   float sum = 0., n = 0., top = unpackRGBAToDepth( texture2D( map, c.xy ) ); bool under = top < z; if ( under ) { sum = top; n = 1.; } for ( int i = 0; i < 6; i ++ ) { float d = unpackRGBAToDepth( texture2D( map, c.xy + sunDisc( i, 6., turn ) * .22 * s.shadowRadius ) ); if ( d < z ) { sum += d; n += 1.; } }
    if ( n < .5 ) return 1.;
    // Deep inside a shadow every one of the six says so, and so does the one straight above: nothing left to soften.
-   if ( n > 5.5 && sunTap( map, c.xy, z ) < .5 && ( z - sum / n ) * s.shadowIntensity < 6. ) return 0.;
+   if ( n > 6.5 && under && ( z - sum / n ) * s.shadowIntensity < 6. ) return 0.;
    wide = clamp( ( z - sum / n ) * s.shadowIntensity * .0105 * s.shadowRadius, texel * 1.1, .24 * s.shadowRadius );
   }
   #endif
@@ -42,14 +43,16 @@ ${MARK}
 #endif
 `;
 const once=(text:string,from:string,to:string)=>{if(!text.includes(from))throw Error('three.js changed its light shader: '+from.slice(0,40));return text.replace(from,to)};
-let done=false;
+let done=false,rich=false;
+/** True once a scene draws with the taps of Ultra or Cinematic: machines that can also draw hair by hair. */
+export const fine=()=>rich;
 /** Call before the first material of the scene is drawn. Safe to call again. */
 export function installCascades(taps:number){
  // Taps are fixed on the first call: three.js keeps compiled programs by material, not by this text.
  if(done)return;done=true;const S=ShaderChunk as Record<string,string>;
  // The nearest picture gets the full softness. Past two dozen metres a shadow's edge is narrower than a pixel or two, so with few
  // taps to spend the middle picture skips the search for its width, and the far one, a metre a texel, needs only a handful.
- const rich=taps>10,put:Record<string,string>={SUN_TAPS:String(taps),SUN_MID_SOFT:rich?'1.':'0.',SUN_MID:String(rich?taps:4),SUN_FAR:String(rich?Math.min(taps,14):3)};
+ rich=taps>10;const put:Record<string,string>={SUN_TAPS:String(taps),SUN_MID_SOFT:rich?'1.':'0.',SUN_MID:String(rich?taps:4),SUN_FAR:String(rich?Math.min(taps,14):3)};
  S.shadowmap_pars_fragment+=PARS.replace(/SUN_(TAPS|MID_SOFT|MID|FAR)\b/g,k=>put[k]);
  const L=S.lights_fragment_begin,a=L.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),b=L.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
  if(a<0||b<a)throw Error('three.js changed its light shader');
@@ -57,7 +60,11 @@ export function installCascades(taps:number){
 	{ DirectionalLight sunLight = directionalLights[ 0 ];
 	getDirectionalLightInfo( sunLight, directLight );
 	// What faces away from the sun gets nothing from it, so its shadow is not looked up: half of every room, and every north side.
-	if ( dot( geometryNormal, directLight.direction ) > 0. ) { if ( receiveShadow ) directLight.color *= sunCascade();
+	// Skin and hair (SUN_PAST) carry it a little way round.
+	#ifndef SUN_PAST
+	#define SUN_PAST 0.
+	#endif
+	if ( dot( geometryNormal, directLight.direction ) > SUN_PAST ) { if ( receiveShadow ) directLight.color *= sunCascade();
 	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
 #else
 `+L.slice(a,b)+'\n#endif\n'+L.slice(b);

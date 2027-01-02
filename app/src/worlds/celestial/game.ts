@@ -163,7 +163,7 @@ export async function startCelestial(root:HTMLElement,options:Options){
   sky.sea(renderer,camera,l.sea);if(composer)composer.render();else renderer.render(scene,camera);words()};
  let raf=0,last=0,slow=0,count=0,settleT=0;
  const pace=new Pace(renderer.getContext()),frame=(now:number)=>{raf=requestAnimationFrame(frame);if(!pace.ready())return;const ms=last?now-last:16;last=now;if(document.hidden||resting)return;padHere();/* a slow picture is taken in short steps, so everyone walks at the same pace */const dt=Math.min(.25,ms/1000),parts=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<parts;i++)step(dt/parts);draw();pace.drawn();
-  if(save.settings.quality==='auto'&&S.mode!=='title'&&ms<400){if(share.tick(ms))size();slow+=ms;count++;settleT+=ms;if(count>=70){const a=slow/count;slow=count=0;if(a>25&&share.low&&S.level<3&&settleT>2500){S.level++;settleT=0;quality(true)}}}};
+  if(save.settings.quality==='auto'&&S.mode!=='title'&&ms<400){if(share.tick(ms)){size();/* a resized canvas is empty: fill it before it is shown */draw()}slow+=ms;count++;settleT+=ms;if(count>=70){const a=slow/count;slow=count=0;if(a>25&&share.low&&S.level<3&&settleT>2500){S.level++;settleT=0;quality(true);draw()}}}};
  let resting=false;
  const api={S,body,save,land,world:()=>world,step:(dt:number)=>{step(dt)},draw,use:press,input,ui,renderer,camera,scene,get run(){return S.run},get mates(){return mates},setCompany,get company(){return company},
   rest(v:boolean){resting=v;if(v)down.clear();else last=0},setLevel(n:number){S.level=n;quality()},startJourney:begin,travel,starAt:(i:number)=>starDir(TRIANGLE[i]),

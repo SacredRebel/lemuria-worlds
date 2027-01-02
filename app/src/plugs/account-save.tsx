@@ -74,6 +74,7 @@ export function AccountSaveProvider({children}: {children: ReactNode}) {
       try { addToDevice(store, owner, deviceProgress(store, 'guest')); store.setItem('lemuria:guest-added:v1:' + owner, '1'); } catch { return; }
       show({guest: false}); arrived(); tick();
     }});
+    void import('../game/multiverse/old-saves').then((m) => { if (live && m.noteOldSaves(store, owner)) show({guest: guestLeft()}); }).catch(() => { /* asked again next time */ });
     const takeIn = (r: Resume) => {
       const auto = r.saves.find((s) => s.slot === 'auto'), started = touched(); let cleared = false;
       try {

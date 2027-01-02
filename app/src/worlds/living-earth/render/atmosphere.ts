@@ -68,3 +68,24 @@ vec3 skyLight(vec3 d,vec3 s,float haze){float mu=max(d.y,.002),r0=RG+.2,b=r0*mu,
 export const SKY_MAP=`vec2 skyUV(vec3 d){float e=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.z,d.x)*.1591549+.5,.5+.5*sign(e)*sqrt(abs(e)));}
 vec3 skyDir(vec2 u){float a=(u.x-.5)*6.2831853,k=u.y*2.-1.,e=sign(k)*k*k*1.5707963;return vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));}
 `;
+
+/** Broad shadow over the local scene from the same two low frequencies as
+ * Daylight's cloud layer. Sample halfway through the cloud along the sun ray.
+ * Fine scattering stays in the sky shader. No GPU readback or network clock. */
+export function cloudTransmission(s:Dir,time:number,cover:number){
+ if(s.y<=.05||cover<=0)return 1;
+ const fract=(n:number)=>n-Math.floor(n),ease=(f:number)=>f*f*(3-2*f);
+ const noise=(x:number,z:number)=>{
+  const i=Math.floor(x),j=Math.floor(z),u=ease(x-i),v=ease(z-j);
+  const h=(a:number,b:number)=>{
+   const p=fract(a*.1031),q=fract(b*.103);
+   const k=p*(q+33.33)+q*(p+33.33);
+   return fract((p+q+2*k)*(p+k));
+  };
+  return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;
+ };
+ const ray=2.05*.42/s.y,x=s.x*ray+time*.0022,z=s.z*ray+time*.0008;
+ const density=noise(x*.8+3,z*.8+3)*.62+noise(x*1.9+9,z*1.9+9)*.38;
+ const depth=Math.max(0,density-(.66-.42*cover)-.08);
+ return Math.exp(-1.8*depth*cover*ease(Math.min(1,(s.y-.05)/.18)));
+}

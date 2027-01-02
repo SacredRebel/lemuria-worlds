@@ -32,14 +32,19 @@ export function CHILD(n: string): string | undefined {
 export const kitBoneName = (name: string) => (kitBones.has(name) ? name : undefined);
 
 const files = new Map<string, Promise<GLTF>>();
+/** A file that could not be fetched (the connection was gone) may be asked for again after this many milliseconds. */
+const AGAIN = 4000;
 const loadFile = (url: string) => {
   let p = files.get(url);
-  if (!p) files.set(url, p = new GLTFLoader().loadAsync(url));
+  if (!p) { files.set(url, p = new GLTFLoader().loadAsync(url)); p.catch(() => setTimeout(() => files.delete(url), AGAIN)); }
   return p;
 };
 type Rest = Record<string, {p: number[]; q: number[]}>;
 let restFile: Promise<Record<string, Rest>> | undefined;
-const loadRest = () => (restFile ??= fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }));
+const loadRest = () => {
+  if (!restFile) { restFile = fetch('/assets/motion/rest.json').then((r) => { if (!r.ok) throw Error('Motion kit rest pose unavailable'); return r.json(); }); restFile.catch(() => setTimeout(() => { restFile = undefined; }, AGAIN)); }
+  return restFile;
+};
 /** Each source has its own rest pose in rest.json: one per body for Rocketbox, one for Quaternius. */
 const restOf = (rests: Record<string, Rest>, sex: string, move: KitMove) => {
   const rig = (manifest.moves[move] as {rig?: string}).rig;
@@ -148,7 +153,7 @@ export async function loadKitClips(target: THREE.Object3D, sex: 'masculine' | 'f
 
 /** What the game asks the body to do: a looping base move (by speed and state) and a one-off act on top (punch,
  *  kick, wave, a dance), retriggered whenever `actId` changes. */
-export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number; /** Set while the body rides (saddle.ts). */ seat?: Seat; /** upper: from the hips up, the legs walk on. */ how?: {upper?: boolean; hold?: boolean; from?: number; half?: number; then?: string}}};
+export type KitDrive = {readonly current: {base: KitMove; act: KitMove | null; actId: number; speed: number; /** Set while the body rides (saddle.ts). */ seat?: Seat; /** upper: from the hips up, the legs walk on. */ how?: {upper?: boolean; hold?: boolean; from?: number; half?: number; then?: string};workProp?: import('./work-props').WorkKind}};
 /** Natural ground speed of each travelling clip in m/s (measured from the captures: manifest `pace`), so the feet keep pace when the body moves faster or slower. */
 export const KIT_PACE: Partial<Record<KitMove, number>> = {stroll: .81, walk: 1.35, jog: 3.1, run: 5.6, crouchWalk: 1.2};
 /** Speed-blended ground and crouch moves: [clip, natural pace in m/s], slowest first. The blend tree weights the two nearest by speed. */

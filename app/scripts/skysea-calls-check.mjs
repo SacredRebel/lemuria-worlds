@@ -1,6 +1,6 @@
 // Skysea calls, played in the built app: from Lemuria's village through a tide door, the call answered, and back out.
 // Real keys and real clicks throughout; inside Skysea the clock is stepped so six missions take a minute, not an hour.
-//   npm run build && node scripts/skysea-calls-check.mjs [doors|call-bell|together|phone ...]   (screenshots: test-results/skysea)
+//   npm run build && node scripts/skysea-calls-check.mjs [doors|call-bell|together|phone ...]   (screenshots: test-results/skysea; FILM=1 keeps video there)
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {existsSync,mkdirSync,readFileSync,statSync} from 'node:fs';
@@ -9,12 +9,12 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {BOT} from './skysea-bot.mjs';
 import * as ui from './menu-kit.mjs';
-const app=fileURLToPath(new URL('..',import.meta.url)),dist=join(app,'dist'),out=join(app,'test-results/skysea');mkdirSync(out,{recursive:true});
+const app=fileURLToPath(new URL('..',import.meta.url)),dist=process.env.DIST??join(app,'dist'),out=join(app,'test-results/skysea');mkdirSync(out,{recursive:true});
 const types={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml'};
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=normalize(join(dist,path));if(!f.startsWith(dist+sep)||!existsSync(f)||statSync(f).isDirectory()){if(extname(path)){r.writeHead(404);r.end();return}f=join(dist,'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port,errors=[];
 const launch=()=>chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
-const context=async(b,o={})=>{const c=await b.newContext({viewport:{width:1100,height:680},deviceScaleFactor:1,...o});await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await c.addInitScript(BOT);return c};
+const context=async(b,o={})=>{const c=await b.newContext({...(process.env.FILM?{recordVideo:{dir:join(out,'film'),size:{width:960,height:600}}}:{}),viewport:{width:1100,height:680},deviceScaleFactor:1,...o});await c.route(/^https:\/\/fonts\./,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await c.addInitScript(BOT);return c};
 const page=async(c,tag)=>{const p=await c.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(tag+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|WebGL|GPU stall|context lost/i.test(m.text()))errors.push(tag+': '+m.text().slice(0,240))});return p};
 const until=(p,f,arg,ms=60000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
 /** The menu is closed and the player stands in the world. Looked at by the clock, so it also works on a tab that lies behind another. */
@@ -29,7 +29,8 @@ const covered=(p,sel)=>p.evaluate(s=>{const see=e=>{const r=e.getBoundingClientR
 
 /** Living Earth: real steering, the way a person does it. */
 const st=p=>p.evaluate(()=>window.__livingEarth);
-async function walk(p,x,z,near,ms=90000){const end=Date.now()+ms,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false;
+/** On a touch screen the first key only ends the thumb controls and is then let go of, so it is tapped once. */
+async function walk(p,x,z,near,ms=90000){await p.keyboard.press('KeyW');const end=Date.now()+ms,v=p.viewportSize(),cx=v.width/2,cy=v.height*.42;let down=false;
  try{for(;;){const s=await st(p),d=Math.hypot(x-s.x,z-s.z);if(d<near)return s;if(Date.now()>end)throw Error(`did not reach ${x},${z}: at ${s.x.toFixed(1)},${s.z.toFixed(1)}`);
   const want=Math.atan2(s.x-x,s.z-z),off=Math.atan2(Math.sin(s.yaw-want),Math.cos(s.yaw-want));if(Math.abs(off)>.07){const px=Math.max(-cx*.8,Math.min(cx*.8,off/.0044));await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+px,cy);await p.mouse.up();await p.waitForTimeout(140)}
   if(!down){await p.keyboard.down('KeyW');down=true}await p.waitForTimeout(100)}}finally{if(down)await p.keyboard.up('KeyW')}}
@@ -59,7 +60,7 @@ const jobs={
   const c=await context(b,{viewport:{width:900,height:560}}),p=await page(c,'one'),q=await page(c,'two');
   for(const x of[p,q]){await x.bringToFront();await x.goto(base+'/worlds/skysea');await ready(x);await ui.show(x,'journey','people','sky-together');await ui.press(x,'Share with another tab');await closed(x)}
   for(const x of[p,q])await until(x,()=>window.sky.mates.now.length===1);
-  await p.bringToFront();await ui.show(p,'journey','people','sky-together');assert.match(await ui.reading(p),/One other tab is here/);await ui.show(p,'journey','missions','call-bell');await ui.press(p,'Answer it');await closed(p);assert.equal(await p.evaluate(()=>window.sky.run?.call.id),'bell');await q.bringToFront();await until(q,()=>window.sky.mates.now[0].run?.startsWith('bell'));
+  await p.bringToFront();await ui.show(p,'journey','people','sky-together');assert.match(await ui.reading(p),/One other tab is here/);await ui.show(p,'journey','missions','call-bell');await ui.press(p,'Answer it');await closed(p);await until(p,()=>window.sky.run?.call.id==='bell');await q.bringToFront();await until(q,()=>window.sky.mates.now[0].run?.startsWith('bell'));
   // The second traveller sees the first and is asked to help.
   await q.evaluate(async()=>{const b=await window.bot('two',{real:true}),m=()=>window.sky.mates.now[0];await b.go(m().x,m().z,6,{run:false});await b.tick(8);await b.use(/^E?Help .*Answer the bell/)});await until(q,()=>window.sky.run?.call.id==='bell');await q.waitForTimeout(400);await shot(q,'together-desktop');
   await Promise.all([p.evaluate(async()=>{const b=await window.bot('one',{real:true}),s=b.step();await b.near(s.spots[0],3.6);if(b.step()===s)await b.use(/Ring/)}),until(q,()=>window.sky.run.index>=1,null,240000)]);

@@ -4,7 +4,9 @@ export const PLANS=[{id:'round',label:'Round',note:'Least wall for the most floo
 export const WALLS=[{id:'earth',label:'Earth',note:'Heavy. Evens out hot days and cold nights.'},{id:'timber',label:'Timber',note:'Light and quick, warm to touch.'},{id:'reed',label:'Woven reed',note:'Breathes. Shade more than shelter.'}] as const;
 export const ROOFS=[{id:'living',label:'Living roof',note:'Soil and sedum: cool below, green above.'},{id:'gable',label:'Gable',note:'Sheds rain fast and is easy to mend.'},{id:'cone',label:'Tall cone',note:'Hot air rises out of the top.'}] as const;
 export const FACES=[{id:'south',label:'South',yaw:0},{id:'east',label:'East',yaw:Math.PI/2},{id:'north',label:'North',yaw:Math.PI},{id:'west',label:'West',yaw:-Math.PI/2}] as const;
-export const TRIMS=[{id:'terracotta',label:'Terracotta',colour:'#c4704a'},{id:'teal',label:'Teal',colour:'#2f8f86'},{id:'indigo',label:'Indigo',colour:'#4a5a9c'},{id:'gold',label:'Gold',colour:'#d3a94c'}] as const;
+export const TRIMS=[{id:'terracotta',label:'Terracotta',colour:'#c4704a'},{id:'teal',label:'Teal',colour:'#2f8f86'},{id:'indigo',label:'Indigo',colour:'#4a5a9c'},{id:'gold',label:'Gold',colour:'#d3a94c'},
+ // These open with architectural discoveries (arrival.ts, OPENS).
+ {id:'bronze',label:'Temple bronze',colour:'#8f6236'},{id:'lake',label:'Lake green',colour:'#3f7a5c'},{id:'dusk',label:'Evening violet',colour:'#6d4f86'}] as const;
 export type Pavilion={plan:typeof PLANS[number]['id'];wall:typeof WALLS[number]['id'];roof:typeof ROOFS[number]['id'];face:typeof FACES[number]['id'];open:1|2|3|4;trim:typeof TRIMS[number]['id']};
 export const freshPavilion=():Pavilion=>({plan:'square',wall:'timber',roof:'gable',face:'south',open:2,trim:'teal'});
 export function readPavilion(v:unknown):Pavilion|null{

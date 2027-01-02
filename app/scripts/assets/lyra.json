@@ -1,6 +1,6 @@
 {
  "repository": "SacredRebel/black-mountain-spatial",
- "commit": "7f56efb7b151fc376d5e4973370b3c63547504f9",
+ "commit": "3950c144934ab432281919a10cb49441c2f4373e",
  "folder": "docs/master-plan/l75-10/runtime",
  "files": {
   "ashlar-n.webp": "f8a29ae2bbc3f5d2f7858b14b30d976f67603588b6b929568565c99a1f64359e",
@@ -25,12 +25,12 @@
   "being-sirian-guard.glb": "0605529ba29e1589e934a2618c37ac2016be5dbd98f1eb8ab481f044bda60abe",
   "being-sirian-tide-lite.glb": "391f5673cf51c55bd184112aee2b5b7ef4e403f03bc611493cca953da563eec6",
   "being-sirian-tide.glb": "ab1eb88fef941a99b6d9149af5514f5f9b838ae6b2dd690b7dc7f0bd6656b02e",
-  "city.glb": "008be4054640cfd085d2ba918ca2a972d967cf218706ee8fd9e122d227f524c0",
+  "city.glb": "1ede883c3acca6f29cc4dc312cf8c7fc34a0798887a15b0448eaa7fa200f62c7",
   "floor-n.webp": "08744734f6b37792503b63c1a9aae44408cedefa8d59023453e69b5c3a96a842",
-  "floor.webp": "f1d3d43760a7e91408d0d260ce4798371a2a59e34e6c69fa20a8e3d31b4ab918",
+  "floor.webp": "0a4861993330bdcca27e35026de5bd2e09c12a0be99e9fea78fac69c294af3b0",
   "ground.glb": "c8e5122db34ef9615cd09a4f59c2c0281bd76635c2ed0a46079a5fbcbc5caf39",
   "land.webp": "96c922248db29f6c10d7628a6c04a28f03b751fc7d909ba324ee0211569c6f73",
-  "manifest.json": "a42d299762de372853eb1b2a81e115a3a0f2a0edc5daafe1e471f786993633a1",
+  "manifest.json": "75fcd2141bcd2e3a168bc3d8afa17d7f25446b8af70cfbf0f95b71120a18b6fb",
   "plan.json": "36f92d8237740b3fa0df930d339b4bbd2ec759a9aee6ba6f851c0ad071d78011",
   "relief-n.webp": "fdae6f019de8de7bad2581deadc37270d773985aec2d147c73caa9d59a4a9352",
   "relief.webp": "c5531bb4b276ad73f56dce0082563009982bc7cd894b5ad1bd928a73fcf8db46",
