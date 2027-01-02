@@ -9,7 +9,7 @@ import {PLAYERS,PUBLIC_KEY,standInServer} from './stand-in-server.mjs';
 const app=fileURLToPath(new URL('../..',import.meta.url)),rooms=join(app,'..','rooms'),dist=join(app,'dist-together');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.wasm':'application/wasm'};
 export const PORTS={game:4181,room:8787,playground:54321};
-const run=(what,args,o={})=>new Promise((ok,no)=>{const c=spawn(process.execPath,args,{stdio:'inherit',...o});c.on('error',no);c.on('exit',n=>n===0?ok():no(Error(what+' stopped with '+n)))});
+const run=(what,args,o={})=>new Promise((ok,no)=>{const c=spawn(process.execPath,args,{/* never this program's own input: on Windows a helper that looks at it waits for ever while it is being listened to here */stdio:['ignore','inherit','inherit'],...o});c.on('error',no);c.on('exit',n=>n===0?ok():no(Error(what+' stopped with '+n)))});
 /** Ends a program and everything it started. Windows knows no gentle stop for a program without a window of its own, and would leave the helpers of the room server behind. */
 const end=c=>{if(process.platform==='win32')spawn('taskkill',['/pid',String(c.pid),'/T','/F'],{stdio:'ignore'});else{c.kill('SIGINT');setTimeout(()=>c.kill('SIGKILL'),4000).unref()}};
 const newest=(dir,out=0)=>{for(const e of readdirSync(dir,{withFileTypes:true})){const f=join(dir,e.name);out=e.isDirectory()?newest(f,out):Math.max(out,statSync(f).mtimeMs)}return out};

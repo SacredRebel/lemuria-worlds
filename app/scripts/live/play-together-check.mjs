@@ -15,7 +15,7 @@ const before=new Set(running().map(p=>p.id)),c=spawn('npm run play:together',{cw
 const wait=async(what,f,ms)=>{const t=Date.now();while(!await f()){if(Date.now()-t>ms)throw Error('waited too long for: '+what);await sleep(300)}console.log('ok   '+what+' ('+(Date.now()-t)+' ms)')};
 let browser;
 try{
- await wait('it says that it is ready',()=>{if(gone)throw Error('it ended by itself');return said.includes('is ready')},40*60_000);
+ await wait('it says that it is ready',()=>{if(gone)throw Error('it ended by itself');return said.includes('is ready')},25*60_000);
  const{chromium}=createRequire(import.meta.url)('playwright'),path=existsSync('/opt/pw-browsers/chromium')?'/opt/pw-browsers/chromium':undefined;browser=await chromium.launch({executablePath:path,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const pages=await Promise.all([...said.matchAll(/http:\/\/localhost:\d+\S*/g)].slice(0,2).map(async([at])=>{const p=await(await browser.newContext({viewport:{width:480,height:300}})).newPage();p.setDefaultTimeout(120_000);await p.goto(at);return p}));assert.equal(pages.length,2);
  const t=Date.now();await Promise.all(pages.map(p=>p.waitForFunction(()=>Boolean(window.__live?.home))));const world=await pages[0].evaluate(()=>window.__live.home.worlds[0].id);
