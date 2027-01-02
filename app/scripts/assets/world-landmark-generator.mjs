@@ -1,6 +1,7 @@
 // copied from playground-app@53bf145996a7ff2b6dd6574c32231d8b2b1644ac (scripts/world-landmark-generator.mjs); output paths moved to assets/export
 // Original Lemuria scenic landmark meshes. Coordinates are metres, Y up.
 // Pure, deterministic generator, usable in Node or browser. No third-party assets.
+import {detailedBox} from './physical-detail-geometry.mjs';
 export const worldIds=['lemurian-sanctuary','living-gardens','water-sanctuary','house-of-wisdom','community-circle','black-mountain-ranch','future-earth'];
 const mats={
  ivory:[[.78,.67,.49],0,.82],sand:[[.52,.35,.19],0,.91],gold:[[.65,.40,.13],.55,.38],
@@ -13,7 +14,7 @@ export function buildLandmark(id){
  const parts={};let ox=0,oz=0;
  function tri(k,a,b,c){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n);if(l<1e-9)return;const q=parts[k]??(parts[k]={p:[],n:[],colors:[]});const shade=.91+.09*Math.sin((a[0]+b[1]+c[2])*23.7)**2;for(const p of [a,b,c]){q.p.push(p[0]+ox,p[1],p[2]+oz);q.n.push(...n.map(x=>x/l));q.colors.push(shade,shade,shade)}}
  function quad(k,a,b,c,d){tri(k,a,b,c);tri(k,a,c,d)}
- function box(k,x,y,z,w,h,d,angle=0){const cs=Math.cos(angle),sn=Math.sin(angle),p=(a,b,c)=>[x+a*cs-c*sn,y+b,z+a*sn+c*cs];const a=p(-w/2,-h/2,-d/2),b=p(w/2,-h/2,-d/2),c=p(w/2,h/2,-d/2),e=p(-w/2,h/2,-d/2),f=p(-w/2,-h/2,d/2),g=p(w/2,-h/2,d/2),i=p(w/2,h/2,d/2),j=p(-w/2,h/2,d/2);quad(k,b,a,e,c);quad(k,f,g,i,j);quad(k,a,f,j,e);quad(k,g,b,c,i);quad(k,e,j,i,c);quad(k,a,b,g,f)}
+ function box(k,x,y,z,w,h,d,angle=0){const cs=Math.cos(angle),sn=Math.sin(angle),p=(a,b,c)=>[x+a*cs-c*sn,y+b,z+a*sn+c*cs];if((k==='sand'||k==='ivory'||k==='cedar')&&Math.min(w,h,d)>=.1){const r=Math.min(k==='cedar'?.008:.018,w*.08,h*.08,d*.08);for(const t of detailedBox(w,h,d,r))tri(k,...t.map(v=>p(...v)));return;}const a=p(-w/2,-h/2,-d/2),b=p(w/2,-h/2,-d/2),c=p(w/2,h/2,-d/2),e=p(-w/2,h/2,-d/2),f=p(-w/2,-h/2,d/2),g=p(w/2,-h/2,d/2),i=p(w/2,h/2,d/2),j=p(-w/2,h/2,d/2);quad(k,b,a,e,c);quad(k,f,g,i,j);quad(k,a,f,j,e);quad(k,g,b,c,i);quad(k,e,j,i,c);quad(k,a,b,g,f)}
  function lathe(k,x,z,profile,n=20,sx=1,sz=1){for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;for(let j=0;j<profile.length-1;j++){const [r,y]=profile[j],[s,h]=profile[j+1],p=(R,Y,t)=>[x+R*Math.cos(t)*sx,Y,z+R*Math.sin(t)*sz];quad(k,p(r,y,a),p(s,h,a),p(s,h,b),p(r,y,b))}}}
  function disk(k,x,z,r,y,h=.08){lathe(k,x,z,[[0,y],[r,y],[r,y+h],[0,y+h]],32)}
  function ring(k,x,z,r,w,y,h=.12){lathe(k,x,z,[[r-w,y],[r,y],[r,y+h],[r-w,y+h],[r-w,y]],32)}
@@ -21,7 +22,7 @@ export function buildLandmark(id){
  function crown(x,z,y,s){lathe('leaf',x,z,[[0,y-.45*s],[.7*s,y-.3*s],[s,y+.2*s],[.72*s,y+.65*s],[0,y+.95*s]],10);lathe('sage',x+.35*s,z-.2*s,[[0,y],[.52*s,y+.1*s],[.38*s,y+.55*s],[0,y+.75*s]],9)}
  function tree(x,z,s=1){lathe('cedar',x,z,[[.19*s,.1],[.12*s,1.4*s],[.07*s,2.2*s]],9);crown(x,z,2.1*s,s)}
  function planter(x,z,w=1.2,d=1.2){box('sand',x,.24,z,w,.44,d);box('soil',x,.48,z,w*.88,.05,d*.88);for(let j=0;j<4;j++){const a=j*Math.PI/2,xx=x+Math.cos(a)*w*.21,zz=z+Math.sin(a)*d*.21;lathe('sage',xx,zz,[[0,.5],[.19,.65],[.1,.95],[0,1.1]],7);if(j%2===0)lathe('bloom',xx,zz,[[0,1.05],[.14,1.12],[.07,1.22],[0,1.24]],7)}}
- function basin(x,z,r,y){disk('sand',x,z,r,y,.19);disk('water',x,z,r-.18,y+.20,.025);ring('ivory',x,z,r,.18,y+.14,.18)}
+ function basin(x,z,r,y){disk('sand',x,z,r,y,.19);disk('water',x,z,r-.18,y+.20,.025);lathe('ivory',x,z,[[r-.18,y+.14],[r,y+.14],[r,y+.302],[r-.018,y+.32],[r-.162,y+.32],[r-.18,y+.302],[r-.18,y+.14]],32)}
  function lantern(x,z){lathe('gold',x,z,[[.17,.2],[.09,.3],[.07,1.12],[.14,1.2]],9);lathe('gold',x,z,[[.19,1.48],[.08,1.62],[0,1.68]],9);lathe('ivory',x,z,[[.13,1.2],[.15,1.32],[.13,1.48]],9)}
  function rotunda(){disk('sand',0,0,3.15,0,.18);disk('ivory',0,0,2.95,.18,.12);for(let i=0;i<8;i++){const a=i*Math.PI/4;column(2.35*Math.cos(a),2.35*Math.sin(a),3.1)}ring('ivory',0,0,2.72,.62,3.08,.30);ring('gold',0,0,2.76,.10,3.38,.10);lathe('ivory',0,0,[[2.65,3.48],[2.0,3.82],[1.12,4.28],[.2,4.58],[0,4.7]],32);basin(0,0,.93,.3);for(const x of [-3.05,3.05])planter(x,2.5,.75,.75)}
  function garden(){box('sand',0,.10,0,6.4,.2,5.4);for(const x of [-2.55,2.55])for(const z of [-2,0,2])box('cedar',x,1.68,z,.17,3.1,.17);for(const x of [-2.55,2.55])box('cedar',x,3.2,0,.23,.23,4.8);for(let i=0;i<9;i++)box('cedar',0,3.36,-2.2+i*.55,5.6,.14,.12);for(const x of [-1.8,0,1.8]){planter(x,-1.2,1.3,1.35);planter(x,1.1,1.3,1.35)}tree(-3,2.5,.65);tree(3,-2.5,.7)}

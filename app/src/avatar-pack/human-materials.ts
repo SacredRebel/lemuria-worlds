@@ -39,7 +39,7 @@ lmUp=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);
 `;
 const DIFFUSE='reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
 const LIGHT=/* glsl */`
-{ float raw=dot(geometryNormal,directLight.direction); vec3 w=vec3(.42,.16,.08); vec3 soft=clamp((vec3(raw)+w)/((1.+w)*(1.+w)),0.,1.);
+{ float raw=dot(geometryNormal,directLight.direction); vec3 w=vec3(.32,.14,.08); vec3 soft=clamp((vec3(raw)+w)/((1.+w)*(1.+w)),0.,1.);
   vec3 fall=mix(vec3(dotNL),soft,lmSkin); float edge=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.);
   reflectedLight.directDiffuse += directLight.color*fall*(1.+lmCloth*.55*edge)*BRDF_Lambert(material.diffuseColor);
   if(lmHair>.01){ vec3 t=lmUp-geometryNormal*dot(lmUp,geometryNormal); t/=max(length(t),.05); vec3 h=normalize(directLight.direction+geometryViewDir);
@@ -56,7 +56,8 @@ function patch(m:MeshStandardMaterial,uniforms:Record<string,{value:unknown}>,pa
    .replace('#include <lights_physical_pars_fragment>',PARS+lit()).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+COLOUR)
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.028),lmSkin);');
  };
- m.customProgramCacheKey=()=>'lemuria-person-'+part;
+ // Light goes this far round a cheek (the red of `w` in LIGHT); the land's one sun otherwise stops where a surface turns away.
+ m.defines={...m.defines,SUN_PAST:'-.32'};m.customProgramCacheKey=()=>'lemuria-person-'+part;
 }
 let chunk='';
 function lit(){if(!chunk){const src=ShaderChunk.lights_physical_pars_fragment;chunk=src.replace(DIFFUSE,LIGHT);if(chunk===src)console.warn('People: the light model changed; skin keeps three\'s own.')}return chunk}

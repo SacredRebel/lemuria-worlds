@@ -19,15 +19,39 @@ export const SHOTS={
  interior:{eye:[2.5,2.9,33],look:[-9,2.6,28],on:true,fov:68,hour:10},
  character:{eye:[-3.2,1.5,-12.2],look:[-6,1.05,-16.4],fov:35,hour:9.6,player:[-6,-16.4,.6]},
  night:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:22.5},
+ // The district of the footpaths (L74-05): botanical garden, first bridge, lake lookout.
+ garden:{eye:[-44,6,178],look:[-68,.5,205],fov:50,hour:9.2},
+ bridge:{eye:[-34,2.4,262],look:[-51,1.2,257],fov:50,hour:15.8},
+ lookout:{eye:[-803,2.6,1030],look:[-770,1,1043],fov:54,hour:18.6},
  meadow:{eye:[-52,1.15,-96],look:[-70,.5,-124],fov:50,hour:17},
  wall:{eye:[4.5,1.65,8.5],look:[8,1.5,16],fov:50,hour:10.2,player:[-14,2,0]},
  masonry:{eye:[659,1.7,-79],look:[661.5,1.5,-92],fov:45,hour:16.8,player:[640,-60,0]},
+ // Close cameras for docs/art-direction/LEMURIA-PHYSICAL-DETAIL-STANDARD.md: the Visitor Centre from 1.3 to 2 m, and its roof.
+ 'near-earth':{eye:[-3.31, 2.69, 26.23],look:[-2.01, 2.69, 26.12],on:true,fov:45,hour:10.2,player:[-14,2,0]},
+ 'near-door':{eye:[-7.43, 2.76, 20.25],look:[-7.27, 2.46, 22.36],on:true,fov:50,hour:10.2,player:[-14,2,0]},
+ 'near-post':{eye:[12.43, 2.26, 30.74],look:[10.96, 2.06, 31.46],on:true,fov:40,hour:10.2,player:[-14,2,0]},
+ 'near-roof':{eye:[9.35, 7.76, 22.15],look:[0.0, 5.26, 30.0],on:true,fov:50,hour:10.2,player:[-14,2,0]},
+ // The three places every visual change is measured at (L84-01): the Temple of Resonance, the Signature Estate, the village.
+ // Against the light: beams across the hall, a floor cushion at arm's length, and stone near enough to see into its joints.
+ 'temple-beams':{eye:[557.5,60.6,738.5],look:[535,63.6,745],on:true,fov:68,hour:16.6,player:[533,793,0]},
+ 'temple-cushion':{eye:[550.6,59.45,747.2],look:[552.45,58.5,747.45],on:true,fov:42,hour:16.2,player:[533,793,0]},
+ 'temple-stone':{eye:[537.6,60.1,762.8],look:[541.2,59.3,760.2],on:true,fov:46,hour:16.2,player:[533,793,0]},
+ paving:{eye:[66,1.1,-93],look:[70,0,-97],fov:52,hour:9.6},
+ 'temple-approach':{eye:[531,2.2,790],look:[547.5,8,742.5],fov:55,hour:16.2,player:[533,793,0]},
+ 'temple-door':{eye:[543.2,61.2,775],look:[547.5,63.6,760],on:true,fov:60,hour:15.2,player:[545,778,0]},
+ 'temple-column':{eye:[535.2,60.2,766.5],look:[540.2,62.6,757.6],on:true,fov:50,hour:15.6,player:[532,769,0]},
+ 'temple-hall':{eye:[547.5,60.4,754],look:[547.5,63.4,732],on:true,fov:72,hour:9.6,player:[547.5,755.5,0]},
+ 'temple-wall':{eye:[549.5,60.2,744],look:[559.5,61.8,752],on:true,fov:60,hour:9.6,player:[547.5,741,0]},
+ signature:{eye:[704,2.4,-409],look:[662,5,-424],fov:55,hour:9.4,player:[707,-408,0]},
+ plaza:{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:9.6,player:[47,-82,0]},
+ 'signature-room':{eye:[655.99,2.85,-430.5],look:[649.72,1.9,-426.38],on:true,fov:68,hour:10.4,player:[651.7,-426.8,0]},
+ 'signature-kitchen':{eye:[646.81,2.8,-429.44],look:[641.09,2.1,-427.04],on:true,fov:68,hour:10.4,player:[641.6,-427.8,0]},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=roots.map(d=>normalize(join(d,path))).find((f,i)=>f.startsWith(roots[i]+sep)&&existsSync(f)&&!statSync(f).isDirectory());if(!f){if(extname(path)){r.writeHead(404);r.end();return}f=join(roots[0],'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port;
-const browser=await chromium.launch({args:arg('gpu')?['--enable-gpu','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({executablePath:process.env.LEMURIA_CHROMIUM||undefined,args:arg('gpu')?['--enable-gpu','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const rev=execFileSync('git',['rev-parse','HEAD'],{cwd:app}).toString().trim(),dirty=execFileSync('git',['status','--porcelain'],{cwd:app}).toString().trim()!=='',KEY='lemuria:living-earth:v1:guest',rows=[];
 // A still is drawn in tiles of about a quarter of its width, each a little wider than the part that is kept.
 const still=Boolean(arg('still')),SMALL={width:320,height:180},FULL=still?{width:Math.min(W,2144),height:Math.min(H,1206)}:{width:W,height:H};
@@ -45,9 +69,14 @@ async function open(detail){
  const ctx=await browser.newContext({viewport:SMALL});
  await ctx.addInitScript(([k,d])=>{const s=localStorage.getItem(k);if(s){const v=JSON.parse(s);v.comfort.detail=d==='cinematic'?'ultra':d;localStorage.setItem(k,JSON.stringify(v))}},[KEY,detail]);
  // Draws and triangles by the size of the picture they go into, counted at the graphics interface so older builds can be compared too.
- await ctx.addInitScript(()=>{const G=WebGL2RenderingContext.prototype;let size='';window.__draws={};const v=G.viewport;G.viewport=function(x,y,w,h){size=w+'x'+h;return v.apply(this,arguments)};
+ await ctx.addInitScript(()=>{performance.setResourceTimingBufferSize(10000);const G=WebGL2RenderingContext.prototype;let size='';window.__draws={};const v=G.viewport;G.viewport=function(x,y,w,h){size=w+'x'+h;return v.apply(this,arguments)};
   for(const[k,at,inst]of[['drawElements',1,0],['drawArrays',2,0],['drawElementsInstanced',1,4],['drawArraysInstanced',2,3]]){const was=G[k];G[k]=function(...a){const d=window.__draws[size]??=[0,0];d[0]++;if(a[0]===4)d[1]+=a[at]/3*(inst?a[inst]:1);return was.apply(this,a)}}});
  const p=await ctx.newPage(),bad=[],t0=Date.now();p.on('pageerror',e=>bad.push('page: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(m.text().slice(0,300))});
+ // Report same-origin asset errors even if Three can keep drawing with a fallback.
+ p.on('response',r=>{
+  const url=new URL(r.url());
+  if(url.origin===base&&r.status()>=400)bad.push(r.status()+' '+url.pathname);
+ });
  const start=async()=>{await p.goto(base+'/worlds/living-earth?film=1'+(detail==='cinematic'?'&profile=cinematic':'')+(arg('off')?'&off='+arg('off'):''));
   // The game begins at once. A build from before that has a start card with one button: it is pressed there, so old builds can still be compared.
   const card=await p.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>/^(Start|Continue) Game$/.test(b.textContent.trim()))?'card':document.querySelector('.earth[data-playing]')&&'playing',null,{timeout:90000}).then(h=>h.jsonValue());
@@ -84,7 +113,10 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const gl=[...document.querySelectorAll('canvas')].map(c=>c.getContext('webgl2')).find(g=>g&&g.canvas.width>=300),px=new Uint8Array(4),each=[];window.__draws={};
    for(let i=0;i<12;i++){const a=performance.now();await f.step(1/60);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);each.push(performance.now()-a)}
    const passes=Object.fromEntries(Object.entries(window.__draws).map(([k,v])=>[k,[+(v[0]/12).toFixed(1),Math.round(v[1]/12)]]));
-   times.sort((a,b)=>a-b);return{url,ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
+   times.sort((a,b)=>a-b);
+   const resources=performance.getEntriesByType('resource'),sorted=each.slice().sort((a,b)=>a-b);
+   return{url,medianDrawMs:(sorted[5]+sorted[6])/2,p95DrawMs:sorted[11],
+    resourceCount:resources.length,transferBytes:resources.reduce((total,r)=>total+r.transferSize,0),ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
   }).catch(e=>({error:e.message})))}
   if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H),info:f.info?.()};
@@ -95,7 +127,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
   if(got.error){console.log(detail,name,'FAILED',got.error);rows.push({detail,name,error:got.error});continue}
   const file=join(out,`${name}-${detail}.png`);
   if(got.url)writeFileSync(file,Buffer.from(got.url.split(',')[1],'base64'));
-  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
+  const row={detail,name,size:[W,H],frameMs:got.ms,drawMs:got.drawMs,medianDrawMs:got.medianDrawMs,p95DrawMs:got.p95DrawMs,resourceCount:got.resourceCount,transferBytes:got.transferBytes,passes:got.passes,heapMB:got.heap,settleS:got.settleS,...got.info,tookS:Math.round((Date.now()-t)/1000)};rows.push(row);console.log(JSON.stringify(row));
  }
  rows.push({detail,loadMs:load,errors:[...new Set(bad)]});if(bad.length)console.log(detail,'errors',[...new Set(bad)].slice(0,5));await ctx.close();
 }));

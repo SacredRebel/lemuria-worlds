@@ -1,0 +1,42 @@
+// What the hosts of the first chapter say. Same rules as talk.ts: written for this game, small trees, no wrong answers.
+import type {Node,Option} from './talk';
+const bye=(...t:string[]):Option[]=>t.map(text=>({text}));
+export const ARRIVAL_NODES:Record<string,Node>={
+ 'ar-hello':{say:'You walked the last bit. Good, people who walk in always notice more. I am Ilan. I look after the gate, which is easy, because it has no door.',options:[{text:'Why does it have no door?',to:'ar-h1'},{text:'What is on the other side?',to:'ar-h2'},{text:'Is all of this real?',to:'ar-h3'}]},
+ 'ar-h1':{say:'A door is a question, and we had already decided on the answer. Tea?',options:[{text:'What should I do first?',to:'ar-h4'}]},
+ 'ar-h2':{say:'A village, a lot of gardens, a lake, some very odd houses, and a hill that hums. I will not say more about the hill.',options:[{text:'Where do I begin?',to:'ar-h4'}]},
+ 'ar-h3':{say:'The ground is, more or less: somebody measured it. Everything standing on it is an idea. You are walking around inside a proposal, so please be kind to it.',options:[{text:'Where do I begin?',to:'ar-h4'}]},
+ 'ar-h4':{say:'Go through, and down the path to the square. If you smell bread you are nearly there. Follow the gold marker, or lose it on purpose. The hill will still be humming.',options:bye('Thank you, Ilan.','I will try to get lost.')},
+ 'ar-wren':{say:'A new face, and it has not had lunch! I can always tell. The café is open, the loaf is hot, and the makers next door will show you a bowl whether you ask or not.',options:[{text:'What is good here?',to:'ar-w1',trust:1},{text:'I only came to look.',to:'ar-w2',trust:1}]},
+ 'ar-w1':{say:'Whatever came out of the ground this morning. Ask Idris what that was, and then ask me what I did to it.',options:bye('I will do both.')},
+ 'ar-w2':{say:'That is how it starts. I only came to look, and that was eleven soups ago.',options:bye('I have been warned.')},
+ 'ar-idris':{say:'You want something to do. Good. Two beds are empty, and an empty bed is just a small desert with edges. Plant them, water them, and do not stamp.',options:[{text:'What should I plant?',to:'ar-i1',trust:1},{text:'I never stamp.',to:'ar-i2',trust:1}]},
+ 'ar-i1':{say:'Clover, if you are not sure. Clover forgives everybody and feeds whoever comes after it.',options:bye('Clover it is.')},
+ 'ar-i2':{say:'Everybody says that. Then they see a butterfly.',options:bye('I will watch my feet.')},
+ 'ar-nerin':{say:'You heard it. Most people think it is their own ears. I am Nerin, and I keep the temple, which means I sweep it, and I ask people to take their time.',options:[{text:'What is it for?',to:'ar-n1'},{text:'What is making that sound?',to:'ar-n2'},{text:'Is it a church?',to:'ar-n3'}]},
+ 'ar-n1':{say:'Listening, mostly. It was drawn so that forty people could sit down and all see each other. Everything else followed from that.',options:[{text:'May I go in?',to:'ar-n4'}]},
+ 'ar-n2':{say:'A large gong that somebody struck an hour ago. It is a very patient gong.',options:[{text:'May I try it?',to:'ar-n4'}]},
+ 'ar-n3':{say:'No. It belongs to nobody’s faith and copies nobody’s. It is a round room, made up for this place, where any kind of person can be quiet.',options:[{text:'May I go in?',to:'ar-n4'}]},
+ 'ar-n4':{say:'Four doors, all open. The gong is on the far side of the circle. Softly: it will do the rest. Afterwards there are seven small chambers on the hill, if your legs agree.',options:bye('Softly, then.')},
+ 'ar-after':{say:'So. Seven rooms. Everyone comes back and tells me about a different one. Which was yours?',options:[{text:'The one with the trees indoors.',to:'ar-a1',trust:1},{text:'The one that answered.',to:'ar-a2',trust:1},{text:'The quiet one.',to:'ar-a3',trust:1}]},
+ 'ar-a1':{say:'Then you were tired of carrying something. The Earth Chamber does not mind holding it for a while.',options:bye('I may leave it there.')},
+ 'ar-a2':{say:'Then you had something to say and were waiting for somebody to go first. It was the bowls, in the end.',options:bye('They were very polite.')},
+ 'ar-a3':{say:'Then you already know the way. The other six are only the path to it.',options:bye('I will come back.')},
+ 'ar-whole':{say:'You have sat in all of it now. I am supposed to tell you something wise here. I have been keeping the place for years, and what I know is: sweep first.',options:[{text:'That is quite wise.',to:'ar-w9',trust:1},{text:'May I help you sweep?',to:'ar-w8',trust:1}]},
+ 'ar-w8':{say:'… Yes. The east door, please. You will find that the sound is different when you are the one holding the broom.',options:bye('Give me the broom.')},
+ 'ar-w9':{say:'Do not tell anyone. They will write it on a wall.',options:bye('Your secret is safe.')},
+ 'ar-tamsin':{say:'(They do not look round.) There are two ways along this shore. People who are late take the short one.',options:[{text:'I am not late.',to:'ar-t1',trust:1},{text:'Which one do you take?',to:'ar-t2',trust:1}]},
+ 'ar-t1':{say:'Then keep the water on your right and go as far as the north reeds. If something splashes, you did not see it.',options:bye('I saw nothing.')},
+ 'ar-t2':{say:'The long one. I have been taking it since this morning.',options:bye('I will join you.')},
+ 'ar-cass':{say:'You! Wonderful, you have hands. I am Cass. We need one clean take of silence, and everybody I ask to be silent starts humming that hill.',options:[{text:'What do I have to do?',to:'ar-c1'},{text:'Why would anybody record silence?',to:'ar-c2'}]},
+ 'ar-c1':{say:'In through the sound lock, find the slate in the middle of the stage, and clap it once. And if you see a song reel lying about outside, it is mine, and I have not lost it.',options:bye('You have lost it.','I will look for it.')},
+ 'ar-c2':{say:'Because every room has a different one. Put the wrong silence under a scene and the whole audience knows, and nobody can say why. Clap the slate in the middle of the stage. And I may have dropped a reel out here.',options:bye('One silence, coming up.')},
+ 'ar-evening':{say:c=>'There you are, and look at your shoes. '+(c.t.sights.includes('pavilions')?'You even found the pavilions. I drew that hole in the map myself.':'I can see at least two gardens on them.')+' There is one cup left. Sit down.',options:[{text:'I have not seen all of it.',to:'ar-e1'},{text:'It was a good day.',to:'ar-e2'}]},
+ 'ar-e1':{say:'Nobody has. That is what tomorrow is for. The map remembers where you have been, Oriel has a long story about a spring, and Nerin will teach you to sweep if you let them.',options:bye('Then I will stay a while.')},
+ 'ar-e2':{say:'It was. They do not all come with bread, a gong and a lake. Oriel is by the path if you would like a story next: it begins with a spring that went quiet.',options:bye('I will go and listen.')},
+};
+export const HOSTS={
+ ilan:{news:'Quiet at the gate. One heron came through, on foot, and did not stop for tea.',thanks:'For me? I shall keep it by the gate, where everybody can be jealous.'},
+ nerin:{news:'Swept. Then the wind came. Swept again. It is a good life.',thanks:'I will put it in the Silence Chamber. It is the highest honour we have.'},
+ cass:{news:'We are one silence short of a masterpiece.',thanks:'It is perfect. Can you make forty more by Tuesday? No? It is still perfect.'},
+} as const;

@@ -25,6 +25,7 @@ describe('Living Earth on the kit',()=>{
   const cliff=make((_,z)=>z>2?(z-2)*3:0),w=go(cliff,cliff.start(),{z:1,run:true},5);expect(w.body.z).toBeLessThan(2.6);expect(w.body.y).toBeLessThan(1.2)});
  it('slides down ground too steep to stand on',()=>{const l=make((_,z)=>z>0?z*1.4:0),w=go(l,{...l.start(0,5)},{},3);expect(w.body.z).toBeLessThan(1.5)});
  it('goes round a tree instead of through it',()=>{const l=make(()=>0,[{x:.05,z:3,r:.4}]);let near=9;go(l,l.start(),{z:1},5,60,w=>{near=Math.min(near,Math.hypot(w.body.x-.05,w.body.z-3))});expect(near).toBeGreaterThan(.7)});
+ it('is never put inside a trunk by the edge of land that has not arrived',()=>{const t={x:.86,z:0,r:.5},l=make(()=>0,[t]);l.land.ready=(x,z)=>x===0||z===0;let near=9;go(l,l.start(),{x:1,z:1,run:true},1,60,w=>{near=Math.min(near,Math.hypot(w.body.x-t.x,w.body.z))});expect(near).toBeGreaterThanOrEqual(.85-1e-6)});
  it('swims where it is deep, wades out again, and jumps from the ground only',()=>{
   const l=make((_,z)=>z>2&&z<12?-Math.min(3,z-2,12-z):0,[],(_,z)=>z>2&&z<12?-.1:-Infinity),modes:string[]=[];
   const w=go(l,l.start(),{z:1},14,60,q=>{const m=q.mover!.mode;if(modes.at(-1)!==m)modes.push(m)});expect(modes).toEqual(['ground','swim','ground']);expect(w.body.z).toBeGreaterThan(12);

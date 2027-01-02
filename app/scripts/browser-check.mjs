@@ -347,7 +347,7 @@ try {
       const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
       const errors = [];
       try {
-        const host = 'http://127.0.0.1:4174/';
+        const host = 'http://127.0.0.1:4175/';
         const card = {v:1,body,colors:{skin:'#b57a55',hair:'#33251d',outfit:'#176b5b',eyes:null},outfit:null,items:[]};
         const encoded = Buffer.from(JSON.stringify(card)).toString('base64url');
         const target = base + '/portal?depth=portal#character=' + encoded;
@@ -359,7 +359,9 @@ try {
         page.on('pageerror',e=>errors.push(tag+' embedded pageerror: '+e.message));
         const requests = [];
         page.on('request',r=>{if(new URL(r.url()).origin===base)requests.push(r.url())});
-        await page.route(host,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"><iframe title="Worlds" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe></body></html>'}));
+// A real server on another origin: a newer Chromium lets no made-up page load anything from this machine.
+        const hosting = createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'});r.end('<!doctype html><html><body style="margin:0"><iframe title="Worlds" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" style="border:0;width:100vw;height:100vh" src="'+target+'"></iframe></body></html>')});
+        await new Promise(k=>hosting.listen(4175,'127.0.0.1',k));context.on('close',()=>hosting.close());
         await page.goto(host);
         const iframe = await page.getByTitle('Worlds').elementHandle();
         assert.ok(iframe,'Missing world frame');
@@ -1350,7 +1352,7 @@ try {
     const errors = [];
     const pages = [];
     const panel = social;
-    const click = async (page, locator) => { await page.bringToFront(); await locator.waitFor({state: 'visible', timeout: 30000}); await locator.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'})); await locator.click({timeout: 30000}); };
+    const click = async (page, locator) => { await page.bringToFront(); await locator.waitFor({state: 'visible', timeout: 30000}); await locator.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'})); await locator.click({timeout: 90000}); }; // as clickControl: software-rendered 3D tabs share the runner
     const status = (page, text) => panel(page).getByText(text, {exact: typeof text === 'string'}).first().waitFor({timeout: 30000});
     const tracks = page => page.evaluate(() => window.__mics.map(s => s.getAudioTracks().map(t => ({state: t.readyState, enabled: t.enabled}))).flat());
     const voice = {};
@@ -1375,13 +1377,25 @@ try {
           await status(page, '1 nearby · 1 in this room');
           await panel(page).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}).waitFor({timeout: 30000});
         }
-        await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
-        sentAt = Date.now();
-        await status(a, 'Invitation sent; waiting for consent');
-        await b.bringToFront();
-        await status(b, 'Voice invitation');
-        await b.waitForTimeout(Math.max(0, notBefore - (Date.now() - sentAt)));
-        await click(b, panel(b).getByRole('button', {name: 'Accept and enable microphone'}));
+        // An invitation lapses after 30 s. A slow runner can need longer than that for one press: then it is sent again, as
+        // a person would. Any other failure of the press still counts, and so does a third lapse.
+        for (let time = 1; ; time++) {
+          await click(a, panel(a).getByRole('button', {name: 'Voice invite', exact: true, disabled: false}));
+          sentAt = Date.now();
+          await status(a, 'Invitation sent; waiting for consent');
+          await b.bringToFront();
+          const accept = panel(b).getByRole('button', {name: 'Accept and enable microphone'});
+          try {
+            await status(b, 'Voice invitation');
+            const seen = await b.waitForFunction(() => { const e = [...document.querySelectorAll('button')].find(x => /^Accept and enable microphone$/.test(x.textContent)), r = e?.getBoundingClientRect(); if (!r) return null; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return {button: top === e, under: (top?.textContent ?? '').slice(0, 40), top: Math.round(r.top), high: innerHeight}; }, null, {timeout: 30000}).then(h => h.jsonValue());
+            assert.ok(seen.button, 'the voice invitation can be pressed without scrolling: ' + JSON.stringify(seen));
+            await b.waitForTimeout(Math.max(0, notBefore - (Date.now() - sentAt)));
+            await click(b, accept);
+            break;
+          } catch (e) {
+            if (e instanceof assert.AssertionError || time === 3 || Date.now() - sentAt < 30000 || await accept.count()) throw e;
+          }
+        }
       };
       // 1. Consent on both ends, connect, mute/unmute, end.
       voiceStep = '1 consent, connect, mute, end';

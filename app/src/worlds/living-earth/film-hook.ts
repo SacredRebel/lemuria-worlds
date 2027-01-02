@@ -20,6 +20,10 @@ export type FilmHook={
  shot:(json:string|null)=>boolean;seek:(t:number)=>void;
  place:(x:number,z:number,yaw:number)=>void;aim:(yaw:number,pitch:number,zoom?:number)=>void;hold:(actions:Action[])=>void;jump:()=>void;
  height:(x:number,z:number)=>number;
+ /** Where the walker is now, read from the game's own body. */
+ me:()=>{x:number;y:number;z:number;grounded:boolean;arrived:boolean};
+ /** Moves time by `n` steps of `dt` without drawing: everything else in the game goes on as usual. */
+ run:(dt:number,n:number)=>Promise<void>;
  /** Metres to the nearest thing in front of the camera at second `t` of a shot, so a script can find a lens inside a wall or a tree. */
  clear:(json:string,t:number)=>number;
  /** Moves time by `dt`, draws once and returns that picture. dt 0 draws the same moment again. */
@@ -72,6 +76,8 @@ export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<
    aim:(yaw,pitch,zoom)=>{sim.current.yaw=yaw;sim.current.pitch=pitch;if(zoom)sim.current.zoom=zoom},
    hold:a=>{sim.current.held.clear();for(const q of a)sim.current.held.add(q)},jump:()=>{sim.current.jump=true},
    height:(x,z)=>ground.height(x,z),
+   me:()=>{const s=sim.current,b=s.walker.body;return{x:b.x,y:b.y,z:b.z,grounded:b.grounded,arrived:s.arrived}},
+   run:async(dt,n)=>{const real=gl0.render;gl0.render=()=>undefined;finishing.idle=true;try{for(let i=0;i<n;i++){tick(dt);await turn()}}finally{gl0.render=real;finishing.idle=false}},
    clear:(json,t)=>{const s=decodeShot(json);if(!s)return 0;const f=sample(s,t),eye=new Vector3(f.eye.x,f.eye.y,f.eye.z),to=new Vector3(f.look.x,f.look.y,f.look.z).sub(eye).normalize(),side=new Vector3(-to.z,0,to.x).normalize(),up=new Vector3().crossVectors(side,to),k=Math.tan(f.fov*Math.PI/360);
      let near=f.eye.y-ground.height(f.eye.x,f.eye.z);for(const[a,b]of[[0,0],[1.4,.8],[-1.4,.8],[1.4,-.8],[-1.4,-.8]]){const hit=new Raycaster(eye,to.clone().addScaledVector(side,a*k).addScaledVector(up,b*k).normalize(),.05,3).intersectObjects(get().scene.children,true)[0];if(hit)near=Math.min(near,hit.distance)}return near},
    // Read in the same turn as the draw, while the picture is still in the buffer.

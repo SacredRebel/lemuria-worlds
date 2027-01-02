@@ -1,0 +1,175 @@
+{
+  "schema": "lemuria-visual-intelligence/1",
+  "status": "proposed production parameters; not measured",
+  "entries": [
+    {
+      "keyword": "GGX",
+      "definition": "Microfacet specular distribution",
+      "categories": "stone, metal, timber",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "MeshStandardMaterial roughness/metalness",
+      "method": "MeshStandardMaterial roughness/metalness",
+      "cost": "existing PBR pass",
+      "mobile": "same PBR without optional lobes",
+      "validation": "matched grazing-angle view",
+      "evidence": null
+    },
+    {
+      "keyword": "Fresnel",
+      "definition": "Angle-dependent reflectance",
+      "categories": "water, glass",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "MeshPhysicalMaterial IOR 1.333 water; 1.5 glass",
+      "method": "MeshPhysicalMaterial IOR 1.333 water; 1.5 glass",
+      "cost": "transmission pass if enabled",
+      "mobile": "opaque tinted surface with Fresnel",
+      "validation": "normal and grazing views",
+      "evidence": null
+    },
+    {
+      "keyword": "Anisotropy",
+      "definition": "Directional specular lobe",
+      "categories": "brushed bronze, hair",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "MeshPhysicalMaterial anisotropy with tangent direction",
+      "method": "MeshPhysicalMaterial anisotropy with tangent direction",
+      "cost": "additional BRDF math",
+      "mobile": "isotropic roughness",
+      "validation": "rotate light and verify grain alignment",
+      "evidence": null
+    },
+    {
+      "keyword": "Contact shadow",
+      "definition": "Local occlusion at physical contact",
+      "categories": "cushion, furniture, feet",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "existing shadow/AO pipeline",
+      "method": "existing shadow/AO pipeline",
+      "cost": "shadow map or baked AO",
+      "mobile": "baked AO",
+      "validation": "verify contact without floating",
+      "evidence": null
+    },
+    {
+      "keyword": "Micro-normal",
+      "definition": "Small-scale normal perturbation",
+      "categories": "linen, stone, oak",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "existing KTX2 normal arrays; metres per repeat",
+      "method": "existing KTX2 normal arrays; metres per repeat",
+      "cost": "texture sample",
+      "mobile": "lower mip resolution",
+      "validation": "matched close-up and mip transition",
+      "evidence": null
+    },
+    {
+      "keyword": "Atmospheric extinction",
+      "definition": "Beer-Lambert attenuation",
+      "categories": "Skysea, Atlantis",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "existing fog/shader exp(-sigma*distance)",
+      "method": "existing fog/shader exp(-sigma*distance)",
+      "cost": "fragment arithmetic",
+      "mobile": "analytic fog",
+      "validation": "distance ramp and stable exposure",
+      "evidence": null
+    },
+    {
+      "keyword": "Instancing",
+      "definition": "Shared geometry/material repeated by transforms",
+      "categories": "trees, tiles, furniture",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "Three InstancedMesh",
+      "method": "Three InstancedMesh",
+      "cost": "reduces draw submissions",
+      "mobile": "same with lower density",
+      "validation": "draw count and collision check",
+      "evidence": null
+    },
+    {
+      "keyword": "LOD",
+      "definition": "Distance-dependent geometry selection",
+      "categories": "temple, estate, vegetation",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "existing near/far assets and hysteresis",
+      "method": "existing near/far assets and hysteresis",
+      "cost": "extra resident mesh",
+      "mobile": "earlier far switch",
+      "validation": "walk across threshold both ways",
+      "evidence": null
+    },
+    {
+      "keyword": "Foot IK",
+      "definition": "Solve limb pose against contact",
+      "categories": "humans, celestial rigs",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "existing rig and foot locks",
+      "method": "existing rig and foot locks",
+      "cost": "CPU per nearby rig",
+      "mobile": "distance-based update rate",
+      "validation": "stance foot displacement",
+      "evidence": null
+    },
+    {
+      "keyword": "Filmic tone mapping",
+      "definition": "Compress scene luminance to display range",
+      "categories": "all worlds",
+      "sourceGeometry": "retain original source mesh and scale; record asset-specific requirements",
+      "materialParameters": "existing renderer tone mapping; no second pass",
+      "method": "existing renderer tone mapping; no second pass",
+      "cost": "existing pass",
+      "mobile": "same exposure",
+      "validation": "matched camera and highlight clipping",
+      "evidence": null
+    }
+  ],
+  "materials": {
+    "sandstone": {
+      "roughness": 0.82,
+      "metalness": 0,
+      "repeatM": 0.65
+    },
+    "limestone": {
+      "roughness": 0.76,
+      "metalness": 0,
+      "repeatM": 0.5
+    },
+    "bronze": {
+      "roughness": 0.38,
+      "metalness": 1,
+      "repeatM": 0.2
+    },
+    "oak": {
+      "roughness": 0.56,
+      "metalness": 0,
+      "repeatM": 0.6
+    },
+    "linen": {
+      "roughness": 0.88,
+      "metalness": 0,
+      "repeatM": 0.27
+    },
+    "lapis": {
+      "roughness": 0.42,
+      "metalness": 0,
+      "repeatM": 0.18
+    }
+  },
+  "requiredAssetFields": [
+    "id",
+    "source",
+    "license",
+    "dimensionsM",
+    "geometry",
+    "construction",
+    "material",
+    "microstructure",
+    "lighting",
+    "imperfections",
+    "movement",
+    "interaction",
+    "runtimeExport",
+    "performance",
+    "evidence"
+  ]
+}

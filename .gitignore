@@ -49,3 +49,4 @@ dist-star-calendar/
 # The finished models of The Celestial Kingdom and The Lost Star Calendar are committed.
 !assets/export/worlds/celestial/**
 !assets/export/worlds/star-calendar/**
+assets/export/worlds/resonance/
