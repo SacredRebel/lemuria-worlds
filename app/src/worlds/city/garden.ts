@@ -5,12 +5,13 @@ import {armsOf,type Arms} from '../../avatar-pack/held-tool';
 import {Clay} from './clay';
 import {Cards,smallTree} from './nature';
 import {apply,heightAt,load,PLOT,save,stoneAt,thirsty,treeAt,treeSize,why,type Land,type Tree,type Wish} from '../../land/land.mjs';
-import {newSelf,rested,use} from '../../powers/rules.mjs';
+import {newSelf,rested,use as spend} from '../../powers/rules.mjs';
 import type {Play} from './City';
 import {dress_,redraw} from './dug';
 import {beds,dice,dug,noise,ground,putSolid,solidsAt,terrain,toPath,type P2} from './plan';
 import {SITS} from './stones';
 import type {Offer} from './tasks';
+import type {Place,PlaceAct} from '../../place-acts/place-acts.mjs';
 
 export type Do='dig'|'heap'|'plant'|'water'|'stone'|'undo'|'back';
 type Host={play:Play;group:Group;scope:string;say:(words:string)=>void;still:()=>boolean;busy:()=>boolean;act:(id:string,o:{tool?:string;seconds:number;at?:P2;then?:()=>void})=>void};
@@ -80,13 +81,23 @@ export class Garden{
   if(this.held&&what!=='stone')return this.h.say('Set the stone down first');
   // what the land says, then what the glow allows; only then is anything paid or moved
   const land=apply(this.land,wish);if(!land.state)return this.h.say(land.no);
-  const[power,target,move,tool,seconds]=WAYS[what];const may=use(this.self,{power,now:clock(),world:'sanctuary',target,distance:Math.hypot(at.x-this.h.play.mover.x,at.z-this.h.play.mover.z),lent:LENT,doing:this.held?'hold':'stand'});if(!may.self)return this.h.say(may.no);this.self=may.self;
+  const[power,target,move,tool,seconds]=WAYS[what];const may=spend(this.self,{power,now:clock(),world:'sanctuary',target,distance:Math.hypot(at.x-this.h.play.mover.x,at.z-this.h.play.mover.z),lent:LENT,doing:this.held?'hold':'stand'});if(!may.self)return this.h.say(may.no);this.self=may.self;
   const done=()=>{const r=apply(this.land,wish);if(!r.state)return;this.land=r.state;this.keep();this.show();if(r.said)this.h.say(r.said)};
   if(what==='stone'){const p=this.h.play,up=!this.held;done();p.drive={...p.drive,act:(up?move:null) as never,actId:p.drive.actId+1,how:up?{upper:true}:undefined};return}
   if(what==='water'){const t=treeAt(this.land,at.x,at.z)!;this.pour={t:0,to:{x:t.x,z:t.z,y:terrain(t.x,t.z)}}}
   if((what==='dig'||what==='heap')&&!this.h.still())this.burst(at);
   this.h.act(move,{tool,seconds,at,then:done});
  }
+ /** The buttons of this bed: what fits at this step first. With a stone in the arms there is one thing to do. */
+ get place():Place|null{
+  if(!this.here)return null;const s=this.land,act=(id:Do,icon:string,word:string,o:Partial<PlaceAct>={}):PlaceAct=>({id,icon,word,...o,run:()=>this.go(id)}),base={id:'city-garden',name:'The garden',line:'Your garden: dig, plant, water, or lift a stone',glow:Math.round(this.energy)};
+  if(this.held)return{...base,acts:[act('stone','rock','Set down',{on:true})]};
+  const at=this.aim(),free=!why(at.x,at.z,blocked),bare=free&&heightAt(s,at.x,at.z)<-.08,w=this.spot('water'),t=treeAt(s,w.x,w.z),p=this.spot('stone'),stone=stoneAt(s,p.x,p.z,.8);
+  if(this.seen!==s){this.seen=s;this.changed=s.past.length>0||s.trees.length>0||s.h.some(v=>v!==0)}
+  return{...base,acts:[act('dig','spade','Dig',{fits:free?4:0}),act('heap','hill','Heap',{fits:free?2:0}),act('plant','leaf','Tree',{says:'Plant a tree',fits:bare&&!t?6:free&&!t?3:0}),act('water','water','Water',{fits:t&&t.watered.at(-1)!==today()?7:0}),act('stone','rock','Stone',{says:'Lift the stone',fits:stone?8:0}),
+   ...(s.past.length?[act('undo','undo','Undo',{more:true})]:[]),...(this.changed?[act('back','restore','Restore',{says:'Give the land back',more:true,sure:true})]:[])]};
+ }
+ private seen:Land|null=null;private changed=false;
  /** What E does here: the one thing that fits what lies ahead. */
  offer():Offer|null{
   if(!this.here)return null;const word=(w:string,icon:string,d:Do)=>({word:w,icon,run:()=>this.go(d)});
@@ -100,7 +111,7 @@ export class Garden{
  private burst(at:P2){const y=terrain(at.x,at.z);for(let i=0;i<14;i++){const m=new Mesh(this.g.bit,this.m.earth);m.position.set(at.x,y+.05,at.z);this.all.add(m);this.crumbs.push({m,v:[(Math.random()-.5)*1.4,1.2+Math.random()*1.4,(Math.random()-.5)*1.4],t:-.7-Math.random()*.3})}}
  tick(dt:number){
   this.t+=dt;const p=this.h.play,m=p.mover,s=this.land;
-  if(this.held&&(!this.here||this.energy<=0)){if(this.energy<=0)this.h.say('Your glow is low: the stone sinks down');this.release()}
+  if(this.held&&(!this.here||this.energy<=0)){this.h.say(this.energy<=0?'Your glow is low: the stone sinks down':'The stone stays in its garden');this.release()}
   if(this.next&&!this.h.busy()){const d=this.next;this.next=null;this.go(d)}
   if(this.drawn!==dress_)this.show();
   if(this.body!==p.body){this.body=p.body as Group;this.arms=null}this.arms??=p.body?armsOf(p.body):null;

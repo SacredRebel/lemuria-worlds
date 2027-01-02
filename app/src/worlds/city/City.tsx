@@ -31,7 +31,6 @@ import {Life} from './life';
 import {warm,warmer,type Level} from './look';
 import {citySide,feelOf} from './CitySide';
 import './city.css';
-import {GardenBar} from './GardenBar';
 
 
 
@@ -123,7 +122,6 @@ export default function City(){
    <SteadyClock/>{ready&&pixels.steady}<Suspense fallback={null}><Land key={level} play={play} level={level} scope={scope} enter={ways} onReady={()=>{setReady(true);window.setTimeout(()=>setGone(true),1400)}}/><Walk play={play} stage={stage} resting={resting} body={body}/></Suspense></Canvas></div>
   {!gone&&<picture className="city-poster" aria-hidden="true"><source media="(max-width:760px) and (orientation:portrait)" srcSet="/menu/start-small.webp"/><img src="/menu/start.webp" alt=""/></picture>}
   {!stage&&<WalkStick disabled={resting} onMove={v=>play.hands?.stick(v.x,v.z,runs(v))}/>}
-  {!stage&&!resting&&<GardenBar play={play}/>}
   <output className="city-note" hidden data-pace={TABLE.walk}/>
  </div>;
 }

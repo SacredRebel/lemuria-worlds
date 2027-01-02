@@ -2,6 +2,7 @@
 // movements, and its own pages as rows of the menu's parts. A world that hands over nothing still has the whole menu.
 import {createContext,useCallback,useContext,useEffect,useLayoutEffect,useRef,type MutableRefObject,type ReactNode} from 'react';
 import {useNavigate} from 'react-router-dom';
+import type {Place} from '../../place-acts/place-acts.mjs';
 
 /** Where a row stands: the part and its second row. */
 export type Spot='map/places'|'map/travel'|'map/layers'|'map/study'|'journey/story'|'journey/people'|'journey/missions'|'journey/found'|'journey/learn'|'journey/done'|'character/look'|'character/way'|'character/moves'|'character/pack'|'character/pet'|'settings/graphics'|'settings/camera'|'settings/controls'|'settings/sound'|'settings/comfort'|'settings/account';
@@ -24,6 +25,8 @@ export type Side={
  /** The world's name, for the arrival and the way back. */
  name:string;/** Its first real picture stands: until then the portal's own picture stays. A world without this is there once it has handed itself over. */drawn?:()=>boolean;hud?:()=>Hud;views?:View[];view?:()=>number;setView?:(i:number)=>void;ownCamera?:()=>boolean;escape?:()=>boolean;
  moves?:Move[];move?:(id:string)=>void;
+ /** What can be done at the very spot where the player stands, or null. The game shows it there, a few buttons at most, and takes it away again; a world only names it. */
+ place?:()=>Place|null;
  /** The player can do the activities of avatar-pack/acts.ts here (dances, yoga, breathing …). `only`: which, where the figure cannot show them all, and `why` the rest is missing. `not`: why it cannot be done just now (in the saddle). `start`: what the world does first. From the own eyes the view steps back behind the body while it lasts. */
  acts?:{only?:readonly string[];why?:string;not?:()=>string|null;start?:(id:string)=>void};
  /** The ways of moving here. `made`: the line under "As this world was made", where the world has a walking of its own; `only` and `why` as with the activities. */

@@ -7,6 +7,7 @@ import {FOUND,STEPS} from './steward';
 import {CityMap} from './CityMap';
 import {villageDistricts} from '../../game/sanctuary-campaign';
 import type {Play} from './City';
+import {placeHere} from './places';
 import {doors,spots,type P2,placeOf} from './plan';
 /** How fast and which way the view turns, as chosen anywhere in the game. */
 export const feelOf=(play:Play)=>{const s=readShared(),h=play.hands;if(h){h.set.look=lookFactor(s.look??50);h.set.invert=!!s.invert}};
@@ -16,7 +17,7 @@ export const GESTURES=[{id:'wave',icon:'wave',name:'Wave',act:'wave'},{id:'Heart
 export function citySide({play,navigate,ready,setLevel,lead}:{play:Play;navigate:NavigateFunction;ready:boolean;setLevel:(q:'auto'|'light'|'full')=>void;lead:(to:P2,name:string)=>void}):Side{
  const m=play.mover,far=(p:P2)=>Math.round(Math.hypot(p.x-m.x,p.z-m.z)),near=[...spots].sort((a,b)=>far(a)-far(b))[0],walk=(p:P2,name:string)=>({icon:'foot',gold:true,name:'Walk me there',run:goLand(()=>lead(p,name))});
  const doorAt=(d:typeof doors[number])=>({x:d.x+Math.sin(d.yaw)*3.9,z:d.z+Math.cos(d.yaw)*3.9});
- return{name:'Sanctuary',drawn:()=>ready,
+ return{name:'Sanctuary',drawn:()=>ready,place:()=>placeHere(play),
   hud:()=>{const life=play.life,g=life?.goal,to=life?.target;return{goal:play.goal?{icon:'foot',name:'To '+play.goal,line:'Any step of your own takes over again'}:g?{icon:g.icon,name:g.name,line:g.line+(to&&far(to)>6?', '+far(to)+' m':'')}:{icon:'sacred',name:near?.name??'Sanctuary',line:near?.line},heading:deg(-Math.sin(play.view.yaw),-Math.cos(play.view.yaw)),marks:to?[{icon:g?.icon??'worlds',at:deg(to.x-m.x,to.z-m.z),goal:true}]:doors.filter(d=>far(d)<46).map(d=>({icon:'worlds',at:deg(d.x-m.x,d.z-m.z)})),
    act:play.offer?{icon:life?.offer?.icon??'hand',name:play.offer,run:()=>{play.hands?.press('use',true);window.setTimeout(()=>play.hands?.press('use',false),120)}}:null,hands:life?.mounts.on?.kind==='eagle'?{jump:{name:'Up',icon:'up'},run:{off:true},crouch:{name:'Down',icon:'down',need:true}}:{jump:{off:!!life?.mounts.on},run:{on:!!play.hands?.running(),name:life?.mounts.on?'Gallop':'Run'},crouch:{on:!!play.hands?.now.crouch,off:!!life?.mounts.on}}}},
   views:[{icon:'character',name:'Behind'},{icon:'eye',name:'Your eyes'}],view:()=>play.first?1:0,setView:i=>{play.first=i===1},

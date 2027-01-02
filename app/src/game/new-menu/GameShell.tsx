@@ -15,6 +15,7 @@ import {cardForMap,useChosenCharacter} from '../../avatar-pack/chosen-character'
 import {characterEntryHash} from '../../plugs/character-entry';
 import {actWord,watchAct} from '../../avatar-pack/doing';
 import {doing as doingNow,movesPage,stopAct,wayPage} from './moves-page';
+import {PlaceActs} from '../../place-acts/PlaceActs';
 import type {PilotClip} from '../../avatar-pack/avatar-pilot.mjs';
 import {readEarth} from '../../worlds/living-earth/save';
 import styles from '../../menu/menu.css?url';
@@ -290,6 +291,7 @@ export default function GameShell(){
   {entered&&<section className="nm-scene nm-courtyard" data-rest={courtyard&&!resting?undefined:''} data-away={courtyard?undefined:''} hidden={!courtyard&&!!(held||full)} {...(courtyard&&!open?{}:{inert:''})}><HereContext.Provider value={courtyard||!held&&!full}><div className="whole-screen"><Suspense fallback={wait('the Sanctuary')}>
    <GlobalWorldWalk portals={portalDestinations} color="#759b75" room="lemuria-sanctuary" sanctuary asleep={!courtyard||resting} stowed={!courtyard&&(!!held||full)} keysOff={!courtyard||open} startShared={false} onDiscover={()=>{}}/></Suspense></div></HereContext.Provider></section>}
   {full&&<section className="nm-scene nm-page lm-dark" data-place={at!.id} data-rest={resting?'':undefined} aria-label={at!.label} {...(open?{inert:''}:{})}><WorldRest.Provider value={resting}><h1 className="nm-title">{at!.label}</h1><Suspense fallback={wait(at!.label)}>{outlet}</Suspense></WorldRest.Provider></section>}
+  <PlaceActs side={side} on={!!here&&!open&&!stage}/>
   <div ref={behind} className="nm-behind" aria-hidden="true"/>
   {(person||figure)&&<Suspense fallback={null}><Hero shown={person} turn={turn} clip={clip} act={now.part==='character'&&now.tab==='moves'?look:null} low={now.part==='character'} beside={now.part==='circle'} flower={now.part!=='settings'}/></Suspense>}
   {broken&&<p role="alert" className="nm-wait"><span>The menu did not load. <button type="button" onClick={()=>window.location.reload()}>Try again</button></span></p>}
