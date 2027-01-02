@@ -11,7 +11,7 @@ export const isBuilt=(id:string)=>(id!=='celestial'&&id!=='star-calendar')||buil
 /** On the open lawns west and south of the arrival place, each clear of buildings, work sites, people and the other gates. */
 export const ALL_GATES:readonly Gate[]=[
  {id:'celestial',name:'The Celestial Kingdom',path:'/worlds/celestial-kingdom',line:'The first of twelve gates',x:-10,z:72,yaw:2.88,deep:'#0d1c55',glow:'#ffe2a0',stone:'#efe4cf',shape:'ring',unit:['gate','gates',12],count:/^Gate /,passport:()=>import('../../worlds/celestial/passport').then(m=>m.CELESTIAL_PASSPORT)},
- {id:'star-calendar',name:'The Lost Star Calendar',path:'/worlds/star-calendar',line:'A stone ring, green with age',x:-38,z:54,yaw:2.25,deep:'#06322f',glow:'#7ff0c4',stone:'#b9ad8c',shape:'stair',unit:['mission','missions',16],count:/^Mission /,passport:()=>import('../../worlds/star-calendar/passport').then(m=>m.STAR_CALENDAR_PASSPORT)},
+ {id:'star-calendar',name:'The Lost Star Calendar',path:'/worlds/star-calendar',line:'Mayan Jungle · A stone ring, green with age',x:-38,z:54,yaw:2.25,deep:'#06322f',glow:'#7ff0c4',stone:'#b9ad8c',shape:'stair',unit:['mission','missions',16],count:/^Mission /,passport:()=>import('../../worlds/star-calendar/passport').then(m=>m.STAR_CALENDAR_PASSPORT)},
 ];
 export const GATES=ALL_GATES.filter(g=>isBuilt(g.id));
 export const REACH=5;
@@ -30,6 +30,6 @@ export const progressLine=(g:Gate,marks:readonly string[])=>{const n=marks.filte
 /** Two fantasy worlds whose models are made by a build step of their own: they have a gate in Living Earth and an arch here, only in a build that holds them. */
 export const REALMS=[
  {id:'celestial',name:'The Celestial Kingdom',line:'Twelve gates in the sky. A fantasy world',colour:'#ffe2a0',path:'/worlds/celestial-kingdom',seeds:['#fffbe8','#ffe2a0','#a9c4ff','#f2b84b','#dfe6f2','#7c93e8','#f0b9c9'],inside:[['sun','Twelve islands to raise'],['wing','Wings of light'],['study','Real stars']]},
- {id:'star-calendar',name:'The Lost Star Calendar',line:'A jungle city and its calendar. An invented story',colour:'#7ff0c4',path:'/worlds/star-calendar',seeds:['#eafff4','#7ff0c4','#3fa58f','#f0c479','#b9ad8c','#5f9270','#ffe9b0'],inside:[['sacred','Temples of sun and moon'],['water','Falls and a cenote'],['people','Mechanisms for two']]},
+ {id:'star-calendar',name:'The Lost Star Calendar',line:'Mayan Jungle · A jungle city and its calendar. An invented story',colour:'#7ff0c4',path:'/worlds/star-calendar',seeds:['#eafff4','#7ff0c4','#3fa58f','#f0c479','#b9ad8c','#5f9270','#ffe9b0'],inside:[['sacred','Temples of sun and moon'],['water','Falls and a cenote'],['people','Mechanisms for two']]},
 ] as const;
 export const builtRealms=()=>REALMS.filter(w=>isBuilt(w.id)) as unknown as typeof import('../../menu/worlds.mjs').WORLDS;
