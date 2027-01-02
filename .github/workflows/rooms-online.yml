@@ -48,6 +48,9 @@ jobs:
           KEY: ${{ vars.ROOM_PLAYGROUND_KEY }}
         run: |
           set -o pipefail
+          # A pasted secret often ends in a line break, and Cloudflare refuses the account number then.
+          export CLOUDFLARE_API_TOKEN="$(printf %s "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')" CLOUDFLARE_ACCOUNT_ID="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"; echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::The two Cloudflare secrets are missing in the environment \"rooms\""; exit 1; }
           case "$KEY" in sb_secret*) echo "::error::That is a secret key. Use the publishable one"; exit 1;; esac
           npx wrangler deploy --var "ORIGINS:$ORIGINS" --var "PLAYGROUND_URL:$URL" --var "PLAYGROUND_KEY:$KEY" --var "MEASURE:" > out.txt 2>&1 || {
