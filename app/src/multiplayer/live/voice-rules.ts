@@ -6,12 +6,12 @@ export function loudness(d:number,radius=HEAR){if(!Number.isFinite(d)||d>=radius
 /** -1 (left) to 1 (right) for a listener looking along `yaw` (0 looks towards -z, as the cameras do). */
 export function side(me:{x:number;z:number},yaw:number,at:{x:number;z:number}){const dx=at.x-me.x,dz=at.z-me.z,d=Math.hypot(dx,dz);return d<.6?0:Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*Math.min(1,d/3)*.8))}
 /** The people to hold a voice connection with. `held` are today's, kept a little longer so an edge never flickers. */
-export function partners(mode:VoiceMode,me:Pose,peers:readonly Peer[],call:Call|null,held:ReadonlySet<string>):string[]{
+export function partners(mode:VoiceMode,me:Pose,peers:readonly Peer[],call:Call|null,held:ReadonlySet<string>,/** Nearby voice opens a direct line, which shows the internet address: strangers only for who wants to be reached by everyone. */strangers=false):string[]{
  if(mode==='call')return call?.state==='active'&&peers.some(p=>p.id===call.with)?[call.with]:[];
  if(mode==='party')return peers.filter(p=>p.voice==='party').map(p=>p.id).sort().slice(0,MOST);
  if(mode!=='near')return[];
  const far=(p:Peer)=>Math.hypot(p.x-me.x,p.z-me.z);
- return peers.filter(p=>p.voice==='near'&&p.place===me.place&&far(p)<(held.has(p.id)?PART:JOIN)).sort((a,b)=>far(a)-far(b)).slice(0,MOST).map(p=>p.id);
+ return peers.filter(p=>p.voice==='near'&&(p.friend||strangers)&&p.place===me.place&&far(p)<(held.has(p.id)?PART:JOIN)).sort((a,b)=>far(a)-far(b)).slice(0,MOST).map(p=>p.id);
 }
 export type Mix={gain:number;pan:number;dull:boolean};
 /** `room` names the room a position is in, when the world knows; a wall between two people dulls the voice. */

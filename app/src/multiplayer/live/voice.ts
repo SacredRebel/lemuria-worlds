@@ -58,7 +58,8 @@ export class Voice{
  /** Loopback checks can force the relay path. Never set by the game. */
  private relayOnly(){return typeof location!=='undefined'&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&(window as unknown as {__liveRelayOnly?:boolean}).__liveRelayOnly===true}
  private wire(l:Link,c:RTCDataChannel){l.chan=c;c.onmessage=e=>{if(this.links.get(l.id)!==l||typeof e.data!=='string'||e.data.length>400)return;try{this.o.pose(l.id,JSON.parse(e.data))}catch{/* not a pose */}}}
- private tell(id:string,t:SignalType,d:Record<string,unknown>){void this.o.send(id,t,d).catch(()=>{const l=this.links.get(id);if(l&&t!=='ice'&&l.state==='connecting')window.setTimeout(()=>{if(this.links.get(id)===l&&l.state==='connecting')this.redo(id)},700)})}
+ /** People who do not take a voice line from this player: no fault of any network. */private closed=new Set<string>();
+ private tell(id:string,t:SignalType,d:Record<string,unknown>){void this.o.send(id,t,d).then(()=>this.closed.delete(id),e=>{if(/not open between/.test(e instanceof Error?e.message:''))this.closed.add(id);const l=this.links.get(id);if(l&&t!=='ice'&&l.state==='connecting')window.setTimeout(()=>{if(this.links.get(id)===l&&l.state==='connecting')this.redo(id)},700)})}
  private async dial(id:string){const l=this.make(id,crypto.randomUUID().slice(0,8),true);try{l.sender=l.pc.addTransceiver('audio',{direction:'sendrecv'}).sender;this.apply();this.wire(l,l.pc.createDataChannel('pose',{ordered:false,maxRetransmits:0}));const d=await l.pc.createOffer();if(this.links.get(id)!==l)return;await l.pc.setLocalDescription(d);if(this.links.get(id)===l)this.tell(id,'offer',{gen:l.gen,sdp:d.sdp})}catch{this.redo(id)}}
  async receive(s:Signal){
   const gen=s.data.gen;if(!this.ctx||!this.want.has(s.from)||typeof gen!=='string'||!/^[0-9a-f]{8}$/.test(gen))return;const id=s.from,caller=this.me<id;let l=this.links.get(id);
@@ -75,7 +76,7 @@ export class Voice{
   }catch{if(l&&this.links.get(id)===l)this.redo(id)}
  }
  private async candidates(l:Link){for(const c of l.waiting.splice(0))await l.pc.addIceCandidate(c).catch(()=>{/* one bad route is not a failed call */})}
- private redo(id:string){const tries=(this.links.get(id)?.tries??0)+1;this.drop(id);if(!this.want.has(id))return;this.sick.set(id,{tries,at:performance.now()+(tries>=GIVE_UP?20000:500*tries)});if(tries>=GIVE_UP){this.problem='Voice could not connect. One of these networks may need a voice relay, which is not set up yet. Text chat still works.';if(tries===GIVE_UP)this.o.lost('Voice cannot connect on this network. Your text messages still arrive.')}this.o.changed()}
+ private redo(id:string){const tries=(this.links.get(id)?.tries??0)+1;this.drop(id);if(!this.want.has(id))return;this.sick.set(id,{tries,at:performance.now()+(tries>=GIVE_UP?20000:500*tries)});if(tries>=GIVE_UP&&!this.closed.has(id)){this.problem='Voice could not connect. One of these networks may need a voice relay, which is not set up yet. Text chat still works.';if(tries===GIVE_UP)this.o.lost('Voice cannot connect on this network. Your text messages still arrive.')}this.o.changed()}
  private drop(id:string){const l=this.links.get(id);if(!l)return;this.links.delete(id);if(l.flush!==null)window.clearTimeout(l.flush);l.pc.onicecandidate=l.pc.ontrack=l.pc.ondatachannel=l.pc.onconnectionstatechange=null;l.chan?.close();l.pc.close();if(l.el){l.el.srcObject=null}for(const n of[l.src,l.tone,l.gain,l.pan,l.meter])n?.disconnect();this.speaking.delete(id);this.o.changed()}
  private play(l:Link,track:MediaStreamTrack){
   const c=this.audio(),s=new MediaStream([track]);// Chrome only feeds a remote stream into the mixer while a media element also holds it; that element stays silent.

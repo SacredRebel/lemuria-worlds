@@ -45,7 +45,7 @@ export class LiveClient{
  leapt(){this.leaps++;this.act=null;this.nudge()}
  gesture(act:Act,ms:number){this.act={act,until:this.clock()+ms};this.nudge()}
  home=async():Promise<Home>=>{const h=readHome(await this.ask('home',{}));if(!h)throw Error('Unexpected answer');return h};
- async prefs(p:{name?:string;showOnline?:boolean;allowJoin?:boolean;allowInvites?:boolean}):Promise<Home>{const h=readHome(await this.ask('prefs',p));if(!h)throw Error('Unexpected answer');return h}
+ async prefs(p:{name?:string;showOnline?:boolean;allowJoin?:boolean;allowInvites?:boolean;reach?:Reach}):Promise<Home>{const h=readHome(await this.ask('prefs',p));if(!h)throw Error('Unexpected answer');return h}
  async decline(invite:string):Promise<Home>{const h=readHome(await this.ask('decline',{invite}));if(!h)throw Error('Unexpected answer');return h}
  create=(o:{title:string;kind:'invited'|'friends';guided:boolean},takeover=false)=>this.open('create',{...o,takeover});
  enter=(by:EnterBy,takeover=false)=>this.open('enter',{...by,takeover});
@@ -153,6 +153,7 @@ export class LiveClient{
  call=(to:string)=>this.quick('call',{to});answer=(call:string,accept:boolean)=>this.quick('answer',{call,accept});
  /** Ends here first, then on the server: no connection is needed to stop talking. */
  async hangup(call:string){this.dead=call;const c=this.snap.call;if(c?.id===call&&c.state!=='ended')this.put({call:{...c,state:'ended',reason:c.state==='active'?'ended':'cancelled'}});await this.quick('hangup',{call}).catch(()=>{/* said again with the next update */})}
+ /** Takes a block back. The id comes from the list at home. */async unblock(person:string):Promise<Home>{const h=readHome(await this.ask('unblock',{person}));if(!h)throw Error('Unexpected answer');this.fullAt=0;this.nudge();return h}
  befriend=(to:string)=>this.ask('befriend',{to});invite=(contact:string)=>this.ask('invite',{contact});
  async block(to:string){await this.ask('block',{to});this.tracks.delete(to);this.put({peers:this.snap.peers.filter(p=>p.id!==to),chat:this.snap.chat.filter(c=>c.from!==to)});this.fullAt=0;this.nudge()}
  report=(to:string,reason:string)=>this.ask('report',{to,reason});async remove(to:string){await this.ask('remove',{to});this.fullAt=0;this.nudge()}

@@ -2,6 +2,7 @@
 // A disposable Playground backend for multiplayer checks: real Supabase Postgres, real GoTrue sessions and real
 // PostgREST on loopback, built from Playground's own migrations. Never a hosted project; every value here is a fixture.
 //   PLAYGROUND_DIR=<playground-app checkout> GOTRUE_DIR=<unpacked auth release> node scripts/live/stack.mjs
+//   LIVE_SAFETY_DIR=<docs/design/proposed/live-safety of branch arch/live-safety>   also applies that proposal on top
 // Prints "ready" and serves http://localhost:54321 until stopped. Needs Docker. All data is discarded.
 import {spawn, execFileSync} from 'node:child_process';
 import {createHmac} from 'node:crypto';
@@ -41,6 +42,9 @@ const only = process.env.LIVE_MIGRATIONS_UNTIL;
 for (const f of readdirSync(join(PG, 'supabase/migrations')).filter((n) => n.endsWith('.sql')).sort()) {
   if (only && f > only) break;
   try { sql(readFileSync(join(PG, 'supabase/migrations', f), 'utf8')); } catch (e) { console.error('Migration failed: ' + f + '\n' + e.stderr); auth.kill(); process.exit(1); }
+}
+if (process.env.LIVE_SAFETY_DIR) for (const f of readdirSync(process.env.LIVE_SAFETY_DIR).filter((n) => /^\d{14}_.*\.sql$/.test(n)).sort()) {
+  try { sql(readFileSync(join(process.env.LIVE_SAFETY_DIR, f), 'utf8')); } catch (e) { console.error('Migration failed: ' + f + '\n' + e.stderr); auth.kill(); process.exit(1); }
 }
 // The server's own switch is closed after the migration. Only this disposable copy opens it.
 if (!only || only >= '20261222030000') sql('update playground_private.live_switch set open=true');

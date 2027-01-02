@@ -39,7 +39,7 @@ jobs:
       - run: npm run typecheck && npx eslint src/multiplayer scripts/live tests/live-*.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts
         working-directory: app
       - name: The game's side of it
-        run: npx vitest run tests/live-bodies.test.ts tests/live-apart.test.ts tests/live-realms.test.ts tests/live-multiplayer.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
+        run: npx vitest run tests/live-bodies.test.ts tests/live-apart.test.ts tests/live-realms.test.ts tests/live-safety.test.ts tests/live-multiplayer.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
         working-directory: app
   # Programs that walk about, ten minutes long: 2, 24 and 50 in rooms of their own at once, then a hundred over the squares.
   long:
@@ -111,10 +111,11 @@ jobs:
       matrix:
         part:
           - {name: 'all unit tests of the game', run: 'npx vitest run'}
-          - {name: 'database rules', run: 'node "$PLAYGROUND_DIR/scripts/test-local-lemuria-live.mjs" && node scripts/live/squares-sql-check.mjs'}
+          - {name: 'database rules', run: 'node "$PLAYGROUND_DIR/scripts/test-local-lemuria-live.mjs" && node scripts/live/squares-sql-check.mjs && node scripts/live/safety-check.mjs', old: true}
+          - {name: 'safety list on the new database rules', run: 'node scripts/live/safety-check.mjs'}
           - {name: 'two-player journey', run: 'node scripts/live/journey-check.mjs'}
           - {name: 'phone and relay', run: 'node scripts/live/more-check.mjs phone relay'}
-          - {name: 'tour, activities and second device', run: 'node scripts/live/more-check.mjs tour limits'}
+          - {name: 'tour, activities and second device', run: 'node scripts/live/more-check.mjs tour limits', old: true}
           - {name: 'founder journey, two new accounts', run: 'node scripts/live/founder-check.mjs'}
           - {name: 'slow and lossy networks', run: 'node scripts/live/network-check.mjs'}
           - {name: '2 to 50 simulated players', run: 'node scripts/live/load-check.mjs'}
@@ -136,6 +137,14 @@ jobs:
           repository: SacredRebel/playground-app
           ref: 07c26b4f39295ee986c03cad8cd1632f79446768
           path: playground
+          persist-credentials: false
+      # The safety change for the database, still a proposal: tried here on the throwaway copy. Two parts keep the older rules, which must go on working.
+      - if: ${{ !matrix.part.old }}
+        uses: actions/checkout@v4
+        with:
+          ref: ed60ca12374aeccedf8c4c897c746cc04d2ff897
+          path: safety
+          sparse-checkout: docs/design/proposed/live-safety
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -160,6 +169,7 @@ jobs:
       - name: Start the disposable backend and build against it
         run: |
           node scripts/live/keys.mjs >> "$GITHUB_ENV"
+          ${{ !matrix.part.old && 'export LIVE_SAFETY_DIR="$GITHUB_WORKSPACE/safety/docs/design/proposed/live-safety"' || '' }}
           nohup node scripts/live/stack.mjs > "$RUNNER_TEMP/stack.log" 2>&1 &
           for i in $(seq 120); do grep -qE '^ready|failed|Error' "$RUNNER_TEMP/stack.log" && break; sleep 1; done; cat "$RUNNER_TEMP/stack.log"; grep -q '^ready' "$RUNNER_TEMP/stack.log"
           export $(node scripts/live/keys.mjs)
