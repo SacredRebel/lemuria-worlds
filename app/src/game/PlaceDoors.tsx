@@ -31,7 +31,8 @@ export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<Resid
     return () => { mq?.removeEventListener('change', change); delete window.__lemuriaDoors; };
   }, [doors]);
   useFrame((_, dt) => {
-    const t = traveller(), more = others?.() ?? NOBODY, next = stepDoors(doors, states.current, t, t.level, Math.min(dt, 0.25), instant.current, more);
+    // The whole time that passed: guided and remote walkers cross a doorway by the clock, not by pictures drawn (stepDoor bounds it).
+    const t = traveller(), more = others?.() ?? NOBODY, next = stepDoors(doors, states.current, t, t.level, dt, instant.current, more), moved = doors.some((d) => next[d.name].open !== states.current[d.name]?.open);
     doors.forEach((d, i) => {
       const s = next[d.name], g = leaves.current[i];
       // Swing away from the side whoever opened it approaches from; keep that side until the leaf is shut again.
@@ -39,7 +40,7 @@ export function PlaceDoors({ix, traveller, others, skip = NONE}: {ix: Pick<Resid
       if (g) g.rotation.y = Math.atan2(-d.normal[0], -d.normal[1]) - (sides.current[d.name] ?? 1) * doorAngle(s);
     });
     states.current = next;
-    if (++frames.current % 6 === 0) window.__lemuriaDoors = Object.fromEntries(doors.map((d) => [d.name, +next[d.name].open.toFixed(2)]));
+    if (++frames.current % 6 === 0 || moved) window.__lemuriaDoors = Object.fromEntries(doors.map((d) => [d.name, +next[d.name].open.toFixed(2)]));
   });
   return <>{doors.map((d, i) => {
     const w = d.width - 0.06, h = Math.min(d.height, 2.3) - 0.04, tx = -d.normal[1], tz = d.normal[0];
