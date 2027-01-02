@@ -46,9 +46,9 @@ Stored light of all buildings: 6.04 to 6.75 MB. Runtime textures: the same bytes
 | View | Triangles drawn | Draws | Median of each run, base | Median of each run, new |
 |---|---|---|---|---|
 | Resort kitchen | 1,571,197 → about 1,649,700 | 514 → 514 | 1,853, 1,845, 1,855 ms | 1,976, 1,848 ms |
-| Village shop door | about 2,146,000 → 2,259,000 | about 795 → 815 | 1,889, 1,501, 1,480 ms | 1,793, 1,636 ms |
+| Visitor centre door | about 2,146,000 → 2,259,000 | about 795 → 815 | 1,889, 1,501, 1,480 ms | 1,793, 1,636 ms |
 
-The kitchen costs the same within the spread; the village door is probably about a tenth slower, with too much spread to be sure. A 3840×2160 Cinematic still of the kitchen took 244 s; where its tiles meet, a faint step in brightness shows.
+The kitchen costs the same within the spread; the visitor centre door is probably about a tenth slower, with too much spread to be sure. A 3840×2160 Cinematic still of the kitchen took 244 s; where its tiles meet, a faint step in brightness shows.
 
 **4K sources.** Five building scans are pinned at 4096 pixels. Until now the 4096 size was 2048 pixels enlarged; the real ones hold 1.6 to 2.5 times as much change from pixel to pixel. They feed source masters only. The game still loads 512 (High) and 1024 (Ultra), Cinematic 2048.
 
