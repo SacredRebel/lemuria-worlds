@@ -32,7 +32,8 @@ if(errors){page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message+codeA
  return{tag,hz,browser,context,page,errors};
 }
 export async function player(tag,hz,options={}){const who=await account(tag);return{who,...await browserFor(tag,hz,{...options,session:who.session})}}
-export const until=(p,f,arg,ms=25000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
+/** GitHub's machines draw several times slower than a desk computer: what counts is that it comes, not how soon. */
+export const until=(p,f,arg,ms=process.env.CI?75000:25000)=>p.waitForFunction(f,arg,{timeout:ms,polling:80});
 // The simple walker stands in while the full one loads, and window.__livingEarth is gone for a moment as they change over.
 // A check that reads it then fails with "reading 'x'", so arriving means the full walker is there, and st waits for the hook.
 // The game begins by itself, where the player last stood or at the village; a first game with the story's prologue, which is

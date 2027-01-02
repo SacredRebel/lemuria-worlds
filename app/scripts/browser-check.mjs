@@ -375,7 +375,7 @@ try {
         assert.ok(requests.every(url=>!url.includes(encoded)&&!url.includes('#character=')),'Appearance fragment leaked into HTTP request URL');
         await page.screenshot({path:join(out,tag+'-embedded-'+body+'.png')});
         await frame.waitForURL(u=>u.origin===base && u.pathname==='/portal' && !u.hash);
-        await frame.goto(base+'/portal?depth=portal',{waitUntil:'networkidle',timeout:150000});
+        await frame.goto(base+'/portal?depth=portal',{waitUntil:'domcontentloaded',timeout:150000});
         await observeAvatar(frame,pilot,210000);
         assert.equal(await frame.evaluate(()=>localStorage.getItem('lemuria-look-v1')),saved);
         await frame.goto(base+'/portal?depth=portal#character=invalid!');
@@ -994,7 +994,7 @@ try {
         await ui.show(page, 'character', 'moves', 'Wave');
         await ui.press(page, 'Do it on the land');
         await ui.walking(page);
-        await page.waitForFunction(() => window.__waved === true, null, {timeout: 10000});
+        await page.waitForFunction(() => window.__waved === true, null, {timeout: 60000});
         record.rest = {sat: true, meditated: true, waved: true};
         delete record.restStep;
         await checkOverflow(page, label);

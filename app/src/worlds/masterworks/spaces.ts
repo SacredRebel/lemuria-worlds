@@ -1,4 +1,5 @@
 // The L66-04 collection: types of its manifest (black-mountain-spatial docs/master-plan/l66-04) and its links.
+import {SOFTWARE_GPU} from '../living-earth/kit/quality';
 import {EYE, type P3, type WalkGrid} from './walk-grid';
 export type Held = {id: string; name: string; status: 'held'; why: string};
 export type Space = {id: string; slug: string; name: string; origin: string; origin_note: string; idea: string; geometry: string; arrival: string; light: string; sound: string; land: string; materials: string;
@@ -12,6 +13,8 @@ export type Interaction = {schema: string; spawn: P3; look: P3; pad_m: number; /
 export const ROOT = '/worlds/masterworks/';
 /** Phones walk in the Temple of Resonance's lighter model: the same rooms and walls without the cut stone. For every other space the light model is only a shape for far away. */
 export const modelUrl = (slug: string, roomy = true) => ROOT + slug + (!roomy && slug === 'temple-of-resonance' ? '-lod1' : '') + '.glb';
+/** Whether this machine gets the full model and its surface pictures. `full` asks for them on a machine without a graphics chip, as the checks of the full Temple do. */
+export const roomFor = (m: {coarse: boolean; saveData?: boolean; gpu: string; full?: boolean}) => !m.coarse && !m.saveData && (m.full === true || !SOFTWARE_GPU.test(m.gpu));
 /** Accepts a slug or an id (l66-mw-04, mw-04) in any case; null when unknown. */
 export function resolveSpace(raw: string | null | undefined, spaces: readonly {id: string; slug: string}[]): string | null {
   const v = (raw ?? '').trim().toLowerCase(); if (!/^[a-z0-9-]{1,64}$/.test(v)) return null;

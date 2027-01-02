@@ -20,7 +20,8 @@ import { easeVignette, SEATED_LIFT, smoothTurn, snapTurn, vignetteTarget, type C
 import {EYE, WalkGrid, type P3} from './walk-grid';
 import {chooseSeat,leaveSeat,stepSeat,type SeatRun,type SeatPhase} from './temple-seat';
 import {clock, SEASONS, skylineAt, sunAt, type Season} from './sun';
-import {arrive, modelUrl, roomAt, tourAt, type Interaction, type Space} from './spaces';
+import {arrive, modelUrl, roomFor, roomAt, tourAt, type Interaction, type Space} from './spaces';
+import {gpuName} from '../living-earth/kit/quality';
 import {SpaceSound} from './spatial-audio';
 import {nearestBowl,nearestInstrument,nextSeal,clue,SHAPES,SEAL,PRACTICE_PLACE,PRACTICE_MARK,PRACTICE_ROOMS} from './resonance-practice';
 import {readPlaceProgress,updatePlaceProgress,placeRecord,recordVisit,encodePlaceProgress} from '../../game/place-interactions';
@@ -72,10 +73,11 @@ function Site({hour, season, skyline, pad, walker}: {hour: number; season: Seaso
     <hemisphereLight args={['#dfe9f2', '#a5865c', .42 + .5 * Math.max(0, Math.min(1, sun.altitude / 30))]}/></>;
 }
 
-/** Phones keep plain colours; the surface pictures are for machines with room for them. */
-const ROOMY = typeof window !== 'undefined' && !matchMedia('(pointer: coarse)').matches && !(navigator as {connection?: {saveData?: boolean}}).connection?.saveData;
+/** Phones keep plain colours; the surface pictures are for machines with room for them. Without a graphics chip they make a picture about four times slower. */
+let room: boolean | null = null;
+const roomy = () => (room ??= roomFor({coarse: matchMedia('(pointer: coarse)').matches, saveData: (navigator as {connection?: {saveData?: boolean}}).connection?.saveData, gpu: gpuName(), full: (() => { try { return localStorage.getItem('lemuria:masterwork-detail') === 'full'; } catch { return false; } })()}));
 function Building({slug, surfaces, onReady}: {slug: string; /** Lay the stone, wood and earth of Living Earth on it. */ surfaces: boolean; onReady: (info: Interaction, walk: WalkGrid, scene: Group, plants: Clump[]) => void}) {
-  const gltf = useGLTF(modelUrl(slug, ROOMY),true,true,sizedPictures) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
+  const gltf = useGLTF(modelUrl(slug, roomy()),true,true,sizedPictures) as unknown as {scene: Group; parser: {json: {nodes: {extras?: {interaction?: Interaction}}[]}}};
   useEffect(() => {
     const info = gltf.parser.json.nodes[0].extras?.interaction; if (!info) throw Error('This model carries no walk data.');
     let walk: Float32Array | null = null; const v = new Vector3(), plants: Clump[] = [];
@@ -90,7 +92,7 @@ function Building({slug, surfaces, onReady}: {slug: string; /** Lay the stone, w
     if (!walk) throw Error('This model carries no walk mesh.');
     onReady(info, new WalkGrid(walk, Math.max(info.pad_m, Math.hypot(info.spawn[0], info.spawn[2]) + 3), info.pits), gltf.scene, plants);
   }, [gltf, onReady]);
-  const lib = useLibrary(surfaces && ROOMY ? 512 : 0);
+  const lib = useLibrary(surfaces && roomy() ? 512 : 0);
   useEffect(() => (lib ? finishBuilding(gltf.scene, lib, null, {} as Sun) : undefined), [gltf, lib]);
   return <primitive object={gltf.scene}/>;
 }

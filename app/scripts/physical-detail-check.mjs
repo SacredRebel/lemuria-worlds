@@ -38,7 +38,7 @@ if(process.argv.includes('--browser')){
   for(const s of b.campus.seats){const room=b.campus.rooms.find(x=>x.id===s.room),dx=room.x-s.x,dz=room.z-s.z,d=Math.hypot(dx,dz);if(d<4.5)continue;const x=s.x+dx/d*4.2,z=s.z+dz/d*4.2,y=stand(b.campus,x,z,s.y);if(y===null)continue;pose={slug:'temple-of-resonance',p:[x,y,z],yaw:Math.atan2(x-s.x,z-s.z),seat:s.id};break;}
   assert.ok(pose,'no clear camera pose');
   for(const viewport of [{width:1440,height:810},{width:390,height:844}])for(const [label,glb] of [['before',before],['after',after]]){
-   const c=await browser.newContext({viewport,deviceScaleFactor:1,hasTouch:viewport.width===390,isMobile:viewport.width===390,reducedMotion:'reduce'}),p=await c.newPage(),errors=[];let served=0;
+   const c=await browser.newContext({viewport,deviceScaleFactor:1,hasTouch:viewport.width===390,isMobile:viewport.width===390,reducedMotion:'reduce'}),p=await c.newPage(),errors=[];let served=0;await c.addInitScript(()=>localStorage.setItem('lemuria:masterwork-detail','full'));
    try{
     p.on('pageerror',e=>errors.push(String(e)));await p.addInitScript(v=>sessionStorage.setItem('lemuria:masterwork-at',JSON.stringify(v)),pose);
     await p.route('**/worlds/masterworks/temple-of-resonance.glb',async r=>{served++;await r.fulfill({status:200,contentType:'model/gltf-binary',body:glb.bytes});});

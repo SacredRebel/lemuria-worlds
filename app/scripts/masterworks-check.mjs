@@ -16,6 +16,8 @@ const server = createServer((req, res) => { const path = new URL(req.url, 'http:
   if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404); res.end(); return; } file = join(dist, 'index.html'); }
   res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(readFileSync(file)); }).listen(port);
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']});
+// This machine draws in software, where the game itself would choose the light Temple: the full one is asked for, so that it stays checked. Phones get the light one.
+{const open=browser.newContext.bind(browser);browser.newContext=async o=>{const c=await open(o);await c.addInitScript(()=>localStorage.setItem('lemuria:masterwork-detail','full'));return c}}
 const all = JSON.parse(readFileSync(join(dist, 'worlds/masterworks/manifest.json'), 'utf8')).spaces.map((s) => s.slug), slugs = process.argv.slice(2).length ? process.argv.slice(2) : all, S = (p) => p.evaluate(() => window.__lemuriaMasterwork);
 const wait = (p, f, a, s = 90) => p.waitForFunction(f, a, {timeout: s * 1000, polling: 250});
 /** Opens a row of the menu's Map, as soon as the space has handed it over. The space waits while the menu is open. */

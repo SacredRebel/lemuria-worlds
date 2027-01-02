@@ -6,6 +6,8 @@ export const setQuality = (q: Quality) => { level = q; };
 
 /** Graphics that share the CPU's memory or run in software: integrated laptop chips, software renderers, phone GPUs. */
 export const WEAK_GPU = /intel|uhd|iris|swiftshader|llvmpipe|softpipe|microsoft basic|mali|adreno|powervr/i;
+/** No graphics chip at all: the processor draws every point of the picture (graphics acceleration switched off, a remote desktop, a test machine). */
+export const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|microsoft basic/i;
 let renderer: string | null = null;
 /** The graphics chip's name, read once from a throwaway WebGL context ('' when the browser hides it). */
 export function gpuName(): string {
