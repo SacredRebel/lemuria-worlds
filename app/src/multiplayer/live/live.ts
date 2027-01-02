@@ -14,7 +14,7 @@ type Before={mode:VoiceMode;listening:boolean};
 const offline=(e:unknown)=>/fetch|network|load failed|timed? ?out|abort/i.test(e instanceof Error?e.message:'');
 /** So long the line may be silent before it is mentioned. */
 const ADRIFT_MS=8000;
-const KEY='lemuria:live-choices:v1',RESUME='lemuria-account-live',RESUME_MS=15*60_000;
+const KEY='lemuria:live-choices:v1',RESUME='lemuria-account-live',RESUME_MS=15*60_000,LOOK_MS=2500;
 export function readChoices(raw:string|null):Choices{try{const v=JSON.parse(raw??'{}');const b=(k:keyof Choices)=>typeof v[k]==='boolean'?v[k]:CHOICES[k];return{...CHOICES,talk:['open','push','auto'].includes(v.talk)?v.talk:'open',echo:b('echo'),noise:b('noise'),gain:b('gain'),stereo:b('stereo'),large:b('large'),names:b('names'),sounds:b('sounds'),mild:b('mild'),told:b('told'),reach:REACH.includes(v.reach)?v.reach:'friends',radius:Number.isFinite(v.radius)?Math.max(6,Math.min(24,v.radius)):HEAR,device:typeof v.device==='string'?v.device.slice(0,200):'',output:typeof v.output==='string'?v.output.slice(0,200):''}as Choices}catch{return CHOICES}}
 export type Arrival={place:string;/** Which part of it, where a world has several. */run?:string;x:number;y?:number;z:number;label:string;/** The person they are going to. */who?:string;/** This very spot, not one beside it: nobody else stands there. */exact?:boolean};
 const REACHED='lemuria-live-reach';const keepReach=(r:Reach)=>{try{localStorage.setItem(REACHED,r)}catch{/* told again next time */}},sentReach=()=>{try{return localStorage.getItem(REACHED)}catch{return null}};
@@ -26,7 +26,7 @@ export type Scene={pose:()=>Pose;yaw:()=>number;room?:(q:{x:number;y:number;z:nu
 export type Perform={yaw?:number;x?:number;z?:number;/** From the hips up: the legs walk on. */upper?:boolean};
 export type Tab='people'|'chat'|'voice'|'do'|'world';
 export class Live{
- client:LiveClient;voice:Voice;mode:VoiceMode='off';listening=false;home:Home|null=null;choices:Choices;notes:Note[]=[];arrival:Arrival|null=null;arriveBy:string|null=null;volumes=new Map<string,number>();
+ client:LiveClient;voice:Voice;mode:VoiceMode='off';listening=false;home:Home|null=null;choices:Choices;notes:Note[]=[];arrival:Arrival|null=null;arriveBy:string|null=null;private lookUntil=0;volumes=new Map<string,number>();
  open=false;tab:Tab='people';typing=false;read=0;busy='';version=0;go:(route:string)=>void=()=>{};way:(route:string)=>boolean=()=>false;
  private listeners=new Set<()=>void>();private scene:Scene|null=null;private held=new Set<string>();private timers:number[]=[];private before:Before|null=null;private owed=false;private callWas:Call|null=null;private noteId=0;private known=new Map<string,string>();private lastPose=0;private seenChat=0;private waypointWas='';private doneWas:string|null=null;private readonly undo:(()=>void)[]=[];
  constructor(ask:Ask){
@@ -98,7 +98,7 @@ export class Live{
  // ---- Entering and leaving ----
  async join(by:EnterBy,near:string|null,takeover=false){
   await this.hush();try{await this.client.enter(by,takeover)}catch(e){if(e instanceof Error&&/another device/.test(e.message)&&!takeover){if(await askInGame({name:'Play together',text:'You are already in a shared world in another tab or on another device. Move here instead?',yes:'Move here',no:'Leave it there',icon:'people'}))return this.join(by,near,true);return}throw e}
-  this.arriveBy=near??'';this.open=false;this.changed();
+  this.arriveBy=near??'';this.lookUntil=Date.now()+LOOK_MS;window.setTimeout(()=>{if(!this.gone&&this.arriveBy!==null)this.took()},LOOK_MS+20);this.open=false;this.changed();
  }
 /** Asks which public square to enter. Null while the squares are closed. */ square:(()=>Promise<string>)|null=null;
  /** To the square: friends land together, otherwise where most people are. It may fill up on the way, so it asks twice. */
@@ -186,7 +186,9 @@ export class Live{
    const last=this.lastChat();if(last>this.seenChat){if(this.seenChat===0&&s.synced)this.read=Math.max(this.read,s.chat.filter(x=>x.at<Date.now()-20000).reduce((a,x)=>Math.max(a,x.n),0));this.seenChat=last;if(this.open&&this.tab==='chat')this.read=last}
    const w=s.shared?.waypoint,key=w?w.label+w.place+w.x+w.z:'';if(key!==this.waypointWas){if(w&&w.by!==shownName(s.name??''))this.say(w.by+' set a meeting point: '+w.label+'.');this.waypointWas=key}
    const d=s.shared?.done.join()??'';if(this.doneWas!==null&&d.length>this.doneWas.length)this.say('Finished together! A practice keepsake is in your journal under Play together.');this.doneWas=d;
-   if(this.arriveBy!==null&&s.synced){const by=this.arriveBy,p=s.peers.find(q=>q.name===by||(by&&q.name.replace(/ \d+$/,'')===by))??s.peers.find(q=>q.host)??s.peers[0];this.arriveBy=null;if(p&&placeRoute(p.place))this.travelTo(p);else this.intoWorld()}
+   if(this.arriveBy!==null&&s.synced){const by=this.arriveBy,p=s.peers.find(q=>q.name===by||(by&&q.name.replace(/ \d+$/,'')===by))??(by&&Date.now()<this.lookUntil?undefined:s.peers.find(q=>q.host)??s.peers[0]);
+    // The list of people comes a moment after the door has opened: nobody is set down alone before it is there.
+    if(p||Date.now()>=this.lookUntil){this.arriveBy=null;if(p&&placeRoute(p.place))this.travelTo(p);else this.intoWorld()}}
   }
   this.follow();this.changed();
  }

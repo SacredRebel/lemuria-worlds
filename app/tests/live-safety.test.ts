@@ -41,3 +41,11 @@ describe('B7: names and titles',()=>{
   const h=readHome({me:{name:'Shithead'},friends:[{contact:uid(1),name:'Pаul',state:'accepted',title:'Shit world'}],invites:[{id:uid(2),from:'Shithead',title:'Shit world',at:1}],worlds:[{id:uid(3),title:'Shit world',kind:'invited'}]})!;expect(JSON.stringify({...h,me:null})).not.toMatch(/shit/i);expect(h.friends[0].name).toBe('Traveller');expect(h.me.name,'their own name stays as it is in their own field').toBe('Shithead')});
 });
 it('B3, B8, B9: the words on the page are true',()=>{const page=readFileSync(new URL('../src/multiplayer/live/LivePages.tsx',import.meta.url),'utf8'),hud=readFileSync(new URL('../src/multiplayer/live/LiveHud.tsx',import.meta.url),'utf8');expect(hud.split('<AddressNote').length+page.split('<AddressNote').length).toBeGreaterThanOrEqual(4);expect(page).toContain('an answer may not come');expect(page).not.toContain('no unblock button')});
+describe('going to a friend who is somewhere else',()=>{
+ beforeEach(()=>{vi.useFakeTimers();const on={addEventListener(){},removeEventListener(){}};vi.stubGlobal('window',{...on,setInterval,clearInterval,setTimeout,clearTimeout});vi.stubGlobal('document',{hidden:false,...on});vi.stubGlobal('localStorage',{getItem:()=>null,setItem:()=>{}})});
+ afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals()});
+ const join=async()=>{const went:string[]=[],l=new Live(async()=>({}));l.go=r=>{went.push(r)};const c=l.client as unknown as {put:(x:object)=>void;enter:()=>Promise<void>};c.enter=async()=>c.put({phase:'live',way:'room',synced:1,peers:[]});await l.join({code:'X'},'Amara');c.put({synced:2});return{l,c,went}};
+ it('the room opens a moment before it says who is there: nobody is set down alone in that moment',async()=>{const{l,c,went}=await join();expect(went).toEqual([]);
+  c.put({synced:3,peers:[{id:uid(9),name:'Amara',host:true,place:'sanctuary',x:1,y:0,z:2,yaw:0,speed:0,act:'idle',state:'online',friend:true}]});expect(l.arrival).toMatchObject({place:'sanctuary',x:1,z:2});expect(went).toEqual(['/sanctuary']);l.dispose()});
+ it('with nobody there one comes in alone after a short look',async()=>{const{l,went}=await join();await vi.advanceTimersByTimeAsync(2600);expect(went).toEqual(['/worlds/living-earth']);l.dispose()});
+});
