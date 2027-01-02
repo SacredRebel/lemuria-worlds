@@ -4457,9 +4457,11 @@ a.btn {
     padding-bottom: calc(var(--half) + 20px);
     touch-action: none;
   }
-  /* the start: the way in, every world, the parts */
-  #root[data-s='circle'] #top {
-    display: flex;
+  /* the start: its signs are the parts, so the bar with the same parts waits until one is inside */
+  #root[data-s='circle'] {
+    --bar: calc(14px + env(safe-area-inset-bottom));
+    --room: calc(100dvh - 232px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --sign-h: min(430px, calc(var(--room) * 0.9));
   }
   #root .brand {
     top: calc(22px + env(safe-area-inset-top));
@@ -4525,8 +4527,10 @@ a.btn {
     --col: clamp(262px, 37vw, 350px);
     --right: calc(var(--rail) + var(--col) + 34px);
   }
-  #root #top,
-  #root[data-s='circle'] #top {
+  #root[data-s='circle'] {
+    --rail: env(safe-area-inset-left);
+  }
+  #root #top {
     inset: 0 auto 0 0;
     display: flex;
     flex-direction: column;
@@ -4539,7 +4543,7 @@ a.btn {
     background: rgba(var(--c-deep, 6, 24, 22), 0.94);
     z-index: 4;
   }
-  #root[data-s='hud'] #top {
+  #root:is([data-s='hud'], [data-s='circle']) #top {
     display: none;
   }
   #top:after {
