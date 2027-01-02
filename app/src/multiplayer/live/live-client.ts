@@ -23,6 +23,7 @@ const ending=(m:string)=>/another device/.test(m)?'You are now playing on anothe
 /** Somebody as the room describes them, read as strictly as Playground's own list. */
 function faceOf(f:Face,m?:Moved):Peer|null{return readPeer({...f,speed:Math.min(20,m?.speed??0),act:m?.act??'idle',look:f.look})}
 type Timer={set:(f:()=>void,ms:number)=>unknown;clear:(t:unknown)=>void};
+const SPACED=new Set(['prefs','create','invite','befriend']);
 export class LiveClient{
  snap:Snapshot=BLANK;ice:Ice={stun:[],turn:[]};tracks=new Map<string,Track>();setup=false;look:Look='default';
  /** Names this tab to the server: a copied tab or another device cannot act for it. */
@@ -35,7 +36,9 @@ export class LiveClient{
  /** How everybody near moves, as the room last said: read while drawing, without waking the menu. */
  readonly moving=new Map<string,Moved>();/** What everybody wears, as the room passed it on. */readonly dresses=new Map<string,Json>();private faces=new Map<number,string>();private spread=0;
  private ask:Ask;
- constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:alarm,clear:silence},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=(a,d)=>this.line?.takes(a)?this.line.ask(a,d):ask(a,this.conn?{...d,conn:this.conn}:d)}
+ constructor(ask:Ask,private clock:()=>number=()=>Date.now(),private timers:Timer={set:alarm,clear:silence},private hidden:()=>boolean=()=>typeof document!=='undefined'&&document.hidden){this.ask=async(a,d)=>{for(let n=0;;n++)try{return await(this.line?.takes(a)?this.line.ask(a,d):ask(a,this.conn?{...d,conn:this.conn}:d))}
+  // Playground takes one change of this kind in half a second, and the game sends some by itself (who may reach me). Refused means nothing was written, so a person's press is simply sent once more.
+  catch(e){if(n>1||!SPACED.has(a)||!/Slow down/.test(e instanceof Error?e.message:''))throw e;await new Promise(r=>setTimeout(r,600))}}}
  subscribe=(f:()=>void)=>{this.listeners.add(f);return()=>{this.listeners.delete(f)}};
  get=()=>this.snap;
  private put(p:Partial<Snapshot>){this.snap={...this.snap,...p};for(const f of this.listeners)f()}

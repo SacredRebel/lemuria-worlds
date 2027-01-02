@@ -56,7 +56,7 @@ const parts={
   await c.stop();await H.browser.close();
  },
  async limits(step,errors){
-  const A=await player('dual',900,{errors}),q=A.page;await go(q);/* Playground takes one change of this kind in half a second, and the game has just told it who may reach them */await wait(700);await q.evaluate(()=>window.__live.start({title:'One place',kind:'friends',guided:false}));const w=await q.evaluate(()=>window.__live.snap.world);
+  const A=await player('dual',900,{errors}),q=A.page;await go(q);await q.evaluate(()=>window.__live.start({title:'One place',kind:'friends',guided:false}));const w=await q.evaluate(()=>window.__live.snap.world);
   await step('a second device takes over; the first is told and its microphone closes',async()=>{await q.evaluate(()=>window.__live.talk('party'));assert.equal(await mics(q),1);const other=await A.who.again();await assert.rejects(other.rpc('enter',{world:w}),/another device/);await other.rpc('enter',{world:w,takeover:true});
    await until(q,()=>window.__live.snap.phase==='off');assert.match(await q.locator('.live-notes').innerText(),/another device/);await until(q,()=>window.__mics.every(t=>t.readyState==='ended'));
    await other.rpc('leave');await wait(600);await q.evaluate(x=>window.__live.join({world:x},null),w);await until(q,()=>window.__live.snap.phase==='live');await q.evaluate(()=>window.__live.talk('party'))});
