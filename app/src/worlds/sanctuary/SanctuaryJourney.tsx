@@ -35,7 +35,7 @@ import {useVerifiedProgress} from '../../shared/hooks/useVerifiedProgress';
 import {EvolutionPanel} from '../../shared/spatial/EvolutionPanel';
 import {makeTabletopGlb} from './sanctuary-tabletop';
 import {canWalk,walk,nearbyPortal,sanctuaryRoot,type Point,type SanctuaryManifest} from './sanctuary';
-import {asMade,carryVillage,stepVillage,type Hands} from '../../game/kit-walk';import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
+import {asMade,carryVillage,stepVillage,type Hands} from '../../game/kit-walk';import {OUTDOORS,carryBody,moveBody,restingBody,restingLocomotion,stepLocomotion,stepGuidedLocomotion,planPath,steer,type Gait,type Locomotion} from './sanctuary-locomotion';
 import {nearestSeat,type SeatAction} from './sanctuary-seating';
 import {cameraClearance} from '../seven-worlds/gallery-camera';
 import {WorldAtmosphere,worldAtmosphere} from '../seven-worlds/WorldAtmosphere';
@@ -169,10 +169,14 @@ function Journey({m}:{m:SanctuaryManifest}){
     dx=v.x;dz=v.z;
    }else if(overview){const v=relative(dx,dz,aboveYaw.current);dx=v.x;dz=v.z}
    const fast=sprint||keys.has('Shift')||runRef.current,full=active&&runs(c.move),kit=!asMade();let input:Hands={x:dx,z:dz,run:kit?full:fast||full,sprint:kit&&fast};
-   if(input.x||input.z){if(guide.current.length){guide.current=[];setGuiding(false)}}
-   else if(guide.current.length){const g=steer(loco.current.position,guide.current);guide.current=g.path;input={...g.input,run:runRef.current,sprint:false};if(!g.path.length)setGuiding(false)}
-   if(active&&c.crouch)input=kit?{...input,crouch:true}:crouched(input);
-   const before=loco.current;if(kit){input.jump=c.jump>hopped;input.yaw=drawn.yaw;hopped=Math.max(hopped,c.jump)}let next=kit?stepVillage(m,before,input,dt):stepLocomotion(m,before,input,dt,OUTDOORS);if(kit)c.high=next.mover!.y;
+   if((input.x||input.z)&&guide.current.length){guide.current=[];setGuiding(false)}
+   const following=guide.current.length>0,duck=active&&c.crouch,before=loco.current;let next:Locomotion=before;
+   // Walked to a place: steered anew every short step, so a slow picture never leads past a bend of the way.
+   if(following&&kit)for(let left=dt>2.5?.1:Math.max(0,dt);left>1e-9;left-=1/30){const g=steer(next.position,guide.current);guide.current=g.path;next=stepVillage(m,next,{...g.input,run:g.path.length>0&&runRef.current,sprint:false,crouch:duck,yaw:drawn.yaw,jump:c.jump>hopped},Math.min(left,1/30));hopped=Math.max(hopped,c.jump)}
+   else if(following){const g=stepGuidedLocomotion(m,before,guide.current,dt,runRef.current,duck?crouched:undefined);guide.current=g.path;next=g.state}
+   else if(kit){if(duck)input={...input,crouch:true};input.jump=c.jump>hopped;input.yaw=drawn.yaw;hopped=Math.max(hopped,c.jump);next=stepVillage(m,before,input,dt)}
+   else next=stepLocomotion(m,before,duck?crouched(input):input,dt,OUTDOORS);
+   if(following&&!guide.current.length)setGuiding(false);if(kit&&next.mover)c.high=next.mover.y;
    if(online)next={...next,position:clampBetaGathering(next.position)};
    loco.current=next;carryBody(drawn,next,dt);if(next.gait!==before.gait){setGait(next.gait);if(next.gait!=='idle')setPose(null)}
    const previous=committed.current;if((next.position.x!==previous.x||next.position.z!==previous.z)&&(t-commit>=33||next.gait==='idle')){commit=t;jumped.current=null;committed.current=next.position;walked.current.add(next.position);setP(next.position)}

@@ -1,3 +1,4 @@
+import {off} from './render/parts';
 // Draws the recorded pond: its surface, the fish under it and the reeds at its edge. Rules are in water.ts and fish.ts,
 // shapes and shader text in water-look.ts. Nothing here runs while the player is far from the water.
 import {useEffect,useMemo,useRef,type MutableRefObject} from 'react';
@@ -7,7 +8,7 @@ import type {Air} from './air';
 import {FISH,FISH_REACH,LIGHT_FISH,RICH_FISH,Shoal,type FishId} from './fish';
 import type {Ground} from './terrain';
 import {boxOf,depthAt,Rings,shore,toShore,wading,type Water} from './water';
-import {FISH_FRAG,FISH_VERT,fishShape,reedShape,reedsOf,waterFrag,WATER_VERT} from './water-look';
+import {FISH_FRAG,FISH_VERT,fishShape,reedShape,reedsOf,waterFrag,WATER_VERT,SWELL_VERT} from './water-look';
 import type {Sun} from './render/Daylight';
 import {Mirror,newGlass} from './render/Mirror';
 
@@ -26,7 +27,8 @@ function surface(g:Ground,w:Water){
 
 function Pond({ground,water,air,watcher,rich,rings,onFish,sky=null,mirror=0}:{sky?:Sun|null;mirror?:number;ground:Ground;water:Water;air:Air;watcher:()=>{x:number;y:number;z:number;speed:number};rich:boolean;rings:MutableRefObject<Rings>;onFish?:(id:FishId)=>void}){
  const glass=useMemo(newGlass,[]),now=useRef(0),shared=useMemo<Record<string,IUniform>>(()=>({top:{value:air.sky.top},low:{value:air.sky.low},glow:{value:air.sky.glow},lit:{value:air.sky.lit},sun:{value:air.sun},uTime:air.time,uNow:{value:0},uWind:air.wind,uRain:air.rain,uCloud:air.cloud,uDay:air.day,uLevel:{value:water.level},uRings:{value:rings.current.data},fogTint:{value:new Color()},fogNear:{value:700},fogFar:{value:7000},...(sky?{uSky:sky.sky}:{}),uGlass:glass.picture,uGlassAt:glass.at,uGlassOn:glass.on}),[air,water,rings,sky,glass]);
- const top=useMemo(()=>{const m=new Mesh(new BufferGeometry(),new ShaderMaterial({uniforms:shared,vertexShader:WATER_VERT,fragmentShader:waterFrag(Boolean(sky),mirror>0),transparent:true,depthWrite:false,fog:false}));m.renderOrder=2;m.visible=false;m.userData.notMirrored=true;return m},[shared,sky,mirror]);
+ const swell=rich&&!off('swell');
+ const top=useMemo(()=>{const m=new Mesh(new BufferGeometry(),new ShaderMaterial({uniforms:shared,vertexShader:swell?SWELL_VERT:WATER_VERT,fragmentShader:waterFrag(Boolean(sky),mirror>0,swell),transparent:true,depthWrite:false,fog:false}));m.renderOrder=2;m.visible=false;m.userData.notMirrored=true;return m},[shared,sky,mirror,swell]);
  const budget=rich?RICH_FISH:LIGHT_FISH,most=FISH.reduce((a,f)=>a+budget[f.id],0);
  const fish=useMemo(()=>{const s=fishShape(),g=new BufferGeometry();g.setAttribute('position',attribute(s.position,3));g.setAttribute('normal',attribute(s.normal,3));const act=new InstancedBufferAttribute(new Float32Array(most*3),3),tone=new InstancedBufferAttribute(new Float32Array(most),1);act.setUsage(DynamicDrawUsage);g.setAttribute('act',act);g.setAttribute('tone',tone);
   const m=new InstancedMesh(g,new ShaderMaterial({uniforms:shared,vertexShader:FISH_VERT,fragmentShader:FISH_FRAG,transparent:true,depthWrite:true,side:DoubleSide,fog:false}),most);m.instanceMatrix.setUsage(DynamicDrawUsage);m.renderOrder=3;m.userData.notMirrored=true;m.count=0;m.visible=false;m.frustumCulled=false;return{m,act,tone}},[shared,most]);

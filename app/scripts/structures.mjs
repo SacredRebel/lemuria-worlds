@@ -16,7 +16,7 @@ const twinText = text('twin/data/twin.json'), siteText = text('twin/data/concept
 const twin = JSON.parse(twinText), sites = JSON.parse(siteText), registry = JSON.parse(registryText);
 const designs = JSON.parse(readFileSync(join(repo, 'assets/architecture.v1.json'), 'utf8')).designs;
 const world = JSON.parse(readFileSync(join(repo, 'assets/export/worlds/living-earth/world.json'), 'utf8'));
-const MADE = {residences: 'Design study built from code (scripts/assets/residence-generator.mjs)', village: 'Built from code to the map’s own size (scripts/assets/village-generator.mjs)', drawn: 'Compiled from the L59 drawing', sacred: 'Compiled from the L63 full building set', resort: 'Compiled from the L59 drawing, the L63 concept or the L66 design (scripts/assets/resort-design.mjs)'};
+const MADE = {residences: 'Design study built from code (scripts/assets/residence-generator.mjs)', village: 'Built from code to the map’s own size (scripts/assets/village-generator.mjs)', drawn: 'Compiled from the L59 drawing', sacred: 'Compiled from the L63 full building set', resort: 'Compiled from the L59 drawing, the L63 concept or the L66 design (scripts/assets/resort-design.mjs)', resonance: 'L72-06 concept building from black-mountain-spatial, pinned (scripts/assets/import-resonance-campus.mjs)'};
 const models = [];
 for (const folder of Object.keys(MADE)) {
   const manifest = JSON.parse(readFileSync(join(repo, 'assets/export/worlds', folder, 'manifest.json'), 'utf8'));
@@ -24,7 +24,7 @@ for (const folder of Object.keys(MADE)) {
     const design = designs.find((d) => d.worlds?.model?.endsWith('/' + a.id + '.glb')), inWorld = world.buildings.filter((b) => b.model === a.id);
     models.push({
       id: a.id, name: a.name, family: folder, idea: a.idea, made: MADE[folder], license: 'Original to this project; see assets/LICENSES.md',
-      size: [a.footprint.width, a.footprint.depth, a.footprint.height], levels: a.floors ?? 1, rooms: a.roomNames ?? [], doorways: a.doorways ?? a.doors, stairs: a.stairs, colliders: a.colliders, materials: a.materials.map((m) => m.name),
+      size: [a.footprint.width, a.footprint.depth, a.footprint.height ?? a.height], levels: a.floors ?? 1, rooms: a.roomNames ?? [], doorways: a.doorways ?? a.doors, stairs: a.stairs ?? 0, colliders: a.colliders, materials: (a.materials ?? []).map((m) => m.name),
       model: '/worlds/' + folder + '/' + a.file, sha256: sha(readFileSync(join(repo, 'assets/export/worlds', folder, a.file))), triangles: a.triangles,
       walkable: a.rooms > 0 && a.colliders > 0, drawing: a.drawing?.id ?? design?.id ?? (a.l63 ? 'l63/' + a.l63 : /^L63-/.test(a.record ?? '') ? 'l63/' + a.record : a.id === 'resort-retreat-lodge' ? 'bm-program/c-retreat/lodge-r1' : null), blender: null,
       placed: inWorld.map((b) => ({record: b.id, basis: b.basis ?? 'recorded'})),

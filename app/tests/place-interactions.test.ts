@@ -65,6 +65,11 @@ describe('doors shared by several people', () => {
     expect(run([{level: 0, x: 0, z: 9}], open).open).toBe(0);
     expect(run([], open).open).toBe(0);
   });
+  it('opens fully and shuts again for someone who walks through, however slowly the pictures come', () => {
+    const through = (frame: number, told = frame) => { let s = closedDoor(), most = 0; for (let t = 0; t < 14; t += frame) { s = stepDoors([{...door, name: 'd'}], {d: s}, far, 0, told, false, [{level: 0, x: 0, z: -6 + 1.7 * t}]).d; most = Math.max(most, s.open); } return [most, s.open]; };
+    for (const frame of [1 / 30, .25, .5, 1, 1.5, 2]) expect(through(frame), frame + ' s').toEqual([1, 0]);
+    expect(through(1.5, .25)[0]).toBeLessThan(1); // what a door saw when it was told of a quarter second at most
+  });
   it('stays shut for someone on another floor', () => expect(run([{level: 1, x: 0, z: 0}]).open).toBe(0));
   it('two screens agree: whoever is "me", the same people give the same door', () => {
     const a = {level: 0, x: 0, z: 1.5}, b = {level: 0, x: 0, z: 12}, step = (me: typeof a, other: typeof a) => stepDoors([door], {}, me, me.level, 0.2, false, [other]);

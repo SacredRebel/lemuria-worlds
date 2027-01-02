@@ -31,10 +31,11 @@ export function onsets(data:Float32Array,rate:number):Slice[]{
 async function start(){
  if(engine)return;
  const ctx=new AudioContext(),master=ctx.createGain();master.connect(ctx.destination);
- engine={ctx,master,buffers:{},steps:{grass:[],path:[]}};apply();
- await Promise.all(FILES.map(async f=>{try{const r=await fetch(ROOT+f+'.ogg');if(!r.ok)throw Error(r.status+'');engine!.buffers[f]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){console.warn('Sound: '+f+' did not load',e)}}));
- for(const s of['grass','path'] as const){const b=engine.buffers[s==='grass'?'steps-grass':'steps-path'];if(b)engine.steps[s]=onsets(b.getChannelData(0),b.sampleRate)}
- kitSound.steps=engine.steps.grass.length>0&&engine.steps.path.length>0;
+ const mine:Engine=engine={ctx,master,buffers:{},steps:{grass:[],path:[]}};apply();
+ await Promise.all(FILES.map(async f=>{try{const r=await fetch(ROOT+f+'.ogg');if(!r.ok)throw Error(r.status+'');mine.buffers[f]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){console.warn('Sound: '+f+' did not load',e)}}));
+ if(engine!==mine)return;// the player left while the sounds were still on their way
+ for(const s of['grass','path'] as const){const b=mine.buffers[s==='grass'?'steps-grass':'steps-path'];if(b)mine.steps[s]=onsets(b.getChannelData(0),b.sampleRate)}
+ kitSound.steps=mine.steps.grass.length>0&&mine.steps.path.length>0;
 }
 function shot(buf:AudioBuffer|undefined,gain:number,rate=1,at=0,len?:number,low?:number){
  if(!engine||!buf||muted()||document.hidden)return false;const{ctx,master}=engine,src=ctx.createBufferSource(),g=ctx.createGain();

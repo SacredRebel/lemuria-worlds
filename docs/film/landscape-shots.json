@@ -1,0 +1,448 @@
+{
+ "title": "Village, lake and sanctuary",
+ "standing": "A proposal. Not surveyed, not georeferenced, not acquired, not entitled. Footpaths, bridges, walls, lanterns and the botanical garden are a concept of this game.",
+ "note": "The benchmark district of L74-05, read by app/scripts/nature-film.mjs --shots. Points are metres from the village, heights are above the ground there. `still` is the part of a shot its picture is taken at.",
+ "save": {},
+ "shots": [
+  {
+   "id": "sanctuary-walk",
+   "caption": "Sanctuary Walk, early morning",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 7.4,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.25
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      9,
+      1.8,
+      -22
+     ],
+     "look": [
+      -14,
+      1.4,
+      -78
+     ],
+     "fov": 52
+    },
+    {
+     "at": 6,
+     "eye": [
+      1,
+      1.8,
+      -42
+     ],
+     "look": [
+      -32,
+      2.2,
+      -118
+     ],
+     "fov": 52
+    }
+   ]
+  },
+  {
+   "id": "garden-walk",
+   "caption": "Garden Walk, from the village",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 16.6,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.3
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -2,
+      1.9,
+      62
+     ],
+     "look": [
+      -40,
+      1.2,
+      103
+     ],
+     "fov": 50
+    },
+    {
+     "at": 6,
+     "eye": [
+      -22,
+      1.9,
+      85
+     ],
+     "look": [
+      -59,
+      1.4,
+      135
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "caption": "The botanical garden",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 9.2,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.2
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -40,
+      11,
+      176
+     ],
+     "look": [
+      -68,
+      0.5,
+      205
+     ],
+     "fov": 50
+    },
+    {
+     "at": 6,
+     "eye": [
+      -52,
+      3.2,
+      182
+     ],
+     "look": [
+      -70,
+      0.8,
+      208
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "id": "creek-bridge",
+   "caption": "Over the first drainage line",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 15.8,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.3
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -31,
+      3.4,
+      266
+     ],
+     "look": [
+      -50,
+      1.2,
+      257
+     ],
+     "fov": 50
+    },
+    {
+     "at": 6,
+     "eye": [
+      -34,
+      2.4,
+      262
+     ],
+     "look": [
+      -51,
+      1.2,
+      257
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "id": "climb",
+   "caption": "The lake trail climbs the spur",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 17.3,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.35
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -40,
+      48,
+      330
+     ],
+     "look": [
+      -190,
+      0,
+      440
+     ],
+     "fov": 50
+    },
+    {
+     "at": 6,
+     "eye": [
+      -90,
+      34,
+      350
+     ],
+     "look": [
+      -220,
+      0,
+      450
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "id": "wall",
+   "caption": "Dry-stone walls hold the cut",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 16.4,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.3
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -491.7,
+      1.7,
+      752.4
+     ],
+     "look": [
+      -484.2,
+      0.9,
+      732.9
+     ],
+     "fov": 58
+    },
+    {
+     "at": 6,
+     "eye": [
+      -489.2,
+      1.7,
+      743.8
+     ],
+     "look": [
+      -484.2,
+      0.7,
+      732.9
+     ],
+     "fov": 58
+    }
+   ]
+  },
+  {
+   "id": "lookout",
+   "caption": "The lake lookout at sunset",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 18.6,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.4
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -803,
+      2.6,
+      1030
+     ],
+     "look": [
+      -770,
+      1,
+      1043
+     ],
+     "fov": 54
+    },
+    {
+     "at": 6,
+     "eye": [
+      -797,
+      2.2,
+      1032
+     ],
+     "look": [
+      -760,
+      0.6,
+      1046
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "id": "shore",
+   "caption": "The shore from the water",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 9.6,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.25
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -764,
+      5.2,
+      1062
+     ],
+     "look": [
+      -790,
+      3.4,
+      1034
+     ],
+     "fov": 46
+    },
+    {
+     "at": 6,
+     "eye": [
+      -768,
+      4.8,
+      1058
+     ],
+     "look": [
+      -790,
+      3.4,
+      1034
+     ],
+     "fov": 46
+    }
+   ]
+  },
+  {
+   "id": "lanterns",
+   "caption": "Lanterns along the Garden Walk",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 20.4,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.2
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      -2,
+      1.9,
+      62
+     ],
+     "look": [
+      -40,
+      1.2,
+      103
+     ],
+     "fov": 50
+    },
+    {
+     "at": 6,
+     "eye": [
+      -22,
+      1.9,
+      85
+     ],
+     "look": [
+      -59,
+      1.4,
+      135
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "id": "district",
+   "caption": "Village, garden and the way to the lake",
+   "seconds": 6,
+   "sky": [
+    {
+     "at": 0,
+     "hour": 8.2,
+     "season": "spring",
+     "rain": 0,
+     "cloud": 0.3
+    }
+   ],
+   "keys": [
+    {
+     "at": 0,
+     "eye": [
+      60,
+      70,
+      300
+     ],
+     "look": [
+      -50,
+      0,
+      120
+     ],
+     "fov": 50
+    },
+    {
+     "at": 6,
+     "eye": [
+      20,
+      60,
+      330
+     ],
+     "look": [
+      -50,
+      0,
+      140
+     ],
+     "fov": 50
+    }
+   ]
+  }
+ ]
+}

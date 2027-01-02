@@ -173,7 +173,7 @@ export async function startStarCalendar(host:HTMLElement,o:Options={}){
   if(S.frames%6===0){const w=Math.max(0,1-Math.hypot(body.at.x+178,body.at.z+146)/75),riv=waterAt(body.at.x,body.at.z)!==null?.35:0;snd.mood({water:Math.max(w*w,riv),under:W.air.under.value,fire:.5,night:W.hour()==='night'?1:0},dt*6)}
   gl.info.reset();if(comp){if(bloom)bloom.strength=W.air.under.value>.5?.32:.20;comp.render(dt)}else gl.render(W.scene,cam);
  }
- const pace=new Pace(gl.getContext()),loop=(t:number)=>{if(stopped)return;if(!pace.ready()){raf=requestAnimationFrame(loop);return}const dt=(t-last)/1000;last=t;if(!resting){tick(dt);pace.drawn();if(S.mode==='play'&&share.tick(dt*1000)){gl.setPixelRatio(full*share.k);comp?.setPixelRatio(full*share.k)}}raf=requestAnimationFrame(loop)};let raf=0,resting=false;mechanisms(0,true);if(!o.manual){warmUp(W.scene,()=>tick(0));raf=requestAnimationFrame(t=>{last=t;loop(t)})}
+ const pace=new Pace(gl.getContext()),loop=(t:number)=>{if(stopped)return;if(!pace.ready()){raf=requestAnimationFrame(loop);return}const dt=(t-last)/1000;last=t;if(!resting){tick(dt);pace.drawn();if(S.mode==='play'&&share.tick(dt*1000)){gl.setPixelRatio(full*share.k);comp?.setPixelRatio(full*share.k);/* a resized canvas is empty: fill it before it is shown */tick(0)}}raf=requestAnimationFrame(loop)};let raf=0,resting=false;mechanisms(0,true);if(!o.manual){warmUp(W.scene,()=>tick(0));raf=requestAnimationFrame(t=>{last=t;loop(t)})}
  // the word of a breath, where there is no other place for it: the world's own line
  let word='';const mute=watchAct(()=>{const w=actWord()||(doing()?.act.name??'');if(w&&w!==word)hud.note(w,actWord()?'':'Any step ends it',actWord()?5:3);word=w});
  window.addEventListener('pagehide',()=>{save();company?.close()},sig);

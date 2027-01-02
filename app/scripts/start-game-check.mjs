@@ -53,7 +53,11 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
   const press = async (selector) => {
     await page.waitForTimeout(1100); // the signs turn to their new places; on a slow machine that takes longer, and a tap must meet one that stands
     await page.waitForFunction(() => !window.__lemuriaMenu.root.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, {timeout: 60000, polling: 100});
-    const at = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); if (!r) return null; const x = [Math.max(r.left, 0), Math.min(r.right, innerWidth)], y = [Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]; return x[1] - x[0] > 1 && y[1] - y[0] > 1 ? {x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2} : null; }, selector);
+    const at = await inMenu(page, (root, q) => { const r = root.querySelector(q)?.getBoundingClientRect(); if (!r) return null; const x = [Math.max(r.left, 0), Math.min(r.right, innerWidth)], y = [Math.max(r.top, 0), Math.min(r.bottom, innerHeight)]; if (!(x[1] - x[0] > 1 && y[1] - y[0] > 1)) return null;
+      // On a phone the next card stands partly behind the chosen one: the finger goes to the part that is really seen.
+      const el = root.querySelector(q), top = el.getRootNode(), cy = (y[0] + y[1]) / 2;
+      for (const f of [.5, .7, .85, .95, .3, .15, .05]) { const cx = x[0] + (x[1] - x[0]) * f, hit = top.elementFromPoint(cx, cy); if (hit && (el.contains(hit) || hit.contains(el) && !hit.closest('[data-pick]'))) return {x: cx, y: cy}; }
+      return {x: (x[0] + x[1]) / 2, y: cy}; }, selector);
     assert.ok(at, 'nothing to press on the screen: ' + selector);
     if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
   };
@@ -126,7 +130,7 @@ for (const run of [{tag: 'desktop', viewport: {width: 1440, height: 900}}, {tag:
       if (touch) await ui.show(page, 'hud'); else await page.keyboard.press('Escape');
       await land(page);
       // Resting shows the circle, where the first sign goes on.
-      if (touch) await press('#hud .open[data-go="circle"]'); else await page.keyboard.press('KeyR');
+      if (touch) { await press('#hud [data-tool="more"]'); await press('#hud .open[data-go="circle"]'); } else await page.keyboard.press('KeyR');
       await opens('circle'); const first = (await ui.rows(page))[0]; assert.equal(first.name, 'Continue'); assert.match(first.text, /Walk on in .*Sanctuary/);
       if (touch) await ui.pick(page, 'go'); else for (let i = 0; i < 6 && await chosen(page) !== 'go'; i++) await page.keyboard.press('ArrowLeft');
       if (touch) await press('main [data-pick="go"]'); else await page.keyboard.press('Enter');

@@ -1,3 +1,6 @@
+import {understory} from './succession';
+import {off} from '../render/parts';
+import {toShore} from '../water';
 // The regenerative plots, drawn from code: soil that darkens with water, mulch, crops at their true stage, weeds, and a few
 // things people use. Everything in a patch follows its numbers in plots.ts. One instanced mesh for each kind of crop.
 import {signPlace} from '../sign-place';
@@ -34,6 +37,13 @@ function Crops({ground,sites,patches,air,shadow,maps}:{maps:number;ground:Ground
    for(const w of weedsOf(site.id,k,p.weeds)){const x=site.x+o.x+w.x,z=site.z+o.z+w.z,y=add('weed',x,z,w.yaw,.75*w.size,w.tone,lift);
     // Mustard gone wild: the yellow haze of old fields.
     for(let d=0;d<5;d++){const h=(n:number)=>hash(k*97+d,Math.round(w.tone*999)+n,1400);dots.push({m:new Matrix4().compose(new Vector3(x+(h(1)-.5)*.42*w.size,y+(.55+.24*h(2))*w.size,z+(h(3)-.5)*.42*w.size),new Quaternion(),new Vector3(.026,.02,.026)),c:new Color('#e8c832')})}}
+   if(!off('succession')){
+    const cx=site.x+o.x,cz=site.z+o.z;
+    for(const u of understory(site.id,k,p,(dx,dz)=>{
+     const x=cx+dx,z=cz+dz;
+     return ground.inside(x,z)&&ground.ways.edge(x,z)>1&&toShore(ground,x,z,4)>2.2;
+    }))add(u.id,cx+u.x,cz+u.z,u.yaw,u.size,u.tone,.1);
+   }
    if(!p.crop)continue;const look=lookOf(p.crop),size=sizeAt(p),ripe=p.growth>=.9;
    for(const[j,t]of stands(site.id,k,look.n).entries()){const x=site.x+o.x+t.x,z=site.z+o.z+t.z,h=look.tall*size*t.size,y=add(p.crop,x,z,t.yaw,h,t.tone,lift);
     if(!ripe||!look.dots)continue;const f=look.dots;
@@ -69,10 +79,29 @@ function Soil({p,...at}:{p:Patch;ridge?:boolean;position:[number,number,number];
  return<mesh geometry={ridge?RIDGE:ROUND} material={m} {...place} receiveShadow/>;
 }
 const RIDGE=dug(false),ROUND=dug(true),RIM=new CylinderGeometry(.16,.2,.2,7);
+/** One buffer per herb garden, with the original fourteen stones per bed. */
+function HerbRims({ground,site}:{ground:Ground;site:FarmSite}){
+ const rims=useMemo(()=>{
+  const stones=new InstancedMesh(RIM,new MeshLambertMaterial({color:STONE}),SPOTS.herbs.length*14);
+  const matrix=new Matrix4();
+  SPOTS.herbs.forEach((o,i)=>{
+   const x=site.x+o.x,z=site.z+o.z,y=ground.height(x,z);
+   for(let k=0;k<14;k++){
+    matrix.makeRotationY(k*2.1).setPosition(x+Math.cos(k*.4488)*1.62,y+.08,z+Math.sin(k*.4488)*1.62);
+    stones.setMatrixAt(i*14+k,matrix);
+   }
+  });
+  stones.castShadow=stones.receiveShadow=true;
+  stones.computeBoundingSphere();
+  return stones;
+ },[ground,site]);
+ useEffect(()=>()=>{rims.dispose();rims.material.dispose()},[rims]);
+ return <primitive object={rims}/>;
+}
 function Beds({ground,site,patches}:{ground:Ground;site:FarmSite;patches:readonly Patch[]}){
- return<>{SPOTS[site.id].map((o,i)=>{const p=patches[PLOTS.indexOf(site.id)*EACH+i],x=site.x+o.x,z=site.z+o.z,y=ground.height(x,z);
+ return<>{site.id==='herbs'&&<HerbRims ground={ground} site={site}/>}{SPOTS[site.id].map((o,i)=>{const p=patches[PLOTS.indexOf(site.id)*EACH+i],x=site.x+o.x,z=site.z+o.z,y=ground.height(x,z);
   if(site.id==='field')return<Soil key={i} ridge p={p} position={[x,y,z]} scale={[1,.2,1]}/>;
-  if(site.id==='herbs')return<group key={i} position={[x,y,z]}><Soil p={p} scale={[1.55,.16,1.55]} position={[0,0,0]}/>{Array.from({length:14},(_,k)=><mesh key={k} geometry={RIM} position={[Math.cos(k*.4488)*1.62,.08,Math.sin(k*.4488)*1.62]} rotation={[0,k*2.1,0]} castShadow receiveShadow><meshLambertMaterial color={STONE}/></mesh>)}</group>;
+  if(site.id==='herbs')return<Soil key={i} p={p} scale={[1.55,.16,1.55]} position={[x,y,z]}/>;
   const r=site.id==='orchard'?2.1:site.id==='forest'?1.9:2.5,n=ground.slope(x,z,2),q=new Quaternion().setFromUnitVectors(UP,new Vector3(-n.x,1,-n.z).normalize());
   // Old weedy ground is not dug over until somebody clears it.
   if(site.id==='restore'&&p.weeds>.5&&!p.crop)return null;
@@ -85,7 +114,7 @@ function Props({ground,site}:{ground:Ground;site:FarmSite}){
  if(site.id==='orchard'){const t=at(-14.6,10.5);return<><mesh position={[t[0],t[1]+1.15,t[2]]} castShadow receiveShadow><cylinderGeometry args={[1.2,1.2,2.3,24]}/><meshLambertMaterial color="#66706a"/></mesh><mesh position={[t[0],t[1]+2.42,t[2]]} castShadow><coneGeometry args={[1.35,.34,24]}/><meshLambertMaterial color="#5c625e"/></mesh>{[0,1,2].map(i=>{const q=at(-12.2+i*.85,11.4+(i%2)*.3);return<mesh key={i} position={[q[0],q[1]+.19,q[2]]} rotation={[0,i*.5,0]} castShadow><boxGeometry args={[.62,.36,.42]}/><meshLambertMaterial color={WOOD}/></mesh>})}</>}
  if(site.id==='field')return<>{[-3,-1.4,.2].map((x,i)=>{const q=at(11.6,x);return<group key={i} position={q}><mesh position={[0,.4,-.7]} castShadow><boxGeometry args={[1.5,.8,.07]}/><meshLambertMaterial color={WOOD}/></mesh><mesh position={[.72,.4,0]} castShadow><boxGeometry args={[.07,.8,1.4]}/><meshLambertMaterial color={WOOD}/></mesh><mesh position={[0,.22,0]} scale={[.68,.2+.14*i,.6]} castShadow><icosahedronGeometry args={[1,1]}/><meshLambertMaterial color={i===2?'#6d5a33':'#4d3a27'} flatShading/></mesh></group>})}</>;
  if(site.id==='forest'){const q=at(0,0);return<><mesh position={[q[0],q[1]+.24,q[2]]} rotation={[0,.6,Math.PI/2]} castShadow receiveShadow><cylinderGeometry args={[.24,.28,2.4,10]}/><meshLambertMaterial color="#6f5b44"/></mesh><mesh position={[q[0]+.9,q[1]+.12,q[2]+1.3]} scale={[1,.5,1]} castShadow><dodecahedronGeometry args={[.4,0]}/><meshLambertMaterial color={STONE}/></mesh></>}
- if(site.id==='herbs'){const q=at(0,0);return<group position={q}><mesh position={[0,.35,0]} castShadow receiveShadow><cylinderGeometry args={[.3,.42,.7,12]}/><meshLambertMaterial color={STONE}/></mesh><mesh position={[0,.76,0]} castShadow><cylinderGeometry args={[.85,.5,.16,24]}/><meshLambertMaterial color="#b7ae9a"/></mesh><mesh position={[0,.845,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.74,24]}/><meshStandardMaterial color="#41767c" roughness={.12} metalness={.2}/></mesh></group>}
+ if(site.id==='herbs'){const q=at(0,0);return<group position={q}><mesh position={[0,.35,0]} castShadow receiveShadow><cylinderGeometry args={[.3,.42,.7,12]}/><meshLambertMaterial color={STONE}/></mesh><mesh position={[0,.76,0]} castShadow><cylinderGeometry args={[.85,.5,.16,24]}/><meshLambertMaterial color="#b7ae9a"/></mesh><mesh position={[0,.845,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.74,24]}/><meshStandardMaterial color="#41767c" roughness={.12} metalness={0}/></mesh></group>}
  return<>{Array.from({length:10},(_,i)=>{const a=i*.6283,q=at(Math.cos(a)*13.2,Math.sin(a)*13.2);return<group key={i}><Post at={q}/><mesh position={[q[0]+.13,q[1]+.98,q[2]]}><boxGeometry args={[.24,.15,.01]}/><meshLambertMaterial color="#e08a3a"/></mesh></group>})}</>;
 }
 function Sign({ground,site}:{ground:Ground;site:FarmSite}){const x=site.x,z=site.z+site.r-.6,y=ground.height(x,z);return<group position={[x,y,z]}><mesh position={[0,.6,0]} castShadow><cylinderGeometry args={[.05,.06,1.2,8]}/><meshLambertMaterial color={DARK}/></mesh><mesh position={[0,1.2,.03]} castShadow><boxGeometry args={[1.2,.42,.05]}/><meshLambertMaterial color={WOOD}/></mesh></group>}
