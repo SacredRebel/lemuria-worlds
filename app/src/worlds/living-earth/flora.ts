@@ -6,6 +6,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {Air} from './air';
 import {bendBy,LAYERS,LIBRARY_GLSL,type Library} from './render/library';
 import {thinned} from './render/groves';
+import {off} from './render/parts';
 import {hash} from './scatter';
 import {FORMS,isTree,PLANTS,SPECIES_OF,TREE_KINDS,type PlantKind,type Species,type TreeKind} from './nature/species';
 import {BARK,growTree,leafPixels,LEAVES,type Kind} from './tree';
@@ -126,10 +127,21 @@ export function floraSteps(rich:boolean,real=false):Steps{
  const blob=new IcosahedronGeometry(.55,0);blob.scale(1,.72,1);blob.translate(0,.68,0);return{levels,shade,blob};
 }
 
-const SWAY=`#ifdef USE_INSTANCING
+const SWAY=off('gusts')?`#ifdef USE_INSTANCING
  vec2 seat=instanceMatrix[3].xz;float gust=.55+.45*sin(uTime*.31+seat.x*.021+seat.y*.017);
  float bend=max(0.,position.y-.2)*uWind*gust;transformed.x+=bend*(.045*sin(uTime*1.25+seat.x*.23)+.03);transformed.z+=bend*.03*sin(uTime*1.05+seat.y*.19);
  transformed+=min(leaf,1.)*uWind*.014*vec3(sin(uTime*4.1+position.y*31.+seat.x),sin(uTime*3.7+position.x*37.),sin(uTime*4.6+position.z*33.));
+#endif`:`#ifdef USE_INSTANCING
+ // The same gusts as in the grass (nature/Meadow.tsx), so one sees them cross the meadow and then reach the trees. They are felt a moment
+ // later here, as wood is slow to start. Every plant is turned and sized its own way, so the lean is turned back into its own frame first.
+ vec2 seat=instanceMatrix[3].xz,way=vec2(.8643,.5029);mat3 own=mat3(instanceMatrix);float size=max(length(own[1]),.001),run=dot(seat,way),across=dot(seat,vec2(-way.y,way.x)),
+  gust=.5+.5*sin(run*.21-(uTime-.45)*.95+1.7*sin(across*.09+uTime*.13)),lulls=.6+.4*sin(run*.013-uTime*.11);gust*=gust*lulls;
+ // A trunk bends more the higher one looks; it swings about the lean at its own pace, a tall one slower.
+ float up=max(0.,position.y-.12),bend=up*up/(up+.35)*uWind,pace=1.9/sqrt(1.+size*.35),swing=sin(uTime*pace+seat.x*.37+seat.y*.29);
+ vec3 lean=vec3(way.x*(.016+.075*gust)+(-way.y)*.018*swing*(.3+gust),0.,way.y*(.016+.075*gust)+way.x*.018*swing*(.3+gust));lean.xz+=way*.014*sin(uTime*pace*1.31+seat.y*.41);
+ transformed+=(lean*own)/(size*size)*bend*size;transformed.y-=bend*bend*dot(lean,lean)*.5;
+ // Boughs shiver on the side the wind comes from.
+ transformed+=min(leaf,1.)*uWind*(.35+.9*gust)*.016*vec3(sin(uTime*4.1+position.y*31.+seat.x),sin(uTime*3.7+position.x*37.),sin(uTime*4.6+position.z*33.));
 #endif`;
 /** Where shadows are drawn, a crown would shade itself black: leaves pass daylight on to each other, and the sky reaches
  * in from above. Only with shadows on; without them nothing is dark to begin with. */

@@ -64,7 +64,11 @@ void main(){
  float f=.02+.98*pow(1.-c,5.);f*=mix(1.,.72,smoothstep(40.,300.,away));
  vec3 r=reflect(-v,n);r.y=abs(r.y)+.004;vec3 sky=skyAt(normalize(r),away);${glass?`
  // The mirrored land, shaken by the ripples: more up and down than sideways, as on real water.
- if(uGlassOn>.01){vec4 q=uGlassAt*vec4(vP+vec3(n.x,0.,n.z)*min(2.5+away*.045,9.),1.);vec2 w=clamp(q.xy/q.w,.002,.998);vec3 m=texture2D(uGlass,w).rgb;m=(m*2.+texture2D(uGlass,clamp(w+vec2(0.,.004),.002,.998)).rgb+texture2D(uGlass,clamp(w-vec2(0.,.004),.002,.998)).rgb)*.25;sky=mix(sky,min(m,vec3(8.)),uGlassOn);}`:''}
+ if(uGlassOn>.01){vec4 q=uGlassAt*vec4(vP+vec3(n.x,0.,n.z)*min(2.5+away*.045,9.),1.);vec2 w=clamp(q.xy/q.w,.002,.998);
+  // Ripples too small to draw still blur the mirror, mostly up and down, the more the wind and the distance: long soft streaks far out, clear near the bank.
+  float blur=.0015+(.004+.02*uWind)*smoothstep(4.,110.,away)*(.45+.55*c),turnBy=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 m=vec3(0.);float all=0.;
+  for(int i=-2;i<3;i++){float k=(float(i)+turnBy*.8)*.5,part=1.-k*k*.55;vec2 at=w+vec2(k*blur*.16,k*blur);m+=min(texture2D(uGlass,clamp(at,.002,.998)).rgb,vec3(8.))*part;all+=part;}
+  sky=mix(sky,m/all,uGlassOn);}`:''}
  // The sun's own path on the water, broken by the ripples.
  float g=max(dot(normalize(r),sun),0.);sky+=lit*(pow(g,900.)*26.+pow(g,140.)*1.1)*(1.-uRain)*(1.-uCloud*.5)*smoothstep(-.02,.06,sun.y);
  // Below the surface: the ray bends, so the bottom looks nearer than it is and wavers with the ripples.

@@ -36,6 +36,11 @@ const basis=(x:number,y:number,z:number)=>[.282095,.488603*y,.488603*z,.488603*x
 export type Daylight={/** Direct sunlight on a surface facing the sun. */sun:[number,number,number];/** From everywhere, for shade. */soft:Soft;/** On level open ground, from the sky alone. */sky:[number,number,number];/** Average brightness of a mid-grey world, for the eye to settle on. */level:number};
 export type Weather={cloud:number;rain:number};
 /** The open sky, greyed and evened out by cloud. `night` is light added where the model has none (moon, stars, airglow). */
+/** How much light one metre of morning mist takes, a share: thickest about sunrise, after a still and clear night, gone by mid-morning. Never in the evening. */
+export function mistAt(hour:number,sunY:number,wind:number,cloud:number):number{
+ if(hour<3||hour>11)return 0;const rise=Math.min(1,Math.max(0,(sunY+.3)/.3)),burn=Math.min(1,Math.max(0,(.42-sunY)/.34));
+ return .011*rise*burn*burn*Math.max(0,1-wind*1.25)*(1-.55*cloud);
+}
 export function daylight(s:Dir,w:Weather,night:readonly[number,number,number],earth:readonly[number,number,number],haze=1):Daylight{
  const over=Math.min(1,Math.max(w.rain*1.25,w.cloud*.45)),mu=Math.max(s.y,-.03),seen=Math.min(1,Math.max(0,(s.y+.03)/.05)),sun=sunThrough(.2,Math.max(.004,mu),haze).map(v=>v*AIR.sun*seen*(1-over*.86)) as[number,number,number];
  const soft:Soft=Array.from({length:9},()=>[0,0,0]),sky:[number,number,number]=[0,0,0],rows:{d:[number,number,number];w:number;c:number[]}[]=[];let grey=0;
@@ -50,6 +55,9 @@ export function daylight(s:Dir,w:Weather,night:readonly[number,number,number],ea
  const lum=(c:readonly number[])=>c[0]*.2126+c[1]*.7152+c[2]*.0722;
  return{sun,soft,sky,level:(lum(sun)*Math.max(0,s.y)*.8+lum(sky))*.18/Math.PI};
 }
+/** How far the eye may open indoors, over its setting for the open air: wide by day, little at night, so that night stays night. It changes
+ * over the half hour round sunrise and sunset; a step there would make the picture jump. */
+export const openTo=(sunY:number)=>{const t=Math.min(1,Math.max(0,(sunY+.02)/.12));return 1.9+5.6*t*t*(3-2*t)};
 /** How far the eye opens. 1 at midday; it opens in the evening but never enough to make night look like day. */
 export const exposureFor=(level:number,noon=.215)=>Math.min(24,Math.max(.85,Math.pow(noon/Math.max(1e-4,level),.72)));
 

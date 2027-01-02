@@ -3,10 +3,10 @@
 // Low, phones and headsets keep the painted sky in ../Sky.tsx.
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {BackSide,ClampToEdgeWrapping,Color,DirectionalLight,Fog,HalfFloatType,LightProbe,LinearFilter,Matrix4,Mesh,NoToneMapping,OrthographicCamera,PlaneGeometry,PMREMGenerator,RepeatWrapping,Scene,ShaderMaterial,SphereGeometry,Vector3,Vector4,WebGLRenderTarget,type IUniform} from 'three';
+import {BackSide,ClampToEdgeWrapping,Color,DirectionalLight,Fog,HalfFloatType,LightProbe,LinearFilter,Matrix4,Mesh,NoToneMapping,OrthographicCamera,PlaneGeometry,PMREMGenerator,RepeatWrapping,Scene,ShaderMaterial,SphereGeometry,Vector2,Vector3,Vector4,WebGLRenderTarget,type IUniform} from 'three';
 import type {Air} from '../air';
 import {lightAt} from '../Sky';
-import {AIR,cloudTransmission,daylight,exposureFor,skyLight,SKY_GLSL,SKY_MAP,sunThrough,type Daylight as Day} from './atmosphere';
+import {AIR,cloudTransmission,daylight,exposureFor,mistAt,openTo,skyLight,SKY_GLSL,SKY_MAP,sunThrough,type Daylight as Day} from './atmosphere';
 import {installCascades} from './cascades';
 import {finishing} from './finishing';
 import type {Profile} from './profiles';
@@ -14,8 +14,8 @@ import {off} from './parts';
 
 /** What the finishing pass and the water read. Written here once a frame. */
 export type Sun={sky:IUniform;sun:IUniform<Vector3>;light:IUniform<Color>;haze:IUniform<number>;exposure:IUniform<number>;/** Sun and sky on level ground, for light that bounces indoors. */bounce:IUniform<Color>;/** 0 when no sun reaches the ground. */direct:IUniform<number>;
- /** The middle shadow picture and how to find a place in it, for sunbeams. */shade:IUniform;into:IUniform<Matrix4>;/** The hall whose air is lit: middle and floor, then radius; radius 0 is none. */hall:IUniform<Vector4>;/** How high its air reaches. */hallTop:IUniform<number>};
-export const newSun=():Sun=>({sky:{value:null},sun:{value:new Vector3(0,1,0)},light:{value:new Color(1,1,1)},haze:{value:1},exposure:{value:1},bounce:{value:new Color(.5,.5,.5)},direct:{value:1},shade:{value:null},into:{value:new Matrix4()},hall:{value:new Vector4(0,0,0,0)},hallTop:{value:0}});
+ /** The middle shadow picture and how to find a place in it, for sunbeams. */shade:IUniform;into:IUniform<Matrix4>;/** The hall whose air is lit: middle and floor, then radius; radius 0 is none. */hall:IUniform<Vector4>;/** How high its air reaches. */hallTop:IUniform<number>;/** Morning mist: how thick, a metre, and the height it lies on. */mist:IUniform<Vector2>};
+export const newSun=():Sun=>({sky:{value:null},sun:{value:new Vector3(0,1,0)},light:{value:new Color(1,1,1)},haze:{value:1},exposure:{value:1},bounce:{value:new Color(.5,.5,.5)},direct:{value:1},shade:{value:null},into:{value:new Matrix4()},hall:{value:new Vector4(0,0,0,0)},hallTop:{value:0},mist:{value:new Vector2()}});
 const EARTH=[.105,.115,.055] as const;
 const FLAT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const NOISE=`float h2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -87,12 +87,14 @@ export function Daylight({air,where,profile,sun}:{air:Air;where:()=>{x:number;y:
    own.uniforms.uSun.value.copy(air.sun);own.uniforms.uDisc.value.fromArray(d.sun).multiplyScalar(26);own.uniforms.uNightly.value=Math.min(1,Math.max(0,(-.02-air.sun.y)/.16))*(1-over*.8);
    // Hills, grass and trees around hand warm light back into the shade, and a camera balances for it: less blue, just as bright.
    d.soft.forEach((c,i)=>{const g=lum(c);own.probe.sh.coefficients[i].set(g*1.03+(c[0]-g)*.38,g+(c[1]-g)*.38,g*.95+(c[2]-g)*.38)});
-   sun.sun.value.copy(air.sun);sun.haze.value=haze;sun.light.value.fromArray(d.sun);sun.bounce.value.fromArray(d.sun.map((v,k)=>v*s0*.5+d.sky[k]));sun.direct.value=Math.min(1,lum(d.sun)/gain*(1-over*.7));sun.exposure.value=air.sun.y>.02?3.4:1.9;
+   sun.sun.value.copy(air.sun);sun.haze.value=haze;sun.light.value.fromArray(d.sun);sun.bounce.value.fromArray(d.sun.map((v,k)=>v*s0*.5+d.sky[k]));sun.direct.value=Math.min(1,lum(d.sun)/gain*(1-over*.7));sun.exposure.value=off('open-eye')?(air.sun.y>.02?3.4:1.9):openTo(air.sun.y);
    // Whatever else mirrors the sky (pond, fish, leaves) reads these, in the brightness the painted sky used.
    const az=Math.hypot(air.sun.x,air.sun.z)||1,at=(y:number)=>{return skyLight({x:-air.sun.z/az*Math.sqrt(1-y*y),y,z:air.sun.x/az*Math.sqrt(1-y*y)},air.sun,haze).map((v,k)=>v*gain+night[k]+grey)};
    air.sky.top.fromArray(at(.75));air.sky.low.fromArray(at(.06));air.sky.lit.fromArray(d.sun).multiplyScalar(1/3);air.sky.glow.fromArray(d.sun).multiplyScalar(.12);
   }
   const d=l.day!;
+  // Still, clear nights leave mist on low ground; the sun has burnt it off by the time it stands a hand's breadth or two up.
+  sun.mist.value.x=off('mist')?0:mistAt(air.now.hour,air.sun.y,air.now.wind,w.cloud);
   const transmission=off('clouds')||off('cloud-shade')?1:cloudTransmission(air.sun,air.time.value,w.cloud);
   // Rebase every frame, even when the sky cache is unchanged. Never compound attenuation.
   sun.light.value.fromArray(d.sun).multiplyScalar(transmission);

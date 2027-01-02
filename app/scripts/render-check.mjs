@@ -1,6 +1,7 @@
 // Fixed cameras for comparing rendering work in Living Earth: the same places, hours and lenses every time, with numbers.
 //   node scripts/render-check.mjs --out <dir> [--dist <dir>] [--detail light,rich,ultra] [--shots terrain,water] [--size 1280x720] [--still] [--flight]
 // --still draws native pixels in overlapping tiles at --size (7680x4320 for 8K) and writes a PNG with a .json beside it.
+// --lens 2.8 with --still opens the lens to that stop, focused on what the camera looks at; --samples 24 draws each tile so many times and averages the light.
 // --off land,near,... switches parts of the picture off (src/worlds/living-earth/render/parts.ts) to see what each one costs.
 // --flight times every frame of one 1.6 km camera flight: long ones are the stalls of land and buildings arriving.
 // Times come from whatever draws here. Without a graphics card that is a software renderer: compare them, do not quote them.
@@ -46,9 +47,13 @@ export const SHOTS={
  plaza:{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:9.6,player:[47,-82,0]},
  'signature-room':{eye:[655.99,2.85,-430.5],look:[649.72,1.9,-426.38],on:true,fov:68,hour:10.4,player:[651.7,-426.8,0]},
  'signature-kitchen':{eye:[646.81,2.8,-429.44],look:[641.09,2.1,-427.04],on:true,fov:68,hour:10.4,player:[641.6,-427.8,0]},
+ // The places of L88-04 that had no camera yet.
+ 'food-forest':{eye:[-541,1.9,-152],look:[-561,1.8,-167],fov:60,hour:8.6},
+ 'lake-dawn':{eye:[-803,2.6,1030],look:[-720,1,1075],fov:56,hour:6.9},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
-if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
+if(process.argv[1]===fileURLToPath(import.meta.url))await main();
+async function main(){
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);let f=roots.map(d=>normalize(join(d,path))).find((f,i)=>f.startsWith(roots[i]+sep)&&existsSync(f)&&!statSync(f).isDirectory());if(!f){if(extname(path)){r.writeHead(404);r.end();return}f=join(roots[0],'index.html')}r.writeHead(200,{'content-type':types[extname(f)]??'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(k=>server.listen(0,k));const base='http://localhost:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.LEMURIA_CHROMIUM||undefined,args:arg('gpu')?['--enable-gpu','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
@@ -104,7 +109,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const f=window.__livingEarthFilm,at=([x,y,z])=>({x,y:s.on?y:f.height(x,z)+y,z});
    const spot=s.player??[s.eye[0]+3,s.eye[2]+3,0];f.shot(null);f.place(spot[0],spot[1],spot[2]);await f.settle(100);
    const key=()=>({eye:at(s.eye),look:at(s.look),fov:s.fov,hour:s.hour}),show=()=>{if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'check',keys:[{at:0,...key()},{at:1,...key()}]})))throw Error('The shot was refused');f.seek(0)};
-   show();const t=performance.now();await f.settle(reach);show();return{settleS:Math.round((performance.now()-t)/1000)};
+   show();const t=performance.now();await f.settle(reach);show();const a=at(s.eye),b=at(s.look);return{settleS:Math.round((performance.now()-t)/1000),focus:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)};
   },{s,reach:Number(arg('reach',detail==='light'||detail==='mobile'?'200':'600'))}).catch(e=>({error:e.message}));
   if(!got.error&&!still){await fit(p);Object.assign(got,await p.evaluate(async()=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);
@@ -118,11 +123,12 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    return{url,medianDrawMs:(sorted[5]+sorted[6])/2,p95DrawMs:sorted[11],
     resourceCount:resources.length,transferBytes:resources.reduce((total,r)=>total+r.transferSize,0),ms:Math.round(times[1]),drawMs:+(each.reduce((a,b)=>a+b)/12).toFixed(1),passes,info:f.info?.(),heap:Math.round((performance.memory?.usedJSHeapSize??0)/1e6)};
   }).catch(e=>({error:e.message})))}
-  if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H})=>{
-   const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H),info:f.info?.()};
-  },{W,H}).catch(e=>({error:e.message})));
+  const lens=still&&arg('lens')?{stop:Number(arg('lens')),samples:Number(arg('samples','24')),focus:s.focus??got.focus}:null;
+  if(!got.error&&still){await fit(p);const began=Date.now();Object.assign(got,await p.evaluate(async({W,H,lens})=>{
+   const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);return{...await f.still(W,H,lens??undefined),info:f.info?.()};
+  },{W,H,lens}).catch(e=>({error:e.message})));
    if(!got.error){const png=Buffer.from(got.url.split(',')[1],'base64'),file=`${name}-${detail}-${W}x${H}`,size=[png.readUInt32BE(16),png.readUInt32BE(20)];writeFileSync(join(out,file+'.png'),png);
-    const about={file:file+'.png',size,sha256:createHash('sha256').update(png).digest('hex'),bytes:png.length,native:`${got.tiles} tiles of ${got.tile.join(' x ')} drawn pixels, joined; nothing enlarged`,profile:detail,camera:s,commit:rev,uncommitted:dirty,renderer:renderer(),renderS:Math.round((Date.now()-began)/1000),lastTile:got.info,made:new Date().toISOString()};
+    const about={file:file+'.png',size,sha256:createHash('sha256').update(png).digest('hex'),bytes:png.length,native:`${got.tiles} tiles of ${got.tile.join(' x ')} drawn pixels, joined; nothing enlarged`,lens,profile:detail,camera:s,commit:rev,uncommitted:dirty,renderer:renderer(),renderS:Math.round((Date.now()-began)/1000),lastTile:got.info,made:new Date().toISOString()};
     about.renderer=await about.renderer;writeFileSync(join(out,file+'.json'),JSON.stringify(about,null,1));rows.push({detail,name,...about});console.log(JSON.stringify(about));continue}}
   if(got.error){console.log(detail,name,'FAILED',got.error);rows.push({detail,name,error:got.error});continue}
   const file=join(out,`${name}-${detail}.png`);
@@ -133,3 +139,4 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
 }));
 writeFileSync(join(out,'metrics.json'),JSON.stringify({commit:rev,uncommitted:dirty,renderer:await renderer(),shots:SHOTS,rows},null,1));
 await browser.close();server.close();
+}

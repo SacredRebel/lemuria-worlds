@@ -3,6 +3,7 @@
 // The change is to shared shader text and is inert everywhere else: no other page has three shadow lights.
 // It also hands soft light to the light probe alone in such a scene, so the environment picture is used for reflections only.
 import {ShaderChunk} from 'three';
+import {off} from './parts';
 const MARK='/* one sun, three shadows */';
 const PARS=`
 ${MARK}
@@ -69,4 +70,13 @@ export function installCascades(taps:number){
 #else
 `+L.slice(a,b)+'\n#endif\n'+L.slice(b);
  S.lights_fragment_maps=once(S.lights_fragment_maps,'iblIrradiance += getIBLIrradiance( geometryNormal );','#if !( defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3 )\n		iblIrradiance += getIBLIrradiance( geometryNormal );\n		#endif');
+ // Gloss that does not flicker. Where the relief of a surface turns faster than the pixels can follow, a single pixel holds many
+ // small mirrors that each face another way: together they shine wide and dull, not as one spark that comes and goes with every step.
+ // The spread of the normal over the pixel is added to the width of the gloss (Tokuyoshi and Kaplanyan 2021), so it holds for
+ // whatever size the picture is drawn at. three.js does this for the shape of a thing but not for its relief.
+ if(!off('steady-shine'))S.lights_physical_fragment=once(S.lights_physical_fragment,'material.roughness = min( material.roughness, 1.0 );',`material.roughness = min( material.roughness, 1.0 );
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+	{ vec3 turnX = dFdx( normal ), turnY = dFdy( normal ); float spread = min( .25 * ( dot( turnX, turnX ) + dot( turnY, turnY ) ), .18 ), alpha = material.roughness * material.roughness;
+	material.roughness = sqrt( sqrt( min( alpha * alpha + spread, 1. ) ) ); }
+#endif`);
 }
