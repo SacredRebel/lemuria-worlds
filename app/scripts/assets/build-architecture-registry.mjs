@@ -38,6 +38,6 @@ const out = {
 };
 const text = '{\n' + Object.entries(out).map(([k, v]) => ` ${JSON.stringify(k)}: ` + (Array.isArray(v) ? '[\n' + v.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n ]' : JSON.stringify(v))).join(',\n') + '\n}\n';
 const file = fileURLToPath(new URL('architecture.v1.json', root));
-if (process.argv.includes('--check')) { if (readFileSync(file, 'utf8') !== text) throw Error('assets/architecture.v1.json is out of date: run node scripts/assets/build-architecture-registry.mjs'); }
+if (process.argv.includes('--check')) { if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== text) throw Error('assets/architecture.v1.json is out of date: run node scripts/assets/build-architecture-registry.mjs'); }
 else writeFileSync(file, text);
 console.log(JSON.stringify(out.totals));

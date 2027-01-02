@@ -40,10 +40,10 @@ function Wheel({live,t,close}:{live:Live;t:Together;close:()=>void}){
  useEffect(()=>{ring.current?.querySelector('button')?.focus({preventScroll:true})},[]);
  const go=(f:()=>void)=>{close();f()};
  const does=(m:typeof MOVES[number])=>go(()=>{if(m.id==='point'){t.point();return}if(m.act)live.gesture(m.act);live.perform(m.move!)});
- return<div className="tg-wheel" role="dialog" aria-label="Gestures" data-testid="tg-wheel"><button type="button" className="tg-shade" aria-label="Close" tabIndex={-1} onClick={close}/>
+ /* Marked as a part of the world, so that the menu sees a window standing open there and leaves Escape to it. */return<div className="nm-scene" style={{display:'contents'}}><div className="tg-wheel" role="dialog" aria-label="Gestures" data-testid="tg-wheel"><button type="button" className="tg-shade" aria-label="Close" tabIndex={-1} onClick={close}/>
   <div className="tg-ring" ref={ring}>{MOVES.map((m,i)=><button key={m.id} type="button" style={{['--a' as string]:i/MOVES.length*360+'deg'}} onClick={()=>does(m)}>{m.icon}<span>{m.name}</span></button>)}<button type="button" className="tg-mid" onClick={close} aria-label="Close"><X/></button></div>
   {p&&<div className="tg-two"><p>{near.length>1?<label>With <select value={p.id} onChange={e=>setWho(e.target.value)}>{near.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>:<>With <b>{p.name}</b>. They are asked first.</>}</p><Two t={t} id={p.id} done={close}/></div>}
-  {!p&&<p className="tg-two">Stand close to somebody to dance, hug, trade or give something.</p>}</div>;
+  {!p&&<p className="tg-two">Stand close to somebody to dance, hug, trade or give something.</p>}</div></div>;
 }
 /** What one can ask one person for. Also on their row in the menu. */
 export function Two({t,id,done}:{t:Together;id:string;done?:()=>void}){

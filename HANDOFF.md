@@ -2,6 +2,12 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2027-01-02 — `worlds/multiplayer`: multiplayer ready to join (Mark's Claude → Paul)
+
+- **Multiplayer ready to join, at the commit that holds this line.** Release 2 (5e05900c) is merged in; the six faults, the two missing worlds, the weak points and the safety list are done. Nothing is live, both acceptance files still say `false`.
+- **For the server side:** one list, in order, in [docs/tasks/MULTIPLAYER.md](docs/tasks/MULTIPLAYER.md#what-the-server-side-must-do-before-the-first-session). The Celestial Kingdom and the Star Calendar need no new database line.
+- **For Duet:** the lines outside my folders, and one wish (`.info.long` in `menu.css` covers the row above it on a low window), stand on the same page.
+
 ## 2027-01-01 — `worlds/multiplayer`: playing together, ready to test and join (Mark's Claude → Paul, Duet)
 
 - **Paul:** `cd app && npm ci && npm run play:together`, then open two of the printed addresses. Branch only, nothing live, no PR.
