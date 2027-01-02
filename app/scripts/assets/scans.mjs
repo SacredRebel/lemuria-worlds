@@ -16,9 +16,11 @@ export const GROUND={
 };
 /** Leaf and blade pictures: colour and cut-out. */
 export const PLANTS={oval:['tree_small_02','leaves_diff','leaves_alpha'],long:['island_tree_01','leaves_diff','leaves_alpha'],leather:['searsia_lucida','Diffuse','Alpha'],broad:['shrub_01','Diffuse','Alpha'],needle:['wild_rooibos_bush','Diffuse','Alpha'],blade:['grass_medium_02','Diffuse','Alpha'],tuft:['grass_bermuda_01','Diffuse','Alpha']};
+/** Building surfaces that fill the view at arm's length: their true 4096 pixel scans are pinned as well, for pictures above 2048 only. */
+export const FINE=['plaster','masonry','ashlar','timber','cloth'];
 const maps=['Diffuse','nor_gl','arm','Displacement'];
 const get=async u=>{const r=await download(u,q=>fetch(q,{headers:{'User-Agent':'asset-fetch'},signal:AbortSignal.timeout(90000)}));if(!r.ok)throw Error(r.status+' for '+u);return Buffer.from(await r.arrayBuffer())};
-async function pin(){const old=existsSync(list)?JSON.parse(readFileSync(list,'utf8')).files:{},out={},index={},want=[...Object.values(GROUND).flatMap(g=>maps.flatMap(m=>[[g.scan,m,'1k'],[g.scan,m,'2k']])),...Object.values(PLANTS).flatMap(([s,...m])=>m.map(k=>[s,k,'1k']))],jobs=want.filter(w=>!old[w.join('/')]);
+async function pin(){const old=existsSync(list)?JSON.parse(readFileSync(list,'utf8')).files:{},out={},index={},want=[...Object.values(GROUND).flatMap(g=>maps.flatMap(m=>[[g.scan,m,'1k'],[g.scan,m,'2k']])),...FINE.flatMap(id=>maps.map(m=>[GROUND[id].scan,m,'4k'])),...Object.values(PLANTS).flatMap(([s,...m])=>m.map(k=>[s,k,'1k']))],jobs=want.filter(w=>!old[w.join('/')]);
  for(const s of new Set(jobs.map(w=>w[0])))index[s]=JSON.parse(await get('https://api.polyhaven.com/files/'+s));
  await Promise.all(Array.from({length:6},async()=>{for(let w;(w=jobs.shift());){const[s,m,k]=w,f=index[s][m]?.[k],u=(/alpha/i.test(m)?f?.png:f?.jpg)??f?.jpg??f?.png;if(!u){console.error('missing',s,m,k);continue}const b=await get(u.url);old[w.join('/')]={url:u.url,bytes:b.length,sha256:sha(b)}}}));
  for(const w of want)if(old[w.join('/')])out[w.join('/')]=old[w.join('/')];
@@ -27,14 +29,14 @@ const pinned=()=>JSON.parse(readFileSync(list,'utf8')).files;
 async function file(key){const p=pinned()[key];if(!p)throw Error('Not pinned: '+key);const at=join(cache,key+p.url.slice(p.url.lastIndexOf('.')));if(existsSync(at)){const b=readFileSync(at);if(sha(b)===p.sha256)return b}
  const b=await get(p.url);if(sha(b)!==p.sha256)throw Error('Pinned scan hash mismatch for '+key);mkdirSync(dirname(at),{recursive:true});writeFileSync(at,b);return b}
 /** Fetches everything the ordinary sizes need; `hero` adds the larger ground. Throws when one cannot be had. */
-export async function fetchScans(hero=false){const keys=Object.keys(pinned()).filter(k=>hero||!k.endsWith('/2k'));await Promise.all(Array.from({length:6},async()=>{for(let k;(k=keys.shift());)await file(k)}))}
+export async function fetchScans(hero=false){const keys=Object.keys(pinned()).filter(k=>!k.endsWith('/4k')&&(hero||!k.endsWith('/2k')));await Promise.all(Array.from({length:6},async()=>{for(let k;(k=keys.shift());)await file(k)}))}
 const raw=async(key,n,ch=3)=>{let s=sharp(await file(key));if(n)s=s.resize(n,n,{kernel:'lanczos3'});s=ch===1?s.greyscale():s.removeAlpha().toColourspace('srgb');const{data,info}=await s.raw({depth:'uchar'}).toBuffer({resolveWithObject:true});return{d:data,w:info.width,h:info.height,ch:info.channels}};
 const toLin=Float32Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),toByte=v=>{const c=v<=0?0:v>=1?1:v;return Math.round((c<=.0031308?c*12.92:1.055*c**(1/2.4)-.055)*255)};
 /** Box blur that wraps, so tiles stay tiles. */
 function blur(src,n,r){let a=src;for(let pass=0;pass<2;pass++)for(const across of[true,false]){const b=new Float32Array(n*n),w=2*r+1;for(let o=0;o<n;o++){const at=k=>across?o*n+(k+n)%n:((k+n)%n)*n+o;let s=0;for(let k=-r;k<=r;k++)s+=a[at(k)];for(let k=0;k<n;k++){b[at(k)]=s/w;s+=a[at(k+r+1)]-a[at(k-r)]}}a=b}return a}
 /** One scanned surface in the library's own form (see surface-maps.mjs): colour around the middle, height; bend, roughness, openness. */
 export async function scanSurface(id,n){
- const g=GROUND[id],k=n>1024?'2k':'1k',[c,nor,arm,high]=await Promise.all(maps.map((m,i)=>raw(`${g.scan}/${m}/${k}`,n,i===3?1:3))),N=n*n,colour=new Uint8Array(N*4),relief=new Uint8Array(N*4),lum=new Float32Array(N),px=[0,1,2].map(q=>{const a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=toLin[c.d[i*3+q]];return a});
+ const g=GROUND[id],k=n>2048&&FINE.includes(id)?'4k':n>1024?'2k':'1k',[c,nor,arm,high]=await Promise.all(maps.map((m,i)=>raw(`${g.scan}/${m}/${k}`,n,i===3?1:3))),N=n*n,colour=new Uint8Array(N*4),relief=new Uint8Array(N*4),lum=new Float32Array(N),px=[0,1,2].map(q=>{const a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=toLin[c.d[i*3+q]];return a});
  for(let i=0;i<N;i++)lum[i]=.2126*px[0][i]+.7152*px[1][i]+.0722*px[2][i];
  const wide=blur(lum,n,n>>3),mean=a=>{let s=0;for(const v of a)s+=v;return s/N},m=px.map(mean),ml=mean(lum);let lo=255,hi=0,mr=0;for(let i=0;i<N;i++){const h=high.d[i*high.ch];if(h<lo)lo=h;if(h>hi)hi=h;mr+=arm.d[i*3+1]/255/N}
  for(let i=0;i<N;i++){const even=1+(ml/wide[i]-1)*g.flat,l=lum[i]/ml;

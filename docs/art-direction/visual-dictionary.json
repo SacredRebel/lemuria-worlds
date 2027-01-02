@@ -428,10 +428,11 @@
    "sourceGeometry": "Closed rooms with real openings.",
    "parameters": {
     "cellM": 0.9,
-    "rays": 72,
-    "bounces": 3
+    "rays": 96,
+    "bounces": 5,
+    "lampReachM": 11
    },
-   "implementation": "Three bounces are worked out at build time into a .light file for each building.",
+   "implementation": "Five bounces of daylight and lamplight are worked out at build time into a .light file for each building.",
    "code": [
     {
      "file": "app/src/worlds/living-earth/render/rooms.ts",
@@ -439,7 +440,7 @@
     },
     {
      "file": "app/scripts/assets/build-room-light.mjs",
-     "has": "BOUNCES=3"
+     "has": "BOUNCES=5"
     }
    ],
    "runtimeCost": "Nothing to work out at run time; 0.03 to 0.5 MB a building.",
@@ -895,6 +896,134 @@
    "evidence": "none",
    "state": "not-used",
    "source": "L84-01 brief"
+  },
+  {
+   "id": "stored-lamplight",
+   "keyword": "Stored lamplight",
+   "definition": "Light of lamps worked out beforehand, with its shadows and its bounces.",
+   "categories": [
+    "architecture"
+   ],
+   "sourceGeometry": "Lamps as closed bodies of a glowing material.",
+   "parameters": {
+    "bytesPerPoint": 1,
+    "lampShare": "a quarter of the skin",
+    "tint": [
+     4.45,
+     3.5,
+     2.55
+    ]
+   },
+   "implementation": "The seventh byte of each point in a .light file holds the square root of the lamp light; the shader adds it in a warm tint to the daylight of the room.",
+   "code": [
+    {
+     "file": "app/scripts/assets/build-room-light.mjs",
+     "has": "LMR2"
+    },
+    {
+     "file": "app/src/worlds/living-earth/render/library.ts",
+     "has": "LAMPLIGHT"
+    }
+   ],
+   "runtimeCost": "No extra texture; one multiply and add a pixel.",
+   "mobileFallback": "Off: flat fill light.",
+   "validation": "npx vitest run tests/l88-craft.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L88-02 brief"
+  },
+  {
+   "id": "pressed-seat",
+   "keyword": "Contact deformation of a seat",
+   "definition": "Cloth over filling that keeps the shape a sitter left in it.",
+   "categories": [
+    "furniture"
+   ],
+   "sourceGeometry": "Closed rings of points, gathered at the band.",
+   "parameters": {
+    "dentM": 0.038,
+    "gatherM": 0.009,
+    "foldM": 0.009
+   },
+   "implementation": "Modelled, not simulated: the dent is part of the model and the seat point lies at its bottom.",
+   "code": [
+    {
+     "file": "app/scripts/assets/resort-craft.mjs",
+     "has": "SEATS"
+    },
+    {
+     "file": "app/src/worlds/living-earth/world-walk.ts",
+     "has": "seatNear"
+    }
+   ],
+   "runtimeCost": "84 to 1,634 triangles by grade; no extra draw.",
+   "mobileFallback": "The same model at a lower grade.",
+   "validation": "npx vitest run tests/l88-craft.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L88-02 brief"
+  },
+  {
+   "id": "graded-furniture",
+   "keyword": "Graded detail inside a budget",
+   "definition": "Each piece is drawn at one of four grades, so that a building as a whole stays inside its triangle limit.",
+   "categories": [
+    "furniture",
+    "architecture"
+   ],
+   "sourceGeometry": "Pieces placed by the plan.",
+   "parameters": {
+    "grades": 4,
+    "limitTriangles": 62000
+   },
+   "implementation": "Every piece starts at the lowest grade and the most looked-at ones are raised while room is left.",
+   "code": [
+    {
+     "file": "app/scripts/assets/resort-generator.mjs",
+     "has": "grades"
+    }
+   ],
+   "runtimeCost": "Up to 62,000 triangles and 30 draws a building.",
+   "mobileFallback": "Far model of under 700 triangles, unchanged.",
+   "validation": "npx vitest run tests/resort.test.ts",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L88-02 brief"
+  },
+  {
+   "id": "painted-relief",
+   "keyword": "Relief from a formula at world scale",
+   "definition": "Height worked out in the pixel from its place, for models without pictures or texture coordinates.",
+   "categories": [
+    "architecture"
+   ],
+   "sourceGeometry": "Any, with one number a point that says what it is made of.",
+   "parameters": {
+    "kinds": [
+     "stone",
+     "shell",
+     "wood",
+     "metal",
+     "sand"
+    ]
+   },
+   "implementation": "Sky Sea reads the kind from the paint colour; Lyra from the named surface. Detail fades before it is finer than a pixel.",
+   "code": [
+    {
+     "file": "app/src/worlds/skysea/shape.ts",
+     "has": "RELIEF"
+    },
+    {
+     "file": "app/src/worlds/lyra/look.ts",
+     "has": "CRAFT"
+    }
+   ],
+   "runtimeCost": "No textures; about a quarter to a third more time a frame in a software renderer, not measured on a graphics card.",
+   "mobileFallback": "Off on Sky Sea below level 2 and on Lyra lite.",
+   "validation": "node scripts/skysea-check.mjs",
+   "evidence": "assets/physical-detail.v1.json",
+   "state": "in-game",
+   "source": "L88-02 brief"
   }
  ]
 }

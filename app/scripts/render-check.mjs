@@ -44,8 +44,20 @@ export const SHOTS={
  'temple-wall':{eye:[549.5,60.2,744],look:[559.5,61.8,752],on:true,fov:60,hour:9.6,player:[547.5,741,0]},
  signature:{eye:[704,2.4,-409],look:[662,5,-424],fov:55,hour:9.4,player:[707,-408,0]},
  plaza:{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:9.6,player:[47,-82,0]},
+ 'plaza-dawn':{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:6.1},
+ 'plaza-midday':{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:12.5},
+ 'plaza-golden':{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:17.6},
+ 'plaza-night':{eye:[49,2.2,-84],look:[76,2.6,-104],fov:55,hour:21.5},
  'signature-room':{eye:[655.99,2.85,-430.5],look:[649.72,1.9,-426.38],on:true,fov:68,hour:10.4,player:[651.7,-426.8,0]},
  'signature-kitchen':{eye:[646.81,2.8,-429.44],look:[641.09,2.1,-427.04],on:true,fov:68,hour:10.4,player:[641.6,-427.8,0]},
+ // The wellness resort (L88-02): furniture from standing and sitting height, each in the room it is used in.
+ 'resort-bed':{eye:[-10.9,1.9,-383.8],look:[-7.8,.85,-381.2],fov:62,hour:10.4,player:[-11.2,-378,0]},
+ 'resort-bath':{eye:[65.6,1.95,-391.1],look:[62.6,1,-393.2],fov:66,hour:10.4,player:[66,-392.6,0]},
+ 'resort-kitchen':{eye:[-146.6,1.9,-214.4],look:[-149.8,.9,-217.2],fov:62,hour:10.4,player:[-145,-213,0]},
+ 'resort-cushion':{eye:[-132.4,1.15,-241.5],look:[-133.9,.4,-242.5],fov:46,hour:10.4,player:[-132,-240.6,0]},
+ 'resort-sit':{eye:[53.1,1.5,-386.7],look:[50.45,.95,-388.2],fov:52,hour:10.4,player:[51.20,-388.20,0],sit:true},
+ 'resort-lounge':{eye:[54.1,1.75,-385.6],look:[50.8,.8,-388.4],fov:62,hour:10.4,player:[55.6,-385.4,0]},
+ 'resort-hall':{eye:[-7,1.9,-296.8],look:[-2,.9,-301],fov:62,hour:10.4,player:[-8,-297,0]},
  dusk:{eye:[-26,2.4,-38],look:[6,3,28],fov:55,hour:18.6},
 };
 if(process.argv[1]!==fileURLToPath(import.meta.url))throw Error('Run this file directly');
@@ -104,7 +116,7 @@ await Promise.all(String(arg('detail','rich')).split(',').map(async detail=>{
    const f=window.__livingEarthFilm,at=([x,y,z])=>({x,y:s.on?y:f.height(x,z)+y,z});
    const spot=s.player??[s.eye[0]+3,s.eye[2]+3,0];f.shot(null);f.place(spot[0],spot[1],spot[2]);await f.settle(100);
    const key=()=>({eye:at(s.eye),look:at(s.look),fov:s.fov,hour:s.hour}),show=()=>{if(!f.shot(JSON.stringify({format:'lemuria.living-earth.shot.v1',name:'check',keys:[{at:0,...key()},{at:1,...key()}]})))throw Error('The shot was refused');f.seek(0)};
-   show();const t=performance.now();await f.settle(reach);show();return{settleS:Math.round((performance.now()-t)/1000)};
+   show();const t=performance.now();await f.settle(reach);if(s.sit){if(!f.inside(spot[0],spot[1]))throw Error('No building here');await f.step(.1,4);if(!f.sit())throw Error('No seat within reach');await f.step(.1,12)}show();return{settleS:Math.round((performance.now()-t)/1000)};
   },{s,reach:Number(arg('reach',detail==='light'||detail==='mobile'?'200':'600'))}).catch(e=>({error:e.message}));
   if(!got.error&&!still){await fit(p);Object.assign(got,await p.evaluate(async()=>{
    const f=window.__livingEarthFilm;await new Promise(r=>setTimeout(r,250));for(let i=0;i<4;i++)await f.step(.35);for(let i=0;i<6;i++)await f.step(.1);

@@ -37,6 +37,16 @@ export function roomNameAt(q:{x:number;y:number;z:number},houses:readonly House[
  return null;
 }
 
+/** How high the seat is that the game's sitting move was recorded on (rocketbox-clips.mjs, sit_chair_idle). */
+export const CHAIR=.45;
+/** The chair, sofa or bench place within reach of a body indoors, in the world: where the sitter's feet are level with the floor and which
+ * way they look. Floor cushions have their places in the model too, but there is no move yet with the legs folded, so nobody is put on one. */
+export function seatNear(w:Walker,houses:readonly House[],reach=1.3){
+ const h=w.inside&&houses.find(q=>q.at.id===w.inside!.house);if(!h?.ix.seats)return null;const p=toLocal(w.body,h.at),floor=w.body.y-h.at.pad;let best=reach,found=null;
+ for(const[x,y,z,dx,dz]of h.ix.seats){const up=y-floor,d=Math.hypot(x-p.x,z-p.z);if(Math.abs(up-CHAIR)>.05||d>=best)continue;best=d;const q=toWorld({x,z},h.at),f=toWorld({x:dx,z:dz},{x:0,z:0,yaw:h.at.yaw});found={x:q.x,y:w.body.y+up-CHAIR,z:q.z,yaw:Math.atan2(f.x,f.z)}}
+ return found;
+}
+
 /** The nearest spot at a building's edge that nothing stands on. Walking straight at a porch post hands the body over while it overlaps the post, and from inside a post only one way leads out. */
 export function clearOf(h:House,p:{x:number;z:number}){
  const m=h.world.floors[0];if(canWalk(m,p))return p;

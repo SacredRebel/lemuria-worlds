@@ -3,6 +3,7 @@
 // and turned by `a`. NAV says how high each piece blocks a walker (0: walk over it).
 import {Mesh, PALETTE as BASE, MATERIAL_NAMES as BASE_NAMES} from './residence-family-generator.mjs';
 import {rng} from './resort-rng.mjs';
+import {CRAFT} from './resort-craft.mjs';
 export {Mesh};
 // [linear base colour, metallic, roughness, alpha, emissive]
 export const PALETTE = {...BASE,
@@ -17,7 +18,7 @@ export {rng};
 
 /** A turtle that draws in the piece's own frame. */
 class Pen {
-  constructor(m, f) { this.m = m; this.f = f; this.c = Math.cos(f.a ?? 0); this.s = Math.sin(f.a ?? 0); this.r = rng(Math.round((f.x + 100) * 97 + (f.z + 100) * 31) + 7); }
+  constructor(m, f, tier = 0) { this.m = m; this.f = f; this.tier = tier; this.c = Math.cos(f.a ?? 0); this.s = Math.sin(f.a ?? 0); this.r = rng(Math.round((f.x + 100) * 97 + (f.z + 100) * 31) + 7); }
   at(x, y, z) { return [this.f.x + x * this.c - z * this.s, (this.f.y ?? 0) + y, this.f.z + x * this.s + z * this.c]; }
   box(k, x, y, z, w, h, d, a = 0) { const p = this.at(x, y, z); this.m.box(k, p[0], p[1], p[2], w, h, d, (this.f.a ?? 0) + a); }
   /** Soft block: a box with its edges taken off, for cushions, mattresses and stone tubs. */
@@ -118,4 +119,5 @@ const LAMPS = {
 /** How high a piece blocks a walker, in metres; pieces not listed block at 0.5 m. */
 export const NAV = {rug: 0, mat: 0, pendant: 0, sconce: 0, shower: 0, cushion: 0.16, wardrobe: 2.1, shelving: 2.1, column: 3, screen: 2.2, reception: 1.05, table6: 0.75, roundtable: 0.75, desk: 0.75, counter: 0.9, island: 0.9, range: 1.9, stove: 1.6, hearth: 1.5, lantern: 0.4, pool: -1, plunge: -1, herbs: 0.5};
 export const KINDS = Object.keys(D);
-export function fit(m, f) { const draw = D[f.kind]; if (!draw) throw Error('No shape for ' + f.kind); draw(new Pen(m, f), f.w, f.d, f); }
+/** `tier`: 0 the plain shapes, 1 to 3 the made ones (resort-craft.mjs) with more and more faces. */
+export function fit(m, f, tier = 0) { const draw = (tier && CRAFT[f.kind]) || D[f.kind]; if (!draw) throw Error('No shape for ' + f.kind); draw(new Pen(m, f, tier), f.w, f.d, f); }

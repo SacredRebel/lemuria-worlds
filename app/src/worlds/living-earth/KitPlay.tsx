@@ -118,7 +118,7 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
  const [,wake]=useState(0);
  const [weight,setWeight]=useState({acc:8,drag:.15,hz:0});
  const sense=useRef<Partial<LayerInput>>({}),toward=useRef({yaw:0,k:0}),talking=useRef<{on:boolean;k:number;view:TalkView|null}>({on:false,k:0,view:null});
- const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current.length);const joy=useJoystickControls.getState,looked=useRef(-1e9);
+ const camera=useThree(s=>s.camera),ahead=useRef(new Vector3());useFilmHook(sim,ground,()=>houses.current);const joy=useJoystickControls.getState,looked=useRef(-1e9);
  const q=useMemo(()=>new Quaternion(),[]),v=useMemo(()=>new Vector3(),[]);
 
  // ecctrl listens for gamepads itself; Mark's reader (input.ts) owns them, so tell ecctrl each pad has gone.
@@ -231,11 +231,12 @@ export default function KitPlay({sim,ground,houses,solids,tuning,self,act,tour,o
   // Sprinting into a wall while still pushing on: the body staggers (the hit reaction).
   if(!s.ride&&Math.hypot(was.vx,was.vz)>5&&speed<1.5&&b.grounded&&Math.hypot(mv.current.x,mv.current.z)>.5){dv.act='hit';dv.actId++}
   landing.current=b.landed===0&&was.vy<-3?.3:Math.max(0,landing.current-dt);
-  if(dv.act&&/^(dance|wave|sit|talk|work)/.test(dv.act)&&speed>.6)dv.act=null;
+  if(dv.act&&/^(dance|wave|sit|talk|work)/.test(dv.act)&&speed>.6)dv.act=null;if(dv.act!=='sit')s.seat=null;
   dv.speed=speed;dv.base=landing.current>0?'jumpLand':s.crouch?(speed>.3?'crouchWalk':'crouchIdle'):!b.grounded?(b.vy>.5?'jumpStart':'jumpAir'):speed<.15?'idle':speed<3?'walk':speed<6?'jog':'run';
   const mo=motion.current;mo.x=b.x;mo.y=b.y;mo.z=b.z;mo.yaw=b.yaw;mo.speed=paused?0:b.grounded?speed:Math.min(speed,1);prev.current=b;
   // Talking, the body turns to the other person, and stays so until it walks on.
   {const h=toward.current;if(s.talk)h.yaw=Math.atan2(s.talk.x-b.x,s.talk.z-b.z);h.k=Math.max(0,Math.min(1,h.k+(s.talk?1:speed>.3||!b.grounded||s.goto?-1:0)*dt*4));if(h.k)mo.yaw+=Math.atan2(Math.sin(h.yaw-mo.yaw),Math.cos(h.yaw-mo.yaw))*h.k*h.k*(3-2*h.k)}
+  if(s.seat){mo.x=s.seat.x;mo.y=s.seat.y;mo.z=s.seat.z;mo.yaw=s.seat.yaw}
   if(s.ride){const at=rider(s.ride),tilt=tiltOf(s.ride,(x,z)=>ground.height(x,z)),high=RIDE.seat+(s.bob??0),off=lean(tilt,s.ride.yaw,high);
    mo.x+=off.x*at.k;mo.z+=off.z*at.k;mo.y=b.y+(ground.height(s.ride.x,s.ride.z)-b.y)*at.k+at.up+(off.y-RIDE.seat)*at.k;mo.lean={x:tilt.x*at.k,z:tilt.z*at.k};mo.speed=0;dv.speed=0;dv.base='idle';dv.seat=seat.current}else{up.current=0;dv.seat=undefined;mo.lean=undefined}
 

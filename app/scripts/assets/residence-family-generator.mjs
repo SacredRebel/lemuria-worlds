@@ -36,6 +36,7 @@ export const PALETTE = {
   roof_sod: [[0.22, 0.27, 0.10], 0, 0.97],
   roof_metal: [[0.20, 0.21, 0.20], 0.6, 0.45],
   bronze: [[0.45, 0.28, 0.11], 0.8, 0.35],
+  copper: [[0.48, 0.24, 0.13], 0.85, 0.4],
   linen: [[0.74, 0.68, 0.58], 0, 0.95],
   oak_leaf: [[0.09, 0.17, 0.06], 0, 0.9],
   chaparral: [[0.25, 0.27, 0.12], 0, 0.95],
@@ -152,7 +153,8 @@ function wall(m, mat, x0, z0, x1, z1, y0, h, t, openings, lod) {
     piece(o.s, o.s + o.w, y0 + o.head, y0 + h);
     // Doors are drawn open: the opening is left clear and no closed leaf or handle is emitted,
     // so the rendered doorway matches the collider gap. A dynamic door leaf is a later runtime part.
-    if (o.kind !== 'door' && !lod) {
+    if (o.kind !== 'door' && !lod && m.craft) m.craft.window(m, mat, at(o.s + o.w / 2), y0, o, t, ang);
+    else if (o.kind !== 'door' && !lod) {
       const [cx, cz] = at(o.s + o.w / 2); m.box('glass', cx, y0 + o.sill, cz, o.w, o.head - o.sill, 0.03, ang);
       m.box('timber', cx, y0 + o.sill - 0.06, cz, o.w + 0.1, 0.06, t + 0.08, ang);
       for (let k = 1; k < Math.round(o.w / 1.2); k++) { const [mx, mz] = at(o.s + k * o.w / Math.round(o.w / 1.2)); m.box('timber', mx, y0 + o.sill, mz, 0.06, o.head - o.sill, 0.1, ang); }
@@ -260,7 +262,7 @@ function furnish(m, v, y, lo, obstacles, hole, avoid) {
     return bx;
   };
   // Drawn at LOD0; anything taller than a 0.3 m step is also a walking obstacle.
-  const f = (k, bx0, by, bz, bw, bh, bd) => { const bx = clear(bx0, bz, bw, bd); if (!lo) { if(k==='linen'&&bh>=.15&&Math.min(bw,bd)>=.2){const radius=Math.min(.035,bw*.10,bh*.20,bd*.10);for(const t of detailedBox(bw,bh,bd,radius,true))m.tri(k,...t.map(p=>[p[0]+bx,p[1]+by+bh/2,p[2]+bz]));}else if((k==='timber'||k==='timber_light'||k==='limestone')&&bh>=.25&&Math.min(bw,bd)>=.2){const radius=Math.min(k==='limestone'?.012:.008,bw*.04,bh*.04,bd*.04);for(const t of detailedBox(bw,bh,bd,radius))m.tri(k,...t.map(p=>[p[0]+bx,p[1]+by+bh/2,p[2]+bz]));}else m.box(k, bx, by, bz, bw, bh, bd); } if (bh > 0.3) obstacle(obstacles, 'furniture', bx, by, bz, bw, bh, bd); };
+  const f = (k, bx0, by, bz, bw, bh, bd) => { const bx = clear(bx0, bz, bw, bd); if (!lo && !m.craft?.piece(m, k, bx, by, bz, bw, bh, bd)) { if(k==='linen'&&bh>=.15&&Math.min(bw,bd)>=.2){const radius=Math.min(.035,bw*.10,bh*.20,bd*.10);for(const t of detailedBox(bw,bh,bd,radius,true))m.tri(k,...t.map(p=>[p[0]+bx,p[1]+by+bh/2,p[2]+bz]));}else if((k==='timber'||k==='timber_light'||k==='limestone')&&bh>=.25&&Math.min(bw,bd)>=.2){const radius=Math.min(k==='limestone'?.012:.008,bw*.04,bh*.04,bd*.04);for(const t of detailedBox(bw,bh,bd,radius))m.tri(k,...t.map(p=>[p[0]+bx,p[1]+by+bh/2,p[2]+bz]));}else m.box(k, bx, by, bz, bw, bh, bd); } if (bh > 0.3) obstacle(obstacles, 'furniture', bx, by, bz, bw, bh, bd); };
   // finished floor; `floorLift` lifts it clear of a coplanar balcony slab (village studios; residences keep 0)
   holedSlab(m, 'limestone', x, y - 0.06 + (v.floorLift || 0), z, w - 0.5, 0.06, d - 0.5, hole, !lo);
   if (v.use === 'living' || v.use === 'study') {
@@ -517,7 +519,8 @@ function freeSpot(rect, y, want, blockers) {
 }
 
 export function buildResidence(c, lod = 0) {
-  const m = new Mesh(), lo = lod > 0, colliders = [], obstacles = [];
+  const m = new Mesh(), lo = lod > 0; m.craft = lo ? undefined : c.craft; // a family may bring its own way of building, for the near model only
+  const colliders = [], obstacles = [];
   const st = stairOf(c), hole = st ? st.rect : null;
   // Furniture and site features first: doors are placed where their approach is clear of them.
   // The ground room a stair rises through keeps its furniture 0.8 m clear of the stair.
@@ -576,7 +579,7 @@ export function buildResidence(c, lod = 0) {
         obstacle(obstacles, 'post', v.x + px * (v.w + 2.8) / 2, FLOOR, v.z + pz * (v.d + 2.8) / 2, 0.22, base - FLOOR - 0.25, 0.22);
       }
     }
-    roof(m, v, base + H, lo, st && st.v.base && st.v.balcony ? hole : null);
+    roof(m, v, base + H, lo, st && st.v.base && st.v.balcony ? hole : null); m.craft?.volume(m, v, base, base + H);
   });
   if (c.terrace) {
     const T = c.terrace; m.box('limestone', T.x, 0, T.z, T.w, FLOOR - 0.02, T.d);
@@ -648,6 +651,14 @@ export function identity(c) {
 }
 
 /** Packs one building as a GLB. Other families may pass their own built parts and footprint (drawn-building-generator.mjs). */
+function weld(q) {
+  const at = new Map(), o = {p: [], n: [], uv: [], i: []};
+  for (let i = 0; i < q.p.length / 3; i++) {
+    const P = q.p.slice(i * 3, i * 3 + 3), N = q.n.slice(i * 3, i * 3 + 3), U = q.uv.slice(i * 2, i * 2 + 2), key = [...P.map((v) => Math.round(v * 2000)), ...N.map((v) => Math.round(v * 100)), ...U.map((v) => Math.round(v * 2000))].join();
+    let k = at.get(key); if (k === undefined) { at.set(key, k = at.size); o.p.push(...P); o.n.push(...N); o.uv.push(...U); } o.i.push(k);
+  }
+  return o;
+}
 export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(c)) {
   const {mesh, colliders, obstacles, doors, markers, levels, stairs, rooms, raised, site} = built;
   // Re-centre so the origin sits under the centre of the architecture's footprint (canon rule).
@@ -676,6 +687,11 @@ export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(
     if (bounds) { a.min = [Infinity, Infinity, Infinity]; a.max = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < f.length; i++) { a.min[i % 3] = Math.min(a.min[i % 3], f[i]); a.max[i % 3] = Math.max(a.max[i % 3], f[i]); } }
     return j.accessors.push(a) - 1;
   };
+  const index = (list) => {
+    const wide = list.reduce((t, q) => Math.max(t, q), 0) > 65535, f = wide ? new Uint32Array(list) : new Uint16Array(list), b = new Uint8Array((f.byteLength + 3) & ~3); b.set(new Uint8Array(f.buffer));
+    const view = j.bufferViews.push({buffer: 0, byteOffset: length, byteLength: f.byteLength, target: 34963}) - 1; length += b.length; chunks.push(b);
+    return j.accessors.push({bufferView: view, componentType: wide ? 5125 : 5123, count: list.length, type: 'SCALAR'}) - 1;
+  };
   // LOD1 merges every opaque part into one vertex-coloured 'massing' material (one draw call),
   // keeps glass as the only blended draw, and drops small parts (furniture, shrubs, hardware).
   let groups = Object.keys(PALETTE).filter((k) => mesh.parts[k]).map((k) => [k, mesh.parts[k], PALETTE[k]]);
@@ -692,7 +708,9 @@ export function writeGlb(c, lod, built = buildResidence(c, lod), fp = footprint(
   }
   for (const [k, q, [col, metal, rough, alpha = 1]] of groups) {
     const mi = j.materials.push({name: k, pbrMetallicRoughness: {baseColorFactor: [...col, alpha], metallicFactor: metal, roughnessFactor: rough}, ...(alpha < 1 ? {alphaMode: 'BLEND'} : {}), doubleSided: k === 'oak_leaf' || k === 'chaparral' || k === 'glass' || k === 'massing'}) - 1;
-    j.meshes[0].primitives.push({attributes: {POSITION: acc(q.p, 'VEC3', 3, true), NORMAL: acc(q.n, 'VEC3', 3), TEXCOORD_0: acc(q.uv, 'VEC2', 2), COLOR_0: acc(q.c, 'VEC4', 4)}, material: mi, ...(drawn[k] ? {extras: {planted: drawn[k]}} : {})});
+    // A mesh with craft has many small faces: corners that agree are written once, and the kit's shade for each triangle is left out (the game's own wear does that work). Planted parts keep their order, which the game reads.
+    const w = mesh.craft && !drawn[k] ? weld(q) : q;
+    j.meshes[0].primitives.push({attributes: {POSITION: acc(w.p, 'VEC3', 3, true), NORMAL: acc(w.n, 'VEC3', 3), TEXCOORD_0: acc(w.uv, 'VEC2', 2), ...(w.i ? {} : {COLOR_0: acc(w.c, 'VEC4', 4)})}, ...(w.i ? {indices: index(w.i)} : {}), material: mi, ...(drawn[k] ? {extras: {planted: drawn[k]}} : {})});
     triangles += q.p.length / 9;
   }
   j.buffers[0].byteLength = length;

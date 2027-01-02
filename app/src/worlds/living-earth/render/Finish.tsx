@@ -29,7 +29,7 @@ void mainImage(const in vec4 inputColor,const in vec2 uv,const in float depth,ou
  }
  ${shafts?SHAFTS:''}
  float seen=texture2D(uMeter,vec2(.5)).r;// uExpose is how far the eye may open beyond the open-air setting, which already lies in the light (Daylight.tsx).
- float gain=clamp(pow(.17/max(seen,.002),.5),.75,uExpose);
+ float gain=clamp(pow(.17/max(seen,.002),seen<.17?.6:.5),.75,uExpose);
  // A trace of grain hides the steps an eight-bit screen would show in a clear sky.
  gain*=1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.014;outputColor=vec4(c*gain,inputColor.a);
 }`;

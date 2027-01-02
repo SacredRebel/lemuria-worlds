@@ -48,14 +48,32 @@ export function roomMap(plan:Plan):THREE.DataTexture{
  const t=new THREE.DataTexture(d,nx,nz,THREE.RGBAFormat);t.needsUpdate=true;return t;
 }
 const LOOK:Record<string,{c:C;m:number;r:number;e?:number;tex?:[string,number,string?];a?:number}>={stone:{c:[.78,.58,.36],m:0,r:.88,tex:['ashlar',1,'ashlar-n']},smooth:{c:[.88,.76,.58],m:0,r:.62,tex:['sand',.5,'sand-n']},relief:{c:[.95,.78,.54],m:0,r:.72,tex:['relief',1,'relief-n']},gold:{c:[1,.68,.27],m:.95,r:.3},bronze:{c:[.46,.27,.13],m:1,r:.4},lapis:{c:[.05,.13,.5],m:.1,r:.22},turquoise:{c:[.04,.42,.43],m:.1,r:.26},crystal:{c:[.3,.8,1],m:.1,r:.06,e:.5,a:.82},violet:{c:[.42,.22,.95],m:.1,r:.08,e:.5,a:.86},glow:{c:[1,.76,.4],m:0,r:.5,e:3.2},floor:{c:[.8,.66,.48],m:0,r:.3,tex:['floor',1,'floor-n']},cloth:{c:[.7,.2,.12],m:0,r:.95},stars:{c:[1,1,1],m:.05,r:.6,e:.35,tex:['stars',1]},silver:{c:[.85,.88,.95],m:1,r:.22},dark:{c:[.12,.1,.1],m:0,r:.45},leaf:{c:[.09,.25,.06],m:0,r:.75},plaster:{c:[.88,.78,.63],m:0,r:.92,tex:['sand',.7]},wood:{c:[.27,.14,.065],m:0,r:.8},glass:{c:[.5,.85,.95],m:.2,r:.05,a:.35},ground:{c:[.55,.42,.26],m:0,r:.96,tex:['sand',.6,'sand-n']}};
-export type Shared={time:{value:number};near:{value:THREE.Vector3};wake:{value:number};rooms:{value:THREE.Texture|null};box:{value:THREE.Vector4};indoor:{value:number}};
-export const makeShared=():Shared=>({time:{value:0},near:{value:new THREE.Vector3()},wake:{value:0},rooms:{value:null},box:{value:new THREE.Vector4(0,0,1,1)},indoor:{value:0}});
+export type Shared={time:{value:number};near:{value:THREE.Vector3};wake:{value:number};rooms:{value:THREE.Texture|null};box:{value:THREE.Vector4};indoor:{value:number};/** 1: surfaces have relief and grain up close; 0: not (phones). */fine:{value:number}};
+export const makeShared=():Shared=>({time:{value:0},near:{value:new THREE.Vector3()},wake:{value:0},rooms:{value:null},box:{value:new THREE.Vector4(0,0,1,1)},indoor:{value:0},fine:{value:1}});
 const ROOF=`uniform sampler2D uRooms;uniform vec4 uBox;uniform float uIndoor;varying vec3 vWorld;
 float roof1(vec2 g){vec4 t=texture2D(uRooms,(g+.5)*uBox.zw)*255.;float y=(vWorld.y+16.)*4.;return max(step(t.r,y)*step(y,t.g)*step(.5,t.g),step(t.b,y)*step(y,t.a)*step(.5,t.a));}
 float roof(){if(uIndoor<.5)return 0.;vec2 g=(vWorld.xz-uBox.xy)*2.-.5,i=floor(g),f=g-i;return mix(mix(roof1(i),roof1(i+vec2(1,0)),f.x),mix(roof1(i+vec2(0,1)),roof1(i+vec2(1,1)),f.x),f.y);}`;
+/** What each substance does up close, worked out from the place in the world, so nothing is stretched and no picture is loaded.
+ * Writes f: height in metres, darkness of the hollows, change of roughness, and the share of a second colour `t`. `px` is the
+ * size of a pixel on the surface in metres; each part fades out before it is finer than that. */
+const CRAFT:Record<string,string>={
+ // Beaten metal: dents 60 mm across, one hammer blow each; brown-green rust in sheltered places; polished where hands and feet go.
+ bronze:'float d=vn3(p*17.),v=smoothstep(.5,.74,vn3(p*2.3+5.)*.8+vn3(p*19.)*.25);f=vec4((.0035*d+.0012*v)*mid,.18*(1.-d)*mid+.1*v,.34*v-.08*d,v*.62);t=vec3(.085,.2,.165);',
+ gold:'float d=vn3(p*23.),s=vn3(p*vec3(210.,26.,210.));f=vec4((.0013*d+.0002*s*fine)*mid,.12*(1.-d)*mid,.16*(vn3(p*3.)-.4)+.1*s*fine,0.);',
+ silver:'float d=vn3(p*23.),v=smoothstep(.55,.8,vn3(p*3.7));f=vec4(.0022*d*mid,.1*(1.-d)*mid+.25*v,.28*v,0.);',
+ // Blue stone in slabs: white veins that fork, flecks of pyrite a few millimetres wide, a polish that varies.
+ lapis:'float w=vn3(p*1.7),k=abs(vn3(p*2.6+w*2.)-.5),c=smoothstep(.5,.85,fbm3(p*1.9+w*1.5)),v=(1.-smoothstep(0.,.05,k))*(1.-smoothstep(.0,.05,k))*smoothstep(.5,.8,vn3(p*.9+3.))*.55+c*.5,py=step(.86,vn3(p*85.))*fine;f=vec4(-.0006*v*mid,.35*(1.-w)*(1.-v),.1*w+.14*v,v*.34+py*.8);t=py>.5?vec3(.75,.55,.22):vec3(.5,.55,.68);',
+ turquoise:'float w=vn3(p*3.1),k=abs(vn3(p*7.+w*2.)-.5),v=(1.-smoothstep(0.,.05+px*2.,k))*mid;f=vec4(-.0012*v,.1*(1.-w),.25*v,v*.75);t=vec3(.09,.055,.035);',
+ // Dressed stone: veins, and the fine marks of the last rubbing.
+ smooth:'float w=vn3(p*.8),k=abs(vn3(p*1.35+w*2.4)-.5),v=(1.-smoothstep(0.,.011+px*.4,k))*mid;f=vec4(.0007*vn3(p*90.)*fine-.0008*v,.13*w,.1*v-.12*w,v*.34);t=vec3(.36,.25,.16);',
+ plaster:'float d=vn3(p*vec3(5.,7.,5.)),g=vn3(p*70.);f=vec4((.003*d+.0005*g*fine)*mid,.1*(1.-d)+.05*g*fine,0.,0.);',
+ wood:'float n=vn3(p*vec3(2.6,1.1,2.6)),r=sin((n*9.+vn3(p*7.)*.9)*6.283),g=vn3(p*vec3(75.,10.,75.));f=vec4((.0016*r+.0012*g*fine)*mid,(.26*(.5-.5*r)+.2*(1.-g)*fine)*mid,-.12*r*mid,0.);',
+ // Plain weave, 5 mm a thread: each thread passes over one and under the next. Dye takes unevenly.
+ cloth:'vec3 an=abs(normalize(cross(dFdx(vWorld),dFdy(vWorld))));vec2 q=(an.y>an.x&&an.y>an.z?p.xz:an.x>an.z?p.zy:p.xy)*628.3;float c=step(0.,sin(q.x*.5)*sin(q.y*.5)),over=mix(abs(sin(q.x*.5)),abs(sin(q.y*.5)),c);f=vec4(.0011*over*thread+.003*vn3(p*9.)*mid,.3*(1.-over)*thread+.14*vn3(p*2.2),0.,0.);'};
 /** Adds what every surface shares: metres-true pictures, and rooms that are darker than the square outside. */
-export function dress(m:THREE.MeshStandardMaterial,s:Shared,o:{uv?:number;pulse?:boolean;leaf?:boolean}={}){
- m.onBeforeCompile=q=>{q.uniforms.uRooms=s.rooms;q.uniforms.uBox=s.box;q.uniforms.uIndoor=s.indoor;q.uniforms.uTime=s.time;q.uniforms.uNear=s.near;q.uniforms.uWake=s.wake;
+export function dress(m:THREE.MeshStandardMaterial,s:Shared,o:{uv?:number;pulse?:boolean;leaf?:boolean;made?:string}={}){
+ const craft=CRAFT[o.made??''];
+ m.onBeforeCompile=q=>{q.uniforms.uRooms=s.rooms;q.uniforms.uBox=s.box;q.uniforms.uIndoor=s.indoor;q.uniforms.uTime=s.time;q.uniforms.uNear=s.near;q.uniforms.uWake=s.wake;q.uniforms.uFine=s.fine;
   q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWorld;uniform float uTime;')
    .replace('#include <project_vertex>',`#include <project_vertex>
 {vec4 ww=vec4(transformed,1.);
@@ -64,8 +82,13 @@ ww=instanceMatrix*ww;
 #endif
 vWorld=(modelMatrix*ww).xyz;${o.leaf?'mvPosition.xy+=vec2(sin(uTime*1.4+vWorld.x*.6+vWorld.z*.4+vWorld.y*.8),cos(uTime*1.1+vWorld.z*.7)*.5)*.045;gl_Position=projectionMatrix*mvPosition;':''}}`);
   q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\n'+ROOF+(o.pulse?'uniform float uTime,uWake;uniform vec3 uNear;':'')).replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\nfloat rf=roof();{vec3 warm=vec3(.95,.68,.42)*.34;irradiance=mix(irradiance,irradiance*.05+warm,rf);\n#if defined(USE_ENVMAP)\nradiance*=1.-.72*rf;iblIrradiance*=1.-.93*rf;\n#endif\n}');
+  if(craft)q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFine;'+NOISE.replace(/^[^\n]*\n[^\n]*\n/,'')).replace('#include <color_fragment>',`#include <color_fragment>
+vec4 f=vec4(0.);{vec3 p=vWorld,t=vec3(0.);float px=max(length(dFdx(p)),length(dFdy(p))),mid=1.-smoothstep(.02,.08,px),fine=1.-smoothstep(.003,.014,px),thread=1.-smoothstep(.0012,.0035,px);if(uFine>.5){${craft}diffuseColor.rgb=mix(diffuseColor.rgb*(1.-f.y),t,f.w);}}`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+f.z,.05,1.);')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(uFine>.5){vec3 a=dFdx(vViewPosition),b=dFdy(vViewPosition),r1=cross(b,normal),r2=cross(normal,a);float d=dot(a,r1)*(gl_FrontFacing?1.:-1.);normal=normalize(abs(d)*normal+sign(d)*(dFdx(f.x)*r1+dFdy(f.x)*r2));}`);
   if(o.pulse)q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float d=length(vWorld-uNear);totalEmissiveRadiance*=.75+.25*sin(uTime*1.1+vWorld.y*.7+vWorld.x*.13)+1.5*exp(-d*d*.02)+uWake*3.*exp(-pow((d-uWake*0.-mod(uTime*18.,90.))*.12,2.));}');
- };m.customProgramCacheKey=()=>'lyra'+(o.pulse?'p':'')+(o.leaf?'l':'');return m;
+ };m.customProgramCacheKey=()=>'lyra'+(o.pulse?'p':'')+(o.leaf?'l':'')+(craft?o.made:'');return m;
 }
 export type Surfaces={get:(name:string,mood:Mood)=>THREE.MeshStandardMaterial;tex:(name:string)=>THREE.Texture;dispose:()=>void};
 export function makeSurfaces(base:string,s:Shared,aniso:number):Surfaces{
@@ -79,7 +102,7 @@ export function makeSurfaces(base:string,s:Shared,aniso:number):Surfaces{
    if(name==='leaf'||name==='cloth')m.side=THREE.DoubleSide;
    // Carved panels lie on the wall behind them: from far off the two must not fight.
    if(name==='relief'){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8}
-   dress(m,s,{pulse:['crystal','violet','glow'].includes(name),leaf:name==='leaf'||name==='cloth'});mats.set(key,m);return m},
+   dress(m,s,{pulse:['crystal','violet','glow'].includes(name),leaf:name==='leaf'||name==='cloth',made:name});mats.set(key,m);return m},
   dispose(){for(const t of tex.values())t.dispose();for(const m of mats.values())m.dispose()}};
 }
 /** Water: two crossing ripple maps, the sky on it, threads of light that drift with it. */

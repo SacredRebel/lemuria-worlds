@@ -1,7 +1,7 @@
 // The five places and the small things hidden between them. Each place adds its shapes, lamps, floors and walls.
 import * as THREE from 'three';
 import {PLACES,SHELL,SPIRE,SPOTS,START,clamp,ease,mix,podAngle,rng,spireFloor,type FindId,type Land,type Tree} from './plan';
-import {U,col,glowMaterial,join,litMaterial,loft,moved,solid} from './shape';
+import {U,col,glowMaterial,join,litMaterial,loft,madeOf,moved,solid} from './shape';
 import {buildStag} from './stag';
 type V3=[number,number,number];const TAU=Math.PI*2;
 export type Lamp={x:number;y:number;z:number;c:string;size:number;power:number};
@@ -28,16 +28,16 @@ export function buildPlaces(land:Land,trees:Tree[]){
   const door=(i:number,k:number)=>{const m=i>=seg/2?i-seg:i;return m>=-2&&m<2&&k<6};
   for(let k=0;k<rows;k++)for(let i=0;i<seg;i++){if(door(i,k))continue;const A=k*seg+i,B=k*seg+(i+1)%seg;idx.push(A,B,A+seg,B,B+seg,A+seg)}
   const shell=new THREE.BufferGeometry();shell.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));shell.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));shell.setIndex(idx);shell.computeVertexNormals();
-  add(moved(shell,S.x,Sy,S.z),both);
+  add(moved(madeOf(shell,'shell'),S.x,Sy,S.z),both);
   // Inner wall, ramp, rooms and rope bridges.
   const W=SPIRE.wall+.35,parts:THREE.BufferGeometry[]=[],ip:number[]=[],ic:number[]=[],ii:number[]=[],w0=col('#c99f92'),w1=col('#8f6a70');
   for(let k=0;k<=36;k++)for(let i=0;i<seg;i++){const a=i/seg*TAU,y=k/36*SPIRE.top;ip.push(Math.sin(a)*W,y,Math.cos(a)*W);const c=w0.clone().lerp(w1,.5+.5*Math.sin(y*2.1+Math.sin(a*8)*.6));ic.push(c.r,c.g,c.b)}
   for(let k=0;k<36;k++)for(let i=0;i<seg;i++){if((i<3||i>=seg-3)&&k<4)continue;const A=k*seg+i,B=k*seg+(i+1)%seg;ii.push(A,A+seg,B,B,A+seg,B+seg)}
-  const inner=new THREE.BufferGeometry();inner.setAttribute('position',new THREE.Float32BufferAttribute(ip,3));inner.setAttribute('color',new THREE.Float32BufferAttribute(ic,3));inner.setIndex(ii);parts.push(inner);
+  const inner=new THREE.BufferGeometry();inner.setAttribute('position',new THREE.Float32BufferAttribute(ip,3));inner.setAttribute('color',new THREE.Float32BufferAttribute(ic,3));inner.setIndex(ii);parts.push(madeOf(inner,'shell'));
   parts.push(solid(new THREE.CircleGeometry(W+.2,48),'#d9b996',{p:[0,.03,0],r:[-Math.PI/2,0,0]}));
   const N=240,rp:number[]=[],rc:number[]=[],ri:number[]=[],ramp0=col('#e7c9ae'),ramp1=col('#b98c7e');
   for(let i=0;i<=N;i++){const a=i/N*SPIRE.turns*TAU,y=SPIRE.rise*a/TAU+.02;for(const[q,dy]of[[SPIRE.ramp,-.45],[SPIRE.ramp,0],[W,0],[W,-.45]]){rp.push(Math.sin(a)*q,y+dy,Math.cos(a)*q);const c=dy?ramp1:ramp0.clone().lerp(ramp1,i%4===0?.45:0);rc.push(c.r,c.g,c.b)}if(i<N)for(let j=0;j<3;j++){const A=i*4+j;ri.push(A,A+4,A+1,A+1,A+4,A+5)}}
-  const ramp=new THREE.BufferGeometry();ramp.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));ramp.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));ramp.setIndex(ri);parts.push(ramp);
+  const ramp=new THREE.BufferGeometry();ramp.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));ramp.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));ramp.setIndex(ri);parts.push(madeOf(ramp,'stone'));
   // Rope rail along the ramp, open where a bridge leaves it.
   const gap=(a:number)=>SPIRE.pods.some(p=>Math.abs(a-p.y/SPIRE.rise*TAU)<.15);
   for(let i=1;i<150;i++){const a=i/150*SPIRE.turns*TAU,b=(i+1)/150*SPIRE.turns*TAU,y=SPIRE.rise*a/TAU,q=SPIRE.ramp+.08;if(gap(a)||gap(b)||y>SPIRE.top-.4)continue;
@@ -63,14 +63,14 @@ export function buildPlaces(land:Land,trees:Tree[]){
   for(let i=0;i<9;i++)T(p3,loft([[0,0,0],[.08,.06,.02],[.14,.02,.1],[.1,0,.16]],[.03,.08,.06,0],{sides:8,steps:8,paint:i%2?'#f0a184':'#f3ddcf'}),-1.5+.32*(i%3),.02,-.5+.35*Math.floor(i/3));
   // Top deck: floor with an opening for the ramp, a low wall, ribs and a lantern.
   const dp:number[]=[],dc:number[]=[],di:number[]=[],dk=72;for(let i=0;i<=dk;i++){const a=i/dk*TAU,open=a>TAU*.62&&a<TAU*.999;for(const q of[0,open?SPIRE.ramp-.05:11.6]){dp.push(Math.sin(a)*q,SPIRE.top,Math.cos(a)*q);const c=col(i%2?'#ddbfa5':'#cda98f');dc.push(c.r,c.g,c.b)}if(i<dk){const A=i*2;di.push(A,A+1,A+3,A,A+3,A+2)}}
-  const deck=new THREE.BufferGeometry();deck.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));deck.setAttribute('color',new THREE.Float32BufferAttribute(dc,3));deck.setIndex(di);deck.computeVertexNormals();parts.push(deck);
+  const deck=new THREE.BufferGeometry();deck.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));deck.setAttribute('color',new THREE.Float32BufferAttribute(dc,3));deck.setIndex(di);deck.computeVertexNormals();parts.push(madeOf(deck,'stone'));
   const im=add(moved(join(parts),S.x,Sy,S.z),inside);im.castShadow=true;
   const crown:THREE.BufferGeometry[]=[solid(new THREE.TorusGeometry(11.5,.32,8,72),'#e9b9a2',{p:[0,SPIRE.top+3.1,0],r:[Math.PI/2,0,0]})];
   for(let i=0;i<9;i++){const a=i/9*TAU+.35;crown.push(loft([[Math.sin(a)*11.4,SPIRE.top+3,Math.cos(a)*11.4],[Math.sin(a+.3)*10.6,SPIRE.top+10,Math.cos(a+.3)*10.6],[Math.sin(a+.75)*5.4,SPIRE.top+17,Math.cos(a+.75)*5.4],[Math.sin(a+1.2)*.7,SPIRE.top+24,Math.cos(a+1.2)*.7]],[.48,.4,.3,.16],{sides:7,steps:18,paint:(t)=>col('#e9b9a2').lerp(col('#fff0df'),t)}))}
   crown.push(loft([[0,SPIRE.top+23,0],[0,SPIRE.top+25,0],[0,SPIRE.top+31,0]],[.9,.6,0],{sides:10,steps:8,up:[0,0,1],paint:'#fff0df'}));
   // The listening horn: a great shell on a post, its mouth turned to the sky.
   crown.push(loft([[0,SPIRE.top,-3],[0,SPIRE.top+1.05,-3]],[.16,.1],{sides:8,steps:2,up:[0,0,1],paint:brass}),loft([[0,SPIRE.top+1.25,-2.35],[0,SPIRE.top+1.15,-2.9],[0,SPIRE.top+1.7,-3.6],[0,SPIRE.top+3,-3.9]],[.06,.13,.34,1.15],{sides:18,steps:18,up:[1,0,0],paint:(t,a)=>col('#f3ddcf').lerp(col('#e2506a'),.3+.3*Math.sin(a*9))}));
-  add(moved(join(crown),S.x,Sy,S.z),both);
+  add(moved(join(crown,'shell'),S.x,Sy,S.z),both);
   marks.push({id:'horn',x:S.x,y:Sy+SPIRE.top+1.2,z:S.z-2.4,r:2.6},{id:'cups',x:S.x-.5,y:Sy+p1+.7,z:S.z-.3,r:2.4});
   // Two hundred round windows, outside and in.
   const win=new THREE.CircleGeometry(.44,14),rim=new THREE.TorusGeometry(.5,.09,6,16),wins=new THREE.InstancedMesh(win,amber,200),winIn=new THREE.InstancedMesh(new THREE.CircleGeometry(.2,10),amber,200),rims=new THREE.InstancedMesh(solid(rim,'#b97468'),both,200),o=new THREE.Object3D();rims.geometry.setAttribute('sway',new THREE.BufferAttribute(new Float32Array(rim.attributes.position.count),1));
@@ -98,7 +98,7 @@ export function buildPlaces(land:Land,trees:Tree[]){
   // The skull: a long beak, a high brow and two hollow eyes.
   const hx=L/2+2;parts.push(loft([[hx-1,12.2,0],[hx+3,10.2,0],[hx+8,6.6,0],[hx+15,3,0],[hx+23,.6,0]],[[1.6,1.6],[4.4,3.4],[4,2.3],[2.3,1.1],[.5,.3]],{sides:18,steps:26,paint}));
   for(const s of[1,-1]){parts.push(loft([[hx+3,8,s*4.4],[hx+7,3.6,s*5.4],[hx+14,.9,s*4],[hx+22,.2,s*1]],[.5,.6,.5,.25],{sides:8,steps:18,paint}));parts.push(solid(new THREE.SphereGeometry(1.05,14,10),'#3a2f3a',{p:[hx+4.6,9.6,s*3.6],s:[1,1,.5]}));for(const q of[4,8,12,16,20])posts.push({x:R.x+hx+q+1,z:R.z+s*mix(5.2,1.2,(q-4)/16),r:1.1,lo:-99,hi:99})}
-  add(moved(join(parts),R.x,G(R.x,R.z),R.z),both);
+  add(moved(join(parts,'shell'),R.x,G(R.x,R.z),R.z),both);
   const sw=curve.getPoint(.05+5*.063),swing=new THREE.Group(),sy=sw.y-.4;swing.position.set(R.x+sw.x,G(R.x,R.z)+sy,R.z+sw.z);
   const seat=new THREE.Mesh(join([solid(new THREE.BoxGeometry(.3,.06,1.1),wood,{p:[0,.72-sy,0]}),...[.5,-.5].map(z=>loft([[0,0,z*.7],[0,.72-sy,z]],[.022,.022],{sides:5,steps:1,up:[1,0,0],paint:brass}))]),both);seat.castShadow=true;swing.add(seat);group.add(swing);
   const push={v:0,a:.12};ticks.push((dt)=>{push.v+=(-push.a*.9-push.v*.06)*dt;push.a+=push.v*dt;if(Math.abs(push.a)<.05&&Math.abs(push.v)<.04)push.v+=.02;swing.rotation.z=push.a});
@@ -132,7 +132,7 @@ float fr=pow(1.-max(0.,-v.y),4.);col3=mix(col3,vec3(.85,.72,.66),fr*.3+smoothste
   const last=SHELL[48],cap=solid(new THREE.SphereGeometry(last.r*1.02,18,12),'#a7b9b4',{p:[last.x,last.r*.42,last.z]}),lip=loft(Array.from({length:17},(_,i)=>{const a=i/16*Math.PI*1.12-.19,p=SHELL[0],n=SHELL[1],dx=n.x-p.x,dz=n.z-p.z,l=Math.hypot(dx,dz),sx=dz/l,sz=-dx/l;return[p.x+sx*Math.cos(a)*p.r,p.r*.42+Math.sin(a)*p.r,p.z+sz*Math.cos(a)*p.r] as V3}),Array.from({length:17},()=>.62),{sides:9,steps:44,paint:'#f7e4d4'});
   const spikes=Array.from({length:15},(_,i)=>{const p=SHELL[3+i*3],l=Math.hypot(p.x,p.z)||1,h=p.r*1.34;return loft([[p.x,h,p.z],[p.x*1.08,h+p.r*.45,p.z*1.08],[p.x*(1+.24*p.r/l*3),h+p.r*.75,p.z*(1+.24*p.r/l*3)]],[p.r*.2,p.r*.11,0],{sides:8,steps:7,paint:'#f0d3c0'})});
   const crown=loft([[0,7.6,0],[.3,9.6,.2],[.1,13,0],[-.2,17,-.1],[0,21.5,0]],[13.4,10.6,6.6,3,0],{sides:36,steps:60,up:[0,0,1],paint:(t,a)=>col('#f0d3c0').lerp(col('#c9727a'),ease(.2,.95,Math.sin(a+t*24))*.6).lerp(col('#fff3e2'),t*.5),ripple:(t,a)=>1+.09*Math.sin(a+t*24)+.035*Math.sin(a*14)});
-  const m=add(moved(join([tube,cap,lip,crown,...spikes]),Q.x,Qy,Q.z),both);m.castShadow=true;
+  const m=add(moved(join([tube,cap,lip,crown,...spikes],'shell'),Q.x,Qy,Q.z),both);m.castShadow=true;
   // Walls: a row of posts along each side of the curl.
   for(let i=0;i<48;i++)for(let j=0;j<2;j++){const a=SHELL[i],b=SHELL[i+1],t=j/2,x=mix(a.x,b.x,t),z=mix(a.z,b.z,t),q=mix(a.r,b.r,t),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);for(const s of[1,-1])posts.push({x:Q.x+x+s*dz/l*(q*.95+.55),z:Q.z+z-s*dx/l*(q*.95+.55),r:.95,lo:-99,hi:Qy+q*1.5})}
   posts.push({x:Q.x+last.x,z:Q.z+last.z,r:.5,lo:-99,hi:99});
@@ -156,7 +156,7 @@ float fr=pow(1.-max(0.,-v.y),4.);col3=mix(col3,vec3(.85,.72,.66),fr*.3+smoothste
   parts.push(solid(new THREE.CylinderGeometry(room+.4,room+.4,.2,40),'#cdb6a4',{p:[0,.02,roomZ]}));
   add(moved(join(parts),T.x,Ty,T.z),both);
   const door=new THREE.Group();door.position.set(T.x,Ty+2.75,T.z);const face=[solid(new THREE.CylinderGeometry(2.72,2.72,.4,48),'#a9908a',{r:[Math.PI/2,0,0]}),solid(new THREE.TorusGeometry(1.5,.09,8,40),'#fff3df',{p:[0,0,.24]}),solid(new THREE.SphereGeometry(.62,20,12),'#fff3df',{p:[0,0,.16],s:[1,1,.4]}),...Array.from({length:12},(_,i)=>solid(new THREE.BoxGeometry(.09,.5,.08),brass,{p:[Math.sin(i/12*TAU)*2.2,Math.cos(i/12*TAU)*2.2,.22],r:[0,0,-i/12*TAU]}))];
-  const doorMesh=new THREE.Mesh(join(face),both);doorMesh.castShadow=true;door.add(doorMesh);group.add(door);const seal=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,8,48),glowMaterial('#fff0c8'));seal.position.z=.34;door.add(seal);
+  const doorMesh=new THREE.Mesh(join(face,'stone'),both);doorMesh.castShadow=true;door.add(doorMesh);group.add(door);const seal=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,8,48),glowMaterial('#fff0c8'));seal.position.z=.34;door.add(seal);
   // The names: drawn once by the browser's own text, on a curved wall.
   const cv=document.createElement('canvas');cv.width=2048;cv.height=512;const cx=cv.getContext('2d')!;cx.fillStyle='#6f5a60';cx.fillRect(0,0,2048,512);const a1=['Se','Ma','Io','Tha','Ru','Ele','No','Vi','Ora','Li','Ka','Una','Bre','Do','Fi','Ye'],a2=['lu','ren','mi','sa','vane','dor','li','ta','neth','ro','wen','ka','sil'],a3=['','','a','n','e','is','o'];cx.font='26px Georgia,serif';cx.textAlign='center';const pick=(l:string[])=>l[Math.floor(r()*l.length)];
   for(let y=0;y<12;y++)for(let x=0;x<14;x++){if(y===11&&x===13)continue;cx.fillStyle=`rgba(255,${214+Math.floor(r()*30)},170,${.62+r()*.38})`;cx.fillText(pick(a1)+pick(a2)+pick(a3),73+x*146,46+y*39)}cx.strokeStyle='rgba(255,220,170,.5)';cx.beginPath();cx.moveTo(1920,482);cx.lineTo(2024,482);cx.stroke();

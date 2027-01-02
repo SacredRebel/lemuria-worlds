@@ -2726,6 +2726,245 @@
     "draws": null,
     "note": "prop budget in the asset canon"
    }
+  },
+  "meditation-cushion": {
+   "transmission": "none: opaque",
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "shadow": "throws a full shadow; stored room light on High",
+   "scale": "meso",
+   "code": "app/scripts/assets/resort-craft.mjs CRAFT.cushion, and app/scripts/assets/resonance/floor-cushion.mjs for the temple; seats read by app/src/worlds/living-earth/world-walk.ts",
+   "engine": {
+    "dent": 0.038,
+    "temple_dent": 0.034,
+    "gather": 0.009,
+    "cord": 0.006,
+    "spread": 0.012
+   },
+   "dimensions": "resort: 0.69 m across the band for a 0.70 m place, 0.148 m at its highest ring; temple: 0.742 m across, 0.196 m high",
+   "construction": "two round cloths and a side band gathered every four points round; corded seam at top and foot; a button; a stitched carrying loop",
+   "materials": {
+    "primary": "clay_cloth",
+    "secondary": "sand_wool cord"
+   },
+   "microstructure": "linen yarn 1.2 mm",
+   "edge": "6 mm cord",
+   "roughness": "0.95",
+   "reflection": "none but the pale rim of cloth",
+   "imperfections": "folds 9 mm deep run in from the rim to the pressed seat",
+   "weathering": "none drawn",
+   "lighting": "lit from windows, lamps and the floor by the stored light",
+   "contact": "the foot spreads 12 mm under its own weight",
+   "weight": "about 3 kg with hull filling",
+   "interaction": "holds a seat point at the bottom of the dent; nobody is put on it yet, because there is no move with folded legs",
+   "movement": "none: the dent is fixed and does not answer to a sitter",
+   "viewing_m": [
+    0.5,
+    12
+   ],
+   "budget": {
+    "triangles": 1700,
+    "draws": 0
+   }
+  },
+  "sofa": {
+   "transmission": "none: opaque",
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "shadow": "throws a full shadow; stored room light on High",
+   "scale": "meso",
+   "code": "app/scripts/assets/resort-craft.mjs, lit by app/src/worlds/living-earth/render/rooms.ts; sat on through app/src/worlds/living-earth/world-walk.ts seatNear",
+   "engine": {
+    "seat_height": 0.446,
+    "dent": 0.024,
+    "cord": 0.006
+   },
+   "dimensions": "2.1 to 2.6 m wide, 0.95 m deep, seat 0.446 m pressed",
+   "construction": "timber plinth rail on feet; one seat and one back cushion for each 0.72 m; arms; loose pillows",
+   "materials": {
+    "primary": "white_linen",
+    "secondary": "timber"
+   },
+   "microstructure": "linen yarn 1.2 mm",
+   "edge": "corded seams 6 mm",
+   "roughness": "cloth 0.95, timber 0.6 to 0.8",
+   "reflection": "satin on timber, none on cloth",
+   "imperfections": "each seat pressed 18 to 30 mm below its crown",
+   "weathering": "none drawn",
+   "lighting": "stored window and lamp light",
+   "contact": "feet on the floor; corners darken there",
+   "weight": "about 70 kg",
+   "interaction": "a visitor indoors within 1.3 m who sits is put on the nearest free-standing place, feet on the floor",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    15
+   ],
+   "budget": {
+    "triangles": 5000,
+    "draws": 0
+   }
+  },
+  "kitchen-run": {
+   "transmission": "none: opaque",
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "shadow": "throws a full shadow; stored room light on High",
+   "scale": "meso",
+   "code": "app/scripts/assets/resort-craft.mjs, lit by app/src/worlds/living-earth/render/rooms.ts",
+   "engine": {
+    "frame": 0.062,
+    "panel_back": 0.009,
+    "gap": 0.005,
+    "hinge_leaves": 2
+   },
+   "dimensions": "counter 0.9 m high, 0.6 m deep; leaves about 0.6 m wide",
+   "construction": "framed cabinet leaves with sunk panels, hinges and pulls; recessed kick; stone top with an overhang; glazed splash tiles set 1 mm uneven; sink and tap",
+   "materials": {
+    "primary": "timber_light",
+    "secondary": "travertine, tile_teal, bronze"
+   },
+   "microstructure": "as the named surface",
+   "edge": "stone 8 mm, timber rounded by the shader",
+   "roughness": "glaze 0.25, stone 0.5, timber 0.7",
+   "reflection": "glaze mirrors the window",
+   "imperfections": "tiles lie 1 mm out of plane",
+   "weathering": "none drawn",
+   "lighting": "stored window and lamp light",
+   "contact": "kick stands 70 mm back in shade",
+   "weight": "fixed",
+   "interaction": "none: doors and drawers do not open",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    12
+   ],
+   "budget": {
+    "triangles": 4000,
+    "draws": 0
+   }
+  },
+  "shower": {
+   "transmission": "none: opaque",
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "shadow": "throws a full shadow; stored room light on High",
+   "scale": "meso",
+   "code": "app/scripts/assets/resort-craft.mjs, lit by app/src/worlds/living-earth/render/rooms.ts",
+   "engine": {
+    "tile": 0.1,
+    "pipe": 0.021,
+    "screen": 0.01
+   },
+   "dimensions": "as the room gives it, 0.9 to 1.5 m; lining 2.3 m high",
+   "construction": "tiled tray with a linear drain; valve bar with two handles; riser on brackets; 0.26 m rose; hand shower on a hose; clamped glass screen",
+   "materials": {
+    "primary": "tile_teal",
+    "secondary": "bronze, glass"
+   },
+   "microstructure": "as the named surface",
+   "edge": "tile joints 3 mm",
+   "roughness": "glaze 0.25, bronze 0.3",
+   "reflection": "glass and glaze mirror the window",
+   "imperfections": "tiles 1 mm uneven",
+   "weathering": "none drawn",
+   "lighting": "stored window light",
+   "contact": "lining stands 60 mm clear of the wall behind it",
+   "weight": "fixed",
+   "interaction": "none: no water runs",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    8
+   ],
+   "budget": {
+    "triangles": 2200,
+    "draws": 0
+   }
+  },
+  "village-window": {
+   "transmission": "none: opaque",
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "shadow": "throws a full shadow; stored room light on High",
+   "scale": "meso",
+   "code": "app/scripts/assets/village-craft.mjs, drawn by app/src/worlds/living-earth/render/library.ts",
+   "engine": {
+    "frame": 0.055,
+    "sill_thick": 0.065,
+    "sill_out": 0.05,
+    "lintel": 0.2,
+    "bearing": 0.15
+   },
+   "dimensions": "as the opening; frame 55 mm wide and 100 mm deep",
+   "construction": "timber frame, one glazing bar and a transom light; stone sill; timber lintel bearing 150 mm each side; bronze hinges and stay",
+   "materials": {
+    "primary": "timber",
+    "secondary": "limestone, glass, bronze"
+   },
+   "microstructure": "as the named surface",
+   "edge": "as the named surface",
+   "roughness": "timber 0.7, stone 0.85",
+   "reflection": "glass mirrors the sky",
+   "imperfections": "none drawn",
+   "weathering": "runs below the sill by the wear shader",
+   "lighting": "frame shades the glass edge",
+   "contact": "sill is bedded in the wall",
+   "weight": "fixed",
+   "interaction": "none: windows do not open",
+   "movement": "none",
+   "viewing_m": [
+    0.5,
+    40
+   ],
+   "budget": {
+    "triangles": 160,
+    "draws": 0
+   }
+  },
+  "village-eaves": {
+   "transmission": "none: opaque",
+   "optics": "joints part at about 2 m with a 50 degree lens",
+   "texture_density": "as the named surface",
+   "shadow": "throws a full shadow; stored room light on High",
+   "scale": "meso",
+   "code": "app/scripts/assets/village-craft.mjs, drawn by app/src/worlds/living-earth/render/library.ts",
+   "engine": {
+    "gutter_radius": 0.075,
+    "seam_high": 0.032,
+    "quoin": [
+     0.52,
+     0.32,
+     0.3
+    ],
+    "quoin_out": 0.014,
+    "quoin_joint": 0.006
+   },
+   "dimensions": "gutter 150 mm across; standing seams 32 mm high every 0.5 m, 1.0 m on the shop row",
+   "construction": "rafter ends every 0.9 m (1.2 m on the shop row) under folded metal; half-round copper gutter on brackets; downpipe with an offset; ridge roll; corner blocks laid long and short; plinth stones one by one",
+   "materials": {
+    "primary": "copper",
+    "secondary": "timber, roof_metal, limestone"
+   },
+   "microstructure": "as the named surface",
+   "edge": "as the named surface",
+   "roughness": "copper 0.4 to 0.6 by patina",
+   "reflection": "metal in its own colour",
+   "imperfections": "patina and runs by the wear shader",
+   "weathering": "copper browns, greener where it is wet",
+   "lighting": "soffit lies in shade, seams catch the sun on one side",
+   "contact": "downpipe ends 0.12 m over the ground",
+   "weight": "fixed",
+   "interaction": "none",
+   "movement": "none",
+   "viewing_m": [
+    1,
+    80
+   ],
+   "budget": {
+    "triangles": 4000,
+    "draws": 1
+   }
   }
  }
 }

@@ -12,12 +12,26 @@ import {buildDrawn, PIECES, roofAt} from './drawn-building-generator.mjs';
 import {FLOOR} from './residence-family-generator.mjs';
 import {buildSacred, footprintOf} from './sacred-collection-generator.mjs';
 import {ENTRY, FACE, FITTED, KEYS, NEW, piece} from './resort-design.mjs';
+import {seatsOf} from './resort-craft.mjs';
 import {fit, KINDS, lampAt, MATERIAL_NAMES, Mesh, NAV, PALETTE} from './resort-fittings.mjs';
 
 const read = (f) => JSON.parse(readFileSync(new URL('../../../assets/source/l66/' + f, import.meta.url), 'utf8'));
 export const LODGE = read('lodge-r1.json'), RECORDED = read('l63-wellness.json').buildings, STATUS = 'Concept design for a proposal: not surveyed, engineered, approved, placed or entitled. Rest and pleasure; no medical claim';
 export const BUDGET = {lod0: {triangles: 62000, drawCalls: 34, bytes: 6_500_000}, lod1: {triangles: 3200, drawCalls: 2, bytes: 260_000}};
 for (const k of KINDS) PIECES[k] ??= ['timber', Math.max(0.01, NAV[k] ?? 0.5)];
+/** How finely each piece of furniture is made, 0 to 3, in the order the pieces are placed; compile() fills it so that the building
+ * stays inside BUDGET. Floors, walls and walks do not depend on it. */
+let plan = [], placed = [];
+const place = (m, f, lamps) => { fit(m, f, plan[placed.length] ?? 0); placed.push(f); lamps.push(...lampAt(f)); (m.seats ??= []).push(...seatsOf(f)); };
+/** What is looked at from nearest is made first; what is small, high up or many comes last. */
+const RANK = ['cushion', 'bed', 'sofa', 'armchair', 'treatment-table', 'rest-lounger', 'counter', 'shower', 'tub', 'treatment-bath', 'lavatory', 'island', 'table6', 'roundtable', 'lowtable', 'range', 'wardrobe', 'desk', 'mat', 'nightstand', 'bench', 'seat', 'rug', 'wc', 'lantern', 'sconce', 'pot', 'pendant', 'column'];
+function grades(free) {
+  const cost = placed.map((f) => [0, 1, 2, 3].map((g) => { const m = new Mesh(); fit(m, f, g); return faces(m); })), at = placed.map(() => 0), order = placed.map((f, i) => [RANK.indexOf(f.kind), i]).filter(([k]) => k >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // Cushions on the floor are seen from above and from close by: they get their cords and gathers before anything else is finished further.
+  for (const [g, only] of [[1, 'cushion'], [2, 'cushion'], [1], [2], [3]]) for (const [, i] of order) { if (only && placed[i].kind !== only) continue; const more = cost[i][g] - cost[i][at[i]]; if (at[i] === g - 1 && more <= free) { at[i] = g; free -= more; } }
+  return at;
+}
+const faces = (m) => Object.values(m.parts).reduce((t, q) => t + q.p.length / 9, 0);
 const r2 = (q) => +q.toFixed(2), r3 = (q) => +q.toFixed(3);
 const ROOM_FLOOR = {room: 'oak_floor', circulation: 'oak_floor', wet: 'travertine', service: 'travertine', open: 'travertine', lift: 'travertine', stair: 'oak_floor'};
 
@@ -37,7 +51,7 @@ function dress(m, rooms, furniture, lod, y0 = FLOOR) {
   const lamps = [];
   if (lod) return lamps;
   for (const r of rooms) { const xs = r.poly.map((p) => p[0]), ys = r.poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), a = Math.min(...ys), b = Math.max(...ys); if (r.kind === 'stair' || r.poly.length !== 4) continue; m.box(r.floor ?? ROOM_FLOOR[r.kind] ?? 'oak_floor', (x0 + x1) / 2, y0, -(a + b) / 2, x1 - x0, 0.004, b - a); }
-  for (const q of furniture) { const f = fitting({...q, kind: L59_FIT[q.kind] ?? q.kind}, rooms, y0); fit(m, f); lamps.push(...lampAt(f)); }
+  for (const q of furniture) { const f = fitting({...q, kind: L59_FIT[q.kind] ?? q.kind}, rooms, y0); place(m, f, lamps); }
   return lamps;
 }
 const absorb = (to, from, dy = 0, skip = []) => { for (const [k, q] of Object.entries(from.parts)) { if (skip.includes(k)) continue; const t = to.parts[k] ??= {p: [], n: [], uv: [], c: []}; for (let i = 0; i < q.p.length; i += 3) t.p.push(q.p[i], q.p[i + 1] + dy, q.p[i + 2]); for (const a of ['n', 'uv', 'c']) for (const v of q[a]) t[a].push(v); } return to; };
@@ -129,7 +143,7 @@ export function buildRecorded(b, lod) {
     for (const q of b.sheets) fan(q.mat, q.pts); for (const c of b.columns) m.lathe(c.mat, c.x, c.z, [[c.r, c.y0], [c.r, c.y1]], 8);
     for (const p of indoor.map(rect)) fit(m, {kind: 'pool', ...p, w: p.w + 0.6, d: p.d + 0.6, y: F, a: 0});
     for (const r of b.rooms) { const P = [...r.poly], a = P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0), O = a > 0 ? P.reverse() : P; for (let i = 1; i + 1 < O.length; i++) m.tri(r.use === 'court' ? 'gravel' : r.use === 'bath' ? 'travertine' : 'oak_floor', ...[O[0], O[i], O[i + 1]].map(([x, z]) => [x, F + 0.004, z])); if (r.use === 'court') { const c = [0, 1].map((k) => r.poly.reduce((t, p) => t + p[k], 0) / r.poly.length); for (let i = 0; i < 3; i++) { const t = i * 2.1 + 0.5; fit(m, {kind: 'herbs', x: c[0] + 1.9 * Math.cos(t), z: c[1] + 1.9 * Math.sin(t), y: F, w: 1.5, d: 1.5, a: t, dense: 7}); } } }
-    for (const f of fittings) { fit(m, f); lamps.push(...lampAt(f)); }
+    for (const f of fittings) { place(m, f, lamps); }
   }
   // The plinth is not a rectangle: the walker's floor follows it in one-metre strips.
   const X = plinth.map((p) => p[0]), Z = plinth.map((p) => p[1]), raised = []; for (let z = Math.min(...Z); z < Math.max(...Z) - 0.05; z += 1) { const zz = Math.min(z + 0.5, Math.max(...Z) - 0.03), hit = []; for (let x = Math.min(...X); x <= Math.max(...X); x += 0.1) if (inside(plinth, x, zz)) hit.push(x); if (hit.length) raised.push({x0: r2(hit[0]), x1: r2(hit.at(-1)), z0: r2(z), z1: r2(Math.min(z + 1, Math.max(...Z))), y: F}); }
@@ -142,7 +156,7 @@ export function buildRecorded(b, lod) {
 // ---- One file format for all -----------------------------------------------------------------------------------------
 export function pack(id, name, lod, built, extras) {
   const {mesh, colliders, obstacles, doors, markers, levels, stairs, rooms, raised, site, lamps} = built;
-  const interaction = {markers, doors, colliders, obstacles, levels, stairs, rooms, raised, site, lamps: lamps.map((l) => l.map(r2))};
+  const interaction = {markers, doors, colliders, obstacles, levels, stairs, rooms, raised, site, lamps: lamps.map((l) => l.map(r2)), ...(mesh.seats ? {seats: mesh.seats.map((s) => s.map(r3))} : {})};
   const j = {asset: {version: '2.0', generator: 'Lemuria World Resort L66', extras: {concept: id, name, lod, status: STATUS, units: 'metre', up: '+Y', front: '+Z', finishedFloor: FLOOR, footprint: built.footprint, ...extras}}, scene: 0, scenes: [{nodes: [0]}], nodes: [{name: id + (lod ? '-lod1' : ''), mesh: 0, children: [1], extras: {lod}}, {name: 'interaction', extras: interaction}], meshes: [{name: id, primitives: []}], materials: [], accessors: [], bufferViews: [], buffers: [{byteLength: 0}]};
   const chunks = []; let length = 0, triangles = 0;
   const push = (typed, target) => { const b = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength), pad = (4 - b.length % 4) % 4, view = j.bufferViews.push({buffer: 0, byteOffset: length, byteLength: b.length, target}) - 1; chunks.push(b); if (pad) chunks.push(new Uint8Array(pad)); length += b.length + pad; return view; };
@@ -175,10 +189,14 @@ export const COLLECTION = [
   {id: RECORDED[1].id, group: 'Movement and quiet', origin: 'original', rec: RECORDED[1]}, {id: 'resort-meadow-yoga-pavilion', group: 'Movement and quiet', origin: 'new', src: NEW[6]}, {id: 'resort-still-water-pavilion', group: 'Movement and quiet', origin: 'new', src: NEW[7]},
   {id: 'resort-orchard-table', group: 'Dining', origin: 'new', src: NEW[5]}];
 export function compile(c, lod) {
-  const built = c.build ? c.build(lod) : c.rec ? buildRecorded(c.rec, lod) : buildNew(c.src, lod), name = c.name ?? c.src?.name ?? c.rec.name, keys = KEYS.find((k) => k.model === c.id), record = c.record ?? c.rec?.concept ?? 'L66';
+  const make = () => { placed = []; return c.build ? c.build(lod) : c.rec ? buildRecorded(c.rec, lod) : buildNew(c.src, lod); };
+  plan = []; let built = make();
+  // First with plain furniture, to learn what the shell leaves over. Two parts in a hundred stay free. Far models have no furniture.
+  if (!lod) { plan = grades(BUDGET.lod0.triangles * 0.98 - faces(built.mesh)); built = make(); }
+  const made = lod ? undefined : [0, 1, 2, 3].map((g) => plan.filter((q) => q === g).length).join('/'), name = c.name ?? c.src?.name ?? c.rec.name, keys = KEYS.find((k) => k.model === c.id), record = c.record ?? c.rec?.concept ?? 'L66';
   const idea = c.idea ?? (c.src ? c.src.use[0].toUpperCase() + c.src.use.slice(1) + '. New L66 concept.' : c.rec.idea + ' Built from the recorded L63 concept; the furniture is new.'), used = Object.keys(built.mesh.parts);
   const r = pack(c.id, name, lod, built, {origin: c.origin, record});
-  return {...r, built, summary: {idea, group: c.group, origin: c.origin, record, keys: keys ? keys.keys / keys.buildings : 0, materials: Object.keys(PALETTE).filter((k) => used.includes(k)).map((k) => ({key: k, name: MATERIAL_NAMES[k], hex: '#' + PALETTE[k][0].map(srgb).join('')})), roomNames: built.rooms.map((q) => q.name), floors: built.levels.length, doorways: built.doors.length, stair: built.stairs.length ? '20 risers of 170 mm' : null, footprint: {width: r2(built.footprint.width), depth: r2(built.footprint.depth), height: +built.footprint.height.toFixed(1)}}, name};
+  return {...r, built, grade: made, summary: {idea, group: c.group, origin: c.origin, record, keys: keys ? keys.keys / keys.buildings : 0, materials: Object.keys(PALETTE).filter((k) => used.includes(k)).map((k) => ({key: k, name: MATERIAL_NAMES[k], hex: '#' + PALETTE[k][0].map(srgb).join('')})), roomNames: built.rooms.map((q) => q.name), floors: built.levels.length, doorways: built.doors.length, stair: built.stairs.length ? '20 risers of 170 mm' : null, footprint: {width: r2(built.footprint.width), depth: r2(built.footprint.depth), height: +built.footprint.height.toFixed(1)}}, name};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -188,7 +206,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const r = compile(c, lod), id = c.id + (lod ? '-lod1' : ''), file = id + '.glb', path = new URL(file, root);
     if (check) { if (!Buffer.from(r.bytes).equals(readFileSync(path))) throw Error('Non-reproducible resort building: ' + file); } else writeFileSync(path, r.bytes);
     manifest.assets.push({id, concept: c.id, name: r.name, lod, file, triangles: r.triangles, drawCalls: r.drawCalls, bytes: r.bytes.length, colliders: r.built.colliders.length, doors: r.built.doors.length, rooms: r.built.rooms.length, stairs: r.built.stairs.length, ...(lod ? {} : r.summary)});
-    console.log(file, r.triangles, r.drawCalls, r.bytes.length);
+    console.log(file, r.triangles, r.drawCalls, r.bytes.length, lod ? '' : 'pieces by grade ' + r.grade);
   }
   if (!check) writeFileSync(new URL('manifest.json', root), JSON.stringify(manifest, null, 2) + '\n');
 }

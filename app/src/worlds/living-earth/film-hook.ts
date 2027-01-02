@@ -4,6 +4,10 @@ import {useLayoutEffect} from 'react';
 import {useThree,type RootState} from '@react-three/fiber';
 import type {MutableRefObject} from 'react';
 import type {Sim} from './Play';
+import {enter,seatNear,type House} from './world-walk';
+import {heightAt,inRect} from '../residences/residence-walk';
+import {standing} from './movement';
+import {toLocal} from './terrain';
 import type {Action} from './input';
 import {Raycaster,Vector3,type PerspectiveCamera} from 'three';
 import {finishing} from './render/finishing';
@@ -20,6 +24,10 @@ export type FilmHook={
  shot:(json:string|null)=>boolean;seek:(t:number)=>void;
  place:(x:number,z:number,yaw:number)=>void;aim:(yaw:number,pitch:number,zoom?:number)=>void;hold:(actions:Action[])=>void;jump:()=>void;
  height:(x:number,z:number)=>number;
+ /** Stands the walker inside the building at x, z, handed over as at its door; `place` always leaves them in front of it. */
+ inside:(x:number,z:number)=>boolean;
+ /** Sits the walker down where they are, on the seat beside them if there is one; false when there is none. */
+ sit:()=>boolean;
  /** Where the walker is now, read from the game's own body. */
  me:()=>{x:number;y:number;z:number;grounded:boolean;arrived:boolean};
  /** Moves time by `n` steps of `dt` without drawing: everything else in the game goes on as usual. */
@@ -38,7 +46,7 @@ const turn=()=>new Promise<void>(r=>setTimeout(r,0));
 
 type Store=Pick<RootState,'get'|'set'>;
 /** Opens the hook for one canvas; the answer shuts it again. */
-export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<Sim>,ground:Ground,houses:()=>number){
+export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<Sim>,ground:Ground,houses:()=>readonly House[]){
   if(!filmingAllowed(window.location))return;
   // The effect can run again on the same canvas, whose own clock has moved on. Starting from 0 made the next step negative
   // and left the body stuck in its landing pose, so time carries on from where the canvas is.
@@ -67,8 +75,8 @@ export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<
    // While land arrives nobody looks: the game runs on, but the scene itself is not drawn.
    settle:async(radius=600)=>{const real=gl0.render;gl0.render=()=>undefined;finishing.idle=true;try{let steps=0,calm=0,last='';for(;;){
      await step(.35);steps++;await new Promise(r=>setTimeout(r,25));
-     const c=(sim.current.film&&sim.current.focus)||sim.current.walker.body,ok=(Boolean(sim.current.film)||sim.current.arrived)&&wantedTiles(ground.world,c.x,c.z,radius).every(k=>ground.has(k)),now=ground.loaded+'/'+houses();
-     calm=ok&&now===last?calm+1:0;last=now;if(steps%48===0&&calm>=16)return{steps,tiles:ground.loaded,houses:houses()};
+     const c=(sim.current.film&&sim.current.focus)||sim.current.walker.body,ok=(Boolean(sim.current.film)||sim.current.arrived)&&wantedTiles(ground.world,c.x,c.z,radius).every(k=>ground.has(k)),now=ground.loaded+'/'+houses().length;
+     calm=ok&&now===last?calm+1:0;last=now;if(steps%48===0&&calm>=16)return{steps,tiles:ground.loaded,houses:houses().length};
      if(steps>=960)throw Error('The land did not finish loading: '+now)}}finally{gl0.render=real;finishing.idle=false}},
    shot:json=>{if(json===null){sim.current.film=null;return true}const s=decodeShot(json);if(!s)return false;sim.current.film={shot:s,t:0,playing:false};return true},
    seek:t=>{if(sim.current.film)sim.current.film={...sim.current.film,t,playing:false}},
@@ -76,6 +84,8 @@ export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<
    aim:(yaw,pitch,zoom)=>{sim.current.yaw=yaw;sim.current.pitch=pitch;if(zoom)sim.current.zoom=zoom},
    hold:a=>{sim.current.held.clear();for(const q of a)sim.current.held.add(q)},jump:()=>{sim.current.jump=true},
    height:(x,z)=>ground.height(x,z),
+   inside:(x,z)=>{const h=houses().find(q=>inRect(q.core,toLocal({x,z},q.at)));if(!h)return false;const s=sim.current;s.goto=null;s.arrived=true;s.walker=enter(standing(x,h.at.pad+heightAt(h.ix,0,toLocal({x,z},h.at)),z,0),h);return true},
+   sit:()=>{const s=sim.current;s.seat=seatNear(s.walker,houses());s.kitAct={act:'sit',actId:(s.kitAct?.actId??0)+1};return Boolean(s.seat)},
    me:()=>{const s=sim.current,b=s.walker.body;return{x:b.x,y:b.y,z:b.z,grounded:b.grounded,arrived:s.arrived}},
    run:async(dt,n)=>{const real=gl0.render;gl0.render=()=>undefined;finishing.idle=true;try{for(let i=0;i<n;i++){tick(dt);await turn()}}finally{gl0.render=real;finishing.idle=false}},
    clear:(json,t)=>{const s=decodeShot(json);if(!s)return 0;const f=sample(s,t),eye=new Vector3(f.eye.x,f.eye.y,f.eye.z),to=new Vector3(f.look.x,f.look.y,f.look.z).sub(eye).normalize(),side=new Vector3(-to.z,0,to.x).normalize(),up=new Vector3().crossVectors(side,to),k=Math.tan(f.fov*Math.PI/360);
@@ -86,7 +96,7 @@ export function openFilm(get:Store['get'],set:Store['set'],sim:MutableRefObject<
   return()=>{gl0.info.autoReset=true;delete window.__livingEarthFilm};
 }
 
-export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>number){
+export function useFilmHook(sim:MutableRefObject<Sim>,ground:Ground,houses:()=>readonly House[]){
  const get=useThree(s=>s.get),set=useThree(s=>s.set);
  useLayoutEffect(()=>openFilm(get,set,sim,ground,houses),[get,set,sim,ground]);// eslint-disable-line react-hooks/exhaustive-deps -- `houses` reads a ref
 }

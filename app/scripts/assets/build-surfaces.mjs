@@ -3,6 +3,7 @@
 //   node scripts/assets/build-surfaces.mjs               runtime sizes 512 and 1024 (ETC1S, small enough to stream)
 //   node scripts/assets/build-surfaces.mjs --hero 2048   one more size in UASTC for ultra and cinematic work on this computer; 4096 too
 //   node scripts/assets/build-surfaces.mjs --source 8192 grass,rock --to <dir>   source pictures as PNG, any size up to 8192
+//   ... --source 4096 masonry,cloth --scans --to <dir>                          the same from the photographs: true 4K for the names in FINE (scans.mjs)
 import {copyFileSync,mkdirSync,rmSync,writeFileSync,existsSync,readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {join} from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {availableParallelism} from 'node:os';import {Worker,isMainThread,parentPort} from 'node:worker_threads';import * as zlib from 'node:zlib';
 import {KTX2Container,read,write} from 'three/examples/jsm/libs/ktx-parse.module.js';
 import {surface,SURFACES} from './surface-maps.mjs';import {fetchScans,GROUND,scanSurface} from './scans.mjs';import {card,CARDS} from './foliage.mjs';
@@ -57,5 +58,5 @@ if(isMainThread&&process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1
  const i=process.argv.indexOf('--source');
  const hero=process.argv.indexOf('--hero');if(hero>0){await buildSurfaces();await buildSurfaces({sizes:[+process.argv[hero+1]],uastc:true})}
  else if(i<0)await buildSurfaces();
- else{const n=+process.argv[i+1],dir=process.argv[process.argv.indexOf('--to')+1];mkdirSync(dir,{recursive:true});for(const id of process.argv[i+2].split(',')){const t=Date.now(),s=surface(id,n);for(const k of['colour','relief'])writeFileSync(join(dir,`${id}-${k}-${n}.png`),png(s[k],n));console.log(id,n+' x '+n,Date.now()-t+' ms')}}
+ else{const n=+process.argv[i+1],dir=process.argv[process.argv.indexOf('--to')+1];mkdirSync(dir,{recursive:true});for(const id of process.argv[i+2].split(',')){const t=Date.now(),s=process.argv.includes('--scans')&&id in GROUND?await scanSurface(id,n):surface(id,n);for(const k of['colour','relief'])writeFileSync(join(dir,`${id}-${k}-${n}.png`),png(s[k],n));console.log(id,n+' x '+n,Date.now()-t+' ms')}}
 }

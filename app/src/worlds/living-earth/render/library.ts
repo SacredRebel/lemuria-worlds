@@ -83,7 +83,7 @@ export const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour
  bamboo:['timber',.45,.7,1,.32],hempcrete:['plaster',.72,1,1,1.3],adobe:['soil',.65,.8,1,.65],
  moss:['grass',.55,.7,1,.65],textile:['cloth',.24,.95,1,1.4],crystal:['plaster',.75,.12,1,.05],
  lemurian_crystal:['plaster',.85,.2,1,.08],
- plaster:['plaster',1,.9],rammed_earth:['plaster',1.4,1.1],travertine:['ashlar',.6,1.1,1,1],paper:['plaster',.5,.6],/* sawn blocks: the scan's joints are fine, so they are drawn a little deeper */limestone:['ashlar',.8,1.5,1,2.2],fieldstone:['masonry',1,1],
+ /* one coat of lime plaster is even in tone to about 6 %: the scan's own stains belong to a ruin */plaster:['plaster',1,.34,1,.42],rammed_earth:['plaster',1.4,1.1],travertine:['ashlar',.6,1.1,1,1],paper:['plaster',.5,.6],/* sawn blocks: the scan's joints are fine, so they are drawn a little deeper */limestone:['ashlar',.8,1.5,1,2.2],fieldstone:['masonry',1,1],
  timber:['timber',1,1],timber_light:['timber',1,1],cedar:['timber',1,1],oak_floor:['boards',1,.6,1.1,.6],oak_leaf:['grass',.6,.9],/* flags cut one by one: the joints are in the model */flagstone:['plaster',.6,1.3,1,1.2],charcoal:['timber',.7,.6],
  /* the weave has 44 threads a tile: 1.2 mm linen, 2.5 mm wool */linen:['cloth',.2,.9,1,1.8],white_linen:['cloth',.2,.9,1,1.8],clay_cloth:['cloth',.2,.9,1,1.8],sage_cloth:['cloth',.2,.9,1,1.8],sand_wool:['cloth',.4,1,1,1.6],wool:['cloth',.4,1,1,1.6],wool2:['cloth',.4,1,1,1.6],cord:['cloth',.4,1,1,1.6],roof_metal:['metal',1,1],roof_sod:['grass',1,1],soil:['soil',1,1],gravel:['gravel',1,1],
  // Cast metal and glaze: no pattern of their own, only the unevenness of a made thing.
@@ -96,6 +96,10 @@ export const MADE:Record<string,[layer:typeof LAYERS[number],scale:number,colour
 };
 /** The name the tables know a model's material by. A boulder is one stone: it gets no masonry joints. */
 export const calledIn=(name:string)=>{const n=name.toLowerCase().replace(/^massing_/,'').replace(/ /g,'_'),known=ALSO[n];return MADE[n]||!known||!MADE[known]||n.includes('boulder')?n:known};
+/** What one square metre of shade, drawn at full white, sends into a room, in the units of the day. Linear RGB: the shades' 2700 K, half
+ * balanced out as a camera or an eye does; the strength is set so that
+ * a lamp-lit wall 2 m from a pendant is as bright as one 4 m from a window at ten in the morning: a daylight factor of about 1.5 %. */
+export const LAMPLIGHT='vec3(4.45,3.5,2.55)';
 /** Stored light of one building (scripts/assets/build-room-light.mjs), or null outdoors. */
 export type Rooms={sky:Texture;bounce:Texture;min:Vector3;size:Vector3};
 /** Lays every triangle flat in metres. For wood and sheet, v runs along the piece: the longer of the two sides that meet square.
@@ -127,7 +131,7 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
  const free:(()=>void)[]=[],made=new Map<Material,Material>();if(!model)return()=>undefined;model.updateMatrixWorld(true);const root=new Matrix4().copy(model.matrixWorld).invert(),rel=new Matrix4();
  model.traverse(o=>{const m=o as Mesh;if(!m.isMesh||Array.isArray(m.material)||!(m.material instanceof MeshStandardMaterial))return;
   if(m.material.name==='glass'){const pane=m.material;let g=made.get(pane);if(!g){g=glassLook(pane.clone());const own=g;made.set(pane,own);free.push(()=>own.dispose())}m.material=g;free.push(()=>{m.material=pane});return}
-  if(m.material.transparent)return;
+  /* Water in a room is lit by the room: under the open sky's light a bath shone blue. */if(m.material.transparent&&!(rooms&&m.material.name==='water'))return;
   const src=m.material,name=calledIn(src.name)||(src.metalness<.3&&plain)||'',/* A model that wears its own pictures keeps them. */use=lib&&!src.map?MADE[name]:undefined,wear=use?wearOf(name):null,/* Fine grain also goes on a model with its own pictures: they end at a millimetre or two. */fine=Boolean(lib&&(use||src.map&&MICRO[name]));
   // Metal that comes with its own pictures keeps them, but is all metal or none: half is no real thing.
   const whole=lib&&!src.metalnessMap&&src.metalness>.05&&RESPONSE[name]?Number(Boolean(RESPONSE[name].metal)):null;
@@ -140,7 +144,7 @@ export function finishBuilding(model:Mesh['parent'],lib:Library|null,rooms:Rooms
    const uniforms:Record<string,IUniform>={...(use&&lib?{uColour:{value:lib.colour},uRelief:{value:lib.relief},/* layer, metres, colour, dim */uMade:{value:new Vector4(LAYERS.indexOf(use[0]),METRES[use[0]]*use[1],use[2],use[3]??1)},uDepth:{value:use[4]??1},uDeep:{value:deepOf(name)},...responseUniforms(responseOf(name),MICRO[name]?.f0)}:{}),...(wear?{uWear:{value:wear}}:{}),...(fine?{uMicro:{value:microOf(name)[0]},uBuild:{value:microOf(name)[1]}}:{}),...(rooms?{uRoomSky:{value:rooms.sky},uRoomBounce:{value:rooms.bounce},uRoomMin:{value:rooms.min},uRoomSize:{value:rooms.size},uBounce:sun.bounce}:{})};
    c.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms);
     s.vertexShader=(wear?WEAR_VERTEX:'')+'attribute vec2 flatUv;attribute vec3 spot;varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlat=flatUv;vSpot=spot;vSpotN=normal;'+(wear?'vRim=rim;':''));
-    let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+DEPTH_GLSL+'Surf bs;uniform vec4 uMade;uniform float uDepth;\n'+RESPONSE_GLSL:'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce;\n':'')+(wear?WEAR_GLSL:'')+(fine?MICRO_GLSL:'')+s.fragmentShader;
+    let f='varying vec2 vFlat;varying vec3 vSpot,vSpotN;\n'+(use?LIBRARY_GLSL+DEPTH_GLSL+'Surf bs;uniform vec4 uMade;uniform float uDepth;\n'+RESPONSE_GLSL:'')+(rooms?'uniform mediump sampler3D uRoomSky,uRoomBounce;uniform vec3 uRoomMin,uRoomSize,uBounce;vec4 roomSky;vec3 roomBounce,roomLamp;\n':'')+(wear?WEAR_GLSL:'')+(fine?MICRO_GLSL:'')+s.fragmentShader;
     // Joints and grain are followed as far as they are wider than a pixel; past that a wall is read once, not twice.
     if(use){const reach=(lib?.size??0)>512?170:60;
      // Values, not constants: every material of every building shares one shader, so none is compiled while walking.
@@ -156,9 +160,9 @@ ${bendBy('mf','vFlat')}${wear?BEVEL:''}`)
      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+bendBy('mf','vFlat')).replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+SHEEN_GLSL);
     /* What it mirrors and how its fibres shine is said once: by response.ts for what the library covers, by micro.ts for the rest. */if(fine&&!use)f=f.replace('#include <lights_physical_fragment>',MIRROR_GLSL);
     if(rooms)f=f.replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
- {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);/* No corner of a room with a window is black: light that has bounced more often than was stored. */roomBounce=max(texture(uRoomBounce,rp).rgb,vec3(.022,.02,.017));
- vec3 lean=(roomSky.yzw*2.-1.);float seen=clamp((roomSky.x+dot(lean,rn))/(.55+.5*rn.y),0.,1.);vec3 inside=irradiance*seen+roomBounce*uBounce;irradiance=mix(irradiance,inside,in3);
- vec3 wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float open=clamp(roomSky.x*1.7,0.,1.);radiance=mix(radiance,radiance*open*open+roomBounce*uBounce*.3183,in3);}`);
+ {vec3 rn=normalize(vSpotN),rp=(vSpot+rn*.42-uRoomMin)/uRoomSize;vec3 side=smoothstep(vec3(-.02),vec3(.03),rp)*smoothstep(vec3(1.02),vec3(.97),rp);float in3=side.x*side.y*side.z;roomSky=texture(uRoomSky,rp);/* No corner of a room with a window is black: light that has bounced more often than was stored. */{vec4 rb=texture(uRoomBounce,rp);roomBounce=max(rb.rgb,vec3(.022,.02,.017));/* Paper shades at 2700 K, stored as a square root. */roomLamp=rb.a*rb.a*${LAMPLIGHT};}
+ vec3 lean=(roomSky.yzw*2.-1.);float seen=clamp((roomSky.x+dot(lean,rn))/(.55+.5*rn.y),0.,1.);vec3 inside=irradiance*seen+roomBounce*uBounce+roomLamp;irradiance=mix(irradiance,inside,in3);
+ vec3 wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float open=clamp(roomSky.x*1.7,0.,1.);radiance=mix(radiance,radiance*open*open+(roomBounce*uBounce+roomLamp)*.3183,in3);}`);
     f=(lib?.size??0)>512?spelled(f):matte(f);s.fragmentShader=use?respondLights(f):f};
    c.customProgramCacheKey=()=>'earth-building-'+(use?wear?'worn':'made':fine?'own':'-')+(rooms?'-rooms':'')+((lib?.size??0)>512?'-fine':'')}
   m.material=to;free.push(()=>{m.material=src});

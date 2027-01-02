@@ -14,7 +14,10 @@ function positions(json, bin) {
   for (const prim of json.meshes.flatMap((m) => m.primitives)) {
     const a = json.accessors[prim.attributes.POSITION], v = json.bufferViews[a.bufferView];
     const f = new Float32Array(bin.buffer.slice(bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0), bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0) + a.count * 12));
-    out.push({material: json.materials[prim.material]?.name, p: f});
+    // A mesh that shares its points lists its triangles by number: write them out, or unrelated points would be read as triangles.
+    let p = f;
+    if (prim.indices !== undefined) { const i = json.accessors[prim.indices], iv = json.bufferViews[i.bufferView], at = bin.byteOffset + (iv.byteOffset || 0) + (i.byteOffset || 0), T = {5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array}[i.componentType], ix = new T(bin.buffer.slice(at, at + i.count * T.BYTES_PER_ELEMENT)); p = new Float32Array(ix.length * 3); ix.forEach((q, k) => p.set(f.subarray(q * 3, q * 3 + 3), k * 3)); }
+    out.push({material: json.materials[prim.material]?.name, p});
   }
   return out;
 }

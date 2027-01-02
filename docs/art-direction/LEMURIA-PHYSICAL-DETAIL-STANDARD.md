@@ -72,6 +72,10 @@ Each is a field in the data. Leave none out: if one does not apply, say so ("non
 | Doors | Stiles, rails, beads, panels, lever, rose, keyhole, hinges; panels and beads carry their own shade so they show on Low; at most 900 triangles and 2 draws, as before | `doorLeaf` in `meso.ts` |
 | Relief up close | Holds to a pixel of 0.001 mm. Before, relief stopped wherever a pixel was finer than about 1 mm, so walls went flat as one walked up to them | `bendBy` in `library.ts` |
 | Rounded and rubbed edges, splash, runs | 3 to 30 mm | `WEAR` in `wear.ts` (from before) |
+| Furniture of the resort | Seat cushions 145 mm with an 18 to 30 mm dent, 6 mm cords; cabinet frames 62 mm with the panel 9 mm back; tiles 1 mm uneven; four grades by distance from the eye and room in the budget | `resort-craft.mjs` |
+| Village walls, windows and eaves | Corner blocks 520 and 320 mm long in turn; frames 55 mm; sills 50 mm clear; 150 mm copper gutters; seams 32 mm | `village-craft.mjs` |
+| Light of lamps indoors | Worked out with shadows and five bounces, one byte a point | `build-room-light.mjs`, `LAMPLIGHT` in `library.ts` |
+| Sky Sea and Lyra | Stone, shell, wood, sand, bronze, gold, lapis and cloth by formula at true scale; off on weak devices | `RELIEF` in `skysea/shape.ts`, `CRAFT` in `lyra/look.ts` |
 
 **By setting:** Low and headsets get the door parts only; they load no material maps, so there is no grain and there are no seams. High, Ultra and Cinematic get everything.
 
@@ -99,10 +103,11 @@ It cannot judge proportion, taste or likeness to a drawing.
 These are open. Nothing here should be reported as done.
 
 - **Light through cloth and paper.** The data describes it, marked `"in_game": false`.
-- **Cloth that moves, cushions that give, doors that swing by weight.** Doors take 0.6 s whatever they weigh.
+- **Cloth that moves, cushions that give, doors that swing by weight.** Cushions have a pressed seat modelled in; it does not answer to a sitter. Doors take 0.6 s whatever they weigh.
+- **Sitting on the floor.** The cushions hold a seat point, but the motion set has only a chair pose, so visitors are put on chairs, sofas and benches.
 - **Animals** have no entry. **People** have one that describes what is drawn today; it adds nothing new to them.
 - **Land, grass, trees, water and daylight** have entries that describe the systems already in the game. This work did not change those systems. Only the door, seam and material numbers are held to the code by the test.
-- **Fantasy worlds** (Sky Sea, Celestial Kingdom, Star Calendar, Lyra, Infinite Dream) use other surface names and their own shaders, so none of this reaches them.
+- **Fantasy worlds** use other surface names and their own shaders. Sky Sea and Lyra have relief of their own (section 4); Celestial Kingdom, Star Calendar and Infinite Dream have none.
 - **Dust on glass.**
 - **Origin of the numbers:** ordinary building practice, chosen for this project. They are not measured from samples and are not a building specification.
 

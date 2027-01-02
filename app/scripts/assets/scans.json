@@ -561,6 +561,106 @@
    "bytes": 588975,
    "sha256": "5292e099b62519bc032ae6bfdb0dc40fe60bea2d7aeae9dd59c5adc00f5dbbe2"
   },
+  "white_plaster_02/Diffuse/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_diff_4k.jpg",
+   "bytes": 10554018,
+   "sha256": "a0c48b2de0d4e4c5ad51cda7110dbeb31698fa41b87bce3b28caa608b6e64745"
+  },
+  "white_plaster_02/nor_gl/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_nor_gl_4k.jpg",
+   "bytes": 13443163,
+   "sha256": "addfca7ccb03ce152f1dedc388d7c8bfe323229fca44b5414f069e7c3c0365a6"
+  },
+  "white_plaster_02/arm/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_arm_4k.jpg",
+   "bytes": 3971894,
+   "sha256": "cce1d58c467049c24ed1257de423bd67027c5ab200a77e1c41bd7f97ac4f9dd2"
+  },
+  "white_plaster_02/Displacement/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_disp_4k.jpg",
+   "bytes": 3148322,
+   "sha256": "e3a50fb4c7bf404e29ca34b6c60029b3b0791f34cdee49e03e6928c28f6cb931"
+  },
+  "white_sandstone_blocks_02/Diffuse/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_sandstone_blocks_02/white_sandstone_blocks_02_diff_4k.jpg",
+   "bytes": 15017717,
+   "sha256": "2f0df223cc49b7743697980081dd1e458cdd7c785b103a06af538ee3865f26a0"
+  },
+  "white_sandstone_blocks_02/nor_gl/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_sandstone_blocks_02/white_sandstone_blocks_02_nor_gl_4k.jpg",
+   "bytes": 10973933,
+   "sha256": "cd85c776b2b973fcac016167c0f25d6009a070bb4a8098aa71429c06c01226ae"
+  },
+  "white_sandstone_blocks_02/arm/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_sandstone_blocks_02/white_sandstone_blocks_02_arm_4k.jpg",
+   "bytes": 11250532,
+   "sha256": "dc0912feb69eb237b4e643c92b290b138612b7d9019a2e09e170d94726a8e869"
+  },
+  "white_sandstone_blocks_02/Displacement/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_sandstone_blocks_02/white_sandstone_blocks_02_disp_4k.jpg",
+   "bytes": 2572030,
+   "sha256": "2c64216a38bd1fb6667105bf096e6038b17007349856047fd3e129b335020e69"
+  },
+  "sandstone_blocks_08/Diffuse/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_blocks_08/sandstone_blocks_08_diff_4k.jpg",
+   "bytes": 5803405,
+   "sha256": "d1a39585a84abe779ca252fe269b880837e6dd3805298d5b470f75c90afe5293"
+  },
+  "sandstone_blocks_08/nor_gl/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_blocks_08/sandstone_blocks_08_nor_gl_4k.jpg",
+   "bytes": 4094349,
+   "sha256": "fb6a578c2268243ba446d6b68bec33a0ec05a6b06152df8a764db5bd12650b5e"
+  },
+  "sandstone_blocks_08/arm/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_blocks_08/sandstone_blocks_08_arm_4k.jpg",
+   "bytes": 1801191,
+   "sha256": "eb16d95bf3e3613c285ac901a29c657e008f3678f9afdb5582c03c66ad866620"
+  },
+  "sandstone_blocks_08/Displacement/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_blocks_08/sandstone_blocks_08_disp_4k.jpg",
+   "bytes": 1237186,
+   "sha256": "3db51669487d6312bfa52621783ab308ebca3ddbd23b061e220cee69847a768c"
+  },
+  "oak_veneer_01/Diffuse/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_diff_4k.jpg",
+   "bytes": 12587069,
+   "sha256": "7e8c64811e580ef6664c20524606359c739e6fe030eff5c2c06c3482ecc8b1cf"
+  },
+  "oak_veneer_01/nor_gl/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_nor_gl_4k.jpg",
+   "bytes": 11584844,
+   "sha256": "e9bb26f63682773895ce3f0dfd9a43554a719c4caae65b6bcf41712ecfaf3d26"
+  },
+  "oak_veneer_01/arm/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_arm_4k.jpg",
+   "bytes": 21094151,
+   "sha256": "114a5f9f9422c4fe12339ea98ec72ccd8ce1a1cf7d3b33b5fbe567e448a06586"
+  },
+  "oak_veneer_01/Displacement/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_disp_4k.jpg",
+   "bytes": 246156,
+   "sha256": "a46de372280754cbd5ecbc9d811d556ccc164d15693a03105aaed074d537e9e8"
+  },
+  "rough_linen/Diffuse/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_diff_4k.jpg",
+   "bytes": 13064750,
+   "sha256": "dca61aacd6cf3194681070cede3c16a3b61a32cb3eef5bf4c52db698b2286d3d"
+  },
+  "rough_linen/nor_gl/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_nor_gl_4k.jpg",
+   "bytes": 13435511,
+   "sha256": "1a591b2acd7e61f3511e483a731c5f18847cce36ec501d669b853b30c203d422"
+  },
+  "rough_linen/arm/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_arm_4k.jpg",
+   "bytes": 20466058,
+   "sha256": "3793684c32af668183155df6a4f6485494e4bc16fdca7e7c70bcb10b1805e54b"
+  },
+  "rough_linen/Displacement/4k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rough_linen/rough_linen_disp_4k.jpg",
+   "bytes": 7822500,
+   "sha256": "a935957eb1524b83af006acdc863bacd6f76487df14251467134bdce0c7051f7"
+  },
   "tree_small_02/leaves_diff/1k": {
    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg",
    "bytes": 340003,

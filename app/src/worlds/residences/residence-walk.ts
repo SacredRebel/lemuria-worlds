@@ -20,6 +20,7 @@ export type ResidenceInteraction = {
   markers: {entry: Vec3; exit: Vec3; insideSpawn: Vec3};
   doors: ResidenceDoor[]; colliders: Box[]; obstacles: Box[]; levels: ResidenceLevel[];
   stairs: ResidenceStair[]; rooms: ResidenceRoom[]; raised: (Rect & {y: number})[]; site: Rect;
+  /** Where people sit: x, height of the seat as it is when pressed, z, and the way they look (dx, dz). In the model's frame. */ seats?: [number, number, number, number, number][];
   /** Walls at every angle: the body is round (sanctuary.ts). */ round?: boolean;
   /** The house walks on its own mesh, a hidden node of this name in the model (mesh-walk.ts). */ walk?: string;
   /** Door leaves in the model: a node on its hinge, and how far it swings when somebody comes; 0 stands open as drawn. */ leaves?: {node: string; swing: number}[];

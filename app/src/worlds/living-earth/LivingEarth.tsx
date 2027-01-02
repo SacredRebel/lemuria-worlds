@@ -125,7 +125,7 @@ import {climateAt,type Climate} from './climate';
 import {useAir} from './air';
 import {areaAt,createSoundscape} from './sound';
 import {nextView,VIEW_NAMES,VIEWS,type View} from './view';
-import {outdoors,roomNameAt,type House} from './world-walk';
+import {outdoors,roomNameAt,seatNear,type House} from './world-walk';
 import {DOORS,callAt,doorFor,outOf} from '../skysea/tide-doors';
 import {TideCard,TideDoorsView,TideJournal,useTides,type Tides} from './TideDoors';
 import {isWorldGate,useWorldGates,WorldGatesView} from './WorldGates';
@@ -332,7 +332,7 @@ function Game({scope,ground,signedIn}:{scope:string;ground:Ground;signedIn:boole
   }
  },[change,channels,did,ground,say,world]);
  /** Plays a one-off move on the body (the kit walker reads it; the classic walker ignores it). */
- const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1};live?.showGesture(m)},[live]);
+ const move=useCallback((m:KitMove)=>{const k=sim.current.kitAct;sim.current.kitAct={act:m,actId:(k?.actId??0)+1};if(m==='sit')sim.current.seat=seatNear(sim.current.walker,houseList.current);live?.showGesture(m)},[live]);
  const act=useCallback((a:Action)=>{
   if(a==='journal'||a==='map'||a==='pack'||a==='guide'||a==='emote'){const [part,tab,id]=a==='journal'?['journey','story']:a==='map'?['map','places']:a==='pack'?['character','pack']:a==='emote'?['character','moves']:['map','study','higher'];desk?.menu.current?.show(part,tab,id);return}
   if(a==='jump'){sim.current.jump=true;return}
