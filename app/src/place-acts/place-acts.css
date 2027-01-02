@@ -28,4 +28,15 @@
 }
 /* A short upright phone: two beside two, so that the golden button stays free. */
 @media(max-aspect-ratio:1/1) and (max-height:779px){.place-row{display:grid;grid-template-columns:var(--w) var(--w);direction:rtl}.place-more{top:0;bottom:auto}}
+/* A phone whose menu keeps a spot free beside the thumb: one row of circles from the right, what fits best nearest to the thumb. */
+@media(pointer:coarse){
+ .nm-place[data-free] .place-bar{--w:var(--actions-d);left:auto;top:auto;right:var(--actions-right);bottom:var(--actions-bottom);transform:none;grid-template:'more' 'glow' 'row'/auto;justify-items:end}
+ .nm-place[data-free] :is(.place-row,.place-more){display:flex;flex-direction:row-reverse;gap:var(--actions-gap);position:static}
+ /* one circle further in, so that the golden button stays free */
+ .nm-place[data-free] .place-more{margin-right:calc(var(--actions-d) + var(--actions-gap))}
+ .nm-place[data-free] .place-more[hidden]{display:none}
+ .nm-place[data-free] .place-bar button{height:var(--w);border-radius:50%;gap:1px}
+ .nm-place[data-free] .place-bar small{font-size:10px}
+ .nm-place[data-free] .place-line{left:auto;top:auto;right:0;bottom:calc(100% + 8px);transform:none}
+}
 @media(prefers-reduced-motion:reduce){.place-bar{animation:none;transition:none}}

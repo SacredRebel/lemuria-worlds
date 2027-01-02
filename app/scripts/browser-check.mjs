@@ -94,6 +94,8 @@ async function arrived(page) {
   await page.waitForFunction(() => { const g = window.__lemuriaMenu.root.querySelector('.goal'); return g && !g.hidden && g.textContent.trim(); }, null, {timeout: ui.WAIT});
   await land(page);
 }
+/** A page that stops answering says so after this long. Without it one frozen page holds the whole run until GitHub cancels it, and nobody learns which one it was. */
+const within = (minutes, what, work) => { let t; return Promise.race([work, new Promise((_, no) => { t = setTimeout(() => no(Error(what + ' gives no answer any more')), minutes * 60000); })]).finally(() => clearTimeout(t)); };
 /** Opens a row as soon as the place has handed it to the menu. */
 const row = (page, part, tab, id) => page.waitForFunction(([p, t, i]) => { const m = window.__lemuriaMenu; m.show(p, t, i); return m.chosen === i; }, [part, tab, id], {timeout: 30000, polling: 300});
 /** The one button of the hand: waits until it offers this, then presses it. */
@@ -1248,7 +1250,7 @@ try {
     for (const world of worlds) {
       const errors = [];
       let page, portal = null;
-      try {
+      try { await within(8, tag + ' ' + world.id, (async () => {
       page = await open(context, '/worlds?world=' + world.id, tag + ' ' + world.id, errors);
       await galleryWorld(page, world, 150000);
       const canvas = await observeAvatar(page, 'lemurian-linen-feminine.glb');
@@ -1318,16 +1320,16 @@ try {
         portal = {to: next.id, previousRendererDisposed: true, nextRendererRendering: true};
       }
       results.walks.push({tag, world: world.id, steps, target, renderedStart, renderedEnd, portal, errors});
-      } catch(e) {
-        const seen = await page?.evaluate(() => { const m = window.__lemuriaMenu; return JSON.stringify({menu: m ? m.part : 'none', over: m?.over, pad: !!document.querySelector('.gallery-pad'), paused: !!document.querySelector('[data-world-input="paused"]'), text: document.body.innerText.slice(0, 160)}); }).catch(() => 'no answer');
+      })()); } catch(e) {
+        const seen = await within(.3, 'the page', page?.evaluate(() => { const m = window.__lemuriaMenu; return JSON.stringify({menu: m ? m.part : 'none', over: m?.over, pad: !!document.querySelector('.gallery-pad'), paused: !!document.querySelector('[data-world-input="paused"]'), text: document.body.innerText.slice(0, 160)}); })).catch(() => 'no answer');
         results.errors.push(tag + ' ' + world.id + ' walk failed: ' + (e instanceof Error ? e.message : String(e)) + ' The page: ' + seen);
       } finally {
         if (page) settleContextLoss(page);
         results.errors.push(...errors);
-        await page?.close();
+        await within(.3, 'closing', page?.close()).catch(() => {});
       }
     }
-    await context.close();
+    await within(1, 'closing', context.close()).catch((e) => results.errors.push(tag + ' gallery: ' + e.message));
   }
   // L-06 consent voice in the same-browser preview, with deterministic fake media (Chromium's
   // fake device). This proves consent flow and track handling, not a real call between people.
