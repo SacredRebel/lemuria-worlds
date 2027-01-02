@@ -14,6 +14,8 @@ need assets/motion/feminine-block.glb
 for f in core-m.moves core-f.moves moves.json m-sit.move climb-ladder.move animals/horse-walk.glb; do need "assets/moves/$f"; done
 # Lemuria's people: the villagers and ten of the bodies anyone can wear.
 for who in wren hazel iris coral willow alder rowan jasper reed sol; do need "assets/people/$who.glb"; need "assets/people/$who-far.glb"; done
+# The six teachers who walk the Sanctuary (committed, not built).
+for who in jesus buddha krishna laotzu moses mary; do need "assets/teachers/$who.glb"; need "assets/teachers/$who-far.glb"; done
 need assets/life/cow.glb
 # The Sanctuary city: its surfaces and leaves, and the eagle that waits at one of its doors.
 for f in stone stone-relief paving paving-relief grass grass-relief bark bark-relief leaves leaves-small clouds; do need "worlds/city/$f.webp"; done

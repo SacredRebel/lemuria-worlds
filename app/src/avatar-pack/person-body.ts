@@ -12,7 +12,7 @@ import {breathAt,BREATHS,carried,createMover,createPerson,LIBRARY,type Breath,ty
 import {oldWalker} from './old-walker';
 import {WAYS,wearWay} from './ways';
 import {wearRobe,type Cut} from './robe';
-import {defaultLook,loadPerson,personOf,type PersonLook} from './people';
+import {defaultLook,loadPerson,bodyOf,type PersonLook} from './people';
 
 export type Detail='near'|'mid'|'far'|'none';
 /** Metres at which a body changes detail, with a margin so nobody flickers on the line. */
@@ -28,7 +28,7 @@ function clipFor(id:string,move:KitMove):Promise<AnimationClip|undefined>{
  const key=id+':'+move;let p=clips.get(key);
  if(!p){p=loadPerson(id,'far').then(g=>{
    // one at a time, a breath between, so a village waking up does not stop the picture
-   const made=line.then(async()=>{const c=(await loadKitClips(clone(g.scene),personOf(id)!.sex,[move],g.scene))[move];await new Promise(r=>setTimeout(r,0));return c});line=made.then(()=>{},()=>{});return made});
+   const made=line.then(async()=>{const c=(await loadKitClips(clone(g.scene),bodyOf(id)!.sex,[move],g.scene))[move];await new Promise(r=>setTimeout(r,0));return c});line=made.then(()=>{},()=>{});return made});
   p.catch(()=>clips.delete(key));clips.set(key,p)}
  return p;
 }
@@ -44,7 +44,7 @@ export class PersonBody{
  private rig:Object3D;private bones=new Map<string,Bone>();private mid:Object3D[]=[];private far:Object3D[]=[];private near:SkinnedMesh[]|null=null;private asked=false;private dress:Dress;private nearDress:Dress|null=null;
  private acts=new Map<KitMove,AnimationAction>();private wanted=new Set<KitMove>();private w:Record<string,number>={};private act:AnimationAction|null=null;private base:AnimationAction|null=null;private after:KitMove|null=null;private leading:KitMove='walk';private owed=0;private gone=false;private full=false;private skeletons=new Set<Skeleton>();private was:LayerInput|null=null;
  /** The body on the movement kit; null with ?walker=old. */kit:Person|null=null;private mover:Mover|null=null;private rest:[Object3D,Object3D['position'],Object3D['quaternion']][]=[];
- get sex(){return personOf(this.look.id)!.sex}
+ get sex(){return bodyOf(this.look.id)!.sex}
  /** The move showing now, for checks. */
  showing='';
  private gaits=new Map<KitMove,Gait>();

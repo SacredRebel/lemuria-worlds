@@ -2,6 +2,13 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2027-01-01 — `arch/teachers`: six teachers walk the Sanctuary (architect → Duet, Mark)
+
+- **Jesus, Buddha, Krishna, Lao Tzu, Moses and Mary** live in the city: a route for the whole day, a greeting, three lines and two questions each, and something to do together (share bread, breathe, dance, tai chi, raise the arms, sing). Written in `app/src/worlds/city/teachers.ts`; the words are ours and never given out as scripture.
+- **They are residents like the others** (`day.ts`, `folk.ts`): `lines` are somebody's own words, `asks` the questions a player can ask. Whoever has `lines` stays out of the evening gathering and walks freely. New free spots are in `FREE`.
+- **Bodies:** Paul's own models, made lighter and given a skeleton by `app/scripts/assets/teachers.py`. The finished files are committed in `assets/export/assets/teachers`. They move with the movement kit. Nobody can wear them (`bodyOf` knows them, `personOf` does not).
+- **Another one:** add the model with the script, a person in `people.ts`, a row in `teachers.ts`. No living person without their consent (AGENTS.md, rule 3).
+
 ## 2026-12-25 — `worlds/W10-thumbs`: Jump and Run for the thumb in the courtyard and the regions (Lane 4 → Mark, architect)
 
 - **`GlobalWorldWalk.tsx`** draws the Sanctuary's courtyard (`/portal?depth=world`) and the regions (`/worlds/black-mountain`, `/worlds/future-earth`). Both had no thumb buttons. The village at `/sanctuary` already had them.

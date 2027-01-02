@@ -7,6 +7,9 @@ import {isWay,WAYS} from './ways';
 export type Sex='masculine'|'feminine';
 export type Person={id:string;label:string;sex:Sex;height:number};
 export const people:readonly Person[]=manifest.people.map(({id,label,sex,height})=>({id,label,sex:sex as Sex,height}));
+/** The teachers of the city (worlds/city/teachers.ts): bodies of their own, never to be worn by a player. */
+const teachers:readonly Person[]=[['jesus',1.8],['buddha',1.76],['krishna',1.74],['laotzu',1.7],['moses',1.84],['mary',1.66]].map(([id,height])=>({id:id as string,label:id as string,sex:id==='mary'?'feminine':'masculine',height:height as number}));
+export const bodyOf=(id:unknown):Person|undefined=>personOf(id)??teachers.find(p=>p.id===id);
 export const personOf=(id:unknown):Person|undefined=>people.find(p=>p.id===id);
 
 /** How a person is dressed and built. Colours are #rrggbb; null keeps the original. Nothing here describes a real face. */
@@ -35,7 +38,7 @@ export const watchPersonLook=(f:()=>void)=>{listeners.add(f);return()=>{listener
 export const lookFor=(id:string)=>{const l=readPersonLook();return l?.id===id?l:defaultLook(id)};
 
 const loads=new Map<string,Promise<GLTF>>();
-export const personUrl=(id:string,kind:'near'|'far')=>`/assets/people/${id}${kind==='far'?'-far':''}.glb`;
+export const personUrl=(id:string,kind:'near'|'far')=>`/assets/${personOf(id)?'people':'teachers'}/${id}${kind==='far'?'-far':''}.glb`;
 /** Shared by everyone who wears this person: never dispose what it returns. */
 export function loadPerson(id:string,kind:'near'|'far'):Promise<GLTF>{
  const url=personUrl(id,kind);let p=loads.get(url);
