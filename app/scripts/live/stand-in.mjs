@@ -1,5 +1,6 @@
 // A small stand-in for Playground's lemuria_live_v1, in memory, for trying things out and for tests. It follows the real function
 // (playground-app, supabase/migrations/20261222030000_lemuria_live.sql) line by line where the game or the room can notice it.
+// With `safety` (the usual) it also follows the safety change that is proposed for it (branch arch/live-safety); without, the older one.
 // It knows no passwords and no real people, keeps nothing, and is never part of the built site (tests/stand-in.test.ts).
 import {randomUUID} from 'node:crypto';
 const ID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,PLACE=/^[a-z0-9:-]{1,64}$/,LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -11,25 +12,26 @@ const no=m=>{throw Error(m)},num=v=>typeof v==='number'&&Number.isFinite(v),int=
 const both=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 export class StandIn{
  /** People, each with a name; `friends`: pairs who know each other already. */
- constructor({people=[],friends=[],now=()=>Date.now(),open=true}={}){
-  this.now=now;this.open=open;this.people=new Map();this.worlds=new Map();this.here=new Map();this.contacts=new Map();this.blocks=new Set();this.calls=[];this.invites=[];this.keep=new Set();this.reports=[];this.sessions=new Map();this.n=0;this.asked=0;
+ constructor({people=[],friends=[],now=()=>Date.now(),open=true,safety=true}={}){
+  this.now=now;this.safety=safety;this.held=[];this.open=open;this.people=new Map();this.worlds=new Map();this.here=new Map();this.contacts=new Map();this.blocks=new Set();this.calls=[];this.invites=[];this.keep=new Set();this.reports=[];this.sessions=new Map();this.n=0;this.asked=0;
   for(const p of people)this.person(p.uid,p.name);for(const[a,b]of friends)this.contacts.set(both(a,b),{id:randomUUID(),state:'accepted',by:a});
  }
- person(uid,name){let p=this.people.get(uid);if(!p)this.people.set(uid,p={uid,name:name??'Traveller '+randomUUID().slice(0,4).toUpperCase(),showOnline:true,allowJoin:true,allowInvites:true,last:-1e9});return p}
+ person(uid,name){let p=this.people.get(uid);if(!p)this.people.set(uid,p={uid,name:name??'Traveller '+randomUUID().slice(0,4).toUpperCase(),showOnline:true,allowJoin:true,allowInvites:true,reach:'friends',last:-1e9});return p}
  /** A sign-in: the token is only a made-up name for this session. */
  signIn(uid){const sid=randomUUID(),token='stand-in.'+randomUUID();this.person(uid);this.sessions.set(token,{uid,sid});return{token,sid}}
  signOut(token){this.sessions.delete(token)}
  blocked(a,b){return this.blocks.has(a+'>'+b)||this.blocks.has(b+'>'+a)}
  friends(a,b){return this.contacts.get(both(a,b))?.state==='accepted'&&!this.blocked(a,b)}
  present(p,t){return p.seen>t-(p.away?75000:12000)&&[...this.sessions.values()].some(s=>s.sid===p.sid)}
- near(a,b,r){return a.world===b.world&&a.place===b.place&&(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2<=r*r}
+ reaches(a,b){return!this.safety||this.friends(a,b)||this.people.get(b)?.reach==='everyone'}
+ near(a,b,r){const scene=p=>this.safety?p.replace(/^skysea:(lamps|bell|meadow|gallop|herd|gate|shell|dawn):[0-9a-f]{1,4}$/,'skysea').replace(/^((?:lyra|infinite-dream):[a-z0-9-]+)(:.*|)$/,'$1'):p;return a.world===b.world&&scene(a.place)===scene(b.place)&&(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2<=r*r}
  inside(w,t,but){return[...this.here.values()].filter(p=>p.world===w.id&&p.uid!==but&&this.present(p,t))}
  shared(w,u){const host=w.owner===u;return{rev:w.rev,title:w.title,kind:w.kind,guided:w.guided,host,code:w.kind==='invited'&&(host||!w.guided)?w.code:null,waypoint:w.waypoint,note:w.note,beds:[...w.beds.entries()].map(([bed,b])=>({bed,crop:b.crop,care:b.care})),pieces:w.pieces.filter(p=>!p.gone).map(p=>({id:p.id,piece:p.piece,x:p.x,z:p.z,turn:p.turn,mine:p.by===u})),steps:[...new Set(w.did.map(d=>d.activity+'/'+d.step).filter(s=>STEPS.some(k=>s===k.activity+'/'+k.step)))],done:[...w.done],keepsakes:[...this.keep].filter(k=>k.startsWith(u+'/')).map(k=>k.slice(u.length+1))}}
  settle(w,a){if(w.done.has(a))return;const out=w.pieces.filter(p=>!p.gone),by=new Set(w.did.filter(d=>d.activity===a).map(d=>d.uid));
   const ok=a==='garden'?[...w.beds.values()].filter(b=>b.care>=2).length>=4:a==='gathering'?out.length>=6&&out.some(p=>p.piece==='table')&&out.filter(p=>p.piece==='bench'||p.piece==='stones').length>=2&&new Set(out.map(p=>p.by)).size>=2:STEPS.filter(s=>s.activity===a).every(s=>w.did.some(d=>d.activity===a&&d.step===s.step));
   if(ok&&by.size>=2){w.done.add(a);for(const u of by)this.keep.add(u+'/'+a)}}
  did(w,activity,step,uid){if(!w.did.some(d=>d.activity===activity&&d.step===step&&d.uid===uid))w.did.push({activity,step,uid})}
- home(u,t){const me=this.people.get(u),worlds=[...this.worlds.values()].filter(w=>!w.closed);return{me:{name:me.name,showOnline:me.showOnline,allowJoin:me.allowJoin,allowInvites:me.allowInvites},
+ home(u,t){const me=this.people.get(u),worlds=[...this.worlds.values()].filter(w=>!w.closed);return{me:{name:me.name,showOnline:me.showOnline,allowJoin:me.allowJoin,allowInvites:me.allowInvites,...(this.safety?{reach:me.reach}:{})},...(this.safety?{blocked:this.held.filter(b=>b.by===u&&this.blocks.has(u+'>'+b.of)).map(b=>({person:b.person,name:b.name})).sort((a,b)=>a.name.localeCompare(b.name))}:{}),
   friends:[...this.contacts].flatMap(([k,c])=>{const ab=k.split('|');if(!ab.includes(u)||this.blocked(ab[0],ab[1]))return[];const o=ab[0]===u?ab[1]:ab[0],q=this.people.get(o),p=this.here.get(o),on=c.state==='accepted'&&q.showOnline&&p&&this.present(p,t),w=on?this.worlds.get(p.world):null,join=Boolean(w&&q.allowJoin&&!w.closed&&(w.kind==='public'||(w.kind==='friends'&&this.friends(u,w.owner))||(w.members.get(u)&&!w.members.get(u).removed)));return[{contact:c.id,name:q.name,state:c.state,outgoing:c.by===u,online:Boolean(on),place:on?p.place:null,title:w?.title??null,joinable:join,world:join?w.id:null}]}).sort((a,b)=>Number(b.online)-Number(a.online)||a.name.localeCompare(b.name)),
   invites:this.invites.filter(i=>i.target===u&&i.state==='open'&&i.at>t-900000&&!this.worlds.get(i.world).closed&&this.friends(u,i.from)).map(i=>({id:i.id,from:this.people.get(i.from).name,title:this.worlds.get(i.world).title,at:i.at})).reverse(),
   worlds:worlds.filter(w=>{const m=w.members.get(u);return m?!m.removed:w.kind==='public'}).map(w=>({id:w.id,title:w.title,kind:w.kind,guided:w.guided,host:w.owner===u,used:w.members.get(u)?.used??w.used,here:this.inside(w,t).length})).sort((a,b)=>b.used-a.used).slice(0,12)}}
@@ -39,7 +41,8 @@ export class StandIn{
   this.asked++;const t=this.now(),s=this.sessions.get(token);if(!s)no('Sign in required');if(!this.open)no('Playing together is not open yet');const u=s.uid,me=this.person(u);
   if(!d||typeof d!=='object'||Array.isArray(d)||JSON.stringify(d).length>(action==='signal'?20000:2048))no('Invalid request');
   if(['prefs','create','invite','befriend'].includes(action)){if(me.last>=t-500)no('Slow down');me.last=t}
-  if(action==='prefs'){if('name'in d){const n=[...clean(d.name)].slice(0,24).join('').trim();if(!n||/@/.test(n)||/(^|[^a-z])(admin|moderator|official|system)([^a-z]|$)/i.test(n))no('Choose another name');me.name=n}for(const k of['showOnline','allowJoin','allowInvites'])if(typeof d[k]==='boolean')me[k]=d[k];return this.home(u,t)}
+  if(action==='prefs'){if('name'in d){const n=[...clean(d.name)].slice(0,24).join('').trim();if(!n||/@/.test(n)||/(^|[^a-z])(admin|moderator|official|system)([^a-z]|$)/i.test(n))no('Choose another name');me.name=n}for(const k of['showOnline','allowJoin','allowInvites'])if(typeof d[k]==='boolean')me[k]=d[k];if(this.safety&&'reach'in d){if(!['friends','everyone','quiet'].includes(d.reach))no('Invalid request');me.reach=d.reach}return this.home(u,t)}
+  if(action==='unblock'&&this.safety){const b=this.held.find(b=>b.by===u&&b.person===d.person);if(b){this.blocks.delete(u+'>'+b.of);this.held=this.held.filter(x=>x!==b)}return this.home(u,t)}
   if(action==='decline'){for(const i of this.invites)if(i.id===d.invite&&i.target===u&&i.state==='open')i.state='declined';return this.home(u,t)}
   if(action==='home')return this.home(u,t);
   if(action==='create'){if(d.kind!=='invited'&&d.kind!=='friends')no('Invalid request');const code=Array.from({length:10},()=>LETTERS[Math.floor(Math.random()*32)]).join(''),w={id:randomUUID(),kind:d.kind,guided:d.guided===true,title:clean(d.title).slice(0,40)||'Our sanctuary',owner:u,code,cap:24,rev:1,waypoint:null,note:null,used:t,closed:false,members:new Map(),beds:new Map(),pieces:[],did:[],done:new Set(),events:[]};this.worlds.set(w.id,w);d={takeover:d.takeover,world:w.id};action='enter'}
@@ -59,13 +62,13 @@ export class StandIn{
   else if(['tend','step','place','take'].includes(action))return this.share(w,p,u,action,d,t);
   else if(action==='answer'||action==='hangup'){const c=this.callsOf(u).find(c=>c.id===d.call);if(c){if(action==='hangup'||d.accept!==true)this.end(c,c.state==='active'?'ended':c.a===u?'cancelled':'declined',t);else if(c.b===u&&c.state==='ringing'&&c.at>t-30000){c.state='active';c.changed=t}}}
   else{
-   other=byAlias(d.to);if(action==='block'&&other){this.blocks.add(u+'>'+other);for(const c of this.callsOf(u))if(c.a===other||c.b===other)this.end(c,'ended',t);return{blocked:true}}
-   if(action==='report'&&other){if(!clean(d.reason)||d.reason.length>280||this.reports.some(r=>r.by===u&&r.at>t-60000))no('Invalid or rate-limited report');this.reports.push({by:u,of:other,at:t});return{reported:true}}
+   other=byAlias(d.to);if(action==='block'&&other){this.blocks.add(u+'>'+other);const was=this.held.find(b=>b.by===u&&b.of===other);if(was)was.name=w.members.get(other).name;else this.held.push({by:u,of:other,person:randomUUID(),name:w.members.get(other).name});for(const c of this.callsOf(u))if(c.a===other||c.b===other)this.end(c,'ended',t);return{blocked:true}}
+   if(action==='report'&&other){if(!clean(d.reason)||d.reason.length>280||this.reports.some(r=>r.by===u&&r.at>t-60000))no('Invalid or rate-limited report');this.reports.push({by:u,of:other,at:t,...(this.safety?{messages:w.events.filter(e=>e.kind==='chat'&&e.from===other&&e.to.includes(u)&&e.at>t-600000).slice(-10).map(e=>e.body.text)}:{})});return{reported:true}}
    const q=other?this.here.get(other):null;if(!q||q.world!==w.id||!this.present(q,t)||this.blocked(u,other))no('Traveller unavailable');
    if(action==='befriend'){const k=both(u,other),c=this.contacts.get(k);if(!c)this.contacts.set(k,{id:randomUUID(),state:'pending',by:u});else if(c.by!==u)c.state='accepted';return{sent:true}}
-   if(action==='call'){for(const c of this.calls)if(c.state==='ringing'&&c.at<=t-30000)this.end(c,'missed',t);const back=this.calls.find(c=>c.state==='ringing'&&c.a===other&&c.b===u);if(back){back.state='active';back.changed=t}else if(this.callsOf(u).length)no('End your current call first');else if(this.callsOf(other).length)no('That traveller is busy');else if(this.calls.filter(c=>c.a===u&&c.b===other&&c.at>t-120000&&c.reason!=='ended').length>=3)no('Give them a little time before calling again');else this.calls.push({id:randomUUID(),world:w.id,a:u,b:other,state:'ringing',reason:null,at:t,changed:t})}
+   if(action==='call'){for(const c of this.calls)if(c.state==='ringing'&&c.at<=t-30000)this.end(c,'missed',t);const back=this.calls.find(c=>c.state==='ringing'&&c.a===other&&c.b===u);if(back){back.state='active';back.changed=t}else if(!this.reaches(u,other))no('They take calls and private messages from friends only');else if(this.callsOf(u).length)no('End your current call first');else if(this.callsOf(other).length)no('That traveller is busy');else if(this.calls.filter(c=>c.a===u&&c.b===other&&c.at>t-120000&&c.reason!=='ended').length>=3)no('Give them a little time before calling again');else this.calls.push({id:randomUUID(),world:w.id,a:u,b:other,state:'ringing',reason:null,at:t,changed:t})}
    else if(action==='signal'){const between=c=>c.state==='active'&&[c.a,c.b].includes(u)&&[c.a,c.b].includes(other),busy=c=>c.state==='active'&&([c.a,c.b].includes(u)||[c.a,c.b].includes(other))&&!between(c);
-    if(!(this.calls.some(between)||(p.voice==='party'&&q.voice==='party')||(p.voice==='near'&&q.voice==='near'&&this.near(p,q,45)))||(['near','party'].includes(p.voice)&&this.calls.some(busy)))no('Voice is not open between you');
+    if(!(this.calls.some(between)||(p.voice==='party'&&q.voice==='party')||(p.voice==='near'&&q.voice==='near'&&this.near(p,q,45)&&this.reaches(u,other)&&this.reaches(other,u)))||(['near','party'].includes(p.voice)&&this.calls.some(busy)))no('Voice is not open between you');
     if(!['offer','answer','ice','again'].includes(d.type)||!d.data||typeof d.data!=='object')no('Invalid request');w.events.push({n:++this.n,kind:'signal',from:u,to:[other],id:null,at:t,body:{type:d.type,data:d.data}});return{sent:true}}
    else no('Invalid request');
   }
@@ -94,8 +97,8 @@ export class StandIn{
   Object.assign(p,{x,y:d.y,z,yaw:d.yaw,speed:d.speed,place:d.place,look:d.look??'default',act:d.act??'idle',away:d.away===true,seen:t,moved:t,travelled:went?t:p.travelled});
  }
  say(w,p,u,d,t){
-  const text=typeof d.text==='string'?d.text.trim():'';if(!text||[...text].length>280||!['near','world','direct'].includes(d.scope)||!ID.test(d.id??''))no('Invalid message');if(w.events.some(e=>e.from===u&&e.id===d.id))return{sent:true};if(w.events.filter(e=>e.from===u&&e.kind==='chat'&&e.at>t-10000).length>=8)no('Slow down');
-  const to=this.inside(w,t,u).filter(q=>!this.blocked(u,q.uid)&&(d.scope==='world'||(d.scope==='near'&&this.near(p,q,30))||(d.scope==='direct'&&w.members.get(q.uid).alias===d.to))).map(q=>q.uid);if(!to.length)return{sent:false};
+  const text=typeof d.text==='string'?d.text.trim():'';if(!text||[...text].length>280||!['near','world','direct'].includes(d.scope)||!ID.test(d.id??''))no('Invalid message');const was=w.events.find(e=>e.from===u&&e.id===d.id);if(was)return this.safety?{sent:was.body.text===text&&was.body.scope===d.scope&&(d.scope!=='direct'||was.body.to===d.to),repeat:true}:{sent:true};if(w.events.filter(e=>e.from===u&&e.kind==='chat'&&e.at>t-10000).length>=8)no('Slow down');
+  const to=this.inside(w,t,u).filter(q=>!this.blocked(u,q.uid)&&(d.scope==='world'||(d.scope==='near'&&this.near(p,q,30))||(d.scope==='direct'&&w.members.get(q.uid).alias===d.to&&this.reaches(u,q.uid)))).map(q=>q.uid);if(!to.length)return{sent:false};
   w.events.push({n:++this.n,kind:'chat',from:u,to:[...to,u],id:d.id,at:t,body:{text,scope:d.scope,...(d.scope==='direct'?{to:d.to}:{})}});if(w.events.length>600)w.events.splice(0,200);return{sent:true};
  }
  share(w,p,u,action,d,t){

@@ -32,7 +32,8 @@ export class Things{
   if(was?.by.includes(name))return{ok:true,changed:[[id,was]],again:true};
   const state=was?.state??q.kind.start(q.key);if(state===null)return{ok:false,reason:'There is nothing here.'};
   let d:Decision<unknown>;try{d=q.kind.rule(state,wish,this.context(who,time,id))}catch{return{ok:false,reason:'That did not work.'}}
-  if(d.ok===false)return{ok:false,reason:d.reason};const changed=this.commit(id,d,name);return changed?{ok:true,changed,again:false}:{ok:false,reason:'That did not work.'};
+  if(d.ok===false)return{ok:false,reason:d.reason};if(was&&d.state===was.state&&!d.also?.length)return{ok:true,changed:[],again:true};// only looked at: nothing to write, nothing to tell
+  const changed=this.commit(id,d,name);return changed?{ok:true,changed,again:false}:{ok:false,reason:'That did not work.'};
  }
  /** Somebody's connection broke, or they went, or two people may no longer meet (`other`). */
  gone(who:string,why:Gone,time:number,other?:string):Change[]{

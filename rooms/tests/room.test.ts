@@ -1,5 +1,5 @@
 import {beforeEach,describe,expect,it} from 'vitest';
-import {World,uid,type Player} from './world';
+import {Player,World,uid} from './world';
 import {STONES} from '../../app/src/multiplayer/shared/spots';
 import {SEAT_MS} from '../src/room';
 let w:World;beforeEach(async()=>{w=new World();await w.open()});
@@ -59,7 +59,7 @@ describe('talking',()=>{
   const[a,b]=await two(),c=await w.player(3,{x:200});await w.go(5200);a.ask('say',{id:uid(50),text:'  hi  ',scope:'near'});await w.go(250);const got=(p:Player)=>p.heard.filter(m=>m.type==='heard'&&m.id===uid(50)).length;
   expect([got(b),got(c)]).toEqual([1,0]);a.ask('say',{id:uid(51),text:'all',scope:'world'});await w.go(300);expect(c.all).toContain('"all"');
  });
- it('strangers cannot write to or call somebody privately, until that person opens up',async()=>{const[a,b]=await two(),c=await w.player(3,{x:2});const n=c.ask('call',{to:a.me}),m=c.ask('say',{id:uid(52),text:'psst',scope:'direct',to:a.me});await w.go(300);expect(c.answers.get(n)!.ok||c.answers.get(m)!.ok).toBe(false);const f=b.ask('call',{to:a.me});await w.go(300);expect(b.answers.get(f)!.ok).toBe(true);expect(a.all).toContain('"ringing"');b.ask('hangup',{call:(b.answers.get(f)!.data as {call:{id:string}}).call.id});a.send({type:'reach',reach:'everyone'});await w.go(500);const q=c.ask('call',{to:a.me});await w.go(300);expect(c.answers.get(q)!.ok).toBe(true)});
+ it('strangers cannot write to or call somebody privately, until that person opens up',async()=>{const[a,b]=await two(),c=await w.player(3,{x:2});const n=c.ask('call',{to:a.me}),m=c.ask('say',{id:uid(52),text:'psst',scope:'direct',to:a.me});await w.go(300);expect(c.answers.get(n)!.ok||c.answers.get(m)!.ok).toBe(false);const f=b.ask('call',{to:a.me});await w.go(300);expect(b.answers.get(f)!.ok).toBe(true);expect(a.all).toContain('"ringing"');b.ask('hangup',{call:(b.answers.get(f)!.data as {call:{id:string}}).call.id});a.send({type:'reach',reach:'everyone'});w.play.act(a.token,'prefs',{reach:'everyone'});await w.go(500);const q=c.ask('call',{to:a.me});await w.go(300);expect(c.answers.get(q)!.ok).toBe(true)});
  it('voice set-up travels straight across, only when both chose to talk',async()=>{const[a,b]=await two();let n=a.ask('signal',{to:b.me,type:'offer',data:{sdp:'x'}});await w.go(300);expect(a.answers.get(n)!.ok).toBe(false);a.ask('voice',{mode:'party',muted:false});b.ask('voice',{mode:'party',muted:false});await w.go(300);n=a.ask('signal',{to:b.me,type:'offer',data:{sdp:'x'}});await w.go(300);expect(a.answers.get(n)!.ok).toBe(true);await w.go(6000);expect(b.all.split('"offer"').length-1).toBe(1)});
 });
 describe('people who play by way of the database',()=>{
@@ -76,4 +76,23 @@ describe('a stranger at the door with broken tools',()=>{
   const stranger=()=>w.room.join({send:()=>{},close:()=>{}},'there');let s=stranger();for(let i=0;i<10_000;i++){if(i%2)c.raw(junk());else s.frame(junk());if(i%500===0){await w.go(50);s=stranger()}}
   await w.go(1000);expect(c.closed).not.toBe('');b.move({x:3.5});await w.go(200);expect(a.at.get(b.me)!.x).toBe(3.5);
  });
+});
+describe('the safety list',()=>{
+ const everyone=(p:Player)=>p.send({type:'reach',reach:'everyone'}),open=async(p:Player)=>{everyone(p);await w.go(600);w.play.act(p.token,'prefs',{reach:'everyone'})};
+ it('B2: nearby voice goes only where both let the other reach them',async()=>{
+  const a=await w.player(1),c=await w.player(3,{x:2});for(const p of[a,c])p.ask('voice',{mode:'near',muted:false});await w.go(300);
+  const face=(p:Player,o:Player)=>[...p.faces.values()].find(f=>f.id===o.me)!.voice,offer=async(p:Player,o:Player)=>{const n=p.ask('signal',{to:o.me,type:'offer',data:{sdp:'x'}});await w.go(400);return p.answers.get(n)!.ok},before=w.asked.filter(x=>x==='signal').length;
+  expect(await offer(a,c)).toBe(false);await open(c);expect(await offer(a,c),'the one who asks is not open to the other').toBe(false);expect(w.asked.filter(x=>x==='signal').length,'Playground is not even asked').toBe(before);expect(c.all).not.toContain('"sdp"');expect(face(a,c),'nobody is shown a voice they could not hear').toBe('off');
+  await open(a);await w.go(300);expect(face(a,c)).toBe('near');expect(await offer(a,c)).toBe(true);expect(c.all).toContain('"sdp"')});
+ for(const safety of[true,false])it('B4: a line goes out once for each id, whatever is sent under it later'+(safety?'':', also with the older database'),async()=>{
+  w.play.safety=safety;const a=await w.player(1),b=await w.player(2,{x:1}),say=async(text:string,id:string)=>{const n=a.ask('say',{id,text,scope:'world'});await w.go(400);return a.answers.get(n)!};
+  expect((await say('good evening',uid(71))).ok).toBe(true);expect((await say('something nasty',uid(71))).ok).toBe(true);expect((await say('something nasty',uid(71).toUpperCase())).ok).toBe(true);await w.go(6000);expect(b.all).toContain('good evening');expect(b.all).not.toContain('nasty');expect(b.heard.filter(m=>m.type==='heard'&&m.kind==='chat')).toHaveLength(1);
+  // Said past the room first, harmless; then through the room under the same id.
+  w.play.act(a.token,'say',{conn:a.conn,id:uid(72),text:'harmless',scope:'world'});await w.go(6000);await say('something nasty',uid(72));await w.go(6000);expect(b.all).not.toContain('nasty');
+  a.ask('say',{id:uid(73),text:'first words',scope:'world'});a.ask('say',{id:uid(73),text:'something nasty',scope:'world'});await w.go(6000);expect(b.all).toContain('first words');expect(b.all).not.toContain('nasty')});
+ it('C1: many small steps to the side are no faster than walking',async()=>{const a=await w.player(1);await w.go(1000);for(let i=0;i<100;i++){a.stage=(a.stage+1)&255;a.send({type:'place',stage:a.stage,place:'earth',x:i*5.9,y:0,z:0,yaw:0,travel:false});await w.go(20);if(i===98)expect(w.room.people.get(a.me)!.body.x).toBeLessThan(80)}});
+ it('C2: eight silent lines for each address; whoever greets is not silent',async()=>{const shut:string[]=[],line=(from:string)=>w.room.join({send:()=>{},close:(_c:number,why:string)=>{shut.push(why)}} as never,from);for(let i=0;i<40;i++)line('one');expect(shut).toHaveLength(32);line('two');expect(shut).toHaveLength(32);const a=await w.player(1);expect(a.closed).toBe('')});
+ it('C3: a late answer about the line from before does not close the new one',async()=>{
+  const a=await w.player(1),act=w.play.act.bind(w.play);let late=false;await w.go(4000);w.play.act=(t:string,x:string,d:Record<string,unknown>)=>{if(late&&x==='sync'&&d.conn===a.conn)throw Error('Moved to another device');return act(t,x,d)};
+  w.net.play=900;await w.go(1500);late=true;const b=new Player(w,1);const was=w.net.play;const e=act(b.token,'enter',{code:w.code,takeover:true}) as {conn:string;id:string};b.conn=e.conn;b.me=e.id;w.players.push(b);b.dial();await w.go(9000);w.net.play=was;expect(b.closed).toBe('');expect(w.room.people.get(b.me)?.talk,'the second device still plays').toBeTruthy()});
 });

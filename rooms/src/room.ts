@@ -8,7 +8,7 @@ import type {AnyThing,Json,Where} from '../../app/src/multiplayer/shared/contrac
 import {Bucket,paceFor,SAVED,SLACK,TRAVEL_MS} from './pace';
 import type {Line,Passport,Store} from './ports';
 
-export const SEAT_MS=60_000,SYNC_MS=5000,SYNC_MIXED=1000,BEAT_MS=100,HELLO_MS=6000,MOST=64,UNSURE_MS=30_000,ASLEEP_DAYS=180;
+export const SEAT_MS=60_000,SYNC_MS=5000,SYNC_MIXED=1000,BEAT_MS=100,HELLO_MS=6000,MOST=64,SILENT=8,UNSURE_MS=30_000,/** Longer than Playground keeps a line. */SAID_MS=660_000,ASLEEP_DAYS=180;
 const NEAR=40,MIDDLE=100,FAR=250,CROWD=14,QUIET_MS=16_000,QUIET_AWAY_MS=80_000;
 type Person={
  i:number;alias:string;name:string;host:boolean;token:string;conn:string;line:Line|null;talk:Talk|null;
@@ -33,6 +33,7 @@ export class Room{
  /** Pairs that Playground has shown to each other, and pairs that have blocked since. */
  private met=new Set<string>();private friends=new Set<string>();private apart=new Map<string,number>();
  private dirty=new Set<string>();private beats=0;private ready:Promise<void>|null=null;private doors=new Map<string,Bucket>();private shut=false;private watched=0;
+ /** The ids of the lines that were passed on, for each sender: a line goes out once, whatever is sent under its id later. */private said=new Map<string,Map<string,number>>();
  constructor(readonly world:string,private o:{store:Store;passport:Passport;now:()=>number;chance?:()=>number;kinds?:readonly AnyThing[];clock?:()=>number;rest?:(ms:number)=>Promise<void>}){
   this.things=new Things(o.kinds??KINDS,{at:a=>this.where(a),meets:(a,b)=>this.meets(a,b),reach:(from,to)=>this.asks(from,to)},o.chance??Math.random);
  }
@@ -48,8 +49,8 @@ export class Room{
  // ---- Lines ----
  join(line:Line,from=''):{frame:(data:string|Uint8Array)=>void;gone:()=>void}{
   const now=this.o.now(),t:Talk={line,from,who:null,born:now,frames:new Bucket(150,60,now),asks:new Bucket(40,12,now),wishes:new Bucket(20,8,now),points:new Bucket(3,.7,now),begs:new Bucket(4,.2,now),bad:0,busy:false,shut:false};
-  let waiting=0;for(const x of this.talks)if(!x.who&&x.from===from)waiting++;// Fifty friends may come from one house at once; more than that without a greeting is not friends.
-  if(this.shut||waiting>=MOST||this.talks.size>=MOST*3){line.close(4003,'full');return{frame:()=>{},gone:()=>{}}}this.talks.add(t);
+  let waiting=0;for(const x of this.talks)if(!x.who&&!x.busy&&x.from===from)waiting++;// Fifty friends may come from one house at once, and each greets as soon as the line is open; silent ones are not friends.
+  if(this.shut||waiting>=SILENT||this.talks.size>=MOST*3){line.close(4003,'full');return{frame:()=>{},gone:()=>{}}}this.talks.add(t);
   return{frame:d=>{try{this.frame(t,d)}catch{this.bad(t)}},gone:()=>this.hungUp(t)};
  }
  private bad(t:Talk){this.stats.dropped++;if(++t.bad>200)this.end(t,'Too many broken messages.',false)}
@@ -114,6 +115,8 @@ export class Room{
  private may(from:string,to:string){const q=this.people.get(to);return Boolean(q&&this.meets(from,to)&&(q.reach==='everyone'||this.friends.has(pair(from,to))))}
  /** To join in with something here: everybody in this world may ask, and a no costs one press. In quiet mode only friends. */
  private asks(from:string,to:string){return this.may(from,to)||Boolean(this.meets(from,to)&&this.people.get(to)?.reach==='friends')}
+ /** Nearby voice opens a direct line that shows both internet addresses, so both must want to be reached by the other. */
+ private openTo(a:string,b:string){return this.may(a,b)&&this.may(b,a)}
  private viewers(p:Person){return[...this.people.values()].filter(v=>v!==p&&v.talk&&this.meets(v.alias,p.alias))}
  /** What one person's own answer from Playground says about everybody else. Whoever is missing from it is not shown to them, nor they to that person. */
  private seen(p:Person,s:Synced,began:number,now:number){
@@ -139,13 +142,15 @@ export class Room{
   const call=JSON.stringify(r.call??null);if(!events.length&&call===p.call&&!s.shared)return;p.call=call;p.cursor=s.cursor;if(s.shared)p.rev=s.shared.rev;this.tell(p.talk,{type:'synced',sync:{...r,peers:[],events} as unknown as Json});
  }
  private sync(p:Person):Promise<void>{return p.syncing??=(async()=>{
-  const began=this.o.now(),b=p.body,w=p.known,place=plainPlace(p.place),travel=!w||w.place!==place||Math.hypot(w.x-b.x,w.z-b.z)>9*Math.max(0,began-p.syncAt)/1000+2;p.syncAt=began;
+  const began=this.o.now(),b=p.body,w=p.known,place=plainPlace(p.place),travel=!w||w.place!==place||Math.hypot(w.x-b.x,w.z-b.z)>9*Math.max(0,began-p.syncAt)/1000+2,line=p.talk;p.syncAt=began;
   try{
    const raw=await this.again(()=>this.o.passport(p.token,'sync',{conn:p.conn,place,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),speed:Math.min(20,b.speed),act:b.act,look:lookFor(p.look),away:p.away,travel,since:p.cursor,full:true,rev:p.rev})),s=readSync(raw),now=this.o.now();
-   if(!s)throw Error('Unexpected answer');if(!p.talk)return;// In each world an account has another name: a different one means they are not in this world now.
+   if(!s)throw Error('Unexpected answer');if(!p.talk||p.talk!==line)return;/* They came back on another line while this was asked: it has asked for itself. */// In each world an account has another name: a different one means they are not in this world now.
    if(s.id!==p.alias)throw Error('That world is not available');p.good=now;p.heardBy=s.now;p.known={place,x:s.at.x,y:b.y,z:s.at.z};p.cursor=Math.max(p.cursor,s.cursor);this.seen(p,s,began,now);this.pass(p,raw,s);
+   // What Playground has of their own lines already is not said again under the same id.
+   for(const c of s.chat)if(c.mine&&c.id&&!this.heardOf(p.alias).get(c.id.toLowerCase()))this.heardOf(p.alias).set(c.id.toLowerCase(),now);
   }catch(e){
-   const why=words(e),t=p.talk;if(!t)return;if(/JWT|jwt|401/.test(why)){if(!p.shy){p.shy=true;this.tell(t,{type:'token'})}}
+   const why=words(e),t=p.talk;if(!t||t!==line)return;if(/JWT|jwt|401/.test(why)){if(!p.shy){p.shy=true;this.tell(t,{type:'token'})}}
    else if(ENDS.test(why)||/Join a world first/.test(why)){const again=!ENDS.test(why);t.who=null;this.end(t,why,again);p.talk=null;p.line=null;if(again)this.lose(p);else this.leave(p);return}
    if(this.o.now()-p.good>UNSURE_MS){t.who=null;this.end(t,'Playground does not answer',true);p.talk=null;this.lose(p)}
   }finally{p.syncing=null}
@@ -158,12 +163,17 @@ export class Room{
   if(d<.001&&h<.001&&b.act===w.act&&b.ride===w.ride&&b.move===w.move&&b.carry===w.carry&&b.turns===w.turns&&Math.abs(b.yaw-w.yaw)<.001&&b.speed===w.speed)return;
   if(p.go.take(d,now)&&p.up.take(h,now)){p.body=b;p.t=t;p.n++;return}
   // Nobody gets there that fast. They are put back where they last truly were, and go on from there.
-  p.stage=(p.stage+1)&255;p.n++;p.body={...w,speed:0};this.stats.dropped++;this.tell(p.talk,{type:'pull',stage:p.stage,place:p.place,x:w.x,y:w.y,z:w.z});
+  this.pull(p);
  }
+ private pull(p:Person){const w=p.body;p.stage=(p.stage+1)&255;p.n++;p.body={...w,speed:0};this.stats.dropped++;this.tell(p.talk,{type:'pull',stage:p.stage,place:p.place,x:w.x,y:w.y,z:w.z})}
  private journey(p:Person,now:number){
-  const w=p.wait;if(!w)return;const m=w.m,far=splitPlace(m.place).place!==p.spot||m.travel||Math.hypot(m.x-p.body.x,m.z-p.body.z)>6;if(far&&!p.journeys.take(1,now))return;
+  const w=p.wait;if(!w)return;const m=w.m,far=splitPlace(m.place).place!==p.spot||m.travel||(m.place!==p.place&&Math.hypot(m.x-p.body.x,m.z-p.body.z)>6);if(far&&!p.journeys.take(1,now))return;
+  if(!far&&!this.onFoot(p,m,now)){p.wait=null;p.stage=m.stage;this.pull(p);return}
   p.wait=null;p.stage=m.stage;this.put(p,m.place,{...p.body,x:m.x,y:m.y,z:m.z,yaw:turn(m.yaw),...(far?{speed:0}:{})},now);if(far){p.go.full();p.up.full()}
  }
+
+ /** A short step to the side is paid for like walking, so that many of them are no faster than walking. */
+ private onFoot(p:Person,m:{x:number;y:number;z:number},now:number){const[fast,high]=paceFor(p.body.ride,p.place);p.go.set(fast*SAVED+SLACK,fast*1.15);p.up.set(high*SAVED+SLACK,high);return p.go.take(Math.hypot(m.x-p.body.x,m.z-p.body.z),now)&&p.up.take(Math.abs(m.y-p.body.y),now)}
 
  // ---- Things ----
  private wish(p:Person,t:Talk,m:Extract<FromGame,{type:'wish'}>,now:number){
@@ -184,17 +194,21 @@ export class Room{
   const now=this.o.now(),say=(ok:boolean,data:unknown)=>this.tell(t,{type:'answer',n:m.n,ok,data:data as Json});this.stats.asks++;if(!t.asks.take(1,now)){say(false,'Slow down');return}
   const a:AskName=m.action,d=m.data,to=typeof d.to==='string'?this.people.get(d.to):undefined;
   if((a==='call'||(a==='say'&&d.scope==='direct'))&&to&&!this.may(p.alias,to.alias)){say(false,this.meets(p.alias,to.alias)?to.name+' takes calls and private messages from friends only':'Traveller unavailable');return}
+  if(a==='signal'&&to&&p.voice==='near'&&to.voice==='near'&&!this.openTo(p.alias,to.alias)){say(false,'Voice is not open between you');return}
+  const said=this.heardOf(p.alias),line=a==='say'&&isId(d.id)?d.id.toLowerCase():'';if(said.get(line)===0){say(false,'The network is slow. One moment');return}
+  if(line&&!said.has(line))said.set(line,0);
   try{
    // Some of these are judged by where the two people are, and Playground may have heard that a few seconds ago.
    if(a==='signal'||a==='step'||a==='tend'||a==='place'||a==='take'||(a==='say'&&d.scope==='near'))await Promise.all([p,...(a==='signal'&&to?.talk?[to]:[])].filter(q=>this.drift(q)>(a==='signal'?8:1)).map(q=>this.fresh(q)));
-   const before=this.o.now(),out=await this.o.passport(p.token,a,{...d,conn:p.conn});this.after(p,a,d,out,to,before);say(true,out??null);
-  }catch(e){say(false,words(e)||'No answer')}
+   const before=this.o.now(),out=await this.o.passport(p.token,a,{...d,conn:p.conn});this.after(p,a,d,out,to,before);say(true,out??null);if(said.get(line)===0)said.delete(line);
+  }catch(e){if(said.get(line)===0)said.delete(line);say(false,words(e)||'No answer')}
  }
+ private heardOf(alias:string){let m=this.said.get(alias);if(!m)this.said.set(alias,m=new Map());return m}
  private drift(p:Person){const k=p.known;return!k||k.place!==plainPlace(p.place)?1e9:Math.hypot(k.x-p.body.x,k.z-p.body.z)}
  private async fresh(p:Person){if(p.syncing)await p.syncing;const rest=85-(this.o.now()-p.syncAt);if(rest>0)await this.rest(rest);await this.sync(p)}
  private after(p:Person,a:AskName,d:Record<string,Json>,out:unknown,to:Person|undefined,began:number){
   const now=this.o.now(),soon=(q:Person|undefined,ms=90)=>{if(q?.talk)q.syncAt=Math.min(q.syncAt,now-SYNC_MS+ms)};
-  if(a==='say'&&(out as {sent?:boolean})?.sent){const s=d.scope,line:FromRoom={type:'heard',from:p.alias,name:p.name||this.known.get(p.alias)||'',kind:'chat',at:now,id:isId(d.id)?d.id:null,body:{text:String(d.text).trim(),scope:s as Json,...(s==='direct'?{to:d.to}:{})}};
+  if(a==='say'&&(out as {sent?:boolean})?.sent){const id=isId(d.id)?d.id.toLowerCase():'',said=this.heardOf(p.alias);if(!id||(said.get(id)??0)>0)return;said.set(id,now);const s=d.scope,line:FromRoom={type:'heard',from:p.alias,name:p.name||this.known.get(p.alias)||'',kind:'chat',at:now,id:isId(d.id)?d.id:null,body:{text:String(d.text).trim(),scope:s as Json,...(s==='direct'?{to:d.to}:{})}};
    for(const v of this.viewers(p))if(s==='world'||(s==='direct'&&v===to)||(s==='near'&&v.spot===p.spot&&Math.hypot(v.body.x-p.body.x,v.body.y-p.body.y,v.body.z-p.body.z)<=30))this.tell(v.talk,line);return}
   if(a==='signal'){if(to?.talk&&this.meets(p.alias,to.alias))this.tell(to.talk,{type:'heard',from:p.alias,name:p.name,kind:'signal',at:now,id:null,body:{type:d.type,data:d.data}});return}
   if(a==='voice'){p.voice=d.mode as VoiceMode;p.muted=d.muted===true;p.voiceAt=now;p.face++;return}
@@ -221,7 +235,7 @@ export class Room{
   for(const p of this.people.values())if(p.talk&&!p.syncing&&!p.shy&&now-p.syncAt>=(mixed?SYNC_MIXED:SYNC_MS)&&asking<24){asking++;void this.sync(p)}else if(p.talk&&p.shy&&now-p.good>UNSURE_MS){const t=p.talk;t.who=null;this.end(t,'Sign in again',true);this.lose(p)}
   const list=[...this.dirty];this.dirty.clear();
   for(const p of this.people.values())if(p.talk){const forget:string[]=[];for(const id of list)this.show(p,id,now,forget);if(forget.length)this.tell(p.talk,{type:'forget',ids:forget});if(now-p.thingsAt>2000)this.catchUp(p,now);this.forward(p,now)}
-  if(this.beats%600===0){for(const[k,at]of this.apart)if(now-at>60_000)this.apart.delete(k);this.doors.clear()}
+  if(this.beats%600===0){for(const[k,at]of this.apart)if(now-at>60_000)this.apart.delete(k);this.doors.clear();for(const[a,m]of this.said){for(const[id,at]of m)if(at&&now-at>SAID_MS)m.delete(id);if(!m.size)this.said.delete(a)}}
   const ms=clock()-from;this.stats.beats++;this.stats.beatMs+=ms;this.stats.worstMs=Math.max(this.stats.worstMs,ms);this.stats.people=this.people.size;this.stats.lines=this.talks.size;this.stats.things=this.things.all.size;
  }
  private state(p:Person,now:number){return p.outside?p.away?'away':now-p.heard>6000?'reconnecting':'online':!p.talk?'reconnecting':p.away?'away':'online'}
@@ -229,8 +243,8 @@ export class Room{
  private forward(v:Person,now:number){
   const t=v.talk!;if((t.line.waiting?.()??0)>120_000){this.stats.dropped++;return}
   const list:Face[]=[],gone:number[]=[],here=new Set<number>(),near:{p:Person;d:number}[]=[];
-  for(const p of this.people.values()){if(p===v||!p.name||!this.meets(v.alias,p.alias))continue;here.add(p.i);const d=p.spot===v.spot?Math.hypot(p.body.x-v.body.x,p.body.z-v.body.z):Infinity,state=this.state(p,now),mark=p.face+'/'+state+(this.friends.has(pair(v.alias,p.alias))?'f':'')+(d>FAR?'/'+p.coarse:'');
-   if(v.faces.get(p.i)!==p.alias+mark){v.faces.set(p.i,p.alias+mark);const b=p.body;list.push({i:p.i,id:p.alias,name:p.name,host:p.host,friend:mark.includes('f'),place:p.place,look:p.look,body:p.dress,voice:p.voice,muted:p.muted,state,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),at:p.t})}
+  for(const p of this.people.values()){if(p===v||!p.name||!this.meets(v.alias,p.alias))continue;here.add(p.i);const d=p.spot===v.spot?Math.hypot(p.body.x-v.body.x,p.body.z-v.body.z):Infinity,state=this.state(p,now),voice=p.voice==='near'&&!this.openTo(v.alias,p.alias)?'off':p.voice,mark=p.face+'/'+state+voice+(this.friends.has(pair(v.alias,p.alias))?'f':'')+(d>FAR?'/'+p.coarse:'');
+   if(v.faces.get(p.i)!==p.alias+mark){v.faces.set(p.i,p.alias+mark);const b=p.body;list.push({i:p.i,id:p.alias,name:p.name,host:p.host,friend:mark.includes('f'),place:p.place,look:p.look,body:p.dress,voice,muted:p.muted,state,x:cm(b.x),y:cm(b.y),z:cm(b.z),yaw:cm(b.yaw+b.turns*Math.PI*2),at:p.t})}
    if(d<Infinity&&v.sent[p.i]!==p.n)near.push({p,d})}
   for(const i of[...v.faces.keys()])if(!here.has(i)){v.faces.delete(i);v.sent[i]=-1;gone.push(i)}
   if(list.length||gone.length)this.tell(t,{type:'faces',all:false,list,gone});

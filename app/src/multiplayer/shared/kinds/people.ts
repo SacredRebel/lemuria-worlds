@@ -75,24 +75,24 @@ export const bag:Thing<Bag,{do:'look'}>={
 };
 // ---- A trade, or something handed over. 'trade:<the one who asks>' ----
 export type Side={who:string;gives:Pile;yes:boolean};
-export type Trade={stage:'none'|'asked'|'open'|'done'|'off';why:string;gift:boolean;a:Side|null;b:Side|null;at:number};
-const shut:Trade={stage:'none',why:'',gift:false,a:null,b:null,at:0};
+export type Trade={stage:'none'|'asked'|'open'|'done'|'off';why:string;gift:boolean;a:Side|null;b:Side|null;at:number;/** Counts the offers of this trade: who agrees says to which. */n:number};
+const shut:Trade={stage:'none',why:'',gift:false,a:null,b:null,at:0,n:0};
 export const TRADE_ASK=30_000,TRADE_REACH=8,TRADE_IDLE=180_000;
 const sideOk=(v:unknown)=>plain(v)&&onlyKeys(v,'who,gives,yes')&&isAlias(v.who)&&pile(v.gives)&&typeof v.yes==='boolean';
 export const inTrade=(all:Context['all'],who:string)=>all('trade').find(([,x])=>{const q=x as unknown as Trade;return(q.stage==='open'||q.stage==='asked')&&(q.a!.who===who||(q.stage==='open'&&q.b!.who===who))})??null;
-export type TradeWish={do:'ask';who:string;gift?:Pile}|{do:'yes'|'no'|'agree'|'unsure'|'clear'}|{do:'offer';gives:Pile};
+export type TradeWish={do:'ask';who:string;gift?:Pile}|{do:'yes'|'no'|'unsure'|'clear'}|{do:'agree';n:number}|{do:'offer';gives:Pile};
 const off=(s:Trade,why:string,t:number):Trade=>({...s,stage:'off',why,at:t});
 export const trade:Thing<Trade,TradeWish>={
  // The trade itself is never stored. What changed hands is, in both bags at once.
  kind:'trade',keep:false,start:k=>isAlias(k)?shut:null,
- state:(v):v is Trade=>plain(v)&&onlyKeys(v,'stage,why,gift,a,b,at')&&['none','asked','open','done','off'].includes(v.stage as string)&&typeof v.why==='string'&&v.why.length<=80&&typeof v.gift==='boolean'&&count(v.at,1e14)&&(v.stage==='none'?v.a===null&&v.b===null:sideOk(v.a)&&sideOk(v.b)),
- wish:(v):v is TradeWish=>does(v,['yes','no','agree','unsure','clear'])||(plain(v)&&((onlyKeys(v,'do,who,gift')&&v.do==='ask'&&isAlias(v.who)&&(v.gift===undefined||(pile(v.gift)&&Object.keys(v.gift).length>0)))||(onlyKeys(v,'do,gives')&&v.do==='offer'&&pile(v.gives)))),
+ state:(v):v is Trade=>plain(v)&&onlyKeys(v,'stage,why,gift,a,b,at,n')&&count(v.n,1e6)&&['none','asked','open','done','off'].includes(v.stage as string)&&typeof v.why==='string'&&v.why.length<=80&&typeof v.gift==='boolean'&&count(v.at,1e14)&&(v.stage==='none'?v.a===null&&v.b===null:sideOk(v.a)&&sideOk(v.b)),
+ wish:(v):v is TradeWish=>does(v,['yes','no','unsure','clear'])||(plain(v)&&((onlyKeys(v,'do,n')&&v.do==='agree'&&count(v.n,1e6))||(onlyKeys(v,'do,who,gift')&&v.do==='ask'&&isAlias(v.who)&&(v.gift===undefined||(pile(v.gift)&&Object.keys(v.gift).length>0)))||(onlyKeys(v,'do,gives')&&v.do==='offer'&&pile(v.gives)))),
  rule(s,w,c):Decision<Trade>{
   const t=now(c),holds=(who:string)=>(c.read('bag:'+who) as unknown as Bag|null)?.has??{};
   if(w.do==='ask'){
    if(c.key!==c.who||w.who===c.who)return no('That does not work here.');if(s.stage==='asked'||s.stage==='open'||inTrade(c.all,c.who))return no('Finish the one you have begun first.');if(!c.nearby(w.who,TRADE_REACH))return no('Come a little closer.');if(!c.reach(w.who))return no('They only want to be asked by friends right now.');
    if(inTrade(c.all,w.who))return no('They are busy just now.');if(w.gift&&!has(holds(c.who),w.gift))return no('You do not have that any more.');
-   return yes({stage:'asked',why:'',gift:Boolean(w.gift),a:{who:c.who,gives:w.gift??{},yes:Boolean(w.gift)},b:{who:w.who,gives:{},yes:false},at:t});
+   return yes({stage:'asked',why:'',gift:Boolean(w.gift),a:{who:c.who,gives:w.gift??{},yes:Boolean(w.gift)},b:{who:w.who,gives:{},yes:false},at:t,n:0});
   }
   const mine=s.a?.who===c.who?'a':s.b?.who===c.who?'b':null;if(!mine||s.stage==='none')return no('That trade has ended.');const other=mine==='a'?'b':'a';
   if(w.do==='clear')return s.stage==='done'||s.stage==='off'?yes(shut):no('It is still open.');
@@ -105,8 +105,10 @@ export const trade:Thing<Trade,TradeWish>={
   if(w.do==='yes')return s.stage!=='asked'||mine!=='b'?no('That question has ended.'):s.gift?settle({...s,b:{...s.b!,yes:true}}):yes({...s,stage:'open',at:t});
   if(s.stage!=='open')return no('Wait for their answer first.');
   // A changed offer takes both agreements back: nobody can slip something in at the last moment.
-  if(w.do==='offer')return has(holds(c.who),w.gives)?yes({...s,a:{...s.a!,yes:false},b:{...s.b!,yes:false},[mine]:{who:c.who,gives:w.gives,yes:false},at:t}):no('You do not have that many.');
+  if(w.do==='offer')return has(holds(c.who),w.gives)?yes({...s,a:{...s.a!,yes:false},b:{...s.b!,yes:false},[mine]:{who:c.who,gives:w.gives,yes:false},at:t,n:(s.n+1)%1e6}):no('You do not have that many.');
   if(w.do==='unsure')return yes({...s,[mine]:{...s[mine]!,yes:false}});
+  // Nobody agrees to something that was not on their screen: a change that crossed this on its way counts first.
+  if(w.do==='agree'&&w.n!==s.n)return no('The offer has changed. Look again before you agree.');
   const q:Trade={...s,[mine]:{...s[mine]!,yes:true},at:t};if(!Object.keys(s.a!.gives).length&&!Object.keys(s.b!.gives).length)return no('Put something down first.');return q.a!.yes&&q.b!.yes?settle(q):yes(q);
  },
  visible:(s,c)=>s.a?.who===c.who||s.b?.who===c.who,
