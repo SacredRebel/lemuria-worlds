@@ -50,3 +50,7 @@ export const st=async p=>(await p.waitForFunction(()=>window.__livingEarth)).jso
 /** Loudest frequency arriving from one person, straight off the wire, and how loudly it is played. */
 export const hearing=(p,name)=>p.evaluate(n=>{const l=window.__live,q=l.snap.peers.find(x=>x.name===n),k=q&&l.voice.links.get(q.id);if(!k?.meter)return null;const a=k.meter,b=new Float32Array(a.frequencyBinCount),t=new Float32Array(a.fftSize);a.getFloatFrequencyData(b);a.getFloatTimeDomainData(t);let i=0;b.forEach((v,j)=>{if(v>b[i])i=j});return{hz:i*a.context.sampleRate/a.fftSize,level:Math.sqrt(t.reduce((s,v)=>s+v*v,0)/t.length),played:l.voice.loudnessOf(q.id)}},name);
 export const mics=p=>p.evaluate(()=>window.__mics.filter(t=>t.readyState==='live').length);
+/** Pictures that could not be taken. A picture is evidence, not a rule of the game: on a slow renderer it may run out of time while the players play on.
+ * It is then named in the log and counted at the end; every check of the game itself stays as strict as before. */
+export const unseen=[];
+export const picture=async(q,n)=>{try{await q.screenshot({path:join(out,n+'.png'),timeout:Number(process.env.LIVE_SHOT_MS||120000)})}catch(e){if(e.name!=='TimeoutError')throw e;unseen.push(n);console.log('NO PICTURE '+n+': the renderer was too slow')}};

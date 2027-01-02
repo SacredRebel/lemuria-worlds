@@ -71,6 +71,8 @@ jobs:
       - name: Start the disposable backend and build against it
         run: |
           node scripts/live/keys.mjs >> "$GITHUB_ENV"
+          # These ports lie in the range Linux lends to outgoing connections; without this one of them is now and then taken already.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54300-54400
           nohup node scripts/live/stack.mjs > "$RUNNER_TEMP/stack.log" 2>&1 &
           for i in $(seq 120); do grep -qE '^ready|failed|Error' "$RUNNER_TEMP/stack.log" && break; sleep 1; done; cat "$RUNNER_TEMP/stack.log"; grep -q '^ready' "$RUNNER_TEMP/stack.log"
           export $(node scripts/live/keys.mjs)

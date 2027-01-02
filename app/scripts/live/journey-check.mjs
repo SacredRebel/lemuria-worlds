@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {hearing,land,mics,openPanel,out,panel,player,playing,serve,shut,st,startWorld,until} from './harness.mjs';
+import {hearing,land,mics,openPanel,out,panel,player,playing,serve,shut,st,startWorld,until,picture,unseen} from './harness.mjs';
 import * as ui from '../menu-kit.mjs';
 const site=await serve(),errors=[],done=[],times={};let failed=null;
 const [M,P]=await Promise.all([player('mark',500,{errors,video:Boolean(process.env.LIVE_VIDEO)}),player('paul',1500,{errors})]),m=M.page,p=P.page,both=f=>Promise.all([f(m),f(p)]);
@@ -15,7 +15,7 @@ const goIn=async q=>{await ui.show(q,'map','travel','enter');await ui.press(q,'G
 import {person,sharedGarden} from './shared-garden.mjs';
 const peers=q=>q.evaluate(()=>window.__livePeers?.()??[]),sees=(q,name,f='true')=>until(q,([n,g])=>{const x=(window.__livePeers?.()??[]).find(y=>y.name===n);return x&&Function('x','return '+g)(x)},[name,f]);
 const heard=async(q,name,hz)=>{await until(q,([n,h])=>{const l=window.__live,x=l.snap.peers.find(y=>y.name===n),k=x&&l.voice.links.get(x.id);if(!k?.meter)return false;const b=new Float32Array(k.meter.frequencyBinCount);k.meter.getFloatFrequencyData(b);let i=0;b.forEach((v,j)=>{if(v>b[i])i=j});const f=i*k.meter.context.sampleRate/k.meter.fftSize;return b[i]>-60&&Math.abs(f-h)<140},[name,hz]);return hearing(q,name)};
-const shot=(q,n)=>q.screenshot({path:join(out,n+'.png'),timeout:120000});
+const shot=picture;
 const here=q=>q.evaluate(()=>{const a=window.__live.me();return{place:a.place,x:a.x,z:a.z}});
 try{
  await step('1–2 both sign in and the game begins on Black Mountain by itself',async()=>{await both(q=>q.goto(site.base+'/worlds/living-earth',{waitUntil:'domcontentloaded'}));await both(q=>until(q,()=>window.__live?.home,null,60000));await both(q=>land(q))});
@@ -64,5 +64,6 @@ try{
  await step('blocking ends contact at once',async()=>{const li=await person(p,'Mark');await li.getByRole('button',{name:'Block',exact:true}).click();await li.getByRole('button',{name:'Block Mark'}).click();await until(p,()=>window.__live.snap.peers.length===0);await until(m,()=>window.__live.snap.peers.length===0)});
  await step('no page errors',async()=>assert.deepEqual(errors,[]));
 }catch{await Promise.all([shot(m,'failed-mark'),shot(p,'failed-paul')]).catch(()=>{});for(const q of[m,p])console.log(JSON.stringify(await q.evaluate(()=>{const l=window.__live;return l&&{phase:l.snap.phase,me:l.me(),peers:l.snap.peers,mode:l.mode,notes:l.notes.map(n=>n.text),problem:l.voice.problem,links:[...l.voice.links.values()].map(k=>[k.state,k.pc.connectionState]),call:l.snap.call}}).catch(()=>null)).slice(0,1500));console.log(errors.slice(0,8))}
+if(unseen.length)console.log(unseen.length+' pictures missing: '+unseen.join(', '));
 writeFileSync(join(out,'journey.json'),JSON.stringify({at:new Date().toISOString(),synthetic:true,steps:done,measured:times,errors},null,1));console.log('measured',JSON.stringify(times));
 await Promise.all([M,P].map(async q=>{await q.context.close();await q.browser.close()}));site.close();console.log(done.filter(d=>d.ok).length+' passed, '+(failed?1:0)+' failed');process.exit(failed?1:0);

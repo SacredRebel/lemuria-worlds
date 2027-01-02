@@ -3,15 +3,14 @@
 //   ANON_KEY=… SERVICE_ROLE_KEY=… node scripts/live/skysea-live-check.mjs
 import {sharedGarden} from './shared-garden.mjs';
 import assert from 'node:assert/strict';
-import {join} from 'node:path';
-import {account,API,ANON,browserFor,land,openPanel,out,player,playing,serve,startWorld,until} from './harness.mjs';
+import {account,API,ANON,browserFor,land,openPanel,player,playing,serve,startWorld,until,picture,unseen} from './harness.mjs';
 import {BOT} from '../skysea-bot.mjs';
 import * as ui from '../menu-kit.mjs';
 const site=await serve(),errors=[],[A,B]=await Promise.all([player('mark',500,{errors,viewport:{width:720,height:440},video:true}),player('paul',1500,{errors,viewport:{width:720,height:440},video:true})]),m=A.page,p=B.page,both=f=>Promise.all([f(m),f(p)]);
 let failed=0;const step=async(name,f)=>{const t=Date.now();try{await f();console.log(`ok   ${name} (${Date.now()-t} ms)`)}catch(e){failed=1;console.log('FAIL '+name+'\n     '+String(e.message).slice(0,900));for(const q of[m,p]){await shot(q,'skysea-failed-'+(q===m?'mark':'paul')).catch(()=>{});console.log('     '+await q.evaluate(()=>JSON.stringify({at:location.pathname,menu:window.__lemuriaMenu?.part,over:!!window.__lemuriaMenu?.over,me:window.__live?.me(),temple:window.__lemuriaMasterwork,seal:document.querySelector('[data-testid=resonance-seal]')?.textContent.slice(0,90)})).catch(x=>x.message))}throw e}};
 /** GitHub's machines need over four seconds for one picture of the Temple with two browsers: wait longer there, ask the same. */
 const patient=process.env.CI?5:1;
-const shot=(q,n)=>q.screenshot({path:join(out,n+'.png'),timeout:120000});
+const shot=picture;
 const ready=q=>until(q,()=>[...document.querySelectorAll('div')].some(d=>d.skysea&&(window.sky=d.skysea))&&window.sky.company?.kind==='live',null,60000).then(()=>playing(q));
 /** The button on the door's own card; the hand's button may stand before it, and E does the same. */
 const enter=q=>q.getByRole('button',{name:'Enter the mission'}).evaluate(e=>e.click());
@@ -159,5 +158,6 @@ try{
   }finally{await Promise.all(back.map(x=>x.context.close().then(()=>x.browser.close())))}
  });
 }catch(e){failed=1;console.error('Native journey failed:',String(e?.message??e).slice(0,900))}
+if(unseen.length)console.log(unseen.length+' pictures missing: '+unseen.join(', '));
 if(errors.length){failed=1;console.log('Page errors:\n'+[...new Set(errors)].join('\n'))}
 await Promise.all([A,B].map(x=>x.context.close().then(()=>x.browser.close()).catch(()=>{})));await site.close();process.exit(failed);
