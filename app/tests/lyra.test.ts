@@ -10,7 +10,7 @@ import {backFromLyra,LYRA_GATE,outOfGate,throughGate} from '../src/worlds/lyra/g
 import {ARRIVE,EDGE,GATE,Land,RINGS,REALMS,Walk,walk,type Ground,type Plan,type RealmId,type XYZ} from '../src/worlds/lyra/plan';
 import {FORMS,KEYS,LEMURIA_GATE,MIRROR,MOON_ROOM,NPCS,PASSERS,PEOPLE,QUESTS,SANCTUARY,SIDES,STAR_GATE,SUN_ROOM,TABLETS,type Step} from '../src/worlds/lyra/story';
 import {Journey,SAVE_KEY,THINGS,canFly,freshSave,keysOf,parts,readSave,realmOpen,type Deed} from '../src/worlds/lyra/journey';
-import {MATE_ACTS,pairWakes,readMessage,readTag,tabsCompany,tagFrom,tagTurns,writeTag,type Mate,type Tag,type Wire} from '../src/worlds/lyra/company';
+import {glows,MATE_ACTS,pairStone,pairWakes,readMessage,readTag,tabsCompany,tagFrom,tagTurns,wakeStone,writeTag,type Mate,type Stone,type Tag,type Wire} from '../src/worlds/lyra/company';
 import {dressing} from '../src/worlds/lyra/realms';
 import {FILM,FILM_SECONDS} from '../src/worlds/lyra/film';
 import {splitPlace,turnsOf,wireYaw} from '../src/multiplayer/live/protocol';
@@ -58,6 +58,18 @@ describe.skipIf(!existsSync(at+'walk.bin'))('The capital (with its imported asse
 describe('Travelling together',()=>{
  const tag=(o:Partial<Tag>={}):Tag=>({realm:'aurelia',form:'lyran',dye:0,chamber:null,...o}),mate=(o:Partial<Tag>):Mate=>({id:'b',name:'B',x:0,y:0,z:0,yaw:0,speed:0,act:'idle',tag:tag(o)});
  it('tells the server only which world, so that people dressed differently still hear each other, and the rest in whole turns',()=>{const seen=new Set<number>();for(const form of PEOPLE)for(let dye=0;dye<8;dye++)for(const chamber of[null,'sun','moon'] as const){const t=tag({form,dye,chamber}),n=tagTurns(t);seen.add(n);for(const yaw of[0,Math.PI,-Math.PI,3.1301,-9.5,2]){const w=Math.fround(wireYaw(yaw,n));expect(Math.abs(w)).toBeLessThan(1e5);expect(tagFrom('aurelia',turnsOf(w))).toEqual(t);expect(Math.cos(w-yaw)).toBeGreaterThan(.999)}}expect(seen.size).toBe(240);expect(tagFrom('mars',0)).toBeNull();expect(tagFrom('sun',-1)).toBeNull();expect(tagFrom('sun',240)).toBeNull();expect(splitPlace('lyra:sirius')).toEqual({place:'lyra',run:'sirius'});const t=tag({realm:'pleiades',form:'pleiadian-man',dye:7,chamber:'moon'});expect(readTag(writeTag(t))).toEqual(t);for(const bad of['','aurelia','mars:lyran:0','aurelia:lyran:9','aurelia:lyran:0:attic','aurelia:lyran:0:sun:x',7,null])expect(readTag(bad)).toBeNull();expect(splitPlace('skysea:bell:3')).toEqual({place:'skysea',run:'bell:3'});expect(placeName('lyra')).toBe('Lyra');expect(placeRoute('lyra')).toBe('/worlds/lyra')});
+ it('counts the two lights for both or for neither, however late the news and however slow one computer',()=>{
+  // Two games with their own clocks: what one shows reaches the other `late` seconds later; the second draws a frame every `frame` seconds.
+  let both=0,neither=0;
+  for(const late of[.1,.6,1.5,2.5])for(const frame of[.1,.5,2])for(let after=0;after<30;after+=.5){
+   const sides=[{at:0,c:'sun' as const,frame:.1},{at:after,c:'moon' as const,frame}].map(q=>({...q,t:0,next:0,stone:null as Stone|null,pressed:false,turns:0,paired:-99,said:[] as {at:number;tag:Tag}[]}));
+   for(let now=0;now<120;now+=.1)sides.forEach((a,i)=>{if(now<a.next)return;a.next=now+a.frame;a.t+=Math.min(a.frame,.25);
+    if(!a.pressed&&now>=a.at){a.pressed=true;a.stone=wakeStone(a.c,a.t)}
+    const shown=()=>tag({chamber:glows(a.stone,a.t)?a.stone!.chamber:null}),heard=sides[1-i].said.filter(q=>q.at+late<=now).at(-1);
+    const lit=a.t-a.paired>20&&heard?pairStone(a.stone,a.t,shown(),[mate(heard.tag)]):null;if(lit){a.stone=lit;a.paired=a.t;a.turns++}if(a.said.at(-1)?.tag.chamber!==shown().chamber)a.said.push({at:now,tag:shown()})});
+   expect(sides.map(q=>q.turns),`late ${late}, frame ${frame}, after ${after}`).toEqual(sides[0].turns?[1,1]:[0,0]);if(sides[0].turns)both++;else neither++;
+   if(after<5)expect(sides[0].turns).toBe(1)}
+  expect(both).toBeGreaterThan(0);expect(neither).toBeGreaterThan(0)});
  it('wakes the two lights only for two people, in different chambers, at once',()=>{expect(pairWakes(tag({chamber:'sun'}),[])).toBe(false);expect(pairWakes(tag({chamber:'sun'}),[mate({chamber:'sun'})])).toBe(false);expect(pairWakes(tag(),[mate({chamber:'moon'})])).toBe(false);expect(pairWakes(tag({chamber:'sun'}),[mate({chamber:null}),mate({chamber:'moon'})])).toBe(true)});
  it('shares poses between tabs, and drops what is malformed or old',()=>{const ears=new Set<(m:unknown)=>void>(),wire=():Wire=>{let f:(m:unknown)=>void=()=>{};return{post:m=>{for(const e of[...ears])if(e!==f)e(structuredClone(m))},listen:g=>{f=g;ears.add(g);return()=>ears.delete(g)},close(){}}};let now=0;const a=tabsCompany('aaaaaaaa-1',wire(),()=>now),b=tabsCompany('bbbbbbbb-2',wire(),()=>now),p={x:1,y:0,z:2,yaw:0,speed:1,act:'walk' as const,tag:tag({form:'avian'})};a.move(p);expect(b.mates()).toMatchObject([{x:1,z:2,act:'walk',tag:{form:'avian'}}]);now=6000;expect(b.mates()).toEqual([]);now=6200;a.move(p);expect(b.mates()).toHaveLength(1);a.close();expect(b.mates()).toEqual([]);
   const good={v:'lemuria.lyra.company.v1',id:'cccccccc-3',seq:1,pose:{...p,tag:writeTag(p.tag)}};expect(readMessage(good)).not.toBeNull();for(const bad of[{...good,extra:1},{...good,seq:0},{...good,pose:{...good.pose,x:NaN}},{...good,pose:{...good.pose,x:1e6}},{...good,pose:{...good.pose,act:'explode'}},{...good,id:'<b>'}])expect(readMessage(bad)).toBeNull();expect(MATE_ACTS).toContain('dance')});

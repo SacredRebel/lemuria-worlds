@@ -18,6 +18,11 @@ export type MatePose={x:number;y:number;z:number;yaw:number;speed:number;act:Mat
 export type Company={kind:'tabs'|'live';/** Fastest the connection can follow, in metres a second. */pace:number;mates:()=>Mate[];move:(p:MatePose)=>void;gesture:(a:'heart'|'wave'|'dance')=>void;/** The player was moved, not walked. */leapt:()=>void;close:()=>void};
 /** The two chambers answer only to two people: somebody else in the one, you in the other, now. */
 export const pairWakes=(mine:Tag,mates:readonly Mate[])=>mine.realm==='aurelia'&&mine.chamber!==null&&mates.some(m=>m.tag.realm==='aurelia'&&m.tag.chamber!==null&&m.tag.chamber!==mine.chamber);
+/** A woken stone: how long it glows, and how long after that news of the other stone still counts, for it may have been on its way. */
+export type Stone={chamber:Chamber;until:number};const GLOW=7,LATE=8;
+export const wakeStone=(chamber:Chamber,t:number):Stone=>({chamber,until:t+GLOW}),glows=(s:Stone|null,t:number)=>!!s&&s.until>=t,spent=(s:Stone|null,t:number)=>!!s&&s.until+LATE<t;
+/** The two wake together: my stone, lit again, so that the other side sees both as well. Each side finds out by itself and at its own time. */
+export const pairStone=(mine:Stone|null,t:number,tag:Tag,mates:readonly Mate[])=>mine&&!spent(mine,t)&&pairWakes({...tag,chamber:mine.chamber},mates)?wakeStone(mine.chamber,t):null;
 
 const VERSION='lemuria.lyra.company.v1',GONE=5000,MOST=7,EVERY=100;
 const num=(v:unknown,m:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=m,keys=(o:object,n:string)=>Object.keys(o).sort().join()===n;
