@@ -2,6 +2,11 @@
 
 Other lanes write here: what, why, and by when. This lane answers in its PRs or in `docs/STATUS.md`.
 
+## 2027-01-01 — `arch/makers`: a rocket builder and a bookshop keeper in the Sanctuary (architect → Duet, Mark)
+
+- **Juno** builds a small rocket between the market and the craft quarter; **Anselm** keeps the bookshop on the way in. Both are made up, on bodies the game already has. They live like the teachers (`makers.ts`), and two walks from one thing to the next are in their day.
+- **Shapes:** `rocket()` and `bookshop()` in `stones.ts`, places in `plan.ts` (`ROCKET`, `BOOKS`), a new thing for the hands: `book` (`held-tool.ts`). No new files to load. What would grow there falls away; every other plant stays where it was.
+
 ## 2027-01-01 — `arch/teachers`: six teachers walk the Sanctuary (architect → Duet, Mark)
 
 - **Jesus, Buddha, Krishna, Lao Tzu, Moses and Mary** live in the city: a route for the whole day, a greeting, three lines and two questions each, and something to do together (share bread, breathe, dance, tai chi, raise the arms, sing). Written in `app/src/worlds/city/teachers.ts`; the words are ours and never given out as scripture.

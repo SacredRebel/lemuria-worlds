@@ -8,6 +8,7 @@ import {duskAt,hourAt,inForm,LINES,nowOn,residents,spotOfTurn,turnAt,type Doing,
 import {puff} from './look';
 import {Soul} from './people';
 import {sitters} from './roof';
+import {makers} from './makers';
 import {teachers} from './teachers';
 import {FIRE,HOMES,MARKET,TERRACE,WATER,WISDOM,WORK,type P2} from './plan';
 import type {Offer} from './tasks';
@@ -21,7 +22,7 @@ export class Folk{
  private M=new Matrix4();private Q=new Quaternion();private S=new Vector3(1,1,1);private P=new Vector3();private UP=new Vector3(0,1,0);
  constructor(private c:Company,shadow:boolean,private most:number,now=new Date()){
   this.feast=feastOf(now);this.seconds=this.feast?(17.3-7.2)*60:0;
-  this.all=[...residents,...sitters,...teachers].map((r,i)=>{const at=r.stays?.at??(this.feast&&!r.lines?this.gather(i):spotOfTurn(turnAt(r,this.hour))),s=new Soul(r.look,at,this.group,shadow);s.may=false;return{r,s,turn:'',since:0,hello:-60,busy:0,lines:i,late:(i*7%14)/14*.5}});
+  this.all=[...residents,...sitters,...teachers,...makers].map((r,i)=>{const at=r.stays?.at??(this.feast&&!r.lines?this.gather(i):spotOfTurn(turnAt(r,this.hour))),s=new Soul(r.look,at,this.group,shadow);s.may=false;return{r,s,turn:'',since:0,hello:-60,busy:0,lines:i,late:(i*7%14)/14*.5}});
   const g=figure(),m=new MeshLambertMaterial({vertexColors:true});this.crowd=new InstancedMesh(g,m,this.all.length);this.crowd.frustumCulled=false;this.all.forEach((o,i)=>this.crowd.setColorAt(i,new Color(o.r.look.cut?.cloth??o.r.look.top??'#e9e2d2')));this.group.add(this.crowd);
   // the fire in the bowl: a few soft flames that breathe, seen by day as a little glow
   for(const[x,y,w,h,col,o]of[[0,.98,.95,1.35,'#ff9a3c',.85],[.12,.9,.6,.95,'#ffd27a',.9],[-.14,.88,.55,.8,'#ff6a2a',.7],[0,1.0,5.2,4.2,'#ff8a3a',.2]]as const){const s=new Sprite(glowSprite(col,o));s.position.set(FIRE.x+x,TERRACE+y,FIRE.z);s.scale.set(w,h,1);s.userData={w,h,o};s.renderOrder=7;this.flames.push(s);this.group.add(s)}

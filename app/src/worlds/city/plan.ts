@@ -174,6 +174,10 @@ export const beds:(P2&{w:number;d:number;yaw:number;plot?:string})[]=[[-31,-10.2
 /** Where in a bed a visitor's own seed goes, on the side towards the garden's middle, and where they stand for it. */
 export const OWN=beds[8];
 export const seedOf=(b:{x:number;z:number;d:number})=>{const side=Math.sign(GARDEN.z-b.z)||1;return{x:b.x+.55,z:b.z+side*.42,side,stand:{x:b.x+.55,z:b.z+side*(b.d/2+.42)}}};
+/** Juno's rocket on its feet with the workbench beside it, and Anselm's books beside the way in. */
+export const ROCKET={x:-24.5,z:31.5,r:1.2,high:4.6,bench:{x:-21.9,z:31.3,yaw:-PI/2}},BOOKS={x:5.2,z:36,yaw:-PI/2,wide:3.2};
+/** A point of the bookshop: so far along the shelf, so far out towards the path. */
+export const inBooks=(a:number,b:number):P2=>({x:BOOKS.x+a*cos(BOOKS.yaw)+b*sin(BOOKS.yaw),z:BOOKS.z-a*sin(BOOKS.yaw)+b*cos(BOOKS.yaw)});
 // ---- what the keepers' small tasks need, standing there on every day ------------------------------------------------------------------
 /** Six lanterns along Cedar Lane; the unfinished arch and its three last stones in the grass; the dreamer's pool; the flower of life; the seven signs. */
 export const LANTERNS:P2[]=[[52.4,8.3],[57.0,15.6],[62.4,11.2],[68.8,16.6],[74.4,11.6],[81.4,16.9]].map(([x,z])=>({x,z}));
@@ -194,6 +198,8 @@ export const solids:Solid[]=[
  ...LANTERNS.map(p=>({...p,r:.13,y0:TERRACE-.5,y1:TERRACE+2.1,thin:true})),{x:DREAM.x,z:DREAM.z,r:DREAM.r+.12,y0:TERRACE-.5,y1:TERRACE+.42,thin:true},
  ...[-1,1].map(e=>({x:MASON.x+cos(MASON.yaw)*MASON.r*e,z:MASON.z-sin(MASON.yaw)*MASON.r*e,r:.3,y0:TERRACE-.5,y1:TERRACE+3,thin:true})),
  {x:FIRE.x,z:FIRE.z,r:.95,y0:0,y1:1.6,thin:true},
+ {x:ROCKET.x,z:ROCKET.z,r:ROCKET.r,y0:TERRACE-.5,y1:TERRACE+ROCKET.high,id:'rocket'},{x:ROCKET.bench.x,z:ROCKET.bench.z-.7,bx:ROCKET.bench.x,bz:ROCKET.bench.z+.7,r:.4,y0:TERRACE-.5,y1:TERRACE+1,thin:true},
+ (([a,b])=>({x:a.x,z:a.z,bx:b.x,bz:b.z,r:.26,y0:TERRACE-.5,y1:TERRACE+2.2,thin:true,id:'books'}))([inBooks(-1.5,-.7),inBooks(1.5,-.7)]),...[-1.65,1.65].map(a=>({...inBooks(a,1.15),r:.08,y0:TERRACE-.5,y1:TERRACE+2.3,thin:true})),{...inBooks(-1.15,.55),r:.45,y0:TERRACE-.5,y1:TERRACE+.8,thin:true},
  ...curve(LOOKOUT,LOOKOUT.r-.15,PI*.62,PI*1.38,LOOKOUT.y,LOOKOUT.y+.95,.14,{thin:true}),
  ...bridges.flatMap(b=>[-1,1].map(s=>{const w=(b.half+.08)*s,cx=b.x+cos(b.yaw)*w,cz=b.z-sin(b.yaw)*w,l=b.long*.82;return{x:cx-sin(b.yaw)*l,z:cz-cos(b.yaw)*l,bx:cx+sin(b.yaw)*l,bz:cz+cos(b.yaw)*l,r:.12,y0:b.y-.5,y1:b.y+1.5,thin:true}})),
 ];
