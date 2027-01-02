@@ -1,6 +1,6 @@
 // A day in the city: who lives here, what they do at which hour and where. One hour here is one minute; the night is short.
 // The trades and what somebody of a trade likes to talk about come from the Living Earth's citizen-intelligence.mjs.
-import {FIRE,GARDEN,HOMES,MARKET,ORCHARD,PLAZA,WATER,WISDOM,WORK,beds,seedOf,type P2} from './plan';
+import {BOOKS,FIRE,GARDEN,HOMES,MARKET,ORCHARD,PLAZA,ROCKET,WATER,WISDOM,WORK,beds,inBooks,seedOf,type P2} from './plan';
 import {STALLS} from './stones';
 import type {PersonLook} from '../../avatar-pack/people';
 import type {Cut} from '../../avatar-pack/robe';
@@ -30,6 +30,9 @@ export const PLACES:Record<string,Spot[]>={
  look:[at(1.9,-69.2,PI),at(-1.8,-69.4,PI)],
  // where the teachers go when they go where they like (teachers.ts)
  free:FREE,
+ // round the rocket, and out where its builder looks at the sky; before the shelf, on the rug, beside the table (makers.ts)
+ rocket:[ring(ROCKET,1.62,PI*.72),ring(ROCKET,1.62,PI*.28),ring(ROCKET,2.4,PI*.9),ring(ROCKET,3.1,PI*.78,true)],
+ books:[{...inBooks(.1,1.5),yaw:BOOKS.yaw+PI/2},{...inBooks(.75,.55),yaw:BOOKS.yaw},{...inBooks(-.35,.75),yaw:BOOKS.yaw}],
  stroll:[at(8,13.2,2.4),at(14.6,-2,PI),at(-3.4,16.6,.4),at(-7.4,-13.6,PI),at(2.8,46.2,PI),at(-2.4,31,0),at(11.8,-11,2.6),at(16.2,6.4,-1)],
 };
 void GARDEN;void MARKET;void PLAZA;

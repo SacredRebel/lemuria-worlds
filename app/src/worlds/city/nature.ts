@@ -2,7 +2,7 @@
 // flowers and grass. Leaves and flowers are cards cut from one picture; their light comes from the way the whole plant faces.
 import {BufferAttribute,BufferGeometry} from 'three';
 import {Clay,tone,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,ARRIVE,beds,OWN,seedOf,DREAM,FLOWER,LANTERNS,MASON,SIGNS,columns,CREEK,creek,creekLevel,cypress,dice,doors,FIRE,fruit,GARDEN,ground,GRID,heightsOf,HOME,HOMES,land,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,roofFree,SIZE,smooth,solids,STAIR,TEMPLE,terrain,TERRACE,toCreek,toPath,toPool,TREE,WATER,WISDOM,WORK} from './plan';
+import {BOOKS,ROCKET,ARCH,archHigh,BREAK,ARRIVE,beds,OWN,seedOf,DREAM,FLOWER,LANTERNS,MASON,SIGNS,columns,CREEK,creek,creekLevel,cypress,dice,doors,FIRE,fruit,GARDEN,ground,GRID,heightsOf,HOME,HOMES,land,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,roofFree,SIZE,smooth,solids,STAIR,TEMPLE,terrain,TERRACE,toCreek,toPath,toPool,TREE,WATER,WISDOM,WORK} from './plan';
 import {PLOT} from '../../land/land.mjs';
 const {sin,cos,PI,hypot,max,min,abs,floor}=Math;
 type V=[number,number,number];
@@ -79,7 +79,7 @@ const free=(x:number,z:number,room=.3)=>{const r=hypot(x,z);if(r<PLAZA.r+2.4+roo
 export function plants(dense:number){
  const parts=new Map<string,{green:Cards;grass:Cards;wood:Clay}>(),part=(x:number,z:number)=>{
  // nothing grows on the ground one digs: what would stand there goes into a part that is never drawn, so the dice fall as before
- if(x>PLOT.x-.4&&x<PLOT.x+PLOT.w+.4&&z>PLOT.z-.4&&z<PLOT.z+PLOT.d+.4)return{green:new Cards(),grass:new Cards(),wood:new Clay(undefined,1.5)};
+ if(hypot(x-ROCKET.x,z-ROCKET.z)<3.4||hypot(x-BOOKS.x,z-BOOKS.z)<2.6||x>PLOT.x-.4&&x<PLOT.x+PLOT.w+.4&&z>PLOT.z-.4&&z<PLOT.z+PLOT.d+.4)return{green:new Cards(),grass:new Cards(),wood:new Clay(undefined,1.5)};
  const k=floor((x+102)/34)+','+floor((z+102)/34);let p=parts.get(k);if(!p)parts.set(k,p={green:new Cards(),grass:new Cards(),wood:new Clay(undefined,1.5)});return p},r=dice(1234);
  // flowers in drifts along the arrival, as in the picture: white lilies in front, rose and violet behind
  const drift=(x0:number,x1:number,z0:number,z1:number,n:number,kinds:readonly(readonly[Leaf,number,number])[],room=.35)=>{for(let i=0;i<n*dense;i++){const x=mix(x0,x1,r()),z=mix(z0,z1,r());if(!free(x,z,room)||hypot(x-TREE.x,z-TREE.z)<1.35)continue;const[c,w,h]=kinds[floor(r()*kinds.length)],s=.78+r()*.45;part(x,z).green.plant(x,z,c,w*s,h*s,r()*3.1,vary(r,.86,1.14),.05,2)}};

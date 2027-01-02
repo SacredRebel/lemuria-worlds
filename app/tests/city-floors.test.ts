@@ -14,7 +14,7 @@ const drawn=(x:number,z:number,y:number)=>(up.get(key(x,z))??[]).some(t=>{const 
 
 describe('the floors of the Sanctuary',()=>{
  it('every step, ramp, bridge and upper floor one can stand on is drawn from above',()=>{
-  for(const f of[S.crystalTemple,S.market,S.arrivalStones,S.wisdomHouse,S.waterHouse,S.craftHouse])take((f as any)(true));for(const f of[S.bridgeStones,S.homes,S.lookout,S.skyArch])take(f());for(const d of doors)take(S.doorTemple(d,true));
+  for(const f of[S.crystalTemple,S.market,S.arrivalStones,S.wisdomHouse,S.waterHouse,S.craftHouse])take((f as any)(true));for(const f of[S.bridgeStones,S.homes,S.lookout,S.skyArch,S.rocket])take(f());for(const d of doors)take(S.doorTemple(d,true));
   const bare:string[]=[];let seen=0;for(let x=-90;x<=90;x+=.5)for(let z=-90;z<=90;z+=.5)for(const from of[1e9,terrain(x,z)+1.2]){const y=ground(x,z,from);if(y<terrain(x,z)+.35)continue;seen++;/* the very edge of a step counts with the stone beside it */if(![[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].some(([a,b])=>drawn(x+a+.01,z+b+.01,y)))bare.push(`${x},${z} y${y.toFixed(2)}`)}
   expect(seen).toBeGreaterThan(2000);expect(bare).toEqual([])},60000);
  it('one walks and runs from the path up the round house, onto its roof and down again',()=>{

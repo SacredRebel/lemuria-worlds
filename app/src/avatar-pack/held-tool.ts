@@ -2,7 +2,7 @@
 // people and the page of activities hold the same ones.
 import {BoxGeometry,CylinderGeometry,Group,IcosahedronGeometry,Mesh,MeshBasicMaterial,MeshStandardMaterial,SphereGeometry,Vector3,type BufferGeometry,type Material,type Object3D} from 'three';
 /** How a tool lies in the hands. two: along the line from one hand to the other, its head past the hand named. one: up out of the right fist; on: straight on from the right arm; mid: between the hands; both: one at each hand. */
-const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={staff:['two','L'],sword:['on'],shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],lantern:['one'],bowl:['mid'],box:['mid'],stone:['mid'],drum:['mid'],guitar:['mid'],glow:['both']};
+const HOLD:Record<string,['two'|'one'|'on'|'mid'|'both',('L'|'R')?]>={staff:['two','L'],sword:['on'],shovel:['two','L'],rake:['two','L'],broom:['two','L'],mop:['two','R'],axe:['two','R'],pick:['two','R'],rod:['two','R'],oar:['two','R'],hammer:['one'],driver:['on'],saw:['on'],brush:['on'],knife:['on'],cup:['one'],cloth:['on'],can:['one'],seedling:['one'],lantern:['one'],bowl:['mid'],book:['mid'],box:['mid'],stone:['mid'],drum:['mid'],guitar:['mid'],glow:['both']};
 const mats=new Map<string,Material>(),mat=(c:string,rough=.8,metal=0)=>{const k=c+rough+metal;let m=mats.get(k);if(!m)mats.set(k,m=new MeshStandardMaterial({color:c,roughness:rough,metalness:metal}));return m},light=(c:string,opacity=1)=>{const k=c+'*'+opacity;let m=mats.get(k);if(!m)mats.set(k,m=new MeshBasicMaterial({color:c,transparent:opacity<1,opacity,depthWrite:opacity===1}));return m};
 const WOOD='#8a6239',IRON='#5d6468',shapes=new Map<string,BufferGeometry>(),shape=(k:string,f:()=>BufferGeometry)=>{let g=shapes.get(k);if(!g)shapes.set(k,g=f());return g};
 /** Drawn along +y, held at 0. Shapes and materials are shared by everyone: nothing here has to be given back. */
@@ -30,6 +30,7 @@ export function makeTool(kind:string):Group{
   case'seedling':rod(.16,.06,.006);for(const i of[-1,1]){const o=ball(.05,mat('#5c9a4a'),i*.035,.14,0);o.scale.set(.35,1,.2);o.rotation.z=-i*.8}break;
   case'lantern':rod(.12,-.05,.008);can(.055,.07,.15,light('#ffdf9a'),0,-.2,0);can(.075,.03,.05,mat('#b98d3e',.4,.7),0,-.1,0);can(.075,.075,.02,mat('#b98d3e',.4,.7),0,-.285,0);break;
   case'bowl':can(.09,.05,.06,mat('#c7744a'));break;
+  case'book':for(const i of[-1,1]){const o=box(.15,.02,.22,i*.072,.012,0,mat('#f6efdc',.95));o.rotation.z=i*.14;const c=box(.16,.008,.235,i*.077,-.002,0,mat('#3b4a7a',.7));c.rotation.z=i*.14}break;
   case'box':box(.34,.26,.26,0,0,0,mat(WOOD,.9));break;
   case'stone':box(.36,.26,.28,0,0,0,mat('#e8dcc0',.85));break;
   case'drum':can(.17,.12,.42,mat('#8a5a3a'),0,-.24,.03);can(.175,.175,.02,mat('#efe2c4'),0,-.03,.03);for(let i=0;i<8;i++){const a=i/8*6.283;put(shape('p.4/.005',()=>new CylinderGeometry(.005,.005,.4,5)),mat('#efe2c4'),.155*Math.sin(a),-.24,.03+.155*Math.cos(a))}break;
@@ -49,4 +50,5 @@ export function holdTool(kind:string,a:Arms,T:Object3D,other?:Object3D|null){
  else if(h[0]==='mid'){T.position.copy(R).add(L).multiplyScalar(.5);d.set(0,1,0)}
  else{T.position.copy(R);if(h[0]==='both'){const s=1+.18*Math.sin(performance.now()/160);T.scale.setScalar(s);if(other){other.position.copy(L);other.scale.setScalar(s)}return}if(h[0]==='one'){if(kind==='lantern'||kind==='can')d.set(0,1,0);else{w.set(1,0,0);d.cross(w).normalize()}}}
  T.scale.setScalar(1);T.quaternion.setFromUnitVectors(w.set(0,1,0),d);
+ if(kind==='book'){/* open towards whoever holds it */w.copy(L).sub(R);T.rotateY(Math.atan2(-w.z,w.x));T.rotateX(.5)}
 }

@@ -1,8 +1,8 @@
 // Every building of the city, formed from the same few pieces: a column in three heights, one arch, one dome, steps, a balustrade.
 // One family of shapes: round temples of warm white stone, open to all sides. Where they stand is written in plan.ts.
 import {Clay,column,tone,WARM,PALE,SHADE,GREY,type Tone} from './clay';
-import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2,placeOf,SKY,GAP,UNDER,roofFree} from './plan';
-const {sin,cos,PI,hypot,max,min,abs}=Math;
+import {ARCH,archHigh,BREAK,bridgeHeight,bridges,columns,CRYSTAL,DOOR,doors,dice,FIRE,HOME,HOMES,HOUSE,LOOKOUT,MARKET,mix,noise,PLAZA,POOL,RAMP,RAMPS,STAIR,TEMPLE,BOOKS,inBooks,ROCKET,TERRACE,terrain,WATER,WISDOM,WORK,beds,DREAM,FLOWER,LANTERNS,MASON,SIGNS,fruit,type Door,type P2,placeOf,SKY,GAP,UNDER,roofFree} from './plan';
+const {sin,cos,PI,hypot,max,min,abs,floor}=Math;
 type V=[number,number,number];
 export type Lumps={stone:Clay;paved:Clay;plain:Clay;gold:Clay;wood:Clay;cloth:Clay};
 const lumps=():Lumps=>({stone:new Clay(PALE,2.6),paved:new Clay(PALE,4),plain:new Clay(PALE,1),gold:new Clay(PALE,1),wood:new Clay(PALE,1.4),cloth:new Clay(PALE,1)});
@@ -135,6 +135,40 @@ export function homes(){const L=lumps(),{stone:k,plain:q,gold:g}=L,w=q;k.floor=T
 export function lookout(){const L=lumps(),k=L.stone,O=LOOKOUT;k.floor=O.y;k.damp=.4;drum(k,O.x,O.y,O.z,O.r,2,.17,.45,48);k.turned(O.x,O.y,O.z,[[O.r+.92,-6],[O.r+.9,-.3]],48,{dark:.9});court(L.paved,O.x,O.y+.004,O.z,.02,O.r-.05,40);ringRail(k,O.x,O.y,O.z,O.r-.15,PI*.62,PI*1.38);for(const a of[PI*.62,PI*1.38])k.turned(O.x+(O.r-.15)*sin(a),O.y,O.z+(O.r-.15)*cos(a),[[.24,0],[.24,1.0],[.3,1.05],[.3,1.15],[.14,1.28],[.2,1.42],[0,1.6]],10,{sharp:false});bench(k,O.x-2.6,O.y,O.z+1.2,2.6,1.7);bench(k,O.x+2.6,O.y,O.z+1.2,-2.6,1.7);return L}
 /** The fire circle: a round floor, a ring of stone seats, the bowl. */
 export const SEATS=Array.from({length:7},(_,i)=>Math.PI*.42+Math.PI*2*(i+.5)/9);
+/** Juno's rocket: three fins to stand on, a porthole, a ladder to its hatch, and the bench with the one she tried first. */
+export function rocket(){const L=lumps(),{plain:q,gold:g}=L,w=q,R=ROCKET,y=terrain(R.x,R.z),RED=tone('#c4472f'),SEA=tone('#2b6f78'),DARK=tone('#3a3f45');
+ const one=(x:number,y:number,z:number,s:number)=>{q.move(x,y,z,.5,s);g.move(x,y,z,.5,s);
+  q.turned(0,0,0,[[.3,.34],[.42,.5],[.36,.78]],20,{tint:DARK,sharp:false});q.turned(0,0,0,[[.3,.34],[.34,.76]],20,{tint:DARK,inside:true,dark:.5});
+  q.turned(0,0,0,[[.36,.74],[.52,1.1],[.62,1.7],[.62,2.2],[.54,2.85]],28,{tint:CREAM,sharp:false});q.turned(0,0,0,[[.54,2.85],[.44,3.25],[.26,3.7],[.1,3.98],[0,4.04]],28,{tint:RED,sharp:false});
+  for(const[h,r]of[[1.28,.575],[2.84,.56]])q.turned(0,h,0,[[r,-.06],[r+.025,-.04],[r+.025,.04],[r,.06]],28,{tint:h<2?SEA:CREAM});
+  g.turned(0,4,0,[[.05,0],[.025,.1],[.02,.42],[.05,.46],[.03,.52],[0,.54]],10,{sharp:false});
+  // the porthole, a little out of the curve
+  for(const[h,r]of[[2.2,.2]]){const ring:V[]=[];for(let i=0;i<=20;i++){const a=i/20*2*PI;ring.push([r*sin(a),h+r*cos(a),.625])}g.tube(ring,[.035],8);const s0=q.vertex(0,h,.645,0,0,1,0,0,1,SEA);for(let i=0;i<20;i++){const a=i/20*2*PI,b=(i+1)/20*2*PI,A=q.vertex(r*sin(a),h+r*cos(a),.628,0,0,1,0,0,.7,SEA),B=q.vertex(r*sin(b),h+r*cos(b),.628,0,0,1,0,0,.7,SEA);q.tri(s0,B,A)}}
+  for(let i=0;i<3;i++){const a=i/3*2*PI+PI,s=sin(a),c=cos(a),P=(r:number,h:number,e:number):V=>[r*s+e*c*.045,h,r*c-e*s*.045],o:[number,number][]=[[.5,1.75],[.9,1.15],[1.12,.02],[.96,0],[.74,.62],[.42,.86]];
+   for(const e of[1,-1]){const F=(k:number)=>P(o[k][0],o[k][1],e);for(const[m,n,u,v]of[[0,1,4,5],[1,2,3,4]])if(e>0)q.face(F(v),F(u),F(n),F(m),1,RED);else q.face(F(m),F(n),F(u),F(v),1,RED)}for(let k=0;k<o.length-1;k++)q.face(P(...o[k],1),P(...o[k+1],1),P(...o[k+1],-1),P(...o[k],-1),.9,RED)}
+  q.home();g.home()};
+ one(R.x,y,R.z,1);
+ // the ladder leans at the hatch
+ {const z=R.z-.05,top:V=[R.x-.66,y+2.05,z],foot:V=[R.x-1.6,y,z];for(const e of[-.2,.2])w.tube([[foot[0],foot[1]-.05,z+e],[top[0],top[1],z+e]],[.03],6,{tint:TIMBER});for(let i=1;i<7;i++){const t=i/7;w.tube([[mix(foot[0],top[0],t),mix(foot[1],top[1],t),z-.2],[mix(foot[0],top[0],t),mix(foot[1],top[1],t),z+.2]],[.022],6,{tint:TIMBER})}}
+ const b=R.bench,Y=terrain(b.x,b.z);w.move(b.x,Y,b.z,b.yaw);w.box(0,.8,0,1.9,.08,.75,0,TIMBER,.02);for(const e of[-1,1])w.box(e*.8,0,0,.1,.8,.6,0,TIMBER,0,.8);w.box(0,.25,0,1.6,.05,.5,0,TIMBER,0,.8);
+ // drawings under a stone, pots of paint, a box of parts
+ q.box(.1,.882,.05,.62,.006,.42,.12,tone('#dfe9ee'),0);q.box(.34,.888,.16,.09,.05,.07,.4,GREY,.01);for(const[x,z,c]of[[-.3,-.2,RED],[-.14,-.24,SEA],[.72,.2,CREAM]]as[number,number,Tone][]){q.turned(x,.88,z,[[.06,0],[.06,.12],[.066,.125]],12,{tint:GREY});q.disc(x,.995,z,0,.058,12,{tint:c})}q.box(.25,.3,0,.5,.24,.34,0,tone('#a9794a'),.01);w.home();
+ const t={x:b.x+.05*cos(b.yaw)-.62*cos(b.yaw),z:b.z+.62*sin(b.yaw)};one(t.x,Y+.88,t.z,.17);return L}
+const COVERS=['#7c2f2a','#2f5d62','#c69a3f','#3b4a7a','#5d7a4a','#8a5a7a','#e4d9bd','#1f6f6a','#b5673d','#46383a'].map(c=>tone(c));
+/** Anselm's books: a shelf under a cloth, a table with the ones he likes this week, a rug to sit on. */
+export function bookshop(fine:boolean){const L=lumps(),{plain:q,cloth:t}=L,B=BOOKS,y=terrain(B.x,B.z),W=B.wide,r=dice(77),PLANK=tone('#75492b');q.move(B.x,y,B.z,B.yaw);
+ // the shelf: sides, back, five boards
+ for(const e of[-1,1])q.box(e*W/2,-.1,-.7,.07,2.2,.42,0,PLANK,.01);q.box(0,-.1,-.89,W,2.15,.04,0,PLANK,0,.7);q.box(0,2.08,-.7,W+.2,.07,.5,0,PLANK,.02);const rows=[.12,.6,1.08,1.56];for(const h of rows)q.box(0,h-.05,-.7,W-.05,.05,.4,0,PLANK,0);
+ for(const h of rows){let x=-W/2+.08;while(x<W/2-.12){const a=(fine?.036:.07)+r()*(fine?.03:.05),high=.27+r()*.11,deep=.2+r()*.07;if(r()<.05){x+=.1+r()*.12;continue}if(x+a>W/2-.06)break;q.box(x+a/2,h,-.62-deep/2+.08,a*.94,high,deep,0,COVERS[floor(r()*COVERS.length)],0,.85+r()*.2);x+=a}}
+ // the round table, three piles and an open book
+ q.turned(-1.15,0,.55,[[.3,-.05],[.3,.04],[.07,.1],[.06,.66],[.42,.7],[.42,.75],[0,.75]],20,{tint:PLANK});for(const[X,Z,n]of[[-1.32,.45,5],[-1.02,.38,3],[-1.2,.75,2]])for(let i=0;i<n;i++)q.box(X,.75+i*.045,Z,.2+r()*.05,.043,.15+r()*.03,r()*.7,COVERS[floor(r()*COVERS.length)],0);
+ for(const e of[-1,1])q.box(-.94+e*.06,.752,.64,.12,.018,.17,.1,tone('#f6efdc'),0);
+ // rug and cushions
+ q.box(.72,.0,.55,1.7,.03,1.25,0,tone('#8e3b34'),0);q.box(.72,.031,.55,1.5,.004,1.05,0,tone('#d9b36a'),0);q.box(.72,.036,.55,1.4,.004,.95,0,tone('#8e3b34'),0);q.turned(1.25,.03,.2,[[.2,0],[.25,.05],[.2,.12],[0,.14]],16,{tint:tone('#1f8f8c'),sharp:false});
+ for(const e of[-1,1]){q.tube([[e*(W/2+.05),-.1,1.15],[e*(W/2+.05),2.3,1.15]],[.045,.035],8,{tint:TIMBER})}q.home();
+ // the cloth from the shelf's top out to the poles, in stripes
+ const N=8,M=12,P=(a:number,b:number,h:number):V=>{const p=inBooks(a,b);return[p.x,y+h,p.z]};for(let s=0;s<M;s++){const s0=t.size;for(let i=0;i<=N;i++)for(let j=0;j<2;j++){const a=-W/2-.15+(W+.3)*(s+j)/M,u=i/N,b=mix(-.95,1.45,u),p=P(a,b,mix(2.62,2.2,u)-.16*4*u*(1-u)*.5);t.vertex(p[0],p[1],p[2],.1,.95,0,(s+j)/M,u,1,s%2?CREAM:TEAL)}for(let i=0;i<N;i++){const p=s0+i*2;t.quad(p,p+2,p+3,p+1)}}
+ q.move(B.x,y,B.z,B.yaw);for(const e of[-1,1])q.tube([[e*(W/2),2.1,-.8],[e*(W/2),2.64,-.93]],[.035],6,{tint:TIMBER});q.tube([[-W/2-.15,2.62,-.95],[W/2+.15,2.62,-.95]],[.03],6,{tint:TIMBER});q.tube([[-W/2-.15,2.3,1.15],[W/2+.15,2.3,1.15]],[.03],6,{tint:TIMBER});q.home();return L}
 export function fireCircle(){const L=lumps(),k=L.stone,F=FIRE,y=TERRACE;k.floor=y;k.damp=.4;court(L.paved,F.x,y+.03,F.z,.4,F.r+.2,40);k.turned(F.x,y,F.z,[[F.r+.4,-.2],[F.r+.4,.034],[F.r+.1,.036]],40);for(const a of SEATS)bench(k,F.x+3.5*sin(a),y+.03,F.z+3.5*cos(a),a+PI,1.75);k.turned(F.x,y,F.z,[[.9,0],[.92,.1],[.7,.2],[.66,.34],[.95,.62],[1.0,.72],[.86,.74],[.7,.6],[0,.55]],24,{tint:SHADE,sharp:false});return L}
 export function gardenBeds(){const L=lumps(),k=L.stone;for(const b of beds){const y=terrain(b.x,b.z);k.floor=y;k.damp=.5;const W=b.w,D=b.d;for(const[x,z,w,d]of[[0,D/2-.1,W,.2],[0,-D/2+.1,W,.2],[W/2-.1,0,.2,D-.4],[-W/2+.1,0,.2,D-.4]])k.box(b.x+x,y-.25,b.z+z,w,.62,d,0,PALE,.03);L.plain.box(b.x,y-.2,b.z,W-.4,.46,D-.4,0,EARTH,0)}
  // what the orchard carries
