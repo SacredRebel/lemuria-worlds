@@ -10,6 +10,8 @@ const app=fileURLToPath(new URL('../..',import.meta.url)),rooms=join(app,'..','r
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.wasm':'application/wasm'};
 export const PORTS={game:4181,room:8787,playground:54321};
 const run=(what,args,o={})=>new Promise((ok,no)=>{const c=spawn(process.execPath,args,{stdio:'inherit',...o});c.on('error',no);c.on('exit',n=>n===0?ok():no(Error(what+' stopped with '+n)))});
+/** Ends a program and everything it started. Windows knows no gentle stop for a program without a window of its own, and would leave the helpers of the room server behind. */
+const end=c=>{if(process.platform==='win32')spawn('taskkill',['/pid',String(c.pid),'/T','/F'],{stdio:'ignore'});else{c.kill('SIGINT');setTimeout(()=>c.kill('SIGKILL'),4000).unref()}};
 const newest=(dir,out=0)=>{for(const e of readdirSync(dir,{withFileTypes:true})){const f=join(dir,e.name);out=e.isDirectory()?newest(f,out):Math.max(out,statSync(f).mtimeMs)}return out};
 export async function build(force=false){
  const made=join(dist,'index.html');if(!force&&existsSync(made)&&statSync(made).mtimeMs>Math.max(newest(join(app,'src')),statSync(join(app,'package.json')).mtimeMs))return false;
@@ -27,11 +29,13 @@ export async function startRoom({port=PORTS.room,playground='http://localhost:'+
  const bin=join(rooms,'node_modules/wrangler/bin/wrangler.js');if(!existsSync(bin)){console.log('\nFetching the room server’s tools, once.');const npm=process.env.npm_execpath;await(npm?run('npm',[npm,'ci','--no-audit','--no-fund'],{cwd:rooms}):new Promise((ok,no)=>{const c=spawn('npm ci --no-audit --no-fund',{cwd:rooms,shell:true,stdio:'inherit'});c.on('exit',n=>n===0?ok():no(Error('npm ci in rooms/ stopped with '+n)))}))}
  const c=spawn(process.execPath,[bin,'dev','--local','--ip','127.0.0.1','--port',String(port),'--inspector-port','0','--var','PLAYGROUND_URL:'+playground,'--var','PLAYGROUND_KEY:'+key,...(measure?['--var','MEASURE:local']:[]),...(store?['--persist-to',store]:[])],{cwd:rooms,stdio:quiet?['ignore','pipe','pipe']:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false',CI:'true',NO_COLOR:'1'}});
  let log='';c.stdout?.on('data',d=>{log=(log+d).slice(-4000)});c.stderr?.on('data',d=>{log=(log+d).slice(-4000)});let over=false;c.on('exit',()=>{over=true});
- for(let n=0;n<240;n++){if(over)throw Error('The room server did not start:\n'+log);if(await fetch('http://127.0.0.1:'+port+'/health').then(r=>r.ok,()=>false))return{stop:()=>new Promise(ok=>{if(over){ok();return}c.once('exit',ok);c.kill('SIGINT');setTimeout(()=>c.kill('SIGKILL'),4000).unref()}),log:()=>log};await new Promise(r=>setTimeout(r,250))}
+ for(let n=0;n<240;n++){if(over)throw Error('The room server did not start:\n'+log);if(await fetch('http://127.0.0.1:'+port+'/health').then(r=>r.ok,()=>false))return{stop:()=>new Promise(ok=>{if(over){ok();return}c.once('exit',ok);end(c)}),log:()=>log};await new Promise(r=>setTimeout(r,250))}
  c.kill();throw Error('The room server did not answer:\n'+log);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const ends=[],stop=async()=>{for(const f of ends.reverse())await f();process.exit(0)};process.on('SIGINT',()=>void stop());process.on('SIGTERM',()=>void stop());
+ // A program that started this one may say “stop” instead of pressing Ctrl+C.
+ process.stdin.on('data',d=>{if(/^stop\b/m.test(String(d)))void stop()});process.stdin.on('error',()=>{});process.stdin.unref?.();
  try{
   await build(process.argv.includes('--build'));const s=standInServer();await s.listen(PORTS.playground);ends.push(()=>s.close());const room=await startRoom();ends.push(room.stop);
   // One world is ready for the four, so that a first try takes one press. The made-up players know each other as friends.

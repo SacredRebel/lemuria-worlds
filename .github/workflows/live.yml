@@ -39,7 +39,7 @@ jobs:
       - run: npm run typecheck && npx eslint src/multiplayer scripts/live tests/live-*.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts
         working-directory: app
       - name: The game's side of it
-        run: npx vitest run tests/live-bodies.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
+        run: npx vitest run tests/live-bodies.test.ts tests/live-apart.test.ts tests/live-realms.test.ts tests/live-multiplayer.test.ts tests/room-wire.test.ts tests/together.test.ts tests/stand-in.test.ts tests/live-calls.test.ts
         working-directory: app
   # Programs that walk about, ten minutes long: 2, 24 and 50 in rooms of their own at once, then a hundred over the squares.
   long:
@@ -59,6 +59,49 @@ jobs:
         working-directory: app
       - run: node scripts/live/room-load.mjs squares 100 600
         working-directory: app
+  # The page played with taps by two people who have never done it before. The second engine is the one of Safari.
+  meet:
+    name: two people meet, ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check numpy==2.2.6 pillow==11.3.0
+      - run: npm ci
+        working-directory: rooms
+      - run: npm ci && npm install --no-save --package-lock=false playwright@1.51.1 && npm run assets
+        working-directory: app
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+        working-directory: app
+      - run: node scripts/live/meet-check.mjs ${{ matrix.engine }}
+        working-directory: app
+  # npm run play:together on the system most people have at home: it starts, two players meet, it stops, nothing is left running.
+  windows:
+    name: play together on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install chromium
+      - run: node scripts/live/play-together-check.mjs
   live:
     name: ${{ matrix.part.name }}
     runs-on: ubuntu-24.04
